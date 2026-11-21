@@ -42,13 +42,20 @@ export function buildLocalDatabase(databaseUrl) {
   });
 }
 
-/** The existing cloud customers a held new customer looks like (at most 3), for the merge choice. */
+/** The duplicate codes of held new customers and suppliers, and the id field of their candidates. */
+const HELD_DUPLICATES = Object.freeze({
+  PHASE9_CUSTOMER_POSSIBLE_DUPLICATE: "customerId",
+  PHASE9_SUPPLIER_POSSIBLE_DUPLICATE: "supplierId",
+});
+
+/** The existing cloud records a held new customer or supplier looks like (at most 3), for the merge choice. */
 function heldCustomerCandidates(row) {
-  if (row.code !== "PHASE9_CUSTOMER_POSSIBLE_DUPLICATE" || !Array.isArray(row.detail?.candidates)) return [];
+  const idField = Object.hasOwn(HELD_DUPLICATES, row.code ?? "") ? HELD_DUPLICATES[row.code] : null;
+  if (!idField || !Array.isArray(row.detail?.candidates)) return [];
   return row.detail.candidates
-    .filter((c) => Number.isSafeInteger(c?.customerId) && c.customerId > 0)
+    .filter((c) => Number.isSafeInteger(c?.[idField]) && c[idField] > 0)
     .slice(0, 3)
-    .map((c) => ({ customerId: c.customerId, code: String(c.code ?? ""), legalName: String(c.legalName ?? "") }));
+    .map((c) => ({ id: c[idField], code: String(c.code ?? ""), legalName: String(c.legalName ?? "") }));
 }
 
 async function main() {
@@ -93,7 +100,7 @@ async function main() {
         overridable: r.overridable,
         capturedAt: r.captured_at,
         unconfirmed: r.status === "unconfirmed",
-        // A customer held as a possible duplicate: the existing ones it may be.
+        // A customer or supplier held as a possible duplicate: the existing ones it may be.
         candidates: heldCustomerCandidates(r),
       })),
       ...extra,

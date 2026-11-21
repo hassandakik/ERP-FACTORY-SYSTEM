@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 5560,
+    "scannedFiles": 5566,
     "perRoot": {
-      "server": 3195,
+      "server": 3199,
       "shared": 184,
       "scripts": 289,
-      "migrations": 111,
-      "tests": 1778
+      "migrations": 112,
+      "tests": 1779
     },
     "totalSites": 1246,
     "byCategory": {
@@ -3169,7 +3169,7 @@
       "findingId": "RSQL-0132",
       "id": "6216b1693ebbe67b4ad1",
       "path": "server/offline/pcLocal/localReadOnlyGuard.ts",
-      "line": 123,
+      "line": 125,
       "category": "indirect-query-text",
       "sink": "client.query",
       "context": "defaultConnect.query",

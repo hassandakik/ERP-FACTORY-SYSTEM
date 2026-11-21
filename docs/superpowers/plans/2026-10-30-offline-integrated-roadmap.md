@@ -264,7 +264,12 @@ plan are in the plan document and the
   changed meanwhile is held (`PHASE9_CUSTOMER_EDIT_CLASH`, cloud kept until an
   Admin/Developer approves); openings, the linked ledger and the code are not
   editable offline.
-- Next: suppliers (create and edit) and accounts; then Phases D and E.
+- Phase C3: suppliers created (`supplier.create.v1`) and edited
+  (`supplier.update.v1`) on a PC, like customers: the PC's supplier ids are
+  mapped (migration 0014 lets the record map hold suppliers) and translated
+  in later entries (`supplierId`, `accountType: "supplier"`); look-alikes held
+  (approve as new, or as the existing supplier); edit clashes held.
+- Next: accounts; then Phases D and E.
 
 ## Resume checklist (next session)
 

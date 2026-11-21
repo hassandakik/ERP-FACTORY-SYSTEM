@@ -7,7 +7,8 @@
  * an entry from that PC, such an id is replaced by the cloud's where it names
  * a customer (`customerId`, or an `accountType: "customer"` account) or a
  * ledger account (`ledgerAccountId`, an `accountType: "ledger"` account, or a
- * POS sale's `credit` / `cash` payment account, which are ledger accounts).
+ * POS sale's `credit` / `cash` payment account, which are ledger accounts) or
+ * (Phase C3) a supplier (`supplierId`, or an `accountType: "supplier"` account).
  * One the cloud has not created yet makes the apply wait
  * (Phase9PcRecordNotYetSynced, no conflict recorded); the customer's own create
  * comes first on the same stream.
@@ -19,9 +20,13 @@
 import { Phase9ApplyRefusal } from "./ensurePhase9CloudEventSchema.mjs";
 import { PHASE9_PC_RECORD_ID_BASE } from "./phase9CustomerCreateEnvelope.mjs";
 
-export const PHASE9_PC_RECORD_TYPES = Object.freeze({ customer: "customer", ledger: "ledger_account" });
+export const PHASE9_PC_RECORD_TYPES = Object.freeze({
+  customer: "customer",
+  ledger: "ledger_account",
+  supplier: "supplier",
+});
 
-const ID_KEYS = Object.freeze({ customerId: "customer", ledgerAccountId: "ledger_account" });
+const ID_KEYS = Object.freeze({ customerId: "customer", ledgerAccountId: "ledger_account", supplierId: "supplier" });
 const ACCOUNT_PAIRS = Object.freeze([
   ["accountType", "accountId"],
   ["paymentAccountType", "paymentAccountId"],
@@ -33,6 +38,7 @@ const ACCOUNT_TYPES = Object.freeze({
   ledger: "ledger_account",
   cash: "ledger_account",
   credit: "ledger_account",
+  supplier: "supplier",
 });
 
 export class Phase9PcRecordNotYetSynced extends Error {

@@ -70,6 +70,8 @@ import { phase9CustomerCreateApplyHandler } from "./phase9CustomerCreateApply";
 import { PHASE9_CUSTOMER_CREATE_KIND } from "./phase9CustomerCreateEnvelope.mjs";
 import { phase9CustomerUpdateApplyHandler } from "./phase9CustomerUpdateApply";
 import { PHASE9_CUSTOMER_UPDATE_KIND } from "./phase9CustomerUpdateEnvelope.mjs";
+import { phase9SupplierCreateApplyHandler, phase9SupplierUpdateApplyHandler } from "./phase9SupplierApply";
+import { PHASE9_SUPPLIER_CREATE_KIND, PHASE9_SUPPLIER_UPDATE_KIND } from "./phase9SupplierEnvelope.mjs";
 import { phase9PaymentDeleteApplyHandler, phase9PaymentEditApplyHandler } from "./phase9PaymentFollowUpApply";
 import { PHASE9_PAYMENT_DELETE_KIND, PHASE9_PAYMENT_EDIT_KIND, PHASE9_PAYMENT_KIND } from "./phase9PaymentEnvelope.mjs";
 import { PHASE9_STOCK_ADJUST_KIND, PHASE9_STOCK_TRANSFER_KIND } from "./phase9StockEnvelope.mjs";
@@ -108,6 +110,8 @@ export const PHASE9_HANDLERS = Object.freeze({
   [PHASE9_PURCHASE_VOUCHER_KIND]: phase9PurchaseVoucherApplyHandler,
   [PHASE9_CUSTOMER_CREATE_KIND]: phase9CustomerCreateApplyHandler,
   [PHASE9_CUSTOMER_UPDATE_KIND]: phase9CustomerUpdateApplyHandler,
+  [PHASE9_SUPPLIER_CREATE_KIND]: phase9SupplierCreateApplyHandler,
+  [PHASE9_SUPPLIER_UPDATE_KIND]: phase9SupplierUpdateApplyHandler,
 });
 
 const REVIEWER_ROLES = ["Admin", "Developer"];

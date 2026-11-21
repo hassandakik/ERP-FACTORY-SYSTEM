@@ -16,6 +16,7 @@ import {
 } from "../../edge/phase9StockTransferWorkflowEnvelope.mjs";
 import { PHASE9_CUSTOMER_CREATE_KIND } from "../../edge/phase9CustomerCreateEnvelope.mjs";
 import { PHASE9_CUSTOMER_UPDATE_KIND } from "../../edge/phase9CustomerUpdateEnvelope.mjs";
+import { PHASE9_SUPPLIER_CREATE_KIND, PHASE9_SUPPLIER_UPDATE_KIND } from "../../edge/phase9SupplierEnvelope.mjs";
 
 export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze({
   [PHASE9_PAYMENT_EDIT_KIND]: "payments",
@@ -35,4 +36,7 @@ export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze
   [PHASE9_CUSTOMER_CREATE_KIND]: "payments",
   // Phase C2: the same stream, so an edit of a PC's own customer follows its create.
   [PHASE9_CUSTOMER_UPDATE_KIND]: "payments",
+  // Phase C3: suppliers too, so they apply before the payments and vouchers naming them.
+  [PHASE9_SUPPLIER_CREATE_KIND]: "payments",
+  [PHASE9_SUPPLIER_UPDATE_KIND]: "payments",
 });
