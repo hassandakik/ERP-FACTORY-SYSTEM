@@ -46,6 +46,7 @@ export function buildLocalDatabase(databaseUrl) {
 const HELD_DUPLICATES = Object.freeze({
   PHASE9_CUSTOMER_POSSIBLE_DUPLICATE: "customerId",
   PHASE9_SUPPLIER_POSSIBLE_DUPLICATE: "supplierId",
+  PHASE9_LEDGER_ACCOUNT_REVIEW: "ledgerAccountId",
 });
 
 /** The existing cloud records a held new customer or supplier looks like (at most 3), for the merge choice. */
@@ -55,7 +56,7 @@ function heldCustomerCandidates(row) {
   return row.detail.candidates
     .filter((c) => Number.isSafeInteger(c?.[idField]) && c[idField] > 0)
     .slice(0, 3)
-    .map((c) => ({ id: c[idField], code: String(c.code ?? ""), legalName: String(c.legalName ?? "") }));
+    .map((c) => ({ id: c[idField], code: String(c.code ?? ""), legalName: String(c.legalName ?? c.name ?? "") }));
 }
 
 async function main() {

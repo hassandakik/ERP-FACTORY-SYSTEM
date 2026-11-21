@@ -74,7 +74,7 @@ async function reviewHeldEntries() {
       detail: entry.unconfirmed
         ? 'This PC stopped while the entry was being saved, so it is not certain it was saved. Send it if you made it; discard it if you did not.'
         : candidates.length
-          ? `This new ${entry.kind.startsWith('supplier.') ? 'supplier' : 'customer'} looks like an existing one. Create it as new, or choose the existing one it is: its entries from this PC then go to that one. Discarding drops it and the entries that name it.`
+          ? `This new ${entry.kind.startsWith('supplier.') ? 'supplier' : entry.kind.startsWith('ledger_account.') ? 'account' : 'customer'} looks like an existing one. Create it as new, or choose the existing one it is: its entries from this PC then go to that one. Discarding drops it and the entries that name it.`
           : `The cloud did not apply it: ${entry.code}. Approving applies it anyway. Discarding drops it; the cloud is not changed.`,
       buttons,
       cancelId: buttons.length - 1,

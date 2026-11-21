@@ -14,11 +14,16 @@ import {
   PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
 } from "../../edge/phase9CustomerCreateEnvelope.mjs";
 import { PHASE9_SUPPLIER_CREATE_KIND, PHASE9_SUPPLIER_DUPLICATE_CONFLICT } from "../../edge/phase9SupplierEnvelope.mjs";
+import {
+  PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
+  PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT,
+} from "../../edge/phase9LedgerAccountEnvelope.mjs";
 
 /** The held creates that may be approved as an existing record, and their duplicate code. */
 const MERGEABLE: Readonly<Record<string, string>> = Object.freeze({
   [PHASE9_CUSTOMER_CREATE_KIND]: PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
   [PHASE9_SUPPLIER_CREATE_KIND]: PHASE9_SUPPLIER_DUPLICATE_CONFLICT,
+  [PHASE9_LEDGER_ACCOUNT_CREATE_KIND]: PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT,
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

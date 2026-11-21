@@ -237,16 +237,26 @@ export async function decideUnconfirmed(local, operationId, decision) {
 
 const CUSTOMER_CREATE_KIND = "customer.create.v1";
 const SUPPLIER_CREATE_KIND = "supplier.create.v1";
+const LEDGER_ACCOUNT_CREATE_KIND = "ledger_account.create.v1";
 /** The creates a held duplicate may be approved as an existing record for, and their duplicate code. */
 const MERGEABLE = Object.freeze({
   [CUSTOMER_CREATE_KIND]: "PHASE9_CUSTOMER_POSSIBLE_DUPLICATE",
   [SUPPLIER_CREATE_KIND]: "PHASE9_SUPPLIER_POSSIBLE_DUPLICATE",
+  // Every account a PC creates is held for review; it may be approved as an existing one.
+  [LEDGER_ACCOUNT_CREATE_KIND]: "PHASE9_LEDGER_ACCOUNT_REVIEW",
 });
 const DEPENDENT_STATUSES = ["unconfirmed", "pending", "waiting", "conflict"];
+
+const DISCARDED_CODES = Object.freeze({
+  [CUSTOMER_CREATE_KIND]: "PC_SYNC_NAMES_DISCARDED_CUSTOMER",
+  [SUPPLIER_CREATE_KIND]: "PC_SYNC_NAMES_DISCARDED_SUPPLIER",
+  [LEDGER_ACCOUNT_CREATE_KIND]: "PC_SYNC_NAMES_DISCARDED_ACCOUNT",
+});
 
 /** The PC records a discarded create would have made: "customer:<id>", "ledger_account:<id>", "supplier:<id>". */
 function createdRecords(envelope) {
   if (envelope.kind === SUPPLIER_CREATE_KIND) return new Set([`supplier:${envelope.localSupplierId}`]);
+  if (envelope.kind === LEDGER_ACCOUNT_CREATE_KIND) return new Set([`ledger_account:${envelope.localLedgerAccountId}`]);
   const gone = new Set([`customer:${envelope.localCustomerId}`]);
   if (envelope.localLedgerAccountId) gone.add(`ledger_account:${envelope.localLedgerAccountId}`);
   return gone;
@@ -255,7 +265,7 @@ function createdRecords(envelope) {
 /** Refuses every outstanding entry naming a record of a discarded customer or supplier create. */
 async function refuseDependents(local, op) {
   const gone = createdRecords(op.envelope);
-  const code = op.envelope.kind === SUPPLIER_CREATE_KIND ? "PC_SYNC_NAMES_DISCARDED_SUPPLIER" : "PC_SYNC_NAMES_DISCARDED_CUSTOMER";
+  const code = DISCARDED_CODES[op.envelope.kind];
   const { rows } = await local.query(
     "SELECT id, input, envelope FROM pc_local.outbox WHERE status = ANY($1::text[]) AND id <> $2 ORDER BY id",
     [DEPENDENT_STATUSES, op.id]
