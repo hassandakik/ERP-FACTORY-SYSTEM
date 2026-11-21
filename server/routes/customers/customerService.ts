@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { customers, insertCustomerSchema, ledgerAccounts, type Customer } from "@shared/schema";
+import { customers, insertCustomerSchema, ledgerAccounts, type Customer, type InsertCustomer } from "@shared/schema";
 
 import { db, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
@@ -13,7 +13,7 @@ import {
   lockAccountRow,
 } from "../../services/accounting/accountHistoryPolicy";
 import type { CustomerAuditActor } from "./customerRequestContext";
-import { capturePcCustomerCreateTx } from "./customerPcCapture";
+import { capturePcCustomerCreateTx, capturePcCustomerUpdateTx } from "./customerPcCapture";
 
 async function requireCustomer(customerId: number, companyId: number) {
   const customer = await storage.getCustomerById(customerId);
@@ -152,6 +152,59 @@ export async function createCustomerTx(
   return linked;
 }
 
+export type CustomerPatch = Partial<Omit<InsertCustomer, "companyId">>;
+
+/**
+ * One customer edit on the caller's transaction: the one way the live route
+ * (PUT /api/customers/:id) and the replay of an edit made offline on a PC
+ * (server/edge/phase9CustomerUpdateApply.ts) change a customer. Wave 16 (B):
+ * the history rules (a customer with posted lines changes its opening only by
+ * an Admin or Owner) and the audit row in the transaction of the change; the
+ * opening-balance lock refuses it after a close.
+ */
+export async function updateCustomerTx(
+  tx: DbTransaction,
+  customerId: number,
+  companyId: number,
+  parsed: CustomerPatch,
+  actor: CustomerAuditActor
+): Promise<{ before: Customer; row: Customer }> {
+  const { role, ...auditActor } = actor;
+  await lockAccountRow(tx, "customers", customerId);
+  const [before] = await tx.select().from(customers).where(eq(customers.id, customerId));
+  if (!before) throw new CustomerRouteError(404, "Customer not found");
+  if (before.companyId !== companyId) {
+    throw new CustomerRouteError(403, "Access denied: Customer belongs to a different company");
+  }
+  const after = { ...before, ...parsed };
+  assertAccountChangeAllowed({
+    role,
+    lines: await countAccountLines(tx, [
+      ["customer_id", customerId],
+      ["ledger_account_id", before.ledgerAccountId],
+    ]),
+    opening: {
+      before: { amount: before.openingBalance, side: before.openingBalanceSide },
+      after: { amount: after.openingBalance, side: after.openingBalanceSide },
+      defaultSide: "Dr",
+    },
+  });
+  const [row] = await tx.update(customers).set(parsed).where(eq(customers.id, customerId)).returning();
+  await logAudit(
+    {
+      ...auditActor,
+      companyId,
+      action: "update",
+      tableName: "customers",
+      recordId: row.id,
+      recordIdentifier: row.legalName,
+      changes: customerChanges(before, row),
+    },
+    tx
+  );
+  return { before, row };
+}
+
 export const customerService = {
   async forPos(companyId: number) {
     const customers = await storage.getAllCustomers(companyId);
@@ -213,40 +266,11 @@ export const customerService = {
         throw new CustomerRouteError(400, "Linked ledger account must belong to the customer company");
       }
     }
-    // Wave 16 (B): the history rules (a customer with posted lines changes its
-    // opening only by an Admin or Owner) and the audit row in the transaction
-    // of the change; the opening-balance lock refuses it after a close.
-    const { role, ...auditActor } = actor;
     const updated = await db.transaction(async (tx) => {
-      await lockAccountRow(tx, "customers", customerId);
-      const [before] = await tx.select().from(customers).where(eq(customers.id, customerId));
-      if (!before) throw new CustomerRouteError(404, "Customer not found");
-      const after = { ...before, ...parsed };
-      assertAccountChangeAllowed({
-        role,
-        lines: await countAccountLines(tx, [
-          ["customer_id", customerId],
-          ["ledger_account_id", before.ledgerAccountId],
-        ]),
-        opening: {
-          before: { amount: before.openingBalance, side: before.openingBalanceSide },
-          after: { amount: after.openingBalance, side: after.openingBalanceSide },
-          defaultSide: "Dr",
-        },
-      });
-      const [row] = await tx.update(customers).set(parsed).where(eq(customers.id, customerId)).returning();
-      await logAudit(
-        {
-          ...auditActor,
-          companyId,
-          action: "update",
-          tableName: "customers",
-          recordId: row.id,
-          recordIdentifier: row.legalName,
-          changes: customerChanges(before, row),
-        },
-        tx
-      );
+      const { before, row } = await updateCustomerTx(tx, customerId, companyId, parsed, actor);
+      // On a PC in entry mode the edit is recorded for the cloud in the same
+      // transaction (Phase C2); elsewhere this does nothing.
+      await capturePcCustomerUpdateTx(tx, before, row, parsed, actor);
       return row;
     });
 
