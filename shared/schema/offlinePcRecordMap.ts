@@ -4,8 +4,9 @@ import { companies } from "./common";
 
 /**
  * Full offline mode (Phase C1), migration 0013_offline_pc_record_map: which
- * cloud customer or ledger account each record a PC created offline became, per
- * PC (server/edge/phase9PcRecordMap.mjs). Rows are never changed or removed.
+ * cloud customer, ledger account or (Phase C3, migration 0014) supplier each
+ * record a PC created offline became, per PC (server/edge/phase9PcRecordMap.mjs).
+ * Rows are never changed or removed.
  */
 export const factoryEdgePcRecordMap = pgTable(
   "factory_edge_pc_record_map",
@@ -24,7 +25,10 @@ export const factoryEdgePcRecordMap = pgTable(
   },
   (table) => [
     primaryKey({ name: "factory_edge_pc_record_map_pkey", columns: [table.siteId, table.recordType, table.localId] }),
-    check("factory_edge_pc_record_map_type_check", sql`${table.recordType} IN ('customer', 'ledger_account')`),
+    check(
+      "factory_edge_pc_record_map_type_check",
+      sql`${table.recordType} IN ('customer', 'ledger_account', 'supplier')`
+    ),
     check("factory_edge_pc_record_map_local_id_check", sql`${table.localId} >= 1000000000`),
     check("factory_edge_pc_record_map_cloud_id_check", sql`${table.cloudId} > 0 AND ${table.cloudId} < 1000000000`),
   ]

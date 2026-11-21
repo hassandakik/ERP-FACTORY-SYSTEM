@@ -495,7 +495,24 @@ cloud is held as `PHASE9_CUSTOMER_EDIT_TARGET_GONE`. Openings, the linked
 ledger and the code cannot be edited offline (`OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`).
 Covered by `tests/pc-sync-offline-customer-edits.test.ts`.
 
-Still to come: supplier creates and edits with clash holds, suppliers and accounts (rest of Phase C),
+Suppliers on a PC (Phase C3). A supplier created on a PC (`supplier.create.v1`)
+is created once in the cloud through the live service; the PC's code is kept
+when the cloud does not use it yet, otherwise one is derived from the name. Its
+local id is mapped (`factory_edge_pc_record_map`, widened to suppliers by
+migration 0014) and translated in later entries that name it (`supplierId` on a
+voucher line, `accountType: "supplier"` on a journal or payment line). One with
+the same name or phone as an existing supplier is held as
+`PHASE9_SUPPLIER_POSSIBLE_DUPLICATE`; in the PC app an Admin or Developer creates
+it as new or picks the existing supplier it is (refused while it carries an
+opening balance, `PHASE9_SUPPLIER_MERGE_OPENING_BALANCE`). Discarding it also
+refuses the outstanding entries naming it (`PC_SYNC_NAMES_DISCARDED_SUPPLIER`).
+An edit (`supplier.update.v1`: name, email, phone, address, tax id, payment
+terms, active) applies like a customer edit; a field the cloud changed meanwhile
+is held as `PHASE9_SUPPLIER_EDIT_CLASH`, and an edit of a removed supplier as
+`PHASE9_SUPPLIER_EDIT_TARGET_GONE`. The opening, the code and the stock group
+cannot be changed offline. Covered by `tests/pc-sync-offline-suppliers.test.ts`.
+
+Still to come: accounts, suppliers and accounts (rest of Phase C),
 edits and deletes of synced records (Phase D), and factory screens and files
 (Phase E).
 

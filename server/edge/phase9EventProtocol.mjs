@@ -42,6 +42,14 @@ import {
   phase9CustomerUpdateEnvelope,
 } from "./phase9CustomerUpdateEnvelope.mjs";
 import {
+  PHASE9_SUPPLIER_CREATE_KIND,
+  PHASE9_SUPPLIER_DUPLICATE_CONFLICT,
+  PHASE9_SUPPLIER_EDIT_CLASH_CONFLICT,
+  PHASE9_SUPPLIER_UPDATE_KIND,
+  phase9SupplierCreateEnvelope,
+  phase9SupplierUpdateEnvelope,
+} from "./phase9SupplierEnvelope.mjs";
+import {
   PHASE9_STOCK_ADJUST_KIND,
   PHASE9_STOCK_NEGATIVE_CONFLICT,
   PHASE9_STOCK_TRANSFER_KIND,
@@ -317,6 +325,19 @@ const STREAMS = Object.freeze({
         phase9CustomerUpdateEnvelope,
         "customerId",
         [PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT]
+      ),
+      // Phase C3: suppliers created and edited on a PC, before the entries naming them.
+      [PHASE9_SUPPLIER_CREATE_KIND]: plainKind(
+        PHASE9_SUPPLIER_CREATE_KIND,
+        phase9SupplierCreateEnvelope,
+        "localSupplierId",
+        [PHASE9_SUPPLIER_DUPLICATE_CONFLICT]
+      ),
+      [PHASE9_SUPPLIER_UPDATE_KIND]: plainKind(
+        PHASE9_SUPPLIER_UPDATE_KIND,
+        phase9SupplierUpdateEnvelope,
+        "supplierId",
+        [PHASE9_SUPPLIER_EDIT_CLASH_CONFLICT]
       ),
       [PHASE9_PAYMENT_DELETE_KIND]: Object.freeze({
         parse: (payload) => rebuiltPayload(payload, PHASE9_PAYMENT_DELETE_KIND, phase9PaymentDeleteEnvelope),

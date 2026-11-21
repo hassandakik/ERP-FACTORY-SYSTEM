@@ -236,13 +236,26 @@ export async function decideUnconfirmed(local, operationId, decision) {
 }
 
 const CUSTOMER_CREATE_KIND = "customer.create.v1";
-const CUSTOMER_DUPLICATE_CODE = "PHASE9_CUSTOMER_POSSIBLE_DUPLICATE";
+const SUPPLIER_CREATE_KIND = "supplier.create.v1";
+/** The creates a held duplicate may be approved as an existing record for, and their duplicate code. */
+const MERGEABLE = Object.freeze({
+  [CUSTOMER_CREATE_KIND]: "PHASE9_CUSTOMER_POSSIBLE_DUPLICATE",
+  [SUPPLIER_CREATE_KIND]: "PHASE9_SUPPLIER_POSSIBLE_DUPLICATE",
+});
 const DEPENDENT_STATUSES = ["unconfirmed", "pending", "waiting", "conflict"];
 
-/** Refuses every outstanding entry naming the customer (or its ledger) of a discarded customer create. */
+/** The PC records a discarded create would have made: "customer:<id>", "ledger_account:<id>", "supplier:<id>". */
+function createdRecords(envelope) {
+  if (envelope.kind === SUPPLIER_CREATE_KIND) return new Set([`supplier:${envelope.localSupplierId}`]);
+  const gone = new Set([`customer:${envelope.localCustomerId}`]);
+  if (envelope.localLedgerAccountId) gone.add(`ledger_account:${envelope.localLedgerAccountId}`);
+  return gone;
+}
+
+/** Refuses every outstanding entry naming a record of a discarded customer or supplier create. */
 async function refuseDependents(local, op) {
-  const gone = new Set([`customer:${op.envelope.localCustomerId}`]);
-  if (op.envelope.localLedgerAccountId) gone.add(`ledger_account:${op.envelope.localLedgerAccountId}`);
+  const gone = createdRecords(op.envelope);
+  const code = op.envelope.kind === SUPPLIER_CREATE_KIND ? "PC_SYNC_NAMES_DISCARDED_SUPPLIER" : "PC_SYNC_NAMES_DISCARDED_CUSTOMER";
   const { rows } = await local.query(
     "SELECT id, input, envelope FROM pc_local.outbox WHERE status = ANY($1::text[]) AND id <> $2 ORDER BY id",
     [DEPENDENT_STATUSES, op.id]
@@ -251,7 +264,7 @@ async function refuseDependents(local, op) {
   for (const row of rows) {
     const named = phase9PcRecordReferences(row.envelope ?? row.input);
     if (![...named].some((key) => gone.has(key))) continue;
-    await mark(local, row.id, "refused", { code: "PC_SYNC_NAMES_DISCARDED_CUSTOMER" });
+    await mark(local, row.id, "refused", { code });
     refused += 1;
   }
   return refused;
@@ -279,10 +292,10 @@ export async function resolveConflict(local, cloud, operationId, decision, { mer
   const op = rows[0];
   if (!op) throw new PcSyncAgentError("PC_SYNC_CONFLICT_NOT_FOUND");
   if (decision === "approve" && !op.overridable) throw new PcSyncAgentError("PC_SYNC_CONFLICT_NOT_OVERRIDABLE");
-  if (mergeInto !== null && (op.envelope?.kind !== CUSTOMER_CREATE_KIND || op.code !== CUSTOMER_DUPLICATE_CODE)) {
+  if (mergeInto !== null && (!Object.hasOwn(MERGEABLE, op.envelope?.kind ?? "") || op.code !== MERGEABLE[op.envelope.kind])) {
     throw new PcSyncAgentError("PC_SYNC_MERGE_NOT_ALLOWED");
   }
-  if (decision === "discard" && op.envelope?.kind === CUSTOMER_CREATE_KIND) {
+  if (decision === "discard" && Object.hasOwn(MERGEABLE, op.envelope?.kind ?? "")) {
     // A customer the cloud never created: the entries that name it (or its
     // ledger) can never apply, so they are refused with it instead of waiting
     // forever and holding up every later entry.

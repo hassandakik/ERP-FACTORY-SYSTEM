@@ -6,13 +6,20 @@
  *   PC and company and shared by everyone using that PC, so an entry one person
  *   makes can name a customer another person created there. Without it, the
  *   delivery device id is used.
- * - `mergeInto`: with the possible-duplicate approval of a held customer, the
- *   existing cloud customer the PC's customer is approved as.
+ * - `mergeInto`: with the possible-duplicate approval of a held customer (or,
+ *   Phase C3, supplier), the existing cloud record the PC's is approved as.
  */
 import {
   PHASE9_CUSTOMER_CREATE_KIND,
   PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
 } from "../../edge/phase9CustomerCreateEnvelope.mjs";
+import { PHASE9_SUPPLIER_CREATE_KIND, PHASE9_SUPPLIER_DUPLICATE_CONFLICT } from "../../edge/phase9SupplierEnvelope.mjs";
+
+/** The held creates that may be approved as an existing record, and their duplicate code. */
+const MERGEABLE: Readonly<Record<string, string>> = Object.freeze({
+  [PHASE9_CUSTOMER_CREATE_KIND]: PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
+  [PHASE9_SUPPLIER_CREATE_KIND]: PHASE9_SUPPLIER_DUPLICATE_CONFLICT,
+});
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,8 +42,8 @@ export function pcRequestExtras(
       typeof mergeInto !== "number" ||
       !Number.isSafeInteger(mergeInto) ||
       mergeInto < 1 ||
-      kind !== PHASE9_CUSTOMER_CREATE_KIND ||
-      override !== PHASE9_CUSTOMER_DUPLICATE_CONFLICT)
+      !Object.hasOwn(MERGEABLE, kind) ||
+      override !== MERGEABLE[kind])
   ) {
     return null;
   }

@@ -6456,7 +6456,7 @@ constraint	public.factory_edge_pc_record_map.factory_edge_pc_record_map_cloud_id
 constraint	public.factory_edge_pc_record_map.factory_edge_pc_record_map_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id)","validated":true}
 constraint	public.factory_edge_pc_record_map.factory_edge_pc_record_map_local_id_check	{"type":"c","def":"CHECK (local_id >= 1000000000)","validated":true}
 constraint	public.factory_edge_pc_record_map.factory_edge_pc_record_map_pkey	{"type":"p","def":"PRIMARY KEY (site_id, record_type, local_id)","validated":true}
-constraint	public.factory_edge_pc_record_map.factory_edge_pc_record_map_type_check	{"type":"c","def":"CHECK (record_type = ANY (ARRAY['customer'::text, 'ledger_account'::text]))","validated":true}
+constraint	public.factory_edge_pc_record_map.factory_edge_pc_record_map_type_check	{"type":"c","def":"CHECK (record_type = ANY (ARRAY['customer'::text, 'ledger_account'::text, 'supplier'::text]))","validated":true}
 constraint	public.factory_edge_pos_counter.factory_edge_pos_counter_pkey	{"type":"p","def":"PRIMARY KEY (site_id)","validated":true}
 constraint	public.factory_edge_pos_outbox.factory_edge_pos_outbox_site_id_lan_invoice_number_unique	{"type":"u","def":"UNIQUE (site_id, lan_invoice_number)","validated":true}
 constraint	public.factory_edge_pos_outbox.factory_edge_pos_outbox_site_id_operation_id_unique	{"type":"u","def":"UNIQUE (site_id, operation_id)","validated":true}
