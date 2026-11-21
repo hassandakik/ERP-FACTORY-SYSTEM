@@ -259,8 +259,12 @@ plan are in the plan document and the
   it carries an opening balance), and the map is filed under a per-PC record
   key shared by everyone using the PC, so one person's entry can name a
   customer another person created there. Map reads are always for one company.
-- Next: master edits with clash holds, suppliers and accounts; then Phases D
-  and E.
+- Phase C2: customer edits on a PC (`customer.update.v1`): only the changed
+  fields travel, each with the PC's value before and after; a field the cloud
+  changed meanwhile is held (`PHASE9_CUSTOMER_EDIT_CLASH`, cloud kept until an
+  Admin/Developer approves); openings, the linked ledger and the code are not
+  editable offline.
+- Next: suppliers (create and edit) and accounts; then Phases D and E.
 
 ## Resume checklist (next session)
 

@@ -482,7 +482,20 @@ or cash sale paying into the PC's ledger is translated the same way. Customers c
 `PHASE9_ACTOR_ROLE_NOT_PERMITTED`, because the replay cannot repeat that
 role's verified-create check. Covered by `tests/pc-sync-offline-customers.test.ts`.
 
-Still to come: customer and supplier edits with clash holds, suppliers and accounts (rest of Phase C),
+Customer edits on a PC (Phase C2, `customer.update.v1`). Editing a customer's
+name, phone, active flag, statement note or payment terms on a PC records only
+the changed fields, each with the value the PC had before the edit. The cloud
+applies them through the live update service (history rules and audit row
+included). If the cloud changed one of those fields meanwhile, the edit is held
+as `PHASE9_CUSTOMER_EDIT_CLASH`, listing each field with the PC's before value,
+the PC's new value and the cloud's value; the cloud's version stays until an
+Admin or Developer approves (the PC's values win) or discards it. A cloud change
+to a field the PC did not touch is kept. An edit of a customer removed in the
+cloud is held as `PHASE9_CUSTOMER_EDIT_TARGET_GONE`. Openings, the linked
+ledger and the code cannot be edited offline (`OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`).
+Covered by `tests/pc-sync-offline-customer-edits.test.ts`.
+
+Still to come: supplier creates and edits with clash holds, suppliers and accounts (rest of Phase C),
 edits and deletes of synced records (Phase D), and factory screens and files
 (Phase E).
 

@@ -37,6 +37,11 @@ import {
   phase9CustomerCreateEnvelope,
 } from "./phase9CustomerCreateEnvelope.mjs";
 import {
+  PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT,
+  PHASE9_CUSTOMER_UPDATE_KIND,
+  phase9CustomerUpdateEnvelope,
+} from "./phase9CustomerUpdateEnvelope.mjs";
+import {
   PHASE9_STOCK_ADJUST_KIND,
   PHASE9_STOCK_NEGATIVE_CONFLICT,
   PHASE9_STOCK_TRANSFER_KIND,
@@ -305,6 +310,13 @@ const STREAMS = Object.freeze({
         phase9CustomerCreateEnvelope,
         "localCustomerId",
         [PHASE9_CUSTOMER_DUPLICATE_CONFLICT]
+      ),
+      // Phase C2: a customer edited on a PC, after its create (if it was made there).
+      [PHASE9_CUSTOMER_UPDATE_KIND]: plainKind(
+        PHASE9_CUSTOMER_UPDATE_KIND,
+        phase9CustomerUpdateEnvelope,
+        "customerId",
+        [PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT]
       ),
       [PHASE9_PAYMENT_DELETE_KIND]: Object.freeze({
         parse: (payload) => rebuiltPayload(payload, PHASE9_PAYMENT_DELETE_KIND, phase9PaymentDeleteEnvelope),

@@ -11,6 +11,13 @@ import type { Customer } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { capturePcLocalEnvelopeTx, isPcLocalId, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import { phase9CustomerCreateEnvelope } from "../../edge/phase9CustomerCreateEnvelope.mjs";
+import {
+  PHASE9_CUSTOMER_EDIT_FIELDS,
+  phase9CustomerUpdateEnvelope,
+  type Phase9CustomerEditField,
+  type Phase9CustomerEditValue,
+  type Phase9CustomerUpdateEvidence,
+} from "../../edge/phase9CustomerUpdateEnvelope.mjs";
 import { CustomerRouteError } from "./customerErrors";
 import type { CustomerAuditActor } from "./customerRequestContext";
 
@@ -53,4 +60,57 @@ export async function capturePcCustomerCreateTx(
     throw new CustomerRouteError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
   }
   await capturePcLocalEnvelopeTx(tx, envelope, envelope.localCustomerId);
+}
+
+/** A customer field as the offline evidence carries it (blank text is null). */
+function editValue(field: Phase9CustomerEditField, value: unknown): Phase9CustomerEditValue {
+  if (field === "phone" || field === "statementNote") return textOrNull(value);
+  if (field === "paymentTermsDays") return value == null ? null : Number(value);
+  if (field === "active") return value === true;
+  return typeof value === "string" ? value : String(value ?? "");
+}
+
+/**
+ * Phase C2: a customer edited on a PC in entry mode is recorded for the cloud
+ * as `customer.update.v1` in the edit's own transaction, with each changed
+ * field's value before and after. An edit of anything not editable offline
+ * (the opening, the linked ledger) is refused and rolls back. Anywhere else
+ * this does nothing.
+ */
+export async function capturePcCustomerUpdateTx(
+  tx: DbTransaction,
+  before: Customer,
+  after: Customer,
+  patch: Record<string, unknown>,
+  actor: CustomerAuditActor
+): Promise<void> {
+  if (!pcLocalEntryMode()) return;
+  const changed = Object.keys(patch).filter(
+    (field) => String(before[field as keyof Customer] ?? "") !== String(after[field as keyof Customer] ?? "")
+  );
+  if (changed.some((field) => !Object.hasOwn(PHASE9_CUSTOMER_EDIT_FIELDS, field))) {
+    throw new CustomerRouteError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+  }
+  const changes: Phase9CustomerUpdateEvidence["changes"] = {};
+  for (const field of Object.keys(PHASE9_CUSTOMER_EDIT_FIELDS) as Phase9CustomerEditField[]) {
+    const was = editValue(field, before[field]);
+    const now = editValue(field, after[field]);
+    if (was !== now) changes[field] = { before: was, after: now };
+  }
+  if (!Object.keys(changes).length) return;
+  let envelope;
+  try {
+    envelope = phase9CustomerUpdateEnvelope({
+      requestId: randomUUID(),
+      companyId: after.companyId,
+      actorUserId: actor.userId,
+      actorUsername: actor.username,
+      businessDate: new Date().toISOString().slice(0, 10),
+      customerId: after.id,
+      changes,
+    });
+  } catch {
+    throw new CustomerRouteError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+  }
+  await capturePcLocalEnvelopeTx(tx, envelope, envelope.customerId);
 }
