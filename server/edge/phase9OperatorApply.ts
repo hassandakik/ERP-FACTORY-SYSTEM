@@ -63,7 +63,7 @@ import { PHASE9_ATTACHMENT_KIND, PHASE9_ATTACHMENT_UPDATE_KIND } from "./phase9A
 import { phase9AttachmentUpdateApplyHandler } from "./phase9AttachmentUpdateApply";
 import { phase9PaymentApplyHandler } from "./phase9PaymentApply";
 import { phase9JournalApplyHandler } from "./phase9JournalApply";
-import { PHASE9_JOURNAL_KIND } from "./phase9JournalEnvelope.mjs";
+import { PHASE9_JOURNAL_EDIT_KIND, PHASE9_JOURNAL_KIND } from "./phase9JournalEnvelope.mjs";
 import { phase9PurchaseVoucherApplyHandler, phase9SalesVoucherApplyHandler } from "./phase9AccountingVoucherApply";
 import { PHASE9_PURCHASE_VOUCHER_KIND, PHASE9_SALES_VOUCHER_KIND } from "./phase9AccountingVoucherEnvelope.mjs";
 import { phase9CustomerCreateApplyHandler } from "./phase9CustomerCreateApply";
@@ -74,6 +74,7 @@ import { phase9SupplierCreateApplyHandler, phase9SupplierUpdateApplyHandler } fr
 import { PHASE9_SUPPLIER_CREATE_KIND, PHASE9_SUPPLIER_UPDATE_KIND } from "./phase9SupplierEnvelope.mjs";
 import { phase9LedgerAccountApplyHandler } from "./phase9LedgerAccountApply";
 import { PHASE9_LEDGER_ACCOUNT_CREATE_KIND } from "./phase9LedgerAccountEnvelope.mjs";
+import { phase9JournalEditApplyHandler } from "./phase9JournalEditApply";
 import { phase9PaymentDeleteApplyHandler, phase9PaymentEditApplyHandler } from "./phase9PaymentFollowUpApply";
 import { PHASE9_PAYMENT_DELETE_KIND, PHASE9_PAYMENT_EDIT_KIND, PHASE9_PAYMENT_KIND } from "./phase9PaymentEnvelope.mjs";
 import { PHASE9_STOCK_ADJUST_KIND, PHASE9_STOCK_TRANSFER_KIND } from "./phase9StockEnvelope.mjs";
@@ -115,6 +116,7 @@ export const PHASE9_HANDLERS = Object.freeze({
   [PHASE9_SUPPLIER_CREATE_KIND]: phase9SupplierCreateApplyHandler,
   [PHASE9_SUPPLIER_UPDATE_KIND]: phase9SupplierUpdateApplyHandler,
   [PHASE9_LEDGER_ACCOUNT_CREATE_KIND]: phase9LedgerAccountApplyHandler,
+  [PHASE9_JOURNAL_EDIT_KIND]: phase9JournalEditApplyHandler,
 });
 
 const REVIEWER_ROLES = ["Admin", "Developer"];

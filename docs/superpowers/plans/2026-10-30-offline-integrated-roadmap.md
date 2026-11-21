@@ -274,7 +274,17 @@ plan are in the plan document and the
   (`PHASE9_LEDGER_ACCOUNT_REVIEW`); an Admin/Developer approves it (created
   through the live service) or approves it as an existing account of the same
   type. Entries naming it wait until then. This completes Phase C.
-- Next: Phase D (edits and deletes of synced records), then Phase E.
+- Phase D owner decisions (2026-11-21): Journal edits first; container
+  Purchase voucher edits (which update the purchase order and container
+  totals) are now also to be taken offline, reversing the earlier
+  online-only decision for that edit.
+- Phase D1a: posted, non-optional Journals edited on a PC
+  (`voucher.journal-edit.v1`), applied through the live code
+  (`updateActiveJournalTx`) only while the cloud voucher is what the PC saw
+  (SHA-256), else held (`PHASE9_JOURNAL_CHANGED`); intercompany, optional and
+  removed journals are never applied offline.
+- Next: D1b container Purchase voucher edits; then the rest of Phase D
+  (reversals, customer/supplier deletes, credit notes) and Phase E.
 
 ## Resume checklist (next session)
 
