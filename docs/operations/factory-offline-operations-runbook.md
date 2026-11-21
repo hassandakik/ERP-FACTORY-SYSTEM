@@ -512,9 +512,24 @@ is held as `PHASE9_SUPPLIER_EDIT_CLASH`, and an edit of a removed supplier as
 `PHASE9_SUPPLIER_EDIT_TARGET_GONE`. The opening, the code and the stock group
 cannot be changed offline. Covered by `tests/pc-sync-offline-suppliers.test.ts`.
 
-Still to come: accounts, suppliers and accounts (rest of Phase C),
-edits and deletes of synced records (Phase D), and factory screens and files
-(Phase E).
+Ledger accounts on a PC (Phase C4, owner decision 2026-11-21). Every ledger
+account created on a PC (`ledger_account.create.v1`) is held for review as
+`PHASE9_LEDGER_ACCOUNT_REVIEW`, listing the existing accounts with the same name
+or code, so the chart of accounts never changes without an Admin or Developer.
+Entries from the PC naming it wait meanwhile. In the PC app's held-entries
+dialog they approve it (created through the live service, with the same name,
+reserved-code, opening and sub-type rules; the PC's code is kept when free) or
+pick the existing account it is: the same account type only
+(`PHASE9_LEDGER_ACCOUNT_MERGE_TYPE_MISMATCH`), and never one carrying an
+opening balance (`PHASE9_LEDGER_ACCOUNT_MERGE_OPENING_BALANCE`). An approval the
+account rules refuse (e.g. the name is already used) stays held as
+`PHASE9_LEDGER_ACCOUNT_CREATE_REFUSED`. Discarding it refuses the entries
+naming it (`PC_SYNC_NAMES_DISCARDED_ACCOUNT`). A parent created on the PC and
+foreign-currency openings are not taken offline. Covered by
+`tests/pc-sync-offline-ledger-accounts.test.ts`. This completes Phase C.
+
+Still to come: edits and deletes of synced records (Phase D), and factory
+screens and files (Phase E).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 sync process and the staged server were exercised on Linux only; the Electron

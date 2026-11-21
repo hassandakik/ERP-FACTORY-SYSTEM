@@ -50,6 +50,11 @@ import {
   phase9SupplierUpdateEnvelope,
 } from "./phase9SupplierEnvelope.mjs";
 import {
+  PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
+  PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT,
+  phase9LedgerAccountCreateEnvelope,
+} from "./phase9LedgerAccountEnvelope.mjs";
+import {
   PHASE9_STOCK_ADJUST_KIND,
   PHASE9_STOCK_NEGATIVE_CONFLICT,
   PHASE9_STOCK_TRANSFER_KIND,
@@ -338,6 +343,13 @@ const STREAMS = Object.freeze({
         phase9SupplierUpdateEnvelope,
         "supplierId",
         [PHASE9_SUPPLIER_EDIT_CLASH_CONFLICT]
+      ),
+      // Phase C4: a ledger account created on a PC, always held for review.
+      [PHASE9_LEDGER_ACCOUNT_CREATE_KIND]: plainKind(
+        PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
+        phase9LedgerAccountCreateEnvelope,
+        "localLedgerAccountId",
+        [PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT]
       ),
       [PHASE9_PAYMENT_DELETE_KIND]: Object.freeze({
         parse: (payload) => rebuiltPayload(payload, PHASE9_PAYMENT_DELETE_KIND, phase9PaymentDeleteEnvelope),

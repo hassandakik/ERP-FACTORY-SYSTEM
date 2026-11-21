@@ -72,6 +72,7 @@ export const PC_LOCAL_EVIDENCE_ROUTES: readonly RegExp[] = Object.freeze([
   /^PUT \/api\/customers\/\d+$/,
   /^POST \/api\/suppliers$/,
   /^PATCH \/api\/suppliers\/\d+$/,
+  /^POST \/api\/ledger-accounts$/,
   /^POST \/api\/stock-items\/(update-names-by-code|bulk-assign-category|bulk-update-prices|import-opening-balances|bulk-update-uom|bulk-rename|import-barcodes|update-categories)$/,
 ]);
 

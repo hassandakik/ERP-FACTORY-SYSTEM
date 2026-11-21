@@ -269,7 +269,12 @@ plan are in the plan document and the
   mapped (migration 0014 lets the record map hold suppliers) and translated
   in later entries (`supplierId`, `accountType: "supplier"`); look-alikes held
   (approve as new, or as the existing supplier); edit clashes held.
-- Next: accounts; then Phases D and E.
+- Phase C4 (owner decision 2026-11-21): a ledger account created on a PC
+  (`ledger_account.create.v1`) is always held for review
+  (`PHASE9_LEDGER_ACCOUNT_REVIEW`); an Admin/Developer approves it (created
+  through the live service) or approves it as an existing account of the same
+  type. Entries naming it wait until then. This completes Phase C.
+- Next: Phase D (edits and deletes of synced records), then Phase E.
 
 ## Resume checklist (next session)
 
