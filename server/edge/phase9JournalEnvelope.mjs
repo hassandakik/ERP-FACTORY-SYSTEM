@@ -125,3 +125,66 @@ export function phase9JournalEnvelope(evidence) {
     journal: journalInputs(evidence.journal),
   };
 }
+
+/**
+ * Phase D1 (owner decision 2026-11-21): a posted, non-optional Journal edited
+ * offline on a PC (PATCH /api/vouchers/:id/journal). The edit carries the
+ * journal's new inputs and the SHA-256 of the voucher as the PC saw it before
+ * the edit; the cloud applies it only while its voucher is still that, else it
+ * is held (PHASE9_JOURNAL_CHANGED) for an Admin or Developer. The voucher is
+ * named by its cloud id, or (made on the same PC) by the local id of its create.
+ */
+export const PHASE9_JOURNAL_EDIT_KIND = "voucher.journal-edit.v1";
+export const PHASE9_JOURNAL_CHANGED_CONFLICT = "PHASE9_JOURNAL_CHANGED";
+const SHA256 = /^[0-9a-f]{64}$/;
+const EDIT_FIELDS = Object.freeze(
+  [
+    "actorUserId",
+    "actorUsername",
+    "beforeSha256",
+    "companyId",
+    "journal",
+    "localVoucherId",
+    "requestId",
+    "voucherRef",
+  ].sort()
+);
+
+function voucherRef(named) {
+  if (keys(named, ["localVoucherId", "origin"]) && named.origin === "lan" && ref(named.localVoucherId)) {
+    return { origin: "lan", localVoucherId: named.localVoucherId };
+  }
+  if (keys(named, ["origin", "voucherId"]) && named.origin === "cloud" && ref(named.voucherId)) {
+    return { origin: "cloud", voucherId: named.voucherId };
+  }
+  return refuse();
+}
+
+/** The canonical evidence of a Journal edited on a PC, or Phase9JournalRefusal. */
+export function phase9JournalEditEnvelope(evidence) {
+  if (
+    !keys(evidence, EDIT_FIELDS) ||
+    !ref(evidence.companyId) ||
+    !ref(evidence.localVoucherId) ||
+    !text(evidence.actorUserId, 255) ||
+    !text(evidence.actorUsername, 255) ||
+    typeof evidence.requestId !== "string" ||
+    !UUID.test(evidence.requestId) ||
+    typeof evidence.beforeSha256 !== "string" ||
+    !SHA256.test(evidence.beforeSha256) ||
+    evidence.journal?.optional !== false
+  ) {
+    refuse();
+  }
+  return {
+    kind: PHASE9_JOURNAL_EDIT_KIND,
+    requestId: evidence.requestId,
+    companyId: evidence.companyId,
+    actorUserId: evidence.actorUserId,
+    actorUsername: evidence.actorUsername,
+    localVoucherId: evidence.localVoucherId,
+    voucherRef: voucherRef(evidence.voucherRef),
+    beforeSha256: evidence.beforeSha256,
+    journal: journalInputs(evidence.journal),
+  };
+}

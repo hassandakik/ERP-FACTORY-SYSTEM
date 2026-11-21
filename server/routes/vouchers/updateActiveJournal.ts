@@ -1,7 +1,5 @@
 // Extracted from ./centralJournalLifecycleRoute.ts to keep that module under the source-size cap.
 import type { NextFunction, Request, Response } from "express";
-import { and, eq, sql } from "drizzle-orm";
-import { voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import {
@@ -12,18 +10,14 @@ import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
-import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
 import { buildManualJournalPostingRequest } from "../../services/accounting/manualJournalPosting";
 import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
-import { findIntercompanyCounterpart, syncIntercompanyCounterpartTx } from "./intercompanyCounterpartRescale";
-import {
-  assertVoucherEditableTx,
-  recordVoucherEditAuditTx,
-  sendVoucherCorrectionRefusal,
-} from "../../services/accounting/voucherCorrection";
-import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
+import { findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
+import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { postingDependencies, syncJournalToOrderChargeTx } from "./syncJournalToOrderChargeTx";
+import { updateActiveJournalTx } from "./updateActiveJournalTx";
+import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "./journalPcCapture";
+import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 
 export async function updateActiveJournal(req: Request, res: Response, next: NextFunction): Promise<void> {
   const startedAt = Date.now();
@@ -60,6 +54,12 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
     // transitions retain the unchanged legacy behavior until their draft lifecycle
     // is separately designed.
     if (existing.voucherType !== "Journal" || existing.optional || req.body?.optional === true) {
+      // On a PC in entry mode only an active journal's edit is recorded for the
+      // cloud (Phase D1); the compatibility route would commit unrecorded.
+      if (pcLocalEntryMode()) {
+        res.status(423).json({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
+        return;
+      }
       next();
       return;
     }
@@ -124,109 +124,24 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
 
     const result = await inEditScope(() =>
       db.transaction(async (tx) => {
-        await tx.execute(sql`
-        SELECT id FROM vouchers
-        WHERE id = ${voucherId} AND company_id = ${companyId}
-        FOR UPDATE
-      `);
-
-        const [lockedVoucher] = await tx
-          .select()
-          .from(vouchers)
-          .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
-          .limit(1);
-        if (!lockedVoucher || lockedVoucher.deletedAt) {
-          throw new Error("Voucher not found or already deleted");
-        }
-        if (lockedVoucher.optional) {
-          throw new Error("Optional journal transitions must use the compatibility route");
-        }
-        // Phase 22 A (correction policy): open period only (409
-        // VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD otherwise); a reversed journal is not edited.
-        const editContext = await assertVoucherEditableTx(tx, voucherId, {
+        // A PC in entry mode records the edit for the cloud with the voucher as
+        // it saw it before (Phase D1); elsewhere this does nothing.
+        const beforeSha256 = await pcJournalEditSnapshotTx(tx, companyId, voucherId, counterpart);
+        const edited = await updateActiveJournalTx(tx, {
           companyId,
-          newVoucherDate: built.request.voucher.voucherDate,
-          newEffectiveDate: built.request.voucher.effectiveDate ?? null,
-        });
-
-        const oldEntries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
-
-        await postingDependencies.ownership.validateVoucherOwnership({
-          tx,
-          companyId,
-          voucher: built.request.voucher,
-          entries: built.request.entries,
-        });
-
-        await applyEmployeeBalanceDeltasTx({
-          tx,
-          companyId,
-          entries: oldEntries,
-          direction: "reverse",
-          missingEmployeeBehavior: "skip",
-        });
-
-        const [updatedVoucher] = await tx
-          .update(vouchers)
-          .set({
-            voucherDate: built.request.voucher.voucherDate,
-            description: built.request.voucher.description ?? null,
-            totalAmount: built.request.voucher.totalAmount,
-            optional: false,
-            currency: built.request.voucher.currency ?? "USD",
-            exchangeRate: built.request.voucher.exchangeRate ?? null,
-            effectiveDate: built.request.voucher.effectiveDate ?? null,
-          })
-          .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
-          .returning();
-
-        await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
-        const insertedEntries = await tx
-          .insert(voucherEntries)
-          .values(built.request.entries.map((entry) => ({ voucherId, ...entry })))
-          .returning();
-
-        await applyEmployeeBalanceDeltasTx({
-          tx,
-          companyId,
-          entries: insertedEntries,
-          direction: "apply",
-          missingEmployeeBehavior: "throw",
-        });
-
-        // Phase 22 A (D3): an engine journal balances exactly; the rounding
-        // remainder of the new lines goes to its ROUNDING line.
-        await rebalanceVoucherRoundingTx(tx, { companyId, voucherId });
-
-        // Wave 12 / phase 22 A: full before/after snapshot in this transaction; a
-        // failed audit write refuses the edit.
-        const audited = await recordVoucherEditAuditTx(tx, {
           voucherId,
-          before: editContext.before,
-          actor: { userId, username: req.session.username, companyId },
-          reason: "Manual journal update",
+          built,
+          counterpart,
+          actor: { userId, username: req.session.username },
         });
-        const createdEntries = audited.entries;
-
-        const actor = { userId, username: req.session.username };
-        await syncJournalToOrderChargeTx(tx, companyId, createdEntries, updatedVoucher.id, actor);
-        if (counterpart) {
-          await syncIntercompanyCounterpartTx(tx, {
-            voucherId,
-            counterpart,
-            oldTotal: lockedVoucher.totalAmount,
-            newTotal: updatedVoucher.totalAmount,
-            newVoucherDate: updatedVoucher.voucherDate,
-            actor,
-          });
-        }
-
-        return {
-          voucher: updatedVoucher,
-          entries: createdEntries,
-          oldEntries,
-          existingVoucher: lockedVoucher,
-        };
+        await capturePcJournalEditTx(tx, {
+          companyId,
+          voucherId,
+          beforeSha256,
+          body: { voucherDate, entries, notes, currency, exchangeRate, effectiveDate },
+          actor: { userId: String(userId), username: req.session.username || "unknown" },
+        });
+        return edited;
       })
     );
 

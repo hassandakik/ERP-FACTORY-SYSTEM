@@ -23,7 +23,13 @@ import {
   phase9StockItemEditEnvelope,
 } from "./phase9StockItemEditEnvelope.mjs";
 import { canonicalEvidence, hashEvidence } from "./edgeSyncStageProtocol.mjs";
-import { PHASE9_JOURNAL_KIND, phase9JournalEnvelope } from "./phase9JournalEnvelope.mjs";
+import {
+  PHASE9_JOURNAL_CHANGED_CONFLICT,
+  PHASE9_JOURNAL_EDIT_KIND,
+  PHASE9_JOURNAL_KIND,
+  phase9JournalEditEnvelope,
+  phase9JournalEnvelope,
+} from "./phase9JournalEnvelope.mjs";
 import {
   PHASE9_PURCHASE_VOUCHER_KIND,
   PHASE9_SALES_VOUCHER_KIND,
@@ -351,6 +357,10 @@ const STREAMS = Object.freeze({
         "localLedgerAccountId",
         [PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT]
       ),
+      // Phase D1: a posted Journal edited on a PC, held when the cloud changed it.
+      [PHASE9_JOURNAL_EDIT_KIND]: plainKind(PHASE9_JOURNAL_EDIT_KIND, phase9JournalEditEnvelope, "localVoucherId", [
+        PHASE9_JOURNAL_CHANGED_CONFLICT,
+      ]),
       [PHASE9_PAYMENT_DELETE_KIND]: Object.freeze({
         parse: (payload) => rebuiltPayload(payload, PHASE9_PAYMENT_DELETE_KIND, phase9PaymentDeleteEnvelope),
         localRef: (payload) => payload.localVoucherId,

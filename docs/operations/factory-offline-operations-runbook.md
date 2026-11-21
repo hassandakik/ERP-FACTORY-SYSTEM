@@ -528,8 +528,23 @@ naming it (`PC_SYNC_NAMES_DISCARDED_ACCOUNT`). A parent created on the PC and
 foreign-currency openings are not taken offline. Covered by
 `tests/pc-sync-offline-ledger-accounts.test.ts`. This completes Phase C.
 
-Still to come: edits and deletes of synced records (Phase D), and factory
-screens and files (Phase E).
+Journal edits on a PC (Phase D1a, `voucher.journal-edit.v1`). Editing a posted,
+non-optional Journal on a PC records its new inputs and the SHA-256 of the
+voucher as the PC saw it (the same digest as Payment edits). The cloud finds the
+journal by its id, or (made on the same PC) through that PC's receipt for its
+create, and applies the edit through the live journal code only while its
+voucher is unchanged; otherwise it is held as `PHASE9_JOURNAL_CHANGED` until an
+Admin or Developer approves (the PC's edit wins) or rejects it. A journal with
+an intercompany counterpart (`PHASE9_JOURNAL_INTERCOMPANY`), a removed or
+optional journal (`PHASE9_JOURNAL_MISSING`), a closed period or any other
+refusal of the posting code can only be rejected. On the PC, an edit of an
+optional journal or of one with an intercompany counterpart is refused
+(`OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`). Covered by
+`tests/pc-sync-offline-journal-edits.test.ts`.
+
+Still to come: container Purchase voucher edits (Phase D1b, owner decision
+2026-11-21), the rest of the edits and deletes of synced records (Phase D), and
+factory screens and files (Phase E).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 sync process and the staged server were exercised on Linux only; the Electron
