@@ -61,6 +61,11 @@ import {
   phase9LedgerAccountCreateEnvelope,
 } from "./phase9LedgerAccountEnvelope.mjs";
 import {
+  PHASE9_PURCHASE_CHANGED_CONFLICT,
+  PHASE9_PURCHASE_EDIT_KIND,
+  phase9PurchaseEditEnvelope,
+} from "./phase9PurchaseEditEnvelope.mjs";
+import {
   PHASE9_STOCK_ADJUST_KIND,
   PHASE9_STOCK_NEGATIVE_CONFLICT,
   PHASE9_STOCK_TRANSFER_KIND,
@@ -360,6 +365,10 @@ const STREAMS = Object.freeze({
       // Phase D1: a posted Journal edited on a PC, held when the cloud changed it.
       [PHASE9_JOURNAL_EDIT_KIND]: plainKind(PHASE9_JOURNAL_EDIT_KIND, phase9JournalEditEnvelope, "localVoucherId", [
         PHASE9_JOURNAL_CHANGED_CONFLICT,
+      ]),
+      // Phase D1b: a container Purchase voucher edited on a PC, held when the cloud changed it.
+      [PHASE9_PURCHASE_EDIT_KIND]: plainKind(PHASE9_PURCHASE_EDIT_KIND, phase9PurchaseEditEnvelope, "voucherId", [
+        PHASE9_PURCHASE_CHANGED_CONFLICT,
       ]),
       [PHASE9_PAYMENT_DELETE_KIND]: Object.freeze({
         parse: (payload) => rebuiltPayload(payload, PHASE9_PAYMENT_DELETE_KIND, phase9PaymentDeleteEnvelope),

@@ -542,9 +542,23 @@ optional journal or of one with an intercompany counterpart is refused
 (`OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`). Covered by
 `tests/pc-sync-offline-journal-edits.test.ts`.
 
-Still to come: container Purchase voucher edits (Phase D1b, owner decision
-2026-11-21), the rest of the edits and deletes of synced records (Phase D), and
-factory screens and files (Phase E).
+Container Purchase voucher edits on a PC (Phase D1b, owner decision
+2026-11-21, `voucher.purchase-edit.v1`). Editing a container purchase voucher's
+lines on a PC records the new lines, the day of the edit and the SHA-256 of the
+voucher and its purchase order (lines and total) as the PC saw them. The cloud
+applies it through the live purchase-edit code (order lines and total,
+container totals, goods lines, goods in transit, audit) only while both are
+unchanged; otherwise it is held as `PHASE9_PURCHASE_CHANGED` until an Admin or
+Developer approves (the PC's edit wins) or rejects it. Admin, Owner and
+Developer may edit any such voucher; a Manager only one dated the day the edit
+was made (`PHASE9_ACTOR_ROLE_NOT_PERMITTED` otherwise). A removed voucher
+(`PHASE9_PURCHASE_MISSING`), a closed period or any other refusal can only be
+rejected. Only purchase vouchers the cloud already has can be edited offline.
+Covered by `tests/pc-sync-offline-purchase-edits.test.ts`.
+
+Still to come: the rest of the edits and deletes of synced records (Phase D:
+reversals, customer and supplier deletes, credit notes), and factory screens and
+files (Phase E).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 sync process and the staged server were exercised on Linux only; the Electron

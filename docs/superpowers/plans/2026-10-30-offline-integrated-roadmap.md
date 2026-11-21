@@ -283,8 +283,14 @@ plan are in the plan document and the
   (`updateActiveJournalTx`) only while the cloud voucher is what the PC saw
   (SHA-256), else held (`PHASE9_JOURNAL_CHANGED`); intercompany, optional and
   removed journals are never applied offline.
-- Next: D1b container Purchase voucher edits; then the rest of Phase D
-  (reversals, customer/supplier deletes, credit notes) and Phase E.
+- Phase D1b (owner decision 2026-11-21): container Purchase vouchers edited
+  on a PC (`voucher.purchase-edit.v1`), applied through the live code
+  (`updatePurchaseVoucherTx`: order lines and total, container totals, goods
+  lines, goods in transit) only while the voucher and its order are what the
+  PC saw, else held (`PHASE9_PURCHASE_CHANGED`); the Manager "today only" rule
+  is judged on the day of the edit.
+- Next: the rest of Phase D (reversals, customer/supplier deletes, credit
+  notes) and Phase E.
 
 ## Resume checklist (next session)
 
