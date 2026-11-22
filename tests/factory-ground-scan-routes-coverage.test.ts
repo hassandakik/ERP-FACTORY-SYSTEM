@@ -72,14 +72,18 @@ describe("ground scan single and bulk scans", () => {
       const dup = await w.agent.post(BASE).send({ referenceNumber: "LABEL-ONLY", locationId: String(w.locationId) });
       expect(dup.status).toBe(409);
 
-      const unlocatedRead = await w.agent.get(BASE);
-      expect(unlocatedRead.body).toHaveLength(1);
-      // The live bale status replaces the scan snapshot.
-      expect(unlocatedRead.body[0]).toMatchObject({ reference_number: liveRef, status: "REMOVED" });
+      // With no location (or "all") the read aggregates every scanned location,
+      // newest first; the live bale status replaces the scan snapshot.
+      const allRead = await w.agent.get(BASE);
+      expect(allRead.body.map((r: { reference_number: string }) => r.reference_number)).toEqual([
+        "LABEL-ONLY",
+        liveRef,
+      ]);
+      expect(allRead.body[1]).toMatchObject({ reference_number: liveRef, status: "REMOVED" });
       const locatedRead = await w.agent.get(BASE).query({ locationId: String(w.locationId) });
       expect(locatedRead.body).toHaveLength(1);
       expect(locatedRead.body[0]).toMatchObject({ reference_number: "LABEL-ONLY", status: "IN_STOCK" });
-      expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(1);
+      expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(2);
     }));
 
   it("bulk-inserts with alias fields and skips empty, blank and excluded items", () =>
