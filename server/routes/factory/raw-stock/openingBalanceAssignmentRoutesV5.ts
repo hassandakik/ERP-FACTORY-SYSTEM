@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { HttpError } from "../../../lib/httpError";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import Decimal from "decimal.js";
@@ -101,16 +102,11 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
           [companyId, baleIds]
         );
         if (baleResult.rows.length !== baleIds.length) {
-          throw Object.assign(
-            new Error("One or more bales no longer exist, are deleted, or belong to another company"),
-            { statusCode: 409 }
-          );
+          throw new HttpError(409, "One or more bales no longer exist, are deleted, or belong to another company");
         }
         for (const bale of baleResult.rows) {
           if (bale.mix_batch_id != null || bale.status !== "IN_STOCK") {
-            throw Object.assign(new Error(`Bale ${bale.id} is no longer an unlinked IN_STOCK bale`), {
-              statusCode: 409,
-            });
+            throw new HttpError(409, `Bale ${bale.id} is no longer an unlinked IN_STOCK bale`);
           }
         }
 
@@ -125,12 +121,10 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
         );
         const storedRate = supplierResult.rows[0]?.current_raw_material_cost_per_kg_usd;
         if (storedRate == null || new Decimal(storedRate).lt(0)) {
-          throw Object.assign(
-            new Error(
-              "Supplier has no valid persisted authoritative USD raw-material rate. " +
-                "Assignment was not applied because consumption must never create or change that rate."
-            ),
-            { statusCode: 409 }
+          throw new HttpError(
+            409,
+            "Supplier has no valid persisted authoritative USD raw-material rate. " +
+              "Assignment was not applied because consumption must never create or change that rate."
           );
         }
         const costPerKgUsd = new Decimal(storedRate);
@@ -140,7 +134,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
           new Decimal(0)
         );
         if (totalKg.lte(0)) {
-          throw Object.assign(new Error("Selected bales have no positive weight"), { statusCode: 400 });
+          throw new HttpError(400, "Selected bales have no positive weight");
         }
         const totalCost = totalKg.times(costPerKgUsd);
         const batchCode = `OB-ASSIGN-${rawStockId}-${Date.now()}`;
@@ -204,7 +198,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
             ]
           );
           if (update.rowCount !== 1) {
-            throw Object.assign(new Error(`Bale ${bale.id} changed during assignment`), { statusCode: 409 });
+            throw new HttpError(409, `Bale ${bale.id} changed during assignment`);
           }
         }
 
@@ -218,7 +212,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
           [totalKg.toDecimalPlaces(3).toFixed(3), rawStockId, companyId, rawStock.container_id]
         );
         if (rawStockUpdate.rowCount !== 1) {
-          throw Object.assign(new Error("Raw-stock row changed during assignment"), { statusCode: 409 });
+          throw new HttpError(409, "Raw-stock row changed during assignment");
         }
 
         await client.query(
