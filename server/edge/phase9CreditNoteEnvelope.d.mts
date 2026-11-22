@@ -40,3 +40,27 @@ export declare class Phase9CreditNoteRefusal extends Error {
 export declare function phase9CreditNoteCreateEnvelope(
   evidence: Phase9CreditNoteCreateEvidence
 ): Phase9CreditNoteCreatePayload;
+
+export declare const PHASE9_CREDIT_NOTE_EDIT_KIND: "credit-note.edit.v1";
+export declare const PHASE9_CREDIT_NOTE_CHANGED_CONFLICT: "PHASE9_CREDIT_NOTE_CHANGED";
+
+export type Phase9CreditNoteVoucherRef =
+  { origin: "lan"; localVoucherId: number } | { origin: "cloud"; voucherId: number };
+
+export type Phase9CreditNoteEditEvidence = {
+  requestId: string;
+  companyId: number;
+  actorUserId: string;
+  actorUsername: string;
+  localVoucherId: number;
+  voucherRef: Phase9CreditNoteVoucherRef;
+  beforeSha256: string;
+  /** voucherDate null: unchanged. */
+  edit: Omit<Phase9CreditNoteInputs, "noteType" | "voucherDate"> & { voucherDate: string | null };
+};
+
+export type Phase9CreditNoteEditPayload = Phase9CreditNoteEditEvidence & { kind: typeof PHASE9_CREDIT_NOTE_EDIT_KIND };
+
+export declare function phase9CreditNoteEditEnvelope(
+  evidence: Phase9CreditNoteEditEvidence
+): Phase9CreditNoteEditPayload;

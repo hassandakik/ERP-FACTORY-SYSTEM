@@ -298,7 +298,10 @@ plan are in the plan document and the
   record or its posted activity changed in the cloud.
 - Phase D4a: Credit and Debit Notes created on a PC (`credit-note.create.v1`),
   created once through the live service (`createCreditNoteTx`).
-- Next: credit note edits (D4b), the remaining gaps (D5); then Phase E.
+- Phase D4b: their edits (`credit-note.edit.v1`), applied through the live
+  service (`updateCreditNoteTx`) while the note is as the PC saw it, else held
+  as `PHASE9_CREDIT_NOTE_CHANGED`.
+- Next: the remaining gaps (D5); then Phase E.
 
 ## Resume checklist (next session)
 

@@ -108,3 +108,72 @@ export function phase9CreditNoteCreateEnvelope(evidence) {
     note: { ...Object.fromEntries(NOTE_FIELDS.filter((f) => f !== "items").map((f) => [f, n[f]])), items },
   };
 }
+
+/**
+ * Phase D4b: a Credit or Debit Note edited offline on a PC
+ * (PATCH /api/credit-notes/:id). The edit carries the note's new inputs, the
+ * note (its cloud id, or the local id of its create on this PC) and the SHA-256
+ * of its voucher as the PC saw it; the cloud applies it only while the note is
+ * unchanged, else it is held (PHASE9_CREDIT_NOTE_CHANGED).
+ */
+export const PHASE9_CREDIT_NOTE_EDIT_KIND = "credit-note.edit.v1";
+export const PHASE9_CREDIT_NOTE_CHANGED_CONFLICT = "PHASE9_CREDIT_NOTE_CHANGED";
+const SHA256 = /^[0-9a-f]{64}$/;
+const EDIT_FIELDS = Object.freeze(
+  [
+    "actorUserId",
+    "actorUsername",
+    "beforeSha256",
+    "companyId",
+    "edit",
+    "localVoucherId",
+    "requestId",
+    "voucherRef",
+  ].sort()
+);
+const EDIT_NOTE_FIELDS = Object.freeze(NOTE_FIELDS.filter((field) => field !== "noteType"));
+
+function editVoucherRef(named) {
+  if (keys(named, ["localVoucherId", "origin"]) && named.origin === "lan" && ref(named.localVoucherId)) {
+    return { origin: "lan", localVoucherId: named.localVoucherId };
+  }
+  if (keys(named, ["origin", "voucherId"]) && named.origin === "cloud" && ref(named.voucherId)) {
+    return { origin: "cloud", voucherId: named.voucherId };
+  }
+  return refuse();
+}
+
+/** The canonical evidence of a Credit or Debit Note edited on a PC, or Phase9CreditNoteRefusal. */
+export function phase9CreditNoteEditEnvelope(evidence) {
+  const e = evidence?.edit;
+  if (
+    !keys(evidence, EDIT_FIELDS) ||
+    typeof evidence.beforeSha256 !== "string" ||
+    !SHA256.test(evidence.beforeSha256) ||
+    !keys(e, EDIT_NOTE_FIELDS) ||
+    (e.voucherDate !== null && !validDay(e.voucherDate))
+  ) {
+    refuse();
+  }
+  // The same checks as a create, with the note type left to the voucher.
+  const built = phase9CreditNoteCreateEnvelope({
+    requestId: evidence.requestId,
+    companyId: evidence.companyId,
+    actorUserId: evidence.actorUserId,
+    actorUsername: evidence.actorUsername,
+    localVoucherId: evidence.localVoucherId,
+    note: { ...e, noteType: "Credit Note", voucherDate: e.voucherDate ?? "2000-01-01" },
+  });
+  const { noteType: _noteType, ...edit } = built.note;
+  return {
+    kind: PHASE9_CREDIT_NOTE_EDIT_KIND,
+    requestId: built.requestId,
+    companyId: built.companyId,
+    actorUserId: built.actorUserId,
+    actorUsername: built.actorUsername,
+    localVoucherId: built.localVoucherId,
+    voucherRef: editVoucherRef(evidence.voucherRef),
+    beforeSha256: evidence.beforeSha256,
+    edit: { ...edit, voucherDate: e.voucherDate },
+  };
+}

@@ -74,6 +74,7 @@ export const PC_LOCAL_EVIDENCE_ROUTES: readonly RegExp[] = Object.freeze([
   /^(PATCH|DELETE) \/api\/suppliers\/\d+$/,
   /^POST \/api\/ledger-accounts$/,
   /^POST \/api\/credit-notes$/,
+  /^PATCH \/api\/credit-notes\/\d+$/,
   /^PATCH \/api\/vouchers\/\d+\/journal$/,
   /^PATCH \/api\/vouchers\/\d+\/purchase$/,
   /^POST \/api\/vouchers\/\d+\/(reverse|exact-reversal)$/,

@@ -587,7 +587,17 @@ translated first, and the note waits until it exists. A refusal by the service
 (e.g. a location of another company) is held as `PHASE9_CREDIT_NOTE_REFUSED` and
 can only be rejected. Covered by `tests/pc-sync-offline-credit-notes.test.ts`.
 
-Still to come: credit note edits and the remaining gaps of Phase D, and factory
+Credit and Debit Note edits on a PC (Phase D4b, `credit-note.edit.v1`). The edit
+records the note's new inputs, the note (its cloud id, or the PC's own create)
+and the SHA-256 of the note as the PC saw it. The cloud applies it through the
+live service (`updateCreditNoteTx`: old lines moved back, new ones posted, audit)
+only while the note is unchanged; otherwise it is held as
+`PHASE9_CREDIT_NOTE_CHANGED` for an Admin or Developer to approve (the PC's edit
+wins) or reject. A note it cannot find (`PHASE9_CREDIT_NOTE_MISSING`), a closed
+period or a refusal by the service (`PHASE9_CREDIT_NOTE_EDIT_REFUSED`) can only
+be rejected. Covered by `tests/pc-sync-offline-credit-note-edits.test.ts`.
+
+Still to come: the remaining gaps of Phase D, and factory
 screens and files (Phase E).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The

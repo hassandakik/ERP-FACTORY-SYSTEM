@@ -46,7 +46,13 @@ import {
   phase9CustomerDeleteEnvelope,
   phase9SupplierDeleteEnvelope,
 } from "./phase9PartyDeleteEnvelope.mjs";
-import { PHASE9_CREDIT_NOTE_CREATE_KIND, phase9CreditNoteCreateEnvelope } from "./phase9CreditNoteEnvelope.mjs";
+import {
+  PHASE9_CREDIT_NOTE_CHANGED_CONFLICT,
+  PHASE9_CREDIT_NOTE_CREATE_KIND,
+  PHASE9_CREDIT_NOTE_EDIT_KIND,
+  phase9CreditNoteCreateEnvelope,
+  phase9CreditNoteEditEnvelope,
+} from "./phase9CreditNoteEnvelope.mjs";
 import {
   PHASE9_JOURNAL_CHANGED_CONFLICT,
   PHASE9_JOURNAL_EDIT_KIND,
@@ -108,5 +114,12 @@ export function phase9PcPaymentKinds(plainKind) {
     ]),
     // Phase D4: Credit and Debit Notes created on a PC.
     [PHASE9_CREDIT_NOTE_CREATE_KIND]: plainKind(PHASE9_CREDIT_NOTE_CREATE_KIND, phase9CreditNoteCreateEnvelope),
+    // Phase D4b: their edits, held when the note changed in the cloud.
+    [PHASE9_CREDIT_NOTE_EDIT_KIND]: plainKind(
+      PHASE9_CREDIT_NOTE_EDIT_KIND,
+      phase9CreditNoteEditEnvelope,
+      "localVoucherId",
+      [PHASE9_CREDIT_NOTE_CHANGED_CONFLICT]
+    ),
   };
 }
