@@ -301,6 +301,9 @@ plan are in the plan document and the
 - Phase D4b: their edits (`credit-note.edit.v1`), applied through the live
   service (`updateCreditNoteTx`) while the note is as the PC saw it, else held
   as `PHASE9_CREDIT_NOTE_CHANGED`.
+- Phase D5a: ledger account edits on a PC (`ledger_account.update.v1`), each
+  held for review (`PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW`) like a PC's new account,
+  applied on approval through the live service (`updateLedgerAccountTx`).
 - Next: the remaining gaps (D5); then Phase E.
 
 ## Resume checklist (next session)

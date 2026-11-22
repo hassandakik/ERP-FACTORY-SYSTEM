@@ -597,6 +597,19 @@ wins) or reject. A note it cannot find (`PHASE9_CREDIT_NOTE_MISSING`), a closed
 period or a refusal by the service (`PHASE9_CREDIT_NOTE_EDIT_REFUSED`) can only
 be rejected. Covered by `tests/pc-sync-offline-credit-note-edits.test.ts`.
 
+Ledger account edits on a PC (Phase D5a, `ledger_account.update.v1`). Only the
+fields that changed travel, each with its value before and after. Like an
+account a PC creates, every edit is held (`PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW`,
+showing the PC's values and the cloud's current ones) until an Admin or
+Developer approves it; approving applies it through the live service
+(`updateLedgerAccountTx`), judging the code/active and system-account rules
+against the editor's current role. An edit of an account the PC created waits
+until that account exists. A refusal by the live rules
+(`PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW` approved but refused:
+`PHASE9_LEDGER_ACCOUNT_EDIT_REFUSED`) can only be rejected. A change of a
+foreign-currency opening is not taken offline. Covered by
+`tests/pc-sync-offline-ledger-account-edits.test.ts`.
+
 Still to come: the remaining gaps of Phase D, and factory
 screens and files (Phase E).
 

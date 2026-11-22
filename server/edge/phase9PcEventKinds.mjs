@@ -25,8 +25,11 @@ import {
 } from "./phase9SupplierEnvelope.mjs";
 import {
   PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
+  PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW_CONFLICT,
   PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT,
+  PHASE9_LEDGER_ACCOUNT_UPDATE_KIND,
   phase9LedgerAccountCreateEnvelope,
+  phase9LedgerAccountUpdateEnvelope,
 } from "./phase9LedgerAccountEnvelope.mjs";
 import {
   PHASE9_PURCHASE_CHANGED_CONFLICT,
@@ -113,6 +116,13 @@ export function phase9PcPaymentKinds(plainKind) {
       PHASE9_SUPPLIER_DELETE_CHANGED_CONFLICT,
     ]),
     // Phase D4: Credit and Debit Notes created on a PC.
+    // Phase D5: ledger account edits, every one held for review.
+    [PHASE9_LEDGER_ACCOUNT_UPDATE_KIND]: plainKind(
+      PHASE9_LEDGER_ACCOUNT_UPDATE_KIND,
+      phase9LedgerAccountUpdateEnvelope,
+      "ledgerAccountId",
+      [PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW_CONFLICT]
+    ),
     [PHASE9_CREDIT_NOTE_CREATE_KIND]: plainKind(PHASE9_CREDIT_NOTE_CREATE_KIND, phase9CreditNoteCreateEnvelope),
     // Phase D4b: their edits, held when the note changed in the cloud.
     [PHASE9_CREDIT_NOTE_EDIT_KIND]: plainKind(
