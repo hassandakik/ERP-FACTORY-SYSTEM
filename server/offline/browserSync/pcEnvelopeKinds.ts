@@ -19,6 +19,7 @@ import { PHASE9_CUSTOMER_UPDATE_KIND } from "../../edge/phase9CustomerUpdateEnve
 import { PHASE9_SUPPLIER_CREATE_KIND, PHASE9_SUPPLIER_UPDATE_KIND } from "../../edge/phase9SupplierEnvelope.mjs";
 import { PHASE9_LEDGER_ACCOUNT_CREATE_KIND } from "../../edge/phase9LedgerAccountEnvelope.mjs";
 import { PHASE9_JOURNAL_EDIT_KIND } from "../../edge/phase9JournalEnvelope.mjs";
+import { PHASE9_PURCHASE_EDIT_KIND } from "../../edge/phase9PurchaseEditEnvelope.mjs";
 
 export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze({
   [PHASE9_PAYMENT_EDIT_KIND]: "payments",
@@ -45,4 +46,6 @@ export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze
   [PHASE9_LEDGER_ACCOUNT_CREATE_KIND]: "payments",
   // Phase D1: on the same stream as the journal it edits.
   [PHASE9_JOURNAL_EDIT_KIND]: "payments",
+  // Phase D1b: container Purchase voucher edits, on the voucher stream too.
+  [PHASE9_PURCHASE_EDIT_KIND]: "payments",
 });
