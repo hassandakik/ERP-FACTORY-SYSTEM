@@ -556,9 +556,22 @@ was made (`PHASE9_ACTOR_ROLE_NOT_PERMITTED` otherwise). A removed voucher
 rejected. Only purchase vouchers the cloud already has can be edited offline.
 Covered by `tests/pc-sync-offline-purchase-edits.test.ts`.
 
+Reversals on a PC (Phase D2, `voucher.reversal.v1`). Reversing a posted voucher
+on a PC ("reverse" with a reason, or "exact") records the original (its cloud
+id, or the local id of its create on this PC), the SHA-256 of the original as
+the PC saw it, and the reversal date (the day it was made when none was given).
+The cloud posts the mirror voucher through the live reversal code (Admin, Owner
+or Developer, as live) only while the original is unchanged; otherwise it is
+held as `PHASE9_REVERSAL_CHANGED`, and approving posts the reversal against the
+current version. An original already reversed, an intercompany or trip-owned
+voucher, a closed period or any other refusal of the correction policy is held
+as `PHASE9_REVERSAL_REFUSED` and can only be rejected; an original the cloud
+does not have as `PHASE9_REVERSAL_ORIGINAL_MISSING`. Covered by
+`tests/pc-sync-offline-reversals.test.ts`.
+
 Still to come: the rest of the edits and deletes of synced records (Phase D:
-reversals, customer and supplier deletes, credit notes), and factory screens and
-files (Phase E).
+customer and supplier deletes, credit notes, the remaining gaps), and factory
+screens and files (Phase E).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 sync process and the staged server were exercised on Linux only; the Electron

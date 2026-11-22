@@ -289,8 +289,11 @@ plan are in the plan document and the
   lines, goods in transit) only while the voucher and its order are what the
   PC saw, else held (`PHASE9_PURCHASE_CHANGED`); the Manager "today only" rule
   is judged on the day of the edit.
-- Next: the rest of Phase D (reversals, customer/supplier deletes, credit
-  notes) and Phase E.
+- Phase D2: posted vouchers reversed on a PC (`voucher.reversal.v1`, "reverse"
+  with a reason or "exact"), posted through the live reversal code only while
+  the original is what the PC saw, else held (`PHASE9_REVERSAL_CHANGED`).
+- Owner direction 2026-11-22: finish all of Phase D. Next: customer/supplier
+  deletes (D3), credit notes (D4), the remaining gaps (D5); then Phase E.
 
 ## Resume checklist (next session)
 

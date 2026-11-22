@@ -23,13 +23,8 @@ import {
   phase9StockItemEditEnvelope,
 } from "./phase9StockItemEditEnvelope.mjs";
 import { canonicalEvidence, hashEvidence } from "./edgeSyncStageProtocol.mjs";
-import {
-  PHASE9_JOURNAL_CHANGED_CONFLICT,
-  PHASE9_JOURNAL_EDIT_KIND,
-  PHASE9_JOURNAL_KIND,
-  phase9JournalEditEnvelope,
-  phase9JournalEnvelope,
-} from "./phase9JournalEnvelope.mjs";
+import { PHASE9_JOURNAL_KIND, phase9JournalEnvelope } from "./phase9JournalEnvelope.mjs";
+import { phase9PcPaymentKinds } from "./phase9PcEventKinds.mjs";
 import {
   PHASE9_PURCHASE_VOUCHER_KIND,
   PHASE9_SALES_VOUCHER_KIND,
@@ -37,34 +32,6 @@ import {
   phase9SalesVoucherEnvelope,
 } from "./phase9AccountingVoucherEnvelope.mjs";
 import { phase9PressingEnvelope } from "./phase9PressingEnvelope.mjs";
-import {
-  PHASE9_CUSTOMER_CREATE_KIND,
-  PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
-  phase9CustomerCreateEnvelope,
-} from "./phase9CustomerCreateEnvelope.mjs";
-import {
-  PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT,
-  PHASE9_CUSTOMER_UPDATE_KIND,
-  phase9CustomerUpdateEnvelope,
-} from "./phase9CustomerUpdateEnvelope.mjs";
-import {
-  PHASE9_SUPPLIER_CREATE_KIND,
-  PHASE9_SUPPLIER_DUPLICATE_CONFLICT,
-  PHASE9_SUPPLIER_EDIT_CLASH_CONFLICT,
-  PHASE9_SUPPLIER_UPDATE_KIND,
-  phase9SupplierCreateEnvelope,
-  phase9SupplierUpdateEnvelope,
-} from "./phase9SupplierEnvelope.mjs";
-import {
-  PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
-  PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT,
-  phase9LedgerAccountCreateEnvelope,
-} from "./phase9LedgerAccountEnvelope.mjs";
-import {
-  PHASE9_PURCHASE_CHANGED_CONFLICT,
-  PHASE9_PURCHASE_EDIT_KIND,
-  phase9PurchaseEditEnvelope,
-} from "./phase9PurchaseEditEnvelope.mjs";
 import {
   PHASE9_STOCK_ADJUST_KIND,
   PHASE9_STOCK_NEGATIVE_CONFLICT,
@@ -328,48 +295,8 @@ const STREAMS = Object.freeze({
       [PHASE9_JOURNAL_KIND]: plainKind(PHASE9_JOURNAL_KIND, phase9JournalEnvelope), // PC entries: journals, sales, purchases
       [PHASE9_SALES_VOUCHER_KIND]: plainKind(PHASE9_SALES_VOUCHER_KIND, phase9SalesVoucherEnvelope),
       [PHASE9_PURCHASE_VOUCHER_KIND]: plainKind(PHASE9_PURCHASE_VOUCHER_KIND, phase9PurchaseVoucherEnvelope),
-      // Phase C1: a customer created on a PC, before the vouchers that name it.
-      [PHASE9_CUSTOMER_CREATE_KIND]: plainKind(
-        PHASE9_CUSTOMER_CREATE_KIND,
-        phase9CustomerCreateEnvelope,
-        "localCustomerId",
-        [PHASE9_CUSTOMER_DUPLICATE_CONFLICT]
-      ),
-      // Phase C2: a customer edited on a PC, after its create (if it was made there).
-      [PHASE9_CUSTOMER_UPDATE_KIND]: plainKind(
-        PHASE9_CUSTOMER_UPDATE_KIND,
-        phase9CustomerUpdateEnvelope,
-        "customerId",
-        [PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT]
-      ),
-      // Phase C3: suppliers created and edited on a PC, before the entries naming them.
-      [PHASE9_SUPPLIER_CREATE_KIND]: plainKind(
-        PHASE9_SUPPLIER_CREATE_KIND,
-        phase9SupplierCreateEnvelope,
-        "localSupplierId",
-        [PHASE9_SUPPLIER_DUPLICATE_CONFLICT]
-      ),
-      [PHASE9_SUPPLIER_UPDATE_KIND]: plainKind(
-        PHASE9_SUPPLIER_UPDATE_KIND,
-        phase9SupplierUpdateEnvelope,
-        "supplierId",
-        [PHASE9_SUPPLIER_EDIT_CLASH_CONFLICT]
-      ),
-      // Phase C4: a ledger account created on a PC, always held for review.
-      [PHASE9_LEDGER_ACCOUNT_CREATE_KIND]: plainKind(
-        PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
-        phase9LedgerAccountCreateEnvelope,
-        "localLedgerAccountId",
-        [PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT]
-      ),
-      // Phase D1: a posted Journal edited on a PC, held when the cloud changed it.
-      [PHASE9_JOURNAL_EDIT_KIND]: plainKind(PHASE9_JOURNAL_EDIT_KIND, phase9JournalEditEnvelope, "localVoucherId", [
-        PHASE9_JOURNAL_CHANGED_CONFLICT,
-      ]),
-      // Phase D1b: a container Purchase voucher edited on a PC, held when the cloud changed it.
-      [PHASE9_PURCHASE_EDIT_KIND]: plainKind(PHASE9_PURCHASE_EDIT_KIND, phase9PurchaseEditEnvelope, "voucherId", [
-        PHASE9_PURCHASE_CHANGED_CONFLICT,
-      ]),
+      // Phases C and D: records and edits only a PC makes (phase9PcEventKinds.mjs).
+      ...phase9PcPaymentKinds(plainKind),
       [PHASE9_PAYMENT_DELETE_KIND]: Object.freeze({
         parse: (payload) => rebuiltPayload(payload, PHASE9_PAYMENT_DELETE_KIND, phase9PaymentDeleteEnvelope),
         localRef: (payload) => payload.localVoucherId,

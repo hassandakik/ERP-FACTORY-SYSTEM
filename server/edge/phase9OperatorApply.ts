@@ -77,6 +77,8 @@ import { PHASE9_LEDGER_ACCOUNT_CREATE_KIND } from "./phase9LedgerAccountEnvelope
 import { phase9JournalEditApplyHandler } from "./phase9JournalEditApply";
 import { phase9PurchaseEditApplyHandler } from "./phase9PurchaseEditApply";
 import { PHASE9_PURCHASE_EDIT_KIND } from "./phase9PurchaseEditEnvelope.mjs";
+import { phase9VoucherReversalApplyHandler } from "./phase9VoucherReversalApply";
+import { PHASE9_VOUCHER_REVERSAL_KIND } from "./phase9VoucherReversalEnvelope.mjs";
 import { phase9PaymentDeleteApplyHandler, phase9PaymentEditApplyHandler } from "./phase9PaymentFollowUpApply";
 import { PHASE9_PAYMENT_DELETE_KIND, PHASE9_PAYMENT_EDIT_KIND, PHASE9_PAYMENT_KIND } from "./phase9PaymentEnvelope.mjs";
 import { PHASE9_STOCK_ADJUST_KIND, PHASE9_STOCK_TRANSFER_KIND } from "./phase9StockEnvelope.mjs";
@@ -120,6 +122,7 @@ export const PHASE9_HANDLERS = Object.freeze({
   [PHASE9_LEDGER_ACCOUNT_CREATE_KIND]: phase9LedgerAccountApplyHandler,
   [PHASE9_JOURNAL_EDIT_KIND]: phase9JournalEditApplyHandler,
   [PHASE9_PURCHASE_EDIT_KIND]: phase9PurchaseEditApplyHandler,
+  [PHASE9_VOUCHER_REVERSAL_KIND]: phase9VoucherReversalApplyHandler,
 });
 
 const REVIEWER_ROLES = ["Admin", "Developer"];
