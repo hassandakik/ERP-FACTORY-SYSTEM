@@ -118,25 +118,22 @@ export async function updateCreditNoteTx(
     throw new CreditNoteRefusal(400, { message: "Not a credit/debit note" });
   }
 
-  {
-    for (const item of items) {
-      if (!item.stockItemId || isNaN(Number(item.stockItemId))) {
-        throw new CreditNoteRefusal(400, { message: `Invalid stockItemId: ${item.stockItemId}` });
-      }
-      if (!item.locationId || isNaN(Number(item.locationId))) {
-        throw new CreditNoteRefusal(400, {
-          message: `Invalid locationId for item ${item.stockItemId}: ${item.locationId}`,
-        });
-      }
-      const qty = toInventoryDecimal(item.quantity);
-      if (!qty.isFinite() || !qty.isPositive()) {
-        throw new CreditNoteRefusal(400, {
-          message: `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`,
-        });
-      }
+  for (const item of items) {
+    if (!item.stockItemId || isNaN(Number(item.stockItemId))) {
+      throw new CreditNoteRefusal(400, { message: `Invalid stockItemId: ${item.stockItemId}` });
+    }
+    if (!item.locationId || isNaN(Number(item.locationId))) {
+      throw new CreditNoteRefusal(400, {
+        message: `Invalid locationId for item ${item.stockItemId}: ${item.locationId}`,
+      });
+    }
+    const qty = toInventoryDecimal(item.quantity);
+    if (!qty.isFinite() || !qty.isPositive()) {
+      throw new CreditNoteRefusal(400, {
+        message: `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`,
+      });
     }
   }
-
   const oldItems = await tx.select().from(creditNoteItems).where(eq(creditNoteItems.voucherId, voucherId));
 
   // Phase 22 (B), PE9/G4: open-period edit, audited below; closed period → 409.

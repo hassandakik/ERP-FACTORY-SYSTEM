@@ -304,7 +304,12 @@ plan are in the plan document and the
 - Phase D5a: ledger account edits on a PC (`ledger_account.update.v1`), each
   held for review (`PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW`) like a PC's new account,
   applied on approval through the live service (`updateLedgerAccountTx`).
-- Next: the remaining gaps (D5); then Phase E.
+- Phase D5b: the remaining accounting writes are online-only by decision
+  (free-form voucher edits, optional drafts, the legacy transfer edit, bulk and
+  account deletes, zero-balances); adjustment voucher edits move to Phase E with
+  the factory screens. Listed with reasons in
+  `server/offline/pcLocal/onlineOnlyRoutes.ts` and tested.
+- Phase D is complete. Next: Phase E (factory screens and files).
 
 ## Resume checklist (next session)
 

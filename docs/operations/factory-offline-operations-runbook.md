@@ -609,8 +609,23 @@ until that account exists. An approved edit the live rules refuse is held as
 foreign-currency opening is not taken offline. Covered by
 `tests/pc-sync-offline-ledger-account-edits.test.ts`.
 
-Still to come: the remaining gaps of Phase D, and factory
-screens and files (Phase E).
+Online-only accounting writes (Phase D5). These stay online and answer 423
+`OFFLINE_PC_LOCAL_READ_ONLY` on a PC; the list and the reasons live in
+`server/offline/pcLocal/onlineOnlyRoutes.ts`, kept true by
+`tests/pc-sync-offline-online-only.test.ts`:
+
+- `PATCH /api/vouchers/:id` and `PUT /api/vouchers/:id/with-entries`: free-form
+  edits of any voucher type; each type a PC enters has its own offline edit.
+- `PATCH /api/vouchers/:id/optional`: optional (draft) vouchers post nothing and
+  are finished online.
+- `PATCH /api/vouchers/:id/transfer`: the legacy Stock Transfer voucher edit; the
+  stock transfer workflow is offline.
+- `PATCH /api/vouchers/:id/adjustment`: Consumption, Production and Mixed
+  vouchers are not created on a PC; they move with the factory screens (Phase E).
+- Bulk voucher and ledger account deletes, retiring a ledger account, and the
+  Owner's year-end zero-balances: they depend on the cloud's full picture.
+
+Phase D is complete. Still to come: factory screens and files (Phase E).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 sync process and the staged server were exercised on Linux only; the Electron
