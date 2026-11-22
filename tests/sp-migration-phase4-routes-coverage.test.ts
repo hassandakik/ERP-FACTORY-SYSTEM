@@ -92,16 +92,24 @@ describe("company pair validation (status endpoint)", () => {
     });
     expect(reversed).toMatchObject({ status: 400, body: { message: "Source company must be type 'erp'" } });
 
-    const twoErp = await pool.query(`SELECT id FROM companies WHERE id <> $1 AND company_type = 'erp' LIMIT 1`, [
-      pair.sourceId,
-    ]);
-    const erpTarget = await call("GET /api/sp/migration/final-verification", {
-      query: { sourceCompanyId: pair.sourceId, targetCompanyId: twoErp.rows[0].id },
-    });
-    expect(erpTarget).toMatchObject({
-      status: 400,
-      body: { message: "Target company must be type 'supplier_partner'" },
-    });
+    // A second ERP company of its own, so the check does not depend on what
+    // else the database holds; it is removed again before the test ends.
+    const otherErp = await pool.query<{ id: number }>(
+      `INSERT INTO companies (code, name, company_type, base_currency)
+       VALUES ($1, $2, 'erp', 'USD') RETURNING id`,
+      [`SPMX${Date.now().toString(36).toUpperCase()}`, `${PREFIX}_OtherErp`]
+    );
+    try {
+      const erpTarget = await call("GET /api/sp/migration/final-verification", {
+        query: { sourceCompanyId: pair.sourceId, targetCompanyId: otherErp.rows[0].id },
+      });
+      expect(erpTarget).toMatchObject({
+        status: 400,
+        body: { message: "Target company must be type 'supplier_partner'" },
+      });
+    } finally {
+      await pool.query(`DELETE FROM companies WHERE id = $1`, [otherErp.rows[0].id]);
+    }
   });
 
   it("reports status and a failing final verification for an unprepared pair", async () => {
