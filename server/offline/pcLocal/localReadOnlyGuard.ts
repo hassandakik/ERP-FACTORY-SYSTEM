@@ -69,12 +69,16 @@ export const PC_LOCAL_EVIDENCE_ROUTES: readonly RegExp[] = Object.freeze([
   /^PATCH \/api\/files\/\d+$/,
   /^POST \/api\/files\/upload$/,
   /^POST \/api\/customers$/,
-  /^PUT \/api\/customers\/\d+$/,
+  /^(PUT|DELETE) \/api\/customers\/\d+$/,
   /^POST \/api\/suppliers$/,
-  /^PATCH \/api\/suppliers\/\d+$/,
+  /^(PATCH|DELETE) \/api\/suppliers\/\d+$/,
   /^POST \/api\/ledger-accounts$/,
+  /^PUT \/api\/ledger-accounts\/\d+$/,
+  /^POST \/api\/credit-notes$/,
+  /^PATCH \/api\/credit-notes\/\d+$/,
   /^PATCH \/api\/vouchers\/\d+\/journal$/,
   /^PATCH \/api\/vouchers\/\d+\/purchase$/,
+  /^POST \/api\/vouchers\/\d+\/(reverse|exact-reversal)$/,
   /^POST \/api\/stock-items\/(update-names-by-code|bulk-assign-category|bulk-update-prices|import-opening-balances|bulk-update-uom|bulk-rename|import-barcodes|update-categories)$/,
 ]);
 
