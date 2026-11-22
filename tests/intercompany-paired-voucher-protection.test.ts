@@ -6,6 +6,7 @@ import {
   voucherMutationBlockReason,
 } from "../server/lib/migratedVoucherGuard";
 import { buildExactVoucherReversal } from "../server/services/accounting/voucherReversal";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const original = (sourceModule: string) => ({
   voucher: {
@@ -59,7 +60,7 @@ describe("paired intercompany vouchers remain immutable outside the coordinated 
   });
 
   it("routes both generic editing and generic reversing through independent paired-voucher locks", () => {
-    const corrections = readFileSync("server/services/accounting/voucherCorrection.ts", "utf8");
+    const corrections = readModuleFamily("server/services/accounting/voucherCorrection.ts");
     const reversals = readFileSync("server/services/accounting/voucherReversal.ts", "utf8");
     expect(corrections.match(/isIntercompanyPairedVoucher\((?:voucher|original)\)/g)).toHaveLength(2);
     expect(reversals).toContain("if (original && isIntercompanyPairedVoucher(original))");

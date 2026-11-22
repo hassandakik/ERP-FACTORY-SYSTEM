@@ -1,35 +1,18 @@
 // Extracted from ./smartTransferBusinessRules.ts to keep that module under the source-size cap.
-import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
-import { db } from "../db";
-import { salesItems, stockCategories, stockGroups, vouchers } from "@shared/schema";
 import type { SmartTransferSourceTotal } from "./smartTransferAllocation";
-import {
-  buildSmartTransferSourceOptimizedPreview,
-  type SmartTransferSourceOptimizedLine,
-} from "./smartTransferSourceOptimization";
 import { roundNumber } from "./smartTransferPerformance";
 import {
   UNASSIGNED_KEY,
-  allocateSourcesWithMinimumSplits,
   allocateWithSharedCaps,
-  automaticMinimumItemQty,
-  buildMixTargets,
-  clamp,
-  isoDaysAgo,
-  normalizeShare,
-  parseQuantity,
   removeTinyItems,
-  totalByBucket,
-  uniquePositiveIds,
-  wholeNonNegative,
-  type BusinessItem,
-  type SmartTransferBusinessRuleLine,
   type SmartTransferBusinessRuleOptions,
   type SmartTransferBusinessRuleResult,
   type SmartTransferMixSummaryRow,
-  type SourceOption,
 } from "./smartTransferBusinessRulesAllocateWithSharedCaps";
-import { mixReason } from "./smartTransferBusinessRulesMixReason";
+import { buildSmartTransferBusinessRulePreviewStep1 } from "./buildSmartTransferBusinessRulePreviewStep1";
+import { buildSmartTransferBusinessRulePreviewStep2 } from "./buildSmartTransferBusinessRulePreviewStep2";
+import { buildSmartTransferBusinessRulePreviewStep3 } from "./buildSmartTransferBusinessRulePreviewStep3";
+import { buildSmartTransferBusinessRulePreviewStep4 } from "./buildSmartTransferBusinessRulePreviewStep4";
 
 export async function buildSmartTransferBusinessRulePreview(
   companyId: number,
@@ -38,197 +21,48 @@ export async function buildSmartTransferBusinessRulePreview(
   targetQuantity: number,
   options: SmartTransferBusinessRuleOptions = {}
 ): Promise<SmartTransferBusinessRuleResult> {
-  const base = await buildSmartTransferSourceOptimizedPreview(
+  const step1Result = await buildSmartTransferBusinessRulePreviewStep1(
     companyId,
     sourceLocationIds,
     destinationLocationId,
     targetQuantity,
     options
   );
-
-  const requestedTarget = wholeNonNegative(base.targetQuantity);
-  const maxItemSharePct = normalizeShare(options.maxItemSharePct, 30, 5);
-  const maxCategorySharePct = normalizeShare(options.maxCategorySharePct, 65, 10);
-  const maxStockGroupSharePct = normalizeShare(options.maxStockGroupSharePct, 55, 10);
-  const preserveDestinationMix = options.preserveDestinationMix !== false;
-  const priorityCategoryIds = uniquePositiveIds(options.priorityCategoryIds);
-  const priorityStockGroupIds = uniquePositiveIds(options.priorityStockGroupIds);
-  const minItemQuantity =
-    options.minItemQuantity && options.minItemQuantity > 0
-      ? wholeNonNegative(options.minItemQuantity)
-      : automaticMinimumItemQty(requestedTarget);
-
-  const normalizedRules = {
+  if (step1Result.done) return step1Result.value;
+  const {
+    base,
+    requestedTarget,
     maxItemSharePct,
     maxCategorySharePct,
     maxStockGroupSharePct,
-    minItemQuantity,
     preserveDestinationMix,
     priorityCategoryIds,
     priorityStockGroupIds,
-  };
+    minItemQuantity,
+    normalizedRules,
+    categoryNameById,
+    stockGroupNameById,
+    linesByItem,
+    rawItems,
+  } = step1Result;
 
-  if (base.lines.length === 0 || requestedTarget <= 0) {
-    return {
-      ...base,
-      businessRulesVersion: 3,
-      lines: [],
-      businessRules: normalizedRules,
-      businessRulesApplied: [],
-      categoryMix: [],
-      stockGroupMix: [],
-      summary: `${base.summary} Phase 3 had no quantities to balance.`,
-    };
-  }
-
-  const asOfDate = options.asOfDate ?? new Date().toISOString().slice(0, 10);
-  const salesStart = isoDaysAgo(asOfDate, 179);
-  const stockItemIds = Array.from(new Set(base.lines.map((line) => line.stockItemId)));
-  const categoryIds = Array.from(
-    new Set(
-      base.lines.map((line) => line.categoryId).filter((id): id is number => Number.isInteger(id) && Number(id) > 0)
-    )
-  );
-  const stockGroupIds = Array.from(
-    new Set(
-      base.lines.map((line) => line.stockGroupId).filter((id): id is number => Number.isInteger(id) && Number(id) > 0)
-    )
-  );
-
-  const [salesRows, categoryRows, stockGroupRows] = await Promise.all([
-    db
-      .select({
-        stockItemId: salesItems.stockItemId,
-        quantity: salesItems.quantity,
-      })
-      .from(salesItems)
-      .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
-      .where(
-        and(
-          eq(vouchers.companyId, companyId),
-          eq(vouchers.voucherType, "Sales"),
-          eq(vouchers.optional, false),
-          isNull(vouchers.deletedAt),
-          eq(vouchers.locationId, destinationLocationId),
-          inArray(salesItems.stockItemId, stockItemIds),
-          gte(vouchers.voucherDate, salesStart),
-          lte(vouchers.voucherDate, asOfDate)
-        )
-      ),
-    categoryIds.length > 0
-      ? db
-          .select({ id: stockCategories.id, name: stockCategories.name })
-          .from(stockCategories)
-          .where(and(eq(stockCategories.companyId, companyId), inArray(stockCategories.id, categoryIds)))
-      : Promise.resolve([]),
-    stockGroupIds.length > 0
-      ? db
-          .select({ id: stockGroups.id, name: stockGroups.name })
-          .from(stockGroups)
-          .where(
-            and(
-              eq(stockGroups.companyId, companyId),
-              isNull(stockGroups.deletedAt),
-              inArray(stockGroups.id, stockGroupIds)
-            )
-          )
-      : Promise.resolve([]),
-  ]);
-
-  const salesByItem = new Map<number, number>();
-  for (const row of salesRows) {
-    salesByItem.set(row.stockItemId, (salesByItem.get(row.stockItemId) ?? 0) + parseQuantity(row.quantity));
-  }
-  const categoryNameById = new Map(categoryRows.map((row) => [row.id, row.name]));
-  const stockGroupNameById = new Map(stockGroupRows.map((row) => [row.id, row.name]));
-
-  const linesByItem = new Map<number, SmartTransferSourceOptimizedLine[]>();
-  for (const line of base.lines) {
-    const list = linesByItem.get(line.stockItemId) ?? [];
-    list.push(line);
-    linesByItem.set(line.stockItemId, list);
-  }
-
-  const rawItems: Array<{
-    stockItemId: number;
-    representative: SmartTransferSourceOptimizedLine;
-    sources: SourceOption[];
-    capacity: number;
-    categoryKey: number;
-    stockGroupKey: number;
-    historicalSalesQty: number;
-  }> = [];
-
-  for (const [stockItemId, itemLines] of linesByItem.entries()) {
-    const representative = itemLines[0];
-    const sourceById = new Map<number, SourceOption>();
-    for (const line of itemLines) {
-      const existing = sourceById.get(line.sourceLocationId);
-      const capacity = wholeNonNegative(line.availableAtSource);
-      if (!existing || capacity > existing.capacity) sourceById.set(line.sourceLocationId, { line, capacity });
-    }
-    const sources = Array.from(sourceById.values());
-    const totalSourceCapacity = sources.reduce((sum, source) => sum + source.capacity, 0);
-    const capacity = Math.min(totalSourceCapacity, wholeNonNegative(representative.calculatedNeed));
-    if (capacity <= 0) continue;
-
-    rawItems.push({
-      stockItemId,
-      representative,
-      sources,
-      capacity,
-      categoryKey: representative.categoryId ?? UNASSIGNED_KEY,
-      stockGroupKey: representative.stockGroupId ?? UNASSIGNED_KEY,
-      historicalSalesQty: salesByItem.get(stockItemId) ?? 0,
-    });
-  }
-
-  const categoryTargets = buildMixTargets(
-    rawItems.map((item) => ({
-      key: item.categoryKey,
-      historicalSalesQty: item.historicalSalesQty,
-      fallbackWeight: Math.max(1, item.representative.forecastDailyRate * 30),
-    })),
-    preserveDestinationMix
-  );
-  const stockGroupTargets = buildMixTargets(
-    rawItems.map((item) => ({
-      key: item.stockGroupKey,
-      historicalSalesQty: item.historicalSalesQty,
-      fallbackWeight: Math.max(1, item.representative.forecastDailyRate * 30),
-    })),
-    preserveDestinationMix
-  );
-
-  const uniqueCategoryKeys = new Set(rawItems.map((item) => item.categoryKey));
-  const uniqueGroupKeys = new Set(rawItems.map((item) => item.stockGroupKey));
-  const itemShareCap = rawItems.length <= 1 ? requestedTarget : Math.ceil((requestedTarget * maxItemSharePct) / 100);
-  const categoryShareCap =
-    uniqueCategoryKeys.size <= 1 ? requestedTarget : Math.ceil((requestedTarget * maxCategorySharePct) / 100);
-  const stockGroupShareCap =
-    uniqueGroupKeys.size <= 1 ? requestedTarget : Math.ceil((requestedTarget * maxStockGroupSharePct) / 100);
-
-  const priorityCategorySet = new Set(priorityCategoryIds);
-  const priorityStockGroupSet = new Set(priorityStockGroupIds);
-  const items: BusinessItem[] = rawItems.map((item) => {
-    const categoryTargetShare = categoryTargets.shareByKey.get(item.categoryKey) ?? 0;
-    const groupTargetShare = stockGroupTargets.shareByKey.get(item.stockGroupKey) ?? 0;
-    const priorityBoost =
-      (priorityCategorySet.has(item.categoryKey) ? 12 : 0) + (priorityStockGroupSet.has(item.stockGroupKey) ? 12 : 0);
-    const businessPriorityScore = Math.round(
-      clamp(item.representative.itemScore + categoryTargetShare * 12 + groupTargetShare * 10 + priorityBoost, 0, 100)
-    );
-    const mixMultiplier = preserveDestinationMix ? 0.75 + categoryTargetShare + groupTargetShare : 1;
-    const weight =
-      Math.max(1, businessPriorityScore) * Math.max(1, item.representative.forecastDailyRate * 10) * mixMultiplier;
-
-    return {
-      ...item,
-      itemCap: Math.min(item.capacity, Math.max(1, itemShareCap)),
-      weight,
-      businessPriorityScore,
-    };
+  const step2Result = buildSmartTransferBusinessRulePreviewStep2({ rawItems, preserveDestinationMix });
+  const { categoryTargets, stockGroupTargets, uniqueCategoryKeys } = step2Result;
+  const step3Result = buildSmartTransferBusinessRulePreviewStep3({
+    rawItems,
+    requestedTarget,
+    maxItemSharePct,
+    maxCategorySharePct,
+    maxStockGroupSharePct,
+    priorityCategoryIds,
+    priorityStockGroupIds,
+    preserveDestinationMix,
+    uniqueCategoryKeys,
+    categoryTargets,
+    stockGroupTargets,
   });
+  const { uniqueGroupKeys, categoryShareCap, stockGroupShareCap, priorityCategorySet, priorityStockGroupSet, items } =
+    step3Result;
 
   const itemsById = new Map(items.map((item) => [item.stockItemId, item]));
   const categoryCaps = new Map<number, number>();
@@ -308,74 +142,22 @@ export async function buildSmartTransferBusinessRulePreview(
     });
   }
 
-  const finalCategoryTotals = totalByBucket(allocations, itemsById, "category");
-  const finalGroupTotals = totalByBucket(allocations, itemsById, "stockGroup");
-  const finalAllocatedTarget = Array.from(allocations.values()).reduce((sum, quantity) => sum + quantity, 0);
-  const lines: SmartTransferBusinessRuleLine[] = [];
-  let sourceSplitsAvoided = 0;
-
-  for (const item of items) {
-    const itemQty = allocations.get(item.stockItemId) ?? 0;
-    if (itemQty <= 0) continue;
-    const sourceAllocations = allocateSourcesWithMinimumSplits(item.sources, itemQty);
-    const previousSourceCount = linesByItem.get(item.stockItemId)?.length ?? 0;
-    if (previousSourceCount > sourceAllocations.size)
-      sourceSplitsAvoided += previousSourceCount - sourceAllocations.size;
-
-    const categoryName =
-      item.categoryKey === UNASSIGNED_KEY
-        ? "Unassigned category"
-        : (categoryNameById.get(item.categoryKey) ?? `Category #${item.categoryKey}`);
-    const stockGroupName =
-      item.stockGroupKey === UNASSIGNED_KEY
-        ? "Unassigned stock group"
-        : (stockGroupNameById.get(item.stockGroupKey) ?? `Stock group #${item.stockGroupKey}`);
-    const categoryTargetShare = categoryTargets.shareByKey.get(item.categoryKey) ?? 0;
-    const groupTargetShare = stockGroupTargets.shareByKey.get(item.stockGroupKey) ?? 0;
-    const categoryFinalShare =
-      finalAllocatedTarget > 0 ? (finalCategoryTotals.get(item.categoryKey) ?? 0) / finalAllocatedTarget : 0;
-    const groupFinalShare =
-      finalAllocatedTarget > 0 ? (finalGroupTotals.get(item.stockGroupKey) ?? 0) / finalAllocatedTarget : 0;
-    const adjustmentReason = mixReason({
-      item,
-      itemQty,
-      categoryName,
-      stockGroupName,
-      categoryTargetShare,
-      groupTargetShare,
-      priorityCategory: priorityCategorySet.has(item.categoryKey),
-      priorityGroup: priorityStockGroupSet.has(item.stockGroupKey),
+  const step4Result = buildSmartTransferBusinessRulePreviewStep4(
+    {
+      items,
+      priorityCategorySet,
+      priorityStockGroupSet,
+      linesByItem,
+      categoryNameById,
+      stockGroupNameById,
       minItemQuantity,
-    });
-
-    for (const source of item.sources) {
-      const suggestedQuantity = sourceAllocations.get(source.line.sourceLocationId) ?? 0;
-      if (suggestedQuantity <= 0) continue;
-      lines.push({
-        ...source.line,
-        suggestedQuantity,
-        itemSuggestedTotal: itemQty,
-        reason: `${source.line.reason} Phase 3 mix rule: ${adjustmentReason}`,
-        categoryName,
-        stockGroupName,
-        businessPriorityScore: item.businessPriorityScore,
-        itemBusinessCapQty: item.itemCap,
-        categoryTargetSharePct: roundNumber(categoryTargetShare * 100, 2),
-        stockGroupTargetSharePct: roundNumber(groupTargetShare * 100, 2),
-        finalCategorySharePct: roundNumber(categoryFinalShare * 100, 2),
-        finalStockGroupSharePct: roundNumber(groupFinalShare * 100, 2),
-        mixAdjustmentReason: adjustmentReason,
-      });
-    }
-  }
-
-  lines.sort(
-    (a, b) =>
-      b.businessPriorityScore - a.businessPriorityScore ||
-      b.itemScore - a.itemScore ||
-      b.sourceSelectionScore - a.sourceSelectionScore ||
-      a.stockItemName.localeCompare(b.stockItemName)
+      categoryTargets,
+      stockGroupTargets,
+    },
+    allocations,
+    itemsById
   );
+  const { finalCategoryTotals, finalGroupTotals, lines, sourceSplitsAvoided } = step4Result;
 
   const achievedQuantity = lines.reduce((sum, line) => sum + line.suggestedQuantity, 0);
   const shortfallQuantity = Math.max(0, requestedTarget - achievedQuantity);

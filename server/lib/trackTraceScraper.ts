@@ -12,15 +12,16 @@
  * Never throws — always returns a typed result.
  */
 
-import type { Browser, HTTPResponse, Target } from "puppeteer";
+import type { Browser, HTTPResponse } from "puppeteer";
 import { existsSync } from "fs";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "./logger";
 import { execSync } from "child_process";
 import { createRequire } from "module";
-import type { ParcelsAppShipment } from "./parcelsAppClient";
-import { urlHostMatches } from "./urlHost";
-import { parseDate } from "./trackTraceDate";
+import { scrapeTrackTraceStep1 } from "./scrapeTrackTraceStep1";
+import { scrapeTrackTraceStep2 } from "./scrapeTrackTraceStep2";
+import { scrapeTrackTraceStep3, type TrackTraceResult } from "./scrapeTrackTraceStep3";
+export type { TrackTraceResult } from "./scrapeTrackTraceStep3";
 
 const _require = createRequire(import.meta.url);
 
@@ -45,16 +46,7 @@ function getChromiumPath(): string | null {
   return null;
 }
 
-export interface TrackTraceResult {
-  success: boolean;
-  shipment: ParcelsAppShipment | null;
-  blocked: boolean;
-  rawResponse?: unknown;
-  error?: string;
-}
-
 const SCRAPER_TIMEOUT_MS = 90_000;
-const NAV_TIMEOUT_MS = 30_000;
 
 export function isTrackTraceScraper(): boolean {
   try {
@@ -157,306 +149,15 @@ export async function scrapeTrackTrace(containerNumber: string): Promise<TrackTr
       }
     });
 
-    // ── Step 1: navigate with hash URL (auto-triggers the search) ─────────────
-    // track-trace.com reads window.location.hash on load and runs the search.
-    // networkidle2 waits until the AJAX tracking call completes (≤2 open reqs).
-    const hashUrl = `https://www.track-trace.com/container#${encodeURIComponent(containerNumber)}`;
-    logger.info(`[TrackTrace] Navigating to ${hashUrl}`);
-    try {
-      await page.goto(hashUrl, { waitUntil: "networkidle2", timeout: NAV_TIMEOUT_MS });
-    } catch {
-      logger.info(`[TrackTrace] networkidle2 timed out — continuing with what loaded`);
-    }
-
-    // ── Step 2: wait for hash-based pre-fill, then submit via evaluate() ────────
-    // track-trace.com reads the hash and pre-fills the input but does NOT
-    // auto-submit. We wait 4 s for the JS to settle, then click submit entirely
-    // inside page.evaluate() — returns a plain boolean, holds zero frame refs.
-    logger.info(`[TrackTrace] Waiting 4 s for hash pre-fill…`);
-    await new Promise((r) => setTimeout(r, 4_000));
-
-    // Set up new-tab listener BEFORE clicking — "Track direct" opens a popup/tab
-    const activeBrowser = browser;
+    const step1Result = await scrapeTrackTraceStep1(containerNumber, page, browser);
+    const { activeBrowser } = step1Result;
     let newTabUrl: string | null = null;
-    const newTabPromise = new Promise<string | null>((resolve) => {
-      const handler = (target: Target) => {
-        try {
-          const url: string = target.url?.() ?? "";
-          if (url && url.startsWith("http") && !urlHostMatches(url, "track-trace.com")) {
-            activeBrowser.off("targetcreated", handler);
-            resolve(url);
-          }
-        } catch {
-          /* ignore */
-        }
-      };
-      activeBrowser.on("targetcreated", handler);
-      // Auto-resolve after 12 s if no new tab opens
-      setTimeout(() => {
-        activeBrowser.off("targetcreated", handler);
-        resolve(null);
-      }, 12_000);
-    });
+    const step2Result = await scrapeTrackTraceStep2({ activeBrowser }, page, containerNumber, newTabUrl);
+    newTabUrl = step2Result.newTabUrl;
 
-    // Inspect the page to find the "Track direct" link href and form action
-    const pageInfo: { directHref: string | null; formAction: string | null; inputValue: string | null } = await page
-      .evaluate((cn: string) => {
-        const inputSels = [
-          'input[name="query"]',
-          'input[name="number"]',
-          'input[name="container"]',
-          'input[name="q"]',
-          'input[name="trackingNumber"]',
-          "#number",
-          "#query",
-          'input[type="text"]',
-        ];
-        let input: HTMLInputElement | null = null;
-        for (const sel of inputSels) {
-          const el = document.querySelector(sel) as HTMLInputElement | null;
-          if (el) {
-            input = el;
-            break;
-          }
-        }
-
-        // Ensure value is set
-        if (input && !input.value) {
-          input.value = cn;
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-
-        // Find "Track direct" link href
-        const allEls = Array.from(document.querySelectorAll("a, button, input[type=submit]")) as HTMLElement[];
-        const directEl = allEls.find((el) => {
-          const t = (el.textContent ?? "").trim().toLowerCase();
-          return t === "track direct" || t === "track" || t === "go";
-        });
-        const directHref = directEl instanceof HTMLAnchorElement ? directEl.href || null : null;
-
-        const form = input?.closest("form");
-        const formAction = form ? form.action || null : null;
-        const inputValue = input?.value ?? null;
-
-        return { directHref, formAction, inputValue };
-      }, containerNumber)
-      .catch(() => ({ directHref: null, formAction: null, inputValue: null }));
-
-    logger.info(`[TrackTrace] pageInfo`, { pageInfo });
-
-    // Navigate directly to the results URL if we have one; otherwise form-submit
-    if (pageInfo.directHref && pageInfo.directHref !== page.url()) {
-      logger.info(`[TrackTrace] Navigating directly to: ${pageInfo.directHref}`);
-      try {
-        await page.goto(pageInfo.directHref, { waitUntil: "networkidle2", timeout: NAV_TIMEOUT_MS });
-      } catch {
-        logger.info(`[TrackTrace] Direct nav networkidle2 timed out — continuing`);
-      }
-    } else {
-      // Fall back: click/submit via evaluate()
-      const submitResult: string = await page
-        .evaluate((_cn: string): string => {
-          const allLinks = Array.from(
-            document.querySelectorAll("a, button, input[type=submit], input[type=button]")
-          ) as HTMLElement[];
-          const directBtn = allLinks.find((el) => {
-            const t = (el.textContent ?? "").trim().toLowerCase();
-            return t === "track direct" || t === "track" || t === "go" || t === "search";
-          });
-          if (directBtn) {
-            directBtn.click();
-            return `clicked:${directBtn.textContent?.trim()}`;
-          }
-
-          const form = (document.querySelector('input[type="text"]') as HTMLElement | null)?.closest("form");
-          if (form) {
-            (form as HTMLFormElement).submit();
-            return "form_submitted";
-          }
-          return "no_submit_found";
-        }, containerNumber)
-        .catch(() => "evaluate_error");
-      logger.info(`[TrackTrace] Submit fallback: ${submitResult}`);
-    }
-
-    // Wait for new tab OR try reading iframe contentDocument (same-origin about:blank)
-    logger.info(`[TrackTrace] Waiting for new tab or iframe content (up to 12 s)…`);
-    newTabUrl = await newTabPromise;
-    logger.info(`[TrackTrace] New tab URL: ${newTabUrl ?? "none"}`);
-
-    // Also try reading iframe contentDocument — works if track-trace writes
-    // content into about:blank iframes via document.write() (same-origin)
-    const iframeTexts: string[] = await page
-      .evaluate(() =>
-        Array.from(document.querySelectorAll("iframe")).map((f) => {
-          try {
-            return (f as HTMLIFrameElement).contentDocument?.body?.innerText?.slice(0, 2000) ?? "";
-          } catch {
-            return "cross-origin";
-          }
-        })
-      )
-      .catch(() => [] as string[]);
-    const iframeContent = iframeTexts.filter((t) => t && t !== "cross-origin" && t.trim().length > 20).join("\n");
-    if (iframeContent) logger.info(`[TrackTrace] Iframe content found: ${iframeContent.slice(0, 300)}`);
-
-    if (newTabUrl) {
-      // Navigate main page to the carrier URL that opened in the new tab
-      logger.info(`[TrackTrace] Following new tab → ${newTabUrl}`);
-      try {
-        await page.goto(newTabUrl, { waitUntil: "networkidle2", timeout: NAV_TIMEOUT_MS });
-      } catch {
-        logger.info(`[TrackTrace] Carrier page nav timed out — continuing`);
-      }
-      await new Promise((r) => setTimeout(r, 6_000));
-    } else if (!iframeContent) {
-      await new Promise((r) => setTimeout(r, 2_000));
-    }
-
-    // ── Step 3: read everything via page.evaluate() ────────────────────────────
-    // evaluate() runs JS inside the page context and returns plain JS values.
-    // It does NOT hold a frame reference — safe across any internal navigation.
-    const finalUrl: string = page.url();
-
-    const debugBodyText: string = await page
-      .evaluate(() => document.body?.innerText?.slice(0, 4000) ?? "")
-      .catch(() => "");
-
-    const debugHtml: string = await page
-      .evaluate(() => document.documentElement?.innerHTML?.slice(0, 8000) ?? "")
-      .catch(() => "");
-
-    logger.info(`[TrackTrace] url=${finalUrl}`);
-    logger.info(`[TrackTrace] ${containerNumber} body[0:400]: ${debugBodyText.slice(0, 400)}`);
-
-    // ── Step 4: extract tracking data from the rendered page ──────────────────
-    const extracted = await page
-      .evaluate((cn: string) => {
-        const bodyText = document.body?.innerText ?? "";
-
-        const rows = Array.from(document.querySelectorAll("tr")).filter((tr) => {
-          const text = tr.textContent ?? "";
-          return (
-            text.includes(cn) ||
-            /transit|departed|arrived|discharged|loaded|delivered|customs|gate|on board|at sea|vessel|port/i.test(text)
-          );
-        });
-
-        let bestEta: string | null = null;
-        let bestStatus: string | null = null;
-        let bestLocation: string | null = null;
-        const events: Array<{ date: string; status: string; location: string }> = [];
-
-        for (const row of rows.slice(0, 30)) {
-          const cells = Array.from(row.querySelectorAll("td, th")).map((td) => td.textContent?.trim() ?? "");
-          if (cells.length < 2) continue;
-
-          for (const cell of cells) {
-            if (
-              !bestEta &&
-              (/\d{1,2}[-/\s][A-Za-z]{3}[-/\s]\d{4}/.test(cell) ||
-                /\d{4}-\d{2}-\d{2}/.test(cell) ||
-                /[A-Za-z]{3}\s+\d{1,2}[,\s]+\d{4}/.test(cell) ||
-                /\d{2}\/\d{2}\/\d{4}/.test(cell))
-            ) {
-              bestEta = cell;
-            }
-            if (
-              !bestStatus &&
-              /transit|departed|arrived|discharged|loaded|delivered|customs|gate out|on board|at sea/i.test(cell)
-            ) {
-              bestStatus = cell;
-            }
-          }
-          const meaningful = cells.filter((c) => c.length > 2 && c !== cn && !/^\d+$/.test(c));
-          if (meaningful.length > 0 && !bestLocation) {
-            bestLocation = meaningful[meaningful.length - 1];
-          }
-        }
-
-        // Labelled ETA fields
-        if (!bestEta) {
-          document.querySelectorAll("td, th, span, div, label, b, strong").forEach((el) => {
-            if (!bestEta && /^eta[:\s]*$/i.test(el.textContent?.trim() ?? "")) {
-              const next =
-                el.nextElementSibling?.textContent?.trim() ??
-                el.parentElement?.nextElementSibling?.textContent?.trim() ??
-                "";
-              if (next && next !== "-" && next !== "—") bestEta = next;
-            }
-          });
-        }
-
-        // Full-body text scan
-        if (!bestEta) {
-          const etaMatch = bodyText.match(
-            /ETA[:\s]*([A-Za-z]{3}[\s\-/]\d{1,2}[\s\-/,\s]*\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[\s\-/][A-Za-z]{3}[\s\-/]\d{4}|\d{2}\/\d{2}\/\d{4})/i
-          );
-          if (etaMatch) bestEta = etaMatch[1];
-        }
-        if (!bestStatus) {
-          const sm = bodyText.match(
-            /(In Transit|Departed|Arrived|Discharged|Loaded|Delivered|Customs|Gate Out|On Board|At Sea)/i
-          );
-          if (sm) bestStatus = sm[1];
-        }
-        if (!bestLocation) {
-          const lm = bodyText.match(/(?:POD|Port of Discharge|Location)[:\s]+([A-Z][A-Za-z\s,]+?)(?:\n|$)/i);
-          if (lm) bestLocation = lm[1].trim();
-        }
-
-        return { bestEta, bestStatus, bestLocation, events, pageTitle: document.title };
-      }, containerNumber)
-      .catch(() => ({
-        bestEta: null,
-        bestStatus: null,
-        bestLocation: null,
-        events: [],
-        pageTitle: "",
-      }));
-
-    logger.info(
-      `[TrackTrace] ${containerNumber}: status="${extracted.bestStatus ?? "none"}" ` +
-        `eta="${extracted.bestEta ?? "none"}" location="${extracted.bestLocation ?? "none"}"`
-    );
-
-    if (!extracted.bestStatus && !extracted.bestEta && !extracted.bestLocation) {
-      const isBlocked = /captcha|robot|blocked|403|access denied|verify you are human|datadome/i.test(debugBodyText);
-      return {
-        success: false,
-        shipment: null,
-        blocked: isBlocked,
-        error: isBlocked ? "track-trace: bot detection triggered" : "track-trace: no tracking data found on page",
-        rawResponse: {
-          debugBodyText: debugBodyText.slice(0, 2000),
-          debugHtml: debugHtml.slice(0, 3000),
-          finalUrl,
-          inputFound: true,
-          resultsFound: false,
-        },
-      };
-    }
-
-    const eta = parseDate(extracted.bestEta);
-    const status = extracted.bestStatus ?? null;
-    const location = extracted.bestLocation ?? null;
-
-    const shipment: ParcelsAppShipment = {
-      trackingId: containerNumber,
-      done: true,
-      attributes: {
-        ...(status ? { status } : {}),
-        ...(location ? { location } : {}),
-        ...(eta ? { estimatedArrival: eta } : {}),
-      },
-      states:
-        extracted.events.length > 0
-          ? extracted.events
-          : status
-            ? [{ date: new Date().toISOString().slice(0, 10), status, location: location ?? "" }]
-            : [],
-    };
+    const step3Result = await scrapeTrackTraceStep3(page, containerNumber);
+    if (step3Result.done) return step3Result.value;
+    const { finalUrl, debugBodyText, extracted, shipment } = step3Result;
 
     return {
       success: true,

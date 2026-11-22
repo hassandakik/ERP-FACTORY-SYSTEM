@@ -12,55 +12,17 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Zap } from "lucide-react";
+import { Plus, Zap } from "lucide-react";
 import { readCostCenterApi, writeCostCenterApi, type CostCenter } from "@/api/costCentersApi";
-import { confirmAction } from "@/components/ConfirmHost";
+import { CostCenterAutomationRulesSection1, type Rule } from "./CostCenterAutomationRulesSection1";
+import {
+  CostCenterAutomationRulesSection2,
+  initialForm,
+  type DraftSplit,
+  type FormState,
+  type Account,
+} from "./CostCenterAutomationRulesSection2";
 
-type Account = { id: number; code: string; name: string; accountType: string };
-type Rule = {
-  id: number;
-  sourceKind: "VOUCHER_ENTRY" | "FACTORY_DAYBOOK";
-  ledgerAccountId: number | null;
-  ledgerAccountName: string | null;
-  ledgerAccountCode: string | null;
-  sourceModule: string | null;
-  factoryTxType: string | null;
-  costCenterId: number;
-  costCenterCode: string;
-  costCenterName: string;
-  percent: string;
-  active: boolean;
-};
-type DraftSplit = { costCenterId: string; percent: string };
-type FormState = {
-  sourceKind: "VOUCHER_ENTRY" | "FACTORY_DAYBOOK";
-  ledgerAccountId: string;
-  sourceModule: string;
-  factoryTxType: string;
-  reason: string;
-  splits: DraftSplit[];
-};
-const initialForm = (): FormState => ({
-  sourceKind: "VOUCHER_ENTRY",
-  ledgerAccountId: "",
-  sourceModule: "all",
-  factoryTxType: "EXPENSE",
-  reason: "Update automatic cost center mapping",
-  splits: [{ costCenterId: "", percent: "100" }],
-});
-const factoryTypes = ["EXPENSE", "OPERATING_EXPENSE", "FACTORY_EXPENSE"] as const;
 function idFor(rule: Rule): string {
   return [rule.sourceKind, rule.ledgerAccountId ?? "", rule.sourceModule ?? "", rule.factoryTxType ?? ""].join("|");
 }
@@ -263,218 +225,32 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
         {grouped.map((rows) => {
           const first = rows[0];
           return (
-            <div key={idFor(first)} className="flex flex-wrap items-center gap-3 rounded-md border p-3">
-              <div className="flex-1 min-w-0 space-y-1">
-                <p className="text-sm font-medium">
-                  {first.sourceKind === "VOUCHER_ENTRY"
-                    ? (first.ledgerAccountCode || "") + " — " + (first.ledgerAccountName || "Expense Account")
-                    : "Standalone Factory: " + first.factoryTxType}
-                </p>
-                <div className="text-xs text-muted-foreground">
-                  {first.sourceKind === "VOUCHER_ENTRY"
-                    ? first.sourceModule || "Any source module"
-                    : "Factory Daybook only"}
-                </div>
-                <div className="flex gap-1 flex-wrap">
-                  {rows.map((rule) => (
-                    <Badge key={rule.id} variant="secondary">
-                      {rule.costCenterCode} {rule.percent}%
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-              {canWrite && (
-                <div className="flex gap-1">
-                  <Button variant="outline" size="sm" onClick={() => editRule(rows)}>
-                    <Pencil className="h-3 w-3 mr-1" /> Edit
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    title="Disable rule"
-                    disabled={remove.isPending}
-                    onClick={async () => {
-                      const confirmed = await confirmAction({
-                        title: "Disable this mapping?",
-                        description: "It will stop applying to future entries. Existing tagged costs stay unchanged.",
-                        confirmText: "Disable",
-                        tone: "warning",
-                      });
-                      if (confirmed) remove.mutate(rows);
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              )}
-            </div>
+            <CostCenterAutomationRulesSection1
+              key={idFor(first)}
+              first={first}
+              rows={rows}
+              canWrite={canWrite}
+              editRule={editRule}
+              remove={remove}
+            />
           );
         })}
       </CardContent>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editing ? "Edit" : "New"} Automatic Allocation Rule</DialogTitle>
-            <DialogDescription>
-              Configured rule applies only to eligible future postings. 100% assigns the full amount; lower totals leave
-              a portion Unallocated.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            {isFactory && (
-              <div className="space-y-1">
-                <Label>Source</Label>
-                <Select
-                  value={form.sourceKind}
-                  disabled={editing}
-                  onValueChange={(v) => setForm({ ...initialForm(), sourceKind: v as FormState["sourceKind"] })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="VOUCHER_ENTRY">Posted expense ledger account</SelectItem>
-                    <SelectItem value="FACTORY_DAYBOOK">Standalone Factory expense</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {form.sourceKind === "VOUCHER_ENTRY" ? (
-              <>
-                <div className="space-y-1">
-                  <Label>Expense Ledger Account</Label>
-                  <Select
-                    value={form.ledgerAccountId}
-                    disabled={editing || accountsLoading}
-                    onValueChange={(v) => setForm((p) => ({ ...p, ledgerAccountId: v }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose an expense account" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(accountData?.accounts || []).map((a) => (
-                        <SelectItem key={a.id} value={String(a.id)}>
-                          {a.code} — {a.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <Label>Source Module</Label>
-                  <Select
-                    value={form.sourceModule}
-                    disabled={editing}
-                    onValueChange={(v) => setForm((p) => ({ ...p, sourceModule: v }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Any source (fallback)</SelectItem>
-                      <SelectItem value="ERP">ERP only</SelectItem>
-                      <SelectItem value="FACTORY">Factory only</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            ) : (
-              <div className="space-y-1">
-                <Label>Standalone Daybook Expense Type</Label>
-                <Select
-                  value={form.factoryTxType}
-                  disabled={editing}
-                  onValueChange={(v) => setForm((p) => ({ ...p, factoryTxType: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {factoryTypes.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label>Assign to Cost Centers</Label>
-              {form.splits.map((split, index) => (
-                <div key={index} className="flex flex-col sm:flex-row gap-2 items-end rounded-md border p-2">
-                  <div className="w-full flex-1">
-                    <Label className="text-xs">Cost Center</Label>
-                    <Select value={split.costCenterId} onValueChange={(v) => editSplit(index, { costCenterId: v })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select center" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {centers
-                          .filter((c) => c.active)
-                          .map((c) => (
-                            <SelectItem key={c.id} value={String(c.id)}>
-                              {c.code} — {c.name}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="w-full sm:w-28">
-                    <Label className="text-xs">Percent</Label>
-                    <Input
-                      inputMode="decimal"
-                      value={split.percent}
-                      onChange={(e) => editSplit(index, { percent: e.target.value })}
-                    />
-                  </div>
-                  <Button
-                    title="Remove split"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => setForm((p) => ({ ...p, splits: p.splits.filter((_, i) => i !== index) }))}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-              <div className="flex items-center justify-between gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setForm((p) => ({ ...p, splits: [...p.splits, { costCenterId: "", percent: "" }] }))}
-                >
-                  <Plus className="h-4 w-4 mr-1" /> Add Split
-                </Button>
-                <span className={"text-sm " + (percentTotal.gt(100) ? "text-destructive" : "text-muted-foreground")}>
-                  Allocated {percentTotal.toFixed(4)}% · Unallocated{" "}
-                  {percentTotal.gte(0)
-                    ? Decimal.max(new Decimal(0), new Decimal(100).minus(percentTotal)).toFixed(4)
-                    : "—"}
-                  %
-                </span>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="cost-center-rule-reason">Change Reason</Label>
-              <Input
-                id="cost-center-rule-reason"
-                maxLength={500}
-                value={form.reason}
-                onChange={(e) => setForm((p) => ({ ...p, reason: e.target.value }))}
-              />
-            </div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button disabled={!valid || save.isPending} onClick={() => save.mutate()}>
-              {save.isPending ? "Saving…" : "Save Automatic Rule"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CostCenterAutomationRulesSection2
+        open={open}
+        setOpen={setOpen}
+        editing={editing}
+        isFactory={isFactory}
+        form={form}
+        setForm={setForm}
+        accountsLoading={accountsLoading}
+        accountData={accountData}
+        editSplit={editSplit}
+        centers={centers}
+        percentTotal={percentTotal}
+        valid={valid}
+        save={save}
+      />
     </Card>
   );
 }

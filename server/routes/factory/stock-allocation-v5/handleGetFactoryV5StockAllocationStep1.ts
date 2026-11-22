@@ -1,111 +1,35 @@
 // Extracted from ./allocation.ts to keep that module under the source-size cap.
 import type { Request, Response } from "express";
-import { db, pool } from "../../../db";
-import { customerProformaLines, customerProformas, customers } from "@shared/schema";
-import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { db } from "../../../db";
+import { customerProformaLines } from "@shared/schema";
+import { inArray, sql } from "drizzle-orm";
 import { sqlArray } from "../../../lib/sqlArray";
-import { ACTIVE_ORDER_STATUSES } from "./_helpers";
 import { resultRows } from "../../../lib/queryResult";
-import { toMoney } from "../../../lib/money";
+import { handleGetFactoryV5StockAllocationStep1Part1 } from "./handleGetFactoryV5StockAllocationStep1Part1";
+import { handleGetFactoryV5StockAllocationStep1Part2 } from "./handleGetFactoryV5StockAllocationStep1Part2";
+import { handleGetFactoryV5StockAllocationStep1Part3 } from "./handleGetFactoryV5StockAllocationStep1Part3";
+import { handleGetFactoryV5StockAllocationStep1Part4 } from "./handleGetFactoryV5StockAllocationStep1Part4";
 
 export async function handleGetFactoryV5StockAllocationStep1(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-
+  const step1Result = await handleGetFactoryV5StockAllocationStep1Part1(req, res);
+  if (step1Result.done) return step1Result.value;
   const {
+    companyId,
     productFilter,
     customerFilter,
     proformaFilter,
     containerFilter,
     statusFilter,
-    fromDate,
-    toDate,
     hideZero,
     search,
-    page: pageQ,
-    limit: limitQ,
-  } = req.query;
-
-  // 0. Build set of excluded article codes — products whose category OR name is Wiper/Garbage/Rag
-  // pool.query (not db.execute) — Drizzle's db.execute crashes on multi-join raw SQL.
-  const excludedCodesRaw = await pool.query(
-    `SELECT COALESCE(fbp.article_code, fbp.code) AS "articleCode"
-         FROM factory_bale_products fbp
-         LEFT JOIN factory_categories fc ON fc.id = fbp.category_id
-         WHERE fbp.company_id = $1
-           AND (
-             LOWER(fc.name) LIKE '%wiper%'
-             OR LOWER(fc.name) LIKE '%garbage%'
-             OR LOWER(fc.name) LIKE '%rag%'
-             OR LOWER(fbp.name) LIKE '%wiper%'
-             OR LOWER(fbp.name) LIKE '%garbage%'
-           )`,
-    [companyId]
-  );
-  const excludedCodes = new Set<string>(
-    resultRows<{ articleCode: string | null }>(excludedCodesRaw)
-      .map((r) => r.articleCode)
-      .filter((c): c is string => Boolean(c))
-  );
-
-  // 1. stockAvailable — IN_STOCK bales
-  const inStockRaw = await db.execute(
-    sql`SELECT article_code AS "articleCode", COUNT(*)::int AS count
-            FROM factory_bales
-            WHERE company_id = ${companyId} AND status = 'IN_STOCK'
-            GROUP BY article_code`
-  );
-  const inStockMap = new Map<string, number>(
-    resultRows<{ articleCode: string; count: number }>(inStockRaw).map((r) => [r.articleCode, Number(r.count)])
-  );
-
-  // 2. totalLoaded — bales physically scanned into LOADING orders ONLY.
-  // Phase B change: Restricted to status='LOADING' so that PENDING_VERIFICATION/VERIFIED/FINALIZED
-  // orders do not double-count bales that are already SOLD (post Phase C).
-  // V5 guard: proformaIdUsed IS NOT NULL — only count V5 container orders.
-  const inLoadingRaw = await db.execute(
-    sql`SELECT fb.article_code AS "articleCode", COUNT(*)::int AS count
-            FROM customer_order_bales cob
-            JOIN factory_bales fb   ON fb.id  = cob.bale_id
-            JOIN customer_orders co ON co.id  = cob.order_id
-            WHERE co.company_id = ${companyId}
-              AND co.status = 'LOADING'
-              AND co.proforma_id_used IS NOT NULL
-            GROUP BY fb.article_code`
-  );
-  const inLoadingMap = new Map<string, number>(
-    resultRows<{ articleCode: string; count: number }>(inLoadingRaw).map((r) => [r.articleCode, Number(r.count)])
-  );
-
-  // 3. Active proformas + lines (with optional date range filter on createdAt)
-  const proformaConditions = [eq(customerProformas.companyId, companyId), eq(customerProformas.isActive, true)];
-
-  if (fromDate) {
-    const from = new Date(String(fromDate));
-    if (!isNaN(from.getTime())) {
-      proformaConditions.push(gte(customerProformas.createdAt, from));
-    }
-  }
-  if (toDate) {
-    const to = new Date(String(toDate));
-    if (!isNaN(to.getTime())) {
-      to.setHours(23, 59, 59, 999);
-      proformaConditions.push(lte(customerProformas.createdAt, to));
-    }
-  }
-
-  const activeProformasRaw = await db
-    .select({
-      id: customerProformas.id,
-      customerId: customerProformas.customerId,
-      name: customerProformas.name,
-      isActive: customerProformas.isActive,
-      createdAt: customerProformas.createdAt,
-    })
-    .from(customerProformas)
-    .where(and(...proformaConditions));
-
-  const proformaIds = activeProformasRaw.map((p) => p.id);
+    pageQ,
+    limitQ,
+    excludedCodes,
+    inStockMap,
+    inLoadingMap,
+    activeProformasRaw,
+    proformaIds,
+  } = step1Result;
 
   let allLines: { id: number; proformaId: number; articleCode: string; productName: string; quantity: number }[] = [];
   if (proformaIds.length > 0) {
@@ -131,25 +55,8 @@ export async function handleGetFactoryV5StockAllocationStep1(req: Request, res: 
     status: string;
     customerId: number;
   };
-  let ordersByProforma: OrderRow[] = [];
-  if (proformaIds.length > 0) {
-    const ordersRaw = await db.execute(
-      sql`SELECT id, proforma_id_used AS "proformaId", container_number AS "containerNumber",
-                     status, customer_id AS "customerId"
-              FROM customer_orders
-              WHERE company_id = ${companyId}
-                AND proforma_id_used = ANY(${sqlArray(proformaIds)})
-                AND status = ANY(${sqlArray(ACTIVE_ORDER_STATUSES as unknown as string[])})
-              ORDER BY id`
-    );
-    ordersByProforma = resultRows<OrderRow>(ordersRaw).map((r) => ({
-      id: Number(r.id),
-      proformaId: Number(r.proformaId),
-      containerNumber: r.containerNumber ?? null,
-      status: r.status,
-      customerId: Number(r.customerId),
-    }));
-  }
+  const step2Result = await handleGetFactoryV5StockAllocationStep1Part2({ proformaIds, companyId });
+  const { ordersByProforma } = step2Result;
 
   // 5. Loaded bales per order — for expandable container detail
   type BalesByOrder = { orderId: number; articleCode: string; count: number };
@@ -170,181 +77,15 @@ export async function handleGetFactoryV5StockAllocationStep1(req: Request, res: 
     }));
   }
 
-  // 5b. Backfill: Insert expected lines for any V5 DRAFT or LOADING containers that were
-  //     created before Phase B or linked via the link-proforma endpoint.
-  //     Idempotent — NOT EXISTS guard prevents duplicates.
-  //     V5 guard: proformaIdUsed IS NOT NULL
-  //
-  //     IMPORTANT: Extending to LOADING does NOT change the expectedToLoad formula.
-  //     expectedToLoad still counts DRAFT orders only (see step 9 below).
-  //     LOADING expected lines are for container detail/progress display only.
-  if (proformaIds.length > 0) {
-    try {
-      await db.execute(
-        // NOT EXISTS is the fast path — avoids any write when rows already exist.
-        // ON CONFLICT DO NOTHING is the race-condition safety net for concurrent GETs
-        // that both reach the backfill simultaneously before the first one commits.
-        // Together these make the backfill fully idempotent with no duplicates.
-        sql`INSERT INTO customer_order_expected_lines
-                  (company_id, order_id, proforma_id, proforma_line_id, article_code, product_name, expected_qty)
-                SELECT co.company_id, co.id, co.proforma_id_used, cpl.id,
-                       cpl.article_code, cpl.product_name, cpl.quantity
-                FROM customer_orders co
-                JOIN customer_proforma_lines cpl ON cpl.proforma_id = co.proforma_id_used
-                WHERE co.company_id = ${companyId}
-                  AND co.status IN ('DRAFT', 'LOADING')
-                  AND co.proforma_id_used IS NOT NULL
-                  AND co.proforma_id_used = ANY(${sqlArray(proformaIds)})
-                  AND NOT EXISTS (
-                    SELECT 1 FROM customer_order_expected_lines cel
-                    WHERE cel.order_id = co.id AND cel.article_code = cpl.article_code
-                  )
-                ON CONFLICT (order_id, article_code) DO NOTHING`
-      );
-    } catch {
-      // Non-fatal: backfill failure must never block the GET response
-    }
-  }
+  await handleGetFactoryV5StockAllocationStep1Part3({ proformaIds, companyId });
 
-  // 5c. Per-container expected quantities from customer_order_expected_lines.
-  //     Covers all active (non-cancelled) orders so the expandable detail always shows
-  //     the locked-in expected qty per container.
-  //     V5 guard: proformaIdUsed IS NOT NULL (all allOrderIds are already V5 orders)
-  type ExpectedLine = { orderId: number; articleCode: string; expectedQty: number };
-  let allExpectedLines: ExpectedLine[] = [];
-  if (allOrderIds.length > 0) {
-    const expRaw = await db.execute(
-      sql`SELECT order_id AS "orderId", article_code AS "articleCode",
-                     expected_qty AS "expectedQty"
-              FROM customer_order_expected_lines
-              WHERE order_id = ANY(${sqlArray(allOrderIds)})`
-    );
-    allExpectedLines = resultRows<ExpectedLine>(expRaw).map((r) => ({
-      orderId: Number(r.orderId),
-      articleCode: r.articleCode,
-      expectedQty: Number(r.expectedQty),
-    }));
-  }
-
-  // Key: `${orderId}__${articleCode}` → expectedQty for per-container expandable detail
-  const perContainerExpectedMap = new Map<string, number>();
-  allExpectedLines.forEach((el) => {
-    perContainerExpectedMap.set(`${el.orderId}__${el.articleCode}`, el.expectedQty);
-  });
-
-  // 6. Customer names
-  const customerIds = [
-    ...new Set([
-      ...activeProformasRaw.map((p) => p.customerId).filter((id): id is number => id != null),
-      ...ordersByProforma.map((o) => o.customerId),
-    ]),
-  ];
-  const customerMap = new Map<number, string>();
-  if (customerIds.length > 0) {
-    const rows = await db
-      .select({ id: customers.id, legalName: customers.legalName })
-      .from(customers)
-      .where(inArray(customers.id, customerIds));
-    rows.forEach((c) => customerMap.set(c.id, c.legalName));
-  }
-
-  // 7. ALL active factory_bale_products — so users can allocate to zero-stock items
-  //    Using both code and article_code columns to build a full code→name map + weight map
-  // pool.query (not db.execute) — Drizzle's db.execute crashes on multi-join raw SQL.
-  const allProductsRaw = await pool.query(
-    `SELECT fbp.code, COALESCE(fbp.article_code, fbp.code) AS "articleCode", fbp.name,
-                fbp.weight_per_bale_kg AS "weightKg",
-                COALESCE(fc.name, '') AS "categoryName"
-         FROM factory_bale_products fbp
-         LEFT JOIN factory_categories fc ON fc.id = fbp.category_id
-         WHERE fbp.company_id = $1 AND fbp.active = true
-         ORDER BY fbp.name`,
-    [companyId]
+  const step4Result = await handleGetFactoryV5StockAllocationStep1Part4(
+    { activeProformasRaw, companyId, inStockMap, inLoadingMap, ordersByProforma },
+    allOrderIds,
+    allLines
   );
-  const allProductsMap = new Map<string, string>();
-  const weightMap = new Map<string, number>();
-  const categoryMap = new Map<string, string>();
-  resultRows<{
-    articleCode: string | null;
-    name: string | null;
-    weightKg: string | null;
-    categoryName: string | null;
-  }>(allProductsRaw).forEach((r) => {
-    if (r.name && r.articleCode) {
-      // Use only the canonical articleCode (COALESCE(article_code, code)) as the map key.
-      // Adding the raw `code` separately would create phantom zero-stock rows for products
-      // where code != article_code (e.g. legacy codes vs HMD article codes).
-      // Bales stored under the raw `code` still get names via step 9a bidirectional lookup.
-      allProductsMap.set(r.articleCode, r.name);
-    }
-    const w = r.weightKg ? toMoney(r.weightKg).toNumber() : 0;
-    if (w > 0 && r.articleCode) {
-      weightMap.set(r.articleCode, w);
-    }
-    if (r.categoryName && r.articleCode) {
-      categoryMap.set(r.articleCode, r.categoryName);
-    }
-  });
-
-  // 8. Build allCodes union (stock bales + loading bales + proforma lines + all active products)
-  const allCodes = new Set([
-    ...inStockMap.keys(),
-    ...inLoadingMap.keys(),
-    ...allLines.map((l) => l.articleCode),
-    ...allProductsMap.keys(),
-  ]);
-
-  // 9a. Bidirectional name lookup — same technique as V2 — for any code that appears in the data
-  //     Matches factory_bale_products by BOTH code and article_code columns
-  const productNamesMap: Record<string, string> = {};
-  if (allCodes.size > 0) {
-    const codeArrArr = Array.from(allCodes);
-    const codeArr = sqlArray(codeArrArr);
-    const prodRaw = await db.execute(
-      sql`SELECT DISTINCT ON (matched_code) matched_code AS "articleCode", name FROM (
-                SELECT name,
-                  CASE WHEN code        = ANY(${codeArr}) THEN code
-                       WHEN article_code = ANY(${codeArr}) THEN article_code
-                  END AS matched_code
-                FROM factory_bale_products
-                WHERE company_id = ${companyId}
-                  AND (code = ANY(${codeArr}) OR article_code = ANY(${codeArr}))
-              ) sub
-              WHERE matched_code IS NOT NULL
-              ORDER BY matched_code`
-    );
-    resultRows<{ articleCode: string | null; name: string | null }>(prodRaw).forEach((r) => {
-      if (r.name && r.articleCode) productNamesMap[r.articleCode] = r.name;
-    });
-  }
-
-  // 9b. Fill remaining codes from proforma line names (last resort)
-  allLines.forEach((l) => {
-    if (!productNamesMap[l.articleCode]) productNamesMap[l.articleCode] = l.productName;
-  });
-
-  // 9c. Final fallback — look up product_name stored on factory_bales for any codes
-  //     that are still unmapped after the products-table and proforma-line lookups.
-  //     This catches bales whose article_code has no matching row in factory_bale_products
-  //     (e.g. legacy codes, renamed products, or manually-entered codes).
-  const unmappedCodes = Array.from(allCodes).filter((c) => !productNamesMap[c]);
-  if (unmappedCodes.length > 0) {
-    const unmappedArr = sqlArray(unmappedCodes);
-    const baleNamesRaw = await db.execute(
-      sql`SELECT DISTINCT ON (article_code) article_code AS "articleCode", product_name AS "productName"
-              FROM factory_bales
-              WHERE company_id = ${companyId}
-                AND article_code = ANY(${unmappedArr})
-                AND product_name IS NOT NULL
-                AND product_name != ''
-              ORDER BY article_code, created_at DESC`
-    );
-    resultRows<{ articleCode: string | null; productName: string | null }>(baleNamesRaw).forEach((r) => {
-      if (r.articleCode && r.productName && !productNamesMap[r.articleCode]) {
-        productNamesMap[r.articleCode] = r.productName;
-      }
-    });
-  }
+  const { allExpectedLines, perContainerExpectedMap, customerMap, weightMap, categoryMap, allCodes, productNamesMap } =
+    step4Result;
 
   // 9. Build per-article aggregates
   const orderCountByProforma = new Map<number, number>();
