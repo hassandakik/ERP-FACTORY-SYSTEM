@@ -86,9 +86,12 @@ export async function capturePcCreditNoteEditTx(
 ): Promise<void> {
   if (!pcLocalEntryMode()) return;
   const body = (edit.input && typeof edit.input === "object" ? edit.input : {}) as Record<string, unknown>;
+  const notSupported = new HttpError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+  // No such note to take a digest of: the cloud could not replay the edit.
+  if (edit.beforeSha256 === null) throw notSupported;
+  const beforeSha256 = edit.beforeSha256;
   let envelope;
   try {
-    if (edit.beforeSha256 === null) throw new Error("no digest");
     envelope = phase9CreditNoteEditEnvelope({
       requestId: randomUUID(),
       companyId: edit.companyId,
@@ -98,7 +101,7 @@ export async function capturePcCreditNoteEditTx(
       voucherRef: isPcLocalId(edit.voucherId)
         ? { origin: "lan", localVoucherId: edit.voucherId }
         : { origin: "cloud", voucherId: edit.voucherId },
-      beforeSha256: edit.beforeSha256,
+      beforeSha256,
       edit: { voucherDate: body.voucherDate ? String(body.voucherDate).slice(0, 10) : null, ...noteInputs(body) },
     });
   } catch {
