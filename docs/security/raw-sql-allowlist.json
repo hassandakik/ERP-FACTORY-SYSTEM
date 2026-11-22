@@ -4412,6 +4412,22 @@
       "reason": "Removes only triggers a suite installed, named in constant tuples in the test source; nothing external reaches the identifiers. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
+      "id": "6c77b6cf2b4d38a21a90",
+      "path": "tests/factory-dispatch-trip-posting-db.test.ts",
+      "kind": "indirect-query-text",
+      "context": "all",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/factory-dispatch-trip-posting-db.test.ts:51 `all(tx, query)` helper; every caller in the file passes a drizzle sql`...` tagged template written in the test itself",
+          "validation": "Typed ReturnType<typeof sql>: a drizzle SQL object whose interpolated values are bound parameters, never spliced text"
+        }
+      ],
+      "reason": "The helper forwards a drizzle sql tagged-template object to tx.execute; all values inside are bound parameters written in this test file. Test-only code run inside a transaction that is always rolled back against the disposable test database; no request, file or external data reaches it."
+    },
+    {
       "id": "6cf382fdc37033749e0c",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "kind": "query-text",
@@ -6034,6 +6050,22 @@
       "reason": "Same as the cursor chunk query; values bound."
     },
     {
+      "id": "90f370b7f01b8ffff8ee",
+      "path": "tests/intercompany-payment-allocation-db.test.ts",
+      "kind": "indirect-query-text",
+      "context": "all",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/intercompany-payment-allocation-db.test.ts:48 `all(tx, query)` helper; every caller in the file passes a drizzle sql`...` tagged template written in the test itself",
+          "validation": "Typed ReturnType<typeof sql>: a drizzle SQL object whose interpolated values are bound parameters, never spliced text"
+        }
+      ],
+      "reason": "The helper forwards a drizzle sql tagged-template object to tx.execute; all values inside are bound parameters written in this test file. Test-only code run inside a transaction that is always rolled back against the disposable test database; no request, file or external data reaches it."
+    },
+    {
       "id": "90f8a7338d1dae9145c4",
       "path": "tests/phase3-inventory-valuation-db.test.ts",
       "kind": "query-text",
@@ -6170,6 +6202,22 @@
         }
       ],
       "reason": "Executed object is a drizzle parameterised SQL whose text is code literals; interpolated values become bind parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "94a389206b0ffd35a154",
+      "path": "tests/pc-sync-offline-journals.test.ts",
+      "kind": "indirect-query-text",
+      "context": "connect.query",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "the constant SQL strings of server/offline/pcLocal/localReadOnlyGuard.ts, injected into the guard under test",
+          "validation": "test-only; the SQL text is the guard's literals and the values are bound"
+        }
+      ],
+      "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
       "id": "94c13a3685ae08731b0c",
@@ -8031,6 +8079,22 @@
       "userControlled": "no"
     },
     {
+      "id": "c675aa977e8bc0d7d978",
+      "path": "tests/pc-sync-offline-customers.test.ts",
+      "kind": "indirect-query-text",
+      "context": "connect.query",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "the constant SQL strings of server/offline/pcLocal/localReadOnlyGuard.ts, injected into the guard under test",
+          "validation": "test-only; the SQL text is the guard's literals and the values are bound"
+        }
+      ],
+      "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
+    },
+    {
       "id": "c6f5dbdd765d50b5f483",
       "path": "tests/phase21b-audit-in-transaction.test.ts",
       "kind": "indirect-query-text",
@@ -8205,6 +8269,22 @@
         }
       ],
       "reason": "NOT SQL: scanner false positive (key=value text). git -c argument passed via execFile argv without a shell; value is the server-side session user id."
+    },
+    {
+      "id": "ce27fd42c8ed864a8086",
+      "path": "tests/pc-sync-offline-accounting-vouchers.test.ts",
+      "kind": "indirect-query-text",
+      "context": "connect.query",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "the constant SQL strings of server/offline/pcLocal/localReadOnlyGuard.ts, injected into the guard under test",
+          "validation": "test-only; the SQL text is the guard's literals and the values are bound"
+        }
+      ],
+      "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
       "id": "ceab4299ce836669ff37",
@@ -8437,6 +8517,22 @@
         }
       ],
       "reason": "The IN list is quoted constant trigger names computed at module load; no caller data enters the text."
+    },
+    {
+      "id": "d49be7d6d8867ebb9744",
+      "path": "tests/pc-sync-offline-pos-edits.test.ts",
+      "kind": "indirect-query-text",
+      "context": "connect.query",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "the constant SQL strings of server/offline/pcLocal/localReadOnlyGuard.ts, injected into the guard under test",
+          "validation": "test-only; the SQL text is the guard's literals and the values are bound"
+        }
+      ],
+      "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
       "id": "d4fc299229bc6db9a1b2",

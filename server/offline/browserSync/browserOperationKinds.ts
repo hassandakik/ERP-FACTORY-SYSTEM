@@ -14,6 +14,15 @@ import { inventoryMoney, inventoryQuantity } from "../../lib/inventoryMath";
 import { toMoney } from "../../lib/money";
 import { paymentReceiptEvidence } from "../../edge/phase9PaymentOutbox";
 import { PHASE9_PAYMENT_KIND, phase9PaymentEnvelope } from "../../edge/phase9PaymentEnvelope.mjs";
+import { PHASE9_JOURNAL_KIND, phase9JournalEnvelope } from "../../edge/phase9JournalEnvelope.mjs";
+import {
+  PHASE9_PURCHASE_VOUCHER_KIND,
+  PHASE9_SALES_VOUCHER_KIND,
+  phase9PurchaseVoucherEnvelope,
+  phase9SalesVoucherEnvelope,
+  type Phase9AccountingVoucherType,
+} from "../../edge/phase9AccountingVoucherEnvelope.mjs";
+import { supportsCentralGenericVoucher } from "../../services/accounting/genericVoucherPosting";
 import {
   PHASE9_STOCK_ADJUST_KIND,
   PHASE9_STOCK_TRANSFER_KIND,
@@ -61,6 +70,13 @@ export interface BrowserOperationKind {
   /** The live route whose body this operation carries. */
   route: { method: "POST"; path: string };
   build(input: Body, context: BuildContext): object;
+  /** Only a PC may deliver it (POST /api/offline/pc-sync/operations), never a browser. */
+  pcOnly?: boolean;
+  /**
+   * When the route also serves requests the cloud cannot replay, which ones a
+   * PC may record; the PC refuses the others before the route runs.
+   */
+  pcAccepts?(input: unknown): boolean;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -104,6 +120,83 @@ export function browserInvoiceNumber(deviceId: string, localRef: number): string
   return `LAN-${device}-${String(localRef - BROWSER_LOCAL_REF_BASE).padStart(6, "0")}`;
 }
 
+type AccountingVoucherContext = {
+  actor: { companyId: number; userId: string; username: string };
+  operationId: string;
+  localRef: number;
+};
+
+/** A sample context: whether a body could be sent, before the route runs. */
+const PC_ACCEPTS_PROBE: AccountingVoucherContext = Object.freeze({
+  actor: { companyId: 1, userId: "pc", username: "pc" },
+  operationId: "00000000-0000-4000-8000-000000000000",
+  localRef: 1,
+});
+
+const ACCOUNTING_VOUCHER_ENVELOPES = Object.freeze({
+  Sales: phase9SalesVoucherEnvelope,
+  Purchase: phase9PurchaseVoucherEnvelope,
+});
+
+function accountingVoucherEnvelope(
+  voucherType: Phase9AccountingVoucherType,
+  raw: unknown,
+  { actor, operationId, localRef }: AccountingVoucherContext
+) {
+  const input = body(raw);
+  const voucher = body(input.voucher);
+  if (voucher.voucherType !== voucherType || !supportsCentralGenericVoucher(input) || !Array.isArray(input.entries)) {
+    throw new BrowserOperationRefusal("OFFLINE_PC_VOUCHER_NOT_SUPPORTED");
+  }
+  const link = (value: unknown) => (value == null || value === "" ? null : Number(value));
+  const amount = (value: unknown) => toMoney(String(value == null || value === "" ? "0" : value)).toFixed(2);
+  return ACCOUNTING_VOUCHER_ENVELOPES[voucherType]({
+    companyId: actor.companyId,
+    localVoucherId: localRef,
+    actorUserId: actor.userId,
+    actorUsername: actor.username,
+    requestId: operationId,
+    voucher: {
+      voucherType,
+      voucherDate: day(voucher.voucherDate, ""),
+      description: textOrNull(voucher.description),
+      locationId: link(voucher.locationId),
+      exchangeRate: voucher.exchangeRate == null || voucher.exchangeRate === "" ? null : String(voucher.exchangeRate),
+    },
+    entries: (input.entries as Array<Record<string, unknown>>).map((entry) => ({
+      ledgerAccountId: link(entry.ledgerAccountId),
+      bankAccountId: link(entry.bankAccountId),
+      fixedAssetId: link(entry.fixedAssetId),
+      supplierId: link(entry.supplierId),
+      employeeId: link(entry.employeeId),
+      customerId: link(entry.customerId),
+      factorySupplierId: link(entry.factorySupplierId),
+      debitAmount: amount(entry.debitAmount),
+      creditAmount: amount(entry.creditAmount),
+      narration: textOrNull(entry.narration),
+    })),
+  });
+}
+
+function accountingVoucherKind(voucherType: Phase9AccountingVoucherType): BrowserOperationKind {
+  return {
+    stream: "payments",
+    route: { method: "POST", path: "/api/vouchers/with-entries" },
+    pcOnly: true,
+    // Only what the cloud can replay: the envelope's own limits (description,
+    // narration, amounts, number of lines) are checked before the route runs.
+    pcAccepts: (raw) => {
+      try {
+        accountingVoucherEnvelope(voucherType, raw, PC_ACCEPTS_PROBE);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    build: (raw, context) => accountingVoucherEnvelope(voucherType, raw, context),
+  };
+}
+
 export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKind>> = Object.freeze({
   // POST /api/vouchers/payment-receipt
   [PHASE9_PAYMENT_KIND]: {
@@ -133,6 +226,46 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
       });
     },
   },
+  // POST /api/vouchers/journal (PC only: a journal needs the PC's full local copy)
+  [PHASE9_JOURNAL_KIND]: {
+    stream: "payments",
+    route: { method: "POST", path: "/api/vouchers/journal" },
+    pcOnly: true,
+    build(raw, { actor, operationId, localRef }) {
+      const input = body(raw);
+      if (!Array.isArray(input.entries)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_INPUT_INVALID");
+      const currency = String(input.currency || "USD").toUpperCase();
+      return phase9JournalEnvelope({
+        companyId: actor.companyId,
+        localVoucherId: localRef,
+        actorUserId: actor.userId,
+        actorUsername: actor.username,
+        requestId: operationId,
+        journal: {
+          voucherDate: day(input.voucherDate, ""),
+          entries: (input.entries as Array<Record<string, unknown>>).map((entry) => ({
+            type: entry.type === "CR" ? "CR" : entry.type === "DR" ? "DR" : (String(entry.type) as "DR"),
+            accountType: String(entry.accountType) as "ledger",
+            accountId: positiveId(entry.accountId, "OFFLINE_BROWSER_ACCOUNT_INVALID"),
+            amount: decimalOrNull(entry.amount) ?? "",
+            narration: textOrNull(entry.narration),
+          })),
+          notes: textOrNull(input.notes),
+          optional: input.optional === true,
+          currency,
+          exchangeRate:
+            currency === "USD" || input.exchangeRate == null || input.exchangeRate === ""
+              ? null
+              : String(input.exchangeRate),
+          effectiveDate: input.effectiveDate ? day(input.effectiveDate, "") : null,
+        },
+      });
+    },
+  },
+  // POST /api/vouchers/with-entries (PC only): an accounting Sales or Purchase
+  // voucher on the protected central path (USD, active, client request id).
+  [PHASE9_SALES_VOUCHER_KIND]: accountingVoucherKind("Sales"),
+  [PHASE9_PURCHASE_VOUCHER_KIND]: accountingVoucherKind("Purchase"),
   // POST /api/inventory/quick-adjust
   [PHASE9_STOCK_ADJUST_KIND]: {
     stream: "stock",

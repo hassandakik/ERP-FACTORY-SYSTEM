@@ -48,14 +48,16 @@ const OWN_ID_KINDS: ReadonlyMap<string, (body: Record<string, unknown>) => unkno
 
 /**
  * Changes to records the PC already has. The live route builds the finished
- * envelope in its own transaction: Payment / Receipt edits and deletes (any
- * other voucher is refused here), stock item master edits and deletes
+ * envelope in its own transaction: Payment / Receipt edits and deletes, POS
+ * sale edits and cancellations (any other voucher is refused here), stock item master edits and deletes
  * (fields the cloud alone may change are refused by the route), and stock
  * transfer edits, finalizes and revisions (finalizing any other voucher is
- * refused here), container offloads, and file renames / moves.
+ * refused here), container offloads, file uploads, renames and moves, and new
+ * customers (Phase C1; the customer service records them).
  */
 export const PC_LOCAL_EVIDENCE_ROUTES: readonly RegExp[] = Object.freeze([
   /^PATCH \/api\/vouchers\/\d+\/payment-receipt$/,
+  /^(PUT|PATCH) \/api\/vouchers\/\d+\/sales$/,
   /^DELETE \/api\/vouchers\/\d+$/,
   /^(PATCH|DELETE) \/api\/stock-items\/\d+$/,
   /^POST \/api\/stock-items\/\d+\/location-prices$/,
@@ -65,13 +67,27 @@ export const PC_LOCAL_EVIDENCE_ROUTES: readonly RegExp[] = Object.freeze([
   /^POST \/api\/vouchers\/\d+\/finalize$/,
   /^(POST|PATCH) \/api\/containers\/\d+\/offload$/,
   /^PATCH \/api\/files\/\d+$/,
+  /^POST \/api\/files\/upload$/,
+  /^POST \/api\/customers$/,
+  /^PUT \/api\/customers\/\d+$/,
+  /^POST \/api\/suppliers$/,
+  /^PATCH \/api\/suppliers\/\d+$/,
+  /^POST \/api\/ledger-accounts$/,
+  /^PATCH \/api\/vouchers\/\d+\/journal$/,
+  /^PATCH \/api\/vouchers\/\d+\/purchase$/,
   /^POST \/api\/stock-items\/(update-names-by-code|bulk-assign-category|bulk-update-prices|import-opening-balances|bulk-update-uom|bulk-rename|import-barcodes|update-categories)$/,
 ]);
 
-/** "METHOD /path" -> offline operation kind the cloud applies exactly once. */
-export const PC_LOCAL_ENTRY_ROUTES: ReadonlyMap<string, string> = new Map(
-  Object.entries(BROWSER_OPERATION_KINDS).map(([kind, def]) => [`${def.route.method} ${def.route.path}`, kind])
-);
+/**
+ * "METHOD /path" -> the offline operation kinds the cloud applies exactly once
+ * (several when the route serves several, e.g. Sales and Purchase vouchers).
+ */
+export const PC_LOCAL_ENTRY_ROUTES: ReadonlyMap<string, readonly string[]> = Object.entries(
+  BROWSER_OPERATION_KINDS
+).reduce((routes, [kind, def]) => {
+  const key = `${def.route.method} ${def.route.path}`;
+  return routes.set(key, [...(routes.get(key) ?? []), kind]);
+}, new Map<string, string[]>());
 
 export { pcLocalMode } from "./pcLocalMode";
 
@@ -98,6 +114,9 @@ export interface PcLocalConnection {
 type Connect = () => Promise<PcLocalConnection>;
 
 const PAYMENT_VOUCHER_TYPES: ReadonlySet<string> = new Set(["Payment", "Receipt"]);
+/** A delete may also cancel a POS sale (recorded on the sale's stream). */
+const DELETE_VOUCHER_TYPES: ReadonlySet<string> = new Set(["Payment", "Receipt", "Sales"]);
+const SALE_VOUCHER_TYPES: ReadonlySet<string> = new Set(["Sales"]);
 const TRANSFER_VOUCHER_TYPES: ReadonlySet<string> = new Set(["Stock Transfer", "StockTransfer", "Transfer"]);
 
 /** Same as PC_LOCAL_ENTRY_LOCK in scripts/pc-sync/local/localStore.mjs. */
@@ -159,14 +178,23 @@ async function captureEntry(req: Request, res: Response, next: () => void, kind:
       return refuse(res, "OFFLINE_PC_LOCAL_SYNC_TOO_OLD");
     }
     if (kind === null) {
-      // Only Payment / Receipt edits and deletes, and transfer finalizes, can be
-      // replayed in the cloud. Several handlers serve these paths, so refuse any
+      // Only Payment / Receipt edits and deletes, POS sale edits and
+      // cancellations, and transfer finalizes, can be replayed in the cloud. Several handlers serve these paths, so refuse any
       // other voucher here, before any of them can change it without recording it.
-      const target = /^\/api\/vouchers\/(\d+)(\/payment-receipt|\/finalize)?$/.exec(req.originalUrl.split("?")[0]);
+      const target = /^\/api\/vouchers\/(\d+)(\/payment-receipt|\/finalize|\/sales)?$/.exec(
+        req.originalUrl.split("?")[0]
+      );
       if (target) {
         const found = await conn.query("SELECT voucher_type FROM vouchers WHERE id = $1", [Number(target[1])]);
         const type = String(found.rows[0]?.voucher_type ?? "");
-        const allowed = target[2] === "/finalize" ? TRANSFER_VOUCHER_TYPES : PAYMENT_VOUCHER_TYPES;
+        const allowed =
+          target[2] === "/finalize"
+            ? TRANSFER_VOUCHER_TYPES
+            : target[2] === "/sales"
+              ? SALE_VOUCHER_TYPES
+              : target[2] === "/payment-receipt"
+                ? PAYMENT_VOUCHER_TYPES
+                : DELETE_VOUCHER_TYPES;
         if (found.rows.length && !allowed.has(type)) {
           await done();
           return refuse(
@@ -207,9 +235,12 @@ async function captureEntry(req: Request, res: Response, next: () => void, kind:
       settled = true;
       // A request cut off before its answer leaves the entry "capturing"; the
       // sync process turns it into "unconfirmed" for a person to decide.
+      // A repeat of a save the PC already made (the route answers "replayed")
+      // is delivered by the first save's entry, never a second time.
+      const replayed = (responseBody as { replayed?: unknown } | null)?.replayed === true;
       const update = !finished
         ? Promise.resolve()
-        : res.statusCode >= 200 && res.statusCode < 300
+        : res.statusCode >= 200 && res.statusCode < 300 && !replayed
           ? withRetries(() => {
               // New stock items, payments and transfers keep their own local id
               // as the reference, so later entries naming them resolve in the cloud.
@@ -252,12 +283,21 @@ export function makePcLocalReadOnlyGuard(
     const path = req.originalUrl.split("?")[0];
     const route = `${method} ${path}`;
     if (!path.startsWith("/api/") || PC_LOCAL_ALLOWED_WRITES.has(route)) return next();
-    const kind =
-      mode !== "entry"
-        ? undefined
-        : (PC_LOCAL_ENTRY_ROUTES.get(route) ??
-          (PC_LOCAL_EVIDENCE_ROUTES.some((pattern) => pattern.test(route)) ? null : undefined));
-    if (kind === undefined) return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
+    if (mode !== "entry") return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
+    const kinds = PC_LOCAL_ENTRY_ROUTES.get(route);
+    let kind: string | null;
+    if (kinds) {
+      // A route may serve several kinds, and requests the cloud cannot replay
+      // (/api/vouchers/with-entries: Sales or Purchase vouchers, nothing else):
+      // the kind that accepts this body, else refused here.
+      const accepted = kinds.find((k) => BROWSER_OPERATION_KINDS[k]?.pcAccepts?.(req.body) !== false);
+      if (!accepted) return refuse(res, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+      kind = accepted;
+    } else if (PC_LOCAL_EVIDENCE_ROUTES.some((pattern) => pattern.test(route))) {
+      kind = null;
+    } else {
+      return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
+    }
     captureEntry(req, res, next, kind, connect).catch((error: unknown) => {
       logger.error("[pc-local] could not record an offline entry", { error: String(error) });
       if (!res.headersSent) res.status(503).json({ code: "OFFLINE_PC_LOCAL_CAPTURE_FAILED" });

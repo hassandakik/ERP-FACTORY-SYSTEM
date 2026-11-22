@@ -146,7 +146,7 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
             const cnt = Number(resultRows(countAfter)[0]?.cnt ?? 0);
             if (cnt === 0 && cashAccId) {
               const amtStr = toMoney(amount).toFixed(2);
-              let incomeOrExpenseId: number | null = null;
+              let incomeOrExpenseId: number;
 
               if (isShop) {
                 incomeOrExpenseId = await findOrCreateLedgerAccount(

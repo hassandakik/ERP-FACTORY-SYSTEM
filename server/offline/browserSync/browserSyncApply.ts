@@ -23,19 +23,13 @@ import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { hashEvidence } from "../../edge/edgeSyncStageProtocol.mjs";
 import { phase9OverridableConflicts, validatePhase9Event } from "../../edge/phase9EventProtocol.mjs";
-import { PHASE9_PAYMENT_DELETE_KIND, PHASE9_PAYMENT_EDIT_KIND } from "../../edge/phase9PaymentEnvelope.mjs";
-import { PHASE9_STOCK_ITEM_EDIT_KIND } from "../../edge/phase9StockItemEditEnvelope.mjs";
-import { PHASE9_RECEIVING_KIND } from "../../edge/phase9ReceivingEnvelope.mjs";
-import { PHASE9_ATTACHMENT_UPDATE_KIND } from "../../edge/phase9AttachmentEnvelope.mjs";
-import { PHASE9_STOCK_ITEM_DELETE_KIND } from "../../edge/phase9StockItemLifecycleEnvelope.mjs";
-import {
-  PHASE9_STOCK_TRANSFER_EDIT_KIND,
-  PHASE9_STOCK_TRANSFER_FINALIZE_KIND,
-  PHASE9_STOCK_TRANSFER_REVISION_KIND,
-  PHASE9_STOCK_TRANSFER_REVISION_REVIEW_KIND,
-} from "../../edge/phase9StockTransferWorkflowEnvelope.mjs";
 import { Phase9EventConflict } from "../../edge/phase9CloudEventStore.mjs";
 import { Phase9StockItemNotYetSynced, translatePhase9LanStockItems } from "../../edge/phase9StockItemMap.mjs";
+import { Phase9PcRecordNotYetSynced, translatePhase9PcRecords } from "../../edge/phase9PcRecordMap.mjs";
+import { pcRequestExtras } from "./pcRequestExtras";
+import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
+
+export { PC_ENVELOPE_KINDS };
 import { PHASE9_HANDLERS } from "../../edge/phase9OperatorApply";
 import {
   createTenantDatabaseScope,
@@ -70,6 +64,9 @@ export interface BrowserOperationRequest {
   envelope?: Record<string, unknown>;
   /** A conflict code the user (Admin/Developer) approves, the factory's version winning. */
   override?: string | null;
+  /** PC route only (see pcRequestExtras): the PC's record key, and a held customer's merge target. */
+  pcKey?: string;
+  mergeInto?: number;
 }
 
 export interface BrowserReceipt {
@@ -117,19 +114,11 @@ function refusalFrom(error: unknown): BrowserOperationRefusal {
 }
 
 /** Build and validate the evidence envelope; refusals are the browser's input being wrong. */
-/** Kinds a PC may deliver as a finished envelope, and their stream. */
-export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze({
-  [PHASE9_PAYMENT_EDIT_KIND]: "payments",
-  [PHASE9_PAYMENT_DELETE_KIND]: "payments",
-  [PHASE9_STOCK_ITEM_EDIT_KIND]: "stock",
-  [PHASE9_STOCK_ITEM_DELETE_KIND]: "stock",
-  [PHASE9_STOCK_TRANSFER_EDIT_KIND]: "stock",
-  [PHASE9_STOCK_TRANSFER_FINALIZE_KIND]: "stock",
-  [PHASE9_STOCK_TRANSFER_REVISION_KIND]: "stock",
-  [PHASE9_STOCK_TRANSFER_REVISION_REVIEW_KIND]: "stock",
-  [PHASE9_RECEIVING_KIND]: "receiving",
-  [PHASE9_ATTACHMENT_UPDATE_KIND]: "attachments",
-});
+/** Handler refusals that no retry can fix (the entry is refused, not retried). */
+const PERMANENT_APPLY_REFUSALS: ReadonlySet<string> = new Set([
+  "PHASE9_ATTACHMENT_FILE_NOT_STAGED",
+  "PHASE9_ATTACHMENT_FILE_SIZE_MISMATCH",
+]);
 
 function prepareEnvelopeOperation(actor: BrowserActor, request: BrowserOperationRequest): PreparedOperation {
   const stream = Object.prototype.hasOwnProperty.call(PC_ENVELOPE_KINDS, request.kind)
@@ -171,7 +160,7 @@ function prepareEnvelopeOperation(actor: BrowserActor, request: BrowserOperation
 export function prepareBrowserOperation(
   actor: BrowserActor,
   request: BrowserOperationRequest,
-  { allowEnvelope = false }: { allowEnvelope?: boolean } = {}
+  { allowEnvelope = false, allowPcOnly = allowEnvelope }: { allowEnvelope?: boolean; allowPcOnly?: boolean } = {}
 ): PreparedOperation {
   if (
     typeof request.deviceId !== "string" ||
@@ -195,7 +184,8 @@ export function prepareBrowserOperation(
     return prepareEnvelopeOperation(actor, request);
   }
   const kind = browserOperationKind(request.kind);
-  if (!kind) throw new BrowserOperationRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
+  // A PC-only kind (it needs the PC's full local copy) is refused on the browser route.
+  if (!kind || (kind.pcOnly && !allowPcOnly)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
   const capturedAt = new Date(captured).toISOString();
   let payload: Record<string, unknown>;
   try {
@@ -388,6 +378,9 @@ export async function applyBrowserOperation(
       if (prior) return { status: "applied" as const, receipt: prior };
 
       const override = typeof request.override === "string" && request.override ? request.override : null;
+      const pcRoute = options.allowEnvelope === true;
+      const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });
+      if (!extras) throw new BrowserSyncRefusal("OFFLINE_BROWSER_REQUEST_INVALID", 400);
       if (override) {
         const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);
         const preApproved = options.preApprovedOverrides?.includes(override) === true;
@@ -399,7 +392,13 @@ export async function applyBrowserOperation(
         prepared.event.kind
       ];
       if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);
-      const handled = await translatePhase9LanStockItems(client, deviceId, prepared.event);
+      // Records the device made itself (stock items; a PC's customers and their
+      // ledgers) are named by the cloud's ids before the handler sees them.
+      const handled = await translatePhase9PcRecords(
+        client,
+        extras.recordSite,
+        await translatePhase9LanStockItems(client, deviceId, prepared.event)
+      );
       await handler.authorize(client, handled as never);
       const result = (await handler.apply(
         client,
@@ -407,6 +406,8 @@ export async function applyBrowserOperation(
         {
           overrideConflicts: override ? [override] : [],
           siteId: deviceId,
+          pcRecordSite: extras.recordSite,
+          ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
         } as never
       )) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
       if (
@@ -435,7 +436,14 @@ export async function applyBrowserOperation(
         detail: ((error as unknown as { detail?: Record<string, unknown> }).detail ?? {}) as Record<string, unknown>,
       };
     }
-    if (error instanceof Phase9StockItemNotYetSynced) return { status: "waiting", code: error.message };
+    if (error instanceof Phase9StockItemNotYetSynced || error instanceof Phase9PcRecordNotYetSynced) {
+      return { status: "waiting", code: error.message };
+    }
+    // A PC sends a file's bytes before its record, so these cannot succeed on a
+    // retry: refuse the entry instead of answering "try again" forever.
+    if (error instanceof Error && PERMANENT_APPLY_REFUSALS.has(error.message)) {
+      return { status: "invalid", code: error.message };
+    }
     throw error;
   }
 }
@@ -449,7 +457,9 @@ export async function discardBrowserOperation(
   actor: BrowserActor,
   request: BrowserOperationRequest
 ): Promise<BrowserReceipt> {
-  const prepared = prepareBrowserOperation(actor, request);
+  // Giving up a held entry never posts anything, so a PC-only kind (a held
+  // journal) may be discarded through this path too.
+  const prepared = prepareBrowserOperation(actor, request, { allowPcOnly: true });
   const deviceId = request.deviceId.toLowerCase();
   return inTenantTransaction(actor.companyId, async (client) => {
     await lockDevice(client, actor, deviceId);
