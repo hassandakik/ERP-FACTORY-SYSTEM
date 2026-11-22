@@ -6,7 +6,8 @@
  *
  * Real HTTP app in one rolled-back transaction per test; Green API, the
  * report renderers and the e-mail transport are mocked at their module
- * boundaries so a refusal can prove that nothing was sent.
+ * boundaries so a refusal can prove that nothing was sent. A stock report for
+ * a company the caller cannot open is refused (403) before it is built.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,7 +44,11 @@ vi.mock("../server/services/emailService", async (importOriginal) => ({
   sendExportEmail: m.email,
 }));
 
+import express from "express";
+import request from "supertest";
+
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { registerWhatsAppRoutes } from "../server/routes/whatsappRoutes";
 
 const PERMISSION = "exp_whatsapp_send";
 
@@ -163,6 +168,47 @@ describe("WhatsApp send permission", () => {
 
       expect((await manager.delete(`/api/whatsapp/recipients/${id}`)).status).toBe(200);
       expect(await recipientsState(w)).toEqual([]);
+    });
+  });
+
+  it("refuses a stock report for a company the caller cannot open before building anything", async () => {
+    await withFactoryWorld(async (w) => {
+      const recipientId = await seedRecipient(w);
+      const otherCompanyId = await w.one(
+        `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
+        [`${w.tag}W`]
+      );
+      // Through the full app the global company scope already refuses a body
+      // companyId other than the session's. The route's own check is defence
+      // in depth, so it is reached here on the route alone, behind its real
+      // auth and permission guards, with a session whose role lets requireAuth
+      // pass an explicit companyId (the user is only an Admin of w.companyId).
+      const routeOnly = express();
+      routeOnly.use(express.json());
+      routeOnly.use((req, _res, next) => {
+        Object.assign(req, {
+          session: { userId: w.userId, username: w.username, currentCompanyId: w.companyId, currentRole: "Developer" },
+        });
+        next();
+      });
+      registerWhatsAppRoutes(routeOnly);
+
+      for (const companyId of [otherCompanyId, 2147483000]) {
+        const res = await request(routeOnly).post("/api/whatsapp/send-stock-report").send({ companyId, recipientId });
+        expect(res.status, String(companyId)).toBe(403);
+        expect(res.body, String(companyId)).toEqual({
+          code: "COMPANY_ACCESS_DENIED",
+          message: "No access to this company",
+        });
+      }
+      for (const mock of sendMocks()) expect(mock).not.toHaveBeenCalled();
+
+      // The same harness still sends for the caller's own company.
+      const own = await request(routeOnly)
+        .post("/api/whatsapp/send-stock-report")
+        .send({ companyId: w.companyId, recipientId });
+      expect(own.status, JSON.stringify(own.body)).toBe(200);
+      expect(m.stockPdf).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -4,7 +4,8 @@
  * database. Covers the role and upload refusals (wrong type, no file,
  * unreadable workbook), every skipped-row rule (blank, template example, hint
  * text, unknown or other-company container, invalid status, nothing to
- * update) and the parsing of dates, money, freight and document flags.
+ * update) and the parsing of dates, money (a fee cell holding only spaces is
+ * blank), freight and document flags.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import XLSX from "xlsx-js-style";
@@ -161,6 +162,23 @@ describe("row handling", () => {
       `Row 6 (${OWN}): invalid duty fee "2000000000" — use a plain number such as 1250.50`,
     ]);
     expect(await row(OWN)).toMatchObject({ agent: null, duty_fee: null, transport_fee: null });
+  });
+
+  it("treats a fee cell holding only spaces as blank and still updates the row", async () => {
+    const number = `GS${tag}`;
+    const id = await container(ctx.companyId, number);
+    await pool.query("UPDATE containers SET duty_fee='100.00',transport_fee='20.00' WHERE id=$1", [id]);
+    const res = await upload(
+      admin,
+      workbook([
+        ["Container No", "Agent", "Duty Fee", "Transport Fee"],
+        [number, "Agent Spaces", "   ", " "],
+        [number, "Agent Tab", "\t", "  \t "],
+      ])
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ updated: 2, skipped: 0, notFound: 0, errors: [] });
+    expect(await row(number)).toMatchObject({ agent: "Agent Tab", duty_fee: "100.00", transport_fee: "20.00" });
   });
 
   it("applies every supported column and records an undo snapshot", async () => {

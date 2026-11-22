@@ -5,7 +5,8 @@
  * refusals, bulk scans (empty, blank, excluded, alias fields, duplicate, and
  * unlocated duplicates within a request and against stored rows), the
  * live status read, the scoped deletes including another company's scan id, and
- * the refusal of another company's (or an invalid) location id.
+ * the refusal of another company's (or an invalid) location id on scans, reads
+ * and location deletes.
  */
 import { describe, expect, it } from "vitest";
 
@@ -248,5 +249,44 @@ describe("ground scan deletes", () => {
         [foreignLocation, String(other)]
       );
       expect(written.n).toBe(0);
+    }));
+
+  it("answers 400 for an invalid location id and 404 for another company's on reads and location deletes", () =>
+    withFactoryWorld(async (w) => {
+      const other = await w.one(
+        `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
+        [`${w.tag}R`]
+      );
+      const foreignLocation = await w.one(
+        `INSERT INTO locations (company_id, code, name) VALUES ($1, $2, 'Foreign yard') RETURNING id`,
+        [other, `${w.tag}RL`]
+      );
+      const foreignScan = await w.one(
+        `INSERT INTO factory_ground_scan_items (company_id, location_id, reference_number) VALUES ($1, $2, 'FOREIGN-R') RETURNING id`,
+        [other, foreignLocation]
+      );
+      await w.agent
+        .post(`${BASE}/bulk`)
+        .send({ locationId: String(w.locationId), items: [{ refCode: "R-1" }, { refCode: "R-2" }] });
+      await w.agent.post(`${BASE}/bulk`).send({ items: [{ refCode: "R-3" }] });
+      const before = await scans(w);
+      expect(before).toHaveLength(3);
+
+      for (const locationId of ["abc", "0", "-3", "1.5"]) {
+        const read = await w.agent.get(BASE).query({ locationId });
+        expect([read.status, read.body], `GET ${locationId}`).toEqual([400, { message: "Invalid locationId" }]);
+        const del = await w.agent.delete(BASE).query({ locationId });
+        expect([del.status, del.body], `DELETE ${locationId}`).toEqual([400, { message: "Invalid locationId" }]);
+      }
+      const read = await w.agent.get(BASE).query({ locationId: String(foreignLocation) });
+      expect([read.status, read.body]).toEqual([404, { message: "Location not found" }]);
+      const del = await w.agent.delete(BASE).query({ locationId: String(foreignLocation) });
+      expect([del.status, del.body]).toEqual([404, { message: "Location not found" }]);
+
+      expect(await scans(w)).toEqual(before);
+      const [foreignLeft] = await w.q(`SELECT count(*)::int AS n FROM factory_ground_scan_items WHERE id = $1`, [
+        foreignScan,
+      ]);
+      expect(foreignLeft.n).toBe(1);
     }));
 });
