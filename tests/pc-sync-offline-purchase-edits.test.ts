@@ -242,6 +242,15 @@ describe("PC offline container purchase edits: in the cloud", () => {
   });
 });
 
+describe("container purchase edit routes", () => {
+  it("refuse every call without a session", async () => {
+    for (const route of ["/api/vouchers/1/purchase", "/api/vouchers/1/adjustment"]) {
+      const res = await request(ctx.app).patch(route).send({});
+      expect(res.status, route).toBe(401);
+    }
+  });
+});
+
 describe("PC offline container purchase edits: on the PC", () => {
   let admin: Client;
   let local: Client;
