@@ -9,6 +9,7 @@ import { createDatabasePostingDependencies } from "../../services/accounting/dat
 import { createDatabaseVoucherReversalLoader } from "../../services/accounting/databaseVoucherReversalLoader";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertExactReversalAllowedTx, reverseVoucherExactlyTx } from "../../services/accounting/voucherReversal";
+import { capturePcReversalTx, pcReversalSnapshotTx } from "./reversalPcCapture";
 
 const postingDependencies = createDatabasePostingDependencies();
 const reversalLoader = createDatabaseVoucherReversalLoader();
@@ -61,7 +62,9 @@ export function registerVoucherExactReversalRoute(app: Express): void {
       try {
         const result = await db.transaction(async (tx) => {
           await assertExactReversalAllowedTx(tx, companyId, originalVoucherId);
-          return reverseVoucherExactlyTx(
+          // A PC in entry mode records the reversal for the cloud (Phase D2).
+          const beforeSha256 = await pcReversalSnapshotTx(tx, companyId, originalVoucherId);
+          const reversed = await reverseVoucherExactlyTx(
             tx,
             {
               companyId,
@@ -77,6 +80,20 @@ export function registerVoucherExactReversalRoute(app: Express): void {
             reversalLoader,
             postingDependencies
           );
+          if (!reversed.replayed) {
+            await capturePcReversalTx(tx, {
+              companyId,
+              originalVoucherId,
+              reversalVoucherId: Number((reversed.voucher as { id: number }).id),
+              beforeSha256,
+              mode: "exact",
+              reversalDate: body.reversalDate,
+              reason: null,
+              description: body.description,
+              actor: { userId: String(req.session.userId), username: req.session.username || "unknown" },
+            });
+          }
+          return reversed;
         });
 
         logger.info("Exact voucher reversal posted", {

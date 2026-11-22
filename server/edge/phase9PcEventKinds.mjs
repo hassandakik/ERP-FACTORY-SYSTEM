@@ -1,0 +1,94 @@
+/**
+ * Full offline mode, Phases C and D: the event kinds only a PC sends, all on
+ * the "payments" stream (so a record a PC created applies before the entries
+ * naming it, and an edit after what it edits). Kept out of
+ * phase9EventProtocol.mjs, which spreads them into that stream, to keep the
+ * protocol module under the source-size cap.
+ */
+import {
+  PHASE9_CUSTOMER_CREATE_KIND,
+  PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
+  phase9CustomerCreateEnvelope,
+} from "./phase9CustomerCreateEnvelope.mjs";
+import {
+  PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT,
+  PHASE9_CUSTOMER_UPDATE_KIND,
+  phase9CustomerUpdateEnvelope,
+} from "./phase9CustomerUpdateEnvelope.mjs";
+import {
+  PHASE9_SUPPLIER_CREATE_KIND,
+  PHASE9_SUPPLIER_DUPLICATE_CONFLICT,
+  PHASE9_SUPPLIER_EDIT_CLASH_CONFLICT,
+  PHASE9_SUPPLIER_UPDATE_KIND,
+  phase9SupplierCreateEnvelope,
+  phase9SupplierUpdateEnvelope,
+} from "./phase9SupplierEnvelope.mjs";
+import {
+  PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
+  PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT,
+  phase9LedgerAccountCreateEnvelope,
+} from "./phase9LedgerAccountEnvelope.mjs";
+import {
+  PHASE9_PURCHASE_CHANGED_CONFLICT,
+  PHASE9_PURCHASE_EDIT_KIND,
+  phase9PurchaseEditEnvelope,
+} from "./phase9PurchaseEditEnvelope.mjs";
+import {
+  PHASE9_REVERSAL_CHANGED_CONFLICT,
+  PHASE9_VOUCHER_REVERSAL_KIND,
+  phase9VoucherReversalEnvelope,
+} from "./phase9VoucherReversalEnvelope.mjs";
+import {
+  PHASE9_JOURNAL_CHANGED_CONFLICT,
+  PHASE9_JOURNAL_EDIT_KIND,
+  phase9JournalEditEnvelope,
+} from "./phase9JournalEnvelope.mjs";
+
+/** The PC kinds of the payments stream, built with the protocol's plainKind. */
+export function phase9PcPaymentKinds(plainKind) {
+  return {
+    // Phase C1: a customer created on a PC, before the vouchers that name it.
+    [PHASE9_CUSTOMER_CREATE_KIND]: plainKind(
+      PHASE9_CUSTOMER_CREATE_KIND,
+      phase9CustomerCreateEnvelope,
+      "localCustomerId",
+      [PHASE9_CUSTOMER_DUPLICATE_CONFLICT]
+    ),
+    // Phase C2: a customer edited on a PC, after its create (if it was made there).
+    [PHASE9_CUSTOMER_UPDATE_KIND]: plainKind(PHASE9_CUSTOMER_UPDATE_KIND, phase9CustomerUpdateEnvelope, "customerId", [
+      PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT,
+    ]),
+    // Phase C3: suppliers created and edited on a PC, before the entries naming them.
+    [PHASE9_SUPPLIER_CREATE_KIND]: plainKind(
+      PHASE9_SUPPLIER_CREATE_KIND,
+      phase9SupplierCreateEnvelope,
+      "localSupplierId",
+      [PHASE9_SUPPLIER_DUPLICATE_CONFLICT]
+    ),
+    [PHASE9_SUPPLIER_UPDATE_KIND]: plainKind(PHASE9_SUPPLIER_UPDATE_KIND, phase9SupplierUpdateEnvelope, "supplierId", [
+      PHASE9_SUPPLIER_EDIT_CLASH_CONFLICT,
+    ]),
+    // Phase C4: a ledger account created on a PC, always held for review.
+    [PHASE9_LEDGER_ACCOUNT_CREATE_KIND]: plainKind(
+      PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
+      phase9LedgerAccountCreateEnvelope,
+      "localLedgerAccountId",
+      [PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT]
+    ),
+    // Phase D1: a posted Journal edited on a PC, held when the cloud changed it.
+    [PHASE9_JOURNAL_EDIT_KIND]: plainKind(PHASE9_JOURNAL_EDIT_KIND, phase9JournalEditEnvelope, "localVoucherId", [
+      PHASE9_JOURNAL_CHANGED_CONFLICT,
+    ]),
+    // Phase D1b: a container Purchase voucher edited on a PC, held when the cloud changed it.
+    [PHASE9_PURCHASE_EDIT_KIND]: plainKind(PHASE9_PURCHASE_EDIT_KIND, phase9PurchaseEditEnvelope, "voucherId", [
+      PHASE9_PURCHASE_CHANGED_CONFLICT,
+    ]),
+    // Phase D2: a posted voucher reversed on a PC, held when its original changed in the cloud.
+    [PHASE9_VOUCHER_REVERSAL_KIND]: plainKind(
+      PHASE9_VOUCHER_REVERSAL_KIND,
+      phase9VoucherReversalEnvelope,
+      "localVoucherId",
+      [PHASE9_REVERSAL_CHANGED_CONFLICT]
+    ),
+  };
+}
