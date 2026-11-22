@@ -21,6 +21,8 @@ import { PHASE9_LEDGER_ACCOUNT_CREATE_KIND } from "../../edge/phase9LedgerAccoun
 import { PHASE9_JOURNAL_EDIT_KIND } from "../../edge/phase9JournalEnvelope.mjs";
 import { PHASE9_PURCHASE_EDIT_KIND } from "../../edge/phase9PurchaseEditEnvelope.mjs";
 import { PHASE9_VOUCHER_REVERSAL_KIND } from "../../edge/phase9VoucherReversalEnvelope.mjs";
+import { PHASE9_CUSTOMER_DELETE_KIND, PHASE9_SUPPLIER_DELETE_KIND } from "../../edge/phase9PartyDeleteEnvelope.mjs";
+import { PHASE9_CREDIT_NOTE_CREATE_KIND } from "../../edge/phase9CreditNoteEnvelope.mjs";
 
 export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze({
   [PHASE9_PAYMENT_EDIT_KIND]: "payments",
@@ -51,4 +53,9 @@ export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze
   [PHASE9_PURCHASE_EDIT_KIND]: "payments",
   // Phase D2: reversals, after the voucher they reverse.
   [PHASE9_VOUCHER_REVERSAL_KIND]: "payments",
+  // Phase D3: deletes, after the entries naming the record.
+  [PHASE9_CUSTOMER_DELETE_KIND]: "payments",
+  [PHASE9_SUPPLIER_DELETE_KIND]: "payments",
+  // Phase D4: Credit and Debit Notes, vouchers on the same stream.
+  [PHASE9_CREDIT_NOTE_CREATE_KIND]: "payments",
 });

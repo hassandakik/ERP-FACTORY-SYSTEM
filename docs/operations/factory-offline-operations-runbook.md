@@ -569,8 +569,25 @@ as `PHASE9_REVERSAL_REFUSED` and can only be rejected; an original the cloud
 does not have as `PHASE9_REVERSAL_ORIGINAL_MISSING`. Covered by
 `tests/pc-sync-offline-reversals.test.ts`.
 
-Still to come: the rest of the edits and deletes of synced records (Phase D:
-customer and supplier deletes, credit notes, the remaining gaps), and factory
+Customer and supplier deletes on a PC (Phase D3, `customer.delete.v1`,
+`supplier.delete.v1`). Removing a customer or supplier on a PC records the
+record (its cloud id, or the local id of one created on this PC) and the
+SHA-256 of the record and its posted voucher lines as the PC saw them. The cloud
+removes it (soft delete with its audit row, through the live service) only
+while both are unchanged; a record edited or posted to in the cloud meanwhile is
+held as `PHASE9_CUSTOMER_DELETE_CHANGED` / `PHASE9_SUPPLIER_DELETE_CHANGED`
+until an Admin or Developer approves or rejects it. A record already removed in
+the cloud is left as it is. Covered by `tests/pc-sync-offline-party-deletes.test.ts`.
+
+Credit and Debit Notes on a PC (Phase D4a, `credit-note.create.v1`). A note
+created on a PC records its inputs; the cloud creates it once through the live
+service (gapless number, cash and inventory lines, stock movements,
+revaluation, variance, audit). A stock item or cash ledger the PC created is
+translated first, and the note waits until it exists. A refusal by the service
+(e.g. a location of another company) is held as `PHASE9_CREDIT_NOTE_REFUSED` and
+can only be rejected. Covered by `tests/pc-sync-offline-credit-notes.test.ts`.
+
+Still to come: credit note edits and the remaining gaps of Phase D, and factory
 screens and files (Phase E).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The

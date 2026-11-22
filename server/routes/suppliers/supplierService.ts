@@ -14,6 +14,7 @@ import type { SupplierAuditActor } from "./supplierRequestContext";
 import { supplierRepository } from "./supplierRepository";
 import { parseCreateSupplierInput, parseSupplierStockGroupId, parseUpdateSupplierInput } from "./supplierValidation";
 import { capturePcSupplierCreateTx, capturePcSupplierUpdateTx } from "./supplierPcCapture";
+import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";
 
 async function requireSupplier(supplierId: number, companyId: number) {
   const supplier = await supplierRepository.getById(supplierId, companyId);
@@ -181,6 +182,52 @@ export async function updateSupplierTx(
   return { before, row };
 }
 
+/**
+ * Retire a supplier (soft delete) with its audit row on the caller's
+ * transaction: the one way the live route (DELETE /api/suppliers/:id) and the
+ * replay of a delete made offline on a PC (server/edge/phase9PartyDeleteApply.ts)
+ * remove one. Wave 16 (B): retired and audited in one transaction.
+ */
+export async function deleteSupplierTx(
+  tx: DbTransaction,
+  existing: {
+    id: number;
+    companyId: number;
+    legalName: string;
+    code: string;
+    phone: string | null;
+    email: string | null;
+    openingBalance: string | null;
+  },
+  actor: SupplierAuditActor
+) {
+  const { role: _role, ...auditActor } = actor;
+  const [deleted] = await tx
+    .update(companyScopedSuppliers)
+    .set({ deletedAt: new Date(), active: false })
+    .where(and(eq(companyScopedSuppliers.id, existing.id), eq(companyScopedSuppliers.companyId, existing.companyId)))
+    .returning({ id: companyScopedSuppliers.id });
+  if (!deleted) throw new SupplierRouteError(404, "Supplier not found");
+  await logAudit(
+    {
+      ...auditActor,
+      companyId: existing.companyId,
+      action: "delete",
+      tableName: "suppliers",
+      recordId: existing.id,
+      recordIdentifier: existing.legalName,
+      changes: {
+        name: { old: existing.legalName, new: null },
+        code: { old: existing.code, new: null },
+        phone: { old: existing.phone || null, new: null },
+        email: { old: existing.email || null, new: null },
+        openingBalance: { old: existing.openingBalance || "0", new: null },
+      },
+    },
+    tx
+  );
+}
+
 export const supplierService = {
   async list(companyId: number, search: string, allowParentFallback = false) {
     const suppliers = await supplierRepository.list(companyId, search);
@@ -288,33 +335,11 @@ export const supplierService = {
 
   async delete(supplierId: number, companyId: number, actor: SupplierAuditActor) {
     const existing = await requireSupplier(supplierId, companyId);
-    const { role: _role, ...auditActor } = actor;
-    // Wave 16 (B): retired and audited in one transaction.
     await db.transaction(async (tx) => {
-      const [deleted] = await tx
-        .update(companyScopedSuppliers)
-        .set({ deletedAt: new Date(), active: false })
-        .where(and(eq(companyScopedSuppliers.id, supplierId), eq(companyScopedSuppliers.companyId, companyId)))
-        .returning({ id: companyScopedSuppliers.id });
-      if (!deleted) throw new SupplierRouteError(404, "Supplier not found");
-      await logAudit(
-        {
-          ...auditActor,
-          companyId,
-          action: "delete",
-          tableName: "suppliers",
-          recordId: existing.id,
-          recordIdentifier: existing.legalName,
-          changes: {
-            name: { old: existing.legalName, new: null },
-            code: { old: existing.code, new: null },
-            phone: { old: existing.phone || null, new: null },
-            email: { old: existing.email || null, new: null },
-            openingBalance: { old: existing.openingBalance || "0", new: null },
-          },
-        },
-        tx
-      );
+      // A PC in entry mode records the delete for the cloud (Phase D3).
+      const beforeSha256 = await pcPartyDeleteSnapshotTx(tx, "supplier", companyId, supplierId);
+      await deleteSupplierTx(tx, existing, actor);
+      await capturePcPartyDeleteTx(tx, "supplier", { companyId, id: supplierId, beforeSha256, actor });
     });
   },
 

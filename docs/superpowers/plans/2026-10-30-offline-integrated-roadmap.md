@@ -292,8 +292,13 @@ plan are in the plan document and the
 - Phase D2: posted vouchers reversed on a PC (`voucher.reversal.v1`, "reverse"
   with a reason or "exact"), posted through the live reversal code only while
   the original is what the PC saw, else held (`PHASE9_REVERSAL_CHANGED`).
-- Owner direction 2026-11-22: finish all of Phase D. Next: customer/supplier
-  deletes (D3), credit notes (D4), the remaining gaps (D5); then Phase E.
+- Owner direction 2026-11-22: finish all of Phase D.
+- Phase D3: customers and suppliers removed on a PC (`customer.delete.v1`,
+  `supplier.delete.v1`, soft delete through the live service), held when the
+  record or its posted activity changed in the cloud.
+- Phase D4a: Credit and Debit Notes created on a PC (`credit-note.create.v1`),
+  created once through the live service (`createCreditNoteTx`).
+- Next: credit note edits (D4b), the remaining gaps (D5); then Phase E.
 
 ## Resume checklist (next session)
 

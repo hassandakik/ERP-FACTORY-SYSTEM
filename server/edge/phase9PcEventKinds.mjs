@@ -39,6 +39,15 @@ import {
   phase9VoucherReversalEnvelope,
 } from "./phase9VoucherReversalEnvelope.mjs";
 import {
+  PHASE9_CUSTOMER_DELETE_CHANGED_CONFLICT,
+  PHASE9_CUSTOMER_DELETE_KIND,
+  PHASE9_SUPPLIER_DELETE_CHANGED_CONFLICT,
+  PHASE9_SUPPLIER_DELETE_KIND,
+  phase9CustomerDeleteEnvelope,
+  phase9SupplierDeleteEnvelope,
+} from "./phase9PartyDeleteEnvelope.mjs";
+import { PHASE9_CREDIT_NOTE_CREATE_KIND, phase9CreditNoteCreateEnvelope } from "./phase9CreditNoteEnvelope.mjs";
+import {
   PHASE9_JOURNAL_CHANGED_CONFLICT,
   PHASE9_JOURNAL_EDIT_KIND,
   phase9JournalEditEnvelope,
@@ -90,5 +99,14 @@ export function phase9PcPaymentKinds(plainKind) {
       "localVoucherId",
       [PHASE9_REVERSAL_CHANGED_CONFLICT]
     ),
+    // Phase D3: customers and suppliers removed on a PC, held when changed or posted to.
+    [PHASE9_CUSTOMER_DELETE_KIND]: plainKind(PHASE9_CUSTOMER_DELETE_KIND, phase9CustomerDeleteEnvelope, "customerId", [
+      PHASE9_CUSTOMER_DELETE_CHANGED_CONFLICT,
+    ]),
+    [PHASE9_SUPPLIER_DELETE_KIND]: plainKind(PHASE9_SUPPLIER_DELETE_KIND, phase9SupplierDeleteEnvelope, "supplierId", [
+      PHASE9_SUPPLIER_DELETE_CHANGED_CONFLICT,
+    ]),
+    // Phase D4: Credit and Debit Notes created on a PC.
+    [PHASE9_CREDIT_NOTE_CREATE_KIND]: plainKind(PHASE9_CREDIT_NOTE_CREATE_KIND, phase9CreditNoteCreateEnvelope),
   };
 }

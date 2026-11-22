@@ -63,7 +63,9 @@ describe("audit detail completeness", () => {
     // Phase 21 (B): the edit audit moved into the edit's transaction (posSaleUpdateAudit.ts).
     const posUpdate =
       read("server/services/pos/edit/updateSaleService.ts") + read("server/services/pos/edit/posSaleUpdateAudit.ts");
-    const creditNotes = read("server/routes/creditNoteRoutes.ts");
+    // Offline mode D4: the credit note create moved into its service.
+    const creditNotes =
+      read("server/routes/creditNoteRoutes.ts") + read("server/services/inventory/creditNoteCreate.ts");
 
     expect(posCreate).toContain("items: {");
     expect(posCreate).toContain("stockItemName: item.stockItemName");
