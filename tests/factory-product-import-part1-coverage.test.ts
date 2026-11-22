@@ -30,7 +30,7 @@ const catalogue = (w: FactoryWorld) =>
     `SELECT p.article_code, p.code, p.name, p.description, p.weight_per_bale_kg::float AS kg,
             p.selling_price::float AS sell, p.production_price::float AS prod, c.name AS category
        FROM factory_bale_products p LEFT JOIN factory_categories c ON c.id = p.category_id
-      WHERE p.company_id = $1 ORDER BY p.article_code`,
+      WHERE p.company_id = $1 ORDER BY p.article_code COLLATE "C"`,
     [w.companyId]
   );
 

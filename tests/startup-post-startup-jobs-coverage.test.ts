@@ -119,10 +119,11 @@ describe("runPostStartupJobs", () => {
           []
         )
       );
+      // Its own user, so the old-role row exists even on a database with no users.
       await client.query(
-        `INSERT INTO user_company_roles (user_id, company_id, role)
-        SELECT id, $1, 'POS1' FROM users ORDER BY id LIMIT 1`,
-        [companyId]
+        `WITH u AS (INSERT INTO users (username, password) VALUES ($2, 'x') RETURNING id)
+         INSERT INTO user_company_roles (user_id, company_id, role) SELECT id, $1, 'POS1' FROM u`,
+        [companyId, `${tag}U`.toLowerCase()]
       );
 
       const { runPostStartupJobs } = await freshJobs();
