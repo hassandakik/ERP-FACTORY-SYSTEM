@@ -22,7 +22,7 @@ export async function capturePcCreditNoteCreateTx(
   actor: { userId: string; username: string }
 ): Promise<void> {
   if (!pcLocalEntryMode()) return;
-  const body = (input && typeof input === "object" ? input : {}) as Record<string, any>;
+  const body = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   let envelope;
   try {
     envelope = phase9CreditNoteCreateEnvelope({
@@ -32,7 +32,7 @@ export async function capturePcCreditNoteCreateTx(
       actorUsername: actor.username,
       localVoucherId: created.id,
       note: {
-        noteType: body.noteType,
+        noteType: body.noteType as "Credit Note" | "Debit Note",
         voucherDate: String(body.voucherDate).slice(0, 10),
         cashAccountId: Number(body.cashAccountId),
         cashAccountType: body.cashAccountType === "bank" ? "bank" : "ledger",
