@@ -11,6 +11,7 @@
  * POST /api/whatsapp/send-net-position     – manually send current company's net position Excel
  */
 
+import { assertCompanyAccess } from "../security/companyAccessBoundary";
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { requireAuth } from "../auth";
@@ -54,6 +55,12 @@ function registerWhatsAppRoutesPart3(app: Express) {
         // Resolve company
         const companyId = reqCompanyId ? parseInt(String(reqCompanyId)) : null;
         if (!companyId) return res.status(400).json({ message: "companyId is required" });
+        // The reports may only be built for a company the caller can open.
+        try {
+          await assertCompanyAccess(String(_uid ?? ""), companyId);
+        } catch {
+          return res.status(403).json({ code: "COMPANY_ACCESS_DENIED", message: "No access to this company" });
+        }
 
         const allCompanies = await storage.getAllCompanies();
         const company = allCompanies.find((c) => c.id === companyId);

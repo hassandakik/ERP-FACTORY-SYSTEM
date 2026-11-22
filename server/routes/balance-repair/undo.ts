@@ -13,6 +13,7 @@ import { propertyMonthlyLedger, propertyContracts, propertyPayments } from "../.
 import { eq, and, sql } from "drizzle-orm";
 
 import { parseNum } from "./_helpers";
+import { resultRows } from "../../lib/queryResult";
 import { loadRunForUndo, markRunUndone, RepairRunRefusal } from "./repairRun";
 import { retiredVoucherNumber } from "../../services/accounting/voucherRetirement";
 import { writeAuditEvent } from "../../services/audit";
@@ -92,6 +93,17 @@ export function registerBalanceRepairUndoRoutes(app: Express) {
           for (const ov of run.orphanedVouchers) {
             const voucherId = ov.id;
             const voucherNumber = ov.voucherNumber;
+            // Voucher numbers are unique: a number released by the apply and
+            // reused since cannot be given back, so the undo is refused cleanly.
+            const taken = await tx.execute(
+              sql`SELECT 1 FROM vouchers WHERE voucher_number = ${voucherNumber} AND id <> ${voucherId}`
+            );
+            if (resultRows(taken).length > 0) {
+              throw new RepairRunRefusal(
+                "REPAIR_UNDO_NUMBER_TAKEN",
+                `Voucher number ${voucherNumber} has been reused since the repair, so the retired voucher cannot be restored.`
+              );
+            }
             const restored = await tx.execute(sql`
               UPDATE vouchers SET deleted_at = NULL, voucher_number = ${voucherNumber}
                WHERE id = ${voucherId} AND deleted_at IS NOT NULL

@@ -4,13 +4,15 @@
  * Undo rebuilds what it reverts from the stored record of the apply run
  * (./repairRun.ts). As defence in depth every row that record names is still
  * checked against the active company before the undo writes anything. A row
- * that exists in another company refuses the whole undo; a row that no longer
- * exists is skipped.
+ * that exists in another company refuses the whole undo with 404. A voucher or
+ * ledger account a deleted transfer needs that no longer exists refuses it
+ * with 409 REPAIR_UNDO_TARGET_MISSING, since the transfer cannot be re-created.
  */
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
+import { RepairRunRefusal } from "./repairRun";
 
 /** The retirement reason apply records for an orphaned transfer voucher. */
 export const ORPHAN_RETIREMENT_REASON = "balance-repair-orphaned-transfer-voucher";
@@ -57,9 +59,16 @@ async function rowsOwnedBy(
     if (id === null) continue;
     const found =
       table === "vouchers"
-        ? await exec.execute(sql`SELECT 1 FROM vouchers WHERE id = ${id} AND company_id = ${companyId}`)
-        : await exec.execute(sql`SELECT 1 FROM ledger_accounts WHERE id = ${id} AND company_id = ${companyId}`);
-    if (resultRows(found).length === 0) return false;
+        ? await exec.execute(sql`SELECT company_id FROM vouchers WHERE id = ${id}`)
+        : await exec.execute(sql`SELECT company_id FROM ledger_accounts WHERE id = ${id}`);
+    const [row] = resultRows<{ company_id: number }>(found);
+    if (!row) {
+      throw new RepairRunRefusal(
+        "REPAIR_UNDO_TARGET_MISSING",
+        `A deleted transfer refers to ${table === "vouchers" ? "a voucher" : "a ledger account"} that no longer exists, so it cannot be restored.`
+      );
+    }
+    if (Number(row.company_id) !== companyId) return false;
   }
   return true;
 }

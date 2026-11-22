@@ -367,7 +367,8 @@ export function registerGitImportRoutesPart2(app: Express) {
             ["transportFee", "transport fee"],
           ] as const) {
             const value = rawMap[field];
-            if (value === undefined || value === "") continue;
+            // A blank cell (including one holding only spaces) leaves the fee unchanged.
+            if (value === undefined || value === null || String(value).trim() === "") continue;
             const amount = parseImportAmount(value);
             if (amount === null) {
               badAmount = `invalid ${label} "${toStr(value)}"`;

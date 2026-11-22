@@ -64,7 +64,9 @@ export type RepairRunRefusalCode =
   | "REPAIR_RUN_NOT_FOUND"
   | "REPAIR_RUN_INVALID"
   | "REPAIR_SNAPSHOT_MISMATCH"
-  | "REPAIR_RUN_ALREADY_UNDONE";
+  | "REPAIR_RUN_ALREADY_UNDONE"
+  | "REPAIR_UNDO_TARGET_MISSING"
+  | "REPAIR_UNDO_NUMBER_TAKEN";
 
 /** An undo refused because of the stored run; answered with 409. */
 export class RepairRunRefusal extends Error {

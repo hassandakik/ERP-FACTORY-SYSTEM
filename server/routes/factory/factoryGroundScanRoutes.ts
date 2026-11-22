@@ -29,8 +29,9 @@ export function registerFactoryGroundScanRoutes(app: Express) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const locationId = req.query.locationId as string | undefined;
-        const locVal = locationId && locationId !== "all" ? parseInt(locationId, 10) : null;
+        const location = await resolveScanLocation(companyId, req.query.locationId);
+        if ("status" in location) return res.status(location.status).json({ message: location.message });
+        const { locVal } = location;
         // Scan rows are permanent verification evidence, not the source of truth
         // for stock state. Resolve the current bale and its live outbound order
         // each read so loading, sale, return, dispatch and deletion show without rescanning.
@@ -283,8 +284,9 @@ export function registerFactoryGroundScanRoutes(app: Express) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const locationId = req.query.locationId as string | undefined;
-        const locVal = locationId && locationId !== "all" ? parseInt(locationId, 10) : null;
+        const location = await resolveScanLocation(companyId, req.query.locationId);
+        if ("status" in location) return res.status(location.status).json({ message: location.message });
+        const { locVal } = location;
         if (locVal !== null) {
           await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1 AND location_id=$2`, [
             companyId,
