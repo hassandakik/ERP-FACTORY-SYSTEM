@@ -5,6 +5,7 @@
  * wrong-company checks.
  */
 import request from "supertest";
+import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { pool } from "../../server/db";
 import type { TestContext } from "../setup";
@@ -47,7 +48,7 @@ export async function createRoleUser(
   deny: string[] = [],
   extra: { assignedLocationId?: number } = {}
 ): Promise<{ username: string; userId: string }> {
-  const username = `${prefix}_${role.replace(/\s+/g, "").toLowerCase()}_${deny.length}_${Math.floor(Math.random() * 1e6)}`;
+  const username = `${prefix}_${role.replace(/\s+/g, "").toLowerCase()}_${deny.length}_${randomInt(1e6)}`;
   const password = await bcrypt.hash("testpassword123", 4);
   const user = await pool.query<{ id: string }>("INSERT INTO users(username,password) VALUES($1,$2) RETURNING id", [
     username,
@@ -74,7 +75,7 @@ export async function otherCompanyLocation(prefix: string): Promise<{ companyId:
   const code = `O${prefix
     .replace(/[^a-z0-9]/gi, "")
     .toUpperCase()
-    .slice(0, 8)}${Math.floor(Math.random() * 1e5)}`;
+    .slice(0, 8)}${randomInt(1e5)}`;
   const company = await pool.query<{ id: number }>("INSERT INTO companies(code,name) VALUES($1,$2) RETURNING id", [
     code,
     `${prefix}_OtherCompany`,

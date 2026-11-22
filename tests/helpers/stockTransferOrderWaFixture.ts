@@ -6,6 +6,7 @@
  * so teardown runs as the superuser with triggers switched off for one
  * transaction (the same approach as tests/helpers/auditLogCleanup.ts).
  */
+import { randomInt } from "node:crypto";
 import { pool } from "../../server/db";
 
 export const STO_GROUP_CHAT = "120363000000000777@g.us";
@@ -29,7 +30,7 @@ export interface StoWaFixture {
 }
 
 export async function createStoWaFixture(prefix: string): Promise<StoWaFixture> {
-  const tag = `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+  const tag = `${prefix}${Date.now().toString(36)}${randomInt(1e4)}`;
   const company = await pool.query<{ id: number }>("INSERT INTO companies(code,name) VALUES($1,$2) RETURNING id", [
     tag.toUpperCase().slice(0, 40),
     `${tag}_Company`,
