@@ -604,9 +604,8 @@ showing the PC's values and the cloud's current ones) until an Admin or
 Developer approves it; approving applies it through the live service
 (`updateLedgerAccountTx`), judging the code/active and system-account rules
 against the editor's current role. An edit of an account the PC created waits
-until that account exists. A refusal by the live rules
-(`PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW` approved but refused:
-`PHASE9_LEDGER_ACCOUNT_EDIT_REFUSED`) can only be rejected. A change of a
+until that account exists. An approved edit the live rules refuse is held as
+`PHASE9_LEDGER_ACCOUNT_EDIT_REFUSED` and can only be rejected. A change of a
 foreign-currency opening is not taken offline. Covered by
 `tests/pc-sync-offline-ledger-account-edits.test.ts`.
 
