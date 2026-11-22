@@ -14,10 +14,23 @@ import type { DbTransaction } from "../db";
 import { hashEvidence } from "./edgeSyncStageProtocol.mjs";
 
 /** The voucher's digest, with the voucher row locked; null if it is not a Payment/Receipt of this company. */
-export async function phase9PaymentSnapshotTx(
+export function phase9PaymentSnapshotTx(
   tx: DbTransaction,
   companyId: number,
   voucherId: number
+): Promise<string | null> {
+  return phase9VoucherSnapshotTx(tx, companyId, voucherId, ["Payment", "Receipt"]);
+}
+
+/**
+ * The same digest for a voucher of one of `types` (Phase D1: a Journal edited
+ * offline), with the voucher row locked; null if it is not one of this company.
+ */
+export async function phase9VoucherSnapshotTx(
+  tx: DbTransaction,
+  companyId: number,
+  voucherId: number,
+  types: readonly string[]
 ): Promise<string | null> {
   const header = await tx.execute(sql`
     SELECT voucher_type AS "voucherType", voucher_date::text AS "voucherDate",
@@ -25,7 +38,7 @@ export async function phase9PaymentSnapshotTx(
            exchange_rate::text AS "exchangeRate", total_amount::text AS "totalAmount",
            (deleted_at IS NOT NULL) AS deleted
       FROM vouchers
-     WHERE id = ${voucherId} AND company_id = ${companyId} AND voucher_type IN ('Payment', 'Receipt')
+     WHERE id = ${voucherId} AND company_id = ${companyId} AND voucher_type = ANY(string_to_array(${types.join(",")}, ','))
      FOR UPDATE
   `);
   const row = header.rows[0] as Record<string, unknown> | undefined;

@@ -1,7 +1,8 @@
 /**
- * Request schemas for the pressing routes in ./balesPressingRoutes.ts. The
- * handlers keep their own required-field, quantity (parseBaleQuantity) and
- * product checks and messages; these pin the shape. Ids, quantities and
+ * Request schemas for the pressing routes in ./balesPressingRoutes.ts and
+ * ./registerBalesPressingRoutesPart1.ts. The handlers keep their own
+ * required-field, quantity (parseBaleQuantity) and product checks and
+ * messages; these pin the shape. Ids, quantities and
  * weights arrive as numbers or strings (tests and the pressing screens send
  * weightPerBale as a string), and the handlers convert them.
  */

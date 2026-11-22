@@ -246,7 +246,51 @@ plan are in the plan document and the
 - Accounting Purchase vouchers on a PC, the same way, as their own kind
   (`voucher.purchase.v1`). This completes step 1 (the voucher types). Container
   purchase orders stay online-only.
-- Next: Phases C to E.
+- Phase C owner decisions (2026-11-20): a PC customer that looks like an
+  existing one is held for review; a PC edit to a master record also changed
+  in the cloud is held (cloud kept until approved or rejected); Admin/Developer
+  decide.
+- Phase C1: customers created on a PC (`customer.create.v1`), created once in
+  the cloud through the live service, with the PC's customer and ledger ids
+  mapped (`factory_edge_pc_record_map`, migration 0013) and translated in later
+  entries; look-alikes held, approve creates new.
+- Phase C1b: a held customer can be approved as an existing cloud customer
+  (nothing created; its later entries post to the existing one; refused while
+  it carries an opening balance), and the map is filed under a per-PC record
+  key shared by everyone using the PC, so one person's entry can name a
+  customer another person created there. Map reads are always for one company.
+- Phase C2: customer edits on a PC (`customer.update.v1`): only the changed
+  fields travel, each with the PC's value before and after; a field the cloud
+  changed meanwhile is held (`PHASE9_CUSTOMER_EDIT_CLASH`, cloud kept until an
+  Admin/Developer approves); openings, the linked ledger and the code are not
+  editable offline.
+- Phase C3: suppliers created (`supplier.create.v1`) and edited
+  (`supplier.update.v1`) on a PC, like customers: the PC's supplier ids are
+  mapped (migration 0014 lets the record map hold suppliers) and translated
+  in later entries (`supplierId`, `accountType: "supplier"`); look-alikes held
+  (approve as new, or as the existing supplier); edit clashes held.
+- Phase C4 (owner decision 2026-11-21): a ledger account created on a PC
+  (`ledger_account.create.v1`) is always held for review
+  (`PHASE9_LEDGER_ACCOUNT_REVIEW`); an Admin/Developer approves it (created
+  through the live service) or approves it as an existing account of the same
+  type. Entries naming it wait until then. This completes Phase C.
+- Phase D owner decisions (2026-11-21): Journal edits first; container
+  Purchase voucher edits (which update the purchase order and container
+  totals) are now also to be taken offline, reversing the earlier
+  online-only decision for that edit.
+- Phase D1a: posted, non-optional Journals edited on a PC
+  (`voucher.journal-edit.v1`), applied through the live code
+  (`updateActiveJournalTx`) only while the cloud voucher is what the PC saw
+  (SHA-256), else held (`PHASE9_JOURNAL_CHANGED`); intercompany, optional and
+  removed journals are never applied offline.
+- Phase D1b (owner decision 2026-11-21): container Purchase vouchers edited
+  on a PC (`voucher.purchase-edit.v1`), applied through the live code
+  (`updatePurchaseVoucherTx`: order lines and total, container totals, goods
+  lines, goods in transit) only while the voucher and its order are what the
+  PC saw, else held (`PHASE9_PURCHASE_CHANGED`); the Manager "today only" rule
+  is judged on the day of the edit.
+- Next: the rest of Phase D (reversals, customer/supplier deletes, credit
+  notes) and Phase E.
 
 ## Resume checklist (next session)
 

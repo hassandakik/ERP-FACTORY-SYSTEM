@@ -1,4 +1,4 @@
-// Request schemas for the retail fashion write routes (registerRetailFashionRoutes.ts).
+// Request schemas for the retail fashion write routes (registerRetailFashionRoutes.ts and its Part1).
 // The handlers still parse with retailQuickAddSchema / labelRequestSchema; these
 // are the same shapes made strict at every depth, so re-parsing is a no-op.
 import { z } from "zod";

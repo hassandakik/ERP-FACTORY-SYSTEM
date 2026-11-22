@@ -1,7 +1,8 @@
 /**
  * Request shapes for the ledger account write routes in
- * ./registerLedgerAccountWriteRoutes.ts (kept here so that file stays under
- * the source-size cap).
+ * ./registerLedgerAccountWriteRoutes.ts and
+ * ./registerLedgerAccountWriteRoutesPart1.ts (kept here so those files stay
+ * under the source-size cap).
  *
  * These are the ledger_accounts columns as JSON types. The handlers still
  * parse with insertLedgerAccountSchema / updateLedgerAccountSchema for the

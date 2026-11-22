@@ -42,6 +42,23 @@ export function buildLocalDatabase(databaseUrl) {
   });
 }
 
+/** The duplicate codes of held new customers and suppliers, and the id field of their candidates. */
+const HELD_DUPLICATES = Object.freeze({
+  PHASE9_CUSTOMER_POSSIBLE_DUPLICATE: "customerId",
+  PHASE9_SUPPLIER_POSSIBLE_DUPLICATE: "supplierId",
+  PHASE9_LEDGER_ACCOUNT_REVIEW: "ledgerAccountId",
+});
+
+/** The existing cloud records a held new customer or supplier looks like (at most 3), for the merge choice. */
+function heldCustomerCandidates(row) {
+  const idField = Object.hasOwn(HELD_DUPLICATES, row.code ?? "") ? HELD_DUPLICATES[row.code] : null;
+  if (!idField || !Array.isArray(row.detail?.candidates)) return [];
+  return row.detail.candidates
+    .filter((c) => Number.isSafeInteger(c?.[idField]) && c[idField] > 0)
+    .slice(0, 3)
+    .map((c) => ({ id: c[idField], code: String(c.code ?? ""), legalName: String(c.legalName ?? c.name ?? "") }));
+}
+
 async function main() {
   const databaseUrl = process.env.PC_LOCAL_DATABASE_URL;
   const cloudUrl = process.env.PC_SYNC_CLOUD_URL;
@@ -74,7 +91,7 @@ async function main() {
       outbox: await outboxSummary(local),
       conflicts: (
         await local.query(
-          `SELECT operation_id, kind, code, overridable, captured_at, status FROM pc_local.outbox
+          `SELECT operation_id, kind, code, overridable, captured_at, status, detail FROM pc_local.outbox
             WHERE status IN ('conflict', 'unconfirmed') ORDER BY id LIMIT 20`
         )
       ).rows.map((r) => ({
@@ -84,6 +101,8 @@ async function main() {
         overridable: r.overridable,
         capturedAt: r.captured_at,
         unconfirmed: r.status === "unconfirmed",
+        // A customer or supplier held as a possible duplicate: the existing ones it may be.
+        candidates: heldCustomerCandidates(r),
       })),
       ...extra,
     });
@@ -136,7 +155,8 @@ async function main() {
             // An interrupted save: "approve" means send it, "discard" drops it here.
             await decideUnconfirmed(local, command.operationId, command.cmd === "approve" ? "send" : "discard");
           } else {
-            await resolveConflict(local, cloud, command.operationId, command.cmd);
+            const mergeInto = Number.isSafeInteger(command.mergeInto) ? command.mergeInto : null;
+            await resolveConflict(local, cloud, command.operationId, command.cmd, { mergeInto });
           }
           send({ event: "decision", ok: true, operationId: command.operationId });
         } catch (error) {
