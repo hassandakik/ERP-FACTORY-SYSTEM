@@ -72,3 +72,16 @@ export async function phase9PaymentReconciledTx(
   `);
   return matched.rows.length > 0;
 }
+
+/** The same digest for a voucher of any type of this company (Phase D2: a reversal's original); null if none. */
+export async function phase9AnyVoucherSnapshotTx(
+  tx: DbTransaction,
+  companyId: number,
+  voucherId: number
+): Promise<string | null> {
+  const found = await tx.execute(sql`
+    SELECT voucher_type AS "voucherType" FROM vouchers WHERE id = ${voucherId} AND company_id = ${companyId}
+  `);
+  const row = found.rows[0] as { voucherType: string } | undefined;
+  return row ? phase9VoucherSnapshotTx(tx, companyId, voucherId, [row.voucherType]) : null;
+}
