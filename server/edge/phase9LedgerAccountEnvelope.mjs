@@ -83,3 +83,73 @@ export function phase9LedgerAccountCreateEnvelope(evidence) {
     account: Object.fromEntries(ACCOUNT_FIELDS.map((field) => [field, a[field]])),
   };
 }
+
+/**
+ * Phase D5: a ledger account edited offline on a PC (PUT /api/ledger-accounts/:id).
+ * Only the fields that changed travel, each with the value before and after the
+ * edit. The account is a cloud one (its id) or one created on this PC (its local
+ * id, translated). Like a create, every such edit is held
+ * (PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW) with the cloud's current values until an
+ * Admin or Developer approves it; approving applies it through the live route's
+ * service with the editor's current role.
+ */
+export const PHASE9_LEDGER_ACCOUNT_UPDATE_KIND = "ledger_account.update.v1";
+export const PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW_CONFLICT = "PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW";
+
+const UPDATE_FIELDS = Object.freeze(
+  ["actorUserId", "actorUsername", "businessDate", "changes", "companyId", "ledgerAccountId", "requestId"].sort()
+);
+/** The fields an offline edit may change, and what each may hold. */
+export const PHASE9_LEDGER_ACCOUNT_EDIT_FIELDS = Object.freeze({
+  name: (value) => text(value, 500),
+  code: (value) => text(value, 50),
+  accountType: (value) => text(value, 100),
+  subType: (value) => value === null || text(value, 100),
+  // Only a parent the cloud already has.
+  parentId: (value) => value === null || (ref(value) && value < PHASE9_PC_RECORD_ID_BASE),
+  openingBalance: (value) => typeof value === "string" && MONEY.test(value),
+  openingBalanceSide: (value) => value === null || value === "Dr" || value === "Cr",
+  active: (value) => typeof value === "boolean",
+});
+
+/** The canonical evidence of a ledger account edited on a PC, or Phase9LedgerAccountRefusal. */
+export function phase9LedgerAccountUpdateEnvelope(evidence) {
+  const changes = evidence?.changes;
+  const fields = plainObject(changes) ? Object.keys(changes).sort() : [];
+  if (
+    !keys(evidence, UPDATE_FIELDS) ||
+    !ref(evidence.companyId) ||
+    !ref(evidence.ledgerAccountId) ||
+    !text(evidence.actorUserId, 255) ||
+    !text(evidence.actorUsername, 255) ||
+    typeof evidence.requestId !== "string" ||
+    !UUID.test(evidence.requestId) ||
+    !validDay(evidence.businessDate) ||
+    fields.length === 0 ||
+    !fields.every((field) => {
+      const valid = PHASE9_LEDGER_ACCOUNT_EDIT_FIELDS[field];
+      const change = changes[field];
+      return (
+        Object.hasOwn(PHASE9_LEDGER_ACCOUNT_EDIT_FIELDS, field) &&
+        keys(change, ["after", "before"]) &&
+        valid(change.before) &&
+        valid(change.after) &&
+        change.before !== change.after
+      );
+    })
+  ) {
+    throw new Phase9LedgerAccountRefusal("PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID");
+  }
+  return {
+    kind: PHASE9_LEDGER_ACCOUNT_UPDATE_KIND,
+    requestId: evidence.requestId,
+    companyId: evidence.companyId,
+    actorUserId: evidence.actorUserId,
+    actorUsername: evidence.actorUsername,
+    businessDate: evidence.businessDate,
+    ledgerAccountId: evidence.ledgerAccountId,
+    changes: Object.fromEntries(
+      fields.map((field) => [field, { before: changes[field].before, after: changes[field].after }])
+    ),
+  };
+}

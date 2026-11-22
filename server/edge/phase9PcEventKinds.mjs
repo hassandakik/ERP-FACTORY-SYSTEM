@@ -25,8 +25,11 @@ import {
 } from "./phase9SupplierEnvelope.mjs";
 import {
   PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
+  PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW_CONFLICT,
   PHASE9_LEDGER_ACCOUNT_REVIEW_CONFLICT,
+  PHASE9_LEDGER_ACCOUNT_UPDATE_KIND,
   phase9LedgerAccountCreateEnvelope,
+  phase9LedgerAccountUpdateEnvelope,
 } from "./phase9LedgerAccountEnvelope.mjs";
 import {
   PHASE9_PURCHASE_CHANGED_CONFLICT,
@@ -38,6 +41,21 @@ import {
   PHASE9_VOUCHER_REVERSAL_KIND,
   phase9VoucherReversalEnvelope,
 } from "./phase9VoucherReversalEnvelope.mjs";
+import {
+  PHASE9_CUSTOMER_DELETE_CHANGED_CONFLICT,
+  PHASE9_CUSTOMER_DELETE_KIND,
+  PHASE9_SUPPLIER_DELETE_CHANGED_CONFLICT,
+  PHASE9_SUPPLIER_DELETE_KIND,
+  phase9CustomerDeleteEnvelope,
+  phase9SupplierDeleteEnvelope,
+} from "./phase9PartyDeleteEnvelope.mjs";
+import {
+  PHASE9_CREDIT_NOTE_CHANGED_CONFLICT,
+  PHASE9_CREDIT_NOTE_CREATE_KIND,
+  PHASE9_CREDIT_NOTE_EDIT_KIND,
+  phase9CreditNoteCreateEnvelope,
+  phase9CreditNoteEditEnvelope,
+} from "./phase9CreditNoteEnvelope.mjs";
 import {
   PHASE9_JOURNAL_CHANGED_CONFLICT,
   PHASE9_JOURNAL_EDIT_KIND,
@@ -89,6 +107,29 @@ export function phase9PcPaymentKinds(plainKind) {
       phase9VoucherReversalEnvelope,
       "localVoucherId",
       [PHASE9_REVERSAL_CHANGED_CONFLICT]
+    ),
+    // Phase D3: customers and suppliers removed on a PC, held when changed or posted to.
+    [PHASE9_CUSTOMER_DELETE_KIND]: plainKind(PHASE9_CUSTOMER_DELETE_KIND, phase9CustomerDeleteEnvelope, "customerId", [
+      PHASE9_CUSTOMER_DELETE_CHANGED_CONFLICT,
+    ]),
+    [PHASE9_SUPPLIER_DELETE_KIND]: plainKind(PHASE9_SUPPLIER_DELETE_KIND, phase9SupplierDeleteEnvelope, "supplierId", [
+      PHASE9_SUPPLIER_DELETE_CHANGED_CONFLICT,
+    ]),
+    // Phase D4: Credit and Debit Notes created on a PC.
+    // Phase D5: ledger account edits, every one held for review.
+    [PHASE9_LEDGER_ACCOUNT_UPDATE_KIND]: plainKind(
+      PHASE9_LEDGER_ACCOUNT_UPDATE_KIND,
+      phase9LedgerAccountUpdateEnvelope,
+      "ledgerAccountId",
+      [PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW_CONFLICT]
+    ),
+    [PHASE9_CREDIT_NOTE_CREATE_KIND]: plainKind(PHASE9_CREDIT_NOTE_CREATE_KIND, phase9CreditNoteCreateEnvelope),
+    // Phase D4b: their edits, held when the note changed in the cloud.
+    [PHASE9_CREDIT_NOTE_EDIT_KIND]: plainKind(
+      PHASE9_CREDIT_NOTE_EDIT_KIND,
+      phase9CreditNoteEditEnvelope,
+      "localVoucherId",
+      [PHASE9_CREDIT_NOTE_CHANGED_CONFLICT]
     ),
   };
 }

@@ -30,6 +30,8 @@ const ID_KEYS = Object.freeze({ customerId: "customer", ledgerAccountId: "ledger
 const ACCOUNT_PAIRS = Object.freeze([
   ["accountType", "accountId"],
   ["paymentAccountType", "paymentAccountId"],
+  // Phase D4: a Credit/Debit Note's cash account ("ledger" or "bank").
+  ["cashAccountType", "cashAccountId"],
 ]);
 // POS sales pay into a ledger account for "cash" and "credit" (a customer's
 // receivable); "bank" names a bank account, which a PC does not create.
