@@ -9,6 +9,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "../db";
 import { storage } from "../storage";
 import { requireAuth } from "../auth";
@@ -16,6 +17,16 @@ import { spreadsheetUpload } from "./_helpers";
 import { readExcel, sheetToJson } from "../excelHelper";
 import { baleProducts, baleProductCategories, insertPendingBarcodeSchema } from "@shared/schema";
 import { registerBaleProductRoutesPart1 } from "./registerBaleProductRoutesPart1";
+
+/** Editable pending-barcode fields; anything else in the body (id, companyId, createdAt) is dropped. */
+const pendingBarcodePatchSchema = z.object({
+  barcode: z.string().min(1).max(100).optional(),
+  category: z.string().nullable().optional(),
+  grade: z.string().nullable().optional(),
+  origin: z.string().nullable().optional(),
+  printed: z.boolean().optional(),
+  used: z.boolean().optional(),
+});
 
 export function registerBaleProductRoutes(app: Express) {
   // Pending Barcodes API Routes - for pre-printing barcode labels
@@ -93,11 +104,33 @@ export function registerBaleProductRoutes(app: Express) {
     }
   });
 
+  // Registered before PATCH /:id so "mark-printed" is never parsed as an id.
+  app.patch("/api/pending-barcodes/mark-printed", requireAuth, async (req, res) => {
+    try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const { ids } = req.body;
+      if (!Array.isArray(ids) || !ids.every((id) => Number.isSafeInteger(id))) {
+        return res.status(400).json({ message: "ids must be an array" });
+      }
+      const count = await storage.markBarcodesAsPrinted(ids, companyId);
+      res.json({ success: true, count });
+    } catch (error: unknown) {
+      logger.error("Error marking barcodes as printed:", { error: error });
+      res.status(400).json({ message: getErrorMessage(error) });
+    }
+  });
+
   app.patch("/api/pending-barcodes/:id", requireAuth, async (req, res) => {
     try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
       const id = parseInt(req.params.id, 10);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid barcode ID" });
-      const barcode = await storage.updatePendingBarcode(id, req.body);
+      // Only label fields are editable; id and companyId are never taken from the body.
+      const updates = pendingBarcodePatchSchema.parse(req.body ?? {});
+      const barcode = await storage.updatePendingBarcode(id, companyId, updates);
+      if (!barcode) return res.status(404).json({ message: "Barcode not found" });
       res.json(barcode);
     } catch (error: unknown) {
       logger.error("Error updating pending barcode:", { error: error });
@@ -177,7 +210,7 @@ export function registerBaleProductRoutes(app: Express) {
           const code = (row.code || row.Code || row.product_code || articleCode) as string;
           const description = (row.description || row.Description || "") as string;
           const weightPerBaleKg = row.weightPerBaleKg || row.weight_per_bale_kg || row.weight || undefined;
-          const active = row.active === undefined ? true : Boolean(row.active);
+          const active = parseActiveCell(row.active);
 
           const [existing] = await tx
             .select()
@@ -192,7 +225,7 @@ export function registerBaleProductRoutes(app: Express) {
                 description: description || existing.description,
                 weightPerBaleKg: weightPerBaleKg ? String(weightPerBaleKg) : existing.weightPerBaleKg,
                 categoryId: categoryId ?? existing.categoryId,
-                active,
+                active: active ?? existing.active,
                 updatedAt: sql`now()`,
               })
               .where(eq(baleProducts.id, existing.id));
@@ -206,7 +239,7 @@ export function registerBaleProductRoutes(app: Express) {
               description,
               weightPerBaleKg: weightPerBaleKg ? String(weightPerBaleKg) : undefined,
               categoryId,
-              active,
+              active: active ?? true,
             });
             created++;
           }
@@ -219,4 +252,19 @@ export function registerBaleProductRoutes(app: Express) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+const INACTIVE_CELL_VALUES = new Set(["false", "no", "n", "0", "inactive"]);
+
+/**
+ * An imported "active" cell: blank means "not given" (undefined) so the existing
+ * or default value stands; only an explicit false-like value deactivates.
+ */
+function parseActiveCell(value: unknown): boolean | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value !== 0;
+  const text = String(value).trim().toLowerCase();
+  if (!text) return undefined;
+  return !INACTIVE_CELL_VALUES.has(text);
 }

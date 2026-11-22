@@ -8,8 +8,7 @@ export interface GlobalMaintenanceRouteMatch {
     | "deployment-diagnostics"
     | "runtime-schema-migration"
     | "schema-diagnostic"
-    | "schema-fix"
-    | "historical-po-intercompany-repair";
+    | "schema-fix";
 }
 
 const EXACT_ROUTES: Array<{
@@ -62,28 +61,15 @@ const EXACT_ROUTES: Array<{
     path: "/api/admin/schema-fix",
     operation: "schema-fix",
   },
-  {
-    method: "POST",
-    path: "/api/fix-old-po-credits",
-    operation: "historical-po-intercompany-repair",
-  },
 ];
 
-export function classifyGlobalMaintenanceRoute(
-  method: string,
-  path: string,
-): GlobalMaintenanceRouteMatch | null {
+export function classifyGlobalMaintenanceRoute(method: string, path: string): GlobalMaintenanceRouteMatch | null {
   const normalizedMethod = method.toUpperCase();
 
-  if (
-    ["GET", "POST"].includes(normalizedMethod) &&
-    path.startsWith("/api/admin/account-migration/")
-  ) {
+  if (["GET", "POST"].includes(normalizedMethod) && path.startsWith("/api/admin/account-migration/")) {
     return { operation: "account-migration" };
   }
 
-  const match = EXACT_ROUTES.find(
-    (route) => route.method === normalizedMethod && route.path === path,
-  );
+  const match = EXACT_ROUTES.find((route) => route.method === normalizedMethod && route.path === path);
   return match ? { operation: match.operation } : null;
 }

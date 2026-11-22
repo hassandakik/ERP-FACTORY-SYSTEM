@@ -181,7 +181,8 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
   // POST /api/factory/workers/reassign-codes - Bulk reassign HMD001, HMD002... codes
   app.post("/api/factory/workers/reassign-codes", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.body.companyId || getFactoryCompanyId(req);
+      // Only the session's company: never trust a companyId from the body.
+      const companyId = getFactoryCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const prefix = (req.body.prefix as string) || "HMD";
