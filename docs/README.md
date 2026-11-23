@@ -34,6 +34,13 @@ End-user guides: what the system is, first login, vocabulary, worked examples.
 | [use-cases.md](guides/use-cases.md) | What each role does day to day |
 | [what-is-this.md](guides/what-is-this.md) | What the system is, in one page |
 
+## Notifications — [`features/`](features/)
+
+| Doc | What it covers |
+|---|---|
+| [web-push-phase2.md](features/web-push-phase2.md) | Phase 2 Web Push transport, subscription lifecycle, VAPID configuration and activation limits |
+| [erp-notification-phase3.md](features/erp-notification-phase3.md) | Phase 3 ERP notification events, opt-in rules, delivery boundaries and overdue-balance limitations |
+
 ## Modules and features — [`modules/`](modules/)
 
 How each business module and feature behaves today.
