@@ -12,7 +12,7 @@ Phase 3 adds opt-in, company-scoped ERP lifecycle events to the existing in-app 
 | `ERP_CREDIT_NOTE_UPDATED` | Credit/debit note edit transaction committed | `server/routes/registerCreditNoteRoutesPart3.ts` |
 | `ERP_STOCK_ADJUSTMENT_CREATED` | Stock adjustment saved successfully | `server/routes/stockAdjustmentCreateHandler.ts` |
 | `ERP_STOCK_ADJUSTMENT_UPDATED` | Stock adjustment update saved | `server/routes/registerStockAdjustmentWasteRoutesPart1.ts` |
-| `ERP_PURCHASE_ORDER_IMPORTED` | Entire PO import and related receipt workflow completed | `server/routes/import/po-import.ts` |
+| `ERP_PURCHASE_ORDER_IMPORTED` | Completed normal or chatbot-assisted PO import and related workflow | `server/routes/import/po-import.ts`, `server/routes/chatbotPoImportRoutes.ts` |
 | `ERP_PURCHASE_ORDER_UPDATED` | Purchase order edit transaction committed | `server/routes/containers/containerFreightWriteRoutes.ts` |
 | `ERP_PURCHASE_ORDER_DELETED` | Purchase order deletion and audit completed | `server/routes/containers/purchaseOrderDeleteRoute.ts` |
 
