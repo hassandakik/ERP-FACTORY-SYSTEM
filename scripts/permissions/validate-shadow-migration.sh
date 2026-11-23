@@ -17,7 +17,7 @@
 #
 # This is NOT the staging gate: it proves the SQL's behaviour on PostgreSQL 16,
 # not the production schema, data volume or service role. See
-# docs/permissions-control-center-activation.md for the staging procedure.
+# docs/security/permissions-control-center-activation.md for the staging procedure.
 #
 # Usage: scripts/permissions/validate-shadow-migration.sh   (needs initdb/pg_ctl/psql)
 set -euo pipefail

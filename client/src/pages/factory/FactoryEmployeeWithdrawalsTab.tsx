@@ -198,7 +198,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
               </div>
               <div>
                 <Label>Cash Account</Label>
-                                <UnifiedAccountPicker
+                <UnifiedAccountPicker
                   options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
                   value={bulkForm.cashAccountId}
                   onChange={(v) => setBulkForm((f) => ({ ...f, cashAccountId: v }))}

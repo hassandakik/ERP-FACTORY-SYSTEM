@@ -12,7 +12,7 @@ import { classifyAccountType, expenseCategory, isIndirectIncome } from "../servi
  * everything they need as arguments - the stats object, the worksheet, the
  * labels - so they are a function of their inputs alone.
  *
- * config/report-characterization.json pins the workbook's cell values across the
+ * tests/snapshots/report-characterization.json pins the workbook's cell values across the
  * move, which is what makes an extraction of this size checkable at all.
  */
 

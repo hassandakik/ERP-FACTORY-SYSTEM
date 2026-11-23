@@ -1,0 +1,47 @@
+// Extracted from ./SpContainerDetailView.tsx
+import { fmt2 } from "./useSpContainerDetailViewState";
+import type { SpContainerDetail } from "@/pages/containers/types";
+
+export function SpContainerDetailViewSection4({
+  baseCostAfterDiscount,
+  discountTotal,
+  spc,
+  chargesTotal,
+  totalQty,
+}: {
+  baseCostAfterDiscount: number;
+  discountTotal: number;
+  spc: SpContainerDetail;
+  chargesTotal: number;
+  totalQty: number;
+}) {
+  return (
+    <div className="rounded-lg border bg-card p-4 space-y-2 text-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Summary</p>
+      <div className="flex justify-between">
+        <span>Items Total</span>
+        <span>{fmt2(baseCostAfterDiscount)}</span>
+      </div>
+      {discountTotal > 0 && (
+        <div className="flex justify-between text-red-600">
+          <span>Discount ({spc.discountPct}%)</span>
+          <span>-{fmt2(discountTotal)}</span>
+        </div>
+      )}
+      {chargesTotal !== 0 && (
+        <div className="flex justify-between">
+          <span>Charges Total</span>
+          <span>{fmt2(chargesTotal)}</span>
+        </div>
+      )}
+      <div className="flex justify-between">
+        <span>Total Qty</span>
+        <span>{totalQty.toLocaleString("en-US", { maximumFractionDigits: 3 })}</span>
+      </div>
+      <div className="flex justify-between border-t pt-2 font-bold">
+        <span>Grand Total (Recorded Invoice)</span>
+        <span>{fmt2(spc.invoiceTotalUsd)}</span>
+      </div>
+    </div>
+  );
+}

@@ -32,7 +32,7 @@ SHA-256 is:
 The build also pins the Gradle 9.8.1 distribution SHA-256 in
 `android/gradle/wrapper/gradle-wrapper.properties`.
 
-`.github/workflows/gradle-wrapper-integrity.yml` validates both checksums and
+`.github/workflows/native-builds.yml` validates both checksums and
 uses SHA-pinned `gradle/actions/wrapper-validation` on PRs, pushes to main,
 and a weekly schedule. Keeping the wrapper JAR is a conscious compatibility
 decision; deleting it just to improve Scorecard can break Android builds.

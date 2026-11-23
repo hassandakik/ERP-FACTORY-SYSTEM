@@ -38,6 +38,7 @@
     "check:raw-sql": "node scripts/verify-raw-sql-allowlist.mjs",
     "audit:query-risks:review": "node scripts/run-program6d-query-review.mjs",
     "audit:query-risks:validate": "node scripts/validate-program6d-query-classifications.mjs",
+    "audit:ratchets": "node scripts/run-ratchets.mjs",
     "audit:source-text-assertions": "node scripts/audit-source-text-assertions.mjs",
     "audit:god-files": "node scripts/audit-god-file-boundaries.mjs",
     "audit:file-lines": "node scripts/audit-file-lines.mjs",

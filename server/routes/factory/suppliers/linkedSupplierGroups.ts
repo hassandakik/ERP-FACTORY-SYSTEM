@@ -23,7 +23,7 @@ import { resolveStoredFxRate } from "../../../services/factory/currencyConversio
  * loaded every commission row for this broker, and re-fetching per linked
  * supplier would change the query count for no benefit.
  *
- * config/report-characterization.json pins the endpoint's output across the move.
+ * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
 export async function buildLinkedSupplierGroups(
   supplierId: number,

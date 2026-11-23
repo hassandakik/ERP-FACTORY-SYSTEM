@@ -30,7 +30,11 @@
  * Usage:
  *   npm run audit:write-routes
  *   node scripts/audit-write-route-coverage.mjs --json
- *   UPDATE_WRITE_ROUTE_BASELINE=1 node scripts/audit-write-route-coverage.mjs
+ *
+ * Both counts below are held at zero outright. They used to be ceilings in a
+ * baseline file; once each reached zero the file was removed, so there is no
+ * number to raise: a sensitive write route with no test, or with only the
+ * anonymous guard sweep behind it, fails.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -39,7 +43,6 @@ import { readWholeModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = path.join(projectRoot, "config/route-manifest.json");
-const configPath = path.join(projectRoot, "config/write-route-coverage.json");
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -145,7 +148,6 @@ function walk(dir, extensions, out = []) {
 
 export function auditWriteRouteCoverage(options = {}) {
   const { includeAuthenticatedSafetySweep = true } = options;
-  const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
   const allServerFiles = walk("server", [".ts"]);
@@ -273,25 +275,21 @@ export function auditWriteRouteCoverage(options = {}) {
   const authenticatedSafetyCovered = sensitive.filter((route) => route.authenticatedSafetyCovered);
 
   const failures = [];
-  const ceiling = config.uncoveredSensitiveCeiling;
-  if (ceiling !== undefined && uncoveredSensitive.length > ceiling) {
+  if (uncoveredSensitive.length > 0) {
     failures.push(
-      `${uncoveredSensitive.length} write routes touching money or stock tables have no test that references them; ` +
-        `the ceiling is ${ceiling}. This number may only fall. Add a test, or explain the exception in ` +
-        `config/write-route-coverage.json.`
+      `${uncoveredSensitive.length} write routes touching money or stock tables have no test that references them. ` +
+        `This must be zero: add a test that exercises each one.`
     );
   }
-  const guardOnlyCeiling = config.guardOnlySensitiveCeiling;
-  if (guardOnlyCeiling !== undefined && guardOnlySensitive.length > guardOnlyCeiling) {
+  if (guardOnlySensitive.length > 0) {
     failures.push(
       `${guardOnlySensitive.length} write routes touching money or stock tables are covered only by the guard ` +
-        `sweep, which proves they reject an unauthenticated caller and nothing more; the ceiling is ` +
-        `${guardOnlyCeiling}. This number may only fall. Give one of them behavioural coverage.`
+        `sweep, which proves they reject an unauthenticated caller and nothing more. This must be zero: give ` +
+        `each one behavioural coverage.`
     );
   }
 
   return {
-    version: config.version,
     failures,
     routes,
     uncoveredSensitive,
@@ -307,8 +305,6 @@ export function auditWriteRouteCoverage(options = {}) {
       guardOnlyBeforeAuthenticatedSweep: guardOnlyBeforeAuthenticatedSweep.length,
       authenticatedSafetyCovered: authenticatedSafetyCovered.length,
       behaviourallyCovered: sensitive.length - uncoveredSensitive.length - guardOnlySensitive.length,
-      ceiling: ceiling ?? null,
-      guardOnlyCeiling: guardOnlyCeiling ?? null,
       authenticatedSafetySweepPresent,
       unownedRoutes: routes.filter((route) => !route.owner).length,
     },
@@ -317,17 +313,6 @@ export function auditWriteRouteCoverage(options = {}) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const report = auditWriteRouteCoverage();
-
-  if (process.env.UPDATE_WRITE_ROUTE_BASELINE === "1") {
-    const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
-    config.uncoveredSensitiveCeiling = report.summary.uncoveredSensitive;
-    config.guardOnlySensitiveCeiling = report.summary.guardOnlySensitive;
-    fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
-    console.log(
-      `Ceilings set to uncovered=${report.summary.uncoveredSensitive}, guard-only=${report.summary.guardOnlySensitive}.`
-    );
-    process.exit(0);
-  }
 
   if (process.argv.includes("--json")) {
     console.log(JSON.stringify(report, null, 2));

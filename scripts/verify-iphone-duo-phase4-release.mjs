@@ -60,7 +60,7 @@ const requirements = [
     "export function duoMobileText(", 'en: "Available balance"',
     'ar: "الرصيد المتاح"', 'fr: "Solde disponible"',
   ]],
-  [".github/workflows/ui-quality.yml", [
+  [".github/workflows/pr-checks.yml", [
     "verify-iphone-duo-phase1-inventory.mjs",
     "verify-iphone-duo-phase1-browser.mjs",
     "iphone-duo-phase2-proforma.test.tsx",

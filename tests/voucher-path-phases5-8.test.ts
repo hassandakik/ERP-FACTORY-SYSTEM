@@ -6,7 +6,7 @@ import {
   releasePhase5VoucherRequestIdentity,
   shouldReleasePhase5VoucherRequestIdentity,
 } from "../client/src/lib/phase5VoucherRequestIdentity";
-import voucherReview from "../config/voucher-write-evidence-review.json";
+import ratchetsDocument from "../config/ratchets.json";
 import {
   auditWriteEvidence,
   PHASE5_OPERATIONAL_REQUEST_BOUNDARY_WRITERS,
@@ -22,6 +22,8 @@ import {
   deterministicPhase6RequestIdentity,
   resolveVoucherPathCompanyId,
 } from "../server/services/accounting/voucherPathPhase5to6Boundary";
+
+const voucherReview = ratchetsDocument.ratchets["voucher-write-evidence-review"];
 
 const PHASE5_WRITERS = [
   "server/routes/containers/offload/create.ts",

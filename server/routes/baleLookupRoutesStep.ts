@@ -49,6 +49,29 @@ async function getCompanyFactoryBaleProduct(productId: number, companyId: number
   return product ?? null;
 }
 
+/**
+ * A bale or label with no product id still names its product by article code.
+ * That code is a factory_bale_products code, so it is resolved there too, in
+ * the session company, case- and space-insensitively (the same normalization as
+ * the table's article-code index). A live product wins over a deleted one.
+ */
+async function getCompanyFactoryBaleProductByArticleCode(articleCode: string | null, companyId: number) {
+  const code = String(articleCode ?? "").trim();
+  if (!code) return null;
+  const [product] = await db
+    .select()
+    .from(factoryBaleProducts)
+    .where(
+      and(
+        eq(factoryBaleProducts.companyId, companyId),
+        sql`upper(btrim(${factoryBaleProducts.articleCode})) = upper(${code})`
+      )
+    )
+    .orderBy(sql`${factoryBaleProducts.deletedAt} IS NOT NULL`, factoryBaleProducts.id)
+    .limit(1);
+  return product ?? null;
+}
+
 export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
   if (!companyId) {
@@ -101,7 +124,7 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
     if (directBale.productId) {
       product = await getCompanyFactoryBaleProduct(directBale.productId, companyId);
     } else if (directBale.articleCode) {
-      product = await storage.getBaleProductByArticleCode(directBale.articleCode, companyId);
+      product = await getCompanyFactoryBaleProductByArticleCode(directBale.articleCode, companyId);
     }
 
     // Use stored workerName first (denormalized); fall back to join if not yet populated
@@ -241,7 +264,7 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
 
   const product = labelPrint.productId
     ? await getCompanyFactoryBaleProduct(labelPrint.productId, companyId)
-    : await storage.getBaleProductByArticleCode(labelPrint.articleCode, companyId);
+    : await getCompanyFactoryBaleProductByArticleCode(labelPrint.articleCode, companyId);
 
   // ── Enrich with factory_bales data (stable id first, normalized reference fallback) ──
 

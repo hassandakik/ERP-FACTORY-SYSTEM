@@ -6,7 +6,7 @@ const requiredFiles = [
   "server/lib/logAlertDispatcher.ts",
   "server/lib/operationalEvents.ts",
   "server/routes/auth/activityOverviewRoutes.ts",
-  "docs/render-production-logging.md",
+  "docs/operations/render-production-logging.md",
   "docs/archive/logging-phases-8-9.md",
   "docs/archive/logging-phase-10-release.md",
   "scripts/verify-readable-logging-phases-1-7.mjs",
@@ -51,7 +51,7 @@ requireText("server/routes/auth/activityOverviewRoutes.ts", [
   "getLogAlertConfiguration",
   "getOperationalEventSnapshot",
 ]);
-requireText("docs/render-production-logging.md", [
+requireText("docs/operations/render-production-logging.md", [
   "LOG_REDACT_SENSITIVE=true",
   "X-Request-Id",
   "LOG_FORMAT=pretty",

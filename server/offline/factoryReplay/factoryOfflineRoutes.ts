@@ -41,32 +41,33 @@ export interface FactoryOfflineMatch {
   params: Record<string, string>;
 }
 
-function compile(path: string): { pattern: RegExp; names: string[] } {
-  const names: string[] = [];
-  const source = path
-    .split("/")
-    .map((segment) => {
-      if (!segment.startsWith(":")) return segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      names.push(segment.slice(1));
-      return "([^/]+)";
-    })
-    .join("/");
-  return { pattern: new RegExp(`^${source}$`), names };
-}
-
-const COMPILED = FACTORY_OFFLINE_ROUTES.map((entry) => ({ entry, ...compile(entry.path) }));
+const COMPILED = FACTORY_OFFLINE_ROUTES.map((entry) => ({
+  entry,
+  segments: entry.path.split("/"),
+}));
 
 /** The offline factory route this request is, or null. */
 export function matchFactoryOfflineRoute(method: string, path: string): FactoryOfflineMatch | null {
   const verb = method.toUpperCase();
-  for (const { entry, pattern, names } of COMPILED) {
-    if (entry.method !== verb) continue;
-    const found = pattern.exec(path);
-    if (!found) continue;
-    return {
-      route: entry,
-      params: Object.fromEntries(names.map((name, i) => [name, decodeURIComponent(found[i + 1])])),
-    };
+  const parts = path.split("/");
+  for (const { entry, segments } of COMPILED) {
+    if (entry.method !== verb || segments.length !== parts.length) continue;
+    const params: Record<string, string> = {};
+    let matched = true;
+    for (let i = 0; i < segments.length; i += 1) {
+      const segment = segments[i];
+      if (segment.startsWith(":")) {
+        if (!parts[i]) {
+          matched = false;
+          break;
+        }
+        params[segment.slice(1)] = decodeURIComponent(parts[i]);
+      } else if (segment !== parts[i]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return { route: entry, params };
   }
   return null;
 }

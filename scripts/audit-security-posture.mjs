@@ -239,21 +239,21 @@ function evaluate() {
       createOnlyEnabled
         ? "PERMISSIONS_V2_CREATE_ONLY_ASSIGNMENT is enabled in this process. Confirm release gates before production use."
         : "Create Only assignment switch is off (shadow / not activated) — expected for Phase 0.",
-      ["process.env", "docs/permissions-control-center-activation.md"]
+      ["process.env", "docs/security/permissions-control-center-activation.md"]
     )
   );
 
   // --- Documentation discoverability ---
-  const postureDoc = readText("docs/security-posture.md");
+  const postureDoc = readText("docs/security/security-posture.md");
   const docsReadme = readText("docs/README.md") ?? "";
   checks.push(
     check(
       "docs.securityPosture",
       postureDoc ? "PASS" : "FAIL",
       postureDoc
-        ? "docs/security-posture.md exists."
-        : "docs/security-posture.md is missing.",
-      ["docs/security-posture.md"]
+        ? "docs/security/security-posture.md exists."
+        : "docs/security/security-posture.md is missing.",
+      ["docs/security/security-posture.md"]
     )
   );
   const linkedFromReadme =
@@ -270,7 +270,7 @@ function evaluate() {
   );
 
   // --- Accepted risk documentation ---
-  const privacyDoc = readText("docs/security-privacy.md") ?? "";
+  const privacyDoc = readText("docs/security/security-privacy.md") ?? "";
   const xlsxDocumented = /xlsx/i.test(privacyDoc) || (postureDoc ? /xlsx/i.test(postureDoc) : false);
   checks.push(
     check(
@@ -279,7 +279,7 @@ function evaluate() {
       xlsxDocumented
         ? "xlsx accepted risk is documented."
         : "xlsx accepted risk not found in security-privacy.md or security-posture.md.",
-      ["docs/security-privacy.md", "docs/security-posture.md"]
+      ["docs/security/security-privacy.md", "docs/security/security-posture.md"]
     )
   );
 

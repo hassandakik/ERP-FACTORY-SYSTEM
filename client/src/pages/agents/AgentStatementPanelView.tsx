@@ -1,31 +1,13 @@
 // Extracted from ./AgentStatementPanel.tsx to keep that module under the source-size cap.
 import { useMemo, useRef } from "react";
-import {
-  ArrowDownRight,
-  ArrowLeft,
-  ArrowRightLeft,
-  ArrowUpRight,
-  FileDown,
-  Flag,
-  Layers3,
-  Printer,
-  Store,
-  TrendingDown,
-  TrendingUp,
-  X,
-} from "lucide-react";
-import { ErpMobileActionsMenu } from "@/components/ui/erp-mobile-records";
-import { Button } from "@/components/ui/button";
-import { ExportButton } from "@/components/export/ReportExportMenu";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ArrowDownRight, ArrowUpRight, Flag, Layers3 } from "lucide-react";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { drCrClass } from "@/lib/formatNumber";
 import { useReactToPrint } from "react-to-print";
-import { format } from "date-fns";
 import { balanceSideLabel } from "./agentStatementMath";
-import { voucherBadgeClass, type AgentStatementPanelProps } from "./AgentStatementPanelTypes";
+import { type AgentStatementPanelProps } from "./AgentStatementPanelTypes";
+import { AgentStatementPanelSection1 } from "./AgentStatementPanelSection1";
+import { AgentStatementPanelSection2 } from "./AgentStatementPanelSection2";
 
 export function AgentStatementPanel({
   companyName,
@@ -75,113 +57,17 @@ export function AgentStatementPanel({
       data-testid="agent-statement-panel"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {phone && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onClearAccount}
-            className="w-full justify-start gap-2"
-            data-testid="button-back-to-agents"
-          >
-            <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-            Back to agents
-          </Button>
-        )}
-        <div className={phone ? "min-w-0 flex-1" : "flex min-w-0 flex-1 items-center gap-4"}>
-          {!phone && (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 to-blue-100 text-sky-600 shadow-sm dark:border-sky-400/25 dark:from-[#153f67] dark:to-[#09213c] dark:text-sky-300">
-              <Store className="h-8 w-8" aria-hidden="true" />
-            </div>
-          )}
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h2
-                className={`${phone ? "wrap-break-word text-lg" : "text-2xl"} font-extrabold tracking-tight text-slate-900 dark:text-slate-50`}
-                data-testid="text-agent-account-name"
-              >
-                {selectedAccount.name}
-              </h2>
-              <Badge
-                variant="secondary"
-                className="no-default-active-elevate rounded-lg border border-blue-200 bg-blue-100 px-2.5 py-1 text-xs font-bold capitalize text-blue-700 dark:border-blue-400/20 dark:bg-blue-600/25 dark:text-blue-200"
-              >
-                {selectedAccount.type}
-              </Badge>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {selectedAccount.balanceSide?.toLowerCase() === "cr" ? (
-                <TrendingDown className="h-4 w-4 text-red-500 dark:text-red-400" />
-              ) : (
-                <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              )}
-              <span
-                className={`font-mono text-lg font-extrabold tabular-nums ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
-                data-testid="text-agent-balance"
-              >
-                {fxWallet
-                  ? `EUR ${Number(fxWallet.state.eur).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                  : formatAmount(Math.abs(selectedAccount.balance))}
-              </span>
-              <span
-                className={`text-xs font-semibold ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
-              >
-                {fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : (selectedAccount.balanceSide ?? "")}
-              </span>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {fxWallet ? "native EUR balance" : "current balance"}
-              </span>
-            </div>
-          </div>
-        </div>
-        {phone ? (
-          <ErpMobileActionsMenu
-            iconOnly
-            data-testid="button-agent-statement-actions"
-            actions={[
-              {
-                label: "Export Excel",
-                icon: FileDown,
-                onSelect: onExportExcel,
-                disabled: transactionsLoading || vouchersWithBalance.length === 0,
-                testId: "button-export-excel",
-              },
-              {
-                label: "Print",
-                icon: Printer,
-                onSelect: () => handlePrint(),
-                disabled: transactionsLoading,
-                testId: "button-print",
-              },
-            ]}
-          />
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <ExportButton
-              size="sm"
-              onClick={onExportExcel}
-              disabled={transactionsLoading || vouchersWithBalance.length === 0}
-              data-testid="button-export-excel"
-            />
-            <ExportButton
-              kind="print"
-              size="sm"
-              onClick={() => handlePrint()}
-              disabled={transactionsLoading}
-              data-testid="button-print"
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={onClearAccount}
-              data-testid="button-clear-account"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
-      </div>
+      <AgentStatementPanelSection1
+        phone={phone}
+        onClearAccount={onClearAccount}
+        selectedAccount={selectedAccount}
+        fxWallet={fxWallet}
+        formatAmount={formatAmount}
+        onExportExcel={onExportExcel}
+        transactionsLoading={transactionsLoading}
+        vouchersWithBalance={vouchersWithBalance}
+        handlePrint={handlePrint}
+      />
 
       {fxWallet && (
         <div
@@ -314,178 +200,19 @@ export function AgentStatementPanel({
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-blue-400/25 dark:bg-[#0a1a33] print:rounded-none print:border-0 print:shadow-none">
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow className="border-b border-slate-200 bg-slate-100/90 hover:bg-slate-100/90 dark:border-blue-400/20 dark:bg-[#142b4d] dark:hover:bg-[#142b4d]">
-                <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 w-[120px]">
-                  Date
-                </TableHead>
-                <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 w-[110px]">
-                  Type
-                </TableHead>
-                <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Particulars
-                </TableHead>
-                <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-right w-[130px]">
-                  Debit
-                </TableHead>
-                <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-right w-[130px]">
-                  Credit
-                </TableHead>
-                <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-right w-[145px]">
-                  Balance
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {transactionsLoading ? (
-                [...Array(5)].map((_, i) => (
-                  <TableRow key={i}>
-                    {[24, 16, 40, 20, 20, 24].map((w, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className={`h-4 w-${w} ${j >= 3 ? "ml-auto" : ""}`} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <>
-                  {/* Opening Balance row */}
-                  <TableRow
-                    className="bg-slate-50/90 hover:bg-slate-50/90 dark:bg-[#10243e] dark:hover:bg-[#10243e]"
-                    data-testid="row-opening-balance"
-                  >
-                    <TableCell
-                      className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider"
-                      colSpan={3}
-                    >
-                      Opening Balance
-                    </TableCell>
-                    <TableCell className="py-3 text-right font-mono text-sm text-foreground">
-                      {selectedAccount.type === "supplier"
-                        ? openingBalance < 0
-                          ? formatAmount(Math.abs(openingBalance))
-                          : "—"
-                        : openingBalance > 0
-                          ? formatAmount(openingBalance)
-                          : "—"}
-                    </TableCell>
-                    <TableCell className="py-3 text-right font-mono text-sm text-foreground">
-                      {selectedAccount.type === "supplier"
-                        ? openingBalance > 0
-                          ? formatAmount(openingBalance)
-                          : "—"
-                        : openingBalance < 0
-                          ? formatAmount(Math.abs(openingBalance))
-                          : "—"}
-                    </TableCell>
-                    <TableCell className="py-3 text-right font-mono text-sm font-semibold">
-                      {formatAmount(Math.abs(openingBalance))}{" "}
-                      <span className="text-xs font-normal text-muted-foreground">{openingSide}</span>
-                    </TableCell>
-                  </TableRow>
-
-                  {vouchersWithBalance.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6}>
-                        <div className="flex flex-col items-center gap-3 py-14 text-center">
-                          <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center">
-                            <ArrowRightLeft className="h-6 w-6 text-muted-foreground" />
-                          </div>
-                          <div>
-                            <p className="text-sm font-semibold">No transactions</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">No activity in this period</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    vouchersWithBalance.map((v, idx) => {
-                      const bal = v.runningBalance ?? 0;
-                      const dateKey = v.voucherDate.split("T")[0];
-                      const dateFmt = format(new Date(dateKey + "T00:00:00"), "dd MMM yyyy");
-                      const note = v.narration?.trim() || v.voucherDescription?.trim() || "";
-                      return (
-                        <TableRow
-                          key={v.voucherId}
-                          className={`border-slate-100 transition-colors hover:bg-blue-50/70 dark:border-blue-400/10 dark:hover:bg-blue-500/10 ${idx % 2 === 1 ? "bg-slate-50/60 dark:bg-[#0e203b]" : ""}`}
-                          data-testid={`row-voucher-${v.voucherId}`}
-                        >
-                          <TableCell className="py-3 font-mono text-sm whitespace-nowrap text-muted-foreground">
-                            {dateFmt}
-                          </TableCell>
-                          <TableCell className="py-3">
-                            <Badge
-                              variant="secondary"
-                              className={`text-xs no-default-active-elevate font-semibold ${voucherBadgeClass(v.voucherType)}`}
-                            >
-                              {v.voucherType}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="py-3">
-                            {note && (
-                              <p
-                                className={`text-xs text-muted-foreground ${phone ? "wrap-break-word" : "truncate max-w-xs"}`}
-                              >
-                                {note}
-                              </p>
-                            )}
-                          </TableCell>
-                          <TableCell className="py-3 text-right font-mono text-sm">
-                            {v.totalDebit > 0 ? (
-                              <span className="text-foreground font-medium">{formatAmount(v.totalDebit)}</span>
-                            ) : (
-                              <span className="text-muted-foreground/40">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="py-3 text-right font-mono text-sm">
-                            {v.totalCredit > 0 ? (
-                              <span className="text-foreground font-medium">{formatAmount(v.totalCredit)}</span>
-                            ) : (
-                              <span className="text-muted-foreground/40">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="py-3 text-right font-mono text-sm font-semibold">
-                            {formatAmount(Math.abs(bal))}{" "}
-                            <span className="text-xs font-normal text-muted-foreground">
-                              {balanceSideLabel(bal, selectedAccount.type)}
-                            </span>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-
-                  {/* Closing Balance row */}
-                  {vouchersWithBalance.length > 0 && (
-                    <TableRow
-                      className="border-t-2 border-blue-200 bg-blue-50/75 hover:bg-blue-50/75 dark:border-blue-400/40 dark:bg-[#142b4d] dark:hover:bg-[#142b4d]"
-                      data-testid="row-closing-balance"
-                    >
-                      <TableCell
-                        colSpan={3}
-                        className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider"
-                      >
-                        Closing Balance
-                      </TableCell>
-                      <TableCell className="py-3 text-right font-mono text-sm font-semibold text-foreground">
-                        {formatAmount(periodDebit)}
-                      </TableCell>
-                      <TableCell className="py-3 text-right font-mono text-sm font-semibold text-foreground">
-                        {formatAmount(periodCredit)}
-                      </TableCell>
-                      <TableCell className={`py-3 text-right font-mono text-sm font-bold ${drCrClass(closingSide)}`}>
-                        {formatAmount(Math.abs(closingBalance))}{" "}
-                        <span className={`text-xs font-normal ${drCrClass(closingSide)}`}>{closingSide}</span>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <AgentStatementPanelSection2
+          transactionsLoading={transactionsLoading}
+          selectedAccount={selectedAccount}
+          openingBalance={openingBalance}
+          formatAmount={formatAmount}
+          openingSide={openingSide}
+          vouchersWithBalance={vouchersWithBalance}
+          phone={phone}
+          periodDebit={periodDebit}
+          periodCredit={periodCredit}
+          closingSide={closingSide}
+          closingBalance={closingBalance}
+        />
       </div>
     </div>
   );

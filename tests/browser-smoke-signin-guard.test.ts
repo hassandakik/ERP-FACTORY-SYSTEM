@@ -125,7 +125,7 @@ describe("browser smoke sign-in guard", () => {
 
   it("is covered by the UI Quality mobile change classifier", async () => {
     const { readFile } = await import("node:fs/promises");
-    const workflow = await readFile(".github/workflows/ui-quality.yml", "utf8");
+    const workflow = await readFile(".github/workflows/pr-checks.yml", "utf8");
 
     // The suites that consume this helper only run when the classifier marks a
     // change "mobile". Without the helper's own path there, a PR touching only

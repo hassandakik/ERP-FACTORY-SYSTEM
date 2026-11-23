@@ -31,7 +31,7 @@ describe("startup preload manifest", () => {
       "node scripts/db/migrate.mjs deploy && node --expose-gc --import ./server/startupPreload.mjs --import ./server/runtimeMemoryGuard.mjs dist/index.js"
     );
     expect(scripts.dev).toContain("--import ./server/startupPreload.mjs ");
-    expect(read(".github/workflows/ui-quality.yml")).toContain("--import ./server/startupPreload.mjs");
+    expect(read(".github/workflows/pr-checks.yml")).toContain("--import ./server/startupPreload.mjs");
   });
 
   it("verifies the schema read-only before any other database work, then runs data operations and runtime patches", () => {
