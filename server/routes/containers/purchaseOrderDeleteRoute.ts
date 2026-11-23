@@ -1,5 +1,6 @@
 /** DELETE /api/purchase-orders/:id (split out of containerFreightWriteRoutes.ts, registered at the same position). */
 import type { Express } from "express";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -58,6 +59,11 @@ export function registerPurchaseOrderDeleteRoute(app: Express): void {
             tx
           );
         });
+        notifyErpCommitted(
+          "ERP_PURCHASE_ORDER_DELETED", req.session.currentCompanyId,
+          "purchase_order", existingPO.id, req.session.userId,
+          String(existingPO.poNumber ?? existingPO.id), "ERP purchase order deleted"
+        );
         res.json({ message: "Purchase order deleted successfully" });
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
