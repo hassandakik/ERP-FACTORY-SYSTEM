@@ -85,7 +85,9 @@ jobs:
           git rm -- .github/tools/temporary-semantic-import-repair-20261123.py
           git rm -- .github/workflows/temporary-main-integration-candidate-test.yml
           git add -A
-          git diff --cached --check
+          # Main carries intentional Markdown hard breaks and CSS-template whitespace.
+          # Detect structural diff errors without rewriting behavior-preserving text.
+          git -c core.whitespace=-blank-at-eol,-blank-at-eof diff --cached --check
           git -c user.name="Merge Integration" -c user.email="merge-integration@users.noreply.github.com" commit -m "Merge latest main into semantic filename refactor and reconcile renamed imports"
           echo "PREPARED_PR_COMMIT=$(git rev-parse HEAD)"
           git push origin HEAD:refs/heads/refactor/phase-wave-semantic-names
