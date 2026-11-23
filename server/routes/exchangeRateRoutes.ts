@@ -11,6 +11,7 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
+import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import { validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { storage } from "../storage";
 import { requireAuth } from "../auth";
@@ -274,7 +275,14 @@ export function registerExchangeRateRoutes(app: Express) {
           actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
           reason: `Exchange rate saved: 1 ${fromCurrency} = ${parsed.data.rate} ${toCurrency} from ${parsed.data.effectiveDate}`,
         });
-        if (fxRevaluation.status === "posted") invalidateCompanyFxRateCaches(companyId);
+        if (fxRevaluation.status === "posted") {
+          invalidateCompanyFxRateCaches(companyId);
+          notifyErpCommitted(
+            "ERP_FX_REVALUATION_POSTED", companyId, "voucher",
+            fxRevaluation.voucherId, req.session.userId, String(fxRevaluation.voucherId),
+            "ERP FX revaluation posted"
+          );
+        }
       } catch (revaluationError: unknown) {
         logger.error("Automatic FX revaluation failed after rate save:", { error: revaluationError });
         fxRevaluation = { status: "failed", reason: getErrorMessage(revaluationError) };
