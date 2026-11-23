@@ -44,8 +44,9 @@ export default function RetailSalesHistory() {
   async function exportFilteredSales() {
     if (!submittedFilters && !customer) return;
     const query = new URLSearchParams();
-    const source = submittedFilters ?? filters;
-    for (const [key, value] of Object.entries(source)) {
+    // Customer-only history has no submitted filters; unsent form edits must not leak into its export.
+    const source = submittedFilters;
+    for (const [key, value] of Object.entries(source ?? {})) {
       if (value !== null && value !== undefined && String(value).trim()) query.set(key, String(value));
     }
     if (customer) query.set("customerId", String(customer.id));
@@ -53,8 +54,8 @@ export default function RetailSalesHistory() {
     try {
       await downloadFromUrl(`/api/pos/retail/sales/export.csv?${query.toString()}`, {
         fileName: exportFileName("retail-sales-history", "csv", {
-          from: source.dateFrom || undefined,
-          to: source.dateTo || undefined,
+          from: source?.dateFrom || undefined,
+          to: source?.dateTo || undefined,
         }),
         preferLocalFileName: true,
       });
