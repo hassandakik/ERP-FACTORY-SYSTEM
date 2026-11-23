@@ -7,24 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { usePOSDaybookState } from "./usePOSDaybookState";
 import { POSDaybookDaybookResultsSection } from "./POSDaybookDaybookResultsSection";
 import { POSDaybookDialogSection } from "./POSDaybookDialogSection";
-import {
-  formatPosVoucherAmount,
-  formatPosZmwUnitPrice,
-  formatPosZmwLineTotal,
-  postedPosZmwUnitPrices,
-} from "./posdaybook/zmwDisplay";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
-
-const offscreenPrintStyle: React.CSSProperties = {
-  position: "fixed",
-  left: "-10000px",
-  top: 0,
-  width: "210mm",
-  background: "white",
-  color: "black",
-  pointerEvents: "none",
-};
 
 export default function POSDaybook() {
   const {
@@ -35,7 +19,6 @@ export default function POSDaybook() {
     currentUser,
     detailsLoading,
     error,
-    fmtPrint,
     formatCashAmount,
     hasActiveFilters,
     hiddenRowIds,
@@ -51,9 +34,6 @@ export default function POSDaybook() {
     optionalVoucher,
     pagination,
     periodFilter,
-    printDetails,
-    printRef,
-    printVoucherId,
     recordChanges,
     refetch,
     salesOnly,
@@ -64,7 +44,6 @@ export default function POSDaybook() {
     setFilter,
     setHiddenRowIds,
     setOptionalVoucher,
-    setPrintVoucherId,
     setSelectedVoucher,
     setTransactionKind,
     setTransactionSearch,
@@ -182,72 +161,17 @@ export default function POSDaybook() {
         isPOS={isPOS}
         navigate={navigate}
         pagination={pagination}
-        printVoucherId={printVoucherId}
         recordChanges={recordChanges}
         refetch={refetch}
         searchedVouchers={searchedVouchers}
         setFilter={setFilter}
         setHiddenRowIds={setHiddenRowIds}
-        setPrintVoucherId={setPrintVoucherId}
         setSelectedVoucher={setSelectedVoucher}
         showHidden={showHidden}
         showState={showState}
         visibleVouchers={visibleVouchers}
         whatsappMutation={whatsappMutation}
       />
-
-      <div style={offscreenPrintStyle} aria-hidden="true">
-        <div ref={printRef} className="bg-white p-6 text-black">
-          <style>{`@page { margin: 10mm; } @media print { body { background: white !important; } }`}</style>
-          <div className="mb-4 text-center text-2xl font-black tracking-wider">POS INVOICE</div>
-          <div className="mb-3 flex justify-between border-y-2 border-black py-2 text-sm font-bold">
-            <span>Receipt: {printDetails?.voucherNumber || "—"}</span>
-            <span>Date: {printDetails?.voucherDate || "—"}</span>
-          </div>
-          <div className="mb-3 text-sm">
-            <div>Location: {printDetails?.locationName || `Location ${printDetails?.locationId || "—"}`}</div>
-            {printDetails?.customerName && <div>Customer: {printDetails.customerName}</div>}
-            {printDetails?.isCreditSale && <div className="font-bold">CREDIT SALE</div>}
-          </div>
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr>
-                <th className="border border-black p-2 text-left">Item</th>
-                <th className="border border-black p-2 text-right">Qty</th>
-                <th className="border border-black p-2 text-right">Price</th>
-                <th className="border border-black p-2 text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(printDetails?.salesItems || []).map((item, index, items) => {
-                const qty = Number(item.quantity || 0);
-                const price = Number(item.sellingPrice || 0);
-                const kwacha = postedPosZmwUnitPrices(printDetails, items)?.[index];
-                return (
-                  <tr key={item.id}>
-                    <td className="border border-black p-2">{item.stockItemName || `Item ${item.stockItemId}`}</td>
-                    <td className="border border-black p-2 text-right">{fmtPrint(qty)}</td>
-                    <td className="border border-black p-2 text-right">
-                      {formatPosZmwUnitPrice(printDetails, price, (usd) => `${fmtPrint(usd)}`, kwacha)}
-                    </td>
-                    <td className="border border-black p-2 text-right">
-                      {formatPosZmwLineTotal(printDetails, qty, price, (usd) => `${fmtPrint(usd)}`, kwacha)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div className="mt-4 flex justify-between border-t-2 border-black pt-3 text-lg font-black">
-            <span>TOTAL PAID</span>
-            <span>{formatPosVoucherAmount(printDetails, formatCashAmount)}</span>
-          </div>
-          {printDetails?.description && (
-            <div className="mt-3 border border-black p-2 text-sm">Note: {printDetails.description}</div>
-          )}
-          {selectedCompany?.name && <div className="mt-5 text-center text-sm font-bold">{selectedCompany.name}</div>}
-        </div>
-      </div>
 
       <POSDaybookDialogSection
         canEditDaybook={canEditDaybook}
