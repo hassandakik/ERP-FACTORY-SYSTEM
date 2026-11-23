@@ -46,3 +46,16 @@ The read-only database workflow first passed on `83069f2e76fd372fa27c7fc75970c30
 **Live database profiling was explicitly not run.** This workflow never connects to production, creates indexes, executes migrations or modifies data. A genuine close-out requires careful classification of all 82 candidates with source-specific evidence, plus controlled disposable-DB query-plan measurements for confirmed optimization candidates. The persistent strict gate is a deliberate block on premature completion.
 
 **Evidence:** [successful initial Phase 5 static workflow](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45227092853), [strict classification failure](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45227998571); the latter's `engineering-phase-5-query-risk-review` artifact contains the full findings.
+
+## Continued Phase 5 work — 2026-11-23
+
+**Read-only query optimizations committed; full database behavior not yet certified:**
+
+1. `server/chat/draftBalanceBatchReads.ts` batches company/location-scoped stock quantity lookups, and company-scoped voucher-entry debit/credit lookups for draft IDs. `buildStockTransferDrafts.ts` and `voucherAndStockDrafts.ts` now call the helpers instead of one SQL query per draft line. Missing rows continue to display zero; unit tests are in `server/chat/draftBalanceBatchReads.test.ts`.
+2. `server/routes/erp-payroll/loadUpdatedEmployeeBalances.ts` batches post-commit balance reads for bulk bonus, withdrawal and employee deposit responses. It filters to the active company, preserves response order and absent-row zero defaults. Tests are in `server/routes/erp-payroll/loadUpdatedEmployeeBalances.test.ts`.
+
+**Manual review:** 39 additional source-reviewed high-severity candidate IDs were added to `docs/engineering/program-6d-query-classifications.json`, describing bounded retries, fixed-schema reference checks, transaction locks, FIFO, ordered repairs, and company-scoped stock protection. No EXPLAIN evidence or synthetic optimization claims were invented.
+
+**Outstanding:** The initial scanner baseline had 82 potential N+1 findings, including only five matching existing reviewed IDs. The new read-only changes remove six previously flagged read-loop call sites by construction, but the exact remaining count must come from a new scanner run. Potential issues remain in migration verification, inventory rebuilding, edge replay, rental accounting and container costing. This report does NOT certify them as resolved.
+
+**Verification:** `.github/workflows/engineering-phase5.yml` runs isolated mocked regression tests and TypeScript before strict risk classification, so a backlog failure does not hide a code defect. Phase 5 is NOT finished if strict classification, integration tests or disposable-DB measurements are still missing. No production database, migrations, or main merge are touched.
