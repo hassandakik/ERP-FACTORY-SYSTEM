@@ -1,4 +1,8 @@
 import { History, Search, UserRound } from "lucide-react";
+import { useState } from "react";
+import { ExportButton } from "@/components/export/ReportExportMenu";
+import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { useToast } from "@/hooks/use-toast";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +37,38 @@ export default function RetailSalesHistory() {
     historyQuery,
     customerHistoryQuery,
   } = useRetailSalesHistoryState();
+
+  const { toast } = useToast();
+  const [exporting, setExporting] = useState(false);
+
+  async function exportFilteredSales() {
+    if (!submittedFilters && !customer) return;
+    const query = new URLSearchParams();
+    const source = submittedFilters ?? filters;
+    for (const [key, value] of Object.entries(source)) {
+      if (value !== null && value !== undefined && String(value).trim()) query.set(key, String(value));
+    }
+    if (customer) query.set("customerId", String(customer.id));
+    setExporting(true);
+    try {
+      await downloadFromUrl(`/api/pos/retail/sales/export.csv?${query.toString()}`, {
+        fileName: exportFileName("retail-sales-history", "csv", {
+          from: source.dateFrom || undefined,
+          to: source.dateTo || undefined,
+        }),
+        preferLocalFileName: true,
+      });
+      toast({ title: "Export successful", description: "The complete filtered sales history was downloaded." });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Could not export sales history",
+        variant: "destructive",
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
 
   if (!retailEnabled) return null;
 
@@ -219,9 +255,18 @@ export default function RetailSalesHistory() {
               </Select>
             </div>
           </div>
-          <Button onClick={() => setSubmittedFilters({ ...filters })} data-testid="retail-history-search">
-            <Search className="mr-1 h-4 w-4" /> Search
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setSubmittedFilters({ ...filters })} data-testid="retail-history-search">
+              <Search className="mr-1 h-4 w-4" /> Search
+            </Button>
+            <ExportButton
+              kind="csv"
+              onClick={() => void exportFilteredSales()}
+              disabled={!submittedFilters && !customer}
+              busy={exporting}
+              data-testid="retail-history-export"
+            />
+          </div>
         </CardContent>
       </Card>
 
