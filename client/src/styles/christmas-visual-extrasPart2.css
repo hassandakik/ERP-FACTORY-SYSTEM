@@ -1,0 +1,212 @@
+/* Extracted from ./christmas-visual-extras.css */
+.christmas-ambient-pine {
+  position: absolute;
+  width: 78px;
+  height: 80px;
+  bottom: 0;
+  color: #31946b;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 4px rgb(139 206 129 / 0.38));
+}
+.christmas-ambient-star {
+  position: absolute;
+  z-index: 1;
+  top: -2px;
+  left: 31px;
+  width: 20px;
+  height: 20px;
+  fill: #f5cc66;
+  stroke: #f8e4a2;
+  filter: drop-shadow(0 0 7px rgb(248 199 89 / 0.65));
+}
+.christmas-tree-bauble {
+  position: absolute;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 222 169 / 0.7);
+  background: radial-gradient(circle at 25% 25%, #ffddb1, #bd4056 70%);
+  box-shadow: 0 0 5px rgb(236 198 103 / 0.46);
+}
+.christmas-bauble-a {
+  left: 33px;
+  top: 39px;
+}
+.christmas-bauble-b {
+  left: 49px;
+  top: 58px;
+  background: radial-gradient(circle at 25% 25%, #fff3b9, #d7a443 70%);
+}
+.christmas-bauble-c {
+  left: 23px;
+  top: 70px;
+}
+.christmas-fireplace {
+  position: absolute;
+  right: 5px;
+  bottom: 9px;
+  display: grid;
+  place-items: end center;
+  width: 54px;
+  height: 62px;
+  padding-bottom: 4px;
+  border: 5px solid #937055;
+  border-bottom-width: 8px;
+  border-radius: 6px 6px 4px 4px;
+  background: radial-gradient(circle at 52% 76%, rgb(251 157 63 / 0.49), #301f2e 65%);
+  box-shadow:
+    inset 0 0 8px rgb(20 15 30 / 0.5),
+    0 0 12px rgb(242 160 70 / 0.17);
+}
+.christmas-fireplace-mantel {
+  position: absolute;
+  height: 9px;
+  width: 66px;
+  top: -9px;
+  left: -11px;
+  border-radius: 3px;
+  background: linear-gradient(#598258 0 3px, #a4795a 4px 9px);
+}
+.christmas-fireplace > svg {
+  width: 29px;
+  height: 35px;
+  color: #ffb55e;
+  fill: #f58b3e;
+  filter: drop-shadow(0 0 8px #e68b45);
+  animation: christmas-hearth-flicker 2.4s ease-in-out infinite alternate;
+}
+.christmas-ambient-ground {
+  position: absolute;
+  bottom: 4px;
+  width: 145px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgb(212 231 244 / 0.87) 45%, transparent);
+  filter: blur(1.5px);
+}
+.christmas-ambient-minimized {
+  width: 35px;
+  height: 35px;
+  bottom: 19px;
+}
+.christmas-ambient-minimized .christmas-ambient-control {
+  width: 30px;
+  height: 30px;
+  border-radius: 12px;
+}
+.christmas-ambient-minimized .christmas-ambient-control svg {
+  width: 19px;
+  height: 19px;
+}
+@keyframes christmas-hearth-flicker {
+  from {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+html[data-christmas-intensity="subtle"] .christmas-ambient-corner {
+  opacity: 0.76;
+  transform: scale(0.8);
+  transform-origin: bottom right;
+}
+html[data-christmas-intensity="full"] .christmas-ambient-corner {
+  transform: scale(1.1);
+  transform-origin: bottom right;
+}
+@media (max-width: 1050px) {
+  .christmas-ambient-corner {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .christmas-gift-surprise {
+    right: 8px;
+    width: 35px;
+    height: 35px;
+  }
+  .christmas-gift-surprise > svg:first-child {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media print, (prefers-reduced-data: reduce) {
+  .christmas-gift-surprise,
+  .christmas-gift-message,
+  .christmas-ambient-corner,
+  .christmas-countdown-chip {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-gift-surprise,
+  .christmas-gift-message,
+  .christmas-ambient-corner * {
+    animation: none !important;
+  }
+}
+html[data-seasonal-camera-active="true"] .christmas-gift-surprise,
+html[data-seasonal-camera-active="true"] .christmas-gift-message {
+  display: none !important;
+}
+html[data-seasonal-camera-active="true"] .christmas-ambient-corner * {
+  animation: none !important;
+}
+
+/* Tone down the always-visible corner illustration. Keep the collapse control
+   and tree/fireplace details while leaving POS content clear. */
+.christmas-ambient-corner {
+  transform: scale(0.77);
+  transform-origin: bottom right;
+  opacity: 0.9;
+  right: 57px;
+  bottom: 8px;
+  filter: drop-shadow(0 4px 9px rgb(15 30 40 / 0.14));
+}
+.christmas-ambient-pine {
+  color: #238e63;
+  stroke-width: 1.8;
+  fill: rgb(43 151 103 / 0.13);
+  filter: drop-shadow(0 2px 2px rgb(25 113 75 / 0.16));
+}
+.christmas-fireplace {
+  border-color: #937159;
+  box-shadow:
+    inset 0 0 8px rgb(20 15 30 / 0.4),
+    0 2px 8px rgb(100 62 40 / 0.16);
+}
+.christmas-ambient-control {
+  width: 26px;
+  height: 26px;
+  border-radius: 10px;
+  background: #fff8e7;
+  color: #71516a;
+  box-shadow: 0 2px 6px rgb(41 37 53 / 0.14);
+}
+html.dark .christmas-ambient-control {
+  background: #352640;
+  color: #f2dfae;
+}
+html[data-christmas-intensity="subtle"] .christmas-ambient-corner {
+  transform: scale(0.65);
+  opacity: 0.76;
+}
+html[data-christmas-intensity="full"] .christmas-ambient-corner {
+  transform: scale(0.88);
+  opacity: 1;
+}
+.christmas-gift-surprise {
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f36f72, #b53468 70%, #742950);
+  box-shadow:
+    0 0 0 4px rgb(245 188 127 / 0.08),
+    0 6px 14px rgb(118 46 75 / 0.21);
+}
+.christmas-gift-surprise > svg:first-child {
+  fill: rgb(255 224 175 / 0.14);
+}

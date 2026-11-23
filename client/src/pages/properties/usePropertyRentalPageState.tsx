@@ -1,143 +1,63 @@
 // Extracted from ./PropertyRentalPage.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useState } from "react";
-import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, getAppDate, queryClient } from "@/lib/queryClient";
-import { useCompany } from "@/contexts/CompanyContext";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { BookCheck, ClipboardList, CreditCard, Plus, RefreshCw } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { rentalSectionHref } from "@/properties/config/rentalSections";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { Props, Unit } from "./property-rental/types";
-import { useRentalCashAccounts, useRentalUnits } from "@/properties/hooks/useRentalUnits";
-import { useRentalReconciliationPayments } from "@/properties/hooks/useRentalPayments";
-import { useGroupedRentalUnits, useRentalOverview } from "@/properties/hooks/useRentalOverview";
-import { getRentalModulePolicy } from "@/properties/config/rentalModulePolicy";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
-import { hasSingleUsdBasis, rentalReportingFigure } from "@/properties/config/rentalReportingPresentation";
-import { hasHassanPropertiesHistoricalReportingPolicy } from "@/properties/config/historicalRentReportingPolicy";
-import { ErpMobileActionsMenu } from "@/components/ui/erp-mobile-records";
-import type { ReconciliationSnapshot } from "./property-rental/components/PaymentsReconciliation";
+import { PropertyRentalPageStateSection1 } from "./PropertyRentalPageStateSection1";
+import { PropertyRentalPageStateSection2 } from "./PropertyRentalPageStateSection2";
+import { usePropertyRentalPageStatePart1 } from "./usePropertyRentalPageStatePart1";
+import { usePropertyRentalPageStatePart2 } from "./usePropertyRentalPageStatePart2";
 
 export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefix }: Props) {
-  const { selectedCompany } = useCompany();
-  const rentalPolicy = getRentalModulePolicy(rentalModule);
-  const apiBase = rentalPolicy.apiBase;
-  const isPropertiesRental = rentalPolicy.usesPropertiesReconciliation;
-  const { toast } = useToast();
-  const [, navigate] = useLocation();
-  const [openUnitId, setOpenUnitId] = useState<number | null>(null);
-  const [createUnitOpen, setCreateUnitOpen] = useState(false);
-  const [confirmDeleteUnitId, setConfirmDeleteUnitId] = useState<number | null>(null);
-  const [renameGroup, setRenameGroup] = useState<{ name: string; unitId: number; count: number } | null>(null);
-  const [newGroupName, setNewGroupName] = useState("");
-  const [historyReconciliation, setHistoryReconciliation] = useState<ReconciliationSnapshot | null>(null);
-
-  const { data: units = [], isLoading } = useRentalUnits(apiBase, selectedCompany?.id, unitType);
-
-  // Read-only accounting presentation shared with the Payments Log.
-  // The historical cutoff alone excludes the later ALI cash ledger balance.
-  const showHistoricalPaid =
-    isPropertiesRental && unitType === "WAREHOUSE" && hasHassanPropertiesHistoricalReportingPolicy(selectedCompany);
+  const step1Result = usePropertyRentalPageStatePart1(rentalModule, unitType);
   const {
-    data: historicalPayments = [],
-    isLoading: historicalLoading,
-    isError: historicalError,
-  } = useRentalReconciliationPayments(apiBase, selectedCompany?.id, showHistoricalPaid);
+    selectedCompany,
+    apiBase,
+    isPropertiesRental,
+    toast,
+    navigate,
+    openUnitId,
+    setOpenUnitId,
+    createUnitOpen,
+    setCreateUnitOpen,
+    confirmDeleteUnitId,
+    setConfirmDeleteUnitId,
+    renameGroup,
+    setRenameGroup,
+    newGroupName,
+    setNewGroupName,
+    historyReconciliation,
+    setHistoryReconciliation,
+    units,
+    isLoading,
+    showHistoricalPaid,
+    historicalPayments,
+    historicalLoading,
+    historicalError,
+    cashAccounts,
+  } = step1Result;
 
-  const { data: cashAccounts = [] } = useRentalCashAccounts(apiBase, selectedCompany?.id);
-
-  const grouped = useGroupedRentalUnits(units);
-  const totals = useRentalOverview(units);
-
-  // HADI L'SHI ERP Shop Rentals: the owner wants the Total Paid tile to equal
-  // the recognized Rent Expense ledger, not the active-contract receipts subtotal.
-  // This is presentation ONLY: no rent payments, vouchers or cash balances change.
-  // Read the same account/date basis as the existing monthly ledger report.
-  const usesRentExpensePaidBasis = rentalModule === "ERP" && unitType === "SHOP" && selectedCompany?.id === 1;
-  const rentalBusinessDay = getAppDate();
-  const { data: rentExpenseSummary } = useQuery<{ grandTotal: { closingBalance: number } }>({
-    queryKey: [
-      "/api/reports/ledger-monthly-summary",
-      1007,
-      selectedCompany?.id,
-      rentalBusinessDay,
-      "shop-rental-paid-kpi",
-    ],
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/reports/ledger-monthly-summary/1007?startDate=${rentalBusinessDay.slice(0, 4)}-01-01&endDate=${rentalBusinessDay}`,
-        { credentials: "include" }
-      );
-      if (!response.ok) throw new Error("Failed to load posted rent expense");
-      return response.json();
-    },
-    enabled: usesRentExpensePaidBasis,
-  });
-  // Monthly ledger closingBalance is CREDIT-positive; expense debit is negative.
-  // Never fall back to contract receipts on query failure: that would show a
-  // misleading mismatched Total Paid value on this specific page.
-  const postedRentExpensePaid =
-    usesRentExpensePaidBasis &&
-    typeof rentExpenseSummary?.grandTotal?.closingBalance === "number" &&
-    Number.isFinite(rentExpenseSummary.grandTotal.closingBalance)
-      ? -rentExpenseSummary.grandTotal.closingBalance
-      : null;
-
-  // Contracts carry their own recorded currency. Never label an unconverted
-  // mixture as USD merely because the historical summary defaulted to dollars.
-  const contractTotalsAreUsd = hasSingleUsdBasis(
-    units
-      .filter((unit) => unit.contract && !unit.isInternalLeaseProjection)
-      .map((unit) => ({ currency: unit.contract?.currency }))
+  const step2Result = usePropertyRentalPageStatePart2(
+    { units, selectedCompany, showHistoricalPaid, historicalLoading, historicalError, historyReconciliation },
+    rentalModule,
+    unitType
   );
-
-  const reconciledAccountTotalsReady =
-    showHistoricalPaid &&
-    !historicalLoading &&
-    !historicalError &&
-    historyReconciliation !== null &&
-    historyReconciliation.companyId === selectedCompany?.id &&
-    !historyReconciliation.loading &&
-    historyReconciliation.rentAndCashBalance !== null &&
-    historyReconciliation.depositBalance !== null &&
-    historyReconciliation.accountSum !== null;
-  // For HASSAN PROPERTIES, the Payments Log uses an account-balance total:
-  // withdrawal through 26 Oct + ALI cash + optional Properties cashbox + tenant deposits.
-  // Cash accounts may include guarantee deposits, so this is NOT rent-only.
-  const summaryPaid = showHistoricalPaid
-    ? reconciledAccountTotalsReady
-      ? historyReconciliation!.rentAndCashBalance! / 100
-      : 0
-    : usesRentExpensePaidBasis
-      ? (postedRentExpensePaid ?? 0)
-      : totals.totalPaid;
-  const summaryGuarantee = showHistoricalPaid
-    ? reconciledAccountTotalsReady
-      ? historyReconciliation!.depositBalance! / 100
-      : 0
-    : totals.totalGuarantee;
-  const paidLabel = showHistoricalPaid ? "RENT + CASH BALANCES" : "TOTAL PAID";
-  const paidFigure = rentalReportingFigure(
-    showHistoricalPaid
-      ? reconciledAccountTotalsReady
-        ? summaryPaid
-        : null
-      : usesRentExpensePaidBasis
-        ? postedRentExpensePaid
-        : contractTotalsAreUsd
-          ? summaryPaid
-          : null,
-    showHistoricalPaid
-      ? "reconciled-account-balances"
-      : usesRentExpensePaidBasis
-        ? "posted-ledger-expense"
-        : "contract-paid",
-    usesRentExpensePaidBasis ? rentalBusinessDay : null
-  );
+  const {
+    grouped,
+    totals,
+    usesRentExpensePaidBasis,
+    contractTotalsAreUsd,
+    reconciledAccountTotalsReady,
+    summaryPaid,
+    summaryGuarantee,
+    paidLabel,
+    paidFigure,
+  } = step2Result;
   const ledgerUsdMoney = (amount: number) => formatMoneyDisplay(amount, { currency: "USD" });
   const summaryMoney = (amount: number) =>
     contractTotalsAreUsd ? ledgerUsdMoney(amount) : "Non-USD or unverified currencies — see contracts";
@@ -278,97 +198,38 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   // a menu.
   const phoneCards = isPhoneLayout;
   const phoneHeaderActions = (
-    <>
-      {selectedContractIds.size > 0 && (
-        <Button onClick={() => setBulkPayOpen(true)} data-testid={`button-${testIdPrefix}-bulk-pay`}>
-          <CreditCard className="h-4 w-4 me-1" />
-          Pay Selected ({selectedContractIds.size})
-        </Button>
-      )}
-      <Button onClick={() => setCreateUnitOpen(true)} data-testid={`button-${testIdPrefix}-add-unit`}>
-        <Plus className="h-4 w-4 me-1" />
-        {unitType === "WAREHOUSE" ? "Add Warehouse" : "Add Shop"}
-      </Button>
-      <ErpMobileActionsMenu
-        data-testid={`button-${testIdPrefix}-actions`}
-        actions={[
-          showPaymentsLog && {
-            label: "Payments Log",
-            icon: ClipboardList,
-            onSelect: () => navigate(paymentsLogUrl),
-            testId: `button-${testIdPrefix}-payments-log`,
-          },
-          {
-            label: "Run Monthly Update",
-            icon: RefreshCw,
-            onSelect: () => runMonthly.mutate(),
-            disabled: runMonthly.isPending,
-            testId: `button-${testIdPrefix}-run-monthly`,
-          },
-          canPostDue &&
-            !isPropertiesRental && {
-              label: "Post due accruals now",
-              icon: BookCheck,
-              onSelect: () => postDue.mutate(),
-              disabled: postDue.isPending,
-              testId: `button-${testIdPrefix}-post-due`,
-            },
-          contractedUnits.length > 0 && {
-            label: selectedContractIds.size === contractedUnits.length ? "Clear selection" : "Select all",
-            onSelect: toggleSelectAll,
-            separated: true,
-            testId: `checkbox-${testIdPrefix}-select-all`,
-          },
-        ]}
-      />
-    </>
+    <PropertyRentalPageStateSection1
+      selectedContractIds={selectedContractIds}
+      setBulkPayOpen={setBulkPayOpen}
+      testIdPrefix={testIdPrefix}
+      setCreateUnitOpen={setCreateUnitOpen}
+      unitType={unitType}
+      showPaymentsLog={showPaymentsLog}
+      navigate={navigate}
+      paymentsLogUrl={paymentsLogUrl}
+      runMonthly={runMonthly}
+      canPostDue={canPostDue}
+      isPropertiesRental={isPropertiesRental}
+      postDue={postDue}
+      contractedUnits={contractedUnits}
+      toggleSelectAll={toggleSelectAll}
+    />
   );
   const headerActions = (
-    <>
-      {selectedContractIds.size > 0 && (
-        <Button size="sm" onClick={() => setBulkPayOpen(true)} data-testid={`button-${testIdPrefix}-bulk-pay`}>
-          <CreditCard className="h-4 w-4 mr-1" />
-          Pay Selected ({selectedContractIds.size})
-        </Button>
-      )}
-      {showPaymentsLog && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate(paymentsLogUrl)}
-          data-testid={`button-${testIdPrefix}-payments-log`}
-        >
-          <ClipboardList className="h-4 w-4 mr-1" />
-          Payments Log
-        </Button>
-      )}
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => runMonthly.mutate()}
-        disabled={runMonthly.isPending}
-        data-testid={`button-${testIdPrefix}-run-monthly`}
-      >
-        <RefreshCw className={`h-4 w-4 mr-1 ${runMonthly.isPending ? "animate-spin" : ""}`} />
-        Run Monthly Update
-      </Button>
-      {canPostDue && !isPropertiesRental && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => postDue.mutate()}
-          disabled={postDue.isPending}
-          data-testid={`button-${testIdPrefix}-post-due`}
-        >
-          <BookCheck className="h-4 w-4 mr-1" />
-          Post due accruals now
-        </Button>
-      )}
-      <Button onClick={() => setCreateUnitOpen(true)} size="sm" data-testid={`button-${testIdPrefix}-add-unit`}>
-        <Plus className="h-4 w-4 mr-1" />
-        {unitType === "WAREHOUSE" ? "Add Warehouse" : "Add Shop"}
-      </Button>
-    </>
+    <PropertyRentalPageStateSection2
+      selectedContractIds={selectedContractIds}
+      setBulkPayOpen={setBulkPayOpen}
+      testIdPrefix={testIdPrefix}
+      showPaymentsLog={showPaymentsLog}
+      navigate={navigate}
+      paymentsLogUrl={paymentsLogUrl}
+      runMonthly={runMonthly}
+      canPostDue={canPostDue}
+      isPropertiesRental={isPropertiesRental}
+      postDue={postDue}
+      setCreateUnitOpen={setCreateUnitOpen}
+      unitType={unitType}
+    />
   );
 
   const headerSubtitle = "Click any unit to manage payments, modify rent, post guarantee, or end the contract.";

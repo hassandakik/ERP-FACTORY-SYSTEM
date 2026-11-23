@@ -1,0 +1,228 @@
+// Extracted from ./physicalBaleDeletion.ts
+import { and, eq, isNull } from "drizzle-orm";
+import {
+  customerOrderBaleRemovals,
+  customerOrderBales,
+  customerOrders,
+  factoryBaleProducts,
+  factoryBales,
+  factoryDailyBaleScans,
+  factoryPhysicalBaleDeletions,
+  inventory,
+  stockItems,
+} from "@shared/schema";
+import { adjustInventory } from "../../../inventoryHelper";
+import { toMoney } from "../../../lib/money";
+import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
+import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
+import { reversePriorityAllocationForDeletedBaleTx } from "../customer-orders/priorityAutoAllocation";
+import { type PriorityScanTransaction } from "../customer-orders/priorityScanQueue";
+import type { deletePhysicalFactoryBalesTxStep1 } from "./deletePhysicalFactoryBalesTxStep1";
+import { liveOrderLink, PhysicalBaleDeletionError } from "./deletePhysicalFactoryBalesTxStep1";
+
+const movementAdapter = createDatabaseStockMovementAdapter();
+
+export type DeletedPhysicalBale = typeof factoryBales.$inferSelect;
+
+/**
+ * Statuses whose bale is still counted in ERP location inventory. Stock Entry
+ * receives +1 at IN_STOCK; loading scans (V5 stays IN_STOCK, legacy flips to
+ * RESERVED_FOR_ORDER) never deduct. REPACKED bales handed their stock to the
+ * replacement bale and PRESSED bales were never received.
+ */
+const ERP_COUNTED_STATUSES = new Set(["IN_STOCK", "RESERVED_FOR_ORDER"]);
+
+export async function deletePhysicalFactoryBalesTxStep2(
+  {
+    baleIds,
+    original,
+    companyId,
+    actorName,
+    actorId,
+    reason,
+  }: Pick<
+    Awaited<ReturnType<typeof deletePhysicalFactoryBalesTxStep1>>,
+    "baleIds" | "original" | "companyId" | "actorName" | "actorId" | "reason"
+  >,
+  tx: PriorityScanTransaction
+) {
+  const affectedOrderIds = new Set<number>();
+  const inventoryEffects = new Map<number, boolean>();
+  const removed: DeletedPhysicalBale[] = [];
+  // Preserve caller order; lock the customer/proforma through the reversal
+  // service before taking a bale row lock (same hierarchy as Priority Scan).
+  for (const baleId of baleIds) {
+    const originalBale = original.find((b) => b.id === baleId)!;
+    const links = await tx
+      .select({
+        orderId: customerOrderBales.orderId,
+        status: customerOrders.status,
+      })
+      .from(customerOrderBales)
+      .innerJoin(customerOrders, eq(customerOrders.id, customerOrderBales.orderId))
+      .where(and(eq(customerOrderBales.baleId, baleId), liveOrderLink(companyId)));
+    if (links.some((link) => !["DRAFT", "LOADING"].includes(link.status))) {
+      throw new PhysicalBaleDeletionError(
+        "Cannot physically delete a bale in a verified or finalized loading. Use the approved financial reversal first."
+      );
+    }
+    if (["SOLD", "DISPATCHED"].includes(originalBale.status)) {
+      throw new PhysicalBaleDeletionError(
+        "Cannot physically delete a sold/dispatched bale. Use the controlled return process first."
+      );
+    }
+    if (originalBale.status === "RESERVED_FOR_DISPATCH") {
+      throw new PhysicalBaleDeletionError(
+        "Cannot physically delete a bale scanned into a dispatch batch. Remove it from the batch first."
+      );
+    }
+
+    // Remove all live loading links, recalculate totals, mark historic Priority
+    // Scan allocations reversed and reopen satisfied priorities as required.
+    const affected = await reversePriorityAllocationForDeletedBaleTx(tx, {
+      companyId,
+      baleId,
+      actor: actorName,
+      actorId,
+      reason,
+      deferQueueRecovery: true,
+    });
+    for (const orderId of affected) affectedOrderIds.add(orderId);
+
+    if (links.length > 0) {
+      await tx.insert(customerOrderBaleRemovals).values(
+        links.map((link) => ({
+          orderId: link.orderId,
+          baleId,
+          referenceNumber: originalBale.referenceNumber,
+          articleCode: originalBale.articleCode || null,
+          productName: originalBale.productName || null,
+          weightKg: originalBale.weightKg,
+          removedByUserId: actorId,
+          removedByUsername: actorName,
+        }))
+      );
+    }
+
+    const [locked] = await tx
+      .select()
+      .from(factoryBales)
+      .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId)))
+      .for("update");
+    if (!locked || !!locked.deletedAt || ["DELETED", "REMOVED"].includes(locked.status)) {
+      throw new PhysicalBaleDeletionError("Bale was already removed. No additional stock reversal was made.");
+    }
+    if (locked.status !== originalBale.status || locked.erpLocationId !== originalBale.erpLocationId) {
+      throw new PhysicalBaleDeletionError("Bale stock status or location changed during removal; retry.");
+    }
+
+    // V5 linked bales remain physically IN_STOCK, even though the customer
+    // loading counts them. There must be ONE ERP decrement per physical bale.
+    let erpInventoryAdjusted = false;
+    if (ERP_COUNTED_STATUSES.has(locked.status) && locked.erpLocationId) {
+      // Same stock item code Stock Entry used for the receipt.
+      const [product] = locked.productId
+        ? await tx
+            .select({
+              articleCode: factoryBaleProducts.articleCode,
+              code: factoryBaleProducts.code,
+            })
+            .from(factoryBaleProducts)
+            .where(and(eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.id, locked.productId)))
+            .limit(1)
+        : [];
+      const itemCode = locked.productId ? product?.articleCode || product?.code : locked.articleCode || locked.baleCode;
+      const [item] = itemCode
+        ? await tx
+            .select({ id: stockItems.id })
+            .from(stockItems)
+            .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)))
+            .limit(1)
+        : [];
+      const [balance] = item
+        ? await tx
+            .select({ averageRate: inventory.averageRate })
+            .from(inventory)
+            .where(
+              and(
+                eq(inventory.companyId, companyId),
+                eq(inventory.locationId, locked.erpLocationId),
+                eq(inventory.stockItemId, item.id)
+              )
+            )
+            .limit(1)
+        : [];
+      // Stock Entry skips the receipt when a product has no stock item code
+      // and imports may never have created a balance. Such a bale was never
+      // counted, so deleting it has no ERP effect (recorded in the daybook).
+      if (item && balance) {
+        const rawCost = toMoney(balance.averageRate || 0);
+        const unitCost = rawCost.isNegative() ? "0" : rawCost.toString();
+        // Post the canonical movement FIRST: a pre-existing key means this
+        // physical bale was already removed from inventory once (legacy data),
+        // so refuse rather than decrement the balance a second time.
+        const movement = await postStockMovementTx(
+          tx,
+          {
+            companyId,
+            stockItemId: item.id,
+            kind: "adjustment",
+            quantity: "1",
+            unitCost,
+            fromLocationId: locked.erpLocationId,
+            occurredAt: new Date().toISOString(),
+            source: {
+              sourceType: "factory_bale_removal",
+              sourceId: String(baleId),
+              idempotencyKey: `factory-bale-removal:${companyId}:${baleId}`,
+            },
+            actor: { userId: actorId, username: actorName, reason },
+            allowNegativeStock: true,
+          },
+          movementAdapter
+        );
+        if (movement.idempotent) {
+          throw new PhysicalBaleDeletionError(
+            `Bale ${locked.referenceNumber} already has a stock removal recorded. Reconcile it before deleting again.`
+          );
+        }
+        await adjustInventory(tx, locked.erpLocationId, item.id, -1, companyId);
+        erpInventoryAdjusted = true;
+      }
+    }
+    inventoryEffects.set(baleId, erpInventoryAdjusted);
+
+    // The daily scan table is an active count of produced/scanned bales. The
+    // permanent Priority Scan history remains untouched except for reversal
+    // metadata, so no evidence of the original allocation is lost.
+    await tx
+      .delete(factoryDailyBaleScans)
+      .where(
+        and(
+          eq(factoryDailyBaleScans.companyId, String(companyId)),
+          eq(factoryDailyBaleScans.referenceNumber, locked.referenceNumber)
+        )
+      );
+
+    await tx.insert(factoryPhysicalBaleDeletions).values({
+      companyId,
+      baleId,
+      referenceNumber: locked.referenceNumber,
+      previousStatus: locked.status,
+      originalLocationId: locked.erpLocationId,
+      removedByUserId: actorId,
+      removedByName: actorName,
+      reason,
+    });
+
+    const now = new Date();
+    const [updated] = await tx
+      .update(factoryBales)
+      .set({ status: "DELETED", deletedAt: now, updatedAt: now })
+      .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId), isNull(factoryBales.deletedAt)))
+      .returning();
+    if (!updated) throw new PhysicalBaleDeletionError("Bale deletion conflicted with another stock operation");
+    removed.push(updated);
+  }
+  return { affectedOrderIds, inventoryEffects, removed };
+}

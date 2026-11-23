@@ -2,14 +2,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageHeader } from "@/components/PageHeader";
-import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import {
   HistoricalAccountingSection,
   HistoricalAccountingSection2,
   useHistoricalAccountingState,
 } from "./useHistoricalAccountingState";
-const prettify = (s: string) => s.replaceAll("_", " ").replace(/\b\w/g, (k) => k.toUpperCase());
+import { HistoricalAccountingSection1, prettify } from "./HistoricalAccountingSection1";
+import { HistoricalAccountingSection3 } from "./HistoricalAccountingSection3";
 
 export default function HistoricalAccounting() {
   const {
@@ -34,76 +33,14 @@ export default function HistoricalAccounting() {
   } = useHistoricalAccountingState();
   return (
     <div className="space-y-5 p-3 sm:p-5" data-testid="historical-accounting">
-      <PageHeader
-        title="Historical Accounting & As-of Dates"
-        subtitle="Retrospective company ledger at the selected business date. Distinguishes posted ledger evidence from changes recorded afterward and source data whose former state cannot be reconstructed."
-      >
-        {selected && section === "trial" && (
-          <RowsExportMenu
-            title="Historical Trial Balance"
-            period={{ from, to: asOf }}
-            rows={accounts}
-            columns={[
-              { header: "Account", value: (r) => `${r.code ?? r.kind}: ${r.name}` },
-              { header: "Kind", value: (r) => r.kind },
-              { header: "Type", value: (r) => r.accountType },
-              { header: "Opening Dr", value: (r) => r.openingDebit, type: "number" },
-              { header: "Opening Cr", value: (r) => r.openingCredit, type: "number" },
-              { header: "Activity Dr", value: (r) => r.periodDebit, type: "number" },
-              { header: "Activity Cr", value: (r) => r.periodCredit, type: "number" },
-              { header: "Closing Dr", value: (r) => r.closingDebit, type: "number" },
-              { header: "Closing Cr", value: (r) => r.closingCredit, type: "number" },
-            ]}
-            resource="erp.accounts"
-            data-testid="button-export-historical-accounting"
-          />
-        )}
-        {selected && section === "timeline" && (
-          <RowsExportMenu
-            title="Historical Posting Chronology"
-            period={{ from, to: asOf }}
-            rows={vouchers}
-            columns={[
-              { header: "Voucher", value: (v) => v.voucher_number },
-              { header: "Type", value: (v) => `${v.voucher_type} · ${v.source_module ?? "legacy"} · ${v.currency}` },
-              { header: "Effective", value: (v) => v.booked_on },
-              { header: "Recorded", value: (v) => v.created_on },
-              { header: "Retired", value: (v) => v.deleted_on },
-              { header: "Booked Dr USD", value: (v) => v.debit_base, type: "number" },
-              { header: "Booked Cr USD", value: (v) => v.credit_base, type: "number" },
-              {
-                header: "Evidence",
-                value: (v) =>
-                  [
-                    v.late_created ? "Entered later; effective earlier" : "",
-                    v.later_retired ? "Retired after as-of" : "",
-                    !v.posted_now ? "Not in current live ledger" : "",
-                  ]
-                    .filter(Boolean)
-                    .join("; "),
-              },
-            ]}
-            resource="erp.accounts"
-            data-testid="button-export-historical-accounting"
-          />
-        )}
-        {selected && section === "matching" && (
-          <RowsExportMenu
-            title="Historical Reconciliation Evidence"
-            period={{ from, to: asOf }}
-            rows={selected.reconciliationEvidence.items}
-            columns={[
-              { header: "Source", value: (r) => prettify(r.source) },
-              { header: "Count", value: (r) => r.total, type: "number" },
-              { header: "Recorded afterward", value: (r) => r.recordedAfterAsOf, type: "number" },
-              { header: "Currently voided", value: (r) => r.voidedCurrently, type: "number" },
-              { header: "Voided afterward", value: (r) => r.voidedAfterAsOf, type: "number" },
-            ]}
-            resource="erp.accounts"
-            data-testid="button-export-historical-accounting"
-          />
-        )}
-      </PageHeader>
+      <HistoricalAccountingSection1
+        selected={selected}
+        section={section}
+        from={from}
+        asOf={asOf}
+        accounts={accounts}
+        vouchers={vouchers}
+      />
       <Card>
         <CardHeader>
           <CardTitle>As-of financial period</CardTitle>
@@ -264,54 +201,7 @@ export default function HistoricalAccounting() {
               </CardContent>
             </Card>
           )}
-          {section === "matching" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Reconciliation and FX evidence</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Matching, statement imports and FX recognition are operational events, not extra vouchers. Their
-                  recorded timestamps need not equal the source accounting business date.
-                </p>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left">
-                        <th className="p-2">Source</th>
-                        <th className="p-2 text-right">Count</th>
-                        <th className="p-2 text-right">Recorded afterward</th>
-                        <th className="p-2 text-right">Currently voided</th>
-                        <th className="p-2 text-right">Voided afterward</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selected.reconciliationEvidence.items.map((r) => (
-                        <tr key={r.source} className="border-b">
-                          <td className="p-2">{prettify(r.source)}</td>
-                          {[r.total, r.recordedAfterAsOf, r.voidedCurrently, r.voidedAfterAsOf].map((v, i) => (
-                            <td key={i} className="p-2 text-right tabular-nums">
-                              {v}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="text-sm">
-                  Historical currency readiness:{" "}
-                  {selected.historicalFx.legacyCompatibilityMode
-                    ? "Legacy compatibility mode — historical USD conversion unverified"
-                    : selected.historicalFx.ready
-                      ? "Historical base-field completeness passed (not certification)"
-                      : "Unresolved historical non-USD entries or openings detected"}
-                  .
-                </p>
-                <p className="text-xs text-muted-foreground">{selected.historicalFx.note}</p>
-              </CardContent>
-            </Card>
-          )}
+          {section === "matching" && <HistoricalAccountingSection3 selected={selected} />}
           {section === "stock" && (
             <Card>
               <CardHeader>

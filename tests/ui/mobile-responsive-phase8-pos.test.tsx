@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POSHeader } from "@/pages/pos/pos-components/POSHeader";
 import { PosMobileLayout } from "@/pages/pos/pos-components/PosMobileLayout";
 import { renderWithProviders } from "./helpers";
+import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { resetPageState, stubFetchRoutes } from "./pageMocks";
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
@@ -195,7 +196,7 @@ describe("Mobile responsiveness Phase 8 POS", () => {
   });
 
   it("keeps the new POS chrome scoped to themes and existing seasonal settings", () => {
-    const sidebar = source("client/src/styles/pos-sidebar-modern.css");
+    const sidebar = readModuleFamily(resolve(process.cwd(), "client/src/styles/pos-sidebar-modern.css"));
     const orders = source("client/src/styles/pos-orders-premium.css");
     const shell = source("client/src/app/PosShell.tsx");
     expect(sidebar).toContain('html.dark [data-pos-shell="true"]');

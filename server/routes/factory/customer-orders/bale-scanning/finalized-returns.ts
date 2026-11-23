@@ -1,14 +1,13 @@
 import type { Express, Request, Response } from "express";
 
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { logger } from "../../../../lib/logger";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { toMoney } from "../../../../lib/money";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { validateRequest } from "../../../../lib/validateRequest";
 import {
   customerBalances,
   customerOrderBales,
@@ -34,25 +33,7 @@ import {
   id,
   returnMessage,
 } from "./registerFinalizedLoadingReturnRoutesPart1";
-
-// FactoryFinalizedSaleReturns.tsx and FinalizedSaleReturnImport.tsx send these;
-// the handler keeps its own id, count, reason, confirmation and total checks.
-const numberOrString = z.union([z.number(), z.string()]);
-const applyInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    orderId: numberOrString.nullable().optional(),
-    baleIds: z.array(numberOrString).optional(),
-    reason: z.string().nullable().optional(),
-    confirmReturn: z.boolean().optional(),
-    expectedTotal: numberOrString.nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-class ReturnBlocked extends Error {}
-const fail = (reason: string): never => {
-  throw new ReturnBlocked(reason);
-};
+import { applyInput, ReturnBlocked, fail } from "./finalized-returns-helpers";
 
 export function registerFinalizedLoadingReturnRoutes(app: Express): void {
   registerFinalizedLoadingReturnRoutesPart1(app);

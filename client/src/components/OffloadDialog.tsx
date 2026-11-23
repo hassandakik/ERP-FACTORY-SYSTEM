@@ -9,12 +9,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, X } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { useOffloadDialogModel } from "./OffloadDialogModel";
+import { OffloadDialogSection1 } from "./OffloadDialogSection1";
 
 export interface OffloadDialogProps {
   open: boolean;
@@ -60,117 +60,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Landed Charges</p>
 
             {m.isSpCompany ? (
-              <>
-                {/* SP — Duties */}
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Duties</Label>
-                  <div className="grid grid-cols-12 gap-2 items-start">
-                    <div className="col-span-3">
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="Amount"
-                        value={m.spDutiesAmount}
-                        onChange={(e) => m.setSpDutiesAmount(e.target.value)}
-                        data-testid="input-sp-duties"
-                      />
-                    </div>
-                    <div className="col-span-4">
-                      <Select
-                        value={m.spDutiesMethod}
-                        onValueChange={(v) => {
-                          m.setSpDutiesMethod(v as "prepaid_expenses" | "parent_agent");
-                          m.setSpDutiesAgentId("");
-                        }}
-                      >
-                        <SelectTrigger data-testid="select-sp-duties-method">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="prepaid_expenses">Prepaid Expenses</SelectItem>
-                          <SelectItem value="parent_agent">Agent via HADI L&apos;SHI</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    {m.spDutiesMethod === "prepaid_expenses" ? (
-                      <div className="col-span-5 flex items-center h-9 px-3 rounded-md border bg-muted/40 text-sm text-muted-foreground">
-                        {m.spPrepaidExpAcct?.name ?? "Prepaid Expenses"}
-                      </div>
-                    ) : (
-                      <div className="col-span-5">
-                        <Select value={m.spDutiesAgentId} onValueChange={m.setSpDutiesAgentId}>
-                          <SelectTrigger data-testid="select-sp-duties-agent">
-                            <SelectValue placeholder="Select agent" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {m.parentAgents.map((a) => (
-                              <SelectItem key={a.ledger_account_id} value={String(a.ledger_account_id)}>
-                                {a.account_name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* SP — Transport */}
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Transport</Label>
-                  <div className="grid grid-cols-12 gap-2 items-start">
-                    <div className="col-span-3">
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="Amount"
-                        value={m.spTransportAmount}
-                        onChange={(e) => m.setSpTransportAmount(e.target.value)}
-                        data-testid="input-sp-transport"
-                      />
-                    </div>
-                    <div className="col-span-4">
-                      <Select
-                        value={m.spTransportMethod}
-                        onValueChange={(v) => {
-                          m.setSpTransportMethod(v as "prepaid_expenses" | "parent_agent");
-                          m.setSpTransportAgentId("");
-                        }}
-                      >
-                        <SelectTrigger data-testid="select-sp-transport-method">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="prepaid_expenses">Prepaid Expenses</SelectItem>
-                          <SelectItem value="parent_agent">Agent via HADI L&apos;SHI</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    {m.spTransportMethod === "prepaid_expenses" ? (
-                      <div className="col-span-5 flex items-center h-9 px-3 rounded-md border bg-muted/40 text-sm text-muted-foreground">
-                        {m.spPrepaidExpAcct?.name ?? "Prepaid Expenses"}
-                      </div>
-                    ) : (
-                      <div className="col-span-5">
-                        <Select value={m.spTransportAgentId} onValueChange={m.setSpTransportAgentId}>
-                          <SelectTrigger data-testid="select-sp-transport-agent">
-                            <SelectValue placeholder="Select agent" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {m.parentAgents.map((a) => (
-                              <SelectItem key={a.ledger_account_id} value={String(a.ledger_account_id)}>
-                                {a.account_name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </>
+              <OffloadDialogSection1 m={m} />
             ) : (
               <>
                 {/* ERP — Duties */}

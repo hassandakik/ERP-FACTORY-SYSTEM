@@ -3,43 +3,13 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
+import { handleGetStatsCountryActivityStep1 } from "./handleGetStatsCountryActivityStep1";
 
 export function registerStatsCountryActivityRoutes(app: Express) {
   app.get("/api/stats/country-activity", requireAuth, async (_req, res) => {
     try {
-      let startDateStr: string;
-      let endDateStr: string;
-      let days: number;
-
-      if (_req.query.startDate && _req.query.endDate) {
-        startDateStr = _req.query.startDate as string;
-        endDateStr = _req.query.endDate as string;
-        const start = new Date(startDateStr);
-        const end = new Date(endDateStr);
-        days = Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
-      } else {
-        const rawDays = parseInt((_req.query.days as string) || "14");
-        days = Math.min(Math.max(rawDays, 1), 90);
-        const today = new Date();
-        endDateStr = today.toISOString().substring(0, 10);
-        const start = new Date(today);
-        start.setDate(start.getDate() - (days - 1));
-        startDateStr = start.toISOString().substring(0, 10);
-      }
-
-      // ── 1. Active ERP companies ──────────────────────────────────────────
-      const companiesResult = await pool.query<{
-        id: number;
-        name: string;
-        code: string;
-      }>(`
-        SELECT id, name, code
-        FROM companies
-        WHERE company_type = 'erp'
-          AND active = true
-        ORDER BY name ASC
-      `);
-      const companies = companiesResult.rows;
+      const step1Result = await handleGetStatsCountryActivityStep1(_req);
+      const { startDateStr, endDateStr, days, companies } = step1Result;
       const companyIds = companies.map((c) => Number(c.id));
 
       if (companyIds.length === 0) {

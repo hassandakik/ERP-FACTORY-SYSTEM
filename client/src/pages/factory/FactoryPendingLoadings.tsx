@@ -1,18 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Package,
-  Play,
-  Trash2,
-  X,
-  Undo2,
-  Users,
-  Truck,
-  Weight,
-  Search,
-  RefreshCw,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Play, Trash2, X, Undo2, Truck, Search } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,18 +11,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { keyStartsWith } from "@/lib/queryClient";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UNDO_TIMEOUT_MS } from "./FactoryPendingLoadingsTypes";
-import { formatKg } from "@/lib/formatNumber";
 import { useFactoryPendingLoadingsState } from "./useFactoryPendingLoadingsStatePart2";
 import {
   FactoryPendingLoadingsDialogSection,
   FactoryPendingLoadingsListPendingLoadings,
 } from "./FactoryPendingLoadingsDialogSection";
-import { PendingLoadingsExport } from "./pendingloadings/PendingLoadingsExport";
-import { SearchField } from "@/components/ui/search-field";
 import { ErrorState } from "@/components/ui/page-state";
+import { FactoryPendingLoadingsSection1 } from "./FactoryPendingLoadingsSection1";
+import { FactoryPendingLoadingsSection2 } from "./FactoryPendingLoadingsSection2";
 
 export default function FactoryPendingLoadings() {
   const {
@@ -133,117 +118,26 @@ export default function FactoryPendingLoadings() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Pending loadings summary">
-        {[
-          {
-            label: "Pending Loadings",
-            value: loads.length.toLocaleString(),
-            icon: Truck,
-            accent: "text-primary",
-            surface: "bg-primary/10",
-            border: "border-primary/20",
-          },
-          {
-            label: "Total Bales",
-            value: totalBales.toLocaleString(),
-            icon: Package,
-            accent: "text-primary",
-            surface: "bg-primary/10",
-            border: "border-primary/20",
-          },
-          {
-            label: "Total Weight",
-            value: formatKg(totalKg),
-            icon: Weight,
-            accent: "text-primary",
-            surface: "bg-primary/10",
-            border: "border-primary/20",
-          },
-          {
-            label: "Customers",
-            value: customerCount.toLocaleString(),
-            icon: Users,
-            accent: "text-primary",
-            surface: "bg-primary/10",
-            border: "border-primary/20",
-          },
-        ].map((metric) => (
-          <div
-            key={metric.label}
-            className={
-              "flex min-w-0 items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-sm " + metric.border
-            }
-          >
-            <div className={"flex h-11 w-11 shrink-0 items-center justify-center rounded-xl " + metric.surface}>
-              <metric.icon className={"h-5 w-5 " + metric.accent} />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-xl font-bold tabular-nums tracking-tight text-foreground sm:text-2xl">
-                {isLoading ? "—" : metric.value}
-              </p>
-              <p className="text-xs font-medium text-muted-foreground sm:text-sm">{metric.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      <FactoryPendingLoadingsSection1
+        loads={loads}
+        totalBales={totalBales}
+        totalKg={totalKg}
+        customerCount={customerCount}
+        isLoading={isLoading}
+      />
 
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-card p-2 shadow-sm sm:gap-3">
-        <SearchField
-          value={searchTerm}
-          onValueChange={setSearchTerm}
-          placeholder="Search customer, loading #, proforma or note..."
-          wrapperClassName="min-w-44 flex-1 sm:max-w-xl"
-          className="h-10 rounded-xl border-border/80 bg-background"
-          aria-label="Search pending loadings"
-          data-testid="input-pending-loadings-search"
-        />
-        <Select value={sortOrder} onValueChange={(value) => setSortOrder(value as "newest" | "oldest" | "bales")}>
-          <SelectTrigger
-            className="h-10 w-full rounded-xl sm:w-52"
-            aria-label="Sort pending loadings"
-            data-testid="select-pending-loadings-sort"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="newest">Started (Newest)</SelectItem>
-            <SelectItem value="oldest">Started (Oldest)</SelectItem>
-            <SelectItem value="bales">Most Bales</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={customerFilter} onValueChange={setCustomerFilter}>
-          <SelectTrigger
-            className="h-10 w-full rounded-xl sm:w-48"
-            aria-label="Filter by customer"
-            data-testid="select-pending-loadings-customer"
-          >
-            <SlidersHorizontal className="mr-2 h-4 w-4 shrink-0" />
-            <SelectValue placeholder="All customers" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All customers</SelectItem>
-            {Array.from(customerNames.entries())
-              .sort((a, b) => a[1].localeCompare(b[1]))
-              .map(([id, name]) => (
-                <SelectItem key={id} value={String(id)}>
-                  {name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-10 w-10 shrink-0 rounded-xl"
-          title="Refresh pending loadings"
-          aria-label="Refresh pending loadings"
-          onClick={() => queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") })}
-          data-testid="button-refresh-pending-loadings"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-        <PendingLoadingsExport rows={[...groups.values()].flatMap((g) => g.loads)} formatStarted={formatDate} />
-      </div>
+      <FactoryPendingLoadingsSection2
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        sortOrder={sortOrder}
+        setSortOrder={setSortOrder}
+        customerFilter={customerFilter}
+        setCustomerFilter={setCustomerFilter}
+        customerNames={customerNames}
+        queryClient={queryClient}
+        groups={groups}
+        formatDate={formatDate}
+      />
 
       {isLoading ? (
         <div className="space-y-3">

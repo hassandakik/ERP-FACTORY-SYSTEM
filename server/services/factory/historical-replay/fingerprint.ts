@@ -68,74 +68,47 @@ export async function loadReplayAuthoritativeInputDigest(
   const queries: Array<{ key: string; sql: string; params: unknown[] }> = [
     {
       key: "suppliers",
-      sql: digestSql(
-        `SELECT * FROM factory_suppliers WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_suppliers WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
       key: "containers",
-      sql: digestSql(
-        `SELECT * FROM factory_containers WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_containers WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
       key: "rawStock",
-      sql: digestSql(
-        `SELECT * FROM factory_raw_stock WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_raw_stock WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
       key: "receipts",
-      sql: digestSql(
-        `SELECT * FROM factory_container_receipts WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_container_receipts WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
       key: "additionalCharges",
-      sql: digestSql(
-        `SELECT * FROM factory_offload_additional_charges WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_offload_additional_charges WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
       key: "commissions",
-      sql: digestSql(
-        `SELECT * FROM factory_container_commissions WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_container_commissions WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
       key: "otherCharges",
-      sql: digestSql(
-        `SELECT * FROM factory_container_other_charges WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_container_other_charges WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
       key: "adjustments",
-      sql: digestSql(
-        `SELECT * FROM factory_raw_material_adjustments WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_raw_material_adjustments WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
       key: "mixBatches",
-      sql: digestSql(
-        `SELECT * FROM factory_mix_batches WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_mix_batches WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
@@ -151,10 +124,7 @@ export async function loadReplayAuthoritativeInputDigest(
     },
     {
       key: "bales",
-      sql: digestSql(
-        `SELECT * FROM factory_bales WHERE company_id = $1`,
-        "id, row_hash"
-      ),
+      sql: digestSql(`SELECT * FROM factory_bales WHERE company_id = $1`, "id, row_hash"),
       params: [companyId],
     },
     {
@@ -193,7 +163,7 @@ export async function loadReplayAuthoritativeInputDigest(
 
   const results = await Promise.all(
     queries.map(async (query) => {
-      const result = await executor.query<TableDigestRow>(query.sql, (query.params));
+      const result = await executor.query<TableDigestRow>(query.sql, query.params);
       const row = result.rows[0];
       return {
         key: query.key,
@@ -212,7 +182,10 @@ export async function loadReplayAuthoritativeInputDigest(
 
   const payload = { companyId, counts, tableDigests };
   return {
-    digest: crypto.createHash("sha256").update(JSON.stringify(canonicalize(payload))).digest("hex"),
+    digest: crypto
+      .createHash("sha256")
+      .update(JSON.stringify(canonicalize(payload)))
+      .digest("hex"),
     counts,
   };
 }
@@ -234,8 +207,8 @@ export function computeReplayFingerprint(
   const sourceIds = new Set(normalizedScope?.sourceIdsToUpdate ?? preview.sourceRows.map((row) => row.sourceId));
   const batchIds = new Set(normalizedScope?.batchIdsToUpdate ?? preview.batchRows.map((row) => row.batchId));
   const containerIds = new Set(
-    normalizedScope?.containerIdsToUpdate
-      ?? preview.containerRows
+    normalizedScope?.containerIdsToUpdate ??
+      preview.containerRows
         .filter((row) => selectedSupplierIds.includes(row.supplierId ?? -1))
         .map((row) => row.containerId)
   );
@@ -299,5 +272,8 @@ export function computeReplayFingerprint(
       })),
   };
 
-  return crypto.createHash("sha256").update(JSON.stringify(canonicalize(payload))).digest("hex");
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify(canonicalize(payload)))
+    .digest("hex");
 }

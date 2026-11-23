@@ -12,12 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import type { InventoryItem, NewTransferItem } from "../types";
 import { fmtQty } from "../utils";
 import { SearchField } from "@/components/ui/search-field";
+import { CreateTransferDialogSection1 } from "./CreateTransferDialogSection1";
 
 export function CreateTransferDialog({
   open,
@@ -148,45 +148,16 @@ export function CreateTransferDialog({
 
         <div className="space-y-4 pt-1">
           {/* Source & Destination */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">From (Source)</label>
-              <Select
-                value={sourceId}
-                onValueChange={(v) => {
-                  setSourceId(v);
-                  setItems([]);
-                  setItemSearch("");
-                }}
-              >
-                <SelectTrigger data-testid="select-source-location">
-                  <SelectValue placeholder="Select location…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {myLocations.map((l) => (
-                    <SelectItem key={l.id} value={String(l.id)}>
-                      {l.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">To (Destination)</label>
-              <Select value={destId} onValueChange={setDestId} disabled={!sourceId}>
-                <SelectTrigger data-testid="select-dest-location">
-                  <SelectValue placeholder="Select location…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {destOptions.map((l) => (
-                    <SelectItem key={l.id} value={String(l.id)}>
-                      {l.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <CreateTransferDialogSection1
+            sourceId={sourceId}
+            setSourceId={setSourceId}
+            setItems={setItems}
+            setItemSearch={setItemSearch}
+            myLocations={myLocations}
+            destId={destId}
+            setDestId={setDestId}
+            destOptions={destOptions}
+          />
 
           {/* Item search */}
           {sourceId && (

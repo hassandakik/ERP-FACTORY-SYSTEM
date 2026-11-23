@@ -2,19 +2,14 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageHeader } from "@/components/PageHeader";
-import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
-import {
-  UnifiedRentalAccountingCardSection,
-  UnifiedRentalAccountingSection,
-  name,
-  useUnifiedRentalAccountingState,
-  type Expense,
-  type Guarantee,
-  type Payment,
-} from "./useUnifiedRentalAccountingState";
+import { UnifiedRentalAccountingCardSection, UnifiedRentalAccountingSection } from "./useUnifiedRentalAccountingState";
+import { UnifiedRentalAccountingSection1 } from "./UnifiedRentalAccountingSection1";
+import { useUnifiedRentalAccountingPart1 } from "./useUnifiedRentalAccountingPart1";
+import { UnifiedRentalAccountingSection2 } from "./UnifiedRentalAccountingSection2";
+import { UnifiedRentalAccountingSection3 } from "./UnifiedRentalAccountingSection3";
 
 export default function UnifiedRentalAccounting() {
+  const step1Result = useUnifiedRentalAccountingPart1();
   const {
     amount,
     asOf,
@@ -39,99 +34,10 @@ export default function UnifiedRentalAccounting() {
     voidReason,
     voucher,
     voucherLink,
-  } = useUnifiedRentalAccountingState();
+  } = step1Result;
   return (
     <div className="p-3 sm:p-5 space-y-5" data-testid="unified-rental-accounting">
-      <PageHeader
-        title="Unified Rental Accounting"
-        subtitle="Tenant-side shops and shared leases show rent payable; landlord-side warehouses show rent receivable. Contract-month ledger, payments, advance rent, deposits and property expenses. Financial vouchers remain unchanged."
-      >
-        {detail.data && (
-          <RowsExportMenu
-            title="Rental Accounting"
-            period={{ to: asOf }}
-            filters={[
-              {
-                label: "Contract",
-                value: `${detail.data.contract.unitNumber} · ${detail.data.contract.tenantName} · ${detail.data.contract.currency}`,
-              },
-            ]}
-            sheetName="Contract months"
-            rows={detail.data.periods}
-            columns={[
-              { header: "Due", value: (p) => p.dueDate },
-              { header: "Expected", value: (p) => p.expected, type: "number" },
-              { header: "Paid", value: (p) => p.paid, type: "number" },
-              { header: "Outstanding", value: (p) => p.outstanding, type: "number" },
-              {
-                header: "Accrual evidence",
-                value: (p) =>
-                  (p.accrualVoucherId
-                    ? `Voucher #${p.accrualVoucherId}`
-                    : p.accrualStale
-                      ? "Stale accrual link"
-                      : "Not accrued") +
-                  (p.usedPrepaidAccount || p.usedAdvanceAccount ? " · Advance/prepaid recognition" : ""),
-              },
-              { header: "Status", value: (p) => p.status },
-            ]}
-            extraSheets={[
-              ...(showPayments
-                ? [
-                    {
-                      name: "Payment allocations",
-                      rows: detail.data.payments,
-                      columns: [
-                        { header: "Paid / planned date", value: (p) => p.date },
-                        {
-                          header: "Period",
-                          value: (p) => p.period + (p.isGuaranteeActivity ? " · Deposit activity, not rent" : ""),
-                        },
-                        { header: "Amount", value: (p) => p.amount, type: "number" },
-                        { header: "Currency", value: (p) => p.currency },
-                        { header: "Recorded FX", value: (p) => p.historicalRate },
-                        { header: "Posting", value: (p) => p.status },
-                        {
-                          header: "Voucher",
-                          value: (p) => (p.voucherId ? p.voucherNumber || "#" + p.voucherId : null),
-                        },
-                      ],
-                    } satisfies RowsExportSheet<Payment>,
-                  ]
-                : []),
-              {
-                name: "Deposit evidence",
-                rows: detail.data.guarantee.vouchers,
-                columns: [
-                  { header: "Date", value: (g) => g.date },
-                  { header: "Voucher", value: (g) => g.voucherNumber },
-                  { header: "Account", value: (g) => g.accountCode },
-                  { header: "USD", value: (g) => g.signedUsd, type: "number" },
-                ],
-              } satisfies RowsExportSheet<Guarantee["vouchers"][number]>,
-              {
-                name: "Property expenses",
-                rows: detail.data.expenses,
-                columns: [
-                  { header: "Category", value: (e) => name(e.category) },
-                  { header: "Voucher", value: (e) => e.voucherNumber || "#" + e.voucherId },
-                  { header: "USD", value: (e) => e.amountUsd, type: "number" },
-                  {
-                    header: "Source",
-                    value: (e) =>
-                      e.sourceStatus !== "active"
-                        ? `Source voucher ${e.sourceStatus} — excluded from current expense total`
-                        : null,
-                  },
-                  { header: "Note", value: (e) => e.note },
-                ],
-              } satisfies RowsExportSheet<Expense>,
-            ]}
-            resource="erp.accounts"
-            data-testid="button-export-rental-accounting"
-          />
-        )}
-      </PageHeader>
+      <UnifiedRentalAccountingSection1 detail={detail} asOf={asOf} showPayments={showPayments} />
       <UnifiedRentalAccountingCardSection
         asOf={asOf}
         detail={detail}
@@ -263,27 +169,7 @@ export default function UnifiedRentalAccounting() {
                     </thead>
                     <tbody>
                       {detail.data.payments.map((p) => (
-                        <tr key={p.id} className="border-b">
-                          <td className="p-2">{p.date}</td>
-                          <td className="p-2">
-                            {p.period}
-                            {p.isGuaranteeActivity && <div className="text-xs">Deposit activity, not rent</div>}
-                          </td>
-                          <td className="p-2">
-                            {p.amount} {p.currency}
-                          </td>
-                          <td className="p-2">{p.historicalRate}</td>
-                          <td className="p-2">
-                            {p.status}
-                            {p.voucherId && (
-                              <div>
-                                <a className="underline" href={voucherLink(p.voucherId)}>
-                                  {p.voucherNumber || "#" + p.voucherId}
-                                </a>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
+                        <UnifiedRentalAccountingSection2 key={p.id} p={p} voucherLink={voucherLink} />
                       ))}
                     </tbody>
                   </table>
@@ -360,27 +246,14 @@ export default function UnifiedRentalAccounting() {
               )}
               <div className="max-h-[360px] overflow-auto">
                 {detail.data.expenses.map((e) => (
-                  <div key={e.id} className="border-b py-2 flex flex-wrap items-center gap-3 text-sm">
-                    <span>{name(e.category)}</span>
-                    <a href={voucherLink(e.voucherId)} className="underline">
-                      {e.voucherNumber || "#" + e.voucherId}
-                    </a>
-                    <span className="tabular-nums">{e.amountUsd} USD</span>
-                    {e.sourceStatus !== "active" && (
-                      <span className="text-destructive text-xs">
-                        Source voucher {e.sourceStatus} — excluded from current expense total
-                      </span>
-                    )}
-                    {e.note && <span className="text-muted-foreground">{e.note}</span>}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!voidReason.trim() || voidLink.isPending || !!asOf}
-                      onClick={() => voidLink.mutate(e.id)}
-                    >
-                      Remove link
-                    </Button>
-                  </div>
+                  <UnifiedRentalAccountingSection3
+                    key={e.id}
+                    e={e}
+                    voucherLink={voucherLink}
+                    voidReason={voidReason}
+                    voidLink={voidLink}
+                    asOf={asOf}
+                  />
                 ))}
               </div>
               <div>

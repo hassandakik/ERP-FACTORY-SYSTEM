@@ -1,10 +1,9 @@
 // Extracted from ./buildEntrySheet.ts to keep that module under the source-size cap.
 import ExcelJS from "exceljs";
 import { ItemRow, SpSalesFormV2Params } from "./types";
-import { colLetter, fmtDate } from "./dateHelpers";
-import { applyCell, r2, r4, setCellNum, setCellVal } from "./styleHelpers";
+import { colLetter } from "./dateHelpers";
+import { r2, r4, setCellNum, setCellVal } from "./styleHelpers";
 import {
-  AFTER_DATES,
   ALT_ROW,
   boldSm,
   BRIGHT_YLW,
@@ -16,25 +15,20 @@ import {
   COL_OPENQTY,
   COL_ROWNUM,
   COLS_PER_DAY,
-  ctr,
-  DARK_BLUE,
   fill,
-  FIXED_LEFT,
-  GREEN_HDR,
   leftAl,
   MONEY_FMT,
   normSm,
   OPEN_BLUE,
-  ORANGE_HDR,
   PURPLE_QTY,
   QTY_FMT,
   right,
   thin,
   TOTALS_ORG,
-  wFont,
   WHITE,
   YELLOW_GRP,
 } from "./constants";
+import { buildEntrySheetStep1Part3 } from "./buildEntrySheetStep1Part3";
 
 export function buildEntrySheetStep1(
   wb: ExcelJS.Workbook,
@@ -43,137 +37,22 @@ export function buildEntrySheetStep1(
   dayCount: number,
   params: SpSalesFormV2Params
 ) {
-  const ws = wb.addWorksheet("ENTRY");
-  // FIXED_LEFT = 6: A=RowNum, B=Group, C=ItemName, D=Code, E=OpenQty, F=Cost/Bag
-  const dayBase = FIXED_LEFT + 1; // = 7 — first Qty column for day 0
-  const totalCols = FIXED_LEFT + dayCount * COLS_PER_DAY + AFTER_DATES;
-  const closeQtyCol = dayBase + dayCount * COLS_PER_DAY;
-
-  // ── Print / freeze / filter ──────────────────────────────────────────────────
-  ws.pageSetup.orientation = "landscape";
-  ws.pageSetup.fitToPage = true;
-  ws.pageSetup.fitToWidth = 1;
-  ws.pageSetup.fitToHeight = 0;
-  ws.pageSetup.printTitlesRow = "1:3";
-  ws.pageSetup.margins = { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
-  ws.views = [{ state: "frozen", xSplit: COL_ITEMCODE, ySplit: 3, activeCell: colLetter(dayBase) + "4" }];
-  ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: totalCols } };
-
-  // ── Column widths ────────────────────────────────────────────────────────────
-  ws.getColumn(COL_ROWNUM).width = 6; // A: Row#
-  ws.getColumn(COL_GROUP).width = 16; // B: Group / category
-  ws.getColumn(COL_ITEMNAME).width = 28; // C: Item Name
-  ws.getColumn(COL_ITEMCODE).width = 14; // D: Item Code
-  ws.getColumn(COL_OPENQTY).width = 10; // E: Opening Stock Qty
-  ws.getColumn(COL_COSTBAG).width = 10; // F: Cost/Bag
-  for (let d = 0; d < dayCount; d++) {
-    const b = dayBase + d * COLS_PER_DAY;
-    ws.getColumn(b).width = 8; // Qty
-    ws.getColumn(b + 1).width = 9; // Sale Price
-    ws.getColumn(b + 2).width = 9; // Profit/Bag
-  }
-  ws.getColumn(closeQtyCol).width = 11;
-  ws.getColumn(closeQtyCol + 1).width = 12;
-  ws.getColumn(closeQtyCol + 2).width = 14;
-
-  // ── Group items (preserve sort order from buildItemRegistry) ─────────────────
-  const groupOrderedNames: string[] = [];
-  const groupedItems = new Map<string, ItemRow[]>();
-  for (const item of items) {
-    const g = item.groupName || "(Ungrouped)";
-    if (!groupedItems.has(g)) {
-      groupedItems.set(g, []);
-      groupOrderedNames.push(g);
-    }
-    groupedItems.get(g)!.push(item);
-  }
-
-  // ── Pre-compute row layout ───────────────────────────────────────────────────
-  interface GroupBound {
-    groupName: string;
-    items: ItemRow[];
-    firstRow: number;
-    lastRow: number;
-    subtotalRow: number;
-  }
-  const groupBounds: GroupBound[] = [];
-  const subtotalRowNums: number[] = [];
-  let nextRow = 4;
-
-  for (const gName of groupOrderedNames) {
-    const gItems = groupedItems.get(gName)!;
-    const firstRow = nextRow;
-    nextRow += gItems.length;
-    const lastRow = nextRow - 1;
-    const subtotalRow = nextRow;
-    subtotalRowNums.push(subtotalRow);
-    groupBounds.push({ groupName: gName, items: gItems, firstRow, lastRow, subtotalRow });
-    nextRow++;
-  }
-  const totalRowNum = nextRow;
-
-  // Cash / payments layout (2 blank gap after TOTAL)
-  const cashHdrRow = totalRowNum + 2;
-  const cashSubHdrRow = cashHdrRow + 1;
-  const openCashRow = cashSubHdrRow + 1;
-  const depositRow = openCashRow + 1;
-  const receiptRow = depositRow + 1;
-  const paymentsHdrRow = receiptRow + 2;
-
-  // ════════ Row 1 — Title ════════════════════════════════════════════════════
-  ws.mergeCells(1, 1, 1, Math.min(totalCols, 30));
-  const titleCell = ws.getCell(1, 1);
-  const loc = params.locationName || "All Locations";
-  const sup = params.supplierName || "";
-  titleCell.value = `${sup}${sup ? " — " : ""}Sales Form  |  ${loc}  |  ${params.fromDate} to ${params.toDate}`;
-  titleCell.fill = fill(DARK_BLUE);
-  titleCell.font = wFont(12);
-  titleCell.alignment = ctr;
-  ws.getRow(1).height = 24;
-
-  // ════════ Row 2 — Group headers ════════════════════════════════════════════
-  ws.getRow(2).height = 15;
-  ws.mergeCells(2, COL_ROWNUM, 2, COL_ITEMCODE); // A-D: Item (incl. Group column)
-  applyCell(ws, 2, COL_ROWNUM, "Item", fill(DARK_BLUE), wFont(), ctr);
-  ws.mergeCells(2, COL_OPENQTY, 2, COL_COSTBAG); // E-F: Opening Stock
-  applyCell(ws, 2, COL_OPENQTY, "Opening Stock", fill(OPEN_BLUE), boldSm, ctr);
-  for (let d = 0; d < dayCount; d++) {
-    const b = dayBase + d * COLS_PER_DAY;
-    ws.mergeCells(2, b, 2, b + 2);
-    applyCell(ws, 2, b, fmtDate(dates[d]), d % 2 === 0 ? fill(GREEN_HDR) : fill(ORANGE_HDR), wFont(9), ctr);
-  }
-  ws.mergeCells(2, closeQtyCol, 2, closeQtyCol + 1);
-  applyCell(ws, 2, closeQtyCol, "Closing Stock", fill(CLOSE_GRN), boldSm, ctr);
-  applyCell(ws, 2, closeQtyCol + 2, "Avg/Mo", fill(TOTALS_ORG), boldSm, ctr);
-
-  // ════════ Row 3 — Sub-headers ═══════════════════════════════════════════════
-  ws.getRow(3).height = 14;
-  const hdr3: Array<{ col: number; label: string; f?: ExcelJS.Fill }> = [
-    { col: COL_ROWNUM, label: "#", f: fill(DARK_BLUE) },
-    { col: COL_GROUP, label: "Group", f: fill(YELLOW_GRP) }, // Group/category column — yellow
-    { col: COL_ITEMNAME, label: "Item Name", f: fill(DARK_BLUE) },
-    { col: COL_ITEMCODE, label: "Item Code", f: fill(DARK_BLUE) },
-    { col: COL_OPENQTY, label: "Open Qty", f: fill(OPEN_BLUE) },
-    { col: COL_COSTBAG, label: "Cost / Bag", f: fill(OPEN_BLUE) },
-  ];
-  for (let d = 0; d < dayCount; d++) {
-    const b = dayBase + d * COLS_PER_DAY;
-    const df = d % 2 === 0 ? fill(GREEN_HDR) : fill(ORANGE_HDR);
-    hdr3.push({ col: b, label: "Qty", f: fill(PURPLE_QTY) });
-    hdr3.push({ col: b + 1, label: "Sale Price", f: fill(BRIGHT_YLW) });
-    hdr3.push({ col: b + 2, label: "Profit/Bag", f: df });
-  }
-  hdr3.push({ col: closeQtyCol, label: "Close Qty", f: fill(CLOSE_GRN) });
-  hdr3.push({ col: closeQtyCol + 1, label: "Close Value", f: fill(CLOSE_GRN) });
-  hdr3.push({ col: closeQtyCol + 2, label: "Avg Mo. Sales", f: fill(TOTALS_ORG) });
-  for (const h of hdr3) {
-    const c = ws.getCell(3, h.col);
-    c.value = h.label;
-    c.font = [1, 2, 3].includes(h.col) ? wFont(9) : boldSm;
-    c.alignment = ctr;
-    c.border = thin;
-    if (h.f) c.fill = h.f;
-  }
+  const step3Result = buildEntrySheetStep1Part3(wb, dayCount, items, params, dates);
+  const {
+    ws,
+    dayBase,
+    totalCols,
+    closeQtyCol,
+    groupBounds,
+    subtotalRowNums,
+    totalRowNum,
+    cashHdrRow,
+    cashSubHdrRow,
+    openCashRow,
+    depositRow,
+    receiptRow,
+    paymentsHdrRow,
+  } = step3Result;
 
   // ════════ Item rows + group subtotals ═══════════════════════════════════════
   let itemCounter = 0;

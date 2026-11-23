@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { ShoppingCart, X, Check, Download, Upload, Loader2, ChevronUp, ChevronDown } from "lucide-react";
+import { ShoppingCart, X, Upload, Loader2, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,8 @@ import { POImportDraft, POImportResult, PODraftLine } from "./chatWidgetTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { POImportDraftCardSection1 } from "./POImportDraftCardSection1";
+import { POImportDraftCardSection2 } from "./POImportDraftCardSection2";
 
 export function POImportDraftCard({
   draft,
@@ -128,149 +130,31 @@ export function POImportDraftCard({
       </div>
 
       {result ? (
-        <div className="px-3 py-3">
-          <div className="flex items-center gap-2 mb-2">
-            <Check className="h-4 w-4 text-green-600" />
-            <span className="text-sm font-semibold text-green-700 dark:text-green-400">PO Imported Successfully</span>
-          </div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-            <span className="text-muted-foreground">PO Number</span>
-            <span className="font-medium">{result.poNumber}</span>
-            <span className="text-muted-foreground">Container</span>
-            <span className="font-medium">{result.containerNumber}</span>
-            <span className="text-muted-foreground">Items</span>
-            <span className="font-medium">{result.lineCount}</span>
-            <span className="text-muted-foreground">Items Total</span>
-            <span className="font-medium">{fmt(result.itemsTotal)}</span>
-            <span className="text-muted-foreground">Grand Total</span>
-            <span className="font-semibold text-foreground">{fmt(result.grandTotal)}</span>
-          </div>
-          {result.crossCompany && (
-            <p className="text-[11px] text-muted-foreground mt-2 italic">
-              Cross-company transfer vouchers created in parent company.
-            </p>
-          )}
-          <div className="flex gap-2 mt-3 flex-wrap">
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs"
-              onClick={() => setLocation(`/containers`)}
-              data-testid="button-view-po"
-            >
-              View Containers
-            </Button>
-          </div>
-          {result.availableProformas && result.availableProformas.length > 0 && (
-            <div className="mt-3 border-t pt-3">
-              <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">Download Verification Excel</p>
-              {result.availableProformas.length === 1 ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs w-full"
-                  data-testid="button-download-verification-excel"
-                  onClick={() =>
-                    void downloadVerification(result.availableProformas[0].id, result.availableProformas[0].reference)
-                  }
-                >
-                  <Download className="h-3 w-3 mr-1.5" />
-                  {result.availableProformas[0].reference}
-                </Button>
-              ) : (
-                <div className="space-y-1">
-                  {result.availableProformas.map((p) => (
-                    <Button
-                      key={p.id}
-                      variant="outline"
-                      size="sm"
-                      className="w-full h-7 text-xs justify-start"
-                      data-testid={`button-download-proforma-${p.id}`}
-                      onClick={() => void downloadVerification(p.id, p.reference)}
-                    >
-                      <Download className="h-3 w-3 mr-1.5 shrink-0" />
-                      {p.reference}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <POImportDraftCardSection1
+          result={result}
+          fmt={fmt}
+          setLocation={setLocation}
+          downloadVerification={downloadVerification}
+        />
       ) : (
         <div>
           {/* PO header fields */}
-          <div className="px-3 pt-2 pb-1 grid grid-cols-2 gap-x-3 gap-y-1.5">
-            <div>
-              <p className="text-[11px] text-muted-foreground mb-0.5">PO Number</p>
-              <Input
-                value={poNumber}
-                onChange={(e) => setPoNumber(e.target.value)}
-                className="h-7 text-xs"
-                placeholder="PO-2024-001"
-                data-testid="input-po-number"
-              />
-            </div>
-            <div>
-              <p className="text-[11px] text-muted-foreground mb-0.5">Container</p>
-              <Input
-                value={containerNumber}
-                onChange={(e) => setContainerNumber(e.target.value)}
-                className="h-7 text-xs"
-                placeholder="CONT-001"
-                data-testid="input-container-number"
-              />
-            </div>
-            <div>
-              <p className="text-[11px] text-muted-foreground mb-0.5">Import Date</p>
-              <Input
-                type="date"
-                value={importDate}
-                onChange={(e) => setImportDate(e.target.value)}
-                className="h-7 text-xs"
-                data-testid="input-import-date"
-              />
-            </div>
-            {requiresCurrencyConfirmation && (
-              <div>
-                <p className="text-[11px] text-muted-foreground mb-0.5">
-                  Invoice Currency {!currencyConfirmed && <span className="text-orange-500">(confirm)</span>}
-                </p>
-                <Select
-                  value={currencyConfirmed ? currency : ""}
-                  onValueChange={(v) => {
-                    setCurrency(v === "ZMW" ? "ZMW" : "USD");
-                    setCurrencyConfirmed(true);
-                  }}
-                >
-                  <SelectTrigger className="h-7 text-xs" data-testid="select-po-draft-currency">
-                    <SelectValue placeholder={`Sheet says ${draft.currency}; confirm USD or ZMW`} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="USD">USD — dollars</SelectItem>
-                    <SelectItem value="ZMW">ZMW — Kwacha (K)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div>
-              <p className="text-[11px] text-muted-foreground mb-0.5">
-                Supplier {draft.unresolvedSupplier && <span className="text-orange-500">(not matched)</span>}
-              </p>
-              <Select value={supplierId ? String(supplierId) : ""} onValueChange={(v) => setSupplierId(Number(v))}>
-                <SelectTrigger className="h-7 text-xs" data-testid="select-supplier">
-                  <SelectValue placeholder={draft.supplierRaw || "Pick supplier"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {draft.allSuppliers.map((s) => (
-                    <SelectItem key={s.id} value={String(s.id)}>
-                      {s.name} {s.code ? `(${s.code})` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <POImportDraftCardSection2
+            poNumber={poNumber}
+            setPoNumber={setPoNumber}
+            containerNumber={containerNumber}
+            setContainerNumber={setContainerNumber}
+            importDate={importDate}
+            setImportDate={setImportDate}
+            requiresCurrencyConfirmation={requiresCurrencyConfirmation}
+            currencyConfirmed={currencyConfirmed}
+            currency={currency}
+            setCurrency={setCurrency}
+            setCurrencyConfirmed={setCurrencyConfirmed}
+            draft={draft}
+            supplierId={supplierId}
+            setSupplierId={setSupplierId}
+          />
 
           {/* Line items */}
           <div className="border-t mt-1">

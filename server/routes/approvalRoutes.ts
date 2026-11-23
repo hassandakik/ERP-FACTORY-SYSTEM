@@ -1,35 +1,12 @@
 import type { Express } from "express";
-import { z } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { db } from "../db";
 import { requireAuth } from "../auth";
-import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { validateRequest } from "../lib/validateRequest";
 import { approvalRequests } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { logAudit } from "./_helpers";
-
-// The handler keeps its "actionType is required" check; ids are parsed with parseInt as before.
-const numberish = z.union([z.number(), z.string()]);
-const createApprovalInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    actionType: z.string().optional(),
-    targetTable: z.string().nullable().optional(),
-    targetRecordId: numberish.nullable().optional(),
-    targetIdentifier: z.string().nullable().optional(),
-    // jsonb columns: any JSON value.
-    payload: z.unknown().optional(),
-    oldValue: z.unknown().optional(),
-    newValue: z.unknown().optional(),
-    amountValue: numberish.nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-const reviewApprovalInput = {
-  params: stringIdParams,
-  query: emptyQuery,
-  body: z.union([z.undefined(), z.strictObject({ reviewerNote: z.string().nullable().optional() })]),
-} satisfies RequestSchemas;
-const approvalActionInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+import { createApprovalInput, reviewApprovalInput, approvalActionInput } from "./approvalRoutesHelpers";
 
 export function registerApprovalRoutes(app: Express) {
   // ── List all requests for company (Admin / Developer / Owner only) ──────────

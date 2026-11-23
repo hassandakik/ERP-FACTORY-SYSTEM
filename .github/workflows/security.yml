@@ -265,7 +265,10 @@ jobs:
       || (github.event_name == 'schedule' && (github.event.schedule == '23 4 * * 1'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'codeql')))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Whole-repository JS/TS analysis outgrew 30 minutes on 2026-11-22: every run
+    # since then was cut off before results, so this required check never
+    # completed. Same queries and scope; only the time limit changed.
+    timeout-minutes: 60
     permissions:
       contents: read
       security-events: write

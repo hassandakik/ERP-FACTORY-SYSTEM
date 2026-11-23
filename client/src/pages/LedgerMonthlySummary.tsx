@@ -7,9 +7,9 @@ import { useAppMode, getModePrefix } from "@/contexts/AppModeContext";
 import { formatNumber, drCrClass, creditPositiveBalanceClass } from "@/lib/formatNumber";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
-import { ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
+import { TrendingUp, TrendingDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,39 +17,7 @@ import { ErrorState } from "@/components/ui/page-state";
 import { PeriodFilter, PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useDateJump } from "@/hooks/use-date-jump";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-
-interface MonthlyData {
-  month: number;
-  monthName: string;
-  debit: number;
-  credit: number;
-  closingBalance: number;
-}
-
-interface LedgerMonthlySummaryData {
-  account: {
-    id: number;
-    code: string;
-    name: string;
-  };
-  openingBalance: number;
-  months: MonthlyData[];
-  grandTotal: {
-    debit: number;
-    credit: number;
-    closingBalance: number;
-  };
-  dateRange: {
-    startDate: string;
-    endDate: string;
-  };
-  /** Read-only rental-subledger preview; never a replacement for posted GL. */
-  rentServiceMonthPreview?: {
-    kind: "non-posting-rental-subledger";
-    months: Array<{ month: number; monthName: string; amount: number }>;
-    total: number;
-  } | null;
-}
+import { LedgerMonthlySummarySection1, type LedgerMonthlySummaryData } from "./LedgerMonthlySummarySection1";
 
 function formatSmartNumber(value: number): string {
   if (value === 0) return "0.00";
@@ -147,152 +115,12 @@ export default function LedgerMonthlySummary() {
         ) : data ? (
           <>
             {/* Monthly Table */}
-            <Card>
-              <CardHeader className="pb-0">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="text-sm text-muted-foreground">{data.account.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatShortDate(data.dateRange.startDate)} to {formatShortDate(data.dateRange.endDate)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm text-muted-foreground">Closing Balance</p>
-                    <p
-                      className={`text-xl font-bold font-mono ${creditPositiveBalanceClass(
-                        data.grandTotal.closingBalance
-                      )}`}
-                      data-testid="text-closing-balance"
-                    >
-                      {formatAmount(Math.abs(data.grandTotal.closingBalance))}{" "}
-                      <span className={creditPositiveBalanceClass(data.grandTotal.closingBalance)}>
-                        {data.grandTotal.closingBalance === 0 ? "—" : data.grandTotal.closingBalance > 0 ? "Cr" : "Dr"}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-4">
-                <p className="mb-3 text-xs text-muted-foreground">
-                  Debit and credit show posted voucher movements. Net Movement shows the monthly result without changing
-                  vouchers, cash or other account balances.
-                </p>
-                <div className="border rounded-lg overflow-hidden">
-                  <Table mobileLayout="cards">
-                    <TableHeader className="sticky top-0 z-30 bg-background">
-                      <TableRow className="bg-muted/50">
-                        <TableHead>Particulars</TableHead>
-                        <TableHead className="text-right hidden sm:table-cell">Transactions</TableHead>
-                        <TableHead className="hidden sm:table-cell"></TableHead>
-                        <TableHead className="text-right">Net Movement</TableHead>
-                        <TableHead className="text-right">Closing Balance</TableHead>
-                        <TableHead className="w-8"></TableHead>
-                      </TableRow>
-                      <TableRow className="bg-muted/30 text-xs hidden sm:table-row">
-                        <TableHead></TableHead>
-                        <TableHead className="text-right">Debit</TableHead>
-                        <TableHead className="text-right">Credit</TableHead>
-                        <TableHead></TableHead>
-                        <TableHead></TableHead>
-                        <TableHead></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {/* Opening Balance */}
-                      <TableRow className="bg-muted/20">
-                        <TableCell className="font-medium">Opening Balance</TableCell>
-                        <TableCell className="hidden sm:table-cell"></TableCell>
-                        <TableCell className="hidden sm:table-cell"></TableCell>
-                        <TableCell
-                          className={`text-right font-mono ${creditPositiveBalanceClass(data.openingBalance)}`}
-                        >
-                          {formatAmount(Math.abs(data.openingBalance))}{" "}
-                          {data.openingBalance === 0 ? "—" : data.openingBalance > 0 ? "Cr" : "Dr"}
-                        </TableCell>
-                        <TableCell></TableCell>
-                      </TableRow>
-
-                      {/* Monthly rows */}
-                      {(() => {
-                        const startYear = parseISO(data.dateRange.startDate).getFullYear();
-                        const startMonthNum = parseISO(data.dateRange.startDate).getMonth() + 1;
-                        return (Array.isArray(data.months) ? data.months : []).map((month) => {
-                          const year = month.month >= startMonthNum ? startYear : startYear + 1;
-                          return (
-                            <TableRow
-                              key={month.month}
-                              className="cursor-pointer hover-elevate"
-                              onClick={() => handleMonthClick(month.month, year)}
-                              data-testid={`row-month-${month.month}`}
-                            >
-                              <TableCell className="font-medium">{month.monthName}</TableCell>
-                              <TableCell className="text-right font-mono hidden sm:table-cell">
-                                {month.debit > 0 ? formatAmount(month.debit) : ""}
-                              </TableCell>
-                              <TableCell className="text-right font-mono hidden sm:table-cell">
-                                {month.credit > 0 ? formatAmount(month.credit) : ""}
-                              </TableCell>
-                              <TableCell
-                                className={`text-right font-mono font-semibold ${month.debit === month.credit ? "text-muted-foreground" : drCrClass(month.debit > month.credit ? "Dr" : "Cr")}`}
-                                data-testid={`net-month-${month.month}`}
-                              >
-                                {formatAmount(Math.abs(month.debit - month.credit))}{" "}
-                                {month.debit === month.credit ? "—" : month.debit > month.credit ? "Dr" : "Cr"}
-                              </TableCell>
-                              <TableCell
-                                className={`text-right font-mono ${creditPositiveBalanceClass(month.closingBalance)}`}
-                              >
-                                {formatAmount(Math.abs(month.closingBalance))}{" "}
-                                <span className="font-semibold">
-                                  {month.closingBalance === 0 ? "—" : month.closingBalance > 0 ? "Cr" : "Dr"}
-                                </span>
-                              </TableCell>
-                              <TableCell>
-                                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                              </TableCell>
-                            </TableRow>
-                          );
-                        });
-                      })()}
-
-                      {/* Grand Total */}
-                      <TableRow className="bg-primary/10 font-bold border-t-2">
-                        <TableCell>Grand Total</TableCell>
-                        <TableCell className="text-right font-mono hidden sm:table-cell">
-                          {formatAmount(data.grandTotal.debit)}
-                        </TableCell>
-                        <TableCell className="text-right font-mono hidden sm:table-cell">
-                          {formatAmount(data.grandTotal.credit)}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right font-mono ${data.grandTotal.debit === data.grandTotal.credit ? "text-muted-foreground" : drCrClass(data.grandTotal.debit > data.grandTotal.credit ? "Dr" : "Cr")}`}
-                        >
-                          {formatAmount(Math.abs(data.grandTotal.debit - data.grandTotal.credit))}{" "}
-                          {data.grandTotal.debit === data.grandTotal.credit
-                            ? "—"
-                            : data.grandTotal.debit > data.grandTotal.credit
-                              ? "Dr"
-                              : "Cr"}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right font-mono ${creditPositiveBalanceClass(data.grandTotal.closingBalance)}`}
-                        >
-                          {formatAmount(Math.abs(data.grandTotal.closingBalance))}{" "}
-                          <span className="font-semibold">
-                            {data.grandTotal.closingBalance === 0
-                              ? "—"
-                              : data.grandTotal.closingBalance > 0
-                                ? "Cr"
-                                : "Dr"}
-                          </span>
-                        </TableCell>
-                        <TableCell></TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
+            <LedgerMonthlySummarySection1
+              data={data}
+              formatShortDate={formatShortDate}
+              formatAmount={formatAmount}
+              handleMonthClick={handleMonthClick}
+            />
 
             {/* Historic rental allocations are verified from posted payment links.
                 They intentionally do not alter the posted GL or cash vouchers. */}

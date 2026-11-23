@@ -32,8 +32,8 @@ const createCustomerInput = {
 } satisfies RequestSchemas;
 
 // Ids are read with parseInt, so the params stay strings. The update handler
-// reads `code` for its duplicate check (insertCustomerSchema drops it) and
-// applies a body companyId (see the PUT handler).
+// reads `code` for its duplicate check (insertCustomerSchema drops it). A body
+// companyId is still accepted but ignored: a customer never changes company.
 const updateCustomerInput = {
   params: stringIdParams,
   query: emptyQuery,
@@ -170,9 +170,12 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const [existing] = await db.select().from(customers).where(eq(customers.id, customerId));
+        // Another company's customer answers exactly like a missing one.
+        const [existing] = await db
+          .select()
+          .from(customers)
+          .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
         if (!existing) return res.status(404).json({ message: "Customer not found" });
-        if (existing.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
 
         if (req.body.code && req.body.code !== existing.code) {
           const [dup] = await db
@@ -182,7 +185,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
           if (dup) return res.status(400).json({ message: "Customer code already exists" });
         }
 
-        const parsed = insertCustomerSchema.partial().parse(req.body);
+        const parsed = insertCustomerSchema.partial().omit({ companyId: true }).parse(req.body);
         if (parsed.ledgerAccountId !== undefined) {
           const [linkedLedger] = await db
             .select({ id: ledgerAccounts.id })
@@ -193,7 +196,11 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
             return res.status(400).json({ message: "Linked ledger account must belong to the customer company" });
           }
         }
-        const [updated] = await db.update(customers).set(parsed).where(eq(customers.id, customerId)).returning();
+        const [updated] = await db
+          .update(customers)
+          .set(parsed)
+          .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)))
+          .returning();
 
         res.json(updated);
       } catch (error: unknown) {

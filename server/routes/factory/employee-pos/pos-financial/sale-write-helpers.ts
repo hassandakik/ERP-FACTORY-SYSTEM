@@ -30,6 +30,7 @@ import {
   sendSaleError,
   usdAtRate,
 } from "./sale-writeSaleAmounts";
+import { handlePutFactoryPosSalesIdStep1 } from "./handlePutFactoryPosSalesIdStep1";
 
 export function registerPosSaleWriteRoutesPart2(app: Express) {
   // PUT /api/factory/pos/sales/:id — edit an existing factory POS sale
@@ -39,18 +40,12 @@ export function registerPosSaleWriteRoutesPart2(app: Express) {
     validateRequest(updateFactoryPosSaleInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const saleId = parseInt(req.params.id);
-
-        const [existingSale] = await db
-          .select()
-          .from(factoryPosSales)
-          .where(and(eq(factoryPosSales.id, saleId), eq(factoryPosSales.companyId, companyId)));
-        if (!existingSale) return res.status(404).json({ message: "Sale not found" });
-        if (existingSale.status === "VOIDED") return res.status(400).json({ message: "Cannot edit a voided sale" });
-
+        const step1Result = await handlePutFactoryPosSalesIdStep1(req, res);
+        if (step1Result.done) return step1Result.value;
         const {
+          companyId,
+          saleId,
+          existingSale,
           locationId,
           customerName,
           customerId,
@@ -62,10 +57,7 @@ export function registerPosSaleWriteRoutesPart2(app: Express) {
           depositAmount,
           items,
           expenses,
-        } = req.body;
-        if (!items || !Array.isArray(items) || items.length === 0) {
-          return res.status(400).json({ message: "At least one item is required" });
-        }
+        } = step1Result;
 
         const parsedCustomerId = customerId ? parseInt(customerId) : null;
         const amounts = saleAmounts({ paymentType, depositAmount, items, expenses });

@@ -1,6 +1,6 @@
 // Extracted from ./daybookEditRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { asRecord, isNonEmptyString, toPositiveInteger } from "@shared/typeGuards";
+import { asRecord, toPositiveInteger } from "@shared/typeGuards";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
@@ -14,15 +14,14 @@ import {
   factoryContainers,
   factoryDaybookEntries,
   factoryDaybookEntryEdits,
-  factoryDutyAuditLog,
-  factoryOffloadAdditionalCharges,
   factoryRawStock,
-  factorySuppliers,
 } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import type Decimal from "decimal.js";
-import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
+import { toMoney } from "../../../lib/money";
+import { handlePatchFactoryDaybookEntryIdCostEditStep1 } from "./handlePatchFactoryDaybookEntryIdCostEditStep1";
+import { handlePatchFactoryDaybookEntryIdCostEditStep2 } from "./handlePatchFactoryDaybookEntryIdCostEditStep2";
+import { handlePatchFactoryDaybookEntryIdCostEditStep3 } from "./handlePatchFactoryDaybookEntryIdCostEditStep3";
 
 // The handler checks the reason, amount and rate itself (parseMoneyInput).
 const numeric = z.union([z.string(), z.number()]);
@@ -47,46 +46,10 @@ export function registerFactoryDaybookEditRoutesPart2(app: Express) {
     validateRequest(costEditInput),
     async (req: Request, res: Response) => {
       try {
-        const session = req.session;
-        const companyId = session.factoryCompanyId || session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const userId = session.userId ?? null;
-
-        const currentRole = (session.currentRole || session.role || "").toLowerCase();
-        if (!["admin", "owner", "developer"].includes(currentRole)) {
-          return res.status(403).json({ message: "Only Admin/Owner/Developer can edit container cost entries" });
-        }
-
-        const entryId = Number(req.params.entryId);
-        if (isNaN(entryId) || entryId <= 0) return res.status(400).json({ message: "Invalid entry ID" });
-
-        const { newAmount, reason, newCurrencyCode, newFxRate } = req.body;
-        if (!reason || typeof reason !== "string" || reason.trim().length === 0) {
-          return res.status(400).json({ message: "Edit reason is required" });
-        }
-        // Read the way parseFloat reads it, so the accepted input is unchanged.
-        const parsedAmount = parseMoneyInput(newAmount);
-        if (!parsedAmount || parsedAmount.lessThan(0)) {
-          return res.status(400).json({ message: "newAmount must be a non-negative number" });
-        }
-        // A supplied rate that does not parse used to make the entry's USD amount NaN.
-        const requestFx = newFxRate ? parseMoneyInput(String(newFxRate)) : null;
-        if (newFxRate && !requestFx) return res.status(400).json({ message: "Invalid amount" });
-        // The amount as the source columns receive it: the same text the float path wrote.
-        const amountText = parsedAmount.toFixed();
-
-        const COST_TX_TYPES = ["OFFLOAD_RAW_STOCK", "FREIGHT", "COMMISSION", "DUTY", "OTHER_CHARGE"];
-
-        const [entry] = await db
-          .select()
-          .from(factoryDaybookEntries)
-          .where(and(eq(factoryDaybookEntries.id, entryId), eq(factoryDaybookEntries.companyId, companyId)));
-        if (!entry) return res.status(404).json({ message: "Daybook entry not found" });
-        if (!COST_TX_TYPES.includes(entry.txType)) {
-          return res
-            .status(400)
-            .json({ message: `txType '${entry.txType}' is not a cost entry — use the standard edit endpoint` });
-        }
+        const step1Result = await handlePatchFactoryDaybookEntryIdCostEditStep1(req, res);
+        if (step1Result.done) return step1Result.value;
+        const { companyId, userId, entryId, reason, newCurrencyCode, parsedAmount, requestFx, amountText, entry } =
+          step1Result;
 
         // Parse metaJson to determine exact source
         // metaJson is free-form persisted JSON, so it stays `unknown` until each
@@ -122,126 +85,34 @@ export function registerFactoryDaybookEditRoutesPart2(app: Express) {
         }
         if (!containerId) return res.status(400).json({ message: "Cannot resolve container from this daybook entry" });
 
-        const [container] = await db
-          .select()
-          .from(factoryContainers)
-          .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)));
-        if (!container) return res.status(404).json({ message: "Container not found" });
-
-        const [materialSupplier] = container.supplierId
-          ? await db
-              .select({ name: factorySuppliers.name })
-              .from(factorySuppliers)
-              .where(and(eq(factorySuppliers.id, container.supplierId), eq(factorySuppliers.companyId, companyId)))
-          : [];
-        const supplierNarrationSuffix = materialSupplier?.name?.trim() ? ` - ${materialSupplier.name.trim()}` : "";
-
-        const beforeJson = JSON.stringify(entry);
-        const sourceType: string = isNonEmptyString(meta.sourceType) ? meta.sourceType : entry.txType;
+        const step2Result = await handlePatchFactoryDaybookEntryIdCostEditStep2(
+          { companyId, entry },
+          containerId,
+          res,
+          meta
+        );
+        if (step2Result.done) return step2Result.value;
+        const { container, supplierNarrationSuffix, beforeJson, sourceType } = step2Result;
 
         await db.transaction(async (tx) => {
-          // ── 1. Update the specific source record ────────────────────────────────
-          if (sourceType === "BASE_MATERIAL" || entry.txType === "OFFLOAD_RAW_STOCK") {
-            // Editing base material cost: derive new ratePerKg from amount / actualKg
-            const actualKg = toMoney(container.actualReceivedKg);
-            if (actualKg.lessThanOrEqualTo(0)) throw new Error("Container has no received weight");
-            const newRate = parsedAmount.dividedBy(actualKg);
-            const ccy = newCurrencyCode || container.currencyCode || "USD";
-            await tx
-              .update(factoryContainers)
-              .set({ ratePerKg: newRate.toFixed(6), currencyCode: ccy, updatedAt: new Date() })
-              .where(eq(factoryContainers.id, containerId!));
-          } else if (sourceType === "FREIGHT" || entry.txType === "FREIGHT") {
-            const ccy =
-              newCurrencyCode ||
-              (container as { freightCurrencyCode: unknown }).freightCurrencyCode ||
-              container.currencyCode ||
-              "USD";
-            let fx: string;
-            if (requestFx) {
-              fx = requestFx.toFixed(); // fresh explicit request input — trust it even if it equals 1
-            } else {
-              const fallbackRaw = container.fxRateToUsdOffload || container.fxRateToUsd;
-              const { fxRate: resolvedFx, looksSet } = resolveStoredFxRate(ccy, fallbackRaw, container.fxRateConfirmed);
-              if (!looksSet) throw new UnresolvedExchangeRateError(ccy);
-              fx = String(resolvedFx);
-            }
-            await tx
-              .update(factoryContainers)
-              .set({ freight: amountText, updatedAt: new Date() })
-              .where(eq(factoryContainers.id, containerId!));
-            // Also update the daybook entry currency if it changed
-            if (newCurrencyCode) {
-              await tx
-                .update(factoryDaybookEntries)
-                .set({ currencyCode: ccy, fxRateToUsd: fx })
-                .where(eq(factoryDaybookEntries.id, entryId));
-            }
-          } else if (sourceType === "COMMISSION" || entry.txType === "COMMISSION") {
-            const commId = toPositiveInteger(meta.commissionId) ?? entry.referenceId;
-            if (commId) {
-              await tx
-                .update(factoryContainerCommissions)
-                .set({ commissionTotal: amountText })
-                .where(
-                  and(eq(factoryContainerCommissions.id, commId), eq(factoryContainerCommissions.companyId, companyId))
-                );
-            }
-            // Also sync the commissionAmount summary on the container
-            await tx
-              .update(factoryContainers)
-              .set({ commissionAmount: amountText, updatedAt: new Date() })
-              .where(eq(factoryContainers.id, containerId!));
-            // Wave 8.4 continuation: and its commission journal FACTORY-COMM-{container}.
-            await syncContainerCommissionJournalTx(tx, companyId, containerId!);
-          } else if (sourceType === "DUTY" || entry.txType === "DUTY") {
-            if (container.dutyStatus !== "CONFIRMED") {
-              throw new Error(
-                "Duty can only be edited when its status is CONFIRMED. Use the confirm-duty flow for PENDING duty."
-              );
-            }
-            const oldDuty = container.dutyAmount;
-            await tx
-              .update(factoryContainers)
-              .set({ dutyAmount: amountText, updatedAt: new Date() })
-              .where(eq(factoryContainers.id, containerId!));
-            // Write duty audit log
-            await tx.insert(factoryDutyAuditLog).values({
+          await handlePatchFactoryDaybookEntryIdCostEditStep3(
+            {
+              sourceType,
+              container,
+              entry,
+              parsedAmount,
+              newCurrencyCode,
+              requestFx,
+              amountText,
+              entryId,
               companyId,
-              containerId,
-              oldDutyAmount: oldDuty || "0",
-              newDutyAmount: amountText,
-              oldDutyStatus: "CONFIRMED",
-              newDutyStatus: "CONFIRMED",
-              notes: `Edited via daybook cost-edit. Reason: ${reason.trim()}`,
-              updatedByUserId: String(userId || "system"),
-            });
-          } else if (sourceType === "CONTAINER_OC") {
-            await tx
-              .update(factoryContainers)
-              .set({ otherCharges: amountText, updatedAt: new Date() })
-              .where(eq(factoryContainers.id, containerId!));
-          } else if (sourceType === "OFFLOAD_ADDITIONAL" || sourceType === "POST_OFFLOAD_ADDITIONAL") {
-            const chargeId = toPositiveInteger(meta.chargeId) ?? null;
-            if (!chargeId) throw new Error("Missing chargeId in metaJson — cannot update individual additional charge");
-            await tx
-              .update(factoryOffloadAdditionalCharges)
-              .set({ amount: amountText })
-              .where(
-                and(
-                  eq(factoryOffloadAdditionalCharges.id, chargeId),
-                  eq(factoryOffloadAdditionalCharges.companyId, companyId)
-                )
-              );
-          } else {
-            // Legacy fallback for entries with no metaJson — infer from txType
-            if (entry.txType === "OTHER_CHARGE") {
-              await tx
-                .update(factoryContainers)
-                .set({ otherCharges: amountText, updatedAt: new Date() })
-                .where(eq(factoryContainers.id, containerId!));
-            }
-          }
+              reason,
+              userId,
+            },
+            tx,
+            containerId,
+            meta
+          );
 
           // ── 2. Cascade recalculation ─────────────────────────────────────────────
           const { totalCost, inclusiveCostPerKg } = await recalculateContainerCosts(tx, companyId, containerId!);

@@ -3,14 +3,17 @@ import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage, sendHttpError, translateDatabaseError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { checkFactoryAdmin } from "../factory/_helpers";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { logAudit } from "../helpers/auditHelpers";
 import { generateFactoryPayrollBatch } from "../../services/payroll/factoryPayrollGenerationService";
 import { PayrollPeriodOverlapError } from "../../services/payroll/payrollPeriodOverlapPolicy";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
-// The handler reads these with Number()/String() and the generation service
-// answers its own 400s for a missing company or bad dates.
+// The handler reads the dates with String() and the generation service answers
+// its own 400s for a missing company or bad dates. The client still sends
+// companyId; the company comes from the session, and the access boundary
+// refuses a body companyId that names another company.
 const generatePayrollInput = {
   query: emptyQuery,
   body: z
@@ -46,7 +49,7 @@ export function registerCentralFactoryPayrollGenerationRoute(app: Express, requi
       try {
         if (!checkFactoryAdmin(req, res)) return;
 
-        const companyId = Number(req.body?.companyId);
+        const companyId = resolveActiveCompanyId(req) ?? 0;
         const startDate = String(req.body?.startDate ?? "");
         const endDate = String(req.body?.endDate ?? "");
         // Phase 21 (B): the generation audit is written on the batch's transaction.

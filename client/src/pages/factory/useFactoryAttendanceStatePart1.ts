@@ -31,10 +31,7 @@ import {
   attendanceToday,
   canSkipAttendanceApproval,
 } from "./factoryattendance/attendanceEditPolicy";
-
-interface AttendanceWhatsappSettings {
-  attendanceWhatsappGroupId?: string | null;
-}
+import type { AttendanceWhatsappSettings } from "./useFactoryAttendanceStatePart1Types";
 
 // ── Per Worker View ────────────────────────────────────────────────────────────
 

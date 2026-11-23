@@ -1,4 +1,4 @@
-import type { Express, NextFunction, Request, Response, RequestHandler } from "express";
+import type { Express, Request, Response, RequestHandler } from "express";
 /**
  * labelBannersRoutes.ts
  * Manages label banner color slots — both the color metadata (DB) and the
@@ -14,7 +14,6 @@ import type { Express, NextFunction, Request, Response, RequestHandler } from "e
  *  - labelHtml.ts never needs changing — it derives the URL from the slug.
  */
 
-import multer from "multer";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
@@ -30,71 +29,20 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../lib/validateRequest";
+import { labelImageUpload, createColorInput, uploadBannerInput, slugify, rowInfo } from "./labelBannersRoutesHelpers";
 
 // label_design_colors has no company column: banner colours are shared by every
 // company, so only Admin and Developer may create, edit or delete them or
 // replace their images. Reads stay open to every signed-in user.
 const requireBannerEditor = () => requireRole("Admin", "Developer");
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) cb(null, true);
-    else cb(new Error("Only JPG, PNG or WEBP images are allowed"));
-  },
-});
-
-/** Parses the optional "image" upload; a rejected file answers 400 with multer's message. */
-function labelImageUpload(req: Request, res: Response, next: NextFunction) {
-  upload.single("image")(req, res, (err) => {
-    if (err) return res.status(400).json({ message: err.message });
-    next();
-  });
-}
-
 const slugParams = z.strictObject({ slug: stringParam });
-// Multipart form fields (strings); the handler answers 400 when label or colorHex is missing.
-const createColorInput = {
-  query: emptyQuery,
-  body: z.strictObject({ label: z.string().optional(), colorHex: z.string().optional(), slug: z.string().optional() }),
-} satisfies RequestSchemas;
 const updateColorInput = {
   params: slugParams,
   query: emptyQuery,
   body: z.strictObject({ label: z.string().optional(), colorHex: z.string().optional() }),
 } satisfies RequestSchemas;
 const deleteSlugInput = { params: slugParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-// Multipart: the banner image is the file; there are no form fields.
-const uploadBannerInput = {
-  params: z.strictObject({ slug: z.string().regex(/^[a-z0-9-]+$/) }),
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
-
-function slugify(label: string): string {
-  const dashed = label
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-");
-  // Trim edge dashes by index rather than with /^-+|-+$/, which backtracks
-  // polynomially on long user-supplied runs of separators.
-  let start = 0;
-  let end = dashed.length;
-  while (start < end && dashed[start] === "-") start++;
-  while (end > start && dashed[end - 1] === "-") end--;
-  return dashed.slice(start, end).slice(0, 40);
-}
-
-function rowInfo(row: { imageData: string | null; imageUpdatedAt: Date | null }): {
-  hasCustom: boolean;
-  lastModified: number | null;
-} {
-  return {
-    hasCustom: !!row.imageData,
-    lastModified: row.imageUpdatedAt ? row.imageUpdatedAt.getTime() : null,
-  };
-}
 
 export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHandler) {
   // ── Serve custom banner image from DB when present, else fall through ────────

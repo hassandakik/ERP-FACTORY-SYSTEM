@@ -15,7 +15,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../lib/validateRequest";
-import { inventory, stockItems, purchaseOrders, users, aiActionLog } from "@shared/schema";
+import { inventory, stockItems, purchaseOrders, users, aiActionLog, userCompanyRoles } from "@shared/schema";
 import { sumMoney, toMoney } from "../../lib/money";
 import { getPartyBalances } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { eq, and } from "drizzle-orm";
@@ -163,6 +163,19 @@ export function registerChatbotAlertRoutes(app: Express) {
           params: { userId },
           body: { enabled },
         } = validatedInput(req, toggleChatbotInput);
+
+        // Admin/Owner manage users of their own company only; a user with no
+        // role here answers exactly like a missing one. Developers manage all.
+        if (userRole !== "Developer") {
+          const companyId = req.session.currentCompanyId;
+          if (!companyId) return res.status(400).json({ message: "No company selected" });
+          const [member] = await db
+            .select({ userId: userCompanyRoles.userId })
+            .from(userCompanyRoles)
+            .where(and(eq(userCompanyRoles.userId, userId), eq(userCompanyRoles.companyId, companyId)))
+            .limit(1);
+          if (!member) return res.status(404).json({ message: "User not found" });
+        }
 
         const [updated] = await db
           .update(users)

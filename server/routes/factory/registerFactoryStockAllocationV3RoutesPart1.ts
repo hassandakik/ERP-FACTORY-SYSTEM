@@ -6,36 +6,14 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { factoryV3Loads } from "@shared/schema";
 import { requireAuth } from "../../auth";
-import { z } from "zod";
-import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-
-// No client page calls these yet; tests/factory-v3-load-write-routes.test.ts sends this shape.
-const createLoadInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    proformaId: z.union([z.number(), z.string()]).nullable().optional(),
-    loadName: z.string().nullable().optional(),
-    expectedLoadDate: z.string().nullable().optional(),
-    notes: z.string().nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-export const v3LoadActionInput = {
-  params: stringIdParams,
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
-
-export function getCompanyId(req: Request): number | null {
-  return req.session?.factoryCompanyId || req.session?.currentCompanyId || null;
-}
-
-export function getUserInfo(req: Request) {
-  return {
-    id: req.user?.id ?? null,
-    name: req.user?.username ?? null,
-  };
-}
+import { validateRequest } from "../../lib/validateRequest";
+import {
+  createLoadInput,
+  v3LoadActionInput,
+  getCompanyId,
+  getUserInfo,
+} from "./registerFactoryStockAllocationV3RoutesPart1Helpers";
+export { v3LoadActionInput, getCompanyId, getUserInfo } from "./registerFactoryStockAllocationV3RoutesPart1Helpers";
 
 export function registerFactoryStockAllocationV3RoutesPart1(app: Express) {
   // ──────────────────────────────────────────────────────────────

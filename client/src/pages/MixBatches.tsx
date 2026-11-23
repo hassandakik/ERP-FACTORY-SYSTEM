@@ -1,12 +1,9 @@
 import { Suspense } from "react";
-import { Plus, Package, Link2, Pencil, Trash2 } from "lucide-react";
-import { ExportButton } from "@/components/export/ReportExportMenu";
+import { Plus, Package, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateMixBatchDialog } from "../components/CreateMixBatchDialog";
 import { EditMixBatchDialog } from "../components/EditMixBatchDialog";
@@ -15,6 +12,8 @@ import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recorde
 import { BatchDetail, useMixBatchesState } from "./useMixBatchesState";
 import { MixBatchesDialogSection } from "./MixBatchesDialogSection";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { MixBatchesSection1 } from "./MixBatchesSection1";
+import { MixBatchesSection2 } from "./MixBatchesSection2";
 
 export default function MixBatches() {
   const {
@@ -77,37 +76,15 @@ export default function MixBatches() {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <PageHeader
-            title="Mix Batches"
-            subtitle="Combine raw stock containers and existing batches for bale production"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <ExportButton onClick={handleExportReport} data-testid="button-report" />
-          {recordChanges.allowed && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSourceBatchId("");
-                setSelectedBaleIds(new Set());
-                setAssignDialogOpen(true);
-              }}
-              data-testid="button-assign-to-bales"
-            >
-              <Link2 className="h-4 w-4 mr-2" />
-              Assign to Bales
-            </Button>
-          )}
-          {canCreateBatch && (
-            <Button onClick={() => setCreateDialogOpen(true)} data-testid="button-create-mix-batch">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Batch
-            </Button>
-          )}
-        </div>
-      </div>
+      <MixBatchesSection1
+        handleExportReport={handleExportReport}
+        recordChanges={recordChanges}
+        setSourceBatchId={setSourceBatchId}
+        setSelectedBaleIds={setSelectedBaleIds}
+        setAssignDialogOpen={setAssignDialogOpen}
+        canCreateBatch={canCreateBatch}
+        setCreateDialogOpen={setCreateDialogOpen}
+      />
 
       <Card>
         <CardHeader>
@@ -278,51 +255,12 @@ export default function MixBatches() {
       />
 
       {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={deleteId !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeleteId(null);
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Delete Batch</DialogTitle>
-            <DialogDescription>
-              This will permanently delete the batch and unlink any bales associated with it. The bales themselves are
-              not deleted — they will simply become unlinked and available to reassign.
-            </DialogDescription>
-          </DialogHeader>
-          {deleteBatch && (
-            <div className="p-3 rounded-md bg-muted text-sm space-y-1">
-              <p>
-                <span className="text-muted-foreground">Batch:</span>{" "}
-                <span className="font-medium">{deleteBatch.name || deleteBatch.batchCode}</span>
-              </p>
-              <p>
-                <span className="text-muted-foreground">Total weight:</span>{" "}
-                <span className="font-mono">{formatNumber(parseFloat(deleteBatch.totalWeightKg || "0"))} kg</span>
-              </p>
-              <p>
-                <span className="text-muted-foreground">Status:</span>{" "}
-                <span className="font-medium">{deleteBatch.status}</span>
-              </p>
-            </div>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setDeleteId(null)} data-testid="button-cancel-delete">
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => deleteMutation.mutate()}
-              disabled={deleteMutation.isPending}
-              data-testid="button-confirm-delete"
-            >
-              {deleteMutation.isPending ? "Deleting..." : "Delete Batch"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <MixBatchesSection2
+        deleteId={deleteId}
+        setDeleteId={setDeleteId}
+        deleteBatch={deleteBatch}
+        deleteMutation={deleteMutation}
+      />
 
       {/* Assign to Bales Dialog */}
       <MixBatchesDialogSection

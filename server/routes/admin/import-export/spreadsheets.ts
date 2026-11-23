@@ -41,7 +41,10 @@ const createLiveSpreadsheetInput = {
   body: insertLiveSpreadsheetSchema.omit({ companyId: true }).strict(),
 } satisfies RequestSchemas;
 
-// Same schema the handler parses with. It still lets a body companyId through (see report).
+// A body companyId is still accepted (the global company-scope stage refuses
+// one that is not the session company), but the handler parses without it, so
+// it is never written: a sheet cannot move to another company.
+const liveSpreadsheetUpdateFields = insertLiveSpreadsheetSchema.omit({ companyId: true }).partial();
 const updateLiveSpreadsheetInput = {
   params: stringIdParams,
   query: emptyQuery,
@@ -187,7 +190,7 @@ export function registerSpreadsheetRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = parseInt(req.params.id);
-        const fields = insertLiveSpreadsheetSchema.partial().parse(req.body);
+        const fields = liveSpreadsheetUpdateFields.parse(req.body);
         const sheet = await storage.updateLiveSpreadsheet(id, companyId, fields);
         if (!sheet) return res.status(404).json({ message: "Not found" });
         res.json(sheet);

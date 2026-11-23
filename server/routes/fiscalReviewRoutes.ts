@@ -3,11 +3,10 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { db } from "../db";
 import { requireAuth, requireRole } from "../auth";
-import { getErrorMessage } from "../lib/httpHandlers";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { resultRows } from "../lib/queryResult";
 import { sql } from "drizzle-orm";
-import { closeFiscalPeriod, FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
+import { closeFiscalPeriod } from "../storage/accounting/fiscal-periods";
 import {
   FiscalReviewError,
   fiscalReadinessTx,
@@ -24,6 +23,7 @@ import {
   UNIFIED_FINANCIAL_POSTING_LOCKED,
   UNIFIED_FINANCIAL_POSTING_RELEASED,
 } from "../middleware/unifiedAccountingRolloutBoundary";
+import { scopeFields, allowedSignoff, failure } from "./fiscalReviewRoutesHelpers";
 const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.coerce.number().int().positive();
 const reviewScope = z.object({
@@ -42,13 +42,6 @@ const close = z.object({
   evidenceHash: z.string().regex(/^[a-f0-9]{64}$/),
   notes: z.string().max(2000).optional(),
 });
-// Shapes only: the handlers still parse with the schemas above and keep their FISCAL_* errors.
-const scopeFields = {
-  periodStartDate: z.string(),
-  periodEndDate: z.string(),
-  retainedEarningsAccountId: z.union([z.number(), z.string()]),
-  evidenceHash: z.string(),
-};
 const policyInput = {
   query: emptyQuery,
   body: z.strictObject({ enforce: z.boolean(), reason: z.string() }),
@@ -76,46 +69,6 @@ function person(req: Request) {
   const userId = String(req.session.userId ?? "").trim();
   if (!userId) throw new FiscalReviewError("FISCAL_ACTOR_MISSING", "Login required", 401);
   return { userId, username: String(req.session.username ?? userId) };
-}
-function allowedSignoff(req: Request, kind: "ACCOUNTING" | "OWNER") {
-  const role = String(req.session.currentRole ?? "");
-  const acceptable = kind === "OWNER" ? role === "Owner" : role === "Admin" || role === "Developer";
-  if (!acceptable)
-    throw new FiscalReviewError(
-      "FISCAL_ROLE_REQUIRED",
-      kind === "OWNER" ? "Owner signoff requires an Owner account" : "Accounting signoff requires Admin or Developer",
-      403
-    );
-}
-function failure(res: Response, error: unknown) {
-  if (error instanceof z.ZodError)
-    return res.status(400).json({
-      code: "FISCAL_REVIEW_REQUEST_INVALID",
-      message: error.issues.map((x) => x.message).join("; "),
-    });
-  if (error instanceof FiscalReviewError)
-    return res.status(error.status).json({
-      code: error.code,
-      message: error.message,
-    });
-  if (error instanceof FiscalPeriodCloseError)
-    return res.status(error.status).json({
-      code: "FISCAL_CLOSE_REJECTED",
-      message: error.message,
-    });
-  const code = (error as { code?: string })?.code;
-  if (code === "23505")
-    return res.status(409).json({
-      code: "FISCAL_SIGNOFF_CONFLICT",
-      message: "A current review signoff already exists for this period and role",
-    });
-  const message = getErrorMessage(error);
-  if (/DATE_INVALID|PERIOD_INVALID|FUTURE_DATE/i.test(message))
-    return res.status(400).json({ code: "FISCAL_REVIEW_DATE_INVALID", message });
-  return res.status(500).json({
-    code: "FISCAL_REVIEW_OPERATION_FAILED",
-    message: "Fiscal review could not be completed; no closing journal was posted by this request",
-  });
 }
 export function registerFiscalReviewRoutes(app: Express) {
   const gate = [requireAuth, requireRole("Admin", "Owner", "Developer")] as const;

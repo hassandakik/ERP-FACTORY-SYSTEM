@@ -1,15 +1,14 @@
 // Extracted from ./FactoryStockAllocationV5.tsx
 import { Fragment } from "react";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
-import { RefreshCw, AlertTriangle, Plus, ChevronDown, Container, Pencil, X, Link2, MoreHorizontal } from "lucide-react";
+import { RefreshCw, AlertTriangle, ChevronDown, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { STATUS_LABELS } from "./factorystockallocationv5/utils";
 import { FactoryStockAllocationV5MobileList } from "./factorystockallocationv5/components/FactoryStockAllocationV5MobileList";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { useFactoryStockAllocationV5Model } from "./factorystockallocationv5/useFactoryStockAllocationV5Model";
+import { FactoryStockAllocationV5TableSection1 } from "./FactoryStockAllocationV5TableSection1";
 
 export function FactoryStockAllocationV5Table({
   model,
@@ -191,159 +190,16 @@ export function FactoryStockAllocationV5Table({
                           const isFirstFocused = isFocused && !model.firstMatchRef.current;
 
                           return (
-                            <tr
+                            <FactoryStockAllocationV5TableSection1
                               key={`${row.articleCode}-p${proforma.proformaId}`}
-                              ref={
-                                isFirstFocused
-                                  ? (el) => {
-                                      model.firstMatchRef.current = el;
-                                    }
-                                  : undefined
-                              }
-                              className={cn(
-                                "border-b",
-                                isFocused ? "bg-primary/10 ring-1 ring-inset ring-primary/30" : "bg-muted/30"
-                              )}
-                            >
-                              <td colSpan={7} className="px-0 py-0">
-                                <div className="px-8 py-2">
-                                  <div className="flex items-center gap-2 mb-1.5 text-xs flex-wrap">
-                                    <span className={cn("font-semibold", isFocused && "text-primary")}>
-                                      {proforma.proformaName}
-                                    </span>
-                                    <span className="text-muted-foreground">—</span>
-                                    <span className="text-muted-foreground">{proforma.customerName}</span>
-                                    <Badge variant="outline" className="text-[11px] h-4 px-1">
-                                      {proforma.containerCount} container{proforma.containerCount !== 1 ? "s" : ""}
-                                    </Badge>
-                                    <span className="text-muted-foreground">
-                                      {proforma.lineQty} × {proforma.containerCount} =
-                                      <span className="font-semibold text-amber-600 dark:text-amber-400 ml-1">
-                                        {proforma.totalExpected} expected
-                                      </span>
-                                    </span>
-                                    {recordChanges.allowed && (
-                                      <>
-                                        <Button
-                                          size="sm"
-                                          variant="outline"
-                                          className="h-5 px-2 text-[11px]"
-                                          data-testid={`button-v5-add-containers-${proforma.proformaId}`}
-                                          onClick={() =>
-                                            model.openAddContainers(
-                                              proforma.proformaId,
-                                              proforma.proformaName,
-                                              proforma.containerCount
-                                            )
-                                          }
-                                        >
-                                          <Plus className="h-2.5 w-2.5 mr-1" />
-                                          Add Containers
-                                        </Button>
-                                        <Button
-                                          size="sm"
-                                          variant="outline"
-                                          className="h-5 px-2 text-[11px]"
-                                          data-testid={`button-v5-link-container-${proforma.proformaId}`}
-                                          onClick={() => {
-                                            model.setLinkSelected(new Set());
-                                            model.setLinkDialog({
-                                              proformaId: proforma.proformaId,
-                                              proformaName: proforma.proformaName,
-                                              proformaCustomerId: proforma.customerId ?? null,
-                                            });
-                                          }}
-                                        >
-                                          <Link2 className="h-2.5 w-2.5 mr-1" />
-                                          Link Existing
-                                        </Button>
-                                        <Button
-                                          size="sm"
-                                          variant="outline"
-                                          className="h-5 px-2 text-[11px]"
-                                          data-testid={`button-v5-edit-proforma-${proforma.proformaId}`}
-                                          onClick={() =>
-                                            setLocation(
-                                              `/factory/stock-allocation-v5/proformas/${proforma.proformaId}/edit`
-                                            )
-                                          }
-                                        >
-                                          <Pencil className="h-2.5 w-2.5 mr-1" />
-                                          Edit Proforma
-                                        </Button>
-                                        {activeContainers.some((c) => c.status === "DRAFT" && c.loadedQty === 0) && (
-                                          <Button
-                                            size="sm"
-                                            variant="outline"
-                                            className="h-5 px-2 text-[11px]"
-                                            data-testid={`button-v5-edit-draft-${proforma.proformaId}`}
-                                            onClick={() =>
-                                              model.openEditDraft(
-                                                proforma.proformaId,
-                                                proforma.proformaName,
-                                                model.rows
-                                              )
-                                            }
-                                          >
-                                            <Pencil className="h-2.5 w-2.5 mr-1" />
-                                            Edit Draft Qty
-                                          </Button>
-                                        )}
-                                      </>
-                                    )}
-                                  </div>
-
-                                  {activeContainers.length > 0 ? (
-                                    <div className="flex flex-wrap gap-2">
-                                      {activeContainers.map((c) => (
-                                        <div
-                                          key={c.orderId}
-                                          className="flex items-center gap-1.5 bg-background border rounded-md px-2 py-1 text-xs"
-                                          data-testid={`detail-v5-container-${c.orderId}`}
-                                        >
-                                          <Container className="h-3 w-3 text-muted-foreground shrink-0" />
-                                          <span className="font-medium">{c.containerName}</span>
-                                          <Badge variant="outline" className="text-[11px] h-4 px-1">
-                                            {STATUS_LABELS[c.status] ?? c.status}
-                                          </Badge>
-                                          <span className="text-muted-foreground tabular-nums">
-                                            {c.loadedQty}/{c.expectedQty}
-                                            {c.remainingQty > 0 && (
-                                              <span className="text-amber-500 ml-1">-{c.remainingQty}</span>
-                                            )}
-                                            {c.remainingQty === 0 && c.expectedQty > 0 && (
-                                              <span className="text-green-500 ml-1">✓</span>
-                                            )}
-                                          </span>
-                                          {recordChanges.allowed &&
-                                            (c.status === "DRAFT" || c.status === "LOADING") && (
-                                              <button
-                                                type="button"
-                                                title={`Cancel ${c.containerName}`}
-                                                data-testid={`button-v5-cancel-container-${c.orderId}`}
-                                                onClick={() => {
-                                                  model.setCancelSuperUser("");
-                                                  model.setCancelSuperPass("");
-                                                  model.setCancelDialog({
-                                                    orderId: c.orderId,
-                                                    containerName: c.containerName,
-                                                    status: c.status as "DRAFT" | "LOADING",
-                                                  });
-                                                }}
-                                                className="ml-0.5 text-muted-foreground hover:text-destructive transition-colors"
-                                              >
-                                                <X className="h-3 w-3" />
-                                              </button>
-                                            )}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-[11px] text-muted-foreground italic">No containers linked yet</p>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
+                              isFirstFocused={isFirstFocused}
+                              model={model}
+                              isFocused={isFocused}
+                              proforma={proforma}
+                              recordChanges={recordChanges}
+                              setLocation={setLocation}
+                              activeContainers={activeContainers}
+                            />
                           );
                         })}
                     </Fragment>

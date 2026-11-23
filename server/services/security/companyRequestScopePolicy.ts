@@ -1,3 +1,5 @@
+import { canonicalId } from "../../lib/canonicalId";
+
 export type ExplicitCompanyScopeDecision =
   | { kind: "none" }
   | { kind: "company"; companyId: number }
@@ -8,9 +10,9 @@ function parseCompanyId(value: unknown): number | null | "invalid" {
   if (value === undefined || value === null || value === "") return null;
   if (Array.isArray(value) || typeof value === "object") return "invalid";
 
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) return "invalid";
-  return parsed;
+  // Canonical only (see server/lib/canonicalId.ts): the handler reads the same
+  // value with parseInt, so "5890e-1" must not authorize company 589.
+  return canonicalId(value) ?? "invalid";
 }
 
 /**

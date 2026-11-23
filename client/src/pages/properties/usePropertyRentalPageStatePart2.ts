@@ -1,0 +1,128 @@
+// Extracted from ./usePropertyRentalPageState.tsx
+import { useQuery } from "@tanstack/react-query";
+import { getAppDate } from "@/lib/queryClient";
+import type { Props } from "./property-rental/types";
+import { useGroupedRentalUnits, useRentalOverview } from "@/properties/hooks/useRentalOverview";
+import { hasSingleUsdBasis, rentalReportingFigure } from "@/properties/config/rentalReportingPresentation";
+import type { usePropertyRentalPageStatePart1 } from "./usePropertyRentalPageStatePart1";
+
+export function usePropertyRentalPageStatePart2(
+  {
+    units,
+    selectedCompany,
+    showHistoricalPaid,
+    historicalLoading,
+    historicalError,
+    historyReconciliation,
+  }: Pick<
+    ReturnType<typeof usePropertyRentalPageStatePart1>,
+    | "units"
+    | "selectedCompany"
+    | "showHistoricalPaid"
+    | "historicalLoading"
+    | "historicalError"
+    | "historyReconciliation"
+  >,
+  rentalModule: Props["rentalModule"],
+  unitType: Props["unitType"]
+) {
+  const grouped = useGroupedRentalUnits(units);
+  const totals = useRentalOverview(units);
+
+  // HADI L'SHI ERP Shop Rentals: the owner wants the Total Paid tile to equal
+  // the recognized Rent Expense ledger, not the active-contract receipts subtotal.
+  // This is presentation ONLY: no rent payments, vouchers or cash balances change.
+  // Read the same account/date basis as the existing monthly ledger report.
+  const usesRentExpensePaidBasis = rentalModule === "ERP" && unitType === "SHOP" && selectedCompany?.id === 1;
+  const rentalBusinessDay = getAppDate();
+  const { data: rentExpenseSummary } = useQuery<{ grandTotal: { closingBalance: number } }>({
+    queryKey: [
+      "/api/reports/ledger-monthly-summary",
+      1007,
+      selectedCompany?.id,
+      rentalBusinessDay,
+      "shop-rental-paid-kpi",
+    ],
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/reports/ledger-monthly-summary/1007?startDate=${rentalBusinessDay.slice(0, 4)}-01-01&endDate=${rentalBusinessDay}`,
+        { credentials: "include" }
+      );
+      if (!response.ok) throw new Error("Failed to load posted rent expense");
+      return response.json();
+    },
+    enabled: usesRentExpensePaidBasis,
+  });
+  // Monthly ledger closingBalance is CREDIT-positive; expense debit is negative.
+  // Never fall back to contract receipts on query failure: that would show a
+  // misleading mismatched Total Paid value on this specific page.
+  const postedRentExpensePaid =
+    usesRentExpensePaidBasis &&
+    typeof rentExpenseSummary?.grandTotal?.closingBalance === "number" &&
+    Number.isFinite(rentExpenseSummary.grandTotal.closingBalance)
+      ? -rentExpenseSummary.grandTotal.closingBalance
+      : null;
+
+  // Contracts carry their own recorded currency. Never label an unconverted
+  // mixture as USD merely because the historical summary defaulted to dollars.
+  const contractTotalsAreUsd = hasSingleUsdBasis(
+    units
+      .filter((unit) => unit.contract && !unit.isInternalLeaseProjection)
+      .map((unit) => ({ currency: unit.contract?.currency }))
+  );
+
+  const reconciledAccountTotalsReady =
+    showHistoricalPaid &&
+    !historicalLoading &&
+    !historicalError &&
+    historyReconciliation !== null &&
+    historyReconciliation.companyId === selectedCompany?.id &&
+    !historyReconciliation.loading &&
+    historyReconciliation.rentAndCashBalance !== null &&
+    historyReconciliation.depositBalance !== null &&
+    historyReconciliation.accountSum !== null;
+  // For HASSAN PROPERTIES, the Payments Log uses an account-balance total:
+  // withdrawal through 26 Oct + ALI cash + optional Properties cashbox + tenant deposits.
+  // Cash accounts may include guarantee deposits, so this is NOT rent-only.
+  const summaryPaid = showHistoricalPaid
+    ? reconciledAccountTotalsReady
+      ? historyReconciliation!.rentAndCashBalance! / 100
+      : 0
+    : usesRentExpensePaidBasis
+      ? (postedRentExpensePaid ?? 0)
+      : totals.totalPaid;
+  const summaryGuarantee = showHistoricalPaid
+    ? reconciledAccountTotalsReady
+      ? historyReconciliation!.depositBalance! / 100
+      : 0
+    : totals.totalGuarantee;
+  const paidLabel = showHistoricalPaid ? "RENT + CASH BALANCES" : "TOTAL PAID";
+  const paidFigure = rentalReportingFigure(
+    showHistoricalPaid
+      ? reconciledAccountTotalsReady
+        ? summaryPaid
+        : null
+      : usesRentExpensePaidBasis
+        ? postedRentExpensePaid
+        : contractTotalsAreUsd
+          ? summaryPaid
+          : null,
+    showHistoricalPaid
+      ? "reconciled-account-balances"
+      : usesRentExpensePaidBasis
+        ? "posted-ledger-expense"
+        : "contract-paid",
+    usesRentExpensePaidBasis ? rentalBusinessDay : null
+  );
+  return {
+    grouped,
+    totals,
+    usesRentExpensePaidBasis,
+    contractTotalsAreUsd,
+    reconciledAccountTotalsReady,
+    summaryPaid,
+    summaryGuarantee,
+    paidLabel,
+    paidFigure,
+  };
+}

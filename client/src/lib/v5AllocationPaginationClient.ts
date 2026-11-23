@@ -320,7 +320,18 @@ if (typeof window !== "undefined" && !window.__erpV5AllocationPaginationInstalle
     if (remaining <= AUTOLOAD_THRESHOLD_PX) requestNextPage();
   }
 
+  // Set below; lets the route poll stop itself once the page is gone.
+  let routePoll: ReturnType<typeof setInterval> | undefined;
+
   function handleRouteState(): void {
+    // The poll and the queued route callbacks can outlive the page (for
+    // example a test environment torn down while the interval is pending).
+    // `typeof` never throws, unlike a bare `window` reference.
+    if (typeof window === "undefined") {
+      if (routePoll !== undefined) clearInterval(routePoll);
+      routePoll = undefined;
+      return;
+    }
     const onRoute = window.location.pathname === ROUTE;
     if (!onRoute && wasOnRoute) {
       negativeOnlyMode = false;
@@ -431,5 +442,5 @@ if (typeof window !== "undefined" && !window.__erpV5AllocationPaginationInstalle
     queueMicrotask(handleRouteState);
   };
 
-  setInterval(handleRouteState, 1000);
+  routePoll = setInterval(handleRouteState, 1000);
 }
