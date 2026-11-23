@@ -1,0 +1,113 @@
+import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { db } from "../db";
+import { logger } from "../lib/logger";
+import { notifications, notificationPushDeliveries, notificationPushSubscriptions, userCompanyRoles, users } from "@shared/schema";
+import { sendBrowserPush, webPushPublicKey } from "./webPushTransport";
+
+/** Delivery jobs are inserted after the in-app notification is committed. */
+export async function enqueueWebPushForNotification(notificationId: number, recipientUserId: string): Promise<void> {
+  if (!webPushPublicKey()) return; // Explicitly disabled until VAPID is provisioned.
+  const subscriptions = await db.select({ id: notificationPushSubscriptions.id })
+    .from(notificationPushSubscriptions)
+    .where(and(eq(notificationPushSubscriptions.userId, recipientUserId),
+      isNull(notificationPushSubscriptions.disabledAt)));
+  if (!subscriptions.length) return;
+  await db.insert(notificationPushDeliveries).values(subscriptions.map((s) => ({
+    notificationId, subscriptionId: s.id,
+  }))).onConflictDoNothing();
+  // Wake the processor in this process, but persisted records survive restarts.
+  void processPendingWebPush().catch((error: unknown) =>
+    logger.error("[WebPush] processing failed", { message: String(error) }));
+}
+
+let running = false;
+export async function processPendingWebPush(): Promise<void> {
+  if (running || !webPushPublicKey()) return;
+  running = true;
+  try {
+    // Avoid holding a database lock during external HTTP calls.
+    const jobs = await db.select({
+      id: notificationPushDeliveries.id,
+      attempts: notificationPushDeliveries.attempts,
+      notificationId: notificationPushDeliveries.notificationId,
+      subscriptionId: notificationPushDeliveries.subscriptionId,
+      userId: notificationPushSubscriptions.userId,
+      endpoint: notificationPushSubscriptions.endpoint,
+      p256dh: notificationPushSubscriptions.p256dh,
+      auth: notificationPushSubscriptions.auth,
+      companyId: notifications.companyId,
+      title: notifications.title,
+      recipientUserId: notifications.recipientUserId,
+      active: users.active,
+      disabledAt: notificationPushSubscriptions.disabledAt,
+    }).from(notificationPushDeliveries)
+      .innerJoin(notificationPushSubscriptions,
+        eq(notificationPushSubscriptions.id, notificationPushDeliveries.subscriptionId))
+      .innerJoin(notifications, eq(notifications.id, notificationPushDeliveries.notificationId))
+      .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
+      .where(and(inArray(notificationPushDeliveries.status, ["pending", "retry"]),
+        lte(notificationPushDeliveries.nextAttemptAt, new Date())))
+      .limit(25);
+    for (const job of jobs) {
+      const [claimed] = await db.update(notificationPushDeliveries)
+        .set({ status: "sending", attempts: job.attempts + 1 })
+        .where(and(eq(notificationPushDeliveries.id, job.id),
+          inArray(notificationPushDeliveries.status, ["pending", "retry"])))
+        .returning({ id: notificationPushDeliveries.id });
+      if (!claimed) continue;
+      try {
+        if (!job.active || job.disabledAt || job.userId !== job.recipientUserId ||
+          job.companyId == null) {
+          await db.update(notificationPushDeliveries).set({ status: "cancelled" })
+            .where(eq(notificationPushDeliveries.id, job.id));
+          continue;
+        }
+        const access = await db.select({ id: userCompanyRoles.id }).from(userCompanyRoles)
+          .where(and(eq(userCompanyRoles.companyId, job.companyId),
+            eq(userCompanyRoles.userId, job.userId))).limit(1);
+        if (!access.length) {
+          await db.update(notificationPushDeliveries).set({ status: "cancelled" })
+            .where(eq(notificationPushDeliveries.id, job.id));
+          continue;
+        }
+        const code = await sendBrowserPush({
+          endpoint: job.endpoint, p256dh: job.p256dh, auth: job.auth,
+        }, { notificationId: job.notificationId, companyId: job.companyId, title: job.title });
+        if (code === 404 || code === 410) {
+          await db.update(notificationPushSubscriptions)
+            .set({ disabledAt: new Date() })
+            .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
+          await db.update(notificationPushDeliveries).set({ status: "expired" })
+            .where(eq(notificationPushDeliveries.id, job.id));
+        } else if (code >= 200 && code < 300) {
+          await db.update(notificationPushDeliveries)
+            .set({ status: "sent", deliveredAt: new Date(), lastError: null })
+            .where(eq(notificationPushDeliveries.id, job.id));
+          await db.update(notificationPushSubscriptions)
+            .set({ lastSuccessAt: new Date() })
+            .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
+        } else {
+          throw new Error(`Push provider HTTP ${code}`);
+        }
+      } catch (error: unknown) {
+        const attempts = job.attempts + 1;
+        await db.update(notificationPushDeliveries).set({
+          status: attempts >= 5 ? "failed" : "retry",
+          nextAttemptAt: new Date(Date.now() + Math.min(3600, 30 * 2 ** attempts) * 1000),
+          lastError: error instanceof Error ? error.message.slice(0, 200) : "Delivery error",
+        }).where(eq(notificationPushDeliveries.id, job.id));
+      }
+    }
+  } finally {
+    running = false;
+  }
+}
+
+/** Start exactly once; only the existing notification flow calls this. */
+let retryTimer: ReturnType<typeof setInterval> | undefined;
+export function startWebPushRetryWorker(): void {
+  if (retryTimer || !webPushPublicKey()) return;
+  retryTimer = setInterval(() => void processPendingWebPush().catch((error: unknown) =>
+    logger.error("[WebPush] retry worker error", { message: String(error) })), 60_000);
+  retryTimer.unref?.();
+}
