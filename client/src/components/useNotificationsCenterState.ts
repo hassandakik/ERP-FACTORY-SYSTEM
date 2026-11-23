@@ -90,9 +90,11 @@ export function useNotificationsCenterState() {
     navigator.serviceWorker?.addEventListener("message", onMessage);
     const query = new URL(window.location.href);
     if (query.searchParams.has("dakzoNotification")) {
+      const companyHint = Number(query.searchParams.get("dakzoCompany"));
       query.searchParams.delete("dakzoNotification");
+      query.searchParams.delete("dakzoCompany");
       window.history.replaceState(window.history.state, "", query.pathname + query.search + query.hash);
-      showPushInbox(null);
+      showPushInbox(Number.isSafeInteger(companyHint) && companyHint > 0 ? companyHint : null);
     }
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
   }, [companyId, queryClient, toast]);
