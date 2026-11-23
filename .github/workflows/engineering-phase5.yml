@@ -44,14 +44,14 @@ jobs:
         run: node scripts/verify-raw-sql-allowlist.mjs
       - name: Static server query-risk inventory
         run: node scripts/run-program6d-query-review.mjs --report=artifacts/engineering/phase-5-query-risk-report.json
-      - name: Verify classification evidence for high-severity query findings
-        run: node scripts/validate-program6d-query-classifications.mjs --report=artifacts/engineering/phase-5-query-risk-report.json --classifications=docs/engineering/program-6d-query-classifications.json --strict
       - name: Test read-only chat draft batching
         run: npx --no-install vitest run server/chat/draftBalanceBatchReads.test.ts --config vitest.config.ts
       - name: Typecheck read-only draft query refactor
         run: npx --no-install tsc --noEmit
       - name: Database integrity, performance and migration unit tests
         run: node --test tests/database-performance-audit.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/db/migration-runner.node.test.mjs
+      - name: Verify classification evidence for high-severity query findings
+        run: node scripts/validate-program6d-query-classifications.mjs --report=artifacts/engineering/phase-5-query-risk-report.json --classifications=docs/engineering/program-6d-query-classifications.json --strict
       - name: Upload query risk findings
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
