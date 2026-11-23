@@ -115,7 +115,10 @@ describe("production position planner", () => {
       expect(press.bonusPool).toBe(5);
       expect(press.allocations.map((row: { workerId: number }) => row.workerId).sort()).toEqual([amina, bilal].sort());
 
-      const empty = await world.agent.post(`${PLANNER}/${DAY}`).send({ entries: [], notes: 42 });
+      const badNotes = await world.agent.post(`${PLANNER}/${DAY}`).send({ entries: [], notes: 42 });
+      expect(badNotes.status).toBe(400);
+      expect(badNotes.body.code).toBe("REQUEST_VALIDATION_FAILED");
+      const empty = await world.agent.post(`${PLANNER}/${DAY}`).send({ entries: [] });
       expect(empty.status).toBe(200);
       expect(empty.body.plan).toMatchObject({ saved: false, notes: "" });
       expect(empty.body.plan.id).toEqual(expect.any(Number));
@@ -141,8 +144,9 @@ describe("production position planner", () => {
       const { pressing } = await seedPositions(world);
       const save = (entries: unknown) => world.agent.post(`${PLANNER}/${DAY}`).send({ entries });
       const cases: Array<[unknown, RegExp]> = [
-        ["nope", /entries must be an array/],
-        [[{ positionId: 0 }], /Invalid production position/],
+        ["nope", /Invalid request data/],
+        [[{ positionId: 0 }], /Invalid request data/],
+        [[{ positionId: 0, targetBales: 1, bonusPerExtraBale: 0 }], /Invalid production position/],
         [
           [
             { positionId: pressing, targetBales: 1, bonusPerExtraBale: 0 },

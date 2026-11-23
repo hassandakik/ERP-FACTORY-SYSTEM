@@ -67,7 +67,7 @@ describe("location cost-price import", () => {
       expect(cross.status).toBe(404);
       const notArray = await w.agent.post(url(w.locationId)).send({ updates: { barcode: "x" } });
       expect(notArray.status).toBe(400);
-      expect(notArray.body.message).toBe("Updates must be an array");
+      expect(notArray.body.message).toBe("Invalid request data");
       const manager = await w.agentFor("Manager");
       expect((await manager.post(url(w.locationId)).send({ updates: [] })).status).toBe(403);
     });
@@ -114,7 +114,7 @@ describe("location inventory import", () => {
       expect((await w.agent.post(url(foreign)).send({ items: row })).status).toBe(404);
       const notArray = await w.agent.post(url(w.locationId)).send({ items: "nope" });
       expect(notArray.status).toBe(400);
-      expect(notArray.body.message).toBe("Items must be an array");
+      expect(notArray.body.message).toBe("Invalid request data");
       expect(await inventory(w)).toEqual([]);
     });
   });

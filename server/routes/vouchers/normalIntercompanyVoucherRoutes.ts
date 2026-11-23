@@ -68,6 +68,8 @@ const voucherPreviewInput = {
   query: emptyQuery,
   body: z.strictObject({
     voucherType: z.enum(["Payment", "Receipt"]),
+    // The posting body's date may come along with a preview; the match ignores it.
+    voucherDate: z.string().optional(),
     paymentAccountType: z.string().min(1),
     paymentAccountId: z.number().int().positive(),
     entries: z

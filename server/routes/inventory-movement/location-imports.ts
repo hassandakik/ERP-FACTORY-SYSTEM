@@ -60,7 +60,8 @@ const importInventoryInput = {
     importKind: z.string().optional(),
     items: z.array(
       z.strictObject({
-        Item_barcode: z.string(),
+        // A row without a barcode is reported in results.errors, not refused.
+        Item_barcode: z.string().optional(),
         stockGroupCode: z.string().optional(),
         quantity: amount,
         rate: amount.optional(),

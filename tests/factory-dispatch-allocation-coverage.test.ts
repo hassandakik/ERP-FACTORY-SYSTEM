@@ -71,11 +71,11 @@ describe("PUT truck allocations: refusals", () => {
     await withFactoryWorld(async (w) => {
       const { orderId, dispatchId, bales } = await trip(w, 1);
       const cases: Array<[unknown, string]> = [
-        [[], "INVALID_PLAN"],
-        [{ lines: [], extra: 1 }, "INVALID_PLAN"],
-        [{ lines: "ART-A" }, "INVALID_LINES"],
-        [{ lines: [null] }, "INVALID_LINES"],
-        [{ lines: [{ articleCode: "ART-A", expectedQty: 1, rate: 2 }] }, "INVALID_LINES"],
+        [[], "REQUEST_VALIDATION_FAILED"],
+        [{ lines: [], extra: 1 }, "REQUEST_VALIDATION_FAILED"],
+        [{ lines: "ART-A" }, "REQUEST_VALIDATION_FAILED"],
+        [{ lines: [null] }, "REQUEST_VALIDATION_FAILED"],
+        [{ lines: [{ articleCode: "ART-A", expectedQty: 1, rate: 2 }] }, "REQUEST_VALIDATION_FAILED"],
         [
           {
             lines: [
@@ -89,7 +89,7 @@ describe("PUT truck allocations: refusals", () => {
         [{ lines: [{ articleCode: "", expectedQty: 1 }] }, "INVALID_LINES"],
         [{ lines: [], baleIds: [bales[0].baleId, bales[0].baleId] }, "INVALID_BALES"],
         [{ lines: [], baleIds: [-1] }, "INVALID_BALES"],
-        [{ lines: [], autoAssignBales: "yes" }, "INVALID_AUTO"],
+        [{ lines: [], autoAssignBales: "yes" }, "REQUEST_VALIDATION_FAILED"],
       ];
       for (const [body, code] of cases) {
         const res = await w.agent.put(url(orderId, dispatchId)).send(body as object);

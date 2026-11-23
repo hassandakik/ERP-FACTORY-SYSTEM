@@ -11,7 +11,7 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { storage } from "../storage";
 import { requireAuth } from "../auth";
 import { getCompanyBusinessDate } from "../lib/dateUtils";
@@ -31,7 +31,8 @@ const RATE_EDITOR_ROLES = ["Admin", "Owner", "Developer"];
 // Shape only: the handler still parses with insertExchangeRateSchema (rate and date rules)
 // and answers its own "Validation error". `daily` marks the daily popup's save.
 const saveExchangeRateInput = {
-  query: emptyQuery,
+  // activeRateCompanyId() answers a companyId other than the active company with 403.
+  query: z.strictObject({ companyId: z.string().optional() }),
   body: z.strictObject({
     fromCurrency: z.string(),
     toCurrency: z.string(),

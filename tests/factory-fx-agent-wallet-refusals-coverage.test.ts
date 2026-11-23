@@ -86,7 +86,8 @@ describe("FX agent wallet activation refusals", () => {
         [{ ledgerAccountId: "abc" }, /Invalid ledger account/],
         [{ ledgerAccountId: theirs, confirmUsdSource: false }, /Confirm this ledger/],
         [{ ledgerAccountId: income }, /active balance-sheet ledger/],
-        [{ ledgerAccountId: theirs }, /active balance-sheet ledger/],
+        // Another company's account fails the company-scoped ledger-leaf check first.
+        [{ ledgerAccountId: theirs }, /unavailable for posting/],
         [{ ledgerAccountId: eurOpening }, /non-USD opening balance/],
         [{ ledgerAccountId: linked }, /linked customer or bank/],
         [{ ledgerAccountId: foreign }, /foreign-currency voucher history/],

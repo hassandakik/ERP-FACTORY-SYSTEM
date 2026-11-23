@@ -108,7 +108,7 @@ describe("refusals", () => {
         [[], /between 1 and 500/],
         [[{ articleCode: "", quantity: 1 }], /Row 1: valid article code/],
         [[{ articleCode: "ART-B", quantity: 1.5 }], /Row 1: valid article code/],
-        [[null], /Row 1: valid article code/],
+        [[null], /Invalid request data/],
         [
           [
             { articleCode: "art-b", quantity: 1 },

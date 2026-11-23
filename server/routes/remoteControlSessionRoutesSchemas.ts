@@ -46,9 +46,10 @@ export const mouseCommandInput = {
       .strictObject({
         width: z.number(),
         height: z.number(),
-        scrollX: z.number(),
-        scrollY: z.number(),
-        visualScale: z.number(),
+        // The service drops a partial viewport and falls back to live mapping.
+        scrollX: z.number().optional(),
+        scrollY: z.number().optional(),
+        visualScale: z.number().optional(),
       })
       .optional(),
   }),

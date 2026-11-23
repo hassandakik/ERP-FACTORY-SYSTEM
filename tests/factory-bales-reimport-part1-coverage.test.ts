@@ -41,7 +41,7 @@ describe("bale reimport validation", () => {
     await withFactoryWorld(async (w) => {
       const none = await w.agent.post(REIMPORT).field("note", "x");
       expect(none.status).toBe(400);
-      expect(none.body.message).toBe("No file uploaded");
+      expect(none.body.message).toBe("Invalid request data");
 
       const noWeight = await upload(w, await workbook(["Reference Number", "Product Name"], [["R1", "Rags"]]));
       expect(noWeight.body.message).toMatch(/at least: Reference Number, Product Name, Weight/);

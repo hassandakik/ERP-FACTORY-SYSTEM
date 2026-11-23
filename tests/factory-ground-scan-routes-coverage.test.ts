@@ -42,12 +42,15 @@ async function seed(w: FactoryWorld) {
 }
 
 describe("ground scan single and bulk scans", () => {
-  it("scans with and without a location and refuses missing, excluded and duplicate references", () =>
+  it("scans with and without a location, accepts non-bale references and refuses missing and duplicate references", () =>
     withFactoryWorld(async (w) => {
       const { excludedRef, liveRef } = await seed(w);
       expect((await w.agent.post(BASE).send({})).status).toBe(400);
-      const excluded = await w.agent.post(BASE).send({ referenceNumber: excludedRef.toLowerCase() });
-      expect(excluded.status).toBe(422);
+      // Ground Scan is physical verification: a valid factory reference is
+      // accepted even when its product is in the non-bale priority category.
+      const nonBale = await w.agent.post(BASE).send({ referenceNumber: excludedRef.toLowerCase() });
+      expect(nonBale.status).toBe(201);
+      expect(nonBale.body).toMatchObject({ reference_number: excludedRef.toUpperCase(), location_id: null });
 
       const unlocated = await w.agent.post(BASE).send({ referenceNumber: ` ${liveRef.toLowerCase()} ` });
       expect(unlocated.status).toBe(201);
@@ -79,15 +82,16 @@ describe("ground scan single and bulk scans", () => {
       expect(allRead.body.map((r: { reference_number: string }) => r.reference_number)).toEqual([
         "LABEL-ONLY",
         liveRef,
+        excludedRef.toUpperCase(),
       ]);
       expect(allRead.body[1]).toMatchObject({ reference_number: liveRef, status: "REMOVED" });
       const locatedRead = await w.agent.get(BASE).query({ locationId: String(w.locationId) });
       expect(locatedRead.body).toHaveLength(1);
       expect(locatedRead.body[0]).toMatchObject({ reference_number: "LABEL-ONLY", status: "IN_STOCK" });
-      expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(2);
+      expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(3);
     }));
 
-  it("bulk-inserts with alias fields and skips empty, blank and excluded items", () =>
+  it("bulk-inserts with alias fields, accepts non-bale references and skips empty and blank items", () =>
     withFactoryWorld(async (w) => {
       const { excludedRef } = await seed(w);
       expect((await w.agent.post(`${BASE}/bulk`).send({ items: [] })).body).toEqual({ inserted: 0, skipped: 0 });
@@ -118,11 +122,14 @@ describe("ground scan single and bulk scans", () => {
           { refCode: "B-1" },
         ],
       });
-      expect(res.body).toEqual({ inserted: 2, skipped: 4 });
-      expect(await scans(w)).toEqual([
-        { reference_number: "B-1", location_id: w.locationId },
-        { reference_number: "B-2", location_id: w.locationId },
-      ]);
+      expect(res.body).toEqual({ inserted: 3, skipped: 3 });
+      expect(await scans(w)).toEqual(
+        [
+          { reference_number: "B-1", location_id: w.locationId },
+          { reference_number: "B-2", location_id: w.locationId },
+          { reference_number: excludedRef.toUpperCase(), location_id: w.locationId },
+        ].sort((a, b) => a.reference_number.localeCompare(b.reference_number))
+      );
       const [b2] = await w.q(
         `SELECT article_code, product_name, weight_kg::text AS weight, scanned_at::text AS at
            FROM factory_ground_scan_items WHERE company_id = $1 AND reference_number = 'B-2'`,

@@ -31,7 +31,8 @@ export const updateFactoryUserInput = {
     hasErpAccess: z.boolean().nullable().optional(),
     hasFactoryAccess: z.boolean().nullable().optional(),
     hiddenCostFields: keyList,
-    hideAllCosts: z.boolean().nullable().optional(),
+    // The handler stores !!hideAllCosts, so 0/1 flags are accepted as before.
+    hideAllCosts: z.union([z.boolean(), z.number()]).nullable().optional(),
   }),
 } satisfies RequestSchemas;
 

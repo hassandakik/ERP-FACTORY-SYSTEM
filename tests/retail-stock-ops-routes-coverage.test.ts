@@ -194,11 +194,17 @@ describe("retail stock operations scope and exchange replays", () => {
     withFactoryWorld(async (w) => {
       for (const res of [
         await w.agent.get("/api/retail/stock/lookup").query({ barcode: "X" }),
-        await w.agent.post("/api/pos/retail/receipts").send({}),
-        await w.agent.post("/api/pos/retail/exchanges").send({}),
         await w.agent.get("/api/retail/variants/1/movements"),
       ]) {
         expect(res.status).toBe(409);
+      }
+      // Empty bodies are refused by request validation before the retail check.
+      for (const res of [
+        await w.agent.post("/api/pos/retail/receipts").send({}),
+        await w.agent.post("/api/pos/retail/exchanges").send({}),
+      ]) {
+        expect(res.status).toBe(400);
+        expect(res.body.code).toBe("REQUEST_VALIDATION_FAILED");
       }
     }));
 

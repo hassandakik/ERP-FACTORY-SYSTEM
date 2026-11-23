@@ -25,7 +25,7 @@ const whatsappRuleInput = {
   params: z.strictObject({ accountId: stringParam }),
   query: emptyQuery,
   body: z.strictObject({
-    enabled: z.boolean().nullable().optional(),
+    enabled: z.union([z.boolean(), z.number()]).nullable().optional(), // the handler stores Boolean(enabled)
     whatsappChatId: z.string().nullable().optional(),
     sendOnPayment: z.boolean().nullable().optional(),
     sendOnReceipt: z.boolean().nullable().optional(),

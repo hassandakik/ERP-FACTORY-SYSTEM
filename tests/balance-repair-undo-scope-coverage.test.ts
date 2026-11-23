@@ -93,7 +93,7 @@ describe("balance repair undo company scope", () => {
       ];
       const before = await balanceRepairState(w, seed);
       for (const [label, items] of runs) {
-        const snapshot = { forged: label };
+        const snapshot = { ledgerSnapshots: [], voucherEntriesAdded: [] };
         const repairRunId = await w.one(
           `INSERT INTO audit_log (user_id, username, company_id, action, table_name, record_identifier, changes)
            VALUES ('test', 'test', $1, 'repair', 'balance_repair_runs', $2, $3::jsonb) RETURNING id`,
@@ -111,7 +111,7 @@ describe("balance repair undo company scope", () => {
       }
 
       // A stored run whose items are malformed is refused as incomplete.
-      const snapshot = { forged: "malformed" };
+      const snapshot = { ledgerSnapshots: [], voucherEntriesAdded: [] };
       const malformed = await w.one(
         `INSERT INTO audit_log (user_id, username, company_id, action, table_name, record_identifier, changes)
          VALUES ('test', 'test', $1, 'repair', 'balance_repair_runs', 'malformed', $2::jsonb) RETURNING id`,

@@ -29,7 +29,13 @@ const confirmStockTransferInput = {
     sourceLocationId: numberish.nullable().optional(),
     destinationLocationId: numberish.nullable().optional(),
     notes: z.string().nullable().optional(),
-    items: z.array(z.strictObject({ stockItemId: numberish.nullable(), quantity: numberish.nullable() })).optional(),
+    // client/src/components/chat-widget/useChatActionsPart1.ts sends `quantity: i.quantity`, which
+    // JSON drops when undefined; the handler refuses a missing id or quantity itself.
+    items: z
+      .array(
+        z.strictObject({ stockItemId: numberish.nullable().optional(), quantity: numberish.nullable().optional() })
+      )
+      .optional(),
     optional: z.boolean().optional(),
     analysisSummary: z.string().nullable().optional(),
     analysisDateRange: z

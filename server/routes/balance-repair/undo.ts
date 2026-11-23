@@ -82,8 +82,12 @@ const applySnapshotSchema = z.strictObject({
 
 const undoInput = {
   query: emptyQuery,
-  // The handler keeps its "No snapshot provided" check.
-  body: z.strictObject({ snapshot: applySnapshotSchema.nullable().optional() }),
+  // The handler keeps its "No snapshot provided" and missing-run checks; the client
+  // (client/src/pages/BalanceRepair.tsx) sends the repairRunId apply returned.
+  body: z.strictObject({
+    repairRunId: z.number().nullable().optional(),
+    snapshot: applySnapshotSchema.nullable().optional(),
+  }),
 } satisfies RequestSchemas;
 
 // The handler's parseInt check stays, so the contract id is kept as a string.

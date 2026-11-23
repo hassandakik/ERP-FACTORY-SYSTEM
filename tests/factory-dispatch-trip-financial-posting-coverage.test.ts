@@ -187,7 +187,7 @@ describe("trip financial finalization", () => {
         "TRIP_POSTING_CONFIRM_REQUIRED"
       );
       const array = await w.agent.post(`${dispatchBase(orderId)}/${open}/financial-finalize`).send([1]);
-      expect(array.body.code).toBe("INVALID_BODY");
+      expect(array.body.code).toBe("REQUEST_VALIDATION_FAILED");
       const badId = await w.agent.post(`${dispatchBase(orderId)}/x/financial-finalize`).send(fp);
       expect(badId.status).toBe(400);
       const manager = await w.agentFor("Manager");

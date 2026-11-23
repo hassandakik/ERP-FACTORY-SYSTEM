@@ -28,9 +28,11 @@ const createCategoryInput = {
 } satisfies RequestSchemas;
 
 // The body is spread into the update; only the editable category fields are accepted.
+// `lang` picks the catalog language: factoryBilingualCatalogRoutes.ts stores `name` as the
+// Arabic name when it is "ar".
 const updateCategoryInput = {
   params: idParams,
-  query: emptyQuery,
+  query: z.strictObject({ lang: z.string().optional() }),
   body: z.strictObject({
     name: z.string().optional(),
     nameAr: z.string().nullable().optional(),

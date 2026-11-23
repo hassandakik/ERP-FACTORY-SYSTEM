@@ -43,7 +43,7 @@ const containersWaSettingsInput = {
   query: emptyQuery,
   body: z.strictObject({
     groupChatId: z.string().optional(),
-    scheduleEnabled: z.boolean().optional(),
+    scheduleEnabled: z.union([z.boolean(), z.number()]).optional(), // the handler stores Boolean(scheduleEnabled)
     scheduleHour: z.union([z.number(), z.string()]).optional(),
   }),
 } satisfies RequestSchemas;
