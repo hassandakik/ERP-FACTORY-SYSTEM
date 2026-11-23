@@ -1,9 +1,9 @@
-// Extracted from ./spGoldenCoastHadiTransferRoutes.ts to keep that module under the source-size cap.
+// Extracted from ./spGoldenCoastPhase7HadiTransferRoutes.ts to keep that module under the source-size cap.
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { bankAccounts, ledgerAccounts } from "@shared/schema";
 import { resultRows } from "../../lib/queryResult";
-import { GOLDEN_COAST_PHASE7_SOURCE_TYPE } from "../../services/accounting/goldenCoastHadiTransfer";
-import { GoldenCoastPhase7RouteError, type DbLike } from "./spGoldenCoastHadiTransferRoutesResolveCompanyPair";
+import { GOLDEN_COAST_PHASE7_SOURCE_TYPE } from "../../services/accounting/goldenCoastPhase7HadiTransfer";
+import { GoldenCoastPhase7RouteError, type DbLike } from "./spGoldenCoastPhase7HadiTransferRoutesResolveCompanyPair";
 
 export async function listCashAccounts(conn: DbLike, companyId: number) {
   const [ledgerRows, bankRows] = await Promise.all([

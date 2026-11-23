@@ -48,7 +48,7 @@ describe("POST /api/vouchers", () => {
       expect(missing.body).toEqual({ message: "Invalid request data", field: "voucherNumber" });
       expect((await post(header(w, { totalAmount: "abc" }))).body.field).toBe("totalAmount");
       expect((await post(header(w, { totalAmount: "-5" }))).body.field).toBe("totalAmount");
-      expect((await post(header(w, { optional: "yes" }))).body.field).toBe("optional");
+      expect((await post(header(w, { optional: "yes" }))).body.code).toBe("REQUEST_VALIDATION_FAILED");
       // Mixed is a stock type, so the route's signed-total allowance for it is never reached.
       expect((await post(header(w, { voucherType: "Mixed", totalAmount: "-293.9" }))).body.code).toBe(
         "STOCK_VOUCHER_TYPE_NOT_ALLOWED"

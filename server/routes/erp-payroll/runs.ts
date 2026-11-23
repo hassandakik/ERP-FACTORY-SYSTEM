@@ -10,6 +10,8 @@ import { eq, desc } from "drizzle-orm";
 import { db } from "../../db";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { requireAuth, requireNonPOS } from "../../auth";
+import { validateRequest } from "../../lib/validateRequest";
+import { createPayrollRunInput } from "./payrollWriteSchemas";
 import { erpPayrollRunItems, erpPayrollRuns } from "@shared/schema";
 import { moneyString, sumMoney } from "../../lib/money";
 import { payrollItemRows, payrollDeductionOf } from "./runsHelpers";
@@ -19,27 +21,33 @@ export function registerPayrollRunRoutes(app: Express) {
   // ── ERP Payroll Runs (draft → paid workflow) ──────────────────────────────
 
   // Create a new payroll run (saves as DRAFT, no ledger entries yet)
-  app.post("/api/payroll/runs", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const { date, notes, items } = req.body;
-      if (!date || !Array.isArray(items) || items.length === 0)
-        return res.status(400).json({ message: "date and items are required" });
-      const checked = payrollItemRows(items, 0);
-      if ("invalidEmployee" in checked)
-        return res.status(400).json({ message: "Invalid payroll salary amounts", employee: checked.invalidEmployee });
-      const createdAt = new Date().toISOString();
-      const [run] = await db
-        .insert(erpPayrollRuns)
-        .values({ companyId, status: "DRAFT", date, notes: notes || null, createdAt })
-        .returning();
-      await db.insert(erpPayrollRunItems).values(checked.rows.map((row) => ({ ...row, runId: run.id })));
-      res.json({ ...run, items });
-    } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+  app.post(
+    "/api/payroll/runs",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createPayrollRunInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const { date, notes, items } = req.body;
+        if (!date || !Array.isArray(items) || items.length === 0)
+          return res.status(400).json({ message: "date and items are required" });
+        const checked = payrollItemRows(items, 0);
+        if ("invalidEmployee" in checked)
+          return res.status(400).json({ message: "Invalid payroll salary amounts", employee: checked.invalidEmployee });
+        const createdAt = new Date().toISOString();
+        const [run] = await db
+          .insert(erpPayrollRuns)
+          .values({ companyId, status: "DRAFT", date, notes: notes || null, createdAt })
+          .returning();
+        await db.insert(erpPayrollRunItems).values(checked.rows.map((row) => ({ ...row, runId: run.id })));
+        res.json({ ...run, items });
+      } catch (e: unknown) {
+        res.status(500).json({ message: getErrorMessage(e) });
+      }
     }
-  });
+  );
 
   // List payroll runs for current company
   app.get("/api/payroll/runs", requireAuth, requireNonPOS, async (req: Request, res: Response) => {

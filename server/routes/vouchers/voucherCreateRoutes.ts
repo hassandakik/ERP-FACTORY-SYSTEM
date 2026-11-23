@@ -14,6 +14,8 @@ import Decimal from "decimal.js";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
 import { handlePostVouchersWithEntriesStep1 } from "./handlePostVouchersWithEntriesStep1";
+import { validateRequest } from "../../lib/validateRequest";
+import { createVoucherInput, createVoucherWithEntriesInput } from "./voucherCreateRoutesSchemas";
 
 /**
  * After saving a journal voucher, if it has a customer entry + a ledger account entry,
@@ -22,7 +24,7 @@ import { handlePostVouchersWithEntriesStep1 } from "./handlePostVouchersWithEntr
  */
 
 export function registerVoucherCreateRoutes(app: Express) {
-  app.post("/api/vouchers", requireAuth, async (req, res) => {
+  app.post("/api/vouchers", requireAuth, validateRequest(createVoucherInput), async (req, res) => {
     try {
       const isPOS = req.user?.role === "POS";
       const voucherType = req.body.voucherType;
@@ -134,65 +136,71 @@ export function registerVoucherCreateRoutes(app: Express) {
   });
 
   // Create a voucher with entries in one transaction
-  app.post("/api/vouchers/with-entries", requireAuth, requireNonPOS, async (req, res) => {
-    const _t = Date.now();
-    const _uid = req.user?.id;
-    const _cid = req.session.currentCompanyId;
-    logger.info("Voucher with-entries create started", {
-      module: "vouchers",
-      action: "createWithEntries",
-      userId: _uid,
-      companyId: _cid,
-    });
-    try {
-      const step1Result = await handlePostVouchersWithEntriesStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { createdVoucher, createdEntries } = step1Result;
-
-      const result = { voucher: createdVoucher, entries: createdEntries };
-
-      // Fire-and-forget intercompany notification check (Payment/Receipt only)
-      triggerIntercompanyNotifications(
-        req.session.currentCompanyId!,
-        createdVoucher.id,
-        createdVoucher.voucherNumber,
-        createdVoucher.voucherDate,
-        createdVoucher.totalAmount || "0",
-        createdVoucher.description,
-        createdEntries.map((e) => e.ledgerAccountId),
-        createdVoucher.voucherType
-      ).catch(() => {});
-
-      // Fire-and-forget: auto-rerun FIFO allocation for any Loans accounts touched
-      autoReallocateLoansAccounts(
-        req.session.currentCompanyId!,
-        createdEntries.map((e) => e.ledgerAccountId)
-      ).catch(() => {});
-
-      logger.info("Voucher with-entries create succeeded", {
+  app.post(
+    "/api/vouchers/with-entries",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createVoucherWithEntriesInput),
+    async (req, res) => {
+      const _t = Date.now();
+      const _uid = req.user?.id;
+      const _cid = req.session.currentCompanyId;
+      logger.info("Voucher with-entries create started", {
         module: "vouchers",
         action: "createWithEntries",
         userId: _uid,
         companyId: _cid,
-        voucherId: createdVoucher.id,
-        durationMs: Date.now() - _t,
       });
-      res.json(result);
-    } catch (error: unknown) {
-      logger.error("Voucher with-entries create failed", {
-        module: "vouchers",
-        action: "createWithEntries",
-        userId: _uid,
-        companyId: _cid,
-        durationMs: Date.now() - _t,
-        error,
-      });
-      if (error instanceof PostingValidationError) {
-        return res.status(400).json({ message: error.message, code: error.code });
+      try {
+        const step1Result = await handlePostVouchersWithEntriesStep1(req, res);
+        if (step1Result.done) return step1Result.value;
+        const { createdVoucher, createdEntries } = step1Result;
+
+        const result = { voucher: createdVoucher, entries: createdEntries };
+
+        // Fire-and-forget intercompany notification check (Payment/Receipt only)
+        triggerIntercompanyNotifications(
+          req.session.currentCompanyId!,
+          createdVoucher.id,
+          createdVoucher.voucherNumber,
+          createdVoucher.voucherDate,
+          createdVoucher.totalAmount || "0",
+          createdVoucher.description,
+          createdEntries.map((e) => e.ledgerAccountId),
+          createdVoucher.voucherType
+        ).catch(() => {});
+
+        // Fire-and-forget: auto-rerun FIFO allocation for any Loans accounts touched
+        autoReallocateLoansAccounts(
+          req.session.currentCompanyId!,
+          createdEntries.map((e) => e.ledgerAccountId)
+        ).catch(() => {});
+
+        logger.info("Voucher with-entries create succeeded", {
+          module: "vouchers",
+          action: "createWithEntries",
+          userId: _uid,
+          companyId: _cid,
+          voucherId: createdVoucher.id,
+          durationMs: Date.now() - _t,
+        });
+        res.json(result);
+      } catch (error: unknown) {
+        logger.error("Voucher with-entries create failed", {
+          module: "vouchers",
+          action: "createWithEntries",
+          userId: _uid,
+          companyId: _cid,
+          durationMs: Date.now() - _t,
+          error,
+        });
+        if (error instanceof PostingValidationError) {
+          return res.status(400).json({ message: error.message, code: error.code });
+        }
+        res.status(errorStatus(error)).json(errorBody(error));
       }
-      res.status(errorStatus(error)).json(errorBody(error));
     }
-  });
+  );
 
   // Create Payment or Receipt voucher with all entries in one batch
 }

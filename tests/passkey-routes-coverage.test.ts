@@ -77,13 +77,22 @@ const counterOf = async (w: FactoryWorld, credentialId: string) =>
 const credentialsOf = (w: FactoryWorld, userId: string) =>
   w.q(`SELECT credential_id FROM passkey_credentials WHERE user_id = $1 ORDER BY id`, [userId]);
 
+/** A registration response in the browser library's shape (the route validates it). */
+const registration = (id: string, response: Record<string, unknown> = {}) => ({
+  id,
+  rawId: id,
+  type: "public-key",
+  clientExtensionResults: {},
+  response: { clientDataJSON: "e30", attestationObject: "o2M", ...response },
+});
+
 describe("registration", () => {
   it("refuses anonymous callers and a verify without a challenge", () =>
     withFactoryWorld(async (w) => {
       const anon = await anonymous();
       expect((await anon.post("/api/auth/passkey/register/options")).status).toBe(401);
       expect((await anon.post("/api/auth/passkey/register/verify")).status).toBe(401);
-      const res = await w.agent.post("/api/auth/passkey/register/verify").send({ id: "x" });
+      const res = await w.agent.post("/api/auth/passkey/register/verify").send(registration("x"));
       expect(res.status).toBe(400);
       expect(res.body.message).toBe("No challenge in session");
       expect(webauthn.verifyRegistration).not.toHaveBeenCalled();
@@ -93,12 +102,12 @@ describe("registration", () => {
     withFactoryWorld(async (w) => {
       await w.agent.post("/api/auth/passkey/register/options").send({});
       webauthn.verifyRegistration.mockResolvedValueOnce({ verified: false });
-      expect((await w.agent.post("/api/auth/passkey/register/verify").send({ id: "c1" })).status).toBe(400);
+      expect((await w.agent.post("/api/auth/passkey/register/verify").send(registration("c1"))).status).toBe(400);
       webauthn.verifyRegistration.mockResolvedValueOnce({ verified: true, registrationInfo: undefined });
-      const noInfo = await w.agent.post("/api/auth/passkey/register/verify").send({ id: "c1" });
+      const noInfo = await w.agent.post("/api/auth/passkey/register/verify").send(registration("c1"));
       expect(noInfo.body.message).toBe("Verification failed");
       webauthn.verifyRegistration.mockRejectedValueOnce(new Error("Unexpected registration response origin"));
-      const origin = await w.agent.post("/api/auth/passkey/register/verify").send({ id: "c1" });
+      const origin = await w.agent.post("/api/auth/passkey/register/verify").send(registration("c1"));
       expect(origin.status).toBe(500);
       expect(origin.body.message).toMatch(/origin/);
       expect(await credentialsOf(w, w.userId)).toEqual([]);
@@ -120,7 +129,7 @@ describe("registration", () => {
         verified: true,
         registrationInfo: { credential: { id: `${w.tag}-new`, publicKey: new Uint8Array([1, 2, 3, 4]), counter: 0 } },
       });
-      const body = { id: `${w.tag}-new`, deviceName: "Phone", response: { transports: ["hybrid"] } };
+      const body = { ...registration(`${w.tag}-new`, { transports: ["hybrid"] }), deviceName: "Phone" };
       const ok = await w.agent.post("/api/auth/passkey/register/verify").send(body);
       expect(ok.body).toEqual({ verified: true });
       expect(webauthn.verifyRegistration).toHaveBeenCalledWith(
@@ -163,7 +172,7 @@ describe("authentication", () => {
     withFactoryWorld(async (w) => {
       await credential(w, w.userId, `${w.tag}-key`, 7);
       const anon = await anonymous();
-      const res = await anon.post("/api/auth/passkey/authenticate/verify").send({ id: `${w.tag}-key` });
+      const res = await anon.post("/api/auth/passkey/authenticate/verify").send(authAssertion(`${w.tag}-key`, "none"));
       expect(res.status).toBe(400);
       expect(res.body.message).toBe("No challenge in session");
       expect(webauthn.verifyAuthentication).not.toHaveBeenCalled();
@@ -181,14 +190,17 @@ const RP = { id: "erp.example.test", origin: "https://erp.example.test" };
 
 type Assertion = { challenge: string; origin: string; rpID: string; counter: number };
 type VerifyOptions = {
-  response: { response: Assertion };
+  response: { response: { clientDataJSON: string; authenticatorData: string } };
   expectedChallenge: string;
   expectedOrigin: string[];
   expectedRPID: string;
   credential: { id: string; counter: number };
 };
 function libraryVerify(opts: VerifyOptions) {
-  const a = opts.response.response;
+  const a: Assertion = {
+    ...JSON.parse(opts.response.response.clientDataJSON),
+    ...JSON.parse(opts.response.response.authenticatorData),
+  };
   if (a.challenge !== opts.expectedChallenge) throw new Error("Unexpected authentication response challenge");
   if (!opts.expectedOrigin.includes(a.origin)) throw new Error("Unexpected authentication response origin");
   if (a.rpID !== opts.expectedRPID) throw new Error("Unexpected RP ID hash");
@@ -197,6 +209,22 @@ function libraryVerify(opts: VerifyOptions) {
     throw new Error(`Response counter value ${a.counter} was lower than expected ${stored}`);
   }
   return { verified: true, authenticationInfo: { newCounter: a.counter, credentialID: opts.credential.id } };
+}
+
+/** An assertion in the browser library's shape; the fake library reads the scripted values back. */
+function authAssertion(id: string, challenge: string, overrides: Partial<Assertion> = {}) {
+  const a = { challenge, origin: RP.origin, rpID: RP.id, counter: 8, ...overrides };
+  return {
+    id,
+    rawId: id,
+    type: "public-key",
+    clientExtensionResults: {},
+    response: {
+      clientDataJSON: JSON.stringify({ challenge: a.challenge, origin: a.origin }),
+      authenticatorData: JSON.stringify({ rpID: a.rpID, counter: a.counter }),
+      signature: "sig",
+    },
+  };
 }
 
 /** An anonymous browser that asked for sign-in options (optionally for a username). */
@@ -208,12 +236,7 @@ async function signInAttempt(username?: string, withOptions = true) {
     expect(options.status).toBe(200);
     challenge = options.body.challenge;
   }
-  const assertion = (id: string, overrides: Partial<Assertion> = {}) => ({
-    id,
-    rawId: id,
-    type: "public-key",
-    response: { challenge, origin: RP.origin, rpID: RP.id, counter: 8, ...overrides },
-  });
+  const assertion = (id: string, overrides: Partial<Assertion> = {}) => authAssertion(id, challenge, overrides);
   return { anon, challenge, assertion };
 }
 

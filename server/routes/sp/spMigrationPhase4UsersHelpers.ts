@@ -1,7 +1,7 @@
 // Extracted from ./spMigrationPhase4Users.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { pn } from "./spMigrationCommon";
+import { pn } from "./spMigrationPhase2Common";
 import { resolveTargetLedgerAccount, resolveTargetLocation } from "./spMigrationCutoverReadiness";
 import { resultRows, firstRow } from "../../lib/queryResult";
 import { toFiniteNumber } from "@shared/typeGuards";

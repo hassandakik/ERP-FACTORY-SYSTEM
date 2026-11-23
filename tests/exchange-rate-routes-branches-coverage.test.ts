@@ -134,12 +134,13 @@ describe("exchange-rate reads", () => {
 describe("exchange-rate saves", () => {
   it("refuses read-only roles, invalid bodies, unconfigured and wrong pairs and stale daily dates", () =>
     withFactoryWorld(async (w) => {
-      const viewer = await w.agentFor("View Only");
-      expect((await viewer.post(BASE).send({})).status).toBe(403);
-      expect((await w.agent.post(BASE).query({ companyId: "999999" }).send({})).status).toBe(403);
-
       const date = await today(w);
       const body = { fromCurrency: "USD", toCurrency: "ZMW", rate: "21", effectiveDate: date };
+      const viewer = await w.agentFor("View Only");
+      expect((await viewer.post(BASE).send(body)).status).toBe(403);
+      expect((await w.agent.post(BASE).query({ companyId: "999999" }).send(body)).status).toBe(403);
+      const empty = await w.agent.post(BASE).send({});
+      expect([empty.status, empty.body.code]).toEqual([400, "REQUEST_VALIDATION_FAILED"]);
       const invalid = await w.agent.post(BASE).send({ ...body, rate: "-1" });
       expect(invalid.status).toBe(400);
       expect(invalid.body.message).toBe("Validation error");

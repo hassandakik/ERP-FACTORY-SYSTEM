@@ -6,6 +6,7 @@ import { retailProductVariants, retailProducts } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { toCsv } from "../../services/retail/retailVariantReports";
 import {
   createRetailStockCountSession,
@@ -19,7 +20,7 @@ import {
 } from "../../services/retail/retailStockCount";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 
-const createSchema = z.object({
+const createSchema = z.strictObject({
   locationId: z.coerce.number().int().positive(),
   notes: z.string().trim().max(2000).nullable().optional(),
   includeAllVariants: z.boolean().optional(),
@@ -27,7 +28,7 @@ const createSchema = z.object({
 });
 
 const scanSchema = z
-  .object({
+  .strictObject({
     barcode: z.string().trim().min(1).max(191).optional(),
     variantId: z.coerce.number().int().positive().optional(),
     quantity: z.coerce.number().finite().positive().optional(),
@@ -37,6 +38,14 @@ const scanSchema = z
   .refine((value) => Boolean(value.barcode) || Boolean(value.variantId), {
     message: "A barcode or variant is required",
   });
+
+// Transitions with no required field may be posted with no body at all.
+export const sessionInput = <T extends z.ZodType>(body: T) =>
+  ({ params: idParams, query: emptyQuery, body: body.optional() }) satisfies RequestSchemas;
+
+const createInput = { query: emptyQuery, body: createSchema } satisfies RequestSchemas;
+const startInput = sessionInput(z.strictObject({ includeAllVariants: z.boolean().optional() }));
+const scanInput = { params: idParams, query: emptyQuery, body: scanSchema } satisfies RequestSchemas;
 
 const SESSION_COUNT_COLUMNS = [
   { key: "code", label: "Session" },
@@ -127,11 +136,11 @@ export function registerRetailStockCountRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/pos/retail/stock-counts", requireAuth, async (req, res) => {
+  app.post("/api/pos/retail/stock-counts", requireAuth, validateRequest(createInput), async (req, res) => {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const body = createSchema.parse(req.body ?? {});
+      const body = validatedInput(req, createInput).body;
       await ensureCompanyLocation(companyId, body.locationId);
       const session = await createRetailStockCountSession({
         companyId,
@@ -175,15 +184,13 @@ export function registerRetailStockCountRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/pos/retail/stock-counts/:id/start", requireAuth, async (req, res) => {
+  app.post("/api/pos/retail/stock-counts/:id/start", requireAuth, validateRequest(startInput), async (req, res) => {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const sessionId = Number(req.params.id);
-      if (!Number.isInteger(sessionId) || sessionId <= 0) return res.status(400).json({ message: "Invalid session" });
-      const includeAllVariants = z
-        .object({ includeAllVariants: z.boolean().optional() })
-        .parse(req.body ?? {}).includeAllVariants;
+      const { params, body } = validatedInput(req, startInput);
+      const sessionId = params.id;
+      const includeAllVariants = body?.includeAllVariants;
       const result = await startRetailStockCountSession({
         companyId,
         sessionId,
@@ -196,13 +203,12 @@ export function registerRetailStockCountRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/pos/retail/stock-counts/:id/scan", requireAuth, async (req, res) => {
+  app.post("/api/pos/retail/stock-counts/:id/scan", requireAuth, validateRequest(scanInput), async (req, res) => {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const sessionId = Number(req.params.id);
-      if (!Number.isInteger(sessionId) || sessionId <= 0) return res.status(400).json({ message: "Invalid session" });
-      const body = scanSchema.parse(req.body ?? {});
+      const { params, body } = validatedInput(req, scanInput);
+      const sessionId = params.id;
       let variantId = body.variantId ?? null;
       if (!variantId && body.barcode) {
         const [variant] = await db

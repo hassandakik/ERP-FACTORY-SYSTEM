@@ -172,14 +172,14 @@ describe("combined dispatch invoice", () => {
       const loading = await loadingWithBales(w, ["30.00"]);
       await postedTrip(w, loading.orderId, [loading.bales[0].reference]);
       const fp = (await w.agent.get(reconBase(loading.orderId))).body.fingerprint;
-      for (const bad of [
-        [],
-        { ...finalizeBody(fp), confirmNoDuplicateReceivable: false },
-        { ...finalizeBody(fp), reason: "short" },
-      ]) {
+      for (const [bad, code] of [
+        [[], "REQUEST_VALIDATION_FAILED"],
+        [{ ...finalizeBody(fp), confirmNoDuplicateReceivable: false }, "COMBINED_INVOICE_CONFIRMATION_REQUIRED"],
+        [{ ...finalizeBody(fp), reason: "short" }, "COMBINED_INVOICE_CONFIRMATION_REQUIRED"],
+      ] as Array<[unknown, string]>) {
         const res = await finalize(w, loading.orderId, bad);
         expect(res.status).toBe(400);
-        expect(res.body.code).toBe("COMBINED_INVOICE_CONFIRMATION_REQUIRED");
+        expect(res.body.code).toBe(code);
       }
       const manager = await w.agentFor("Manager");
       const denied = await finalize(w, loading.orderId, finalizeBody(fp), manager);

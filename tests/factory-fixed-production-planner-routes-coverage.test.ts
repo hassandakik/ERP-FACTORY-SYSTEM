@@ -44,29 +44,29 @@ describe("fixed production planner", () => {
         [other]
       );
       const save = (body: Record<string, unknown>) => w.agent.post(`${BASE}/save`).send(body);
-      for (const body of [
-        { allocations20t: null, expectedRevision: 0 },
-        { allocations20t: [], expectedRevision: 0 },
-        { allocations20t: "x", expectedRevision: 0 },
-        { allocations20t: {}, expectedRevision: -1 },
-        { allocations20t: {}, expectedRevision: 1.5 },
-      ]) {
-        expect((await save(body)).body.message, JSON.stringify(body)).toMatch(/Invalid allocations/);
+      for (const [body, message] of [
+        [{ allocations20t: null, expectedRevision: 0 }, /Invalid request data/],
+        [{ allocations20t: [], expectedRevision: 0 }, /Invalid request data/],
+        [{ allocations20t: "x", expectedRevision: 0 }, /Invalid request data/],
+        [{ allocations20t: {}, expectedRevision: -1 }, /Invalid allocations/],
+        [{ allocations20t: {}, expectedRevision: 1.5 }, /Invalid allocations/],
+      ] as Array<[Record<string, unknown>, RegExp]>) {
+        expect((await save(body)).body.message, JSON.stringify(body)).toMatch(message);
       }
       const many = Object.fromEntries(Array.from({ length: 1001 }, (_, i) => [String(i + 1), 1]));
       expect((await save({ allocations20t: many, expectedRevision: 0 })).body.message).toMatch(/Too many/);
-      for (const allocations20t of [
-        { "0": 1 },
-        { "cat:0": 1 },
-        { abc: 1 },
-        { "1": "2" },
-        { "1": -1 },
-        { "1": 1.2345 },
-        { "1": 1e21 },
-      ]) {
+      for (const [allocations20t, message] of [
+        [{ "0": 1 }, /Invalid 20-ton quantity/],
+        [{ "cat:0": 1 }, /Invalid 20-ton quantity/],
+        [{ abc: 1 }, /Invalid 20-ton quantity/],
+        [{ "1": "2" }, /Invalid request data/],
+        [{ "1": -1 }, /Invalid 20-ton quantity/],
+        [{ "1": 1.2345 }, /Invalid 20-ton quantity/],
+        [{ "1": 1e21 }, /Invalid 20-ton quantity/],
+      ] as Array<[Record<string, unknown>, RegExp]>) {
         const res = await save({ allocations20t, expectedRevision: 0 });
         expect(res.status, JSON.stringify(allocations20t)).toBe(400);
-        expect(res.body.message).toMatch(/Invalid 20-ton quantity/);
+        expect(res.body.message).toMatch(message);
       }
       for (const key of [String(foreignSupplier), `cat:${foreignCategory}`]) {
         const res = await save({ allocations20t: { [key]: 2 }, expectedRevision: 0 });

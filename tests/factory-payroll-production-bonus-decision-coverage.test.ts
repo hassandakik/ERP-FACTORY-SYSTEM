@@ -85,7 +85,8 @@ describe("payroll production bonuses", () => {
         "decision must be APPROVED or REJECTED"
       );
       const none = await post(p.payrollId, { decision: "APPROVED", items: [{ runId: "a", workerId: -1 }, null] });
-      expect(none.body.message).toBe("Choose at least one production bonus allocation");
+      expect(none.status).toBe(400);
+      expect(none.body.message).toBe("Invalid request data");
       const unmatched = await post(p.payrollId, { decision: "APPROVED", items: [{ runId: 2147483000, workerId: 1 }] });
       expect(unmatched.status).toBe(400);
       expect(unmatched.body.message).toMatch(/No matching production bonus/);

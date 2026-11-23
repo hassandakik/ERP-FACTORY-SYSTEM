@@ -21,11 +21,11 @@ import {
   planGoldenCoastAccountProvisioning,
   type GoldenCoastAccountRole,
   type GoldenCoastLedgerRow,
-} from "./goldenCoastAccounts";
+} from "./goldenCoastPhase2Accounts";
 import {
   buildGoldenCoastPhase11MonthlyClosePosting,
   planGoldenCoastPhase11MonthlyClose,
-} from "./goldenCoastMonthlyClose";
+} from "./goldenCoastPhase11MonthlyClose";
 
 /** Roles that record what Golden Coast owes someone else. */
 const OBLIGATION_ROLES: readonly GoldenCoastAccountRole[] = ["gc_sales_cash", "hassan_savings"];

@@ -197,12 +197,13 @@ describe("label banner images", () => {
       const slug = slugOf(w, "img");
       await create(w, { label: "Image", colorHex: "#123", slug });
 
-      const noFile = await w.agent.post(`${BANNERS}/${slug}`).field("note", "x");
+      const noFile = await w.agent.post(`${BANNERS}/${slug}`);
       expect(noFile.body).toEqual({ message: "No image uploaded" });
       const badSlug = await w.agent
         .post(`${BANNERS}/Bad_Slug`)
         .attach("image", PNG, { filename: "a.png", contentType: "image/png" });
-      expect(badSlug.body).toEqual({ message: "Invalid slug" });
+      // The route's params schema refuses a slug outside [a-z0-9-].
+      expect(badSlug.status).toBe(400);
       const wrongType = await w.agent
         .post(`${BANNERS}/${slug}`)
         .attach("image", Buffer.from("x"), { filename: "a.txt", contentType: "text/plain" });

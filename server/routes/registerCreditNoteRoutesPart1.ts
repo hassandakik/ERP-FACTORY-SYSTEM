@@ -8,34 +8,42 @@ import { PosZmwRateError } from "../services/pos/posZmwRatePolicy";
 import { requireAuth, requireNonPOS } from "../auth";
 import { createCreditNoteTx } from "../services/inventory/creditNoteCreate";
 import { capturePcCreditNoteCreateTx } from "../services/inventory/creditNotePcCapture";
+import { validateRequest } from "../lib/validateRequest";
+import { createCreditNoteInput } from "./creditNoteRouteSchemas";
 
 export function registerCreditNoteRoutesPart1(app: Express) {
-  app.post("/api/credit-notes", requireAuth, requireNonPOS, async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const actor = { userId: req.session.userId!, username: req.session.username || "unknown" };
-      const noteType = req.body?.noteType;
-      const voucher = await db.transaction(async (tx) => {
-        const created = await createCreditNoteTx(tx, companyId, req.body, actor);
-        // On a PC in entry mode the note is recorded for the cloud in the same
-        // transaction (Phase D4); elsewhere this does nothing.
-        await capturePcCreditNoteCreateTx(tx, created, req.body, actor);
-        return created;
-      });
+  app.post(
+    "/api/credit-notes",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createCreditNoteInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const actor = { userId: req.session.userId!, username: req.session.username || "unknown" };
+        const noteType = req.body?.noteType;
+        const voucher = await db.transaction(async (tx) => {
+          const created = await createCreditNoteTx(tx, companyId, req.body, actor);
+          // On a PC in entry mode the note is recorded for the cloud in the same
+          // transaction (Phase D4); elsewhere this does nothing.
+          await capturePcCreditNoteCreateTx(tx, created, req.body, actor);
+          return created;
+        });
 
-      res.json({
-        success: true,
-        voucherId: voucher.id,
-        voucherNumber: voucher.voucherNumber,
-        message: `${noteType} created successfully`,
-      });
-    } catch (error: unknown) {
-      if (error instanceof PosZmwRateError) {
-        return res.status(error.statusCode).json({ code: error.code, message: error.message });
+        res.json({
+          success: true,
+          voucherId: voucher.id,
+          voucherNumber: voucher.voucherNumber,
+          message: `${noteType} created successfully`,
+        });
+      } catch (error: unknown) {
+        if (error instanceof PosZmwRateError) {
+          return res.status(error.statusCode).json({ code: error.code, message: error.message });
+        }
+        logger.error("Credit/Debit note error:", { error });
+        res.status(error instanceof HttpError ? error.statusCode : 500).json({ message: getErrorMessage(error) });
       }
-      logger.error("Credit/Debit note error:", { error });
-      res.status(error instanceof HttpError ? error.statusCode : 500).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 }

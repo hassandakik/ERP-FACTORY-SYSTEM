@@ -113,7 +113,7 @@ describe("bulk PO overrides", () => {
       const bulk = (body: object) => w.agent.put(`${URL}/bulk`).send(body);
       expect((await bulk({ supplierId: f.own, overrides: "x" })).status).toBe(400);
       const many = new Array(5001).fill(0);
-      expect((await bulk({ supplierId: f.own, overrides: many })).body.message).toBe("Too many overrides");
+      expect((await bulk({ supplierId: f.own, overrides: many })).body.message).toBe("Invalid request data");
       expect((await bulk({ supplierId: f.foreignSupplier, overrides: [] })).status).toBe(404);
       expect((await bulk({ supplierId: f.own, overrides: [] })).body).toEqual({ ok: true });
       expect((await bulk({ supplierId: f.own, overrides: [{ stockItemId: "x", poPrice: 1 }] })).status).toBe(400);

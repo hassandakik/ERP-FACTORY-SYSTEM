@@ -1,5 +1,5 @@
-import "./bandwidthHotspotGuard";
-import "./bandwidthPayloadGuard";
+import "./bandwidthPhase1HotspotGuard";
+import "./bandwidthPhase2PayloadGuard";
 import {
   accountingResponseCode,
   attachAccountingRequestIdentity,
@@ -13,7 +13,7 @@ import {
   markPhase5VoucherRequestOutcomeUncertain,
   releasePhase5VoucherRequestIdentity,
   shouldReleasePhase5VoucherRequestIdentity,
-} from "./voucherRequestIdentity";
+} from "./phase5VoucherRequestIdentity";
 import { isPhase5OperationalVoucherRequest, type VoucherRequestPayload } from "@shared/voucherPathIdentityPolicy";
 
 function resolvePath(input: RequestInfo | URL): string | null {

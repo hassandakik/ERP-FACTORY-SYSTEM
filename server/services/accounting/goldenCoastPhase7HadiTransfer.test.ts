@@ -10,7 +10,7 @@ import {
   planGoldenCoastPhase7Transfer,
   type GoldenCoastPhase7RoleAccounts,
   type GoldenCoastPhase7TransferInput,
-} from "./goldenCoastHadiTransfer";
+} from "./goldenCoastPhase7HadiTransfer";
 
 const accounts: GoldenCoastPhase7RoleAccounts = {
   gcSalesCashAccountId: 101,

@@ -8,6 +8,8 @@ import { resultRows } from "../../../lib/queryResult";
 import { logger } from "../../../lib/logger";
 import { resolveOrder } from "./loadingDispatchRouteHelpers";
 import { loadingAccess } from "./registerFactoryLoadingDispatchRoutesStep1";
+import { validateRequest } from "../../../lib/validateRequest";
+import { cancelDispatchInput } from "./loadingDispatchRoutesSchemas";
 
 export function registerFactoryLoadingDispatchRoutesStep2(app: Express) {
   // "Delete Dispatch" archives an open trip, including a previously closed
@@ -18,6 +20,7 @@ export function registerFactoryLoadingDispatchRoutesStep2(app: Express) {
     "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId/cancel",
     requireAuth,
     loadingAccess,
+    validateRequest(cancelDispatchInput),
     async (req, res) => {
       try {
         const scope = await resolveOrder(req, res);

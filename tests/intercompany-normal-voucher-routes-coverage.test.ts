@@ -96,8 +96,8 @@ describe("voucher preview", () => {
     inWorld(async (ctx) => {
       const url = "/api/intercompany-container-trading/payments/voucher-preview";
       const invalid = await ctx.agent.post(url).send({ voucherType: "Journal" });
-      expect(invalid.status).toBe(422);
-      expect(invalid.body.code).toBe("IC_VOUCHER_INPUT");
+      expect(invalid.status).toBe(400);
+      expect(invalid.body.code).toBe("REQUEST_VALIDATION_FAILED");
 
       const plain = await ctx.agent
         .post(url)

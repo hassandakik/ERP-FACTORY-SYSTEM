@@ -1,12 +1,12 @@
-// Extracted from ./cloudEventStore.mjs to keep that module under the source-size cap.
-import { translatePhase9LanStockItems } from "./stockItemMap.mjs";
-import { hasVerifiedCloudWriterAuthority, validatePhase8OperatorApproval } from "./applyStore.mjs";
+// Extracted from ./phase9CloudEventStore.mjs to keep that module under the source-size cap.
+import { translatePhase9LanStockItems } from "./phase9StockItemMap.mjs";
+import { hasVerifiedCloudWriterAuthority, validatePhase8OperatorApproval } from "./phase8ApplyStore.mjs";
 import {
   EVENT_APPLY_OUTCOMES,
   isPhase9EventStream,
   phase9OverridableConflicts,
   validatePhase9Event,
-} from "./eventProtocol.mjs";
+} from "./phase9EventProtocol.mjs";
 import {
   DAY,
   MAX_SEQUENCE,
@@ -15,8 +15,8 @@ import {
   SEQUENCE,
   rowEvent,
   sameEvidence,
-} from "./ensureCloudEventSchema.mjs";
-import { RECEIPT_COLUMNS, receiptFromRow, recordConflict } from "./stageEvents.mjs";
+} from "./ensurePhase9CloudEventSchema.mjs";
+import { RECEIPT_COLUMNS, receiptFromRow, recordConflict } from "./stagePhase9Events.mjs";
 
 /**
  * Apply exactly one staged event. `handlers[kind]` provides

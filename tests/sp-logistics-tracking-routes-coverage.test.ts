@@ -28,7 +28,7 @@ describe("SP GIT tracking refusals", () => {
       expect((await patch(w, 0, {})).status).toBe(400);
       const invalid = await patch(w, id, { shopName: 5 });
       expect(invalid.status).toBe(400);
-      expect(invalid.body.message).toBe("Invalid tracking data");
+      expect(invalid.body.code).toBe("REQUEST_VALIDATION_FAILED");
       expect((await patch(w, id, { offloadDate: "2026-02-01" })).body.message).toContain("Offload and automated ETA");
       expect((await patch(w, id, { etaSource: "manual" })).status).toBe(400);
       const status = await patch(w, id, { status: "Offloaded" });

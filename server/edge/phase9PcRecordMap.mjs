@@ -17,7 +17,7 @@
  * using it, or the delivery device id without one) and always read for one
  * company only, so one company's rows never translate another's entries.
  */
-import { Phase9ApplyRefusal } from "./ensureCloudEventSchema.mjs";
+import { Phase9ApplyRefusal } from "./ensurePhase9CloudEventSchema.mjs";
 import { PHASE9_PC_RECORD_ID_BASE } from "./phase9CustomerCreateEnvelope.mjs";
 
 export const PHASE9_PC_RECORD_TYPES = Object.freeze({

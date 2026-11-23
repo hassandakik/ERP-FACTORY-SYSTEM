@@ -53,7 +53,7 @@ describe("product cascade update refusals", () => {
         w.agent.post(url(id)).set("Content-Type", "application/json").send(JSON.stringify(body));
 
       expect((await post({}, "abc")).status).toBe(400);
-      expect((await post([1, 2])).body.message).toBe("A valid product update is required");
+      expect((await post([1, 2])).body.message).toBe("Invalid request data");
       expect((await post({ name: "x" }, 2147483000)).status).toBe(404);
       const other = await w.one(`INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`, [
         `${w.tag}O`,

@@ -1,7 +1,6 @@
 // Extracted from ./orderChargesRoutes.ts
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { parseId } from "../../../lib/parseId";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -20,6 +19,8 @@ import {
   postOrderChargeVoucherTx,
   syncOrderTotalsTx,
 } from "./orderChargeLedger";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
+import { addChargeInput, relinkChargeVouchersInput } from "./orderChargesRoutesSchemas";
 
 /**
  * Phase 22 (C): every charge route runs in one transaction — the order row is
@@ -63,104 +64,107 @@ async function customerLedgerAccountId(companyId: number, customerId: number): P
 }
 
 export function registerOrderChargesRoutesStep1(app: Express) {
-  app.post("/api/factory/customer-orders/:id/charges", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-      const orderId = parseId(req.params.id);
-
-      if (orderId === null) return res.status(400).json({ message: "Invalid id" });
-      const { name, amount, chargeType, ledgerAccountId } = req.body;
-      if (!name || !amount) return res.status(400).json({ message: "name and amount are required" });
-
-      const [orderPreview] = await db
-        .select({ customerId: customerOrders.customerId, status: customerOrders.status })
-        .from(customerOrders)
-        .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
-      if (!orderPreview) return res.status(404).json({ message: "Order not found" });
-      // Charge vouchers are only posted on FINALIZED invoices. Non-finalized
-      // order charges remain operational amounts until the customer is billed.
-      const chargeAmt = parseMoneyInput(String(amount)) ?? toMoney(0);
-      const resolvedLedgerAccountId = ledgerAccountId ? parseInt(ledgerAccountId) : null;
-      // Master data first (its own commit): the customer's ledger account.
-      const customerAccountId =
-        resolvedLedgerAccountId && chargeAmt.greaterThan(0) && orderPreview.status === "FINALIZED"
-          ? await customerLedgerAccountId(companyId, orderPreview.customerId)
-          : null;
-
-      const result = await db.transaction(async (tx) => {
-        const order = await lockCustomerOrderTx(tx, companyId, orderId);
-        if (!order) throw new OrderChargeHttpError(404, "Order not found");
-
-        const [newCharge] = await tx
-          .insert(customerOrderCharges)
-          .values({
-            orderId,
-            name,
-            amount: String(amount),
-            chargeType: chargeType || "OTHER",
-            ledgerAccountId: resolvedLedgerAccountId,
-          })
-          .returning();
-
-        await recalculateOrderTotals(tx, orderId);
-        const status = order.status;
-
-        let chargeWarning: string | undefined;
-        if (status === "FINALIZED") {
-          // Create charge voucher (FINALIZED path). Gate: a linked ledger account and
-          // an amount > 0; the invoice number falls back to ORD-{id} for old orders.
-          if (newCharge && resolvedLedgerAccountId && chargeAmt.greaterThan(0) && customerAccountId) {
-            const voucherRef = order.invoiceNumber || `ORD-${orderId}`;
-            await postOrderChargeVoucherTx(tx, {
-              companyId,
-              chargeId: newCharge.id,
-              voucherNumber: finalizedChargeVoucherNumber(voucherRef, newCharge.id),
-              voucherDate: order.orderDate || getClientDate(req),
-              description: order.containerNumber
-                ? `${name} for offloaded container - ${order.containerNumber}`
-                : `${name} - ${voucherRef}`,
-              customerId: order.customerId,
-              customerLedgerAccountId: customerAccountId,
-              chargeLedgerAccountId: resolvedLedgerAccountId,
-              amount: chargeAmt,
-            });
-          } else if (newCharge && !resolvedLedgerAccountId && chargeAmt.greaterThan(0)) {
-            chargeWarning =
-              "Charge saved but no ledger entry was created — no ledger account was linked to this charge.";
-          }
-        }
-        // Pending/Loading/Verified charges do not generate customer debt.
-        // finalize-loading/finalize.ts creates their vouchers when the order
-        // becomes FINALIZED, while preserving any historical linked PRE-vouchers.
-
-        await syncOrderTotalsTx(tx, companyId, orderId);
-        return { chargeWarning };
-      });
-
-      const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
-      const updatedCharges = await db
-        .select()
-        .from(customerOrderCharges)
-        .where(eq(customerOrderCharges.orderId, orderId));
-      res.json({ ...updatedOrder, charges: updatedCharges, warning: result.chargeWarning });
-    } catch (error: unknown) {
-      chargeErrorResponse(res, error, "Error adding charge to order:");
-    }
-  });
-
-  // Retroactively create missing ledger vouchers for charges that were saved without one
   app.post(
-    "/api/factory/customer-orders/:id/charges/relink-vouchers",
+    "/api/factory/customer-orders/:id/charges",
     requireAuth,
+    validateRequest(addChargeInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const orderId = parseId(req.params.id);
-        if (orderId === null) return res.status(400).json({ message: "Invalid id" });
+        const orderId = validatedInput(req, addChargeInput).params.id;
+        const { name, amount, chargeType, ledgerAccountId } = req.body;
+        if (!name || !amount) return res.status(400).json({ message: "name and amount are required" });
+
+        const [orderPreview] = await db
+          .select({ customerId: customerOrders.customerId, status: customerOrders.status })
+          .from(customerOrders)
+          .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
+        if (!orderPreview) return res.status(404).json({ message: "Order not found" });
+        // Charge vouchers are only posted on FINALIZED invoices. Non-finalized
+        // order charges remain operational amounts until the customer is billed.
+        const chargeAmt = parseMoneyInput(String(amount)) ?? toMoney(0);
+        const resolvedLedgerAccountId = ledgerAccountId ? parseInt(String(ledgerAccountId)) : null;
+        // Master data first (its own commit): the customer's ledger account.
+        const customerAccountId =
+          resolvedLedgerAccountId && chargeAmt.greaterThan(0) && orderPreview.status === "FINALIZED"
+            ? await customerLedgerAccountId(companyId, orderPreview.customerId)
+            : null;
+
+        const result = await db.transaction(async (tx) => {
+          const order = await lockCustomerOrderTx(tx, companyId, orderId);
+          if (!order) throw new OrderChargeHttpError(404, "Order not found");
+
+          const [newCharge] = await tx
+            .insert(customerOrderCharges)
+            .values({
+              orderId,
+              name,
+              amount: String(amount),
+              chargeType: chargeType || "OTHER",
+              ledgerAccountId: resolvedLedgerAccountId,
+            })
+            .returning();
+
+          await recalculateOrderTotals(tx, orderId);
+          const status = order.status;
+
+          let chargeWarning: string | undefined;
+          if (status === "FINALIZED") {
+            // Create charge voucher (FINALIZED path). Gate: a linked ledger account and
+            // an amount > 0; the invoice number falls back to ORD-{id} for old orders.
+            if (newCharge && resolvedLedgerAccountId && chargeAmt.greaterThan(0) && customerAccountId) {
+              const voucherRef = order.invoiceNumber || `ORD-${orderId}`;
+              await postOrderChargeVoucherTx(tx, {
+                companyId,
+                chargeId: newCharge.id,
+                voucherNumber: finalizedChargeVoucherNumber(voucherRef, newCharge.id),
+                voucherDate: order.orderDate || getClientDate(req),
+                description: order.containerNumber
+                  ? `${name} for offloaded container - ${order.containerNumber}`
+                  : `${name} - ${voucherRef}`,
+                customerId: order.customerId,
+                customerLedgerAccountId: customerAccountId,
+                chargeLedgerAccountId: resolvedLedgerAccountId,
+                amount: chargeAmt,
+              });
+            } else if (newCharge && !resolvedLedgerAccountId && chargeAmt.greaterThan(0)) {
+              chargeWarning =
+                "Charge saved but no ledger entry was created — no ledger account was linked to this charge.";
+            }
+          }
+          // Pending/Loading/Verified charges do not generate customer debt.
+          // finalize-loading/finalize.ts creates their vouchers when the order
+          // becomes FINALIZED, while preserving any historical linked PRE-vouchers.
+
+          await syncOrderTotalsTx(tx, companyId, orderId);
+          return { chargeWarning };
+        });
+
+        const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+        const updatedCharges = await db
+          .select()
+          .from(customerOrderCharges)
+          .where(eq(customerOrderCharges.orderId, orderId));
+        res.json({ ...updatedOrder, charges: updatedCharges, warning: result.chargeWarning });
+      } catch (error: unknown) {
+        chargeErrorResponse(res, error, "Error adding charge to order:");
+      }
+    }
+  );
+
+  // Retroactively create missing ledger vouchers for charges that were saved without one
+  app.post(
+    "/api/factory/customer-orders/:id/charges/relink-vouchers",
+    requireAuth,
+    validateRequest(relinkChargeVouchersInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+
+        const orderId = validatedInput(req, relinkChargeVouchersInput).params.id;
 
         const [orderPreview] = await db
           .select()

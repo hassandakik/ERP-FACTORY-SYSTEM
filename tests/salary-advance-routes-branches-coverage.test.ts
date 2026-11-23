@@ -175,8 +175,8 @@ describe("salary advance worker reassignment", () => {
         agent.patch(`${BASE}/${target}/worker`).send(body as object);
       const manager = await w.agentFor("Manager");
       expect((await move(id, { employeeId: s.to }, manager)).status).toBe(403);
-      expect((await move("abc", { employeeId: s.to })).body.message).toMatch(/Invalid salary advance ID/);
-      expect((await move(id, { employeeId: "1" })).body.message).toMatch(/Select a valid worker/);
+      expect((await move("abc", { employeeId: s.to })).body.message).toBe("Invalid request data");
+      expect((await move(id, { employeeId: "1" })).body.message).toBe("Invalid request data");
       expect((await move(999999999, { employeeId: s.to })).status).toBe(404);
       const foreign = await s.employee(s.other, "Foreign");
       const staff = await s.employee(w.companyId, "Clerk", "Staff");

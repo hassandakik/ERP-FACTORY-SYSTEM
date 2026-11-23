@@ -47,7 +47,11 @@ describe("Golden Coast Phase 1 over HTTP", () => {
 
   it("refuses lookups for a non supplier-partner or non-USD company", async () => {
     await withFactoryWorld(async (w) => {
-      for (const res of [await w.agent.get(`${BASE}/accounts`), await w.agent.post(`${BASE}/preview`).send({})]) {
+      const event = { type: "sale_economics", quantity: 1, salePricePerUnitUsd: "1", inventoryCostPerUnitUsd: "1" };
+      for (const res of [
+        await w.agent.get(`${BASE}/accounts`),
+        await w.agent.post(`${BASE}/preview`).send({ event }),
+      ]) {
         expect(res.status).toBe(400);
         expect(res.body).toMatchObject({
           code: "GC_PHASE1_INPUT_INVALID",
@@ -68,7 +72,8 @@ describe("Golden Coast Phase 1 over HTTP", () => {
       });
       expect([ok.status, ok.body.eventType]).toEqual([200, "sale_economics"]);
       const bad = await w.agent.post(`${BASE}/preview`).send({ event: { type: "mystery" } });
-      expect([bad.status, bad.body.code]).toEqual([400, "GC_PHASE1_INPUT_INVALID"]);
+      // An unknown event type is refused by the request schema (validateRequest).
+      expect([bad.status, bad.body.code]).toEqual([400, "REQUEST_VALIDATION_FAILED"]);
       expect((await w.agent.get(`${BASE}/accounts`)).body.missingRequiredSubTypes).toHaveLength(7);
       for (const def of GOLDEN_COAST_PHASE1_ACCOUNT_DEFS) {
         await w.q(

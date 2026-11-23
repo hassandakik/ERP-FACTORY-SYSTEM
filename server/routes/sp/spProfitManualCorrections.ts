@@ -1,7 +1,7 @@
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../lib/queryResult";
-import type { DbLike } from "./spGoldenCoastCutoverFifoRoutes";
+import type { DbLike } from "./spGoldenCoastPhase4CutoverFifoRoutes";
 
 /**
  * Append-only, company/month-scoped developer profit corrections.

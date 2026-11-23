@@ -2,11 +2,12 @@
 import type Decimal from "decimal.js";
 import type { Express } from "express";
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import { retailPosSales, retailStockOperations } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { validateRequest, validatedInput } from "../../lib/validateRequest";
+import { retailExchangeInput } from "./retailStockOpsRoutesSchemas";
 import { MoneyDecimal, moneyString, toMoney } from "../../lib/money";
 import { isRetailManagerRole } from "./retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
@@ -21,42 +22,7 @@ import {
   refundRetailPaymentsTx,
   validateRetailShiftTx,
 } from "../../services/retail/retailFinancialService";
-import { idempotencyKeySchema, toNumber } from "./registerRetailStockOpsRoutesStep1";
-
-const paymentSchema = z.object({
-  method: z.enum(["cash", "card", "bank", "mobile", "other", "credit"]),
-  amount: z.coerce.number().finite().positive(),
-  tenderedAmount: z.coerce.number().finite().positive().nullable().optional(),
-  reference: z.string().trim().max(191).optional(),
-  ledgerAccountId: z.number().int().positive().nullable().optional(),
-  bankAccountId: z.number().int().positive().nullable().optional(),
-});
-
-export const retailExchangeSchema = z.object({
-  idempotencyKey: idempotencyKeySchema,
-  saleId: z.coerce.number().int().positive(),
-  locationId: z.coerce.number().int().positive(),
-  shiftId: z.coerce.number().int().positive().optional(),
-  payments: z.array(paymentSchema).min(1).max(8).optional(),
-  refundDestination: z.enum(["original", "account"]).default("original"),
-  refundLedgerAccountId: z.number().int().positive().nullable().optional(),
-  refundBankAccountId: z.number().int().positive().nullable().optional(),
-  notes: z.string().trim().max(2000).optional(),
-  returnItems: z
-    .array(
-      z.object({
-        saleItemId: z.coerce.number().int().positive(),
-        quantity: z.coerce.number().finite().positive(),
-        restock: z.boolean().default(true),
-      })
-    )
-    .min(1)
-    .max(100),
-  newItems: z
-    .array(z.object({ variantId: z.coerce.number().int().positive(), quantity: z.coerce.number().finite().positive() }))
-    .min(1)
-    .max(100),
-});
+import { toNumber } from "./registerRetailStockOpsRoutesStep1";
 
 export function registerRetailStockOpsRoutesStep2(app: Express) {
   /**
@@ -64,11 +30,11 @@ export function registerRetailStockOpsRoutesStep2(app: Express) {
    * transaction. Both sides stay separate, traceable records (a return on the
    * original sale and a new sale); nothing historical is rewritten.
    */
-  app.post("/api/pos/retail/exchanges", requireAuth, async (req, res) => {
+  app.post("/api/pos/retail/exchanges", requireAuth, validateRequest(retailExchangeInput), async (req, res) => {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const body = retailExchangeSchema.parse(req.body);
+      const body = validatedInput(req, retailExchangeInput).body;
       const userId = currentUserId(req);
       // A shift is optional, as for sales: a refund made without one stays off every
       // drawer (see validateRetailShiftTx) rather than landing on a closed shift.

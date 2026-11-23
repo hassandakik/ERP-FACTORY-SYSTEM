@@ -25,6 +25,18 @@ import { generateStockPdf } from "../helpers/generateStockPdf";
 import { getClientDate } from "../lib/dateUtils";
 import { registerWhatsAppRoutesPart1 } from "./registerWhatsAppRoutesPart1";
 import { registerWhatsAppRoutesPart2 } from "./registerWhatsAppRoutesPart2";
+import { z } from "zod";
+import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+
+// Sent by client/src/pages/settings/useStockReportSectionState.ts (either may be null
+// before a selection); the handler keeps its parseInt and "is required" checks.
+const sendStockReportInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    companyId: z.union([z.number(), z.string()]).nullable().optional(),
+    recipientId: z.union([z.number(), z.string()]).nullable().optional(),
+  }),
+} satisfies RequestSchemas;
 
 export function registerWhatsAppRoutes(app: Express) {
   registerWhatsAppRoutesPart1(app);
@@ -39,6 +51,7 @@ function registerWhatsAppRoutesPart3(app: Express) {
     "/api/whatsapp/send-stock-report",
     requireAuth,
     requireExportAccess("exp_whatsapp_send"),
+    validateRequest(sendStockReportInput),
     async (req, res) => {
       const _t = Date.now();
       const _uid = req.session.userId;

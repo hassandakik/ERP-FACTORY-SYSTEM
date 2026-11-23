@@ -4,6 +4,14 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { storage } from "../storage";
 import { requireAuth } from "../auth";
+import { validateRequest } from "../lib/validateRequest";
+import {
+  createBaleProductInput,
+  createCategoryInput,
+  deleteByIdInput,
+  updateBaleProductInput,
+  updateCategoryInput,
+} from "./baleProductRoutesSchemas";
 import { insertBaleProductSchema, insertBaleProductCategorySchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -14,7 +22,7 @@ const baleCategoryPatchSchema = z.object({
 });
 
 export function registerBaleProductRoutesPart1(app: Express) {
-  app.delete("/api/pending-barcodes/:id", requireAuth, async (req, res) => {
+  app.delete("/api/pending-barcodes/:id", requireAuth, validateRequest(deleteByIdInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -40,7 +48,7 @@ export function registerBaleProductRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/bale-product-categories", requireAuth, async (req, res) => {
+  app.post("/api/bale-product-categories", requireAuth, validateRequest(createCategoryInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -54,7 +62,7 @@ export function registerBaleProductRoutesPart1(app: Express) {
     }
   });
 
-  app.patch("/api/bale-product-categories/:id", requireAuth, async (req, res) => {
+  app.patch("/api/bale-product-categories/:id", requireAuth, validateRequest(updateCategoryInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -71,7 +79,7 @@ export function registerBaleProductRoutesPart1(app: Express) {
     }
   });
 
-  app.delete("/api/bale-product-categories/:id", requireAuth, async (req, res) => {
+  app.delete("/api/bale-product-categories/:id", requireAuth, validateRequest(deleteByIdInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -126,7 +134,7 @@ export function registerBaleProductRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/bale-products", requireAuth, async (req, res) => {
+  app.post("/api/bale-products", requireAuth, validateRequest(createBaleProductInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
@@ -162,7 +170,7 @@ export function registerBaleProductRoutesPart1(app: Express) {
     }
   });
 
-  app.patch("/api/bale-products/:id", requireAuth, async (req, res) => {
+  app.patch("/api/bale-products/:id", requireAuth, validateRequest(updateBaleProductInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
@@ -192,7 +200,7 @@ export function registerBaleProductRoutesPart1(app: Express) {
     }
   });
 
-  app.delete("/api/bale-products/:id", requireAuth, async (req, res) => {
+  app.delete("/api/bale-products/:id", requireAuth, validateRequest(deleteByIdInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {

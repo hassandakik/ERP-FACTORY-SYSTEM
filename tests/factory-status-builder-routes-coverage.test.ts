@@ -62,8 +62,8 @@ describe("factory status builder", () => {
       expect((await w.agent.get(`${BASE}/templates/${theirs.templateId}/metrics`)).status).toBe(404);
 
       const post = (body: Record<string, unknown>) => w.agent.post(`${BASE}/metrics`).send(body);
-      expect((await post({ name: "x" })).body.field).toBe("templateId");
-      expect((await post({ templateId: theirs.templateId, name: " " })).body.error).toBe("name is required");
+      expect((await post({ name: "x" })).body.code).toBe("REQUEST_VALIDATION_FAILED");
+      expect((await post({ templateId: theirs.templateId, name: " " })).body.code).toBe("REQUEST_VALIDATION_FAILED");
       expect((await post({ templateId: theirs.templateId, name: "Mine" })).status).toBe(404);
 
       expect((await w.agent.patch(`${BASE}/metrics/abc`).send({ name: "x" })).status).toBe(400);
@@ -84,8 +84,8 @@ describe("factory status builder", () => {
       const values = (body: unknown, id: number | string = theirs.runId) =>
         w.agent.patch(`${BASE}/runs/${id}/values`).send(body as object);
       expect((await values({}, "abc")).status).toBe(400);
-      expect((await values({})).body.message).toBe("entries must be an array");
-      expect((await values({ entries: [{ metricId: "x" }] })).body.field).toBe("entries.metricId");
+      expect((await values({})).body.code).toBe("REQUEST_VALIDATION_FAILED");
+      expect((await values({ entries: [{ metricId: "x" }] })).body.code).toBe("REQUEST_VALIDATION_FAILED");
       expect((await values({ entries: [{ metricId: theirs.metricId, beforeValue: 1 }] })).status).toBe(404);
 
       expect(await snapshot()).toEqual(before);
