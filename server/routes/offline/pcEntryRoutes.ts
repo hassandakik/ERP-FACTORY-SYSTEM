@@ -32,7 +32,7 @@ import {
 } from "../../offline/pcSync/pcOperationApply";
 import { actorOf, guard, refusal } from "./browserSyncRoutes";
 import { pcSyncEnabled } from "./pcSyncRoutes";
-import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../edge/phase9AttachmentEnvelope.mjs";
+import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../edge/attachmentEnvelope.mjs";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

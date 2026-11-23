@@ -7,8 +7,8 @@ import {
   fetchRetailCustomerHistory,
   searchRetailCustomers,
   searchRetailSalesHistory,
-} from "@/pages/pos/retailWave2Api";
-import type { RetailCustomerSummary } from "@/pages/pos/retailWave2Types";
+} from "@/pages/pos/retailPosApi";
+import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 
 export function useRetailSalesHistoryState() {
   const { selectedCompany } = useCompany();

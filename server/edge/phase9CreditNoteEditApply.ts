@@ -16,15 +16,15 @@ import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { updateCreditNoteTx } from "../services/inventory/creditNoteUpdate";
-import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
+import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_CREDIT_NOTE_CHANGED_CONFLICT,
   PHASE9_CREDIT_NOTE_CREATE_KIND,
   type Phase9CreditNoteEditPayload,
   type Phase9CreditNoteVoucherRef,
 } from "./phase9CreditNoteEnvelope.mjs";
-import { phase9VoucherSnapshotTx } from "./phase9PaymentSnapshot";
-import { throwIfClosedPeriod } from "./phase9ClosedPeriod";
+import { phase9VoucherSnapshotTx } from "./paymentSnapshot";
+import { throwIfClosedPeriod } from "./closedPeriod";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };

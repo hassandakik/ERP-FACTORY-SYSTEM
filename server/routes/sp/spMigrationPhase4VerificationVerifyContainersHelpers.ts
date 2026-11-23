@@ -1,8 +1,8 @@
 // Extracted from ./spMigrationPhase4VerificationVerifyContainers.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { pn } from "./spMigrationPhase2Common";
-import { type VerificationIssue } from "./spMigrationPhase4Policy";
+import { pn } from "./spMigrationCommon";
+import { type VerificationIssue } from "./spMigrationPolicy";
 import { firstRow, resultRows } from "../../lib/queryResult";
 
 export type VerificationArea = {

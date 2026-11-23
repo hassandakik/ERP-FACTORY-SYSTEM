@@ -11,7 +11,7 @@ import { HttpError } from "../../lib/httpHandlers";
 import { toInventoryDecimal } from "../../lib/inventoryMath";
 import { capturePcLocalEnvelopeTx, isPcLocalId, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import { phase9CreditNoteCreateEnvelope, phase9CreditNoteEditEnvelope } from "../../edge/phase9CreditNoteEnvelope.mjs";
-import { phase9VoucherSnapshotTx } from "../../edge/phase9PaymentSnapshot";
+import { phase9VoucherSnapshotTx } from "../../edge/paymentSnapshot";
 
 const decimal = (value: unknown) => toInventoryDecimal(value as string).toFixed();
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
