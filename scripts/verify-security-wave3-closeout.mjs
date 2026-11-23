@@ -129,18 +129,18 @@ const dependencyAudit = requireMarkers("scripts/verify-dependency-audit.mjs", [
   "npm audit",
 ]);
 
-const permissionsDoc = read("docs/permissions-security.md");
-const architectureDoc = read("docs/architecture.md");
+const permissionsDoc = read("docs/security/permissions-security.md");
+const architectureDoc = read("docs/ARCHITECTURE.md");
 for (const [file, source] of [
-  ["docs/permissions-security.md", permissionsDoc],
-  ["docs/architecture.md", architectureDoc],
+  ["docs/security/permissions-security.md", permissionsDoc],
+  ["docs/ARCHITECTURE.md", architectureDoc],
 ]) {
   if (/no (?:db-level )?row-level security/i.test(source) || /only by application-level filtering/i.test(source)) {
     failures.push(file + ": stale pre-RLS tenant-isolation wording remains.");
   }
 }
 
-requireMarkers("docs/security-company-isolation-wave3.md", [
+requireMarkers("docs/archive/security/security-company-isolation-wave3.md", [
   "FORCES ROW LEVEL SECURITY",
   "administration.repair",
   "BYPASSRLS",
@@ -170,7 +170,7 @@ const focusedRunner = requireMarkers("scripts/run-program-6-focused-security-che
 ]);
 
 requireMarkers("config/doc-index.json", [
-  '"docs/security-company-isolation-wave3.md": "reference"',
+  '"docs/archive/security/security-company-isolation-wave3.md": "record"',
 ]);
 
 if (!registrar || !policy || !securityWorkflow || !dependencyAudit || !focusedRunner) {

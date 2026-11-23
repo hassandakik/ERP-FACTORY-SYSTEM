@@ -43,7 +43,7 @@
 ## Claude verification procedure (NOT executed by the implementing assistant)
 
 1. Fetch latest `main`, inspect the two intervening commits, and reconcile the branch **before** running certification. Do not modify business logic without reviewing the resulting changes.
-2. Create/use disposable PostgreSQL 16 test database and follow `docs/testing.md`. Never run `drizzle-kit push` against live production data.
+2. Create/use disposable PostgreSQL 16 test database and follow `docs/engineering/testing.md`. Never run `drizzle-kit push` against live production data.
 3. Run `npm run verify:migrations`, `npm run verify:startup-migrations`, `npm run check`, `npm run lint`, `npm run format:check:changed -- --base origin/main`, and `npm run build`.
 4. Execute the new Phase 1–7 suites:
    - `tests/automatic-priority-mode-phase1.test.ts`
@@ -60,7 +60,7 @@
 6. Run existing manual Priority Scan, proforma capacity, canonical stock journal, factory stock removal, Bale History/reprint, company-scope, route-guard and restored-item suites. Run `npm run test:backend`, `npm run test:frontend`, and other required repository test tiers.
 7. Run the complete GitHub Actions and CircleCI PR checks at a **non-skipped latest head commit** (or deliberate supported manual trigger). Check security, CodeQL, Semgrep, migration/DDL contract, UI/mobile, lint/typecheck, build and coverage ratchets. Verify merge-readiness against current main.
 8. Do a real-operator staging walkthrough: print A4/A5/sticker in color, scan, switch ON/OFF, create stock concurrently, reprint, delete, verify journal and reopen queues. Require supervisor signoff on deletion/accounting.
-9. Only after all validation passes, request approval and merge. The main-branch certification must then validate the exact merged SHA as documented in `docs/testing.md`.
+9. Only after all validation passes, request approval and merge. The main-branch certification must then validate the exact merged SHA as documented in `docs/engineering/testing.md`.
 
 ## Release and rollback
 
@@ -77,7 +77,7 @@
 ## Handoff links
 
 - Phases 1–7 individually documented in `docs/automatic-priority-print-loading-phase{1..7}.md`.
-- Relevant project test instructions: `docs/testing.md`.
+- Relevant project test instructions: `docs/engineering/testing.md`.
 - GitHub workflows: `.github/workflows/ci.yml` (since 2026-11-23: `.github/workflows/pr-checks.yml`), `ui-quality.yml` (since 2026-11-23: `.github/workflows/pr-checks.yml`), `security.yml`, `codeql.yml` (since 2026-11-23: `.github/workflows/security.yml`), etc.
 - Branch: `feat/automatic-priority-print-loading`. Exactly one draft PR should collect all changes.
 

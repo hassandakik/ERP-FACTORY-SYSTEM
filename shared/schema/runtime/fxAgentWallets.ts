@@ -1,6 +1,6 @@
 /**
  * FX agent EUR wallets: native balances kept beside the agent's historical USD
- * ledger valuation (docs/factory-fx-agent-wallets.md).
+ * ledger valuation (docs/accounting/factory-fx-agent-wallets.md).
  *
  * Created by migrations/20261019_factory_fx_agent_wallets.sql, which is applied
  * by hand after review. Declared here so drizzle-kit and the type system see

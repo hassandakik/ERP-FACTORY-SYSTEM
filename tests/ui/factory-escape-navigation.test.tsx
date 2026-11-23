@@ -6,7 +6,7 @@ import { useAppNavigation } from "@/app/useAppNavigation";
 import { isFactoryTopLevelPath } from "@/lib/parent-routes";
 
 /**
- * Factory navigation contract (docs/factory-navigation-registry.md): Escape/Back on a top-level
+ * Factory navigation contract (docs/navigation/factory-navigation-registry.md): Escape/Back on a top-level
  * Factory page performs no navigation; child pages go to their registered parent. The fallback
  * used to call history.back() on top-level pages, returning to whatever came before (even ERP).
  */

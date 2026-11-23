@@ -8,7 +8,7 @@
 -- catalog against migrations/manifest/0001_baseline_schema.tsv, creates only
 -- the objects that are missing, and records this migration as adopted.
 --
--- Provenance (see docs/database-migrations.md, "How the baseline was built"):
+-- Provenance (see docs/engineering/database-migrations.md, "How the baseline was built"):
 --   * the deployed HMD SYSTEM production schema (main branch, pg_dump 2026-11-16),
 --   * plus every object the repository defines (drizzle schema, the former
 --     server/startup-schema modules, preload bridges, ensure* services and the

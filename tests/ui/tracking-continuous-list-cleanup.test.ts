@@ -41,7 +41,7 @@ describe("tracking continuous-list cleanup", () => {
   });
 
   it("keeps the quality reference synchronized with the earned type-escape ceiling", () => {
-    const qualityProgram = source("docs/system-quality-program.md");
+    const qualityProgram = source("docs/engineering/system-quality-program.md");
     const typeEscapeBoundaries = JSON.parse(source("config/type-escape-boundaries.json")) as {
       totals: { typeEscapeCeiling: number };
     };

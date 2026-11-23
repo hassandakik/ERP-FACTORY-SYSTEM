@@ -871,7 +871,7 @@ jobs:
 
           echo "CI Gate accepted all applicable jobs."
 
-  # ----- formerly .github/workflows/ui-quality.yml (UI Quality) -----
+  # ----- formerly .github/workflows/pr-checks.yml (UI Quality) -----
 
   ui-changes:
     name: Detect UI quality changes
@@ -920,7 +920,7 @@ jobs:
 
             for file in "${files[@]}"; do
               case "$file" in
-                client/*|scripts/verify-iphone-duo-*.mjs|scripts/lib/iphone-duo-*.mjs|scripts/verify-mobile-responsive-*.mjs|scripts/verify-factory-mobile-*.mjs|scripts/verify-factory-blue-theme-*.mjs|scripts/lib/factory-mobile-*.mjs|tests/ui/factory-mobile-*|docs/factory-navigation-registry.md|scripts/audit-ux-module-consistency.mjs|scripts/prepare-phase9-browser-smoke-fixture.mjs|scripts/run-phase9-language-browser-smoke.mjs|scripts/lib/browser-smoke-*.mjs|scripts/verify-bandwidth-*.mjs|scripts/verify-phase10-dialog-form-consistency.mjs|tests/ui/mobile-responsive-*.test.ts|tests/ui/*filter*.test.*|docs/mobile-tablet-web-regression.md|docs/archive/mobile-responsive-phase-status.md|tsconfig.mobile.json|package.json|package-lock.json|.github/workflows/pr-checks.yml)
+                client/*|scripts/verify-iphone-duo-*.mjs|scripts/lib/iphone-duo-*.mjs|scripts/verify-mobile-responsive-*.mjs|scripts/verify-factory-mobile-*.mjs|scripts/verify-factory-blue-theme-*.mjs|scripts/lib/factory-mobile-*.mjs|tests/ui/factory-mobile-*|docs/navigation/factory-navigation-registry.md|scripts/audit-ux-module-consistency.mjs|scripts/prepare-phase9-browser-smoke-fixture.mjs|scripts/run-phase9-language-browser-smoke.mjs|scripts/lib/browser-smoke-*.mjs|scripts/verify-bandwidth-*.mjs|scripts/verify-phase10-dialog-form-consistency.mjs|tests/ui/mobile-responsive-*.test.ts|tests/ui/*filter*.test.*|docs/ui/mobile-tablet-web-regression.md|docs/archive/mobile-responsive-phase-status.md|tsconfig.mobile.json|package.json|package-lock.json|.github/workflows/pr-checks.yml)
                   mobile=true
                   ;;
               esac

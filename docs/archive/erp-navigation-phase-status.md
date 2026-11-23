@@ -2,7 +2,7 @@
 
 ## Phase 1 — Complete
 
-- Added `docs/erp-navigation-registry.md` as the authoritative ERP navigation contract.
+- Added `docs/navigation/erp-navigation-registry.md` as the authoritative ERP navigation contract.
 - Mapped ERP shell roots, pinned links, sidebar sections, hubs, tabs, nested detail routes, permissions, compatibility aliases, Escape targets, visible Back targets, and browser-history rules.
 - Preserved all permissions, APIs, accounting, inventory, costing, and business logic.
 

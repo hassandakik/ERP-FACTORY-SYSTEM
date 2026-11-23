@@ -16,7 +16,7 @@
  * To add or change a route: run
  *   UPDATE_ROUTE_ACCESS_MANIFEST=1 npm run test:backend -- tests/route-access-manifest.test.ts
  * then review the rule it wrote in config/route-access-manifest.json.
- * See docs/manifest-driven-access-consolidation.md.
+ * See docs/security/manifest-driven-access-consolidation.md.
  */
 import fs from "node:fs";
 import path from "node:path";

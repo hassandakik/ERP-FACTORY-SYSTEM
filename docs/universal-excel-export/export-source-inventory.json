@@ -111,7 +111,7 @@
     "tests/ui/excel-roundtrip-behavior.test.ts",
     "docs/archive/engineering/phase9-large-export-audit.md",
     "docs/archive/engineering/phase11-heavy-api-pagination.md",
-    "docs/permissions-control-center-phase6.md"
+    "docs/archive/permissions-control-center/permissions-control-center-phase6.md"
   ],
   "candidate_source_files": [
     {

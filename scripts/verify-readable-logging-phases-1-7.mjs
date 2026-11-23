@@ -3,7 +3,7 @@ import fs from "node:fs";
 const checks = [
   ["server/lib/logRedaction.ts", ["redactLogString", "WHATSAPP_GROUP_PATTERN", "QUERY_SECRET_PATTERN"]],
   ["server/lib/logger.ts", ["redactLogString", "redactLogValue", "redactionEnabled", "getLoggerConfiguration"]],
-  ["docs/render-production-logging.md", ["LOG_REDACT_SENSITIVE=true", "X-Request-Id", "LOG_FORMAT=pretty"]],
+  ["docs/operations/render-production-logging.md", ["LOG_REDACT_SENSITIVE=true", "X-Request-Id", "LOG_FORMAT=pretty"]],
 ];
 
 const failures = [];

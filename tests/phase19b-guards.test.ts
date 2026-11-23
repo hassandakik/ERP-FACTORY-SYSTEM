@@ -1,6 +1,6 @@
 /**
  * Phase 19 (B) — guards, deletes, rental routes and the account tree
- * (docs/accounting-audit-2026-10.md, section 13 and the wave log).
+ * (docs/archive/accounting/accounting-audit-2026-10.md, section 13 and the wave log).
  *
  * DI2/PE11  the maintenance scope no longer bypasses the closed-period guard or
  *           the opening lock; boot steps still run with closed periods.

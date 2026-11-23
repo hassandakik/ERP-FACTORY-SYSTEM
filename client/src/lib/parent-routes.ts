@@ -154,7 +154,7 @@ export function getParentRoute(pathname: string): string | null {
 
 const FACTORY_TOP_LEVEL_ROUTES: ReadonlySet<string> = new Set([
   ...FACTORY_ACCESS_REGISTRY.map((page) => page.route),
-  // The Others hub is a canonical top-level page (docs/factory-navigation-registry.md) that shares
+  // The Others hub is a canonical top-level page (docs/navigation/factory-navigation-registry.md) that shares
   // Overview's access grant, so the registry lists it as an alias rather than as its own route.
   "/factory/others",
 ]);

@@ -1,5 +1,5 @@
 /**
- * Wave 12 (A) — ledger integrity (docs/accounting-audit-2026-10.md, wave log).
+ * Wave 12 (A) — ledger integrity (docs/archive/accounting/accounting-audit-2026-10.md, wave log).
  *
  *   - Generic voucher routes refuse the stock adjustment types; the stock
  *     adjustment writer creates its own voucher, one net line per adjustment.

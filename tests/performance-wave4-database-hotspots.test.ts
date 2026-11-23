@@ -17,10 +17,7 @@ const snapshotRoutes = readFileSync(
   resolve(process.cwd(), "server/routes/factory/factoryBilingualSnapshotRoutes.ts"),
   "utf8"
 );
-const snapshotService = readFileSync(
-  resolve(process.cwd(), "server/services/factoryBilingualSnapshotService.ts"),
-  "utf8"
-);
+const snapshotService = readModuleFamily(resolve(process.cwd(), "server/services/factoryBilingualSnapshotService.ts"));
 const baleScanRoute = readModuleFamily(
   resolve(process.cwd(), "server/routes/factory/customer-orders/bale-scanning/scan.ts")
 );

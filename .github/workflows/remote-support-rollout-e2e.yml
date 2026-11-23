@@ -19,7 +19,8 @@ on:
       - "tests/e2e/remote-support-watch.spec.mjs"
       - "tests/ui/remote-support-fast-viewer.test.ts"
       - "docs/archive/remote-support-phase-*.md"
-      - "docs/remote-support-phase-17-transport-resilience.md"
+      - "docs/archive/remote-support/**"
+      - "docs/operations/remote-support-phase-17-transport-resilience.md"
   schedule:
     - cron: "37 2 * * *"
   workflow_dispatch:

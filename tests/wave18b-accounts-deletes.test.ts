@@ -2,7 +2,7 @@
  * Wave 18 (B) — payroll migrate routes retired, bank and ledger accounts,
  * permanent deletes and the nightly purge, the INVENTORY control account by
  * code, the journal edit's intercompany counterpart in the edit transaction
- * (docs/accounting-audit-2026-10.md, wave log).
+ * (docs/archive/accounting/accounting-audit-2026-10.md, wave log).
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";

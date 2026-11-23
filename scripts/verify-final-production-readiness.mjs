@@ -228,7 +228,7 @@ requireMarkers("scripts/verify-performance-wave5-certification.mjs", [
   "certify:performance-wave5",
 ]);
 
-requireMarkers("docs/performance-wave5-production-certification.md", [
+requireMarkers("docs/archive/performance/performance-wave5-production-certification.md", [
   "PR #1599",
   "PR #1600",
   "PR #1601",
