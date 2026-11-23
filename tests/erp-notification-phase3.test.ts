@@ -75,6 +75,8 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
       ["server/routes/vouchers/voucherJournalRoutes.ts", "res.json({ voucher:"],
       ["server/routes/vouchers/centralJournalLifecycleRoute.ts", "res.json({"],
       ["server/routes/vouchers/centralPaymentReceiptDeleteRoute.ts", "res.json({"],
+      ["server/routes/vouchers/centralPaymentReceiptLifecycleRoute.ts", "res.json(corrected);"],
+      ["server/routes/voucher-entries/delete.ts", 'res.json({ message: "Voucher deleted successfully" });'],
       ["server/routes/exchangeRateRoutes.ts", "res.json({ ...rate, fxRevaluation });"],
       ["server/routes/import/intercompany-phase4.ts", "return res.status(201).json(payment);"],
       ["server/routes/registerCreditNoteRoutesPart1.ts", "res.json({"],
@@ -92,6 +94,9 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
     const central = source("server/routes/vouchers/centralGenericVoucherCreateRoute.ts");
     expect(central).toContain("if (!posted.replayed)");
     expect(source("server/services/scheduler/scheduled-jobs.ts")).toContain("runErpOverdueNotifications");
+    expect(source("server/services/scheduler/erpOverdueNotifications.ts")).toContain("idempotencyKey:");
+    expect(source("server/routes/vouchers/centralPaymentReceiptCreateRoute.ts"))
+      .toContain("if (!posted.replayed)");
     expect(source("server/services/scheduler/erpOverdueNotifications.ts")).toContain(
       'eventType: "ERP_INVOICE_OVERDUE"'
     );
