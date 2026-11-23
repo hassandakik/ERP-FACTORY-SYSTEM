@@ -14,7 +14,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -199,7 +198,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
               </div>
               <div>
                 <Label>Cash Account</Label>
-                                <UnifiedAccountPicker
+                <UnifiedAccountPicker
                   options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
                   value={bulkForm.cashAccountId}
                   onChange={(v) => setBulkForm((f) => ({ ...f, cashAccountId: v }))}
