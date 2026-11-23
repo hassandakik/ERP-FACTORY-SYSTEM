@@ -1,5 +1,3 @@
-import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
-import { toArrayBuffer } from "../lib/bufferCompatibility";
 /**
  * Account statement & detail routes.
  *
@@ -10,9 +8,7 @@ import { toArrayBuffer } from "../lib/bufferCompatibility";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
-import { normalizeStatementDate, validateStatementDateRange } from "../lib/accountStatementExportSafety";
-import path from "path";
-import fs from "fs";
+import { validateStatementDateRange } from "../lib/accountStatementExportSafety";
 import { eq, and } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db } from "../db";
@@ -23,13 +19,13 @@ import { loadCustomerNotInLedger } from "../services/accounting/balances/custome
 import { getCustomerByLedgerId } from "../lib/factoryCustomerLedger";
 import { projectCustomerStatementLines } from "./factory/customers-core/heldUnfinalizedCustomerCharges";
 import { requireFactoryAgentStatementAccount } from "../middleware/factoryAgentAccountScope";
-import { summarizeExportCurrencyRows } from "../services/accounting/exportCurrency";
 import { bankAccounts, customers, employees, fixedAssets, ledgerAccounts, voucherEntries } from "@shared/schema";
 import {
   registerAccountStatementRoutesPart1,
   registerAccountStatementRoutesPart2,
 } from "./registerAccountStatementRoutesPart2";
-import { accountStatementRoutesStep } from "./accountStatementRoutesStep";
+import { handleGetAccountsStatementExportExcelStep1 } from "./handleGetAccountsStatementExportExcelStep1";
+import { handleGetAccountsStatementExportExcelStep2 } from "./handleGetAccountsStatementExportExcelStep2";
 
 export function registerAccountStatementRoutes(app: Express) {
   registerAccountStatementRoutesPart1(app);
@@ -155,24 +151,16 @@ export function registerAccountStatementRoutes(app: Express) {
 function registerAccountStatementRoutesPart3(app: Express) {
   app.get("/api/accounts/statement/export-excel", requireAuth, async (req: Request, res: Response) => {
     try {
-      const asr1 = await accountStatementRoutesStep({ req, res });
-      if (asr1.done) return asr1.value;
+      const step1Result = await handleGetAccountsStatementExportExcelStep1(req, res);
+      if (step1Result.done) return step1Result.value;
       const {
         sheet,
         workbook,
-        company,
         accountName,
-        accountType,
-        openingBalance,
-        openingBalanceSide,
-        startDate,
-        endDate,
         navyFill,
         allBorders,
         lightBlueFill,
         numFmt,
-        bfExact,
-        bfBalance,
         enrichedRows,
         greyFill,
         totalDr,
@@ -180,275 +168,29 @@ function registerAccountStatementRoutesPart3(app: Express) {
         closingBalanceSide2,
         closingBalance2,
         txRows,
-      } = asr1;
+        hdr,
+      } = step1Result;
 
-      sheet.columns = [
-        { key: "date", width: 13 },
-        { key: "voucher", width: 18 },
-        { key: "particulars", width: 42 },
-        { key: "dr", width: 16 },
-        { key: "cr", width: 16 },
-        { key: "balance", width: 18 },
-      ];
-
-      try {
-        const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-        if (fs.existsSync(logoPath)) {
-          const logoBuf = fs.readFileSync(logoPath);
-          const logoId = workbook.addImage({ buffer: toArrayBuffer(logoBuf), extension: "jpeg" });
-          const logoRow = sheet.addRow([]);
-          logoRow.height = 80;
-          sheet.addImage(logoId, { tl: { col: 2.5, row: 0 }, ext: { width: 260, height: 80 } });
-          sheet.mergeCells("A1:F1");
-        }
-      } catch {
-        // logo is optional
-      }
-
-      const rComp = sheet.addRow([company?.name || "Company"]);
-      rComp.getCell(1).font = { bold: true, size: 14, color: { argb: "FF1F3864" } };
-      sheet.mergeCells(`A${rComp.number}:F${rComp.number}`);
-
-      const rTitle = sheet.addRow(["Account Statement"]);
-      rTitle.getCell(1).font = { bold: true, size: 11 };
-      sheet.mergeCells(`A${rTitle.number}:F${rTitle.number}`);
-
-      const rAcct = sheet.addRow([
-        `Account: ${accountName}   |   Type: ${accountType.charAt(0).toUpperCase() + accountType.substring(1)}`,
-      ]);
-      sheet.mergeCells(`A${rAcct.number}:F${rAcct.number}`);
-
-      if (openingBalance !== 0) {
-        const rOb = sheet.addRow([
-          `Opening Balance: ${openingBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${openingBalanceSide}`,
-        ]);
-        sheet.mergeCells(`A${rOb.number}:F${rOb.number}`);
-      }
-
-      if (startDate || endDate) {
-        const rPeriod = sheet.addRow([`Period: ${startDate || "Start"} to ${endDate || "End"}`]);
-        rPeriod.getCell(1).font = { italic: true, color: { argb: "FF555555" } };
-        sheet.mergeCells(`A${rPeriod.number}:F${rPeriod.number}`);
-      }
-
-      const rPrinted = sheet.addRow([
-        `Printed: ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
-      ]);
-      sheet.mergeCells(`A${rPrinted.number}:F${rPrinted.number}`);
-      sheet.addRow([]);
-
-      const hdr = sheet.addRow(["Date", "Voucher No.", "Particulars", "Debit (Dr)", "Credit (Cr)", "Balance"]);
-      hdr.height = 22;
-      hdr.eachCell((cell) => {
-        cell.fill = navyFill;
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.border = allBorders;
-        cell.alignment = { horizontal: "center", vertical: "middle" };
-      });
-      sheet.autoFilter = { from: { row: hdr.number, column: 1 }, to: { row: hdr.number, column: 6 } };
-      sheet.views = [
+      return await handleGetAccountsStatementExportExcelStep2(
         {
-          state: "frozen",
-          ySplit: hdr.number,
-          topLeftCell: `A${hdr.number + 1}`,
-          activeCell: `A${hdr.number + 1}`,
-          showGridLines: false,
+          enrichedRows,
+          sheet,
+          allBorders,
+          greyFill,
+          numFmt,
+          totalDr,
+          totalCr,
+          navyFill,
+          closingBalanceSide2,
+          closingBalance2,
+          lightBlueFill,
+          workbook,
+          txRows,
+          accountName,
+          hdr,
         },
-      ];
-
-      if (!startDate && openingBalance !== 0) {
-        const obRow = sheet.addRow([
-          "",
-          "—",
-          "Opening Balance",
-          openingBalanceSide === "Dr" ? openingBalance : null,
-          openingBalanceSide === "Cr" ? openingBalance : null,
-          openingBalance,
-        ]);
-        obRow.eachCell((cell) => {
-          cell.fill = lightBlueFill;
-          cell.border = allBorders;
-          cell.alignment = { vertical: "middle" };
-        });
-        obRow.getCell(4).numFmt = numFmt;
-        obRow.getCell(5).numFmt = numFmt;
-        obRow.getCell(6).numFmt = `${numFmt} "${openingBalanceSide}"`;
-        obRow.getCell(4).alignment = { horizontal: "right", vertical: "middle" };
-        obRow.getCell(5).alignment = { horizontal: "right", vertical: "middle" };
-        obRow.getCell(6).alignment = { horizontal: "right", vertical: "middle" };
-      } else if (startDate && !bfExact.isZero()) {
-        const bfAbs = Math.abs(bfBalance);
-        const bfSide = bfBalance >= 0 ? "Dr" : "Cr";
-        const bfRow = sheet.addRow([
-          normalizeStatementDate(startDate) ?? "",
-          "—",
-          "Balance Brought Forward",
-          bfSide === "Dr" ? bfAbs : null,
-          bfSide === "Cr" ? bfAbs : null,
-          bfAbs,
-        ]);
-        bfRow.eachCell((cell) => {
-          cell.fill = lightBlueFill;
-          cell.font = { bold: true };
-          cell.border = allBorders;
-          cell.alignment = { vertical: "middle" };
-        });
-        bfRow.getCell(1).numFmt = "dd/mm/yyyy";
-        bfRow.getCell(4).numFmt = numFmt;
-        bfRow.getCell(5).numFmt = numFmt;
-        bfRow.getCell(6).numFmt = `${numFmt} "${bfSide}"`;
-        bfRow.getCell(4).alignment = { horizontal: "right", vertical: "middle" };
-        bfRow.getCell(5).alignment = { horizontal: "right", vertical: "middle" };
-        bfRow.getCell(6).alignment = { horizontal: "right", vertical: "middle" };
-      }
-
-      enrichedRows.forEach((row, idx: number) => {
-        const dr = row.dr > 0 ? row.dr : null;
-        const cr = row.cr > 0 ? row.cr : null;
-        const dateVal = normalizeStatementDate(row.voucherDate) ?? "";
-        const particulars = row.narration || row.voucherDescription || row.voucherType || "—";
-        const balAbs = Math.abs(row.runBal);
-        const balSide = row.runBal >= 0 ? "Dr" : "Cr";
-        const dataRow = sheet.addRow([dateVal, row.voucherNumber || "—", particulars, dr, cr, balAbs]);
-        dataRow.eachCell((cell) => {
-          cell.border = allBorders;
-          cell.alignment = { vertical: "top" };
-        });
-        if (idx % 2 === 0) {
-          dataRow.eachCell((cell) => {
-            cell.fill = greyFill;
-          });
-        }
-        if (dateVal instanceof Date) dataRow.getCell(1).numFmt = "dd/mm/yyyy";
-        dataRow.getCell(3).alignment = { vertical: "top", wrapText: true };
-        dataRow.getCell(4).numFmt = numFmt;
-        dataRow.getCell(5).numFmt = numFmt;
-        dataRow.getCell(6).numFmt = `${numFmt} "${balSide}"`;
-        dataRow.getCell(4).alignment = { horizontal: "right", vertical: "top" };
-        dataRow.getCell(5).alignment = { horizontal: "right", vertical: "top" };
-        dataRow.getCell(6).alignment = { horizontal: "right", vertical: "top" };
-      });
-
-      const totRow = sheet.addRow(["", "", "TOTAL", totalDr, totalCr, ""]);
-      totRow.eachCell((cell) => {
-        cell.fill = navyFill;
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.border = allBorders;
-      });
-      totRow.getCell(4).numFmt = numFmt;
-      totRow.getCell(5).numFmt = numFmt;
-      totRow.getCell(4).alignment = { horizontal: "right" };
-      totRow.getCell(5).alignment = { horizontal: "right" };
-
-      const cbRow = sheet.addRow([
-        "",
-        "",
-        "Closing Balance",
-        closingBalanceSide2 === "Dr" ? closingBalance2 : null,
-        closingBalanceSide2 === "Cr" ? closingBalance2 : null,
-        closingBalance2,
-      ]);
-      cbRow.eachCell((cell) => {
-        cell.fill = lightBlueFill;
-        cell.font = { bold: true };
-        cell.border = allBorders;
-      });
-      cbRow.getCell(4).numFmt = numFmt;
-      cbRow.getCell(5).numFmt = numFmt;
-      cbRow.getCell(6).numFmt = `${numFmt} "${closingBalanceSide2}"`;
-      cbRow.getCell(4).alignment = { horizontal: "right" };
-      cbRow.getCell(5).alignment = { horizontal: "right" };
-      cbRow.getCell(6).alignment = { horizontal: "right" };
-
-      // Keep the original transaction currency visible beside the historical
-      // base ledger. Native values are intentionally grouped by currency and
-      // are never folded into one mixed-currency total.
-      const currencySheet = workbook.addWorksheet("Currency Detail");
-      currencySheet.addRow(["Currency-safe export detail"]);
-      currencySheet.addRow(["Historical base currency", "USD"]);
-      currencySheet.addRow(["Rate convention", "TRANSACTION_PER_BASE"]);
-      const currencySummary = summarizeExportCurrencyRows(txRows as unknown[]);
-      currencySheet.addRow(["Totals provisional", currencySummary.totalsProvisional ? "YES" : "NO"]);
-      currencySheet.addRow(["Unresolved legacy entries", currencySummary.unresolvedEntryCount]);
-      currencySheet.addRow([]);
-      const nativeHeaders = currencySheet.addRow([
-        "Date",
-        "Voucher No.",
-        "Particulars",
-        "Native Currency",
-        "Native Debit",
-        "Native Credit",
-        "Historical Base Debit (USD)",
-        "Historical Base Credit (USD)",
-        "Historical Rate",
-        "Status",
-      ]);
-      nativeHeaders.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = navyFill;
-        cell.border = allBorders;
-      });
-      for (const row of enrichedRows) {
-        const projected = row.projected;
-        const detail = currencySheet.addRow([
-          normalizeStatementDate(row.voucherDate) ?? "",
-          row.voucherNumber || "—",
-          row.narration || row.voucherDescription || row.voucherType || "—",
-          projected.transactionCurrency || "UNRESOLVED",
-          Number(projected.nativeDebit) || null,
-          Number(projected.nativeCredit) || null,
-          Number(projected.historicalBaseDebit) || null,
-          Number(projected.historicalBaseCredit) || null,
-          projected.historicalExchangeRate || "",
-          projected.status,
-        ]);
-        detail.eachCell((cell) => {
-          cell.border = allBorders;
-          cell.alignment = { vertical: "top", wrapText: true };
-        });
-        [5, 6, 7, 8].forEach((column) => {
-          detail.getCell(column).numFmt = numFmt;
-          detail.getCell(column).alignment = { horizontal: "right" };
-        });
-        if (projected.status === "UNRESOLVED_LEGACY") {
-          detail.eachCell((cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF3CD" } };
-          });
-        }
-      }
-      currencySheet.addRow([]);
-      currencySheet.addRow(["Native debit by currency", JSON.stringify(currencySummary.nativeDebitByCurrency)]);
-      currencySheet.addRow(["Native credit by currency", JSON.stringify(currencySummary.nativeCreditByCurrency)]);
-      currencySheet.addRow(["Historical base debit total (USD)", Number(currencySummary.historicalBaseDebitTotal)]);
-      currencySheet.addRow(["Historical base credit total (USD)", Number(currencySummary.historicalBaseCreditTotal)]);
-      currencySheet.columns = [
-        { width: 14 },
-        { width: 18 },
-        { width: 42 },
-        { width: 18 },
-        { width: 18 },
-        { width: 18 },
-        { width: 24 },
-        { width: 24 },
-        { width: 18 },
-        { width: 22 },
-      ];
-      currencySheet.views = [{ state: "frozen", ySplit: 7 }];
-
-      sheet.pageSetup.printArea = `A1:F${cbRow.number}`;
-      sheet.headerFooter.oddFooter = "&LAccount Statement&CPage &P of &N&R&D";
-
-      const safeAccName = accountName.replace(/[^\w\s.()-]/g, "_").replace(/\s+/g, "_");
-      styleUniversalFinancialWorkbook(workbook, [
-        { name: "Statement", headerRow: hdr.number },
-        { name: "Currency Detail", headerRow: 7 },
-      ]);
-      const buf = Buffer.from(await workbook.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="${safeAccName}_Statement.xlsx"`);
-      res.setHeader("Content-Length", String(buf.length));
-      res.setHeader("Cache-Control", "no-store");
-      res.end(buf);
+        res
+      );
     } catch (err: unknown) {
       logger.error("Account statement Excel error:", { error: err });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(err) });

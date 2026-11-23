@@ -2,25 +2,20 @@
 import { queryClient } from "@/lib/queryClient";
 import { SpOffloadDialog } from "@/components/SpOffloadDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ChevronDown, Edit, Truck } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
-import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { exportFileName } from "@/lib/exportFile";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ExcelJS, utils, writeFile } from "@/lib/excelHelper";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import ContainerDetailERP from "./ContainerDetail";
-import { fmt2, fmt4, useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
+import { fmt2, useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
 import { SpContainerDetailViewDialogSection } from "./SpContainerDetailViewDialogSection";
+import { SpContainerDetailViewSection1 } from "./SpContainerDetailViewSection1";
+import { SpContainerDetailViewSection2 } from "./SpContainerDetailViewSection2";
+import { SpContainerDetailViewSection3 } from "./SpContainerDetailViewSection3";
+import { SpContainerDetailViewSection4 } from "./SpContainerDetailViewSection4";
+import { SpContainerDetailViewSection5 } from "./SpContainerDetailViewSection5";
+import { SpContainerDetailViewSection6 } from "./SpContainerDetailViewSection6";
 
 export function SpContainerDetailView() {
   const {
@@ -160,161 +155,31 @@ export function SpContainerDetailView() {
   return (
     <div className="flex flex-col h-full" data-testid="sp-container-detail">
       {/* ERP-standard detail header; native SP records still use SP accounting and lifecycle APIs. */}
-      <PageHeader
-        title={<span data-testid="text-container-number">Container {title}</span>}
-        backTarget="/containers"
-        meta={
-          <>
-            <Badge
-              variant={spc.status === "offloaded" ? "secondary" : "default"}
-              data-testid={"badge-sp-status-" + spc.id}
-            >
-              {spc.status === "offloaded" ? "OFFLOADED" : "OTW"}
-            </Badge>
-            <span>
-              Invoice {spc.invoiceNumber} · {spc.invoiceDate ? formatDisplayDate(spc.invoiceDate) : "—"}
-            </span>
-          </>
-        }
-      >
-        {recordChanges.allowed && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="gap-2" data-testid="button-actions-dropdown">
-                Actions <ChevronDown className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              {spc.status === "open" && (
-                <>
-                  <DropdownMenuItem onClick={openEdit} data-testid="button-sp-edit">
-                    <Edit className="h-4 w-4 mr-2" /> Edit Container
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setShowOffloadDialog(true)} data-testid="button-sp-offload">
-                    <Truck className="h-4 w-4 mr-2" /> Offload Container
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        <ReportExportMenu
-          align="start"
-          data-testid="button-export-dropdown"
-          options={[
-            {
-              id: "container-full",
-              label: "Export Excel (Full)",
-              kind: "excel",
-              testId: "button-export-excel",
-              onSelect: () => exportInvoice(true),
-            },
-            {
-              id: "container-no-cost",
-              label: "Export Excel (No Cost / Freight)",
-              kind: "excel",
-              testId: "button-export-no-cost",
-              onSelect: () => exportInvoice(false),
-            },
-            {
-              // The container page's print hook saves a no-cost PDF, so the
-              // item says what it produces (owner decision 10).
-              id: "container-print",
-              label: "Export PDF",
-              kind: "pdf",
-              testId: "button-export-pdf",
-              onSelect: () => window.print(),
-            },
-          ]}
-        />
-      </PageHeader>
+      <SpContainerDetailViewSection1
+        title={title}
+        spc={spc}
+        formatDisplayDate={formatDisplayDate}
+        recordChanges={recordChanges}
+        openEdit={openEdit}
+        setShowOffloadDialog={setShowOffloadDialog}
+        exportInvoice={exportInvoice}
+      />
 
       {/* Body */}
       <div className="flex-1 overflow-auto p-4 md:p-6 space-y-5">
         {/* Same summary structure and labels as the ERP container detail. */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Card>
-            <CardHeader className="pb-1">
-              <CardTitle className="text-xs text-muted-foreground uppercase">Supplier</CardTitle>
-            </CardHeader>
-            <CardContent className="font-semibold">
-              {spc.supplierName || "—"}
-              <p className="text-xs font-normal text-muted-foreground">{spc.invoiceNumber}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-1">
-              <CardTitle className="text-xs text-muted-foreground uppercase">Items Total</CardTitle>
-            </CardHeader>
-            <CardContent className="text-xl font-semibold tabular-nums">
-              {fmt2(baseCostAfterDiscount)}
-              <p className="text-xs font-normal text-muted-foreground">{spc.lines.length} items in 1 PO(s)</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-1">
-              <CardTitle className="text-xs text-muted-foreground uppercase">Grand Total</CardTitle>
-            </CardHeader>
-            <CardContent className="text-xl font-semibold tabular-nums">
-              {fmt2(spc.invoiceTotalUsd)}
-              {chargesTotal !== 0 && (
-                <p className="text-xs font-normal text-muted-foreground">
-                  Including {fmt2(chargesTotal)} invoice charges
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        <SpContainerDetailViewSection2
+          spc={spc}
+          baseCostAfterDiscount={baseCostAfterDiscount}
+          chargesTotal={chargesTotal}
+        />
         {/* Purchase order layout matches the ERP container view. Article codes remain in storage, not the table. */}
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Purchase Orders</h3>
-        <div className="rounded-lg border bg-card overflow-hidden">
-          <div className="flex justify-between bg-muted/40 px-4 py-3 text-sm font-semibold">
-            <span>
-              {spc.invoiceNumber} <span className="text-muted-foreground font-normal ml-2">USD</span>
-            </span>
-            <span className="tabular-nums">{fmt2(baseCostAfterDiscount)}</span>
-          </div>
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item Name</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Rate</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(spc.lines ?? []).map((line) => {
-                const qty = parseFloat(line.qty ?? "0");
-                const rate = parseFloat(line.unitRateUsd ?? "0") * discountFactor;
-                const total = qty * rate;
-                return (
-                  <TableRow key={line.id} data-testid={"row-sp-line-" + line.id}>
-                    <TableCell className={total < 0 ? "text-red-600 font-medium" : ""}>
-                      {line.description || line.articleCode}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {qty.toLocaleString("en-US", { maximumFractionDigits: 3 })}
-                    </TableCell>
-                    <TableCell className={"text-right tabular-nums " + (rate < 0 ? "text-red-600" : "")}>
-                      {fmt4(rate)}
-                    </TableCell>
-                    <TableCell className={"text-right tabular-nums font-semibold " + (total < 0 ? "text-red-600" : "")}>
-                      {fmt2(total)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {spc.lines.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center py-6 text-muted-foreground">
-                    No line items
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <SpContainerDetailViewSection3
+          spc={spc}
+          baseCostAfterDiscount={baseCostAfterDiscount}
+          discountFactor={discountFactor}
+        />
         {invoiceCharges.length > 0 && (
           <div className="rounded-lg border bg-card overflow-hidden">
             <div className="bg-muted/40 px-4 py-3 text-sm font-semibold">Extra Charges</div>
@@ -340,70 +205,16 @@ export function SpContainerDetailView() {
             </Table>
           </div>
         )}
-        <div className="rounded-lg border bg-card p-4 space-y-2 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Summary</p>
-          <div className="flex justify-between">
-            <span>Items Total</span>
-            <span>{fmt2(baseCostAfterDiscount)}</span>
-          </div>
-          {discountTotal > 0 && (
-            <div className="flex justify-between text-red-600">
-              <span>Discount ({spc.discountPct}%)</span>
-              <span>-{fmt2(discountTotal)}</span>
-            </div>
-          )}
-          {chargesTotal !== 0 && (
-            <div className="flex justify-between">
-              <span>Charges Total</span>
-              <span>{fmt2(chargesTotal)}</span>
-            </div>
-          )}
-          <div className="flex justify-between">
-            <span>Total Qty</span>
-            <span>{totalQty.toLocaleString("en-US", { maximumFractionDigits: 3 })}</span>
-          </div>
-          <div className="flex justify-between border-t pt-2 font-bold">
-            <span>Grand Total (Recorded Invoice)</span>
-            <span>{fmt2(spc.invoiceTotalUsd)}</span>
-          </div>
-        </div>
+        <SpContainerDetailViewSection4
+          baseCostAfterDiscount={baseCostAfterDiscount}
+          discountTotal={discountTotal}
+          spc={spc}
+          chargesTotal={chargesTotal}
+          totalQty={totalQty}
+        />
 
         {/* Prepaid Charges */}
-        {(spc.prepaid ?? []).length > 0 && (
-          <Card>
-            <CardHeader className="px-4 pt-4 pb-2">
-              <CardTitle className="text-sm">Prepaid Charges</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Amount (USD)</TableHead>
-                    <TableHead>Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(spc.prepaid ?? []).map((charge) => (
-                    <TableRow key={charge.id}>
-                      <TableCell className="text-sm capitalize">
-                        {charge.chargeType?.replace(/_/g, " ") ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {charge.notes || charge.agentName || "—"}
-                      </TableCell>
-                      <TableCell className="text-right text-sm tabular-nums font-medium">
-                        {fmt2(charge.amountPaidUsd)}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{charge.prepaidDate ?? "—"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
+        {(spc.prepaid ?? []).length > 0 && <SpContainerDetailViewSection5 spc={spc} />}
 
         {/* Offload Summary */}
         {spc.status === "offloaded" && spc.offload && (
@@ -414,34 +225,7 @@ export function SpContainerDetailView() {
                 <span className="ml-2 font-normal text-muted-foreground text-xs">{spc.offload.offloadDate}</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
-              {(spc.offloadCharges ?? []).length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead className="text-right">Amount (USD)</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(spc.offloadCharges ?? []).map((charge) => (
-                      <TableRow key={charge.id}>
-                        <TableCell className="text-sm capitalize">
-                          {charge.chargeType?.replace(/_/g, " ") ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{charge.description || "—"}</TableCell>
-                        <TableCell className="text-right text-sm tabular-nums font-medium">
-                          {fmt2(charge.amountUsd)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <p className="px-4 pb-4 text-sm text-muted-foreground">No charges recorded.</p>
-              )}
-            </CardContent>
+            <SpContainerDetailViewSection6 spc={spc} />
           </Card>
         )}
 

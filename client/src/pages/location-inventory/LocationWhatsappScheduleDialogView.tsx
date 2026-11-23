@@ -1,7 +1,6 @@
 // Extracted from ./LocationWhatsappScheduleDialog.tsx to keep that module under the source-size cap.
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { CalendarClock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,131 +13,52 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { cn } from "@/lib/utils";
-import {
-  COMMON_TIMEZONES,
-  DAYS,
-  formatDateTime,
-  scheduleStatus,
-  type LocationWhatsappScheduleDialogProps,
-  type LookupRow,
-  type ScheduleConfig,
-  type ScheduleFrequency,
-} from "./scheduleStatus";
+import { COMMON_TIMEZONES, DAYS, scheduleStatus, type LocationWhatsappScheduleDialogProps } from "./scheduleStatus";
+import { LocationWhatsappScheduleDialogSection1 } from "./LocationWhatsappScheduleDialogSection1";
+import { LocationWhatsappScheduleDialogSection2 } from "./LocationWhatsappScheduleDialogSection2";
+import { LocationWhatsappScheduleDialogSection3 } from "./LocationWhatsappScheduleDialogSection3";
+import { LocationWhatsappScheduleDialogSection4 } from "./LocationWhatsappScheduleDialogSection4";
+import { LocationWhatsappScheduleDialogSection5 } from "./LocationWhatsappScheduleDialogSection5";
+import { useLocationWhatsappScheduleDialogPart1 } from "./useLocationWhatsappScheduleDialogPart1";
 
 export function LocationWhatsappScheduleDialog({
   location,
   companyId,
   canSendWithCost,
 }: LocationWhatsappScheduleDialogProps) {
-  const { toast } = useToast();
-  const recordChanges = useExistingRecordChangeAccess();
-  const [open, setOpen] = useState(false);
-  const [enabled, setEnabled] = useState(false);
-  const [frequency, setFrequency] = useState<ScheduleFrequency>("daily");
-  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
-  const [sendTime, setSendTime] = useState("18:00");
-  const [timezone, setTimezone] = useState("Africa/Lubumbashi");
-  const [includeCost, setIncludeCost] = useState(false);
-  const [includeZeroStock, setIncludeZeroStock] = useState(false);
-  const [includeNegativeStock, setIncludeNegativeStock] = useState(true);
-  const [stockGroupId, setStockGroupId] = useState<string>("all");
-  const [categoryId, setCategoryId] = useState<string>("all");
-
-  const whatsappReady = Boolean(location.whatsappGroupChatId && location.whatsappStockReportsEnabled);
-
-  const scheduleQuery = useQuery<ScheduleConfig>({
-    queryKey: ["/api/locations", location.id, "whatsapp-schedule", companyId],
-    queryFn: async () => {
-      const response = await fetch(`/api/locations/${location.id}/whatsapp-schedule`, { credentials: "include" });
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        throw new Error(body?.message || `Failed to load schedule: ${response.status}`);
-      }
-      return response.json();
-    },
-    enabled: open && !!companyId,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-
-  const stockGroupsQuery = useQuery<LookupRow[]>({
-    queryKey: companyId ? ["/api/stock-groups", companyId, "location-stock-schedule"] : [],
-    queryFn: async () => {
-      const response = await fetch("/api/stock-groups", { credentials: "include" });
-      if (!response.ok) throw new Error(releaseDebtEnglish("Failed to load stock groups"));
-      const data = await response.json();
-      return Array.isArray(data) ? data : [];
-    },
-    enabled: open && !!companyId,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const categoriesQuery = useQuery<LookupRow[]>({
-    queryKey: companyId ? ["/api/stock-categories", companyId, "location-stock-schedule"] : [],
-    queryFn: async () => {
-      const response = await fetch("/api/stock-categories", { credentials: "include" });
-      if (!response.ok) throw new Error(releaseDebtEnglish("Failed to load stock categories"));
-      const data = await response.json();
-      return Array.isArray(data) ? data : [];
-    },
-    enabled: open && !!companyId,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  useEffect(() => {
-    const schedule = scheduleQuery.data;
-    if (!open || !schedule) return;
-    setEnabled(schedule.enabled);
-    setFrequency(schedule.frequency);
-    setDaysOfWeek(schedule.daysOfWeek?.length ? schedule.daysOfWeek : [0, 1, 2, 3, 4, 5, 6]);
-    setSendTime(schedule.sendTime || "18:00");
-    setTimezone(schedule.timezone || "Africa/Lubumbashi");
-    // Preserve a sensitive existing configuration; a viewer without cost access
-    // must explicitly downgrade it before they can save other schedule changes.
-    setIncludeCost(schedule.includeCost);
-    setIncludeZeroStock(schedule.includeZeroStock);
-    setIncludeNegativeStock(schedule.includeNegativeStock);
-    setStockGroupId(schedule.stockGroupId == null ? "all" : String(schedule.stockGroupId));
-    setCategoryId(schedule.categoryId == null ? "all" : String(schedule.categoryId));
-  }, [open, scheduleQuery.data]);
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const response = await apiRequest("PUT", `/api/locations/${location.id}/whatsapp-schedule`, {
-        enabled,
-        frequency,
-        daysOfWeek: frequency === "daily" ? [0, 1, 2, 3, 4, 5, 6] : daysOfWeek,
-        sendTime,
-        timezone,
-        includeCost,
-        includeZeroStock,
-        includeNegativeStock,
-        stockGroupId: stockGroupId === "all" ? null : Number(stockGroupId),
-        categoryId: categoryId === "all" ? null : Number(categoryId),
-      });
-      return response.json();
-    },
-    onSuccess: (saved: ScheduleConfig) => {
-      queryClient.setQueryData(["/api/locations", location.id, "whatsapp-schedule", companyId], saved);
-      toast({
-        title: saved.enabled ? "Automatic stock report scheduled" : "Automatic stock report disabled",
-        description: saved.enabled
-          ? `${location.name} will send ${saved.includeCost ? "WITH COST" : "WITHOUT COST"} at ${saved.sendTime} (${saved.timezone}).`
-          : `The automatic WhatsApp stock report for ${location.name} is off.`,
-      });
-      setOpen(false);
-    },
-    onError: (error: Error) => {
-      toast({ title: "Schedule save failed", description: error.message, variant: "destructive" });
-    },
-  });
+  const step1Result = useLocationWhatsappScheduleDialogPart1(location, companyId);
+  const {
+    recordChanges,
+    open,
+    setOpen,
+    enabled,
+    setEnabled,
+    frequency,
+    setFrequency,
+    daysOfWeek,
+    setDaysOfWeek,
+    sendTime,
+    setSendTime,
+    timezone,
+    setTimezone,
+    includeCost,
+    setIncludeCost,
+    includeZeroStock,
+    setIncludeZeroStock,
+    includeNegativeStock,
+    setIncludeNegativeStock,
+    stockGroupId,
+    setStockGroupId,
+    categoryId,
+    setCategoryId,
+    whatsappReady,
+    scheduleQuery,
+    stockGroupsQuery,
+    categoriesQuery,
+    saveMutation,
+  } = step1Result;
 
   const daySelectionValid = frequency === "daily" || daysOfWeek.length > 0;
   const saveDisabled =
@@ -225,31 +145,11 @@ export function LocationWhatsappScheduleDialog({
                 )}
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-md border p-3">
-                  <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Next automatic send")}</p>
-                  <p className="text-sm font-medium mt-1">
-                    {scheduleQuery.data?.enabled
-                      ? formatDateTime(scheduleQuery.data.nextSendAt)
-                      : "Automatic sending off"}
-                  </p>
-                </div>
-                <div className="rounded-md border p-3">
-                  <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Last attempt")}</p>
-                  <p className="text-sm font-medium mt-1">
-                    {formatDateTime(scheduleQuery.data?.lastAttemptAt ?? null)}
-                  </p>
-                  {operationalStatus && OperationalIcon && (
-                    <p className={cn("text-xs mt-1 inline-flex items-center gap-1", operationalStatus.className)}>
-                      <OperationalIcon className="h-3.5 w-3.5" /> {operationalStatus.label}
-                    </p>
-                  )}
-                </div>
-                <div className="rounded-md border p-3">
-                  <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Last successful auto-send")}</p>
-                  <p className="text-sm font-medium mt-1">{formatDateTime(scheduleQuery.data?.lastSentAt ?? null)}</p>
-                </div>
-              </div>
+              <LocationWhatsappScheduleDialogSection1
+                scheduleQuery={scheduleQuery}
+                operationalStatus={operationalStatus}
+                OperationalIcon={OperationalIcon}
+              />
 
               {scheduleQuery.data?.lastError && (
                 <div className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive wrap-break-word">
@@ -274,30 +174,12 @@ export function LocationWhatsappScheduleDialog({
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>{releaseDebtEnglish("Frequency")}</Label>
-                  <Select value={frequency} onValueChange={(value) => setFrequency(value as ScheduleFrequency)}>
-                    <SelectTrigger data-testid="select-location-stock-frequency">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="daily">{releaseDebtEnglish("Every day")}</SelectItem>
-                      <SelectItem value="selected_days">{releaseDebtEnglish("Selected days")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="location-stock-send-time">{releaseDebtEnglish("Send time")}</Label>
-                  <Input
-                    id="location-stock-send-time"
-                    type="time"
-                    value={sendTime}
-                    onChange={(event) => setSendTime(event.target.value)}
-                    data-testid="input-location-stock-send-time"
-                  />
-                </div>
-              </div>
+              <LocationWhatsappScheduleDialogSection2
+                frequency={frequency}
+                setFrequency={setFrequency}
+                sendTime={sendTime}
+                setSendTime={setSendTime}
+              />
 
               {frequency === "selected_days" && (
                 <div className="space-y-2">
@@ -341,100 +223,27 @@ export function LocationWhatsappScheduleDialog({
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <Label>Report type</Label>
-                <Select
-                  value={includeCost ? "with_cost" : "no_cost"}
-                  onValueChange={(value) => setIncludeCost(value === "with_cost")}
-                >
-                  <SelectTrigger data-testid="select-location-stock-report-type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="no_cost">{releaseDebtEnglish("WITHOUT COST")}</SelectItem>
-                    <SelectItem value="with_cost" disabled={!canSendWithCost}>
-                      WITH COST{canSendWithCost ? "" : " — permission required"}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                {!canSendWithCost && (
-                  <p className="text-xs text-muted-foreground">
-                    WITH COST requires both Cost Price / Avg Rate and Total Inventory Value permission. Existing WITH
-                    COST schedules remain visible but cannot be modified until changed to WITHOUT COST by an authorized
-                    user.
-                  </p>
-                )}
-              </div>
+              <LocationWhatsappScheduleDialogSection3
+                includeCost={includeCost}
+                setIncludeCost={setIncludeCost}
+                canSendWithCost={canSendWithCost}
+              />
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex items-center justify-between gap-3 rounded-md border p-3">
-                  <div>
-                    <Label htmlFor="location-stock-zero">{releaseDebtEnglish("Include zero stock")}</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {releaseDebtEnglish("Add items whose current quantity is zero.")}
-                    </p>
-                  </div>
-                  <Switch
-                    id="location-stock-zero"
-                    checked={includeZeroStock}
-                    onCheckedChange={setIncludeZeroStock}
-                    data-testid="switch-location-stock-zero"
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-3 rounded-md border p-3">
-                  <div>
-                    <Label htmlFor="location-stock-negative">{releaseDebtEnglish("Include negative stock")}</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {releaseDebtEnglish("Include negative quantities in the PDF.")}
-                    </p>
-                  </div>
-                  <Switch
-                    id="location-stock-negative"
-                    checked={includeNegativeStock}
-                    onCheckedChange={setIncludeNegativeStock}
-                    data-testid="switch-location-stock-negative"
-                  />
-                </div>
-              </div>
+              <LocationWhatsappScheduleDialogSection4
+                includeZeroStock={includeZeroStock}
+                setIncludeZeroStock={setIncludeZeroStock}
+                includeNegativeStock={includeNegativeStock}
+                setIncludeNegativeStock={setIncludeNegativeStock}
+              />
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>{releaseDebtEnglish("Stock group filter")}</Label>
-                  <Select value={stockGroupId} onValueChange={setStockGroupId}>
-                    <SelectTrigger data-testid="select-location-stock-group-filter">
-                      <SelectValue placeholder={releaseDebtEnglish("All stock groups")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{releaseDebtEnglish("All stock groups")}</SelectItem>
-                      {(stockGroupsQuery.data ?? [])
-                        .filter((row) => row.active !== false)
-                        .map((row) => (
-                          <SelectItem key={row.id} value={String(row.id)}>
-                            {row.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>{releaseDebtEnglish("Category filter")}</Label>
-                  <Select value={categoryId} onValueChange={setCategoryId}>
-                    <SelectTrigger data-testid="select-location-stock-category-filter">
-                      <SelectValue placeholder={releaseDebtEnglish("All categories")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{releaseDebtEnglish("All categories")}</SelectItem>
-                      {(categoriesQuery.data ?? [])
-                        .filter((row) => row.active !== false)
-                        .map((row) => (
-                          <SelectItem key={row.id} value={String(row.id)}>
-                            {row.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+              <LocationWhatsappScheduleDialogSection5
+                stockGroupId={stockGroupId}
+                setStockGroupId={setStockGroupId}
+                stockGroupsQuery={stockGroupsQuery}
+                categoryId={categoryId}
+                setCategoryId={setCategoryId}
+                categoriesQuery={categoriesQuery}
+              />
 
               <div className={cn("rounded-md border p-3 text-xs text-muted-foreground", enabled && "bg-muted/30")}>
                 {enabled ? (
