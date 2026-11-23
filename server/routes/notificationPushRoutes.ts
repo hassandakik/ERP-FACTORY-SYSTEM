@@ -68,7 +68,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
       if (existing.length && existing[0].userId !== userId) {
         return res.status(409).json({ message: "Device already registered to another account" });
       }
-      await db.insert(notificationPushSubscriptions).values({
+      const saved = await db.insert(notificationPushSubscriptions).values({
         userId, endpoint: data.endpoint,
         p256dh: data.keys.p256dh, auth: data.keys.auth,
         userAgent: (req.headers["user-agent"] || "").slice(0, 250),
@@ -79,7 +79,11 @@ export function registerPushSubscriptionRoutes(app: Express): void {
           userAgent: (req.headers["user-agent"] || "").slice(0, 250),
           updatedAt: new Date(), disabledAt: null,
         },
-      });
+        setWhere: eq(notificationPushSubscriptions.userId, userId),
+      }).returning({ id: notificationPushSubscriptions.id });
+      if (saved.length === 0) {
+        return res.status(409).json({ message: "Device already registered to another account" });
+      }
       return res.json({ ok: true });
     });
 
