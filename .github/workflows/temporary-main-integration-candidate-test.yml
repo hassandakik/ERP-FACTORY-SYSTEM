@@ -1,0 +1,70 @@
+name: Temporary main integration candidate test
+on:
+  push:
+    paths:
+      - '.github/workflows/temporary-main-integration-candidate-test.yml'
+permissions:
+  contents: read
+jobs:
+  test-candidates:
+    strategy:
+      fail-fast: false
+      matrix:
+        strategy: [ours, theirs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Prepare candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.email "merge-test@users.noreply.github.com"
+          git config user.name "Merge Test"
+          git fetch origin main
+          echo "MAIN_SHA=$(git rev-parse origin/main)"
+          echo "HEAD_SHA=$(git rev-parse HEAD)"
+          git merge --no-commit --no-ff -X ${{ matrix.strategy }} origin/main || true
+          mapfile -d '' conflicted < <(git diff --name-only --diff-filter=U -z)
+          for f in "${conflicted[@]}"; do
+            if git cat-file -e "origin/main:${f}" 2>/dev/null; then
+              echo "::error::Unresolved non-deletion conflict ${f}"
+              exit 12
+            fi
+            echo "Removing obsolete path deleted on main: ${f}"
+            git rm -- "${f}"
+          done
+          test -z "$(git diff --name-only --diff-filter=U)"
+          echo "MERGE_CANDIDATE_PREPARED=${{ matrix.strategy }}"
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: TypeScript
+        shell: bash
+        run: |
+          set +e
+          npm run check > /tmp/tsc-output.txt 2>&1
+          code=$?
+          echo "TSC_EXIT_CODE=$code"
+          echo "TSC_ERROR_COUNT=$(grep -c 'error TS' /tmp/tsc-output.txt || true)"
+          echo "=== TSC ERRORS FIRST 250 ==="
+          grep 'error TS' /tmp/tsc-output.txt | head -250 || true
+          echo "=== END TSC ERRORS ==="
+          exit "$code"
+      - name: Audits
+        if: success()
+        run: npm run audit:write-routes && npm run audit:write-validation
+      - name: Build
+        if: success()
+        run: npm run build
+      - name: No branch changes
+        if: always()
+        run: echo "Validation only; main and PR branch unchanged except for creation of this diagnostic workflow file."
