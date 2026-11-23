@@ -24,6 +24,10 @@
 - `POST /api/vouchers/payment-receipt`, `PATCH /api/vouchers/:id/payment-receipt`: three registrations each, financially sensitive.
 - `GET /api/factory/daybook`, `GET /api/inventory`, `GET /api/stock-items`: two registrations each with same displayed guard chain, but actual response/precedence still unverified.
 
+## Verified intentional-looking overlap (do not remove)
+
+The two `GET /api/factory/daybook` registrations have **different routing responsibilities** despite identical `requireAuth > <anonymous>` manifest descriptions. `server/routes/factory/factoryDaybookPaginationRoutes.ts` explicitly calls `next()` when the request has neither pagination parameters nor `filterOptions=true`; `server/routes/factory/factoryDaybookRoutes.ts` implements the full legacy response. This is a concrete example of why textual duplication is not dead code. Any refactor must preserve both request profiles and their registration order.
+
 ## Phase 3 protections committed
 
 - `artifacts/engineering/phase-3-route-overlap-baseline.json`: frozen explicit existing method/path overlap list.
