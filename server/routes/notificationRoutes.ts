@@ -62,6 +62,8 @@ export function registerNotificationRoutes(app: Express) {
             conditions.push(sql`${notifications.eventType} IN ('LOADING_STARTED','LOADING_FINALIZED')`);
           } else if (typeFilter === "invoice") {
             conditions.push(sql`${notifications.eventType} IN ('INVOICE_PENDING','INVOICE_FINALIZED')`);
+          } else if (typeFilter === "erp") {
+            conditions.push(sql`${notifications.eventType} LIKE 'ERP_%'`);
           } else if (typeFilter === "intercompany") {
             conditions.push(eq(notifications.eventType, "INTERCOMPANY_REQUEST"));
           }
