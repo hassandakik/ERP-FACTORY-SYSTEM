@@ -12,6 +12,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import { intercompanyTransferOfVoucher } from "../../services/accounting/intercompanyTransferLegGuard";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
@@ -250,6 +251,12 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
       durationMs: Date.now() - startedAt,
     });
 
+    if (!deletion.replayed) {
+      notifyErpCommitted(
+        "ERP_VOUCHER_DELETED", companyId, "voucher", voucherId,
+        userId, deletion.voucher.voucherNumber, "ERP voucher deleted"
+      );
+    }
     res.json({
       message: "Voucher deleted successfully",
       replayed: deletion.replayed,
