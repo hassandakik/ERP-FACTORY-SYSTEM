@@ -37,6 +37,7 @@ export const EVENT_META: Record<string, { label: string; className: string }> = 
   ERP_CREDIT_NOTE_UPDATED: { label: "Credit Note", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
   ERP_STOCK_ADJUSTMENT_CREATED: { label: "Inventory", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
   ERP_STOCK_ADJUSTMENT_UPDATED: { label: "Inventory", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
+  ERP_PURCHASE_ORDER_IMPORTED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   ERP_PURCHASE_ORDER_UPDATED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   ERP_PURCHASE_ORDER_DELETED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   TICKET_CREATED: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
