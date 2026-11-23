@@ -53,6 +53,10 @@ jobs:
         run: npm run audit:write-routes && npm run audit:write-evidence
       - name: Build
         run: npm run build
+      - name: Lint integrated candidate
+        run: npm run lint
+      - name: Audit semantic filenames and script inventory
+        run: npm run audit:scripts && npm run audit:doc-index && npm run audit:source-text-assertions
       - name: No branch push
         if: always()
         run: echo "No changes to production, main, or PR source files were pushed. This is a local merge candidate."
