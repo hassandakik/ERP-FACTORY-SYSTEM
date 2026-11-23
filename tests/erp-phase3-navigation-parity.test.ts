@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ERP_MOBILE_PRIMARY_PATHS, erpRegisteredNavigationUrls } from "../client/src/app/erpPageRegistry";
 import { isErpNavigationItemVisible, isErpRouteRoleAllowed } from "../shared/erpNavigationPolicy";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
-const routes = readFileSync(new URL("../client/src/routes/ErpRoutes.tsx", import.meta.url), "utf8");
+const routes = readModuleFamily(new URL("../client/src/routes/ErpRoutes.tsx", import.meta.url));
 
 describe("ERP Phase 3 desktop/phone/route parity", () => {
   it("keeps every registered ERP sidebar destination routable", () => {
