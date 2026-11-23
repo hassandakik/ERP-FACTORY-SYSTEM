@@ -6,8 +6,8 @@ import { inventoryMoney, inventoryQuantity, inventoryUnitCost, toInventoryDecima
 import { db } from "../../db";
 import * as schema from "@shared/schema";
 import type { ContainerOffload } from "@shared/schema";
-import { offloadStep } from "./offloadStep";
-import { offloadStep2 } from "./offloadStep2";
+import { offloadContainerStep1 } from "./offloadContainerStep1";
+import { offloadContainerStep2 } from "./offloadContainerStep2";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -26,19 +26,19 @@ export async function offloadContainer(
   offloadDate?: string,
   inventoryCostCorrections: Array<{ stockItemId: number; correctRate: number }> = []
 ): Promise<ContainerOffload> {
-  const off1 = await offloadStep({
+  const step1Result = await offloadContainerStep1(
     containerId,
     additionalCharges,
     duties,
     officeCharges,
     transferCharges,
-    transportFees,
-  });
-  const { container, totalCharges, totalBales, additionalCostPerBale, offloadItemsToStore } = off1;
+    transportFees
+  );
+  const { off1, container, totalCharges, totalBales, additionalCostPerBale, offloadItemsToStore } = step1Result;
 
   const offload = await db.transaction(async (tx) => {
-    const off2 = await offloadStep2({
-      off1,
+    const step2Result = await offloadContainerStep2(
+      { off1, container },
       inventoryCostCorrections,
       tx,
       locationId,
@@ -46,138 +46,13 @@ export async function offloadContainer(
       duties,
       containerId,
       dutiesAccountId,
-    });
-    const { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId } = off2;
-
-    if (officeChargesAccountId && officeChargesCashAccountId && toInventoryDecimal(officeCharges).isPositive()) {
-      const [officeChargesAccount] = await tx
-        .select({ accountType: schema.ledgerAccounts.accountType, name: schema.ledgerAccounts.name })
-        .from(schema.ledgerAccounts)
-        .where(and(eq(schema.ledgerAccounts.id, officeChargesAccountId), isNull(schema.ledgerAccounts.deletedAt)))
-        .limit(1);
-      const invalidTypes = [
-        "Expense",
-        "Direct Expense",
-        "Indirect Expense",
-        "Income",
-        "Liability",
-        "Current Liability",
-        "Profit",
-        "Government Taxes",
-        "COGS",
-      ];
-      if (!officeChargesAccount || invalidTypes.includes(officeChargesAccount.accountType)) {
-        throw new Error(
-          `Office charges account "${officeChargesAccount?.name || `ID ${officeChargesAccountId}`}" has type "${officeChargesAccount?.accountType ?? "deleted/not found"}" which is invalid. It must be an Asset-type account.`
-        );
-      }
-      const amount = inventoryMoney(officeCharges);
-      await postFactoryVoucherTx(tx, {
-        companyId: location.companyId,
-        voucherNumber: `OFFICE-${container.containerNumber}-${containerId}`,
-        voucherType: "Payment",
-        voucherDate,
-        description: `Office charges for container ${container.containerNumber}`,
-        sourceModule: "ERP",
-        source: {
-          sourceType: "container-offload",
-          sourceId: String(location.companyId) + ":" + String(containerId),
-          phase: "office",
-        },
-        lines: [
-          {
-            ledgerAccountId: officeChargesAccountId,
-            debit: amount,
-            narration: `Office charges for container ${container.containerNumber}`,
-          },
-          {
-            ledgerAccountId: officeChargesCashAccountId,
-            credit: amount,
-            narration: `Office charges for container ${container.containerNumber}`,
-          },
-        ],
-      });
-    }
-
-    if (toInventoryDecimal(transportFees).isPositive()) {
-      const transportExpenseAccountId = await findOrCreateExpenseAccount(
-        "TRANSPORT",
-        "Transport Charges",
-        importChargesParentId
-      );
-      const expenseTypes = ["Expense", "Direct Expense", "Indirect Expense"];
-      const getTransportPayableAccount = async () => {
-        let accounts = await tx
-          .select()
-          .from(schema.ledgerAccounts)
-          .where(
-            and(
-              eq(schema.ledgerAccounts.companyId, location.companyId),
-              eq(schema.ledgerAccounts.code, "TRANSPORT_PAYABLE"),
-              isNull(schema.ledgerAccounts.deletedAt)
-            )
-          )
-          .limit(1);
-        if (!accounts.length) {
-          const [newAccount] = await tx
-            .insert(schema.ledgerAccounts)
-            .values({
-              companyId: location.companyId,
-              code: "TRANSPORT_PAYABLE",
-              name: "Transport Fees Payable",
-              accountType: "Liability",
-              subType: "Current Liability",
-              openingBalance: "0",
-              openingBalanceSide: "Cr",
-            })
-            .returning();
-          accounts = [newAccount];
-        }
-        return accounts[0].id;
-      };
-
-      let creditAccountId = transportAccountId;
-      if (transportAccountId) {
-        const [selectedAccount] = await tx
-          .select()
-          .from(schema.ledgerAccounts)
-          .where(and(eq(schema.ledgerAccounts.id, transportAccountId), isNull(schema.ledgerAccounts.deletedAt)))
-          .limit(1);
-        if (!selectedAccount || expenseTypes.includes(selectedAccount.accountType)) {
-          creditAccountId = await getTransportPayableAccount();
-        }
-      } else {
-        creditAccountId = await getTransportPayableAccount();
-      }
-      if (!creditAccountId) creditAccountId = await getTransportPayableAccount();
-
-      const amount = inventoryMoney(transportFees);
-      await postFactoryVoucherTx(tx, {
-        companyId: location.companyId,
-        voucherNumber: `TRANS-${container.containerNumber}-${containerId}`,
-        voucherType: "Payment",
-        voucherDate,
-        description: `Transport fees for container ${container.containerNumber}`,
-        sourceModule: "ERP",
-        source: {
-          sourceType: "container-offload",
-          sourceId: String(location.companyId) + ":" + String(containerId),
-          phase: "transport",
-        },
-        lines: [
-          {
-            ledgerAccountId: transportExpenseAccountId,
-            debit: amount,
-            narration: `Transport fees for container ${container.containerNumber}`,
-          },
-          {
-            ledgerAccountId: creditAccountId,
-            credit: amount,
-            narration: `Transport fees for container ${container.containerNumber}`,
-          },
-        ],
-      });
-    }
+      officeChargesAccountId,
+      officeChargesCashAccountId,
+      officeCharges,
+      transportFees,
+      transportAccountId
+    );
+    const { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId } = step2Result;
 
     if (toInventoryDecimal(transferCharges).isPositive()) {
       const transferExpenseAccountId = await findOrCreateExpenseAccount(

@@ -1,14 +1,9 @@
 // Extracted from ./daybookEditRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import {
-  isProductionBonusVoucher,
-  sendProductionBonusVoucherLocked,
-} from "../../../middleware/productionBonusVoucherBoundary";
 import { getClientDate } from "../../../lib/dateUtils";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
-import { resultRows } from "../../../lib/queryResult";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -21,14 +16,14 @@ import {
   factoryPayrolls,
   factoryWorkerAdvances,
   voucherEntries,
-  vouchers,
 } from "@shared/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
 import { cancelFxAgentSettlementVoucherTx } from "../../../services/factory/fxAgentSettlementCancellation";
-import { EMPLOYEE_CASH_POSTING_SOURCE_TYPES, reverseBonusFromDaybook, voucherFxRate } from "./daybookEditPolicy";
+import { EMPLOYEE_CASH_POSTING_SOURCE_TYPES, voucherFxRate } from "./daybookEditPolicy";
+import { handleDeleteFactoryDaybookEntryIdVoidStep1 } from "./handleDeleteFactoryDaybookEntryIdVoidStep1";
 
 // A negative id is a voucher-backed synthetic row; the handler parses it.
 const voidEntryInput = {
@@ -74,59 +69,9 @@ export function registerFactoryDaybookEditRoutesPart4(app: Express) {
           daybookEntryId = entry.id;
         }
 
-        const [voucher] = await db
-          .select()
-          .from(vouchers)
-          .where(
-            and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId), sql`${vouchers.deletedAt} IS NULL`)
-          );
-        if (!voucher) return res.status(404).json({ message: "Voucher not found or already voided" });
-
-        if (!["Payment", "Receipt", "Journal"].includes(voucher.voucherType)) {
-          return res.status(400).json({ message: `Cannot void ${voucher.voucherType} vouchers from the daybook` });
-        }
-
-        // A synthetic voucher row can also represent a bonus payment. Its
-        // generic retirement would strand a POSTED bonus claim. Intercept it here.
-        const bonusVoucher = resultRows(
-          await db.execute(sql`
-        SELECT id, 'daily' AS kind, payment_voucher_id AS "paymentVoucherId",
-               reversal_voucher_id AS "reversalVoucherId"
-        FROM factory_target_bonus_payments
-        WHERE company_id = ${companyId}
-          AND (payment_voucher_id = ${voucherId} OR reversal_voucher_id = ${voucherId})
-        UNION ALL
-        SELECT id, 'weekly' AS kind, payment_voucher_id AS "paymentVoucherId",
-               reversal_voucher_id AS "reversalVoucherId"
-        FROM factory_target_bonus_weekly_payments
-        WHERE company_id = ${companyId}
-          AND (payment_voucher_id = ${voucherId} OR reversal_voucher_id = ${voucherId})
-        LIMIT 1
-      `)
-        ) as unknown as Array<{
-          id: number;
-          kind: "daily" | "weekly";
-          paymentVoucherId: number;
-          reversalVoucherId: number | null;
-        }>;
-        if (bonusVoucher.length) {
-          if (role !== "admin" && role !== "owner")
-            return res.status(403).json({ message: "Only Admin or Owner can reverse bonuses" });
-          const claimed = bonusVoucher[0];
-          if (Number(claimed.reversalVoucherId) === voucherId)
-            return res
-              .status(409)
-              .json({ message: "This is an accounting reversal voucher and must remain in audit history" });
-          const result = await reverseBonusFromDaybook(req, Number(companyId), {
-            kind: claimed.kind,
-            id: Number(claimed.id),
-          });
-          return res.json({ success: true, retainedAudit: true, ...result });
-        }
-        // Manual production bonuses are reversed from the Production Bonus page,
-        // which records the reversal on the bonus too; a generic void here would
-        // leave the bonus POSTED against a retired voucher.
-        if (await isProductionBonusVoucher(voucherId)) return sendProductionBonusVoucherLocked(res);
+        const step1Result = await handleDeleteFactoryDaybookEntryIdVoidStep1(voucherId, companyId, res, role, req);
+        if (step1Result.done) return step1Result.value;
+        const { voucher } = step1Result;
         const vNum = voucher.voucherNumber || "";
         const voucherTxTypeMap: Record<string, string> = { Payment: "PAYMENT", Receipt: "RECEIPT", Journal: "JOURNAL" };
         const txTypeVal = voucherTxTypeMap[voucher.voucherType] || "JOURNAL";

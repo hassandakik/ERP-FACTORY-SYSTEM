@@ -4,14 +4,15 @@
  * from it posts one atomic settlement (Payment voucher + EUR wallet movement)
  * instead of the generic USD voucher. Extracted from pages/Vouchers.tsx.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { useQuery } from "@tanstack/react-query";
 import Decimal from "decimal.js";
 import { confirmAction } from "@/components/ConfirmHost";
 import { format } from "date-fns";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
+import { useVoucherFxWalletPaymentPart1 } from "./useVoucherFxWalletPaymentPart1";
+import { useVoucherFxWalletPaymentPart2 } from "./useVoucherFxWalletPaymentPart2";
 
 type ApiRequest = (method: string, url: string, body?: unknown) => Promise<Response>;
 type Toast = (options: { title: string; description?: string; variant?: "destructive" }) => unknown;
@@ -41,64 +42,35 @@ export function useVoucherFxWalletPayment({
   form: UseFormReturn<VoucherFormData>;
   payFromAccounts: CombinedAccount[];
 }) {
-  const [fxPaymentRate, setFxPaymentRate] = useState("");
-  const [fxCurrencyOverride, setFxCurrencyOverride] = useState<{
-    beneficiary: string;
-    currency: "EUR" | "USD";
-  } | null>(null);
-  const fxPaymentRequestRef = useRef<{ fingerprint: string; key: string } | null>(null);
-
-  // Pay From can be an FX agent ledger. Wallet balances are native EUR,
-  // while regular account balances are only historical USD book values.
-  const { data: fxWallets, isLoading: fxWalletsLoading } = useQuery<{
-    wallets: Array<{
-      wallet: { id: number; ledgerAccountId: number; accountName: string };
-      state: { eur: string; usd: string; totalBookUsd: string };
-      synchronized: boolean;
-    }>;
-  }>({
-    queryKey: ["/api/factory/fx-agent-wallets", selectedCompany?.id, "payment"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/fx-agent-wallets", { credentials: "include" });
-      if (!res.ok) throw new Error("Unable to load FX agent wallet balances");
-      return res.json();
-    },
-    enabled: isFactoryMode && isFactoryCompany && !isPOS,
-    staleTime: 15_000,
-  });
-  const selectedFxWallet =
-    activeTab === "payment" && !voucherIdToEdit && paymentAccountType === "ledger"
-      ? fxWallets?.wallets?.find((w) => w.wallet.ledgerAccountId === paymentAccountId)
-      : undefined;
-
-  // A broker's EUR payable is its Parties settlement pool, NOT its GL EUR lines.
-  // Other suppliers still use their posted native EUR ledger payable.
-  const fxSelectedBeneficiary = entries[0];
-  const fxSupplierId =
-    selectedFxWallet && fxSelectedBeneficiary?.accountType === "factorySupplier" ? fxSelectedBeneficiary.accountId : 0;
+  const step1Result = useVoucherFxWalletPaymentPart1(selectedCompany, isFactoryMode, isFactoryCompany, isPOS);
   const {
-    data: fxSupplierBalance,
-    isPending: fxSupplierBalancePending,
-    isError: fxSupplierBalanceError,
-  } = useQuery<{
-    fxEurPayable?: {
-      balance: string;
-      basis: "broker-statement" | "native-ledger";
-      includeOtw: boolean;
-      eligible: boolean;
-    };
-  }>({
-    queryKey: ["/api/factory/suppliers", selectedCompany?.id, fxSupplierId, "balance", "fx-payment"],
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/suppliers/${fxSupplierId}/balance?fxEurPayout=true`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Unable to load supplier currency balance");
-      return response.json();
-    },
-    enabled: !!fxSupplierId && isFactoryMode && !isPOS,
-    staleTime: 15_000,
-  });
+    fxPaymentRate,
+    setFxPaymentRate,
+    fxCurrencyOverride,
+    setFxCurrencyOverride,
+    fxPaymentRequestRef,
+    fxWallets,
+    fxWalletsLoading,
+  } = step1Result;
+  const step2Result = useVoucherFxWalletPaymentPart2(
+    { fxWallets },
+    activeTab,
+    voucherIdToEdit,
+    paymentAccountType,
+    paymentAccountId,
+    entries,
+    selectedCompany,
+    isFactoryMode,
+    isPOS
+  );
+  const {
+    selectedFxWallet,
+    fxSelectedBeneficiary,
+    fxSupplierId,
+    fxSupplierBalance,
+    fxSupplierBalancePending,
+    fxSupplierBalanceError,
+  } = step2Result;
   const fxSupplierEurBalance = fxSupplierBalance?.fxEurPayable?.eligible
     ? Math.max(0, Number(fxSupplierBalance.fxEurPayable.balance))
     : 0;
@@ -123,7 +95,14 @@ export function useVoucherFxWalletPayment({
       beneficiary: fxBeneficiaryKey,
       currency: fxSupplierBalance.fxEurPayable.eligible ? "EUR" : "USD",
     });
-  }, [fxSupplierId, fxSupplierBalance?.fxEurPayable, fxBeneficiaryKey, fxCurrencyOverride, form]);
+  }, [
+    fxSupplierId,
+    fxSupplierBalance?.fxEurPayable,
+    fxBeneficiaryKey,
+    fxCurrencyOverride,
+    form,
+    setFxCurrencyOverride,
+  ]);
   const changeFxPayoutCurrency = (currency: "EUR" | "USD") => {
     if (currency === fxPayoutCurrency) return;
     setFxCurrencyOverride({ beneficiary: fxBeneficiaryKey, currency });

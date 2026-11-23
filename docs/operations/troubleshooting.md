@@ -87,7 +87,7 @@ Fix: ensure `component=` receives a proper React component (use `createElement`,
 **Cause**: Too many concurrent requests are holding DB connections, exhausting the pool.
 
 **Fixes**:
-- Increase `PG_POOL_MAX` if the database plan allows more connections. The code default is `10`; `render.yaml` sets `8`, with `PG_SESSION_POOL_MAX=2` for the session store. During a rolling deploy two instances are connected at once, so budget for twice the per-instance total.
+- Increase `PG_POOL_MAX` if the database plan allows more connections. The code default is `10`; `render.yaml` proposes `8`, with `PG_SESSION_POOL_MAX=2` for the session store. During a rolling deploy two instances are connected at once, so budget for twice the per-instance total.
 - Look for long-running transactions that hold a connection across slow operations (e.g. PDF generation, external API calls). Move external calls outside the DB transaction.
 - The connection timeout defaults to `8000ms` (`PG_CONNECTION_TIMEOUT_MS`). Under pool exhaustion, requests wait up to 8 seconds, then fail with a connection timeout error.
 

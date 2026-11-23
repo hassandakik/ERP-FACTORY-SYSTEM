@@ -1,8 +1,19 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { sqlArray } from "../../lib/sqlArray";
-import { getSuspenseReview, loadStockItemMap, pn } from "./spMigrationPhase2Common";
+import { loadStockItemMap, pn } from "./spMigrationPhase2Common";
 import { resultRows, firstRow } from "../../lib/queryResult";
+import { resolveTargetLocation } from "./spMigrationCutoverReadinessHelpers";
+import { buildCutoverReadinessStep1 } from "./spMigrationCutoverReadinessStep1";
+import type { CutoverReadiness } from "./spMigrationCutoverReadinessTypes";
+
+export { resolveTargetLedgerAccount, resolveTargetLocation } from "./spMigrationCutoverReadinessHelpers";
+export type {
+  CutoverReadiness,
+  CutoverReadinessStockDiff,
+  CutoverReadinessUnmappedInventory,
+  LocationMapRow,
+} from "./spMigrationCutoverReadinessTypes";
 
 const REQUIRED_SP_SUBTYPES = [
   "sp_goods_otw",
@@ -23,130 +34,6 @@ const REQUIRED_SP_SUBTYPES = [
   "gc_accumulated_profit_clearing",
 ];
 
-export type LocationMapRow = {
-  sourceLocationId: number | null;
-  targetLocationId: number;
-  sourceCode: string | null;
-  sourceName: string | null;
-  method: string;
-};
-
-export async function resolveTargetLocation(
-  sourceId: number,
-  targetId: number,
-  sourceLocationId: number | null
-): Promise<LocationMapRow | null> {
-  if (!sourceLocationId) {
-    const unassigned = await db.execute(sql`
-      SELECT id FROM locations
-      WHERE company_id = ${targetId} AND code = 'UNASSIGNED' AND deleted_at IS NULL
-      LIMIT 1
-    `);
-    const row = firstRow(unassigned);
-    return row
-      ? {
-          sourceLocationId: null,
-          targetLocationId: pn(row.id),
-          sourceCode: null,
-          sourceName: "Unassigned",
-          method: "unassigned",
-        }
-      : null;
-  }
-
-  const sourceResult = await db.execute(sql`
-    SELECT id, code, name
-    FROM locations
-    WHERE id = ${sourceLocationId} AND company_id = ${sourceId} AND deleted_at IS NULL
-    LIMIT 1
-  `);
-  const source = firstRow<{ code: string | null; name: string | null }>(sourceResult);
-  if (!source) return null;
-
-  if (source.code) {
-    const byCode = await db.execute(sql`
-      SELECT id FROM locations
-      WHERE company_id = ${targetId} AND code = ${source.code} AND deleted_at IS NULL
-      LIMIT 1
-    `);
-    if (firstRow(byCode)) {
-      return {
-        sourceLocationId,
-        targetLocationId: pn(firstRow(byCode)?.id),
-        sourceCode: source.code,
-        sourceName: source.name,
-        method: "code",
-      };
-    }
-  }
-
-  const byName = await db.execute(sql`
-    SELECT id FROM locations
-    WHERE company_id = ${targetId} AND lower(name) = lower(${source.name}) AND deleted_at IS NULL
-    ORDER BY id ASC
-    LIMIT 2
-  `);
-  const rows = resultRows(byName);
-  if (rows.length === 1) {
-    return {
-      sourceLocationId,
-      targetLocationId: pn(rows[0].id),
-      sourceCode: source.code,
-      sourceName: source.name,
-      method: "name",
-    };
-  }
-  return null;
-}
-
-export async function resolveTargetLedgerAccount(
-  sourceAccountId: number | null,
-  targetId: number
-): Promise<number | null> {
-  if (!sourceAccountId) return null;
-  const sourceResult = await db.execute(sql`
-    SELECT code, name, account_type, sub_type
-    FROM ledger_accounts
-    WHERE id = ${sourceAccountId} AND deleted_at IS NULL
-    LIMIT 1
-  `);
-  const source = firstRow<{
-    code: string | null;
-    name: string | null;
-    account_type: string | null;
-    sub_type: string | null;
-  }>(sourceResult);
-  if (!source) return null;
-
-  if (source.sub_type) {
-    const bySubtype = await db.execute(sql`
-      SELECT id FROM ledger_accounts
-      WHERE company_id = ${targetId} AND sub_type = ${source.sub_type} AND deleted_at IS NULL
-      LIMIT 1
-    `);
-    if (firstRow(bySubtype)) return pn(resultRows(bySubtype)[0].id);
-  }
-  if (source.code) {
-    const byCode = await db.execute(sql`
-      SELECT id FROM ledger_accounts
-      WHERE company_id = ${targetId} AND lower(code) = lower(${source.code}) AND deleted_at IS NULL
-      LIMIT 1
-    `);
-    if (firstRow(byCode)) return pn(resultRows(byCode)[0].id);
-  }
-  const byName = await db.execute(sql`
-    SELECT id FROM ledger_accounts
-    WHERE company_id = ${targetId}
-      AND lower(name) = lower(${source.name})
-      AND account_type = ${source.account_type}
-      AND deleted_at IS NULL
-    ORDER BY id ASC
-    LIMIT 2
-  `);
-  const rows = resultRows(byName);
-  return rows.length === 1 ? pn(rows[0].id) : null;
-}
-
 async function getCompletedActions(sourceId: number, targetId: number): Promise<Set<string>> {
   const result = await db.execute(sql`
     SELECT DISTINCT action
@@ -157,50 +44,6 @@ async function getCompletedActions(sourceId: number, targetId: number): Promise<
   `);
   return new Set(resultRows(result).map((row) => String(row.action)));
 }
-
-export type CutoverReadinessStockDiff = {
-  sourceInventoryId: number;
-  targetInventoryId: number | null;
-  sourceStockItemId: number;
-  targetStockItemId: number;
-  sourceLocationId: number | null;
-  targetLocationId: number;
-  sourceQty: number;
-  targetQty: number;
-  sourceRate: number;
-  targetRate: number;
-};
-
-export type CutoverReadinessUnmappedInventory = {
-  sourceInventoryId: number;
-  sourceStockItemId: number;
-  sourceLocationId: number | null;
-  missing: string;
-};
-
-export type CutoverReadiness = {
-  sourceCompanyId: number;
-  targetCompanyId: number;
-  canPrepare: boolean;
-  canFinalize: boolean;
-  blockers: Array<{ code: string; message: string; count?: number; detail?: unknown }>;
-  deltas: Array<{ code: string; message: string; count: number }>;
-  counts: {
-    sourceInventoryRows: number;
-    stockDiffs: number;
-    unmappedInventory: number;
-    salesDelta: number;
-    containerDelta: number;
-    suspenseEntries: number;
-    chargeReview: number;
-    chargeUnmapped: number;
-    unbalancedVouchers: number;
-    targetLiveActivity: number;
-    unmappablePosUsers: number;
-  };
-  stockDiffs: CutoverReadinessStockDiff[];
-  unmappedInventory: CutoverReadinessUnmappedInventory[];
-};
 
 export async function buildCutoverReadiness(sourceId: number, targetId: number): Promise<CutoverReadiness> {
   const blockers: Array<{ code: string; message: string; count?: number }> = [];
@@ -307,170 +150,16 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
     });
   }
 
-  const salesDeltaResult = await db.execute(sql`
-    SELECT COUNT(*)::int AS count
-    FROM vouchers v
-    WHERE v.company_id = ${sourceId}
-      AND v.voucher_type IN ('Sales', 'Sale')
-      AND v.deleted_at IS NULL
-      AND NOT EXISTS (
-        SELECT 1
-        FROM sp_migration_source_links l
-        JOIN sp_migration_rehearsal_runs r ON r.id = l.run_id
-        WHERE r.source_company_id = ${sourceId}
-          AND r.target_company_id = ${targetId}
-          AND r.status <> 'rolled_back'
-          AND l.source_table = 'vouchers'
-          AND l.source_id = v.id
-          AND l.target_table = 'vouchers'
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM vouchers tv
-        WHERE tv.company_id = ${targetId}
-          AND tv.voucher_number = LEFT('MIG-GC-' || v.voucher_number, 100)
-      )
-  `);
-  const salesDeltaCount = pn(firstRow(salesDeltaResult)?.count);
-  if (salesDeltaCount) {
-    deltas.push({
-      code: "SALES_DELTA",
-      message: `${salesDeltaCount} sale voucher(s) require final migration.`,
-      count: salesDeltaCount,
-    });
-  }
-
-  const containerDeltaResult = await db.execute(sql`
-    SELECT COUNT(*)::int AS count
-    FROM containers c
-    WHERE c.company_id = ${sourceId}
-      AND NOT EXISTS (
-        SELECT 1
-        FROM sp_migration_source_links l
-        JOIN sp_migration_rehearsal_runs r ON r.id = l.run_id
-        WHERE r.source_company_id = ${sourceId}
-          AND r.target_company_id = ${targetId}
-          AND r.status <> 'rolled_back'
-          AND l.source_table = 'containers'
-          AND l.source_id = c.id
-          AND l.target_table = 'sp_containers'
-      )
-  `);
-  const containerDeltaCount = pn(firstRow(containerDeltaResult)?.count);
-  if (containerDeltaCount) {
-    deltas.push({
-      code: "CONTAINER_DELTA",
-      message: `${containerDeltaCount} container(s) require final migration.`,
-      count: containerDeltaCount,
-    });
-  }
-
-  const suspenseReview = await getSuspenseReview(sourceId, targetId);
-  if (suspenseReview.count > 0) {
-    blockers.push({
-      code: "SUSPENSE_REVIEW_REQUIRED",
-      message: `${suspenseReview.count} migrated accounting entry row(s) remain in Migration Suspense.`,
-      count: suspenseReview.count,
-    });
-  }
-
-  const chargeReviewResult = await db.execute(sql`
-    SELECT
-      COUNT(*) FILTER (WHERE m.review_status = 'review')::int AS review_count,
-      COUNT(*) FILTER (WHERE m.review_status = 'unmapped')::int AS unmapped_count
-    FROM sp_migration_container_charges m
-    JOIN sp_migration_rehearsal_runs r ON r.id = m.run_id
-    WHERE m.source_company_id = ${sourceId}
-      AND m.target_company_id = ${targetId}
-      AND r.status <> 'rolled_back'
-  `);
-  const chargeReview = pn(firstRow(chargeReviewResult)?.review_count);
-  const chargeUnmapped = pn(firstRow(chargeReviewResult)?.unmapped_count);
-  if (chargeReview || chargeUnmapped) {
-    blockers.push({
-      code: "CONTAINER_CHARGE_REVIEW_REQUIRED",
-      message: `${chargeReview} charge mapping(s) need approval and ${chargeUnmapped} remain unmapped.`,
-      count: chargeReview + chargeUnmapped,
-    });
-  }
-
-  const unbalancedResult = await db.execute(sql`
-    SELECT COUNT(*)::int AS count
-    FROM (
-      SELECT v.id
-      FROM vouchers v
-      JOIN voucher_entries e ON e.voucher_id = v.id
-      WHERE v.company_id = ${targetId}
-        AND v.source_module IN ('SP_MIGRATION', 'SP_MIGRATION_READONLY')
-        AND v.deleted_at IS NULL
-      GROUP BY v.id
-      HAVING ABS(SUM(e.debit_amount::numeric) - SUM(e.credit_amount::numeric)) > 0.01
-    ) unbalanced
-  `);
-  const unbalancedCount = pn(firstRow(unbalancedResult)?.count);
-  if (unbalancedCount) {
-    blockers.push({
-      code: "UNBALANCED_MIGRATION_VOUCHERS",
-      message: `${unbalancedCount} migrated voucher(s) are unbalanced.`,
-      count: unbalancedCount,
-    });
-  }
-
-  const profitOpeningResult = await db.execute(sql`
-    SELECT COUNT(*)::int AS count
-    FROM vouchers
-    WHERE company_id = ${targetId}
-      AND voucher_number LIKE 'GC-PROFIT-OPN-%'
-      AND deleted_at IS NULL
-  `);
-  const profitOpeningCount = pn(firstRow(profitOpeningResult)?.count);
-  if (!profitOpeningCount) {
-    blockers.push({ code: "PROFIT_OPENING_MISSING", message: "Profit-share opening balance has not been posted." });
-  }
-
-  const targetLiveActivityResult = await db.execute(sql`
-    SELECT
-      (SELECT COUNT(*) FROM vouchers
-       WHERE company_id = ${targetId}
-         AND deleted_at IS NULL
-         AND COALESCE(source_module, 'ERP') NOT IN ('SP_MIGRATION', 'SP_MIGRATION_READONLY'))::int AS voucher_count,
-      (SELECT COUNT(*) FROM sp_sales WHERE company_id = ${targetId})::int AS sale_count,
-      (SELECT COUNT(*) FROM sp_offloads WHERE company_id = ${targetId})::int AS offload_count
-  `);
-  const targetLive = firstRow(targetLiveActivityResult) ?? {};
-  const targetLiveCount = pn(targetLive.voucher_count) + pn(targetLive.sale_count) + pn(targetLive.offload_count);
-  if (targetLiveCount) {
-    blockers.push({
-      code: "TARGET_ALREADY_LIVE",
-      message: `Target contains ${targetLiveCount} non-migration live transaction(s). Cutover cannot overwrite an active company.`,
-      count: targetLiveCount,
-    });
-  }
-
-  const posRoleResult = await db.execute(sql`
-    SELECT id, user_id, assigned_location_id, cash_account_id
-    FROM user_company_roles
-    WHERE company_id = ${sourceId} AND role = 'POS'
-  `);
-  const unmappablePosUsers: string[] = [];
-  for (const role of resultRows(posRoleResult)) {
-    const location = await resolveTargetLocation(
-      sourceId,
-      targetId,
-      role.assigned_location_id ? pn(role.assigned_location_id) : null
-    );
-    const cashAccount = await resolveTargetLedgerAccount(
-      role.cash_account_id ? pn(role.cash_account_id) : null,
-      targetId
-    );
-    if (!location || !cashAccount) unmappablePosUsers.push(String(role.user_id));
-  }
-  if (unmappablePosUsers.length) {
-    blockers.push({
-      code: "POS_ASSIGNMENT_MAPPING_MISSING",
-      message: `${unmappablePosUsers.length} POS user(s) have no safe target location/cash-account mapping.`,
-      count: unmappablePosUsers.length,
-    });
-  }
+  const {
+    salesDeltaCount,
+    containerDeltaCount,
+    suspenseReview,
+    chargeReview,
+    chargeUnmapped,
+    unbalancedCount,
+    targetLiveCount,
+    unmappablePosUsers,
+  } = await buildCutoverReadinessStep1(sourceId, targetId, blockers, deltas);
 
   return {
     sourceCompanyId: sourceId,

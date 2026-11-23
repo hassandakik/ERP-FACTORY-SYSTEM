@@ -1,14 +1,9 @@
-import { getErrorDetails } from "@shared/errorUtils";
-import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
-import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -31,124 +26,36 @@ import {
   X,
 } from "lucide-react";
 
-interface CompanyWaSetting {
-  companyId: number;
-  companyName: string;
-  groupChatId: string;
-}
-
-interface TransferWaSettings {
-  companies: CompanyWaSetting[];
-  hasCredentials: boolean;
-  waEnabled: boolean;
-}
-
-interface GreenChat {
-  id: string;
-  name: string;
-  type: string;
-}
-
-interface LocationItem {
-  id: number;
-  name: string;
-  transferWaGroupChatId?: string | null;
-}
-
 import { CompanyRow } from "./CompanyRow";
+import { useTransferWhatsAppSectionPart1 } from "./useTransferWhatsAppSectionPart1";
+import { TransferWhatsAppSectionStep1 } from "./TransferWhatsAppSectionStep1";
 
 export function TransferWhatsAppSection() {
-  const { toast } = useToast();
-  const [expanded, setExpanded] = useState(false);
-  const [chatsLoading, setChatsLoading] = useState(false);
-  const [chats, setChats] = useState<GreenChat[]>([]);
-  const [savingCompany, setSavingCompany] = useState<number | null>(null);
-
-  // Per-location dialog state
-  const [locDialogOpen, setLocDialogOpen] = useState(false);
-  const [editingLoc, setEditingLoc] = useState<LocationItem | null>(null);
-  const [selectedChatId, setSelectedChatId] = useState("");
-  const [chatSearch, setChatSearch] = useState("");
-
-  const { data: settings, isLoading } = useQuery<TransferWaSettings>({
-    queryKey: ["/api/git/transfer-wa-settings"],
-    enabled: expanded,
-  });
-
-  const { data: locations = [], isLoading: locLoading } = useQuery<LocationItem[]>({
-    queryKey: ["/api/locations"],
-    enabled: expanded,
-  });
-
-  async function loadChats() {
-    if (chats.length > 0) return;
-    setChatsLoading(true);
-    try {
-      const res = await apiRequest("GET", "/api/whatsapp/chats");
-      if (!res.ok) throw new Error("Failed to fetch chats");
-      const data = (await res.json()) as GreenChat[];
-      setChats(data.filter((c) => c.type === "group" || String(c.id).endsWith("@g.us")));
-    } catch (e) {
-      toast({ title: "Could not load chats", description: getErrorDetails(e).message, variant: "destructive" });
-    } finally {
-      setChatsLoading(false);
-    }
-  }
-
-  async function saveCompany(companyId: number, groupChatId: string) {
-    setSavingCompany(companyId);
-    try {
-      const res = await apiRequest("PATCH", `/api/git/transfer-wa-settings/${companyId}`, { groupChatId });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Failed to save" }));
-        throw new Error(err.message);
-      }
-      queryClient.invalidateQueries({ queryKey: ["/api/git/transfer-wa-settings"] });
-      toast({ title: "Saved", description: `Transfer WA group updated for company.` });
-    } catch (e) {
-      toast({ title: "Save failed", description: getErrorDetails(e).message, variant: "destructive" });
-    } finally {
-      setSavingCompany(null);
-    }
-  }
-
-  const saveLocGroupMutation = useMutation({
-    mutationFn: async ({
-      id,
-      name,
-      transferWaGroupChatId,
-    }: {
-      id: number;
-      name: string;
-      transferWaGroupChatId: string | null;
-    }) => {
-      const res = await apiRequest("PATCH", `/api/locations/${id}`, { name, transferWaGroupChatId });
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
-      toast({ title: "Saved", description: `Transfer group updated for location.` });
-      setLocDialogOpen(false);
-    },
-    onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
-  });
-
-  function openLocDialog(loc: LocationItem) {
-    setEditingLoc(loc);
-    setSelectedChatId(loc.transferWaGroupChatId ?? "");
-    setChatSearch("");
-    loadChats();
-    setLocDialogOpen(true);
-  }
-
-  function handleSaveLocGroup() {
-    if (!editingLoc) return;
-    saveLocGroupMutation.mutate({
-      id: editingLoc.id,
-      name: editingLoc.name,
-      transferWaGroupChatId: selectedChatId || null,
-    });
-  }
+  const step1Result = useTransferWhatsAppSectionPart1();
+  const {
+    expanded,
+    setExpanded,
+    chatsLoading,
+    chats,
+    setChats,
+    savingCompany,
+    locDialogOpen,
+    setLocDialogOpen,
+    editingLoc,
+    selectedChatId,
+    setSelectedChatId,
+    chatSearch,
+    setChatSearch,
+    settings,
+    isLoading,
+    locations,
+    locLoading,
+    loadChats,
+    saveCompany,
+    saveLocGroupMutation,
+    openLocDialog,
+    handleSaveLocGroup,
+  } = step1Result;
 
   const filteredChats = chats.filter((c) => c.name.toLowerCase().includes(chatSearch.toLowerCase()));
 
@@ -233,58 +140,7 @@ export function TransferWhatsAppSection() {
               ) : (
                 <div className="space-y-2">
                   {locations.map((loc) => {
-                    const chatId = loc.transferWaGroupChatId;
-                    const matchedChat = chats.find((c) => c.id === chatId);
-                    return (
-                      <div
-                        key={loc.id}
-                        className="flex items-center justify-between gap-3 rounded-md border bg-card px-4 py-2.5 flex-wrap"
-                        data-testid={`row-transfer-loc-${loc.id}`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div
-                            className={`h-2 w-2 rounded-full shrink-0 ${chatId ? "bg-green-500" : "bg-muted-foreground/30"}`}
-                          />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium leading-tight">{loc.name}</p>
-                            {chatId ? (
-                              <p className="text-xs text-muted-foreground font-mono truncate mt-0.5">
-                                {matchedChat?.name ?? chatId}
-                              </p>
-                            ) : (
-                              <p className="text-xs text-muted-foreground mt-0.5">Uses company fallback</p>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {chatId && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={saveLocGroupMutation.isPending}
-                              onClick={() =>
-                                saveLocGroupMutation.mutate({ id: loc.id, name: loc.name, transferWaGroupChatId: null })
-                              }
-                              data-testid={`button-clear-loc-transfer-wa-${loc.id}`}
-                            >
-                              <X className="h-3.5 w-3.5 mr-1" />
-                              Clear
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openLocDialog(loc)}
-                            data-testid={`button-set-loc-transfer-wa-${loc.id}`}
-                          >
-                            <MapPin
-                              className={`h-3.5 w-3.5 mr-1.5 ${chatId ? "text-green-600 dark:text-green-400" : ""}`}
-                            />
-                            {chatId ? "Change" : "Set Group"}
-                          </Button>
-                        </div>
-                      </div>
-                    );
+                    return TransferWhatsAppSectionStep1({ chats, saveLocGroupMutation, openLocDialog }, loc);
                   })}
                 </div>
               )}

@@ -8,16 +8,16 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, sql } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
-import { factoryWorkers, factoryPayrolls, factoryWorkerAdvances, companies } from "@shared/schema";
+import { factoryPayrolls, factoryWorkerAdvances } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { handleGetFactoryWorkersIdStatementPdfStep1 } from "./handleGetFactoryWorkersIdStatementPdfStep1";
+import { handleGetFactoryWorkersIdStatementPdfStep2 } from "./handleGetFactoryWorkersIdStatementPdfStep2";
+import { handleGetFactoryWorkersIdStatementPdfStep3 } from "./handleGetFactoryWorkersIdStatementPdfStep3";
 
 export function registerWorkerStatementReadRoutes(app: Express) {
   app.get("/api/factory/workers/:id/statement", requireAuth, async (req: Request, res: Response) => {
@@ -126,193 +126,14 @@ export function registerWorkerStatementReadRoutes(app: Express) {
   // ── Factory Worker Statement PDF ──────────────────────────────────────────
   app.get("/api/factory/workers/:id/statement-pdf", requireAuth, async (req: Request, res: Response) => {
     try {
-      const workerId = parseId(req.params.id);
-      if (workerId === null) return res.status(400).json({ message: "Invalid id" });
-      if (isNaN(workerId)) return res.status(400).json({ message: "Invalid worker ID" });
-      const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+      const step1Result = await handleGetFactoryWorkersIdStatementPdfStep1(req, res);
+      if (step1Result.done) return step1Result.value;
+      const { companyId, startDate, endDate, workerName, advances, payrolls } = step1Result;
 
-      // Worker info
-      const [worker] = await db
-        .select()
-        .from(factoryWorkers)
-        .where(and(eq(factoryWorkers.id, workerId), eq(factoryWorkers.companyId, companyId)));
-      if (!worker) return res.status(404).json({ message: "Worker not found" });
-      const workerName = worker.fullName || `Worker #${workerId}`;
-
-      // Advances
-      const advConds = [eq(factoryWorkerAdvances.workerId, workerId), eq(factoryWorkerAdvances.companyId, companyId)];
-      if (startDate) advConds.push(sql`${factoryWorkerAdvances.advanceDate} >= ${startDate}`);
-      if (endDate) advConds.push(sql`${factoryWorkerAdvances.advanceDate} <= ${endDate}`);
-      const advances = await db
-        .select()
-        .from(factoryWorkerAdvances)
-        .where(and(...advConds))
-        .orderBy(factoryWorkerAdvances.advanceDate);
-
-      // Payrolls
-      const payConds = [
-        eq(factoryPayrolls.workerId, workerId),
-        eq(factoryPayrolls.companyId, companyId),
-        eq(factoryPayrolls.status, "PAID"),
-      ];
-      if (startDate) payConds.push(sql`${factoryPayrolls.paidAt}::date >= ${startDate}`);
-      if (endDate) payConds.push(sql`${factoryPayrolls.paidAt}::date <= ${endDate}`);
-      const payrolls = await db
-        .select()
-        .from(factoryPayrolls)
-        .where(and(...payConds))
-        .orderBy(factoryPayrolls.paidAt);
-
-      // Build entries
-      type WorkerStatementPdfEntry = {
-        date: string;
-        type: string;
-        description: string;
-        debit: number;
-        credit: number;
-      };
-      const entries: WorkerStatementPdfEntry[] = [];
-      for (const adv of advances) {
-        entries.push({
-          date: adv.advanceDate,
-          type: "Advance",
-          description: adv.notes || "Advance payment",
-          debit: toMoney(adv.amount).toNumber(),
-          credit: 0,
-        });
-      }
-      for (const pr of payrolls) {
-        const paidDate = pr.paidAt ? new Date(pr.paidAt).toISOString().split("T")[0] : pr.periodEnd;
-        entries.push({
-          date: paidDate,
-          type: "Payroll",
-          description: `Payroll ${pr.periodStart} to ${pr.periodEnd}`,
-          debit: 0,
-          credit: toMoney(pr.netSalary).toNumber(),
-        });
-      }
-      entries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-      let running = new MoneyDecimal(0);
-      const rowsWithBalance = entries.map((e) => {
-        running = running.plus(e.debit).minus(e.credit);
-        return { ...e, runningBalance: running.toNumber() };
-      });
-
-      // Company info
-      const [co] = await db.select().from(companies).where(eq(companies.id, companyId));
-      const baseCurrency = co?.baseCurrency ?? "USD";
-      const currMap: Record<string, string> = { USD: "$ ", GBP: "£", EUR: "€", CFA: "CFA ", AED: "AED " };
-      const sym = currMap[baseCurrency.toUpperCase()] ?? baseCurrency + " ";
-      const fmtAmt = (n: number) =>
-        sym +
-        Math.abs(n)
-          .toFixed(2)
-          .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-      const fmtDate = (s: string) =>
-        new Date(s.split("T")[0] + "T00:00:00").toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        });
-      const periodStr =
-        startDate && endDate
-          ? `${fmtDate(startDate)} — ${fmtDate(endDate)}`
-          : startDate
-            ? `From ${fmtDate(startDate)}`
-            : endDate
-              ? `Up to ${fmtDate(endDate)}`
-              : "All Time";
-      const generatedStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-
-      const PDFDocument = (await import("pdfkit")).default;
-      const pathMod = await import("path");
-
-      // Arabic font setup — always register so Arabic names render correctly
-      const fontDir = pathMod.join(process.cwd(), "server", "fonts");
-      const arabicFontPath = pathMod.join(fontDir, "Amiri-Regular.ttf");
-      const hasArabicFont = fs.existsSync(arabicFontPath);
-
-      const doc = new PDFDocument({ margin: 40, size: "A4" });
-      if (hasArabicFont) doc.registerFont("Arabic", arabicFontPath);
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", contentDisposition(buildSafeFilename(["statement", workerName], "pdf")));
-      doc.pipe(res);
-
-      // Arabic reshaping helpers — always loaded
-      let wConvertArabic: ((t: string) => string) | null = null;
-      let wBidiInst: {
-        getEmbeddingLevels: (t: string, d: string) => Record<string, unknown>;
-        getReorderedString: (t: string, l: Record<string, unknown>) => string;
-      } | null = null;
-      try {
-        const reshaperMod = require("arabic-reshaper") as { convertArabic: (t: string) => string };
-        wConvertArabic = reshaperMod.convertArabic;
-        const bidiFactory = require("bidi-js") as () => typeof wBidiInst;
-        wBidiInst = bidiFactory();
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
-
-      const wContainsArabic = (text: string) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text);
-      const wShapeText = (text: string): string => {
-        if (!text || !wConvertArabic) return text;
-        try {
-          const reshaped = wConvertArabic(text);
-          if (wBidiInst) {
-            const levels = wBidiInst.getEmbeddingLevels(reshaped, "rtl");
-            return wBidiInst.getReorderedString(reshaped, levels);
-          }
-          return reshaped;
-        } catch {
-          return text;
-        }
-      };
-
-      // Render text with automatic Arabic font switching per cell
-      const wRenderText = (text: string, x: number, yPos: number, w: number, align: "left" | "right") => {
-        const hasAr = hasArabicFont && wContainsArabic(text);
-        doc
-          .font(hasAr ? "Arabic" : "Helvetica")
-          .fontSize(7.5)
-          .text(hasAr ? wShapeText(text) : text, x, yPos, { width: w, align: hasAr ? "right" : align });
-      };
-
-      // Header
-      const wHmdLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-      if (fs.existsSync(wHmdLogoPath)) {
-        try {
-          doc.image(wHmdLogoPath, (doc.page.width - 220) / 2, 20, { width: 220 });
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-      }
-      const wNameHasAr = hasArabicFont && wContainsArabic(workerName);
-      doc
-        .fontSize(10)
-        .font(wNameHasAr ? "Arabic" : "Helvetica")
-        .fillColor("#555555")
-        .text(wNameHasAr ? `كشف حساب: ${wShapeText(workerName)}` : `Account Statement: ${workerName}`, 40, 102, {
-          width: 515,
-          align: wNameHasAr ? "right" : "center",
-        });
-
-      const headerBottom = 110;
-      doc
-        .moveTo(40, headerBottom + 4)
-        .lineTo(555, headerBottom + 4)
-        .lineWidth(0.5)
-        .strokeColor("#cccccc")
-        .stroke();
-      doc.lineWidth(1).strokeColor("#000000");
-
-      const metaY = headerBottom + 10;
-      doc.fillColor("#444444").fontSize(8).font("Helvetica");
-      doc.text(`Period: ${periodStr}`, 40, metaY);
-      doc.text(`Generated: ${generatedStr}`, 40, doc.y + 2);
-      doc.moveDown(0.5);
+      const step2Result = await handleGetFactoryWorkersIdStatementPdfStep2({ advances, payrolls, companyId });
+      const { rowsWithBalance, co } = step2Result;
+      const step3Result = await handleGetFactoryWorkersIdStatementPdfStep3({ co, startDate, endDate, workerName }, res);
+      const { sym, fmtAmt, fmtDate, doc, wRenderText } = step3Result;
 
       const PAGE_H = 841.89;
       const MARGIN_BOTTOM = 60;

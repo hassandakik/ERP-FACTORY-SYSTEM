@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { canonicalId } from "../lib/canonicalId";
 
 import { storage } from "../storage";
 
@@ -22,8 +23,9 @@ export interface CompanyAccessContext {
 }
 
 export function parsePositiveCompanyId(value: unknown, label = "companyId"): number {
-  const parsed = typeof value === "number" ? value : Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
+  // Canonical only (see server/lib/canonicalId.ts).
+  const parsed = canonicalId(value);
+  if (parsed === null) {
     throw new CompanyAccessError(400, `${label} must be a positive integer`, "INVALID_COMPANY_ID");
   }
   return parsed;

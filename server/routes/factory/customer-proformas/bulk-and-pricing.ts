@@ -9,8 +9,8 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts, customerProformaLines } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { factoryBaleProducts, customerProformaLines, customerProformas } from "@shared/schema";
+import { and, eq } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { normalizeProformaDestination } from "./destination";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
@@ -117,6 +117,13 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id } = validatedInput(req, applyProductionPricesInput).params;
+
+        // Another company's proforma answers exactly like a missing one.
+        const [proforma] = await db
+          .select({ id: customerProformas.id })
+          .from(customerProformas)
+          .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
+        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
 
         const lines = await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
         if (!lines.length) return res.json({ updated: 0, skipped: 0 });

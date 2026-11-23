@@ -1,15 +1,9 @@
-import * as XLSX from "@/lib/excelHelper";
-import { exportFileName } from "@/lib/exportFile";
-
-import type { BaleDetail, GroupRow } from "./types";
-import { buildWorkerMatrix } from "./utils";
-
-interface StockEntryHistoryReportsInput {
-  filteredGroups: GroupRow[];
-  fetchGroupsWithBales: () => Promise<GroupRow[]>;
-  fromDate: string;
-  toDate: string;
-}
+import {
+  createStockEntryHistoryReportsStep1,
+  type StockEntryHistoryReportsInput,
+} from "./createStockEntryHistoryReportsStep1";
+import { handlePrintMatrixStep1 } from "./handlePrintMatrixStep1";
+import { handleExportWorkerPDFStep1 } from "./handleExportWorkerPDFStep1";
 
 export function createStockEntryHistoryReports({
   filteredGroups,
@@ -17,152 +11,13 @@ export function createStockEntryHistoryReports({
   fromDate,
   toDate,
 }: StockEntryHistoryReportsInput) {
-  async function exportExcel() {
-    const wb = XLSX.utils.book_new();
-
-    const summaryRows = filteredGroups.map((g) => ({
-      "Stock Entry Date": g.stockEntryDate,
-      Location: g.locationName,
-      Worker: g.workerName || "Unassigned",
-      Product: g.productName || "—",
-      "Article Code": g.articleCode || "—",
-      "Bale Count": g.baleCount,
-      "Total Weight (kg)": parseFloat(g.totalWeight || "0"),
-      "Avg Weight (kg)": parseFloat(g.avgWeight || "0"),
-      "First Bale Time": g.firstFinalizedAt ? new Date(g.firstFinalizedAt).toLocaleString() : "—",
-      "Last Bale Time": g.lastFinalizedAt ? new Date(g.lastFinalizedAt).toLocaleString() : "—",
-    }));
-    const ws1 = XLSX.utils.json_to_sheet(summaryRows);
-    XLSX.utils.book_append_sheet(wb, ws1, "Summary");
-
-    // In lite mode, we need to fetch full bale data for the detail and matrix sheets.
-    const groupsWithBales = await fetchGroupsWithBales();
-
-    const detailRows = groupsWithBales.flatMap((g) =>
-      g.bales.map((b) => ({
-        "Stock Entry Date": b.stockEntryDate,
-        Location: b.locationName,
-        Worker: b.workerName || "Unassigned",
-        Product: b.productName || "—",
-        "Article Code": b.articleCode || "—",
-        "Reference Number": b.referenceNumber,
-        "Weight (kg)": parseFloat(b.weightKg || "0"),
-        Status: b.status,
-        "Finalized At": b.finalizedAt ? new Date(b.finalizedAt).toLocaleString() : "—",
-      }))
-    );
-    const ws2 = XLSX.utils.json_to_sheet(detailRows);
-    XLSX.utils.book_append_sheet(wb, ws2, "Bale Details");
-
-    const matrix = buildWorkerMatrix(groupsWithBales);
-    const ws3 = XLSX.utils.aoa_to_sheet([]);
-
-    XLSX.utils.sheet_add_aoa(ws3, [["Stock Entry History — Worker Matrix"]], { origin: "A1" });
-    XLSX.utils.sheet_add_aoa(ws3, [[`Period: ${fromDate}  →  ${toDate}`]], { origin: "A2" });
-
-    const matrixHeader = ["Bale / Product", ...matrix.workers, "Total"];
-    XLSX.utils.sheet_add_aoa(ws3, [matrixHeader], { origin: "A4" });
-
-    const matrixData = matrix.rows.map((row) => [
-      row.productLabel,
-      ...matrix.workers.map((w) => row.counts[w] || 0),
-      row.total,
-    ]);
-    if (matrixData.length > 0) {
-      XLSX.utils.sheet_add_aoa(ws3, matrixData, { origin: "A5" });
-    }
-
-    const totalsRow = ["TOTAL", ...matrix.workers.map((w) => matrix.workerTotals[w] || 0), matrix.grandTotal];
-    XLSX.utils.sheet_add_aoa(ws3, [totalsRow], { origin: { r: 4 + matrix.rows.length, c: 0 } });
-
-    const colWidths = [{ wch: 36 }, ...matrix.workers.map(() => ({ wch: 14 })), { wch: 10 }];
-    ws3["!cols"] = colWidths;
-    ws3["!freeze"] = { xSplit: 0, ySplit: 4 };
-
-    XLSX.utils.book_append_sheet(wb, ws3, "Worker Matrix");
-
-    await XLSX.writeFile(wb, exportFileName("stock entry history", "xlsx", { from: fromDate, to: toDate }));
-  }
+  const step1Result = createStockEntryHistoryReportsStep1(filteredGroups, fetchGroupsWithBales, fromDate, toDate);
+  const { exportExcel } = step1Result;
 
   async function handlePrintMatrix() {
-    if (filteredGroups.length === 0) return;
-    const groupsWithBales = await fetchGroupsWithBales();
-    const matrix = buildWorkerMatrix(groupsWithBales);
-    const { workers: cols, rows, workerTotals, grandTotal } = matrix;
-
-    // Readable font — minimum 8.5 px regardless of column count
-    const fontSize = cols.length > 20 ? 8.5 : cols.length > 14 ? 9.5 : cols.length > 10 ? 10.5 : 11.5;
-
-    // Palette of vivid accent colors for worker columns (cycles if more workers than colors)
-    const palette = [
-      "#2563eb",
-      "#16a34a",
-      "#dc2626",
-      "#9333ea",
-      "#ea580c",
-      "#0891b2",
-      "#be185d",
-      "#65a30d",
-      "#7c3aed",
-      "#b45309",
-      "#0284c7",
-      "#15803d",
-      "#e11d48",
-      "#7e22ce",
-      "#c2410c",
-      "#0e7490",
-      "#9d174d",
-      "#4d7c0f",
-      "#6d28d9",
-      "#92400e",
-    ];
-    const colColor = (i: number) => palette[i % palette.length];
-
-    // Worker header — split on the last space so two short lines fit the narrow column
-    const headerCells = cols
-      .map((w, i) => {
-        const c = colColor(i);
-        const lastSpace = w.lastIndexOf(" ");
-        const label = lastSpace > 0 ? `${w.slice(0, lastSpace)}<br/>${w.slice(lastSpace + 1)}` : w;
-        return `<th class="wc" style="background:${c};">${label}</th>`;
-      })
-      .join("");
-
-    // Split "Product Name (CODE)" into two stacked lines to keep the cell narrow
-    const prodHtml = (label: string) => {
-      const m = label.match(/^(.*)\s\(([^)]+)\)$/);
-      if (m) return `${m[1]}<br/><span class="code">${m[2]}</span>`;
-      return label;
-    };
-
-    const dataRows = rows
-      .map((row, idx) => {
-        const rowBg = idx % 2 === 0 ? "#ffffff" : "#f1f5f9";
-        const cells = cols
-          .map((w, i) => {
-            const v = row.counts[w] || 0;
-            const accent = colColor(i);
-            const style =
-              v > 0
-                ? `style="color:${accent};font-weight:700;background:${rowBg};"`
-                : `style="background:${rowBg};color:#cbd5e1;"`;
-            return `<td class="num" ${style}>${v > 0 ? v : "&middot;"}</td>`;
-          })
-          .join("");
-        return `<tr>
-        <td class="prod" style="background:${rowBg};">${prodHtml(row.productLabel)}</td>
-        ${cells}
-        <td class="num total-col" style="background:${idx % 2 === 0 ? "#e0f2fe" : "#bae6fd"};">${row.total}</td>
-      </tr>`;
-      })
-      .join("");
-
-    const totalCells = cols
-      .map((w, i) => {
-        const c = colColor(i);
-        return `<td class="num" style="background:${c};color:#fff;">${workerTotals[w] || 0}</td>`;
-      })
-      .join("");
+    const step2Result = await handlePrintMatrixStep1(filteredGroups, fetchGroupsWithBales);
+    if (step2Result.done) return step2Result.value;
+    const { cols, rows, grandTotal, fontSize, headerCells, dataRows, totalCells } = step2Result;
 
     // Column widths: product = 12%, total = 7%, workers share the remaining 81%
     const workerColPct = Math.max(2, Math.floor(81 / Math.max(cols.length, 1)));
@@ -241,24 +96,9 @@ export function createStockEntryHistoryReports({
   }
 
   async function handleExportWorkerPDF() {
-    if (filteredGroups.length === 0) return;
-
-    // In lite mode, fetch full bale data for the per-worker PDF.
-    const groupsWithBales = await fetchGroupsWithBales();
-
-    // Collect all bales across all groups
-    const allBales: BaleDetail[] = groupsWithBales.flatMap((g) => g.bales);
-
-    // Group bales by worker
-    const byWorker = new Map<string, BaleDetail[]>();
-    for (const b of allBales) {
-      const w = b.workerName || "Unassigned";
-      if (!byWorker.has(w)) byWorker.set(w, []);
-      byWorker.get(w)!.push(b);
-    }
-
-    // Sort workers alphabetically
-    const sortedWorkers = Array.from(byWorker.keys()).sort((a, b) => a.localeCompare(b, "ar"));
+    const step3Result = await handleExportWorkerPDFStep1(filteredGroups, fetchGroupsWithBales);
+    if (step3Result.done) return step3Result.value;
+    const { byWorker, sortedWorkers } = step3Result;
 
     // Build detail rows (grouped by worker, bales sorted by product)
     let detailRowsHtml = "";

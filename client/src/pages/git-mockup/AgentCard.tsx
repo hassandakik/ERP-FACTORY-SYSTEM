@@ -1,31 +1,14 @@
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  AlertTriangle,
-  Pencil,
-  RotateCcw,
-  StickyNote,
-  MessageCircle,
-  CheckCircle2,
-  ArrowUp,
-  Building2,
-} from "lucide-react";
+import { RotateCcw, MessageCircle, CheckCircle2, ArrowUp, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AgentCardTable } from "./AgentCardTable";
 import { AgentCardTransit } from "./AgentCardTransit";
 import type { AgentDutySummary } from "./types";
 import { WARNING_META } from "./types";
 import { useAgentCardState } from "./useAgentCardState";
-import { AgentCardSection, AgentCardSection2, AgentCardSection3 } from "./AgentCardSection";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { AgentCardSection, AgentCardSection2 } from "./AgentCardSection";
+import { AgentCardSection1 } from "./AgentCardSection1";
+import { AgentCardSection4 } from "./AgentCardSection4";
 
 export function AgentCard(props: { agent: AgentDutySummary; companyId: number; waGroupChatId?: string }) {
   const {
@@ -162,35 +145,16 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
           })}
 
           {(editingNote || note) && (
-            <div className="px-3 py-2 border-b bg-amber-50/60 dark:bg-amber-950/15 flex items-start gap-2 min-h-8">
-              <StickyNote className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-              {editingNote ? (
-                <AgentCardSection3
-                  agentName={agentName}
-                  cancelNote={cancelNote}
-                  draftNote={draftNote}
-                  saveNote={saveNote}
-                  setDraftNote={setDraftNote}
-                />
-              ) : (
-                <div className="flex-1 flex items-start justify-between gap-2">
-                  <p className="text-xs text-amber-800 dark:text-amber-300 whitespace-pre-wrap leading-relaxed">
-                    {note}
-                  </p>
-                  <button
-                    onClick={() => {
-                      setDraftNote(note);
-                      setEditingNote(true);
-                    }}
-                    title="Edit note"
-                    className="shrink-0 text-amber-500 hover:text-amber-700 dark:hover:text-amber-300"
-                    data-testid={`button-edit-note-${agentName}`}
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </button>
-                </div>
-              )}
-            </div>
+            <AgentCardSection1
+              editingNote={editingNote}
+              agentName={agentName}
+              cancelNote={cancelNote}
+              draftNote={draftNote}
+              saveNote={saveNote}
+              setDraftNote={setDraftNote}
+              note={note}
+              setEditingNote={setEditingNote}
+            />
           )}
 
           <AgentCardSection
@@ -287,93 +251,14 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
         </div>
       </div>
 
-      <Dialog
-        open={replaceTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setReplaceTarget(null);
-            setReplaceAmountWarning(null);
-          }
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Replace Prepaid Container</DialogTitle>
-            <DialogDescription>
-              Select an in-transit container to swap in place of{" "}
-              <span className="font-mono font-semibold">{replaceTarget?.containerNumber}</span> (
-              {formatUsd(replaceTarget?.dutyFee ?? 0, 0)} duty).
-            </DialogDescription>
-          </DialogHeader>
-          {replaceAmountWarning && (
-            <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-700 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
-              <div className="flex-1">
-                <p className="font-semibold mb-1">Duty amounts differ — click again to confirm</p>
-                <p>
-                  Old: <span className="font-mono font-semibold">{formatUsd(replaceAmountWarning.oldAmount, 0)}</span> →
-                  New: <span className="font-mono font-semibold">{formatUsd(replaceAmountWarning.newAmount, 0)}</span>
-                </p>
-              </div>
-            </div>
-          )}
-          <div className="max-h-64 overflow-y-auto rounded-md border divide-y text-xs">
-            {remainingTransitRows.length === 0 ? (
-              <p className="py-4 px-3 text-center text-muted-foreground italic">
-                No other in-transit containers available.
-              </p>
-            ) : (
-              remainingTransitRows.map((r) => {
-                const amountsDiffer = Math.abs(r.dutyFee - (replaceTarget?.dutyFee ?? 0)) > 0.01;
-                const isWarned = replaceAmountWarning?.newContainerId === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    data-testid={`button-replace-pick-${r.id}`}
-                    className={`w-full flex items-center gap-3 px-3 py-2 text-left hover-elevate ${isWarned ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
-                    onClick={() => {
-                      if (!replaceTarget) return;
-                      if (amountsDiffer && !isWarned) {
-                        setReplaceAmountWarning({
-                          oldAmount: replaceTarget.dutyFee,
-                          newAmount: r.dutyFee,
-                          newContainerId: r.id,
-                        });
-                        return;
-                      }
-                      replacePrepaidMutation.mutate({
-                        oldContainerId: replaceTarget.id,
-                        newContainerId: r.id,
-                        confirmDifferentAmount: amountsDiffer ? true : undefined,
-                      });
-                    }}
-                  >
-                    <span className="font-mono font-semibold text-sky-700 dark:text-sky-300 w-36 shrink-0">
-                      {r.containerNumber}
-                    </span>
-                    <span className="text-muted-foreground grow">{r.supplierCode ?? r.supplierName ?? "—"}</span>
-                    <span className="font-mono text-muted-foreground shrink-0">{r.numberPlate ?? ""}</span>
-                    <span className="font-semibold text-right shrink-0 w-20">{formatUsd(r.dutyFee, 0)}</span>
-                    {amountsDiffer && <AlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setReplaceTarget(null);
-                setReplaceAmountWarning(null);
-              }}
-            >
-              Cancel
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AgentCardSection4
+        replaceTarget={replaceTarget}
+        setReplaceTarget={setReplaceTarget}
+        setReplaceAmountWarning={setReplaceAmountWarning}
+        replaceAmountWarning={replaceAmountWarning}
+        remainingTransitRows={remainingTransitRows}
+        replacePrepaidMutation={replacePrepaidMutation}
+      />
     </>
   );
 }

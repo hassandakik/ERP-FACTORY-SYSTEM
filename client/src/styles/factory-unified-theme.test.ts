@@ -108,7 +108,7 @@ describe("Factory unified blue theme", () => {
     const financial = readModuleFamily(join(factoryStyles, "FactoryFinancialSnapshot.tsx"));
     const pressing = readModuleFamily(join(factoryStyles, "PressingHistoryReport.tsx"));
     const theme = readFileSync(factoryTheme, "utf8");
-    const targets = readFileSync(join(factoryStyles, "productiontargets/productionTargetsPremium.css"), "utf8");
+    const targets = readModuleFamily(join(factoryStyles, "productiontargets/productionTargetsPremium.css"));
 
     // The container-loading page now uses the shared PageHeader instead of the striped hero.
     expect(container).toContain("<PageHeader");

@@ -1,7 +1,7 @@
 // Extracted from ./containerFreightWriteRoutes.ts: purchase voucher resync stage.
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
-import { vouchers, voucherEntries } from "@shared/schema";
+import { voucherEntries } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import {
   differsByMoreThanTolerance as differs,
@@ -11,13 +11,14 @@ import {
 import { moneyString, toMoney } from "../../lib/money";
 import { usdLineAmounts } from "../../services/factory/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
-import type { containerFreightWriteRoutesStep } from "./containerFreightWriteRoutesStep";
-import type { containerFreightWriteRoutesStep2 } from "./containerFreightWriteRoutesStep2";
 import type { Request } from "express";
 import type { DbTransaction } from "../../db";
-
-type ContainerFreightWriteRoutesStepResult = Awaited<ReturnType<typeof containerFreightWriteRoutesStep>>;
-type ContainerFreightWriteRoutesStep2Result = Awaited<ReturnType<typeof containerFreightWriteRoutesStep2>>;
+import {
+  resyncPurchaseOrderVoucherStep1,
+  type ContainerFreightWriteRoutesStepResult,
+  type ContainerFreightWriteRoutesStep2Result,
+} from "./resyncPurchaseOrderVoucherStep1";
+import { resyncPurchaseOrderVoucherStep2 } from "./resyncPurchaseOrderVoucherStep2";
 
 export async function resyncPurchaseOrderVoucher({
   existingPO,
@@ -89,13 +90,8 @@ export async function resyncPurchaseOrderVoucher({
         actor: { userId: req.session.userId, username: req.session.username },
       },
       async () => {
-        // Update voucher total amount
-        await tx
-          .update(vouchers)
-          .set({ totalAmount: moneyString(newLocalVoucherTotal) })
-          .where(eq(vouchers.id, poVoucherId));
-
-        const existingEntries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, poVoucherId));
+        const step1Result = await resyncPurchaseOrderVoucherStep1(tx, newLocalVoucherTotal, poVoucherId);
+        const { existingEntries } = step1Result;
 
         if (newHasParentFreight && newFreightParentAccountId) {
           logger.info(
@@ -103,79 +99,16 @@ export async function resyncPurchaseOrderVoucher({
           );
 
           if (_isSameCompanyOrNoInterco) {
-            // ── Same-company parent freight ──────────────────────────────────────
-            // The PO is on the parent company itself (or there is no interco config).
-            // The user pays freight themselves (not via the supplier), so freight is
-            // credited to the freight account (a payable) and the supplier is only
-            // credited for the goods amount.
-            // Structure:
-            //   DR Purchases (newGrandTotal — full cost incl. freight)
-            //   CR (supplier/payable entry) (supplierTotal — goods only)
-            //   CR freightParentAccountId (newFreight — freight payable)
-            //
-            // Strategy: keep first DR (purchases), keep first non-freight CR (supplier),
-            // keep/create freight CR at freightParentAccountId, delete extras.
-            let purchasesEntryId: number | null = null;
-            let mainCrEntryId: number | null = null;
-            const toDeleteIds: number[] = [];
-            const freightCrCandidatesPatch: number[] = [];
-
-            for (const entry of existingEntries) {
-              const acctId = entry.ledgerAccountId as number | null;
-              const isDebit = isDebitOnly(entry);
-              const isCredit = isCreditOnly(entry);
-
-              if (isCredit && acctId === newFreightParentAccountId) {
-                freightCrCandidatesPatch.push(entry.id);
-              } else if (isDebit && purchasesEntryId === null) {
-                purchasesEntryId = entry.id; // first DR = purchases
-              } else if (isCredit && mainCrEntryId === null) {
-                mainCrEntryId = entry.id; // first non-freight CR = supplier payable
-              } else {
-                toDeleteIds.push(entry.id); // extras — delete
-              }
-            }
-            const freightCrEntryId: number | null = freightCrCandidatesPatch[0] ?? null;
-            toDeleteIds.push(...freightCrCandidatesPatch.slice(1));
-
-            if (toDeleteIds.length > 0) {
-              await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
-            }
-
-            // Update purchases DR to full gross amount (goods + freight)
-            if (purchasesEntryId !== null) {
-              await tx
-                .update(voucherEntries)
-                .set(usdLineAmounts(moneyString(newGrandTotal), 0))
-                .where(eq(voucherEntries.id, purchasesEntryId));
-            }
-
-            // Update main CR to goods-only amount (supplier payable)
-            if (mainCrEntryId !== null) {
-              await tx
-                .update(voucherEntries)
-                .set(usdLineAmounts(0, moneyString(supplierTotal)))
-                .where(eq(voucherEntries.id, mainCrEntryId));
-            }
-
-            // Update or insert freight CR entry pointing at freightParentAccountId
-            if (freightCrEntryId !== null) {
-              await tx
-                .update(voucherEntries)
-                .set({
-                  ...usdLineAmounts(0, moneyString(newFreight)),
-                  ledgerAccountId: newFreightParentAccountId,
-                  narration: _freightNarration,
-                })
-                .where(eq(voucherEntries.id, freightCrEntryId));
-            } else {
-              await tx.insert(voucherEntries).values({
-                voucherId: poVoucherId,
-                ledgerAccountId: newFreightParentAccountId,
-                ...usdLineAmounts(0, moneyString(newFreight)),
-                narration: _freightNarration,
-              });
-            }
+            return await resyncPurchaseOrderVoucherStep2(
+              { existingEntries },
+              newFreightParentAccountId,
+              tx,
+              newGrandTotal,
+              supplierTotal,
+              newFreight,
+              _freightNarration,
+              poVoucherId
+            );
           } else {
             // ── Interco parent freight (subsidiary → parent company) ────────────
             // Child's voucher never references freightParentAccountId directly.

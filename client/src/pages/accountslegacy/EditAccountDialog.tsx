@@ -7,20 +7,20 @@
  * account itself and is hidden for Group accounts) and the same active toggle.
  */
 import { useState } from "react";
-import { ArrowLeftRight, Check, ChevronsUpDown, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { cn } from "@/lib/utils";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
 import { FactoryFxAgentWalletCard } from "../factory/factorynetposition/components/FactoryFxAgentWalletCard";
 import { todayStr } from "../factory/factorynetposition/utils";
+import { EditAccountDialogSection1 } from "./EditAccountDialogSection1";
+import { EditAccountDialogSection2 } from "./EditAccountDialogSection2";
+import { EditAccountDialogSection3 } from "./EditAccountDialogSection3";
 
 const ACCOUNT_TYPES = [
   "Asset",
@@ -183,119 +183,14 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                 )}
 
                 {/* Opening Balance */}
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={editForm.control}
-                    name="openingBalance"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Opening Balance</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            {...field}
-                            value={field.value ?? "0"}
-                            data-testid="input-alter-balance"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={editForm.control}
-                    name="openingBalanceSide"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Balance Side</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value || "Dr"}>
-                          <FormControl>
-                            <SelectTrigger data-testid="select-alter-balance-side">
-                              <SelectValue placeholder="Dr/Cr" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="Dr">Dr (Debit)</SelectItem>
-                            <SelectItem value="Cr">Cr (Credit)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                <EditAccountDialogSection1 editForm={editForm} />
 
                 {/* Parent Group */}
                 {alterSelectedAccount?.subType !== "Group" && (
-                  <FormField
-                    control={editForm.control}
-                    name="parentId"
-                    render={({ field }) => {
-                      const filteredGroups = model.groupOptions.filter((g) => g.id !== alterSelectedAccount?.accountId);
-                      const selectedGroup = filteredGroups.find((g) => g.id === field.value);
-                      return (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>Parent Group</FormLabel>
-                          <Popover open={model.parentGroupOpen} onOpenChange={model.setParentGroupOpen}>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant="outline"
-                                  role="combobox"
-                                  className="w-full justify-between font-normal"
-                                  data-testid="select-alter-parent-group"
-                                >
-                                  <span className="truncate">
-                                    {selectedGroup ? selectedGroup.name : "— No group —"}
-                                  </span>
-                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[300px] p-0">
-                              <Command>
-                                <CommandInput placeholder="Search groups…" />
-                                <CommandEmpty>No groups found.</CommandEmpty>
-                                <CommandGroup>
-                                  <CommandItem
-                                    value="__none__"
-                                    onSelect={() => {
-                                      field.onChange(null);
-                                      model.setParentGroupOpen(false);
-                                    }}
-                                  >
-                                    <Check
-                                      className={cn("mr-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")}
-                                    />
-                                    — No group —
-                                  </CommandItem>
-                                  {filteredGroups.map((g) => (
-                                    <CommandItem
-                                      key={g.id}
-                                      value={g.name}
-                                      onSelect={() => {
-                                        field.onChange(g.id);
-                                        model.setParentGroupOpen(false);
-                                      }}
-                                    >
-                                      <Check
-                                        className={cn(
-                                          "mr-2 h-4 w-4",
-                                          field.value === g.id ? "opacity-100" : "opacity-0"
-                                        )}
-                                      />
-                                      {g.name}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </Command>
-                            </PopoverContent>
-                          </Popover>
-                          <FormMessage />
-                        </FormItem>
-                      );
-                    }}
+                  <EditAccountDialogSection2
+                    editForm={editForm}
+                    model={model}
+                    alterSelectedAccount={alterSelectedAccount}
                   />
                 )}
 
@@ -336,38 +231,11 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                   </Button>
                 )}
 
-                <div className="flex justify-between gap-2 pt-1">
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => model.setShowDeleteAccountConfirm(true)}
-                    disabled={deleteLedgerMutation.isPending}
-                    data-testid="button-alter-delete"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-                    Delete
-                  </Button>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={model.closeEditAccountDialog}
-                      data-testid="button-alter-cancel"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={updateLedgerMutation.isPending}
-                      data-testid="button-alter-save"
-                    >
-                      {updateLedgerMutation.isPending ? "Saving…" : "Save"}
-                    </Button>
-                  </div>
-                </div>
+                <EditAccountDialogSection3
+                  model={model}
+                  deleteLedgerMutation={deleteLedgerMutation}
+                  updateLedgerMutation={updateLedgerMutation}
+                />
               </form>
             </Form>
           )}

@@ -1,172 +1,61 @@
-import { searchAny } from "@shared/searchNormalization";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useFieldArray, useForm } from "react-hook-form";
-import { zodResolver } from "@/lib/form-resolver";
+import { useEffect } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { useLocation } from "wouter";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useAppMode, useModePrefix } from "@/contexts/AppModeContext";
-import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
-import { useToast } from "@/hooks/use-toast";
-import type {
-  Location,
-  StockAdjustmentFormData,
-  StockAdjustmentFormProps,
-  StockItem,
-} from "../stockadjustmentform/types";
-import { stockAdjustmentFormSchema } from "../stockadjustmentform/utils";
-
-interface LocationInventoryRow {
-  stockItemId: number;
-  quantity?: string | null;
-  averageRate?: string | null;
-}
-
-interface StockAdjustmentItemResponse {
-  stockItemId: number;
-  quantity: string;
-  rate?: string;
-}
-
-interface StockAdjustmentResponse {
-  id?: number;
-  locationId?: number;
-  adjustmentType?: string;
-  notes?: string | null;
-  items?: StockAdjustmentItemResponse[];
-}
+import type { StockAdjustmentFormData, StockAdjustmentFormProps } from "../stockadjustmentform/types";
+import { useStockAdjustmentFormModelPart1 } from "./useStockAdjustmentFormModelPart1";
+import { useStockAdjustmentFormModelPart2 } from "./useStockAdjustmentFormModelPart2";
+import { useStockAdjustmentFormModelPart3 } from "./useStockAdjustmentFormModelPart3";
 
 export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustmentFormProps) {
-  const { toast } = useToast();
-  const { selectedCompany } = useCompany();
-  const appMode = useAppMode();
-  const modeApiRequest = getApiRequest(appMode);
-  const modePrefix = useModePrefix();
-  const { formatAmount } = useCurrencyContext();
-  const [, setLocation] = useLocation();
-  const hydratedVoucherIdRef = useRef<number | null>(null);
-
-  const { data: stockItems = [] } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-  const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations", selectedCompany?.id],
-  });
-
-  const { data: voucherToEdit } = useQuery({
-    queryKey: ["/api/vouchers", voucherIdToEdit],
-    enabled: !!voucherIdToEdit,
-    queryFn: async () => {
-      const res = await fetch(`/api/vouchers/${voucherIdToEdit}`);
-      if (!res.ok) throw new Error("Failed to fetch voucher");
-      return res.json();
-    },
-  });
-
-  const { data: stockAdjustmentToEdit } = useQuery<StockAdjustmentResponse>({
-    queryKey: ["/api/stock-adjustments", voucherIdToEdit],
-    enabled: !!voucherIdToEdit,
-    queryFn: async () => {
-      const res = await fetch(`/api/stock-adjustments?voucherId=${voucherIdToEdit}`);
-      if (!res.ok) throw new Error("Failed to fetch stock adjustment");
-      const data = await res.json();
-      return Array.isArray(data) ? data[0] : data;
-    },
-  });
-
-  const stockAdjustmentForm = useForm<StockAdjustmentFormData>({
-    resolver: zodResolver(stockAdjustmentFormSchema),
-    defaultValues: {
-      voucherDate: new Date(),
-      locationId: 0,
-      entries: [{ type: "CONSUME", stockItemId: 0, stockItemCode: "", stockItemName: "", quantity: "", rate: "" }],
-      notes: "",
-      optional: false,
-    },
-  });
-
+  const step1Result = useStockAdjustmentFormModelPart1(voucherIdToEdit);
   const {
-    fields: adjustmentFields,
-    append: appendAdjustment,
-    remove: removeAdjustment,
-  } = useFieldArray({
-    control: stockAdjustmentForm.control,
-    name: "entries",
+    toast,
+    modeApiRequest,
+    modePrefix,
+    formatAmount,
+    setLocation,
+    hydratedVoucherIdRef,
+    stockItems,
+    locations,
+    voucherToEdit,
+    stockAdjustmentToEdit,
+    stockAdjustmentForm,
+    adjustmentFields,
+    appendAdjustment,
+    removeAdjustment,
+  } = step1Result;
+
+  const step2Result = useStockAdjustmentFormModelPart2({ stockAdjustmentForm });
+  const {
+    adjustmentEntries,
+    adjustmentLocationId,
+    consumptionTotal,
+    productionTotal,
+    displayAdjustmentTotal,
+    locationInventory,
+    adjustmentSearchTerm,
+    setAdjustmentSearchTerm,
+    adjustmentHighlightedIndex,
+    setAdjustmentHighlightedIndex,
+    activeAdjustmentRow,
+    setActiveAdjustmentRow,
+    showAdjustmentSidebar,
+    setShowAdjustmentSidebar,
+  } = step2Result;
+  const step3Result = useStockAdjustmentFormModelPart3({
+    stockItems,
+    locationInventory,
+    adjustmentSearchTerm,
+    showAdjustmentSidebar,
+    adjustmentHighlightedIndex,
   });
-
-  const adjustmentEntries = stockAdjustmentForm.watch("entries") || [];
-  const adjustmentLocationId = stockAdjustmentForm.watch("locationId") || 0;
-
-  const consumptionTotal = adjustmentEntries
-    .filter((e) => e.type === "CONSUME")
-    .reduce((sum, e) => sum + parseFloat(e.quantity || "0") * parseFloat(e.rate || "0"), 0);
-  const productionTotal = adjustmentEntries
-    .filter((e) => e.type === "PRODUCE")
-    .reduce((sum, e) => sum + parseFloat(e.quantity || "0") * parseFloat(e.rate || "0"), 0);
-  const currentHasConsumption = adjustmentEntries.some((e) => e.type === "CONSUME");
-  const currentHasProduction = adjustmentEntries.some((e) => e.type === "PRODUCE");
-  const currentAdjustmentType =
-    currentHasConsumption && currentHasProduction ? "Mixed" : currentHasProduction ? "Production" : "Consumption";
-  const displayAdjustmentTotal =
-    currentAdjustmentType === "Mixed" ? productionTotal - consumptionTotal : consumptionTotal + productionTotal;
-
-  const { data: locationInventory = [] } = useQuery<LocationInventoryRow[]>({
-    queryKey: ["/api/adjustment-location-inventory", adjustmentLocationId],
-    enabled: adjustmentLocationId > 0,
-    queryFn: async () => {
-      const response = await fetch(`/api/locations/${adjustmentLocationId}/inventory`);
-      if (!response.ok) throw new Error("Failed to fetch inventory");
-      return response.json();
-    },
-  });
-
-  const [adjustmentSearchTerm, setAdjustmentSearchTerm] = useState("");
-  const [adjustmentHighlightedIndex, setAdjustmentHighlightedIndex] = useState(0);
-  const [activeAdjustmentRow, setActiveAdjustmentRow] = useState<number | null>(null);
-  const [showAdjustmentSidebar, setShowAdjustmentSidebar] = useState(false);
-  const adjustmentFocusIdRef = useRef(0);
-  const adjustmentSidebarRef = useRef<HTMLDivElement>(null);
-
-  const adjustmentItemsWithInventory = useMemo(() => {
-    if (!stockItems.length) return [];
-    return stockItems
-      .map((item) => {
-        const inv = locationInventory.find((i) => i.stockItemId === item.id);
-        return {
-          stockItemId: item.id,
-          stockItemCode: item.code,
-          stockItemName: item.name,
-          quantity: inv?.quantity || "0",
-          averageRate: inv?.averageRate || "0",
-        };
-      })
-      .sort((a, b) => a.stockItemName.localeCompare(b.stockItemName));
-  }, [stockItems, locationInventory]);
-
-  const filteredAdjustmentItems = useMemo(() => {
-    if (!adjustmentSearchTerm.trim()) return adjustmentItemsWithInventory;
-    return adjustmentItemsWithInventory.filter((item) =>
-      searchAny(adjustmentSearchTerm, item.stockItemName, item.stockItemCode)
-    );
-  }, [adjustmentItemsWithInventory, adjustmentSearchTerm]);
-
-  useEffect(() => {
-    if (showAdjustmentSidebar && adjustmentSidebarRef.current) {
-      const container = adjustmentSidebarRef.current;
-      const highlighted = container.querySelector(`[data-adjustment-idx="${adjustmentHighlightedIndex}"]`);
-      if (highlighted) highlighted.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
-  }, [adjustmentHighlightedIndex, showAdjustmentSidebar]);
+  const { adjustmentFocusIdRef, adjustmentSidebarRef, adjustmentItemsWithInventory, filteredAdjustmentItems } =
+    step3Result;
 
   useEffect(() => {
     if (stockAdjustmentToEdit && stockAdjustmentToEdit.items && voucherToEdit && stockItems.length > 0) {
@@ -206,7 +95,7 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
       });
       hydratedVoucherIdRef.current = voucherIdToEdit;
     }
-  }, [stockAdjustmentToEdit, voucherToEdit, stockItems, stockAdjustmentForm]); // eslint-disable-line
+  }, [stockAdjustmentToEdit, voucherToEdit, stockItems, stockAdjustmentForm, hydratedVoucherIdRef]); // eslint-disable-line
 
   const stockAdjustmentMutation = useMutation({
     mutationFn: async (data: StockAdjustmentFormData) => {

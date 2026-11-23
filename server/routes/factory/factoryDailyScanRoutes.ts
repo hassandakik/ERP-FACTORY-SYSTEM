@@ -4,25 +4,8 @@ import { pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { logger } from "../../lib/logger";
 import { parseListPagination, setListPaginationHeaders } from "../../lib/listPagination";
-import { z } from "zod";
-import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-
-// client/src/pages/factory/useDailyScanState.ts sends { scanDate, referenceNumber };
-// useFactoryPriorityScanState.ts sends { referenceNumber }.
-const createDailyScanInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    scanDate: z.string().nullable().optional(),
-    referenceNumber: z.union([z.string(), z.number()]).nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-const deleteDailyScanInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-
-function readAfterId(value: unknown): number | null {
-  const parsed = Number.parseInt(String(value ?? ""), 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
+import { validateRequest } from "../../lib/validateRequest";
+import { createDailyScanInput, deleteDailyScanInput, readAfterId } from "./factoryDailyScanRoutesHelpers";
 
 export function registerFactoryDailyScanRoutes(app: Express) {
   app.get(

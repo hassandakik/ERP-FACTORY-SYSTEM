@@ -1,17 +1,29 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, readdir, stat, unlink } from "node:fs/promises";
+import { mkdir, stat, unlink } from "node:fs/promises";
 import { Server } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { randomUUID } from "node:crypto";
 import { finished } from "node:stream/promises";
+import {
+  cleanupStaleFiles,
+  createMarker,
+  createSharedExportSlot,
+  installBufferFromBridge,
+  logBridgeEnabled,
+  looksLikeChunkDownload,
+  looksLikeWorkbookDownload,
+  markerPayload,
+  parsePositiveInt,
+  pathnameOf,
+  waitForDrain,
+} from "./exportBufferHelpers.mjs";
 
 const BRIDGE_FLAG = Symbol.for("erp.export-buffer-bridge.installed");
 const REQUEST_CONTEXT_KEY = Symbol.for("erp.export-buffer-bridge.request-context");
 const RESPONSE_STATE_KEY = Symbol.for("erp.export-buffer-bridge.response-state");
-const EXPORT_MARKER_KEY = Symbol.for("erp.export-buffer-bridge.marker");
 const COORDINATOR_STATE_KEY = Symbol.for("erp.heavy-export-coordinator.state");
 const COORDINATOR_CONTEXT_KEY = Symbol.for("erp.heavy-export-coordinator.context");
 
@@ -21,11 +33,6 @@ if (!globalThis[BRIDGE_FLAG]) {
   const requestContext = (globalThis[REQUEST_CONTEXT_KEY] ??= new AsyncLocalStorage());
   const slotContext = (globalThis[COORDINATOR_CONTEXT_KEY] ??= new AsyncLocalStorage());
   const coordinatorState = (globalThis[COORDINATOR_STATE_KEY] ??= { active: 0, queue: [] });
-
-  const parsePositiveInt = (value, fallback) => {
-    const parsed = Number.parseInt(String(value ?? ""), 10);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-  };
 
   const maxConcurrent = () => parsePositiveInt(process.env.HEAVY_EXPORT_MAX_CONCURRENT, 1);
   const maxQueue = () => parsePositiveInt(process.env.HEAVY_EXPORT_MAX_QUEUE, 6);
@@ -43,112 +50,13 @@ if (!globalThis[BRIDGE_FLAG]) {
     maxQueue: maxQueue(),
   });
 
-  function dispatchCoordinator() {
-    while (coordinatorState.active < maxConcurrent() && coordinatorState.queue.length > 0) {
-      const entry = coordinatorState.queue.shift();
-      clearTimeout(entry.timeout);
-      coordinatorState.active += 1;
-      let released = false;
-      entry.resolve(() => {
-        if (released) return;
-        released = true;
-        coordinatorState.active = Math.max(0, coordinatorState.active - 1);
-        dispatchCoordinator();
-      });
-    }
-  }
-
-  function acquireSlot(label) {
-    if (coordinatorState.queue.length >= maxQueue() && coordinatorState.active >= maxConcurrent()) {
-      return Promise.reject(
-        new Error(
-          `Export capacity reached (${coordinatorState.active} active, ${coordinatorState.queue.length} queued). Try again after the current export finishes.`
-        )
-      );
-    }
-
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        const index = coordinatorState.queue.findIndex((entry) => entry.timeout === timeout);
-        if (index >= 0) coordinatorState.queue.splice(index, 1);
-        reject(
-          new Error(`Timed out waiting for export capacity after ${Math.round(waitTimeoutMs() / 60000)} minutes.`)
-        );
-      }, waitTimeoutMs());
-      timeout.unref?.();
-      coordinatorState.queue.push({ label, enqueuedAt: Date.now(), resolve, reject, timeout });
-      dispatchCoordinator();
-    });
-  }
-
-  async function withSharedExportSlot(label, work) {
-    if (slotContext.getStore()?.active === true) return work();
-    const release = await acquireSlot(label);
-    return slotContext.run({ active: true, label }, async () => {
-      try {
-        return await work();
-      } finally {
-        release();
-      }
-    });
-  }
-
-  function pathnameOf(req) {
-    try {
-      return new URL(req?.url || "/", "http://localhost").pathname;
-    } catch {
-      return req?.url || "/";
-    }
-  }
-
-  function requestTargetOf(store) {
-    return `${store?.pathname || ""} ${store?.req?.url || ""}`;
-  }
-
-  function headerValue(res, name) {
-    const value = res?.getHeader?.(name);
-    if (Array.isArray(value)) return value.join(",");
-    return value == null ? "" : String(value);
-  }
-
-  function isExcludedDeliveryPath(pathname) {
-    // Paths that produce lightweight static template files — bridge overhead is
-    // unnecessary and the stream-based write used internally by the bridge fails
-    // on ExcelJS 3.x, producing a 0-byte download.
-    if (/import-template|export-template|blank-template/i.test(pathname)) return true;
-    return /(?:send|email|mail|whatsapp|schedule|scheduled|notification)/i.test(pathname);
-  }
-
-  function looksLikeWorkbookDownload(store) {
-    if (!store || bridgeDisabled || isExcludedDeliveryPath(requestTargetOf(store))) return false;
-    const disposition = headerValue(store.res, "Content-Disposition").toLowerCase();
-    const contentType = headerValue(store.res, "Content-Type").toLowerCase();
-    const attachmentWorkbook =
-      disposition.includes("attachment") &&
-      (contentType.includes("spreadsheetml") || contentType.includes("excel") || disposition.includes(".xlsx"));
-    if (attachmentWorkbook) return true;
-    return (
-      (store.req?.method === "GET" || store.req?.method === "HEAD") &&
-      /(?:export|download|excel|xlsx|format=(?:excel|xlsx))/i.test(requestTargetOf(store))
-    );
-  }
-
-  function looksLikeChunkDownload(store) {
-    if (!store || bridgeDisabled || isExcludedDeliveryPath(requestTargetOf(store))) return false;
-    const disposition = headerValue(store.res, "Content-Disposition").toLowerCase();
-    const contentType = headerValue(store.res, "Content-Type").toLowerCase();
-    const attachmentChunk =
-      disposition.includes("attachment") &&
-      (contentType.includes("application/pdf") ||
-        contentType.includes("application/zip") ||
-        contentType.includes("application/x-zip") ||
-        (contentType.includes("application/octet-stream") && /\.(?:pdf|zip)(?:"|$)/i.test(disposition)));
-    if (attachmentChunk) return true;
-    return (
-      (store.req?.method === "GET" || store.req?.method === "HEAD") &&
-      /(?:export|download|pdf|zip|format=(?:pdf|zip))/i.test(requestTargetOf(store))
-    );
-  }
+  const withSharedExportSlot = createSharedExportSlot({
+    coordinatorState,
+    slotContext,
+    maxConcurrent,
+    maxQueue,
+    waitTimeoutMs,
+  });
 
   function applicationOwnsConcatCall() {
     const stackLines = String(new Error().stack || "")
@@ -166,77 +74,13 @@ if (!globalThis[BRIDGE_FLAG]) {
     );
   }
 
-  function createMarker(payload) {
-    const marker = Buffer.alloc(0);
-    Object.defineProperty(marker, EXPORT_MARKER_KEY, {
-      configurable: false,
-      enumerable: false,
-      writable: false,
-      value: payload,
-    });
-    return marker;
-  }
-
-  function markerPayload(value) {
-    return value && typeof value === "object" ? value[EXPORT_MARKER_KEY] : undefined;
-  }
-
   // A number of legacy export routes normalize ExcelJS results with
   // `Buffer.from(await workbook.xlsx.writeBuffer())`. Large workbooks are
   // represented by zero-backed deferred markers, so the native Buffer.from
   // implementation would turn those markers into ordinary empty buffers and
   // discard the deferred payload. Preserve only our private marker while
   // delegating every normal Buffer conversion to Node unchanged.
-  const originalBufferFrom = Buffer.from;
-  if (!Buffer.from[BRIDGE_FLAG]) {
-    const bridgedBufferFrom = function exportMarkerBufferFrom(value, ...args) {
-      const payload = markerPayload(value);
-      if (payload) return createMarker(payload);
-      return originalBufferFrom.call(Buffer, value, ...args);
-    };
-    Object.defineProperty(bridgedBufferFrom, BRIDGE_FLAG, { value: true });
-    Buffer.from = bridgedBufferFrom;
-  }
-
-  async function cleanupStaleFiles() {
-    try {
-      await mkdir(tempRoot, { recursive: true });
-      const entries = await readdir(tempRoot, { withFileTypes: true });
-      const cutoff = Date.now() - staleFileMaxAgeMs;
-      // Keep cleanup deliberately low-pressure. A crash can leave many export
-      // files behind; processing them sequentially avoids turning recovery into
-      // a burst of filesystem promises and temporary allocations.
-      for (const entry of entries) {
-        if (!entry.isFile()) continue;
-        const filePath = path.join(tempRoot, entry.name);
-        try {
-          const info = await stat(filePath);
-          if (info.mtimeMs < cutoff) await unlink(filePath);
-        } catch {
-          // Best-effort cleanup only.
-        }
-      }
-    } catch (error) {
-      console.warn("[ExportBufferBridge] stale-file cleanup failed", error?.message || error);
-    }
-  }
-
-  function waitForDrain(res) {
-    return new Promise((resolve, reject) => {
-      const onDrain = () => finish(resolve);
-      const onClose = () => finish(() => reject(new Error("Export response closed before drain")));
-      const onError = (error) => finish(() => reject(error));
-      const finish = (done) => {
-        res.off("drain", onDrain);
-        res.off("close", onClose);
-        res.off("error", onError);
-        done();
-      };
-      res.once("drain", onDrain);
-      res.once("close", onClose);
-      res.once("error", onError);
-    });
-  }
+  installBufferFromBridge(BRIDGE_FLAG);
 
   function installResponseBridge(res) {
     if (!res || res[RESPONSE_STATE_KEY]) return;
@@ -339,7 +183,7 @@ if (!globalThis[BRIDGE_FLAG]) {
     const store = requestContext.getStore();
     if (
       applicationOwnsConcatCall() &&
-      looksLikeChunkDownload(store) &&
+      looksLikeChunkDownload(store, bridgeDisabled) &&
       Array.isArray(list) &&
       list.length > 0 &&
       list.every((part) => Buffer.isBuffer(part) || part instanceof Uint8Array)
@@ -379,7 +223,7 @@ if (!globalThis[BRIDGE_FLAG]) {
       const responseBridge = store?.res?.[RESPONSE_STATE_KEY];
       const responseWrapped =
         responseBridge && (store.res.write !== responseBridge.rawWrite || store.res.end !== responseBridge.bridgedEnd);
-      if (!looksLikeWorkbookDownload(store) || responseWrapped) {
+      if (!looksLikeWorkbookDownload(store, bridgeDisabled) || responseWrapped) {
         return withSharedExportSlot(label, () => originalWriteBuffer.call(this, options));
       }
 
@@ -440,23 +284,12 @@ if (!globalThis[BRIDGE_FLAG]) {
     xlsxPrototype.writeBuffer = bridgedWriteBuffer;
   }
 
-  await cleanupStaleFiles();
+  await cleanupStaleFiles(tempRoot, staleFileMaxAgeMs);
   const staleCleanupIntervalMs = Math.max(5 * 60 * 1000, Math.min(staleFileMaxAgeMs, 30 * 60 * 1000));
   const staleCleanupTimer = setInterval(() => {
-    void cleanupStaleFiles();
+    void cleanupStaleFiles(tempRoot, staleFileMaxAgeMs);
   }, staleCleanupIntervalMs);
   staleCleanupTimer.unref?.();
 
-  console.log(
-    JSON.stringify({
-      timestamp: new Date().toISOString(),
-      level: "INFO",
-      message: "Legacy export buffer bridge enabled",
-      module: "export-buffer-bridge",
-      action: "startup",
-      tempRoot,
-      chunkBridgeThreshold,
-      bridgeDisabled,
-    })
-  );
+  logBridgeEnabled({ tempRoot, chunkBridgeThreshold, bridgeDisabled });
 }

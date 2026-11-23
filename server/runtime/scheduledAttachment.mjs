@@ -5,11 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { randomUUID } from "node:crypto";
 import { finished } from "node:stream/promises";
-
-const INSTALL_KEY = Symbol.for("erp.scheduled-attachment-bridge.installed");
-const EXPORT_MARKER_KEY = Symbol.for("erp.export-buffer-bridge.marker");
-const REQUEST_CONTEXT_KEY = Symbol.for("erp.export-buffer-bridge.request-context");
-const PATCH_KEY = Symbol.for("erp.scheduled-attachment-bridge.patch");
+import { INSTALL_KEY, EXPORT_MARKER_KEY, REQUEST_CONTEXT_KEY, PATCH_KEY } from "./scheduledAttachmentHelpers.mjs";
 
 if (!globalThis[INSTALL_KEY]) {
   globalThis[INSTALL_KEY] = true;

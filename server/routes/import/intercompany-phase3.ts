@@ -22,66 +22,14 @@ import {
   reviseSharedCharge,
   sharedInvoiceDetail,
 } from "../../services/intercompany/sharedChargeSync";
+import { positive, cents, date, requestKey, reason, alloc, edit, confirm } from "./intercompany-phase3-helpers";
 
-const positive = z.number().int().positive();
 const numberId = z.coerce.number().int().positive();
-const cents = z
-  .string()
-  .regex(/^\d+(\.\d{1,2})?$/)
-  .max(28);
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const requestKey = z
-  .string()
-  .min(8)
-  .max(128)
-  .regex(/^[A-Za-z0-9._:-]+$/);
-const reason = z.string().trim().min(3).max(1000);
-const alloc = z
-  .object({
-    tradeId: positive,
-    expectedVersion: positive,
-    amount: cents,
-  })
-  .strict();
-const edit = z
-  .object({
-    expectedVersion: positive,
-    requestKey,
-    postingDate: date,
-    reason,
-    lines: z
-      .array(
-        z
-          .object({
-            lineLinkId: positive,
-            quantity: z.string().min(1).max(40),
-            rate: z.string().min(1).max(40),
-            itemName: z.string().trim().min(1).max(300),
-          })
-          .strict()
-      )
-      .min(1)
-      .max(3000),
-  })
-  .strict();
 const preview = z
   .object({
     sourceCompanyId: positive,
     tradeIds: z.array(positive).min(1).max(100),
     amount: cents,
-  })
-  .strict();
-const confirm = z
-  .object({
-    sourceCompanyId: positive,
-    invoiceKey: z.string().min(3).max(120),
-    chargeType: z.enum(["freight", "surcharge", "fumigation", "documentCharges", "otherCharges"]),
-    faceAmount: cents,
-    evidenceReference: z.string().min(3).max(500),
-    postingDate: date,
-    reason,
-    requestKey,
-    allocations: z.array(alloc).min(1).max(100),
   })
   .strict();
 const grant = z

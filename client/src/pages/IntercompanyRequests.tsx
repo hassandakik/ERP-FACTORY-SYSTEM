@@ -1,8 +1,4 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,35 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, XCircle, ArrowRight } from "lucide-react";
+import { CheckCircle, ArrowRight } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-
-interface ICRequest {
-  id: number;
-  fromCompanyName: string;
-  destCompanyName: string;
-  destCompanyId: number;
-  fromVoucherNumber: string;
-  fromVoucherDate: string;
-  amount: string;
-  description: string | null;
-  status: string;
-  createdAt: string;
-  approvedByUsername: string | null;
-  approvedAt: string | null;
-  dismissNote: string | null;
-  linkDestLedgerAccountId: number;
-  linkDestLedgerName: string;
-  chosenAccountName: string | null;
-  destVoucherId: number | null;
-}
-
-interface LedgerAccount {
-  id: number;
-  name: string;
-  companyId: number;
-}
+import { IntercompanyRequestsSection1 } from "./IntercompanyRequestsSection1";
+import { IntercompanyRequestsSection2 } from "./IntercompanyRequestsSection2";
+import { useIntercompanyRequestsPart1 } from "./useIntercompanyRequestsPart1";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "approved")
@@ -51,100 +23,30 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function IntercompanyRequests() {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-
-  const [statusFilter, setStatusFilter] = useState("pending");
-  const [approveDialogRequest, setApproveDialogRequest] = useState<ICRequest | null>(null);
-  const [dismissDialogRequest, setDismissDialogRequest] = useState<ICRequest | null>(null);
-  const [selectedAccountId, setSelectedAccountId] = useState<string>("");
-  const [approveDescription, setApproveDescription] = useState<string>("");
-  const [dismissNote, setDismissNote] = useState("");
-
+  const step1Result = useIntercompanyRequestsPart1();
   const {
-    data: requests = [],
+    statusFilter,
+    setStatusFilter,
+    approveDialogRequest,
+    setApproveDialogRequest,
+    dismissDialogRequest,
+    setDismissDialogRequest,
+    selectedAccountId,
+    setSelectedAccountId,
+    approveDescription,
+    setApproveDescription,
+    dismissNote,
+    setDismissNote,
+    requests,
     isLoading,
     isError,
     refetch,
-  } = useQuery<ICRequest[]>({
-    queryKey: ["/api/intercompany-requests", statusFilter],
-    queryFn: async () => {
-      const r = await fetch(`/api/intercompany-requests?status=${statusFilter}`, { credentials: "include" });
-      if (!r.ok) throw new Error("Failed to load");
-      return r.json();
-    },
-  });
-
-  // Load accounts for the destination company when the approve dialog opens
-  const { data: destAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker", approveDialogRequest?.destCompanyId],
-    queryFn: async () => {
-      if (!approveDialogRequest?.destCompanyId) return [];
-      const r = await fetch(`/api/ledger-accounts?profile=picker&companyId=${approveDialogRequest.destCompanyId}`, {
-        credentials: "include",
-      });
-      if (!r.ok) return [];
-      return r.json();
-    },
-    enabled: !!approveDialogRequest,
-  });
-
-  const approveMutation = useMutation({
-    mutationFn: async ({
-      id,
-      destLedgerAccountId,
-      description,
-    }: {
-      id: number;
-      destLedgerAccountId: number;
-      description?: string;
-    }) => {
-      return apiRequest("POST", `/api/intercompany-requests/${id}/approve`, {
-        destLedgerAccountId,
-        description: description || undefined,
-      });
-    },
-    onSuccess: async (response) => {
-      const data = (await response.json()) as { voucherNumber?: string };
-      toast({ title: "Approved", description: `Mirror voucher ${data.voucherNumber} created in destination company.` });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
-      setApproveDialogRequest(null);
-      setSelectedAccountId("");
-      setApproveDescription("");
-    },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Approval failed", description: err.message, variant: "destructive" }),
-  });
-
-  const dismissMutation = useMutation({
-    mutationFn: async ({ id, note }: { id: number; note: string }) => {
-      return apiRequest("POST", `/api/intercompany-requests/${id}/dismiss`, { note });
-    },
-    onSuccess: () => {
-      toast({ title: "Dismissed" });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
-      setDismissDialogRequest(null);
-      setDismissNote("");
-    },
-    onError: (err: ClientErrorLike) =>
-      toast({ title: "Dismiss failed", description: err.message, variant: "destructive" }),
-  });
-
-  function handleApprove() {
-    if (!approveDialogRequest || !selectedAccountId) return;
-    approveMutation.mutate({
-      id: approveDialogRequest.id,
-      destLedgerAccountId: parseInt(selectedAccountId),
-      description: approveDescription.trim() || undefined,
-    });
-  }
-
-  function handleDismiss() {
-    if (!dismissDialogRequest) return;
-    dismissMutation.mutate({ id: dismissDialogRequest.id, note: dismissNote });
-  }
+    destAccounts,
+    approveMutation,
+    dismissMutation,
+    handleApprove,
+    handleDismiss,
+  } = step1Result;
 
   return (
     <div className="space-y-4 max-w-5xl mx-auto sm:p-6">
@@ -239,32 +141,14 @@ export default function IntercompanyRequests() {
                 )}
 
                 {req.status === "pending" && (
-                  <div className="mt-3 flex gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setApproveDialogRequest(req);
-                        setSelectedAccountId("");
-                        setApproveDescription("");
-                      }}
-                      data-testid={`button-approve-${req.id}`}
-                    >
-                      <CheckCircle className="h-3.5 w-3.5 mr-1.5" />
-                      Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setDismissDialogRequest(req);
-                        setDismissNote("");
-                      }}
-                      data-testid={`button-dismiss-${req.id}`}
-                    >
-                      <XCircle className="h-3.5 w-3.5 mr-1.5" />
-                      Dismiss
-                    </Button>
-                  </div>
+                  <IntercompanyRequestsSection1
+                    setApproveDialogRequest={setApproveDialogRequest}
+                    req={req}
+                    setSelectedAccountId={setSelectedAccountId}
+                    setApproveDescription={setApproveDescription}
+                    setDismissDialogRequest={setDismissDialogRequest}
+                    setDismissNote={setDismissNote}
+                  />
                 )}
               </CardContent>
             </Card>
@@ -360,46 +244,14 @@ export default function IntercompanyRequests() {
       </Dialog>
 
       {/* Dismiss Dialog */}
-      <Dialog
-        open={!!dismissDialogRequest}
-        onOpenChange={(open) => {
-          if (!open) setDismissDialogRequest(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Dismiss Request</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">
-              This will mark the request as dismissed without posting a mirror voucher.
-            </p>
-            <div className="space-y-2">
-              <Label htmlFor="dismiss-note">Note (optional)</Label>
-              <Textarea
-                id="dismiss-note"
-                placeholder="Reason for dismissal…"
-                value={dismissNote}
-                onChange={(e) => setDismissNote(e.target.value)}
-                data-testid="input-dismiss-note"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDismissDialogRequest(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDismiss}
-              disabled={dismissMutation.isPending}
-              data-testid="button-confirm-dismiss"
-            >
-              {dismissMutation.isPending ? "Dismissing…" : "Dismiss"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <IntercompanyRequestsSection2
+        dismissDialogRequest={dismissDialogRequest}
+        setDismissDialogRequest={setDismissDialogRequest}
+        dismissNote={dismissNote}
+        setDismissNote={setDismissNote}
+        handleDismiss={handleDismiss}
+        dismissMutation={dismissMutation}
+      />
     </div>
   );
 }

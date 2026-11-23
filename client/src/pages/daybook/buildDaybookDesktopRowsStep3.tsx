@@ -1,0 +1,214 @@
+// Extracted from ./daybookDesktopRows.tsx
+import { TableCell, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Voucher, ViewVoucherEntry } from "./types";
+import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
+import type { DaybookTableProps } from "./daybookTableProps";
+
+export function buildDaybookDesktopRowsStep3(
+  isExpanded: boolean,
+  tableRows: React.JSX.Element[],
+  dvid: string,
+  hideAmounts: {
+    daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
+    hideAmounts: DaybookTableProps["hideAmounts"];
+    desktopRows: DaybookTableProps["displayedRows"];
+    offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
+    visibleRows: DaybookTableProps["visibleRows"];
+    formatDisplayDate: DaybookTableProps["formatDisplayDate"];
+    formatAmount: DaybookTableProps["formatAmount"];
+    selectedRowId: DaybookTableProps["selectedRowId"];
+    setSelectedRowId: DaybookTableProps["setSelectedRowId"];
+    navigate: DaybookTableProps["navigate"];
+    hiddenRowIds: DaybookTableProps["hiddenRowIds"];
+    expandedVoucherId: DaybookTableProps["expandedVoucherId"];
+    showHidden: DaybookTableProps["showHidden"];
+    setExpandedVoucherId: DaybookTableProps["setExpandedVoucherId"];
+    formatDisplayTime: DaybookTableProps["formatDisplayTime"];
+    accountNameCache: DaybookTableProps["accountNameCache"];
+    handleView: DaybookTableProps["handleView"];
+    handleEdit: DaybookTableProps["handleEdit"];
+    canEdit: (v: Voucher) => boolean;
+    setHiddenRowIds: DaybookTableProps["setHiddenRowIds"];
+    canDelete: () => boolean;
+    linkedVoucherIds: DaybookTableProps["linkedVoucherIds"];
+    handleDelete: DaybookTableProps["handleDelete"];
+    expandedLoading: DaybookTableProps["expandedLoading"];
+    expandedEntries: DaybookTableProps["expandedEntries"];
+    formatTransactionAmount: DaybookTableProps["formatTransactionAmount"];
+  }["hideAmounts"],
+  expandedLoading: {
+    daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
+    hideAmounts: DaybookTableProps["hideAmounts"];
+    desktopRows: DaybookTableProps["displayedRows"];
+    offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
+    visibleRows: DaybookTableProps["visibleRows"];
+    formatDisplayDate: DaybookTableProps["formatDisplayDate"];
+    formatAmount: DaybookTableProps["formatAmount"];
+    selectedRowId: DaybookTableProps["selectedRowId"];
+    setSelectedRowId: DaybookTableProps["setSelectedRowId"];
+    navigate: DaybookTableProps["navigate"];
+    hiddenRowIds: DaybookTableProps["hiddenRowIds"];
+    expandedVoucherId: DaybookTableProps["expandedVoucherId"];
+    showHidden: DaybookTableProps["showHidden"];
+    setExpandedVoucherId: DaybookTableProps["setExpandedVoucherId"];
+    formatDisplayTime: DaybookTableProps["formatDisplayTime"];
+    accountNameCache: DaybookTableProps["accountNameCache"];
+    handleView: DaybookTableProps["handleView"];
+    handleEdit: DaybookTableProps["handleEdit"];
+    canEdit: (v: Voucher) => boolean;
+    setHiddenRowIds: DaybookTableProps["setHiddenRowIds"];
+    canDelete: () => boolean;
+    linkedVoucherIds: DaybookTableProps["linkedVoucherIds"];
+    handleDelete: DaybookTableProps["handleDelete"];
+    expandedLoading: DaybookTableProps["expandedLoading"];
+    expandedEntries: DaybookTableProps["expandedEntries"];
+    formatTransactionAmount: DaybookTableProps["formatTransactionAmount"];
+  }["expandedLoading"],
+  expandedEntries: {
+    daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
+    hideAmounts: DaybookTableProps["hideAmounts"];
+    desktopRows: DaybookTableProps["displayedRows"];
+    offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
+    visibleRows: DaybookTableProps["visibleRows"];
+    formatDisplayDate: DaybookTableProps["formatDisplayDate"];
+    formatAmount: DaybookTableProps["formatAmount"];
+    selectedRowId: DaybookTableProps["selectedRowId"];
+    setSelectedRowId: DaybookTableProps["setSelectedRowId"];
+    navigate: DaybookTableProps["navigate"];
+    hiddenRowIds: DaybookTableProps["hiddenRowIds"];
+    expandedVoucherId: DaybookTableProps["expandedVoucherId"];
+    showHidden: DaybookTableProps["showHidden"];
+    setExpandedVoucherId: DaybookTableProps["setExpandedVoucherId"];
+    formatDisplayTime: DaybookTableProps["formatDisplayTime"];
+    accountNameCache: DaybookTableProps["accountNameCache"];
+    handleView: DaybookTableProps["handleView"];
+    handleEdit: DaybookTableProps["handleEdit"];
+    canEdit: (v: Voucher) => boolean;
+    setHiddenRowIds: DaybookTableProps["setHiddenRowIds"];
+    canDelete: () => boolean;
+    linkedVoucherIds: DaybookTableProps["linkedVoucherIds"];
+    handleDelete: DaybookTableProps["handleDelete"];
+    expandedLoading: DaybookTableProps["expandedLoading"];
+    expandedEntries: DaybookTableProps["expandedEntries"];
+    formatTransactionAmount: DaybookTableProps["formatTransactionAmount"];
+  }["expandedEntries"],
+  formatTransactionAmount: {
+    daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
+    hideAmounts: DaybookTableProps["hideAmounts"];
+    desktopRows: DaybookTableProps["displayedRows"];
+    offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
+    visibleRows: DaybookTableProps["visibleRows"];
+    formatDisplayDate: DaybookTableProps["formatDisplayDate"];
+    formatAmount: DaybookTableProps["formatAmount"];
+    selectedRowId: DaybookTableProps["selectedRowId"];
+    setSelectedRowId: DaybookTableProps["setSelectedRowId"];
+    navigate: DaybookTableProps["navigate"];
+    hiddenRowIds: DaybookTableProps["hiddenRowIds"];
+    expandedVoucherId: DaybookTableProps["expandedVoucherId"];
+    showHidden: DaybookTableProps["showHidden"];
+    setExpandedVoucherId: DaybookTableProps["setExpandedVoucherId"];
+    formatDisplayTime: DaybookTableProps["formatDisplayTime"];
+    accountNameCache: DaybookTableProps["accountNameCache"];
+    handleView: DaybookTableProps["handleView"];
+    handleEdit: DaybookTableProps["handleEdit"];
+    canEdit: (v: Voucher) => boolean;
+    setHiddenRowIds: DaybookTableProps["setHiddenRowIds"];
+    canDelete: () => boolean;
+    linkedVoucherIds: DaybookTableProps["linkedVoucherIds"];
+    handleDelete: DaybookTableProps["handleDelete"];
+    expandedLoading: DaybookTableProps["expandedLoading"];
+    expandedEntries: DaybookTableProps["expandedEntries"];
+    formatTransactionAmount: DaybookTableProps["formatTransactionAmount"];
+  }["formatTransactionAmount"],
+  formatAmount: {
+    daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
+    hideAmounts: DaybookTableProps["hideAmounts"];
+    desktopRows: DaybookTableProps["displayedRows"];
+    offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
+    visibleRows: DaybookTableProps["visibleRows"];
+    formatDisplayDate: DaybookTableProps["formatDisplayDate"];
+    formatAmount: DaybookTableProps["formatAmount"];
+    selectedRowId: DaybookTableProps["selectedRowId"];
+    setSelectedRowId: DaybookTableProps["setSelectedRowId"];
+    navigate: DaybookTableProps["navigate"];
+    hiddenRowIds: DaybookTableProps["hiddenRowIds"];
+    expandedVoucherId: DaybookTableProps["expandedVoucherId"];
+    showHidden: DaybookTableProps["showHidden"];
+    setExpandedVoucherId: DaybookTableProps["setExpandedVoucherId"];
+    formatDisplayTime: DaybookTableProps["formatDisplayTime"];
+    accountNameCache: DaybookTableProps["accountNameCache"];
+    handleView: DaybookTableProps["handleView"];
+    handleEdit: DaybookTableProps["handleEdit"];
+    canEdit: (v: Voucher) => boolean;
+    setHiddenRowIds: DaybookTableProps["setHiddenRowIds"];
+    canDelete: () => boolean;
+    linkedVoucherIds: DaybookTableProps["linkedVoucherIds"];
+    handleDelete: DaybookTableProps["handleDelete"];
+    expandedLoading: DaybookTableProps["expandedLoading"];
+    expandedEntries: DaybookTableProps["expandedEntries"];
+    formatTransactionAmount: DaybookTableProps["formatTransactionAmount"];
+  }["formatAmount"]
+) {
+  if (isExpanded) {
+    tableRows.push(
+      <TableRow key={`${dvid}-expand`} className="bg-muted/25">
+        <TableCell colSpan={hideAmounts ? 4 : 5} className="p-0">
+          <div className="px-8 py-3 border-t border-dashed border-border/60 bg-muted/20">
+            {expandedLoading ? (
+              <div className="space-y-1.5">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+            ) : expandedEntries.filter((e: ViewVoucherEntry) => !e.isStockItem && !e.stockItemId).length === 0 ? (
+              <p className="text-sm text-muted-foreground">No ledger entries found.</p>
+            ) : (
+              <div className="space-y-0.5">
+                {expandedEntries
+                  .filter((e: ViewVoucherEntry) => !e.isStockItem && !e.stockItemId)
+                  .map((e: ViewVoucherEntry, idx: number) => (
+                    <div key={idx} className="flex items-center justify-between text-sm py-0.5">
+                      <span className="text-foreground/85 truncate max-w-xs">
+                        {e.accountName ||
+                          (e as unknown as ViewVoucherEntry & { supplierName: React.ReactNode }).supplierName ||
+                          (e as unknown as ViewVoucherEntry & { employeeName: React.ReactNode }).employeeName ||
+                          (e as unknown as ViewVoucherEntry & { assetName: React.ReactNode }).assetName ||
+                          "—"}
+                        {e.narration && (
+                          <span className="ml-2 text-xs italic text-muted-foreground">{e.narration}</span>
+                        )}
+                      </span>
+                      <div className="flex items-center gap-4 shrink-0 ml-4">
+                        {parseFloat(e.debitAmount || "0") > 0 && !hideAmounts && (
+                          <span className="font-mono text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                            Dr{" "}
+                            {formatTransactionAmount && e.transactionCurrency
+                              ? formatTransactionAmount(
+                                  e.transactionDebitAmount || e.debitAmount,
+                                  e.transactionCurrency
+                                )
+                              : formatAmount(parseFloat(e.debitAmount))}
+                          </span>
+                        )}
+                        {parseFloat(e.creditAmount || "0") > 0 && !hideAmounts && (
+                          <span className="font-mono text-xs font-medium text-rose-700 dark:text-rose-300">
+                            Cr{" "}
+                            {formatTransactionAmount && e.transactionCurrency
+                              ? formatTransactionAmount(
+                                  e.transactionCreditAmount || e.creditAmount,
+                                  e.transactionCurrency
+                                )
+                              : formatAmount(parseFloat(e.creditAmount))}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        </TableCell>
+      </TableRow>
+    );
+  }
+}

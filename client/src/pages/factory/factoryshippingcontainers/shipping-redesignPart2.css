@@ -1,0 +1,166 @@
+/* Extracted from ./shipping-redesign.css */
+.shipping-modern .shipping-legend {
+  color: var(--shipping-muted);
+}
+
+.shipping-modern .shipping-grid {
+  min-width: 0;
+  border: 1px solid var(--shipping-outline);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px -14px hsl(var(--factory-hue) 59% 35% / 0.23);
+}
+
+.shipping-modern .shipping-grid [data-table-scroll-region] {
+  border: 0;
+  border-radius: 0;
+}
+
+.shipping-modern .shipping-grid thead {
+  background: var(--shipping-header);
+  color: var(--shipping-text);
+}
+
+.shipping-modern .shipping-grid th {
+  height: 43px;
+  padding: 9px 11px;
+  background: var(--shipping-header);
+  border-color: var(--shipping-outline);
+  color: var(--shipping-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+}
+
+.shipping-modern .shipping-grid td {
+  height: 43px;
+  padding: 8px 11px;
+  border-color: var(--shipping-outline);
+  color: var(--shipping-text);
+  font-size: 12px;
+}
+
+.shipping-modern .shipping-grid tbody tr {
+  border-color: var(--shipping-outline);
+  background: var(--shipping-surface);
+}
+
+.shipping-modern .shipping-grid tbody tr:nth-child(even) {
+  background: var(--shipping-surface-alt);
+}
+
+.shipping-modern .shipping-grid tbody tr:hover {
+  background: var(--shipping-row-hover);
+}
+
+.shipping-modern .shipping-grid .shipping-sticky {
+  background: var(--shipping-surface);
+}
+
+.shipping-modern .shipping-grid thead .shipping-sticky {
+  background: var(--shipping-header);
+}
+
+.shipping-modern .shipping-grid tbody tr:nth-child(even) .shipping-sticky {
+  background: var(--shipping-surface-alt);
+}
+
+.shipping-modern .shipping-grid tbody tr:hover .shipping-sticky {
+  background: var(--shipping-row-hover);
+}
+
+.shipping-modern .shipping-grid .shipping-editable {
+  border-radius: 6px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  min-height: 27px;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.shipping-modern .shipping-grid .shipping-editable:hover,
+.shipping-modern .shipping-grid .shipping-editable:focus-visible {
+  background: var(--shipping-row-hover);
+  outline: 1px solid hsl(var(--factory-hue) 94% 68%);
+  text-decoration: none;
+}
+
+.shipping-modern .shipping-grid .shipping-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border: 1px solid hsl(var(--factory-hue) 91% 60% / 0.2);
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.shipping-modern .shipping-grid .shipping-date {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.shipping-modern .shipping-grid .shipping-date-pending {
+  background: #fff1c6;
+  color: #925b00;
+}
+.dark .shipping-modern .shipping-grid .shipping-date-pending {
+  background: #483b1b;
+  color: #ffd85c;
+}
+.shipping-modern .shipping-grid .shipping-date-complete {
+  background: #d7f8e8;
+  color: #087748;
+}
+.dark .shipping-modern .shipping-grid .shipping-date-complete {
+  background: #103e33;
+  color: #5af0b5;
+}
+
+.shipping-modern .shipping-grid .shipping-cost {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.shipping-modern .shipping-subsection {
+  overflow: hidden;
+  border: 1px solid var(--shipping-outline);
+  border-radius: 13px;
+  background: var(--shipping-surface);
+  box-shadow: var(--shipping-shadow);
+}
+
+.shipping-modern .shipping-done-toggle {
+  border-bottom: 1px solid transparent;
+  background: var(--shipping-surface-alt);
+  color: var(--shipping-text);
+}
+
+.shipping-modern .shipping-done-toggle:hover {
+  background: var(--shipping-row-hover);
+}
+
+@media (max-width: 640px) {
+  .shipping-modern .shipping-workspace {
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .shipping-overview-header::after {
+    width: 70%;
+  }
+  .shipping-modern .shipping-grid [data-mobile-cards="true"] td {
+    height: auto;
+  }
+}

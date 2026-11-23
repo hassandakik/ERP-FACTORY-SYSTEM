@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { normalizePreviewPersistedContainerTotals } from "../server/services/factory/historicalCostReplay";
 
 describe("Historical Replay persisted container targets", () => {
@@ -11,26 +12,32 @@ describe("Historical Replay persisted container targets", () => {
         expect(sql).toContain("final_payable_amount_usd");
         expect(params).toEqual([7, [10]]);
         return {
-          rows: [{
-            id: 10,
-            rate_per_kg_usd: "2.500000",
-            final_payable_amount_usd: "2580.000000",
-          }],
+          rows: [
+            {
+              id: 10,
+              rate_per_kg_usd: "2.500000",
+              final_payable_amount_usd: "2580.000000",
+            },
+          ],
         };
       },
     };
     const preview: any = {
       summary: { canonicalContainerMismatches: 0 },
-      supplierRows: [], sourceRows: [], batchRows: [],
-      containerRows: [{
-        containerId: 10,
-        supplierId: 1,
-        storedCostPerKgUsd: 2.25,
-        storedTotalUsd: 2450,
-        canonicalCostPerKgUsd: 2.5,
-        canonicalTotalUsd: 2580,
-        safeToRepair: true,
-      }],
+      supplierRows: [],
+      sourceRows: [],
+      batchRows: [],
+      containerRows: [
+        {
+          containerId: 10,
+          supplierId: 1,
+          storedCostPerKgUsd: 2.25,
+          storedTotalUsd: 2450,
+          canonicalCostPerKgUsd: 2.5,
+          canonicalTotalUsd: 2580,
+          safeToRepair: true,
+        },
+      ],
     };
 
     const normalized = await normalizePreviewPersistedContainerTotals(executor, 7, preview);
@@ -42,25 +49,31 @@ describe("Historical Replay persisted container targets", () => {
   it("detects a persisted container rate mismatch even when raw-stock matched", async () => {
     const executor: any = {
       query: async () => ({
-        rows: [{
-          id: 10,
-          rate_per_kg_usd: "2.250000",
-          final_payable_amount_usd: "2580.000000",
-        }],
+        rows: [
+          {
+            id: 10,
+            rate_per_kg_usd: "2.250000",
+            final_payable_amount_usd: "2580.000000",
+          },
+        ],
       }),
     };
     const preview: any = {
       summary: { canonicalContainerMismatches: 0 },
-      supplierRows: [], sourceRows: [], batchRows: [],
-      containerRows: [{
-        containerId: 10,
-        supplierId: 1,
-        storedCostPerKgUsd: 2.5,
-        storedTotalUsd: 2580,
-        canonicalCostPerKgUsd: 2.5,
-        canonicalTotalUsd: 2580,
-        safeToRepair: true,
-      }],
+      supplierRows: [],
+      sourceRows: [],
+      batchRows: [],
+      containerRows: [
+        {
+          containerId: 10,
+          supplierId: 1,
+          storedCostPerKgUsd: 2.5,
+          storedTotalUsd: 2580,
+          canonicalCostPerKgUsd: 2.5,
+          canonicalTotalUsd: 2580,
+          safeToRepair: true,
+        },
+      ],
     };
     const normalized = await normalizePreviewPersistedContainerTotals(executor, 7, preview);
     expect(normalized.summary.canonicalContainerMismatches).toBe(1);
@@ -71,9 +84,8 @@ describe("Historical Replay persisted container targets", () => {
       resolve(process.cwd(), "server/services/factory/historical-replay/exactScopeFinal.ts"),
       "utf8"
     );
-    const applySource = readFileSync(
-      resolve(process.cwd(), "server/services/factory/historical-replay/exactApplyFinal.ts"),
-      "utf8"
+    const applySource = readModuleFamily(
+      resolve(process.cwd(), "server/services/factory/historical-replay/exactApplyFinal.ts")
     );
     expect(scopeSource).toContain("Calculate raw-stock scope independently");
     expect(scopeSource).toContain("base._rawStockIdToContainer = rawStockIdToContainer");

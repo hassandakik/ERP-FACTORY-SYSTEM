@@ -1,83 +1,12 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { confirmAction } from "@/components/ConfirmHost";
 import { formatUsd } from "@/lib/moneyDisplay";
-
-interface SupplierImpact {
-  supplierId: number;
-  supplierName: string;
-  authoritativeRemainingKg: number;
-  replayRemainingKg: number;
-  currentStoredRate: number;
-  endingExpectedRate: number;
-  currentValue: number;
-  projectedValue: number;
-  valueDifference: number;
-}
-
-interface GateDetails {
-  unresolvedInventorySupplierSources: number;
-  unclassifiedValuedAdjustments: number;
-  unresolvedFx: number;
-  missingDates: number;
-  quantityTimelineMismatches: number;
-  ambiguousEventOrdering: number;
-  incompleteMixedBatchSupplierScopes: number;
-  missingSupplierTimelines: number;
-  blockedBatches: number;
-  scanCoverageError: boolean;
-}
-
-interface FinancialImpact {
-  currentRawMaterialAsset: number;
-  projectedRawMaterialAsset: number;
-  rawMaterialDifference: number;
-  currentNetPosition: number | null;
-  projectedNetPosition: number | null;
-  otherLedgerEffect: number;
-  completedBatchesAffected: number;
-  availableBalesAffected: number;
-  finalizedBalesExcluded: number;
-  supplierImpacts: SupplierImpact[];
-  allSafetyGatesPassed: boolean;
-  safetyGateDetails: GateDetails;
-}
-
-interface UnclassifiedAdjustment {
-  adjustmentId: number;
-  supplierId: number;
-  supplierName: string;
-  date: string;
-  kg: number;
-  costPerKg: number;
-  currencyCode: string;
-  reference: string | null;
-  notes: string | null;
-}
-
-interface MissingSupplierTimeline {
-  supplierId: number;
-  supplierName: string;
-  hasRawStock: boolean;
-  hasAdjustment: boolean;
-  hasOwnedSource: boolean;
-}
-
-interface HistoricalReplayPreview {
-  financialImpact?: FinancialImpact;
-  unclassifiedAdjustmentRows?: UnclassifiedAdjustment[];
-  missingSupplierTimelineRows?: MissingSupplierTimeline[];
-  blockedBatches?: Array<{ batchId: number; batchCode: string; reasons: string[] }>;
-}
-
-const PREVIEW_KEY = ["/api/factory/raw-stock/recalc/historical-replay"] as const;
+import { useHistoricalReplaySafetyPanelPart1 } from "./useHistoricalReplaySafetyPanelPart1";
+import { HistoricalReplaySafetyPanelSection1 } from "./HistoricalReplaySafetyPanelSection1";
 
 function money(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
@@ -93,58 +22,8 @@ function number(value: number): string {
 }
 
 export function HistoricalReplaySafetyPanel() {
-  const { toast } = useToast();
-  const [basisEvidenceByAdjustment, setBasisEvidenceByAdjustment] = useState<Record<number, string>>({});
-  const previewQuery = useQuery<HistoricalReplayPreview>({
-    queryKey: PREVIEW_KEY,
-    queryFn: async () => {
-      const response = await fetch(PREVIEW_KEY[0], { credentials: "same-origin" });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Failed to load Historical Replay preview");
-      return payload;
-    },
-    retry: false,
-  });
-
-  const classifyMutation = useMutation({
-    mutationFn: async ({
-      adjustmentId,
-      valuationBasis,
-      basisEvidence,
-    }: {
-      adjustmentId: number;
-      valuationBasis: "QUANTITY_ONLY" | "VALUED_TRANSFER" | "OPENING_BALANCE";
-      basisEvidence: string;
-    }) => {
-      const response = await fetch(
-        `/api/factory/raw-stock/recalc/historical-replay/adjustments/${adjustmentId}/valuation-basis`,
-        {
-          method: "PATCH",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ valuationBasis, basisEvidence }),
-        }
-      );
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Failed to classify adjustment");
-      return payload;
-    },
-    onSuccess: (_response, variables) => {
-      setBasisEvidenceByAdjustment((previous) => {
-        const next = { ...previous };
-        delete next[variables.adjustmentId];
-        return next;
-      });
-      queryClient.invalidateQueries({ queryKey: PREVIEW_KEY });
-      toast({
-        title: "Adjustment classified",
-        description: "Historical Replay is recalculating its safety preview.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Classification failed", description: error.message, variant: "destructive" });
-    },
-  });
+  const step1Result = useHistoricalReplaySafetyPanelPart1();
+  const { basisEvidenceByAdjustment, setBasisEvidenceByAdjustment, previewQuery, classifyMutation } = step1Result;
 
   if (previewQuery.isLoading) {
     return (
@@ -235,22 +114,7 @@ export function HistoricalReplaySafetyPanel() {
         ))}
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {gateEntries.map(([label, value]) => {
-          const failed = typeof value === "boolean" ? value : value > 0;
-          return (
-            <div
-              key={label}
-              className={`flex items-center justify-between rounded-md border px-3 py-2 text-xs ${
-                failed ? "border-amber-500/30 bg-amber-500/10" : "border-emerald-500/20 bg-emerald-500/5"
-              }`}
-            >
-              <span>{label}</span>
-              <strong>{typeof value === "boolean" ? (value ? "YES" : "NO") : value}</strong>
-            </div>
-          );
-        })}
-      </div>
+      <HistoricalReplaySafetyPanelSection1 gateEntries={gateEntries} />
 
       {(preview.missingSupplierTimelineRows?.length ?? 0) > 0 && (
         <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3">

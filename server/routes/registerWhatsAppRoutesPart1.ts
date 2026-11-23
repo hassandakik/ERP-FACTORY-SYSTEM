@@ -5,6 +5,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { requireAuth, requireRole } from "../auth";
 import { pool } from "../db";
 import { requireExportAccess } from "../lib/permissionMiddleware";
+import { requireWhatsAppAccountAccess } from "./whatsappRouteGuards";
 import { logger } from "../lib/logger";
 import { storage } from "../storage";
 import {
@@ -133,7 +134,7 @@ export function registerWhatsAppRoutesPart1(app: Express) {
   registerWhatsAppRoutesPart3(app);
 
   /** Real-time state of the POS WhatsApp instance (id=2, with fallback to id=1). */
-  app.get("/api/whatsapp/instance-state/pos", requireAuth, async (_req, res) => {
+  app.get("/api/whatsapp/instance-state/pos", requireAuth, requireWhatsAppAccountAccess, async (_req, res) => {
     try {
       const s = await getPosWaSettings();
       if (!s?.instanceId || !s?.apiToken) {

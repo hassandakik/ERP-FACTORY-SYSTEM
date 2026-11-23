@@ -7,10 +7,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { ExportButton } from "@/components/export/ReportExportMenu";
-import { AlertCircle, Trash2, Check, Send, Plus } from "lucide-react";
+import { AlertCircle, Trash2, Check } from "lucide-react";
 
 import type { Location, PosDraftSummary, PosStockPrintRow } from "./posTypes";
+import { POSDialogsSection1 } from "./POSDialogsSection1";
+import { POSDialogsSection2 } from "./POSDialogsSection2";
 
 export interface POSDialogsProps {
   zeroStockAlert: boolean;
@@ -180,218 +181,35 @@ export function POSDialogs({
       </AlertDialog>
 
       {/* Print Dialog */}
-      <AlertDialog
-        open={showPrintDialog}
-        onOpenChange={(open) => {
-          if (!open) {
-            if (editVoucherId) setShowPrintDialog(false);
-            else handleNewSale();
-          }
-        }}
-      >
-        <AlertDialogContent className="max-w-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Print Invoice</AlertDialogTitle>
-            <AlertDialogDescription>
-              Sale has been saved successfully. Would you like to print the invoice?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <AlertDialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (editVoucherId) {
-                  setShowPrintDialog(false);
-                  navigate("/pos-daybook");
-                } else {
-                  handleNewSale();
-                }
-              }}
-              data-testid="button-cancel-print"
-            >
-              Close
-            </Button>
-            {!editVoucherId && (
-              <Button variant="outline" onClick={handleNewSale} className="gap-2" data-testid="button-new-sale-print">
-                <Plus className="h-4 w-4" />
-                New Sale
-              </Button>
-            )}
-            {canSendWhatsApp &&
-              activeLocation?.whatsappGroupChatId &&
-              (() => {
-                if (invoiceWaStatus === "sending") {
-                  return (
-                    <Button variant="outline" disabled className="gap-2" data-testid="button-invoice-wa-sending">
-                      <span className="animate-spin inline-block">
-                        <Send className="h-4 w-4" />
-                      </span>
-                      Sending Invoice…
-                    </Button>
-                  );
-                }
-                if (invoiceWaStatus === "sent") {
-                  return (
-                    <Button
-                      variant="outline"
-                      disabled
-                      className="gap-2 opacity-60"
-                      data-testid="button-invoice-wa-sent"
-                    >
-                      <Send className="h-4 w-4" />
-                      Invoice Sent
-                    </Button>
-                  );
-                }
-                return (
-                  <Button
-                    variant="outline"
-                    onClick={handleSendInvoiceWhatsApp}
-                    disabled={sendingInvoiceWhatsApp}
-                    className="gap-2"
-                    data-testid="button-send-whatsapp-invoice"
-                  >
-                    <Send className="h-4 w-4" />
-                    {invoiceWaStatus === "failed" ? "Retry Invoice" : "Resend Invoice"}
-                  </Button>
-                );
-              })()}
-            {canSendWhatsApp &&
-              !editVoucherId &&
-              (() => {
-                const hasWa = !!activeLocation?.whatsappGroupChatId;
-                if (stockWaStatus === "sending") {
-                  return (
-                    <Button variant="outline" disabled className="gap-2" data-testid="button-stock-wa-sending">
-                      <span className="animate-spin inline-block">
-                        <Send className="h-4 w-4" />
-                      </span>
-                      Sending Stock…
-                    </Button>
-                  );
-                }
-                if (stockWaStatus === "sent") {
-                  return (
-                    <Button variant="outline" disabled className="gap-2 opacity-60" data-testid="button-stock-wa-sent">
-                      <Send className="h-4 w-4" />
-                      Stock Sent
-                    </Button>
-                  );
-                }
-                if (stockWaStatus === "not_configured") {
-                  return (
-                    <Button
-                      variant="outline"
-                      disabled
-                      className="gap-2 opacity-60"
-                      data-testid="button-stock-wa-none"
-                      title="WhatsApp group not configured for this location"
-                    >
-                      <Send className="h-4 w-4" />
-                      No WhatsApp Group
-                    </Button>
-                  );
-                }
-                return (
-                  <Button
-                    variant="outline"
-                    onClick={handleSendStockWhatsApp}
-                    disabled={sendingWhatsApp || !hasWa}
-                    className="gap-2"
-                    data-testid="button-send-whatsapp-stock"
-                    title={
-                      hasWa
-                        ? "Send current stock levels to WhatsApp group"
-                        : "WhatsApp group not configured for this location"
-                    }
-                  >
-                    <Send className="h-4 w-4" />
-                    {stockWaStatus === "failed" ? "Retry Stock" : "Send Stock"}
-                  </Button>
-                );
-              })()}
-            <ExportButton
-              kind="print"
-              variant="default"
-              onClick={() => handlePrint()}
-              data-testid="button-confirm-print"
-            />
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <POSDialogsSection1
+        showPrintDialog={showPrintDialog}
+        editVoucherId={editVoucherId}
+        setShowPrintDialog={setShowPrintDialog}
+        handleNewSale={handleNewSale}
+        navigate={navigate}
+        canSendWhatsApp={canSendWhatsApp}
+        activeLocation={activeLocation}
+        invoiceWaStatus={invoiceWaStatus}
+        handleSendInvoiceWhatsApp={handleSendInvoiceWhatsApp}
+        sendingInvoiceWhatsApp={sendingInvoiceWhatsApp}
+        stockWaStatus={stockWaStatus}
+        handleSendStockWhatsApp={handleSendStockWhatsApp}
+        sendingWhatsApp={sendingWhatsApp}
+        handlePrint={handlePrint}
+      />
 
       {/* Stock Report Prompt Dialog */}
-      <AlertDialog open={showStockPrompt} onOpenChange={setShowStockPrompt}>
-        <AlertDialogContent className="max-w-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Location Stock Report</AlertDialogTitle>
-            <AlertDialogDescription>
-              View and share current stock levels for {activeLocation?.name}.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="max-h-[300px] overflow-y-auto my-4 border rounded-md">
-            {stockInventoryLoading ? (
-              <div className="p-8 text-center text-muted-foreground">Loading inventory...</div>
-            ) : (
-              <table className="w-full text-sm border-collapse">
-                <thead className="sticky top-0 bg-muted">
-                  <tr className="border-b">
-                    <th className="text-left p-2 font-medium">Item</th>
-                    <th className="text-right p-2 font-medium">Stock</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stockInventory.map((item, idx) => (
-                    <tr key={idx} className="border-b last:border-0 hover:bg-muted/30">
-                      <td className="p-2">
-                        <div className="font-medium">{item.stockItemName}</div>
-                        <div className="text-xs text-muted-foreground font-mono">{item.stockItemCode}</div>
-                      </td>
-                      <td className={`p-2 text-right font-mono ${item.stock <= 0 ? "text-destructive" : ""}`}>
-                        {item.stock}
-                      </td>
-                    </tr>
-                  ))}
-                  {stockInventory.length === 0 && (
-                    <tr>
-                      <td colSpan={2} className="p-8 text-center text-muted-foreground">
-                        No inventory items found.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <AlertDialogFooter>
-            <Button variant="outline" onClick={() => setShowStockPrompt(false)} data-testid="button-close-stock-report">
-              Close
-            </Button>
-            {canSendWhatsApp && (
-              <Button
-                variant="outline"
-                onClick={handleSendWhatsAppReport}
-                disabled={sendingWhatsApp || !activeLocation?.whatsappGroupChatId}
-                className="gap-2"
-                data-testid="button-share-stock-wa"
-              >
-                <Send className="h-4 w-4" />
-                Share on WhatsApp
-              </Button>
-            )}
-            <ExportButton
-              kind="print"
-              variant="default"
-              onClick={handleStockPrint}
-              disabled={stockInventoryLoading}
-              data-testid="button-print-stock-report"
-            />
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <POSDialogsSection2
+        showStockPrompt={showStockPrompt}
+        setShowStockPrompt={setShowStockPrompt}
+        activeLocation={activeLocation}
+        stockInventoryLoading={stockInventoryLoading}
+        stockInventory={stockInventory}
+        canSendWhatsApp={canSendWhatsApp}
+        handleSendWhatsAppReport={handleSendWhatsAppReport}
+        sendingWhatsApp={sendingWhatsApp}
+        handleStockPrint={handleStockPrint}
+      />
 
       {/* Hidden printer template for stock report */}
       <div style={{ display: "none" }}>

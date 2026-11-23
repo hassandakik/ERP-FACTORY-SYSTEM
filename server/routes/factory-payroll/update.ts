@@ -4,14 +4,12 @@
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
-import { factoryPayrollActionInput, updateFactoryPayrollInput } from "./factoryPayrollWriteSchemas";
+import { updateFactoryPayrollInput } from "./factoryPayrollWriteSchemas";
 import { logAudit } from "../helpers/auditHelpers";
 import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { parseId, parseOptionalId } from "../../lib/parseId";
 import { getClientDate } from "../../lib/dateUtils";
-import { checkFactoryAdmin } from "../factory/_helpers";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { findOrCreateLedger, rebuildPayrollGenVoucher } from "../payroll/_payrollAccountingHelper";
 import {
   FACTORY_PAYROLL_PAYMENT_ACCOUNT_REQUIRED,
@@ -19,20 +17,14 @@ import {
   removeFactoryPayrollPaymentVouchersTx,
   resolveFactoryPayrollPaymentAccountTx,
 } from "../../services/payroll/factoryPayrollPaymentVoucher";
-import {
-  getProductionBonusTotalsForPayrollIds,
-  prepareProductionBonusesForPayroll,
-} from "../../services/payroll/productionBonusPayrollService";
-import {
-  factoryPayrolls,
-  factoryDaybookEntries,
-  factoryWorkerAdvances,
-  factoryAdvanceRepayments,
-  factoryWorkers,
-} from "@shared/schema";
+import { factoryPayrolls, factoryDaybookEntries, factoryWorkers } from "@shared/schema";
 import { writeDaybookEntry } from "./_helpers";
 import type Decimal from "decimal.js";
-import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";
+import { parseMoneyInput, toMoney } from "../../lib/money";
+import { handlePatchFactoryPayrollIdStep1 } from "./handlePatchFactoryPayrollIdStep1";
+import { handlePatchFactoryPayrollIdStep2 } from "./handlePatchFactoryPayrollIdStep2";
+import { handlePatchFactoryPayrollIdStep3 } from "./handlePatchFactoryPayrollIdStep3";
+import { registerFactoryPayrollUpdateRoutesStep1 } from "./registerFactoryPayrollUpdateRoutesStep1";
 
 export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.patch(
@@ -41,11 +33,11 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
     validateRequest(updateFactoryPayrollInput),
     async (req: Request, res: Response) => {
       try {
-        const id = parseId(req.params.id);
-        if (id === null) return res.status(400).json({ message: "Invalid id" });
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const step1Result = await handlePatchFactoryPayrollIdStep1(req, res, db);
+        if (step1Result.done) return step1Result.value;
         const {
+          id,
+          companyId,
           bonuses,
           otherBonuses,
           deductions,
@@ -59,42 +51,12 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
           paymentReference,
           effectiveDate,
           cashAccountId,
-        } = req.body;
+          current,
+        } = step1Result;
 
-        const [existing] = await db
-          .select()
-          .from(factoryPayrolls)
-          .where(and(eq(factoryPayrolls.id, id), eq(factoryPayrolls.companyId, companyId)));
-        if (!existing) return res.status(404).json({ message: "Payroll record not found" });
-
-        await prepareProductionBonusesForPayroll(db, id);
-        // Preparation may reattach a previously-approved orphan allocation and
-        // adjust total bonus/net. Use a fresh row as the adjustment baseline.
-        const [current] = await db
-          .select()
-          .from(factoryPayrolls)
-          .where(and(eq(factoryPayrolls.id, id), eq(factoryPayrolls.companyId, companyId)));
-        if (!current) return res.status(404).json({ message: "Payroll record not found" });
-
-        const productionTotals = (await getProductionBonusTotalsForPayrollIds(db, [id])).get(id) ?? {
-          approved: 0,
-          pending: 0,
-          rejected: 0,
-          totalSuggested: 0,
-          pendingCount: 0,
-          approvedCount: 0,
-          rejectedCount: 0,
-        };
-        const approvedProductionBonus = productionTotals.approved;
-
-        if ((status === "APPROVED" || status === "PAID") && productionTotals.pendingCount > 0) {
-          return res.status(409).json({
-            message: `Decide the ${productionTotals.pendingCount} pending production bonus item(s) before approving or paying this payroll.`,
-            pendingProductionBonus: productionTotals.pending.toFixed(2),
-          });
-        }
-
-        const approvedBonusExact = toMoney(approvedProductionBonus);
+        const step2Result = await handlePatchFactoryPayrollIdStep2({ id, status }, db, res);
+        if (step2Result.done) return step2Result.value;
+        const { productionTotals, approvedProductionBonus, approvedBonusExact } = step2Result;
         let updatedBonuses: Decimal | null;
         if (otherBonuses !== undefined) {
           const parsedOther = parseMoneyInput(otherBonuses);
@@ -114,42 +76,13 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
           updatedBonuses = toMoney(current.bonuses);
         }
 
-        // Request values are read the way parseFloat reads them; null marks one
-        // that does not parse.
-        const oldBonuses = toMoney(current.bonuses);
-        const oldDeductions = toMoney(current.deductions);
-        const oldAdvances = toMoney(current.advances);
-        const oldOvertimePay = toMoney(current.overtimePay);
-        const updatedDeductions = deductions !== undefined ? parseMoneyInput(deductions) : oldDeductions;
-        const updatedAdvances = advances !== undefined ? parseMoneyInput(advances) : oldAdvances;
-        const updatedOvertimeHours =
-          overtimeHours !== undefined ? parseMoneyInput(overtimeHours) : toMoney(current.overtimeHours);
-        const updatedOvertimePay = overtimePay !== undefined ? parseMoneyInput(overtimePay) : oldOvertimePay;
-
-        if (!updatedBonuses || !updatedDeductions || !updatedAdvances || !updatedOvertimeHours || !updatedOvertimePay) {
-          return res.status(400).json({ message: "Payroll numeric values are invalid" });
-        }
-
-        const netSalaryExact = toMoney(current.netSalary)
-          .plus(updatedBonuses.minus(oldBonuses))
-          .minus(updatedDeductions.minus(oldDeductions))
-          .minus(updatedAdvances.minus(oldAdvances))
-          .plus(updatedOvertimePay.minus(oldOvertimePay))
-          .toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP);
-        const netSalary = netSalaryExact.toNumber();
-        const otherBonusExact = MoneyDecimal.max(0, updatedBonuses.minus(approvedBonusExact));
-
-        const updateData: Partial<typeof factoryPayrolls.$inferInsert> = {
-          bonuses: updatedBonuses.toFixed(2),
-          deductions: updatedDeductions.toFixed(2),
-          advances: updatedAdvances.toFixed(2),
-          overtimeHours: updatedOvertimeHours.toFixed(2),
-          overtimePay: updatedOvertimePay.toFixed(2),
-          netSalary: netSalaryExact.toFixed(2),
-        };
-        if (notes !== undefined) updateData.notes = notes;
-        if (status !== undefined) updateData.status = status;
-        if (status === "APPROVED") updateData.approvedAt = new Date();
+        const step3Result = handlePatchFactoryPayrollIdStep3(
+          { current, deductions, advances, overtimeHours, overtimePay, notes, status, approvedBonusExact },
+          updatedBonuses,
+          res
+        );
+        if (step3Result.done) return step3Result.value;
+        const { updatedDeductions, netSalaryExact, netSalary, otherBonusExact, updateData } = step3Result;
 
         const financialChanged =
           bonuses !== undefined ||
@@ -328,130 +261,5 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
     }
   );
 
-  app.post(
-    "/api/factory/payroll/:id/undo",
-    requireAuth,
-    validateRequest(factoryPayrollActionInput),
-    async (req: Request, res: Response) => {
-      try {
-        if (!checkFactoryAdmin(req, res)) return;
-        const companyId = req.query.companyId
-          ? parseOptionalId(req.query.companyId)
-          : req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const id = parseId(req.params.id);
-        if (id === null) return res.status(400).json({ message: "Invalid id" });
-        const [existing] = await db
-          .select()
-          .from(factoryPayrolls)
-          .where(and(eq(factoryPayrolls.id, id), eq(factoryPayrolls.companyId, companyId)));
-        if (!existing) return res.status(404).json({ message: "Payroll record not found" });
-
-        await db.transaction(async (tx) => {
-          // Advance deductions belong to payroll generation, not payment. A paid
-          // undo keeps the generated payroll as DRAFT, so its repayments must stay
-          // applied. Restore them only when the generated payroll itself is removed.
-          if (existing.status !== "PAID") {
-            if (toMoney(existing.advances).greaterThan(0)) {
-              const repayments = await tx
-                .select()
-                .from(factoryAdvanceRepayments)
-                .where(
-                  and(
-                    eq(factoryAdvanceRepayments.companyId, companyId),
-                    eq(factoryAdvanceRepayments.workerId, existing.workerId),
-                    eq(factoryAdvanceRepayments.payrollId, id)
-                  )
-                );
-              for (const repayment of repayments) {
-                const [advance] = await tx
-                  .select()
-                  .from(factoryWorkerAdvances)
-                  .where(eq(factoryWorkerAdvances.id, repayment.advanceId));
-                if (!advance) continue;
-                const restoredBalance = toMoney(advance.remainingBalance).plus(toMoney(repayment.amount));
-                await tx
-                  .update(factoryWorkerAdvances)
-                  .set({ remainingBalance: restoredBalance.toFixed(2), fullyPaid: false })
-                  .where(eq(factoryWorkerAdvances.id, advance.id));
-              }
-              await tx.delete(factoryAdvanceRepayments).where(eq(factoryAdvanceRepayments.payrollId, id));
-            }
-          }
-
-          if (existing.status === "PAID") {
-            // Payment reversal keeps the generated DRAFT. Remove payment/status
-            // history but preserve the authoritative PAYROLL_GENERATED evidence.
-            await tx
-              .delete(factoryDaybookEntries)
-              .where(
-                and(
-                  eq(factoryDaybookEntries.companyId, companyId),
-                  eq(factoryDaybookEntries.referenceId, id),
-                  eq(factoryDaybookEntries.referenceTable, "factory_payrolls"),
-                  sql`${factoryDaybookEntries.txType} <> 'PAYROLL_GENERATED'`
-                )
-              );
-          } else {
-            await tx
-              .delete(factoryDaybookEntries)
-              .where(
-                and(
-                  eq(factoryDaybookEntries.companyId, companyId),
-                  eq(factoryDaybookEntries.referenceId, id),
-                  eq(factoryDaybookEntries.referenceTable, "factory_payrolls")
-                )
-              );
-          }
-
-          // Payment vouchers go with their posting identity (wave 7: the PATCH
-          // mark-PAID voucher has one, which would otherwise block the delete).
-          await removeFactoryPayrollPaymentVouchersTx(tx, companyId, id);
-
-          // production-bonus allocation payroll_id is ON DELETE SET NULL. Decisions
-          // survive a deleted draft and are reattached once if this period is regenerated.
-          if (existing.status === "PAID") {
-            await tx
-              .update(factoryPayrolls)
-              .set({
-                // Payment reversal returns the generated run to an unpaid draft.
-                // Clear the selected payment account together with paid/approval state.
-                status: "DRAFT",
-                paidAt: null,
-                approvedAt: null,
-                cashAccountId: null,
-              })
-              .where(eq(factoryPayrolls.id, id));
-            await rebuildPayrollGenVoucher(tx, companyId, existing.periodStart, existing.periodEnd);
-          } else {
-            await rebuildPayrollGenVoucher(tx, companyId, existing.periodStart, existing.periodEnd, id);
-            await tx.delete(factoryPayrolls).where(eq(factoryPayrolls.id, id));
-          }
-
-          await logAudit(
-            {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
-              companyId,
-              action: existing.status === "PAID" ? "update" : "delete",
-              tableName: "factory_payrolls",
-              recordId: id,
-              recordIdentifier: `Payroll #${id} (Worker #${existing.workerId})`,
-              changes:
-                existing.status === "PAID"
-                  ? { status: { old: "PAID", new: "DRAFT" }, cashAccountId: { old: existing.cashAccountId, new: null } }
-                  : { status: { old: existing.status, new: null }, netSalary: { old: existing.netSalary, new: null } },
-            },
-            tx
-          );
-        });
-
-        res.json({ message: "Payroll undone successfully", previousStatus: existing.status });
-      } catch (error: unknown) {
-        logger.error("Error undoing payroll", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
+  return registerFactoryPayrollUpdateRoutesStep1(app, requireAuth, db);
 }
