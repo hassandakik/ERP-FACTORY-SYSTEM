@@ -14,6 +14,7 @@ import {
 import { notifications, notificationRules, users, userCompanyRoles, companies, customerOrders } from "@shared/schema";
 import { eq, and, desc, sql, inArray } from "drizzle-orm";
 import { NOTIFICATION_EVENT_TYPES } from "../lib/notificationService";
+import { registerPushSubscriptionRoutes } from "./notificationPushRoutes";
 
 const ALLOWED_ROLES = ["Developer", "Admin"];
 
@@ -36,6 +37,7 @@ const markNotificationReadInput = {
 const markAllNotificationsReadInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerNotificationRoutes(app: Express) {
+  registerPushSubscriptionRoutes(app);
   // GET /api/notifications — current user's notifications for the active company, enriched with triggered-by username
   app.get(
     "/api/notifications",
