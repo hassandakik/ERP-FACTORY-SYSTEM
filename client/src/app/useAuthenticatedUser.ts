@@ -39,10 +39,14 @@ export function useAuthenticatedUser() {
         const registration = await navigator.serviceWorker?.getRegistration("/");
         const subscription = await registration?.pushManager.getSubscription();
         if (subscription) {
-          await apiRequest("POST", "/api/notifications/push/unsubscribe", {
-            endpoint: subscription.endpoint,
-          });
-          await subscription.unsubscribe();
+          try {
+            await apiRequest("POST", "/api/notifications/push/unsubscribe", {
+              endpoint: subscription.endpoint,
+            });
+          } finally {
+            // Also revoke the browser endpoint when the server is unreachable.
+            await subscription.unsubscribe();
+          }
         }
       } catch {
         // The browser or server may be offline; the logout still proceeds.
