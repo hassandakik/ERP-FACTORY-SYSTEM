@@ -25,6 +25,7 @@ import { PHASE9_JOURNAL_EDIT_KIND } from "../../edge/phase9JournalEnvelope.mjs";
 import { PHASE9_PURCHASE_EDIT_KIND } from "../../edge/phase9PurchaseEditEnvelope.mjs";
 import { PHASE9_VOUCHER_REVERSAL_KIND } from "../../edge/phase9VoucherReversalEnvelope.mjs";
 import { PHASE9_CUSTOMER_DELETE_KIND, PHASE9_SUPPLIER_DELETE_KIND } from "../../edge/phase9PartyDeleteEnvelope.mjs";
+import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/phase9FactoryRequestEnvelope.mjs";
 import { PHASE9_CREDIT_NOTE_CREATE_KIND, PHASE9_CREDIT_NOTE_EDIT_KIND } from "../../edge/phase9CreditNoteEnvelope.mjs";
 
 export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze({
@@ -64,4 +65,6 @@ export const PC_ENVELOPE_KINDS: Readonly<Record<string, string>> = Object.freeze
   // Phase D4: Credit and Debit Notes, vouchers on the same stream.
   [PHASE9_CREDIT_NOTE_CREATE_KIND]: "payments",
   [PHASE9_CREDIT_NOTE_EDIT_KIND]: "payments",
+  // Phase E: factory requests, in the order they were made, after the records they name.
+  [PHASE9_FACTORY_REQUEST_KIND]: "payments",
 });

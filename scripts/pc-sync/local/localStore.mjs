@@ -90,6 +90,13 @@ CREATE TABLE IF NOT EXISTS pc_local.local_writes (
   old_row jsonb
 );
 
+-- Phase E: each id sequence gets its own block of a million local ids, so a
+-- local id names one table's row on its own (the cloud files it once).
+CREATE TABLE IF NOT EXISTS pc_local.id_slots (
+  sequence_name text PRIMARY KEY,
+  slot integer NOT NULL UNIQUE CHECK (slot >= 0 AND slot < 1147)
+);
+
 CREATE TABLE IF NOT EXISTS pc_local.table_keys (
   table_name text PRIMARY KEY,
   key_columns text[] NOT NULL
@@ -141,21 +148,32 @@ END
 $pc_local$;
 
 -- Rows the PC creates itself get ids from 1,000,000,000 up (the offline range
--- the cloud translates), so they never collide with a cloud row.
+-- the cloud translates), so they never collide with a cloud row. Each sequence
+-- has its own block of a million (pc_local.id_slots, kept for good), so a
+-- local id alone says which table's row it is.
 CREATE OR REPLACE FUNCTION pc_local.use_local_id_range()
 RETURNS void
 LANGUAGE plpgsql
 AS $pc_local$
 DECLARE
   item record;
+  block integer;
+  base bigint;
 BEGIN
   FOR item IN
-    SELECT s.schemaname, s.sequencename
+    SELECT s.schemaname, s.sequencename, s.last_value
       FROM pg_sequences s
      WHERE s.schemaname = 'public' AND s.max_value >= 1500000000
-       AND COALESCE(s.last_value, 0) < 1000000000
+     ORDER BY s.sequencename
   LOOP
-    PERFORM setval(format('%I.%I', item.schemaname, item.sequencename)::regclass, 1000000000, false);
+    INSERT INTO pc_local.id_slots (sequence_name, slot)
+    SELECT item.sequencename, COALESCE(max(slot) + 1, 0) FROM pc_local.id_slots
+    ON CONFLICT (sequence_name) DO NOTHING;
+    SELECT slot INTO block FROM pc_local.id_slots WHERE sequence_name = item.sequencename;
+    base := 1000000000 + block::bigint * 1000000;
+    IF COALESCE(item.last_value, 0) < base THEN
+      PERFORM setval(format('%I.%I', item.schemaname, item.sequencename)::regclass, base, false);
+    END IF;
   END LOOP;
 END
 $pc_local$;

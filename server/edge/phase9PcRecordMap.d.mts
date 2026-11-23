@@ -3,7 +3,7 @@ export declare const PHASE9_PC_RECORD_TYPES: Readonly<{
   ledger: "ledger_account";
   supplier: "supplier";
 }>;
-export type Phase9PcRecordType = "customer" | "ledger_account" | "supplier";
+export type Phase9PcRecordType = "customer" | "ledger_account" | "supplier" | `row:${string}`;
 
 interface Queryable {
   query(text: string, values?: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
