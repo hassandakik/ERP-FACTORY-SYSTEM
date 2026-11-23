@@ -3,6 +3,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { postCentralGenericVoucherTx } from "../../services/accounting/centralGenericVoucherCreate";
@@ -103,6 +104,12 @@ async function createCentralGenericVoucher(req: Request, res: Response, next: Ne
       durationMs: Date.now() - startedAt,
     });
 
+    if (!posted.replayed) {
+      notifyErpCommitted(
+        "ERP_VOUCHER_POSTED", companyId, "voucher", posted.voucher.id,
+        userId, posted.voucher.voucherNumber, "ERP voucher posted"
+      );
+    }
     res.json({
       voucher: posted.voucher,
       entries: posted.entries,
