@@ -7,7 +7,7 @@
 | Backend | `vitest.config.ts` | Node + PostgreSQL where required | APIs, accounting, inventory, security, static contracts, and integration flows |
 | Frontend | `vitest.config.frontend.ts` | jsdom | React rendering, interactions, responsive behaviour, RTL, and accessibility contracts |
 | Smoke sweep | `vitest.config.smoke-sweep.ts` | Built app + PostgreSQL | Registered API shapes and non-5xx behaviour |
-| Release | GitHub Actions + CircleCI | Node 24.22.2 + PostgreSQL 16 | Coverage, ratchets, build, security, migration, resilience, and exact-SHA certification |
+| Release | GitHub Actions | Node 24.22.2 + PostgreSQL 18 | Coverage, ratchets, build, security, migration, resilience, and exact-SHA certification |
 
 Do not record passing-test totals in this reference document. The suite changes
 frequently; the authoritative count is the output attached to the exact commit
@@ -43,7 +43,7 @@ budget and `--noEmit`; do not substitute a weaker command.
 
 ## Database-backed tests
 
-Use PostgreSQL 16 for parity with CI. Database-backed certification uses a
+Use PostgreSQL 18 for parity with CI. Database-backed certification uses a
 throwaway database:
 
 1. set `DATABASE_URL`, `PGSSLMODE=disable`, `NODE_ENV=test`,
@@ -106,16 +106,15 @@ same change and let the current test output establish the new total.
 
 A change is complete only when all of the following apply to the same commit:
 
-- GitHub Actions CI, security, CodeQL, Semgrep, i18n, RTL/accessibility, mobile,
-  workflow-quality, and release-verification checks are green when triggered;
-- CircleCI `static-build`, `postgres-regression`,
-  `backend-core-regression`, `frontend-regression`, and
-  `security-readiness` are green;
+- the required PR contexts in `config/pr-protection-policy.json` are green;
+- every path-triggered check in `.github/workflows/pr-checks.yml` and
+  `.github/workflows/security.yml` (i18n, RTL/accessibility, mobile, workflow
+  lint, Semgrep, CodeQL and the rest) is green whenever it runs;
 - the `Main Certification` status is green on the exact merged `main` SHA;
 - coverage floors and all repository ratchets pass without widened allowances.
 
-Normal `CI` is a pre-merge PR gate and does not rerun automatically after a
-`main` push. `.github/workflows/main-certification.yml` is the authoritative
+`Check / Build / Lint / Test` (`.github/workflows/pr-checks.yml`) is the
+pre-merge gate; its test jobs do not rerun automatically after a `main` push. `.github/workflows/main-certification.yml` is the authoritative
 post-merge application certification for the exact resulting `main` SHA.
 
 For Phase 6 and other final-cleanup work, certify only a branch head whose merge

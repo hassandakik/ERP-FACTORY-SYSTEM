@@ -26,7 +26,6 @@ npm run dev
 
 **Notes**:
 - On Replit: use the built-in package management tool — do not run `npm install` directly in the agent bash tool (it is blocked in the agent sandbox).
-- Peer dependency warning from `eslint-plugin-react-hooks`: this project pins to `5.2.0`. Version `7.x` requires `zod-validation-error/v4` which is not exported by `zod-validation-error@3.x`. Do not upgrade past `5.2.0` without also upgrading `zod-validation-error`.
 - If `npm run build` times out in the Replit sandbox, this is a known resource constraint. The build passes correctly on GitHub Actions and Render. Verify via CI instead.
 
 ---
@@ -47,7 +46,7 @@ rm -rf node_modules/.vite
 ```
 Then in the browser: open DevTools → Application → Service Workers → click "Unregister". Hard-reload with `Ctrl+Shift+R`.
 
-To prevent recurrence: bump `CACHE_VERSION` in the service worker file (`client/public/sw.js` or equivalent) to force cache eviction on all clients.
+To prevent recurrence: bump `CACHE_VERSION` in `client/public/sw.js` to force cache eviction on all clients.
 
 **B — Hook called inside a conditional block**
 
@@ -83,17 +82,14 @@ Fix: ensure `component=` receives a proper React component (use `createElement`,
 
 ## Database Pool Pressure
 
-**Symptom**: Requests queue and time out. Server logs show:
-```
-[DB Pool] trigger=acquire-under-pressure total=10 idle=0 waiting=N
-```
+**Symptom**: Requests queue and time out. Server logs show a `Database pool pressure` warning (`module: "database"`, `action: "pool-stats"`, `trigger: "sustained-acquire-pressure"`) with a non-zero `waiting` count.
 
 **Cause**: Too many concurrent requests are holding DB connections, exhausting the pool.
 
 **Fixes**:
-- Increase `PG_POOL_MAX` env var if the DB plan allows more connections. Default is `10`. With two Render instances: `10 × 2 + session store ≈ 22 connections`.
+- Increase `PG_POOL_MAX` if the database plan allows more connections. The code default is `10`; `render.yaml` sets `8`, with `PG_SESSION_POOL_MAX=2` for the session store. During a rolling deploy two instances are connected at once, so budget for twice the per-instance total.
 - Look for long-running transactions that hold a connection across slow operations (e.g. PDF generation, external API calls). Move external calls outside the DB transaction.
-- Connection timeout is `8000ms`. Under pool exhaustion, requests wait up to 8 seconds then fail with a connection timeout error.
+- The connection timeout defaults to `8000ms` (`PG_CONNECTION_TIMEOUT_MS`). Under pool exhaustion, requests wait up to 8 seconds, then fail with a connection timeout error.
 
 ---
 
@@ -151,9 +147,9 @@ git pull --rebase
 
 **Symptom**: Frontend calls `/api/something` and gets 404 even though the route exists in code.
 
-**Cause**: After a route-split refactor, a sub-directory route file may not be imported by its parent barrel (`server/routes.ts` or `server/routes/someModule/index.ts`). Orphaned route files are silently ignored — the Express app never registers them.
+**Cause**: The route module is never registered. A route file that nothing imports is silently ignored, so Express never sees it.
 
-**Fix**: Check `server/routes.ts` to confirm the route module is imported and its `register*Routes(app)` is called. Also check any `index.ts` barrel in sub-directories.
+**Fix**: Confirm the module's `register*Routes(app)` is called from `server/routes/applicationRoutes.ts` (or from the `index.ts` of its sub-directory, if that one is called from there). Every registered route also needs a rule in `config/route-access-manifest.json`; see [manifest-driven-access-consolidation.md](../security/manifest-driven-access-consolidation.md).
 
 ---
 
@@ -163,8 +159,7 @@ git pull --rebase
 
 **Diagnosis**:
 1. Check server logs for the full stack trace.
-2. `"relation does not exist"` → a DB migration is pending. Restart the server to trigger auto-migration.
-3. `"column does not exist"` → same as above; a new column was added to the schema but the `ALTER TABLE` statement was not added to `server/index.ts` migrations.
+2. `"relation does not exist"` or `"column does not exist"` → the code expects schema that no migration creates. The server does not migrate itself, and `npm start` only applies the files in `migrations/`. Run `npm run db:verify`, then add a new migration for the missing object; do not add DDL to server code.
 4. Null reference on an orphaned FK row → a row references a deleted parent. The FK is `NOT VALID` so the DB did not catch it.
 
 ---
@@ -175,4 +170,4 @@ git pull --rebase
 
 **Cause**: The `X-CSRF-Token` header is missing or stale.
 
-**Fix**: Confirm the frontend fetches `GET /api/csrf-token` on app load and includes the returned token as `X-CSRF-Token` on all POST/PUT/PATCH/DELETE requests. If a regression is suspected, temporarily set `CSRF_ENFORCE=0` to switch to warn-only mode and confirm this is the cause before debugging the token flow.
+**Fix**: Confirm the frontend fetches `GET /api/csrf-token` on app load and includes the returned token as `X-CSRF-Token` on all POST/PUT/PATCH/DELETE requests. In development, `CSRF_ENFORCE=0` switches to warn-only mode to confirm this is the cause. In production the server refuses to start with `CSRF_ENFORCE=0` unless `CSRF_ALLOW_WARN_ONLY_IN_PRODUCTION=1` is also set; treat that as an emergency switch only.
