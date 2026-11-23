@@ -6838,6 +6838,41 @@
       "status": "false-positive",
       "rationale": "The SP Phase 4 request guard probes a small deduplicated set of company IDs explicitly present in request fields and reuses a short-lived cache.",
       "falsePositiveReason": "loadLatestCutoversForCompanies iterates only IDs from body/query/params via unique Set, with 3-second holdCache. This is not an uncontrolled per-entity row loop; it enforces migration cutover hold policies."
+    },
+    {
+      "id": "P6D-623dc1472cde",
+      "status": "false-positive",
+      "rationale": "The stock item create handler checks only a fixed three-field reference schema, not one lookup per stock row.",
+      "falsePositiveReason": "assertReferences creates exactly stock_groups, stock_categories and stock_grades checks, skipping null IDs. The maximum loop length is three reference types, independent of any fetched record count.",
+      "reviewedAt": "2026-11-23"
+    },
+    {
+      "id": "P6D-b8717ee21044",
+      "status": "false-positive",
+      "rationale": "Stock item edit reference validation has at most one optional category, group or location lookup per changed field.",
+      "falsePositiveReason": "assertReference builds the `checks` array from mutually exclusive change.target / change.field conditions and iterates it to verify company ownership; no rows are fetched first to drive the loop.",
+      "reviewedAt": "2026-11-23"
+    },
+    {
+      "id": "P6D-cf45b6072874",
+      "status": "transaction-order-dependency",
+      "rationale": "The historical voucher repair runs per voucher in a single transaction and conditionally restores soft-deleted records.",
+      "orderingDependency": "The UPDATE vouchers SET deleted_at=NULL is conditional on isDeleted for the current voucher; later verification of its entry count and potential reinsertion is ordered after restoration. Parallel processing risks conflicting voucher-number and audit mutations.",
+      "reviewedAt": "2026-11-23"
+    },
+    {
+      "id": "P6D-e2c2ec09a46e",
+      "status": "transaction-order-dependency",
+      "rationale": "Historical repair verifies the current voucher entry state after an optional undelete before conditionally rebuilding missing legs.",
+      "orderingDependency": "The entry COUNT query is deliberately placed after optional same-voucher undelete and before the following add-entries operations in one transaction. The result controls a per-voucher repair rather than a read-only list projection.",
+      "reviewedAt": "2026-11-23"
+    },
+    {
+      "id": "P6D-c451eb148b8a",
+      "status": "transaction-order-dependency",
+      "rationale": "Voucher repair undo validates identifier reuse before restoring each retired voucher, preserving accounting identity uniqueness.",
+      "orderingDependency": "The run.orphanedVouchers loop checks voucher_number uniqueness then conditionally restores the corresponding voucher under the same transaction. Its guard is coupled to each undo operation to avoid restoring a now-reused number.",
+      "reviewedAt": "2026-11-23"
     }
   ]
 }
