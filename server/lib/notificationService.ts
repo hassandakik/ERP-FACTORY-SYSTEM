@@ -1,7 +1,7 @@
 import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "./logger";
-import { notifications, notificationRules, users } from "@shared/schema";
+import { notifications, notificationRules, users, userCompanyRoles } from "@shared/schema";
 import { eq, and, gte, inArray } from "drizzle-orm";
 
 export const NOTIFICATION_EVENT_TYPES = {
@@ -21,7 +21,7 @@ interface DispatchOptions {
   entityType?: string;
   entityId?: number;
   triggeredByUserId?: string | null;
-  companyId?: number;
+  companyId: number;
 }
 
 export async function dispatchNotification(opts: DispatchOptions): Promise<void> {
@@ -31,6 +31,10 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
       .from(notificationRules)
       .where(and(eq(notificationRules.eventType, opts.eventType), eq(notificationRules.isEnabled, true)));
 
+    if (!Number.isSafeInteger(opts.companyId) || opts.companyId <= 0) {
+      logger.error("[NotificationService] Refusing notification without valid company scope");
+      return;
+    }
     if (rules.length === 0) return;
 
     const recipientIds = [...new Set(rules.map((r) => r.recipientUserId))];
@@ -41,11 +45,18 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
       .from(users)
       .where(and(inArray(users.id, recipientIds), eq(users.active, true)));
 
+    // An enabled global event rule alone does not grant access to company data.
+    // Resolve current assignments at delivery time so revoked users stop receiving alerts.
+    const companyAssignments = await db
+      .select({ userId: userCompanyRoles.userId })
+      .from(userCompanyRoles)
+      .where(and(eq(userCompanyRoles.companyId, opts.companyId), inArray(userCompanyRoles.userId, recipientIds)));
+    const authorizedSet = new Set(companyAssignments.map((assignment) => assignment.userId));
     const activeSet = new Set(activeUsers.map((u) => u.id));
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
 
     for (const recipientUserId of recipientIds) {
-      if (!activeSet.has(recipientUserId)) continue;
+      if (!activeSet.has(recipientUserId) || !authorizedSet.has(recipientUserId)) continue;
 
       // Deduplicate: skip if same user+event+entity already notified within 5 min
       if (opts.entityType && opts.entityId) {
