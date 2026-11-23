@@ -45,7 +45,7 @@ jobs:
       - name: Static server query-risk inventory
         run: node scripts/run-program6d-query-review.mjs --report=artifacts/engineering/phase-5-query-risk-report.json
       - name: Test read-only chat draft batching
-        run: npx --no-install vitest run server/chat/draftBalanceBatchReads.test.ts --config vitest.config.ts
+        run: npx --no-install vitest run server/chat/draftBalanceBatchReads.test.ts server/routes/erp-payroll/loadUpdatedEmployeeBalances.test.ts --config vitest.config.ts
       - name: Typecheck read-only draft query refactor
         run: npx --no-install tsc --noEmit
       - name: Database integrity, performance and migration unit tests
