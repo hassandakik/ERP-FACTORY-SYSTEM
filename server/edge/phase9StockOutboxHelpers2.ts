@@ -5,7 +5,7 @@ import { readFactoryEdgeConfiguration } from "./edgeRuntimePolicy.mjs";
 import {
   phase9StockItemCreateEnvelope,
   type Phase9StockItemCreateEvidence,
-} from "./phase9StockItemLifecycleEnvelope.mjs";
+} from "./stockItemLifecycleEnvelope.mjs";
 import { appendStockEventTx } from "./phase9StockOutboxHelpers.ts";
 
 /** Plan batch 2: a stock item created on the LAN primary; no-op elsewhere. */

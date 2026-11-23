@@ -5,7 +5,7 @@ import {
   decimal,
   type IntegrityRow,
   type PostOffloadPhase6Integrity,
-} from "./postOffloadPhase6SafetyImplParseReplayScope";
+} from "./postOffloadSafetyImplParseReplayScope";
 
 export async function loadIntegrity(
   executor: ReplayQueryExecutor,

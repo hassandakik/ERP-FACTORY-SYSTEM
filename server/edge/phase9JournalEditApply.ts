@@ -20,15 +20,15 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { buildManualJournalPostingRequest } from "../services/accounting/manualJournalPosting";
 import { updateActiveJournalTx } from "../routes/vouchers/updateActiveJournalTx";
 import { findIntercompanyCounterpart } from "../routes/vouchers/intercompanyCounterpartRescale";
-import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
+import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_JOURNAL_CHANGED_CONFLICT,
   PHASE9_JOURNAL_KIND,
   type Phase9JournalEditPayload,
   type Phase9JournalVoucherRef,
 } from "./phase9JournalEnvelope.mjs";
-import { phase9VoucherSnapshotTx } from "./phase9PaymentSnapshot";
-import { throwIfClosedPeriod } from "./phase9ClosedPeriod";
+import { phase9VoucherSnapshotTx } from "./paymentSnapshot";
+import { throwIfClosedPeriod } from "./closedPeriod";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };

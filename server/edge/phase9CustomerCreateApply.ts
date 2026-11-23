@@ -27,7 +27,7 @@ import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createCustomerTx } from "../routes/customers/customerService";
 import { CustomerRouteError } from "../routes/customers/customerErrors";
-import { Phase9ApplyRefusal, Phase9EventConflict } from "./phase9CloudEventStore.mjs";
+import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
   type Phase9CustomerCreateFields,

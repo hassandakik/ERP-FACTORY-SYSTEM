@@ -14,7 +14,7 @@ import { requireAuth } from "../../../auth";
 import { factoryMixBatches } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
-import { MixLifecycleRefusal, requireMixFinalizeDecision } from "../../../services/factory/mixLifecyclePhase6";
+import { MixLifecycleRefusal, requireMixFinalizeDecision } from "../../../services/factory/mixLifecycle";
 import { registerFactoryMixBatchFinalizeDeleteRoutesPart1 } from "./registerFactoryMixBatchFinalizeDeleteRoutesPart1";
 
 export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {

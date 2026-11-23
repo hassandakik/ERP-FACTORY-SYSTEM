@@ -54,7 +54,7 @@ import { registerRemoteControlSessionRoutes } from "./remoteControlSessionRoutes
 import { registerRemoteKeyboardControlRoutes } from "./remoteKeyboardControlRoutes";
 import { registerRemoteSupportAuditRoutes } from "./remoteSupportAuditRoutes";
 import { registerRemoteSupportRolloutRoutes } from "./remoteSupportRolloutRoutes";
-import { phase4LazyRoutes } from "./renderPhase4LazyRoutes";
+import { phase4LazyRoutes } from "./renderLazyRoutes";
 import { installRemoteSupportSessionStopAudit } from "../services/remoteSupportAuditService";
 import { registerReportsRoutes } from "./reportsRoutes";
 import { registerScreenFeedRoutes } from "./screenFeedRoutes";
@@ -93,7 +93,7 @@ import { registerSalaryAdvanceRoutes } from "./employees/salaryAdvanceRoutes";
 import { registerLegacyHealthRoutes } from "./core/healthRoutes";
 import { registerVoucherMutationBoundaries } from "./core/voucherMutationBoundaryRoutes";
 import { registerIntercompanyPosConfigRoutes } from "./pos/intercompanyPosConfigRoutes";
-import { registerBandwidthPhase3FactoryReads } from "./performance/bandwidthPhase3FactoryReads";
+import { registerBandwidthPhase3FactoryReads } from "./performance/bandwidthFactoryReads";
 import { registerApplicationAiLazyRoutes } from "./applicationAiLazyRoutes";
 export async function registerApplicationRoutes(app: Express): Promise<Server> {
   installRemoteSupportSessionStopAudit();

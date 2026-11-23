@@ -21,8 +21,8 @@ import { createDatabasePostingDependencies } from "../services/accounting/databa
 import { createDatabaseVoucherReversalLoader } from "../services/accounting/databaseVoucherReversalLoader";
 import { reverseVoucherTx } from "../services/accounting/voucherCorrection";
 import { assertExactReversalAllowedTx, reverseVoucherExactlyTx } from "../services/accounting/voucherReversal";
-import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
-import { PHASE9_PAYMENT_KIND } from "./phase9PaymentEnvelope.mjs";
+import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { PHASE9_PAYMENT_KIND } from "./paymentEnvelope.mjs";
 import { PHASE9_JOURNAL_KIND } from "./phase9JournalEnvelope.mjs";
 import { PHASE9_PURCHASE_VOUCHER_KIND, PHASE9_SALES_VOUCHER_KIND } from "./phase9AccountingVoucherEnvelope.mjs";
 import {
@@ -30,7 +30,7 @@ import {
   type Phase9ReversalVoucherRef,
   type Phase9VoucherReversalPayload,
 } from "./phase9VoucherReversalEnvelope.mjs";
-import { phase9AnyVoucherSnapshotTx } from "./phase9PaymentSnapshot";
+import { phase9AnyVoucherSnapshotTx } from "./paymentSnapshot";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };

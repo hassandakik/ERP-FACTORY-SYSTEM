@@ -1,9 +1,9 @@
 // Extracted from ./spMigrationPhase4RoutesFinalizeCutover.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { pn } from "./spMigrationPhase2Common";
+import { pn } from "./spMigrationCommon";
 import { firstRow } from "../../lib/queryResult";
-import { type TargetLiveActivity } from "./phase4WriteGuard";
+import { type TargetLiveActivity } from "./migrationCutoverWriteGuard";
 
 export async function targetLiveActivity(targetId: number, activatedAt?: string | null): Promise<TargetLiveActivity> {
   const vouchers = await db.execute(

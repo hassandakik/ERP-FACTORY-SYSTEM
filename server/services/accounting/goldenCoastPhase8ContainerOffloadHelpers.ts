@@ -18,7 +18,7 @@ import {
   type GoldenCoastPhase8OffloadInput,
   type GoldenCoastPhase8OffloadLinePlan,
   type GoldenCoastPhase8OffloadPlan,
-} from "./parseGoldenCoastPhase8ContainerInput";
+} from "./parseGoldenCoastContainerInput";
 
 export function parseGoldenCoastPhase8OffloadInput(input: {
   companyId: number;
