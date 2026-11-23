@@ -126,3 +126,36 @@ The dedicated **Engineering Phase 1 Baseline** workflow [run 45216846245](https:
 **Evidence boundary:** A successful job is evidence that its commands exited successfully, not that every repository gate, database operation or production behavior passed. The artifact metadata is confirmed, but its JSON payload could not be downloaded through the available GitHub repository API interface; consequently exact function/branch/import-cycle/duplicate-source totals and ranked AST hotspots are **not independently inspected or reported here**. The earlier Git-tree inventory above is separately verified and remains the authoritative pinned census. This addendum does not silently replace the pinned baseline with latest-branch measurements.
 
 At inspection, latest PR head was `6754454a4b3a82bc65280b7e5291a8b132d73191`; its Engineering Phase 1 Baseline runs `45220157183` and `45220166132` were **queued**, not passed. Thus the original successful workflow is evidence for an earlier commit, not latest-head certification. Runtime profiling, PostgreSQL query plans, real workflow coverage and full-suite CI remain outside this static-baseline certification.
+
+## Verified latest-head static CI and downloaded artifact — 2026-11-23
+
+At branch head `93f6280fea28004b776d202d18b1f24956fa7ea8`, [Engineering Phase 1 Baseline run 45228503114](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45228503114) **succeeded**. Its static-baseline job succeeded in locked dependency installation, profiler syntax, AST/source measurements, and the five structural gates (`audit:type-escapes`, `audit:company-scope`, `audit:god-files`, `audit:doc-index`, `audit:toolchain`). Artifact `engineering-phase-1-static-baseline` ID **14846310822** was downloaded and its JSON payload inspected (generated 2026-11-23 17:31:59 UTC). The artifact's embedded `revision` is **`f26d3cb0154936fdf03ecde18451f6f3c5f93869`**, different from the PR branch head: this appears to reflect the pull-request checkout/merge ref. **Do not represent its counts as measurements of the exact head commit.** The original pinned Git-tree census above remains a separate historical snapshot.
+
+### Artifact-measured static metrics (checkout revision `f26d3cb...`)
+
+| Metric | Measured |
+|---|---:|
+| Tracked files | 10,444 |
+| Application source files | 6,755 |
+| Source lines | 1,141,969 |
+| Source bytes | 46,315,038 |
+| Function-like AST nodes | 59,330 |
+| Branch AST nodes | 68,646 |
+| Resolved static import edges | 34,242 |
+| Unresolved internal import specifiers | 273 |
+| Static import cycle groups | 57 |
+| Normalized identical-source groups | 2 |
+| Runtime / development npm dependencies | 99 / 41 |
+| npm scripts | 106 |
+
+These are syntactic counts and heuristics, **not** measured cyclomatic/cognitive complexity, proof of unused imports, or production defects.
+
+### Prioritized inspection hotspots (not automatic refactor instructions)
+
+- **Branch-node concentrations:** `client/src/lib/parent-routes.ts` (82), `client/src/lib/excelImport.ts` (79), `client/src/lib/offlineQueue.ts` (75), `server/routes/trainingMediaRoutes.ts` (75), `server/middleware/factoryBackendAccessRequirementSecondary.ts` (74). The inventory repair and company-deletion modules also deserve behavior-protected review.
+- **Function-like nodes:** `client/src/lazyPages.ts` (188, largely lazy import factories), `server/services/accounting/goldenCoastPhase2Accounts.test.ts` (83, test code), `client/src/pages/git-mockup/useAgentCardState.ts` (74), `client/src/pages/factory/useFactoryMonthlyProductionMatrixState.tsx` (59).
+- **Import cycles:** 57 static groups, including `shared/factoryAccessPagesFinanceOther.ts` / `shared/factoryAccessPagesPrimary.ts` / `shared/factoryAccessRegistry.ts`, and `client/src/contexts/CompanyContext.tsx` / `client/src/hooks/useCompanySessionFollower.ts`. Verify runtime consequences before changing imports.
+- **Longest files:** large translation tables dominate line counts; do not mistake localization data for complex business logic.
+- **Unresolved imports (273):** require categorization into aliases, dynamic/build-time resolution, and actual missing dependencies before treating as errors.
+
+**Phase 1 static baseline status: complete for the measured CI checkout and five named structural checks.** It does not certify all required repository checks or full PR CI: the separate Phase 5 strict query-classification workflow is failing, and other PR workflows may remain queued/in progress. Runtime/DB measurements, live latency, query plans, business workflow coverage, and production behavior verification belong to subsequent isolated phases. No production/database/accounting behavior was changed to complete this report.
