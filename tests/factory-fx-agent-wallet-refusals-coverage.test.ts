@@ -86,7 +86,8 @@ describe("FX agent wallet activation refusals", () => {
         [{ ledgerAccountId: "abc" }, /Invalid ledger account/],
         [{ ledgerAccountId: theirs, confirmUsdSource: false }, /Confirm this ledger/],
         [{ ledgerAccountId: income }, /active balance-sheet ledger/],
-        // Another company's account fails the company-scoped ledger-leaf check first.
+        // Another company's account is not a postable leaf in this company, so the
+        // shared posting guard refuses it before the wallet's own checks.
         [{ ledgerAccountId: theirs }, /unavailable for posting/],
         [{ ledgerAccountId: eurOpening }, /non-USD opening balance/],
         [{ ledgerAccountId: linked }, /linked customer or bank/],

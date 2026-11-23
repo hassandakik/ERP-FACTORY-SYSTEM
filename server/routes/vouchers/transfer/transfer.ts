@@ -69,8 +69,13 @@ export function registerVoucherTransferOnlyRoutes(app: Express) {
           return res.status(400).json({ message: "Source and destination locations are required" });
         }
 
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+
+        // Another company's voucher answers exactly like a missing one, so the
+        // reply never reveals whether it exists or what type it is.
         const existingVoucher = await storage.getVoucherById(id);
-        if (!existingVoucher) {
+        if (!existingVoucher || existingVoucher.companyId !== companyId) {
           return res.status(404).json({ message: "Voucher not found" });
         }
 

@@ -74,7 +74,7 @@ async function factoryProduct(w: FactoryWorld, article: string, id?: number, com
   );
 }
 
-/** A legacy bale_products row, which the lookup still uses for the article-code fallback. */
+/** A legacy bale_products row; the lookup must never resolve a bale's product from it. */
 async function catalogProduct(w: FactoryWorld, article: string, companyId = w.companyId, id?: number) {
   return w.one(
     `INSERT INTO bale_products (id, company_id, code, name, article_code)
@@ -168,14 +168,34 @@ describe("bale lookup without a label print", () => {
 
   it("uses the article-code product, stored worker name and a loading order", async () => {
     await withFactoryWorld(async (w) => {
-      const productId = await catalogProduct(w, `${w.tag}A2`);
+      // The bale names its product only by article code, in another case and with
+      // spaces. It resolves to this company's factory product, not to a legacy
+      // bale_products row or another company's factory product with that code.
+      const productId = await factoryProduct(w, `${w.tag}A2`);
+      await catalogProduct(w, `${w.tag}A2`);
+      await factoryProduct(w, `${w.tag}A2`, undefined, await otherCompany(w));
       const reference = `${w.tag}-LOAD`;
-      const baleId = await bale(w, reference, { article: `${w.tag}A2`, worker: "Stored Name", location: null });
+      const baleId = await bale(w, reference, {
+        article: ` ${w.tag.toLowerCase()}a2 `,
+        worker: "Stored Name",
+        location: null,
+      });
       await order(w, "LOADING", reference, baleId);
       const res = await lookup(w, reference);
-      expect(res.body.product).toMatchObject({ id: productId });
+      expect(res.body.product).toMatchObject({ id: productId, companyId: w.companyId, name: "Factory product" });
       expect(res.body.locationInfo).toBeNull();
       expect(res.body.baleInfo).toMatchObject({ status: "LOADING", isInLoadingOrder: true, workerName: "Stored Name" });
+    });
+  });
+
+  it("finds no product for an article code that exists only in the legacy catalogue", async () => {
+    await withFactoryWorld(async (w) => {
+      await catalogProduct(w, `${w.tag}LEG`);
+      const reference = `${w.tag}-LEG`;
+      await bale(w, reference, { article: `${w.tag}LEG` });
+      const res = await lookup(w, reference);
+      expect(res.status).toBe(200);
+      expect(res.body.product).toBeNull();
     });
   });
 
@@ -255,7 +275,10 @@ describe("bale lookup with a label print", () => {
       );
       const byArticle = await lookup(w, articleRef);
       expect(byArticle.status).toBe(200);
-      expect(byArticle.body.product).toMatchObject({ id: catalogId });
+      // A label with no product id resolves its article code in the factory
+      // catalogue too, never to the legacy row that shares the code.
+      expect(byArticle.body.product).toMatchObject({ id: productId, companyId: w.companyId });
+      expect(byArticle.body.product.id).not.toBe(catalogId);
     });
   });
 });

@@ -23,14 +23,14 @@ function appWithFactorySession() {
 }
 
 describe("Ground Scan physical verification", () => {
-  beforeEach(() => query.mockReset());
+  // A block body: a function returned from beforeEach is run as its teardown,
+  // and mockReset() returns the mock itself.
+  beforeEach(() => {
+    query.mockReset();
+  });
 
   it("accepts a valid factory reference even when its product is in the non-bale priority category", async () => {
-    query.mockImplementation(async (statement: unknown) => {
-      // Only the route's own SQL text matters here; anything else the shared
-      // pool is asked for (no SQL string) gets an empty result.
-      if (typeof statement !== "string") return { rowCount: 0, rows: [] };
-      const sql = statement;
+    query.mockImplementation(async (sql: string) => {
       if (sql.includes("FROM locations")) return { rowCount: 1, rows: [{ id: 19 }] };
       if (sql.includes("SELECT id FROM factory_ground_scan_items")) return { rowCount: 0, rows: [] };
       if (sql.includes("INSERT INTO factory_ground_scan_items"))
