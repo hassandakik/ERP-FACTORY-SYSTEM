@@ -22,13 +22,11 @@ export function POSDaybookDaybookResultsSection({
   isPOS,
   navigate,
   pagination,
-  printVoucherId,
   recordChanges,
   refetch,
   searchedVouchers,
   setFilter,
   setHiddenRowIds,
-  setPrintVoucherId,
   setSelectedVoucher,
   showHidden,
   showState,
@@ -46,13 +44,11 @@ export function POSDaybookDaybookResultsSection({
   | "isPOS"
   | "navigate"
   | "pagination"
-  | "printVoucherId"
   | "recordChanges"
   | "refetch"
   | "searchedVouchers"
   | "setFilter"
   | "setHiddenRowIds"
-  | "setPrintVoucherId"
   | "setSelectedVoucher"
   | "showHidden"
   | "showState"
@@ -120,7 +116,6 @@ export function POSDaybookDaybookResultsSection({
             {pagination.paginate(searchedVouchers).map((voucher) => {
               const canResend = !isPOS || (voucher.userId != null && String(voucher.userId) === String(currentUser?.id));
               const isSending = whatsappMutation.isPending && whatsappMutation.variables?.id === voucher.id;
-              const isPrinting = printVoucherId === voucher.id;
               const isHidden = hiddenRowIds.has(voucher.id);
               return (
                 <TableRow key={voucher.id} className={isHidden && showHidden ? "opacity-50" : ""}>
@@ -161,12 +156,11 @@ export function POSDaybookDaybookResultsSection({
                             variant="ghost"
                             size="icon"
                             className="h-9 w-9 rounded-lg"
-                            disabled={isPrinting}
                             onClick={() => openPosReceiptPdf(voucher.id)}
                             title="Print receipt"
                             aria-label={`Print receipt ${voucher.voucherNumber}`}
                           >
-                            <Printer className={`h-4 w-4 ${isPrinting ? "animate-pulse" : ""}`} />
+                            <Printer className="h-4 w-4" />
                           </Button>
                           {recordChanges.allowed && (
                             <Button
