@@ -131,8 +131,13 @@ export function registerVoucherCreateRoutes(app: Express) {
         ),
       });
       notifyErpCommitted(
-        "ERP_VOUCHER_CREATED", companyId, "voucher", voucher.id,
-        req.session.userId, voucher.voucherNumber, "ERP voucher created"
+        "ERP_VOUCHER_CREATED",
+        companyId,
+        "voucher",
+        voucher.id,
+        req.session.userId,
+        voucher.voucherNumber,
+        "ERP voucher created"
       );
       res.json(voucher);
     } catch (error: unknown) {
@@ -190,8 +195,13 @@ export function registerVoucherCreateRoutes(app: Express) {
           durationMs: Date.now() - _t,
         });
         notifyErpCommitted(
-          "ERP_VOUCHER_POSTED", req.session.currentCompanyId, "voucher", createdVoucher.id,
-          req.session.userId, createdVoucher.voucherNumber, "ERP voucher posted"
+          "ERP_VOUCHER_POSTED",
+          req.session.currentCompanyId,
+          "voucher",
+          createdVoucher.id,
+          req.session.userId,
+          createdVoucher.voucherNumber,
+          "ERP voucher posted"
         );
         res.json(result);
       } catch (error: unknown) {

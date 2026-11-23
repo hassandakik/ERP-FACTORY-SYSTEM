@@ -106,8 +106,13 @@ async function createCentralGenericVoucher(req: Request, res: Response, next: Ne
 
     if (!posted.replayed) {
       notifyErpCommitted(
-        "ERP_VOUCHER_POSTED", companyId, "voucher", posted.voucher.id,
-        userId, posted.voucher.voucherNumber, "ERP voucher posted"
+        "ERP_VOUCHER_POSTED",
+        companyId,
+        "voucher",
+        posted.voucher.id,
+        userId,
+        posted.voucher.voucherNumber,
+        "ERP voucher posted"
       );
     }
     res.json({

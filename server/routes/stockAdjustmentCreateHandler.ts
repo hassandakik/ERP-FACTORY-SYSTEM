@@ -139,8 +139,12 @@ export async function stockAdjustmentCreateHandler(req: Request, res: Response) 
     });
 
     notifyErpCommitted(
-      "ERP_STOCK_ADJUSTMENT_CREATED", companyId, "stock_adjustment",
-      adjustment.adjustment.id, userId, String(voucher.voucherNumber ?? voucherId),
+      "ERP_STOCK_ADJUSTMENT_CREATED",
+      companyId,
+      "stock_adjustment",
+      adjustment.adjustment.id,
+      userId,
+      String(voucher.voucherNumber ?? voucherId),
       "ERP stock adjustment created"
     );
     return res.status(201).json(adjustment);

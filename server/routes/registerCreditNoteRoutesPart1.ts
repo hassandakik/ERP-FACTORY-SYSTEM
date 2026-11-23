@@ -33,8 +33,13 @@ export function registerCreditNoteRoutesPart1(app: Express) {
         });
 
         notifyErpCommitted(
-          "ERP_CREDIT_NOTE_CREATED", companyId, "voucher", voucher.id,
-          req.session.userId, voucher.voucherNumber, "ERP credit/debit note created"
+          "ERP_CREDIT_NOTE_CREATED",
+          companyId,
+          "voucher",
+          voucher.id,
+          req.session.userId,
+          voucher.voucherNumber,
+          "ERP credit/debit note created"
         );
         res.json({
           success: true,

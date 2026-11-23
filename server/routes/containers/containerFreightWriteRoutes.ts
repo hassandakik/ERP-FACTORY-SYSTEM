@@ -262,9 +262,13 @@ export function registerContainerFreightWriteRoutes(app: Express) {
         })
       );
       notifyErpCommitted(
-        "ERP_PURCHASE_ORDER_UPDATED", req.session.currentCompanyId,
-        "purchase_order", updatedPO.id, req.session.userId,
-        String(updatedPO.poNumber ?? updatedPO.id), "ERP purchase order updated"
+        "ERP_PURCHASE_ORDER_UPDATED",
+        req.session.currentCompanyId,
+        "purchase_order",
+        updatedPO.id,
+        req.session.userId,
+        String(updatedPO.poNumber ?? updatedPO.id),
+        "ERP purchase order updated"
       );
       res.json(updatedPO);
     } catch (error: unknown) {

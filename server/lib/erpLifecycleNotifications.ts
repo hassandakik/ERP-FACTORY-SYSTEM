@@ -15,8 +15,15 @@ export function notifyErpCommitted(
   reference: string,
   title: string
 ): void {
-  if (!Number.isSafeInteger(companyId) || !companyId || companyId <= 0 ||
-      !Number.isSafeInteger(entityId) || !entityId || entityId <= 0) return;
+  if (
+    !Number.isSafeInteger(companyId) ||
+    !companyId ||
+    companyId <= 0 ||
+    !Number.isSafeInteger(entityId) ||
+    !entityId ||
+    entityId <= 0
+  )
+    return;
   const normalizedReference = reference.slice(0, 100).trim();
   void dispatchNotification({
     eventType,
@@ -31,7 +38,10 @@ export function notifyErpCommitted(
     message: normalizedReference ? `${title}: ${normalizedReference}` : title,
   }).catch((error: unknown) => {
     logger.error("[ERP Notification] unexpected dispatch error", {
-      eventType, companyId, entityId, error: String(error),
+      eventType,
+      companyId,
+      entityId,
+      error: String(error),
     });
   });
 }

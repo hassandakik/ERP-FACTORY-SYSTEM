@@ -219,8 +219,13 @@ export function registerPoImportRoutes(app: Express) {
       }
 
       notifyErpCommitted(
-        "ERP_PURCHASE_ORDER_IMPORTED", currentCompanyId, "container", container.id,
-        req.session.userId, container.containerNumber, "ERP purchase order imported"
+        "ERP_PURCHASE_ORDER_IMPORTED",
+        currentCompanyId,
+        "container",
+        container.id,
+        req.session.userId,
+        container.containerNumber,
+        "ERP purchase order imported"
       );
       res.json({
         success: true,

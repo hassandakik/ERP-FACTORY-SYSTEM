@@ -60,9 +60,13 @@ export function registerPurchaseOrderDeleteRoute(app: Express): void {
           );
         });
         notifyErpCommitted(
-          "ERP_PURCHASE_ORDER_DELETED", req.session.currentCompanyId,
-          "purchase_order", existingPO.id, req.session.userId,
-          String(existingPO.poNumber ?? existingPO.id), "ERP purchase order deleted"
+          "ERP_PURCHASE_ORDER_DELETED",
+          req.session.currentCompanyId,
+          "purchase_order",
+          existingPO.id,
+          req.session.userId,
+          String(existingPO.poNumber ?? existingPO.id),
+          "ERP purchase order deleted"
         );
         res.json({ message: "Purchase order deleted successfully" });
       } catch (error: unknown) {

@@ -3,13 +3,23 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const source = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const events = [
-  "ERP_VOUCHER_CREATED", "ERP_VOUCHER_POSTED", "ERP_VOUCHER_UPDATED", "ERP_VOUCHER_DELETED",
-  "ERP_PAYMENT_POSTED", "ERP_RECEIPT_POSTED", "ERP_INVOICE_OVERDUE",
-  "ERP_RECONCILIATION_ISSUE", "ERP_FX_REVALUATION_POSTED",
-  "ERP_INTERCOMPANY_PAYMENT_POSTED", "ERP_CREDIT_NOTE_CREATED",
-  "ERP_CREDIT_NOTE_UPDATED", "ERP_STOCK_ADJUSTMENT_CREATED",
-  "ERP_STOCK_ADJUSTMENT_UPDATED", "ERP_PURCHASE_ORDER_IMPORTED",
-  "ERP_PURCHASE_ORDER_UPDATED", "ERP_PURCHASE_ORDER_DELETED",
+  "ERP_VOUCHER_CREATED",
+  "ERP_VOUCHER_POSTED",
+  "ERP_VOUCHER_UPDATED",
+  "ERP_VOUCHER_DELETED",
+  "ERP_PAYMENT_POSTED",
+  "ERP_RECEIPT_POSTED",
+  "ERP_INVOICE_OVERDUE",
+  "ERP_RECONCILIATION_ISSUE",
+  "ERP_FX_REVALUATION_POSTED",
+  "ERP_INTERCOMPANY_PAYMENT_POSTED",
+  "ERP_CREDIT_NOTE_CREATED",
+  "ERP_CREDIT_NOTE_UPDATED",
+  "ERP_STOCK_ADJUSTMENT_CREATED",
+  "ERP_STOCK_ADJUSTMENT_UPDATED",
+  "ERP_PURCHASE_ORDER_IMPORTED",
+  "ERP_PURCHASE_ORDER_UPDATED",
+  "ERP_PURCHASE_ORDER_DELETED",
 ] as const;
 
 const dispatchNotification = vi.fn(async (_opts: Record<string, unknown>) => {});
@@ -36,10 +46,15 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
     notifyErpCommitted("ERP_VOUCHER_POSTED", 5, "voucher", 0, "user-1", "JV-10", "Posted");
     expect(dispatchNotification).not.toHaveBeenCalled();
     notifyErpCommitted("ERP_VOUCHER_POSTED", 5, "voucher", 10, "user-1", "JV-10", "Posted");
-    expect(dispatchNotification).toHaveBeenCalledWith(expect.objectContaining({
-      companyId: 5, entityId: 10, eventType: "ERP_VOUCHER_POSTED",
-      idempotencyKey: "voucher:10", triggeredByUserId: "user-1",
-    }));
+    expect(dispatchNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyId: 5,
+        entityId: 10,
+        eventType: "ERP_VOUCHER_POSTED",
+        idempotencyKey: "voucher:10",
+        triggeredByUserId: "user-1",
+      })
+    );
     expect(dispatchNotification).toHaveBeenCalledTimes(1);
   });
 
@@ -69,14 +84,20 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
       ["server/routes/import/po-import.ts", "res.json({"],
       ["server/routes/chatbotPoImportRoutes.ts", "res.json({"],
       ["server/routes/containers/containerFreightWriteRoutes.ts", "res.json(updatedPO);"],
-      ["server/routes/containers/purchaseOrderDeleteRoute.ts", 'res.json({ message: "Purchase order deleted successfully" });'],
+      [
+        "server/routes/containers/purchaseOrderDeleteRoute.ts",
+        'res.json({ message: "Purchase order deleted successfully" });',
+      ],
     ];
     const central = source("server/routes/vouchers/centralGenericVoucherCreateRoute.ts");
     expect(central).toContain("if (!posted.replayed)");
     expect(source("server/services/scheduler/scheduled-jobs.ts")).toContain("runErpOverdueNotifications");
-    expect(source("server/services/scheduler/erpOverdueNotifications.ts")).toContain('eventType: "ERP_INVOICE_OVERDUE"');
-    expect(source("server/services/accounting/scheduledConvergenceReconciliation.ts"))
-      .toContain('eventType: "ERP_RECONCILIATION_ISSUE"');
+    expect(source("server/services/scheduler/erpOverdueNotifications.ts")).toContain(
+      'eventType: "ERP_INVOICE_OVERDUE"'
+    );
+    expect(source("server/services/accounting/scheduledConvergenceReconciliation.ts")).toContain(
+      'eventType: "ERP_RECONCILIATION_ISSUE"'
+    );
     for (const [path, response] of checks) {
       const content = source(path);
       const emittedAt = content.indexOf("notifyErpCommitted(");

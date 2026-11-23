@@ -38,8 +38,13 @@ export function registerCreditNoteRoutesPart3(app: Express) {
         });
 
         notifyErpCommitted(
-          "ERP_CREDIT_NOTE_UPDATED", companyId, "voucher", voucherId,
-          req.session.userId, String(noteType), "ERP credit/debit note updated"
+          "ERP_CREDIT_NOTE_UPDATED",
+          companyId,
+          "voucher",
+          voucherId,
+          req.session.userId,
+          String(noteType),
+          "ERP credit/debit note updated"
         );
         res.json({ success: true, voucherId, message: `${noteType} updated successfully` });
       } catch (error: unknown) {

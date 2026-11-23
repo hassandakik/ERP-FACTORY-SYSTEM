@@ -153,8 +153,13 @@ export function registerStockAdjustmentWasteRoutesPart1(app: Express) {
         );
 
         notifyErpCommitted(
-          "ERP_STOCK_ADJUSTMENT_UPDATED", companyId, "stock_adjustment",
-          id, req.session.userId, String(id), "ERP stock adjustment updated"
+          "ERP_STOCK_ADJUSTMENT_UPDATED",
+          companyId,
+          "stock_adjustment",
+          id,
+          req.session.userId,
+          String(id),
+          "ERP stock adjustment updated"
         );
         res.json(updated);
       } catch (error: unknown) {

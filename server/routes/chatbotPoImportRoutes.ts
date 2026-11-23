@@ -304,8 +304,13 @@ function registerChatbotPoImportRoutesPart2(app: Express) {
 
         clearERPContextCache(companyId);
         notifyErpCommitted(
-          "ERP_PURCHASE_ORDER_IMPORTED", companyId, "purchase_order", po.id,
-          req.session.userId, po.poNumber, "ERP purchase order imported"
+          "ERP_PURCHASE_ORDER_IMPORTED",
+          companyId,
+          "purchase_order",
+          po.id,
+          req.session.userId,
+          po.poNumber,
+          "ERP purchase order imported"
         );
         res.json({
           success: true,
