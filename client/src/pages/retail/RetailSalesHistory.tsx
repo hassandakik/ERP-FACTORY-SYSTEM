@@ -1,8 +1,5 @@
 import { History, Search, UserRound } from "lucide-react";
-import { useState } from "react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { useToast } from "@/hooks/use-toast";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +13,7 @@ import { RetailNav } from "./RetailNav";
 import { money } from "./retailInventoryTypes";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
+import { useRetailSalesHistoryExport } from "./useRetailSalesHistoryExport";
 
 /**
  * Retail history workspace: find any past sale by receipt number, customer, item/barcode or date,
@@ -38,38 +36,7 @@ export default function RetailSalesHistory() {
     customerHistoryQuery,
   } = useRetailSalesHistoryState();
 
-  const { toast } = useToast();
-  const [exporting, setExporting] = useState(false);
-
-  async function exportFilteredSales() {
-    if (!submittedFilters && !customer) return;
-    const query = new URLSearchParams();
-    // Customer-only history has no submitted filters; unsent form edits must not leak into its export.
-    const source = submittedFilters;
-    for (const [key, value] of Object.entries(source ?? {})) {
-      if (value !== null && value !== undefined && String(value).trim()) query.set(key, String(value));
-    }
-    if (customer) query.set("customerId", String(customer.id));
-    setExporting(true);
-    try {
-      await downloadFromUrl(`/api/pos/retail/sales/export.csv?${query.toString()}`, {
-        fileName: exportFileName("retail-sales-history", "csv", {
-          from: source?.dateFrom || undefined,
-          to: source?.dateTo || undefined,
-        }),
-        preferLocalFileName: true,
-      });
-      toast({ title: "Export successful", description: "The complete filtered sales history was downloaded." });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Could not export sales history",
-        variant: "destructive",
-      });
-    } finally {
-      setExporting(false);
-    }
-  }
+  const { exporting, exportFilteredSales } = useRetailSalesHistoryExport(submittedFilters, customer);
 
   if (!retailEnabled) return null;
 
