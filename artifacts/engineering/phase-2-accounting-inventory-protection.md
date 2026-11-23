@@ -66,3 +66,16 @@ At the time of this update, latest-commit CI was still pending or queued; previo
 - **MISSING REQUIRED EVIDENCE:** `tests/central-posting-idempotency.test.ts`, `tests/accounting-cancel-reverse-phase8.test.ts`, `tests/canonical-stock-movement-concurrency.test.ts`, and `tests/factory-dispatch-trip-posting-db.test.ts` were reviewed as implemented PostgreSQL integration suites, but the dedicated Phase 2 workflow currently runs **only** the central posting unit test. No successful disposable-PostgreSQL run of all four suites at this exact SHA was established. Their source uses real database transactions, setup/cleanup, and in one case rollback-only fixtures. Do not execute them against a production database or infer green from source inspection.
 
 **Decision: Phase 2 unit coverage contract PASSED, full Phase 2 behavior-protection certification BLOCKED** pending an isolated migrated database and successful four-suite integration execution. No speculative changes to accounting/stock logic or test expectations were made merely to force a green result. Keep the PR draft.
+
+
+## Phase 2 final targeted verification — 2026-11-24
+
+**Exact verified commit:** `bcc16f22e24b85ac3fab253410c9bee670e69f55`. PR #3418 was draft and unmerged at inspection. This section supersedes the earlier pending database-integration status above.
+
+- **PASS:** [Phase 2 Behavior Protection run 45261449739](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45261449739), exact SHA; central-posting validation/negative-path unit suite.
+- **PASS:** [Phase 2 Disposable PostgreSQL Contracts run 45261449405](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45261449405), exact SHA. The job successfully installed locked dependencies, built the application for migration boot, applied migrations **to disposable PostgreSQL only**, then completed both `Execute accounting idempotency and reversal contracts` and `Execute canonical stock concurrency and dispatch posting contracts`. All listed steps and job conclusion are success. The earlier run 45261440168 at the same SHA also succeeded.
+- **PASS:** [Phase 1 Baseline run 45261449534](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45261449534), exact SHA.
+- **SEPARATE PR FAILURES:** [PR Checks run 45261449702](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45261449702) failed in Lint / Format, Repository Audits (Script inventory), and Backend / Database Tests shards 4/8, 7/8 and 8/8. This means the **full PR is not green**, and these failures require independent triage; do not describe Phase 2's targeted pass as full repository certification.
+- **SEPARATE PHASE FAILURE:** [Engineering Phase 5 run 45261449691](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45261449691) failed. Phase 5 is not certified.
+
+**Phase 2 targeted behavior-protection contract: COMPLETE at the above SHA.** All requested focused unit and disposable-database suites passed. No production database was used by the Phase 2 workflows; no accounting/stock production code change was required for Phase 2. Existing untested business lifecycle gaps listed above remain limitations, not assertions of total ERP correctness. Any subsequent commit requires a fresh exact-SHA run to preserve this certification. Keep the audit PR draft and `main` untouched.
