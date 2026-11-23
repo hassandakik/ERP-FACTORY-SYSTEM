@@ -82,9 +82,15 @@ jobs:
           echo "Pre-commit branch revision: ${GITHUB_SHA}"
           test "$(git ls-remote origin refs/heads/refactor/phase-wave-semantic-names | cut -f1)" = "${GITHUB_SHA}"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse origin/main)"
+          # GitHub Actions' token may not update workflows; retain all existing
+          # PR-branch workflow files in this push. The connected GitHub app will
+          # reconcile them separately without disabling security protections.
+          echo "Workflow updates requiring separate review:"
+          git diff --name-only HEAD -- .github/workflows
+          git restore --source=HEAD --staged --worktree -- .github/workflows
           git rm -- .github/tools/temporary-semantic-import-repair-20261123.py
-          git rm -- .github/workflows/temporary-main-integration-candidate-test.yml
           git add -A
+          test -z "$(git diff --cached --name-only HEAD -- .github/workflows)"
           # Main carries intentional Markdown hard breaks and CSS-template whitespace.
           # Detect structural diff errors without rewriting behavior-preserving text.
           git -c core.whitespace=-blank-at-eol,-blank-at-eof diff --cached --check
