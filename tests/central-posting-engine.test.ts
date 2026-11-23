@@ -159,3 +159,71 @@ describe("postBalancedVoucherTx", () => {
     expect(tx.execute).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Phase 2 — financial posting validation safety contract", () => {
+  it.each([
+    ["zero", "0", "100", "POSTING_ENTRY_SIDE_INVALID"],
+    ["negative debit", "-100", "0", "POSTING_AMOUNT_INVALID"],
+    ["nonnumeric debit", "100 USD", "0", "POSTING_AMOUNT_INVALID"],
+    ["infinite debit", "Infinity", "0", "POSTING_AMOUNT_INVALID"],
+    ["both sides positive", "100", "1", "POSTING_ENTRY_SIDE_INVALID"],
+  ] as const)("rejects %s instead of silently normalizing a financial amount", (_label, debitAmount, creditAmount, code) => {
+    const input = request({
+      entries: [
+        { ledgerAccountId: 10, debitAmount, creditAmount },
+        { bankAccountId: 20, debitAmount: "0", creditAmount: "100" },
+      ],
+    });
+    expect(() => validateCentralPostingRequest(input)).toThrowError(
+      expect.objectContaining<PostingValidationError>({ code })
+    );
+  });
+
+  it.each([
+    ["missing source ID", { sourceType: "test-document", sourceId: "", idempotencyKey: "test-document:doc-1:v1" }],
+    ["missing replay key", { sourceType: "test-document", sourceId: "doc-1", idempotencyKey: " " }],
+    ["missing source type", { sourceType: " ", sourceId: "doc-1", idempotencyKey: "test-document:doc-1:v1" }],
+  ])("refuses %s before any financial write", (_label, source) => {
+    expect(() => validateCentralPostingRequest(request({ source }))).toThrowError(
+      expect.objectContaining<PostingValidationError>({ code: "POSTING_SOURCE_REQUIRED" })
+    );
+  });
+
+  it("refuses cross-company-invalid company IDs before posting", () => {
+    for (const companyId of [0, -1, 1.5, Number.NaN]) {
+      const input = request({ voucher: { ...request().voucher, companyId } });
+      expect(() => validateCentralPostingRequest(input)).toThrowError(
+        expect.objectContaining<PostingValidationError>({ code: "POSTING_COMPANY_INVALID" })
+      );
+    }
+  });
+
+  it("does not allow a lone debit or a zero-valued journal", () => {
+    const singleEntry = request({ entries: [{ ledgerAccountId: 10, debitAmount: "100", creditAmount: "0" }] });
+    expect(() => validateCentralPostingRequest(singleEntry)).toThrowError(
+      expect.objectContaining<PostingValidationError>({ code: "POSTING_ENTRIES_REQUIRED" })
+    );
+    const allZero = request({
+      voucher: { ...request().voucher, totalAmount: "0" },
+      entries: [
+        { ledgerAccountId: 10, debitAmount: "0", creditAmount: "0" },
+        { bankAccountId: 20, debitAmount: "0", creditAmount: "0" },
+      ],
+    });
+    expect(() => validateCentralPostingRequest(allZero)).toThrowError(
+      expect.objectContaining<PostingValidationError>({ code: "POSTING_ENTRY_SIDE_INVALID" })
+    );
+  });
+
+  it("does not allow invalid declared totals even when the entries balance", () => {
+    for (const totalAmount of ["NaN", "Infinity", "-100", "99.99", "100 USD"]) {
+      const input = request({ voucher: { ...request().voucher, totalAmount } });
+      expect(() => validateCentralPostingRequest(input)).toThrowError(
+        expect.objectContaining<PostingValidationError>({
+          code: totalAmount === "100 USD" ? "POSTING_TOTAL_INVALID"
+            : ["NaN", "Infinity"].includes(totalAmount) ? "POSTING_TOTAL_MISMATCH" : "POSTING_TOTAL_MISMATCH",
+        })
+      );
+    }
+  });
+});
