@@ -6,15 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  test-candidates:
-    strategy:
-      fail-fast: false
-      matrix:
-        strategy: [ours, theirs]
+  test-import-remapping:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Checkout
+      - name: Checkout semantic PR
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -24,47 +20,39 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - name: Prepare candidate
+      - name: Prepare main-preferred candidate
         shell: bash
         run: |
           set -euo pipefail
           git config user.email "merge-test@users.noreply.github.com"
           git config user.name "Merge Test"
           git fetch origin main
-          echo "MAIN_SHA=$(git rev-parse origin/main)"
-          echo "HEAD_SHA=$(git rev-parse HEAD)"
-          git merge --no-commit --no-ff -X ${{ matrix.strategy }} origin/main || true
+          git merge --no-commit --no-ff -X theirs origin/main || true
           mapfile -d '' conflicted < <(git diff --name-only --diff-filter=U -z)
           for f in "${conflicted[@]}"; do
-            if git cat-file -e "origin/main:${f}" 2>/dev/null; then
-              echo "::error::Unresolved non-deletion conflict ${f}"
-              exit 12
-            fi
-            echo "Removing obsolete path deleted on main: ${f}"
+            if git cat-file -e "origin/main:${f}" 2>/dev/null; then exit 12; fi
             git rm -- "${f}"
           done
           test -z "$(git diff --name-only --diff-filter=U)"
-          echo "MERGE_CANDIDATE_PREPARED=${{ matrix.strategy }}"
+          echo "MERGE_CANDIDATE_PREPARED"
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: TypeScript
+      - name: Repair precise renamed module specifiers
         shell: bash
         run: |
-          set +e
-          npm run check > /tmp/tsc-output.txt 2>&1
-          code=$?
-          echo "TSC_EXIT_CODE=$code"
-          echo "TSC_ERROR_COUNT=$(grep -c 'error TS' /tmp/tsc-output.txt || true)"
-          echo "=== TSC ERRORS FIRST 250 ==="
-          grep 'error TS' /tmp/tsc-output.txt | head -250 || true
-          echo "=== END TSC ERRORS ==="
-          exit "$code"
+          npm run check > /tmp/main-merge-tsc-output.txt 2>&1 || true
+          echo "BEFORE_TSC_ERRORS=$(grep -c 'error TS' /tmp/main-merge-tsc-output.txt || true)"
+          python3 .github/tools/temporary-semantic-import-repair-20261123.py
+          npm run check > /tmp/main-merge-repaired-tsc-output.txt 2>&1 || true
+          echo "AFTER_TSC_ERRORS=$(grep -c 'error TS' /tmp/main-merge-repaired-tsc-output.txt || true)"
+          echo "=== REMAINING TYPESCRIPT ERRORS ==="
+          grep 'error TS' /tmp/main-merge-repaired-tsc-output.txt | head -250 || true
+          echo "=== END ERRORS ==="
+          test "$(grep -c 'error TS' /tmp/main-merge-repaired-tsc-output.txt || true)" = "0"
       - name: Audits
-        if: success()
-        run: npm run audit:write-routes && npm run audit:write-validation
+        run: npm run audit:write-routes && npm run audit:write-evidence
       - name: Build
-        if: success()
         run: npm run build
-      - name: No branch changes
+      - name: No branch push
         if: always()
-        run: echo "Validation only; main and PR branch unchanged except for creation of this diagnostic workflow file."
+        run: echo "No changes to production, main, or PR source files were pushed. This is a local merge candidate."
