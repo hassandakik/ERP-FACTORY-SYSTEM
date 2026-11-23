@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { formatNumber } from "@/lib/formatNumber";
 import { usePOSDaybookState } from "./usePOSDaybookState";
 import { openPosReceiptPdf } from "./utils/openPosReceiptPdf";
+import { useToast } from "@/hooks/use-toast";
 import { formatPosVoucherAmount, formatPosZmwUnitPrice, formatPosZmwLineTotal } from "./posdaybook/zmwDisplay";
 
 export function POSDaybookDialogSection({
@@ -47,6 +48,7 @@ export function POSDaybookDialogSection({
   | "voucherDetails"
   | "whatsappMutation"
 >) {
+  const { toast } = useToast();
   const [, navigate] = useLocation();
   const isTransfer = Boolean(selectedVoucher && selectedVoucher.voucherType !== "Sales");
   const { selectedCompany } = useCompany();
@@ -190,7 +192,9 @@ export function POSDaybookDialogSection({
             variant="outline"
             disabled={!voucherDetails}
             onClick={() => {
-              if (voucherDetails) openPosReceiptPdf(voucherDetails.id);
+              if (voucherDetails && !openPosReceiptPdf(voucherDetails.id)) {
+                toast({ title: "Pop-up blocked", description: "Allow pop-ups to open the receipt PDF.", variant: "destructive" });
+              }
             }}
           />}
           {!isTransfer && recordChanges.allowed && (!posUser || (selectedVoucher?.userId != null && String(selectedVoucher.userId) === String(currentUser?.id))) && (
