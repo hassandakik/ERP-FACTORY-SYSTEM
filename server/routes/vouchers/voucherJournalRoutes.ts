@@ -16,6 +16,7 @@ import {
   sendIntercompanyTransferLegRefusal,
 } from "../../services/accounting/intercompanyTransferLegGuard";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { vouchers, voucherEntries } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import {
@@ -299,6 +300,10 @@ function registerVoucherJournalRoutesPart2(app: Express) {
           voucherId: result.voucher.id,
           durationMs: Date.now() - _t,
         });
+        notifyErpCommitted(
+          "ERP_VOUCHER_UPDATED", _cid, "voucher", result.voucher.id,
+          _uid, result.voucher.voucherNumber, "ERP voucher updated"
+        );
         res.json({ voucher: result.voucher, entries: result.entries, whatsapp: waJournalPatch });
       } catch (error: unknown) {
         logger.error("journal voucher update failed", {
