@@ -18,6 +18,13 @@ Status: **Partially implemented; not certified.** Do not represent CI, browser t
 - The workbook includes category and negative-only selection in its metadata for auditability.
 - Added a source-contract regression test covering category/search/status filter parity and complete-page loading.
 
+## Follow-up: unified POS receipt print paths
+
+- New-sale printing, POS Daybook row printing and POS Daybook detail printing now all open the existing authenticated server PDF endpoint through `client/src/pages/pos/utils/openPosReceiptPdf.ts`.
+- Removed Daybook's duplicate offscreen browser-print HTML, query, print timer and obsolete hook state. WhatsApp already uses the server invoice renderer through `sendInvoicePdfWithRetry`; the payload and status semantics are unchanged.
+- Updated the assigned-location Daybook test and added dedicated PDF opener tests. The endpoint's financial visibility and tenant guards are not modified by this UI refactor.
+- **Important:** matching paths in source does not establish pixel-for-pixel parity, full permission certification or successful print on real devices. Those remain release gates.
+
 ## Mandatory release evidence still outstanding
 
 - Workbook round-trip render comparison, formatted cell style and totals, large row counts, formula/safe-cell behavior and all current filters.
