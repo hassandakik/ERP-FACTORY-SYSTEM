@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "../db";
 import { requireAuth } from "../auth";
 import { notificationPushSubscriptions } from "@shared/schema";
-import { webPushPublicKey, validateBrowserSubscription } from "../services/webPushTransport";
+import { webPushPublicKey, isWebPushConfigured, validateBrowserSubscription } from "../services/webPushTransport";
 import { startWebPushRetryWorker } from "../services/notificationPushDelivery";
 import { validateRequest, emptyQuery, emptyBody, type RequestSchemas } from "../lib/validateRequest";
 
@@ -33,7 +33,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
   app.get("/api/notifications/push/config", requireAuth, async (_req, res) => {
     const publicKey = webPushPublicKey();
     res.setHeader("Cache-Control", "private, no-store");
-    return res.json({ enabled: !!publicKey, publicKey });
+    return res.json({ enabled: isWebPushConfigured(), publicKey });
   });
 
   app.get("/api/notifications/push/devices", requireAuth,
@@ -56,7 +56,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
     validateRequest(subscribeInput), async (req, res) => {
       const userId = req.session.userId;
       if (!userId) return res.status(401).json({ message: "Unauthorized" });
-      if (!webPushPublicKey()) return res.status(503).json({ message: "Web Push is not configured" });
+      if (!isWebPushConfigured()) return res.status(503).json({ message: "Web Push is not configured" });
       const data = req.body as z.infer<typeof subscribeInput.body>;
       if (!validateBrowserSubscription({
         endpoint: data.endpoint, p256dh: data.keys.p256dh, auth: data.keys.auth,
