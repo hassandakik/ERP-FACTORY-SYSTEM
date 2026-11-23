@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, or } from "drizzle-orm";
 import { db } from "../db";
 import { logger } from "../lib/logger";
 import { notifications, notificationPushDeliveries, notificationPushSubscriptions, userCompanyRoles, users } from "@shared/schema";
@@ -45,14 +45,16 @@ export async function processPendingWebPush(): Promise<void> {
         eq(notificationPushSubscriptions.id, notificationPushDeliveries.subscriptionId))
       .innerJoin(notifications, eq(notifications.id, notificationPushDeliveries.notificationId))
       .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
-      .where(and(inArray(notificationPushDeliveries.status, ["pending", "retry"]),
+      .where(and(inArray(notificationPushDeliveries.status, ["pending", "retry", "sending"]),
         lte(notificationPushDeliveries.nextAttemptAt, new Date())))
       .limit(25);
     for (const job of jobs) {
       const [claimed] = await db.update(notificationPushDeliveries)
-        .set({ status: "sending", attempts: job.attempts + 1 })
+        .set({ status: "sending", attempts: job.attempts + 1,
+          nextAttemptAt: new Date(Date.now() + 120_000) })
         .where(and(eq(notificationPushDeliveries.id, job.id),
-          inArray(notificationPushDeliveries.status, ["pending", "retry"])))
+          inArray(notificationPushDeliveries.status, ["pending", "retry", "sending"]),
+          lte(notificationPushDeliveries.nextAttemptAt, new Date())))
         .returning({ id: notificationPushDeliveries.id });
       if (!claimed) continue;
       try {
@@ -107,6 +109,8 @@ export async function processPendingWebPush(): Promise<void> {
 let retryTimer: ReturnType<typeof setInterval> | undefined;
 export function startWebPushRetryWorker(): void {
   if (retryTimer || !webPushPublicKey()) return;
+  void processPendingWebPush().catch((error: unknown) =>
+    logger.error("[WebPush] startup retry failed", { message: String(error) }));
   retryTimer = setInterval(() => void processPendingWebPush().catch((error: unknown) =>
     logger.error("[WebPush] retry worker error", { message: String(error) })), 60_000);
   retryTimer.unref?.();
