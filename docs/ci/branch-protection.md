@@ -1,6 +1,8 @@
 # Branch Protection, Required Checks, and CI Ownership
 
-This document defines the current protection model for the `main` branch of `Hassan-Merhi/ERP-FACTORY-SYSTEM` and records the Wave 1 CI-consolidation audit completed on 2026-09-13.
+This document records how the `main` protection model got to where it is: the Wave 1 CI-consolidation audit completed on 2026-09-13, the 2026-11-21 ruleset finding and the 2026-11-23 workflow consolidation.
+
+**The current required checks are not listed here.** They are the nine contexts in `config/pr-protection-policy.json`, explained in `.github/RELEASE_GOVERNANCE.md`. The 16-context list and the inventory tables below are the state at the Wave 1 audit, kept as history; the five `ci/circleci: *` contexts in them are retired and no longer required.
 
 Audit baseline: `cefa631f157559ceca6d604818a9a003d63dc338`.
 
@@ -23,7 +25,7 @@ Files deliberately **not** merged:
 - `nightly-training-audit.yml` and `publish-training-video.yml`: `training/gateway/api/upload-url.js` authorizes uploads by the OIDC `workflow_ref` of these exact paths. `training-videos.yml` and `nightly-system-regression.yml` are reusable workflows called by the nightly audit.
 - `ci-repair-bot.yml`, `backup-restore-verification.yml`, `remote-support-rollout-e2e.yml` and `pullfrog.yml` are **disabled in GitHub**. That state belongs to the workflow, not the YAML, so merging any of them into an active file would silently re-enable it.
 - `release.yml` holds only the manual release matrix. It must stay free of automatic triggers at file level.
-- `main-certification.yml` is the post-merge certification; the CircleCI bridge looks it up by name.
+- `main-certification.yml` is the post-merge certification. `.circleci/config.yml` still contains a bridge that looks the run up by its name, `Main Certification`, so keep that name while the file exists. The bridge's five `ci/circleci: *` statuses are retired from the required set (`retiredCompatibilityContexts` in `config/pr-protection-policy.json`), and per `.github/RELEASE_GOVERNANCE.md` CircleCI no longer reports on this repository.
 
 | Old workflow file | New file | Jobs (check name) |
 |---|---|---|
@@ -80,9 +82,13 @@ Files deliberately **not** merged:
 | `universal-excel-phase10-database.yml` | **deleted** | only trigger was a push to a deleted branch |
 | `universal-excel-phase10-i18n.yml` | **deleted** | only trigger was a push to a deleted branch |
 
-## Live main ruleset
+## Main ruleset at the Wave 1 audit (historical)
 
-The active repository ruleset is `Phase 1 - Protect main and Release Governance`. It targets `refs/heads/main` and currently enforces:
+> Superseded. The ruleset now requires the nine contexts in `config/pr-protection-policy.json`, as recommended in
+> the 2026-11-21 finding below; see `.github/RELEASE_GOVERNANCE.md`. The list in this section is the state that
+> finding replaced.
+
+The repository ruleset is `Phase 1 - Protect main and Release Governance`. It targets `refs/heads/main` and, at the time of the audit, enforced:
 
 - pull requests before merge;
 - review-thread resolution;
@@ -90,7 +96,7 @@ The active repository ruleset is `Phase 1 - Protect main and Release Governance`
 - branch-deletion protection;
 - strict required status checks.
 
-The live ruleset currently names 16 required status contexts:
+At the time of the audit, the ruleset named 16 required status contexts:
 
 1. `Protect main and release path`
 2. `Check / Build / Lint / Test`
@@ -126,6 +132,11 @@ Two causes:
    Fixed in `main-certification.yml` (runs in progress now finish).
 
 ### Recommended ruleset change (repository settings, owner action)
+
+**Status:** done. The required set is now the nine pull-request contexts in `config/pr-protection-policy.json`;
+`Protect main and release path` and `Main Certification` are post-merge only, and the `ci/circleci: *` and
+`Dependency Review` contexts are retired. `scripts/verify-pr-protection-policy.mjs` checks that every required
+context has a `pull_request` producer.
 
 In **Settings → Rules → Rulesets → Phase 1 - Protect main and Release Governance → Require status checks**:
 
@@ -266,7 +277,7 @@ Target: release verification should be explicit release/manual evidence, not con
 
 ## CircleCI compatibility inventory
 
-`.circleci/config.yml` states that canonical build/test/security validation has moved to GitHub Actions. CircleCI keeps five historical status names for policy compatibility. Its `github-ci-gate` waits for the GitHub Actions `CI` run on the exact SHA, then releases five compatibility jobs:
+`.circleci/config.yml` states that canonical build/test/security validation has moved to GitHub Actions. CircleCI keeps five historical status names for policy compatibility. Its `github-ci-gate` runs on `main` only, waits for the GitHub Actions `Main Certification` run on the exact SHA, then releases five compatibility jobs:
 
 - `ci/circleci: static-build`
 - `ci/circleci: postgres-regression`
@@ -274,7 +285,7 @@ Target: release verification should be explicit release/manual evidence, not con
 - `ci/circleci: frontend-regression`
 - `ci/circleci: security-readiness`
 
-These are not independent test coverage. The active ruleset must stop requiring them before the compatibility bridge is retired.
+These are not independent test coverage. The ruleset no longer requires them (they are listed under `retiredCompatibilityContexts` in `config/pr-protection-policy.json`), and `.github/RELEASE_GOVERNANCE.md` records that CircleCI no longer reports. Nothing depends on the bridge any more; `.circleci/config.yml` can be deleted once the owner confirms the CircleCI project is disconnected.
 
 ## Removed workflows (2026-10-02)
 
