@@ -61,6 +61,15 @@ describe("validateStockMovementRequest", () => {
     expect(result.value).toBe("12.375");
   });
 
+  it("fails closed for unknown runtime movement kinds before writing evidence", () => {
+    const untypedKind = "transfer-or-reverse" as StockMovementRequest["kind"];
+    expect(() => validateStockMovementRequest({ ...base, kind: untypedKind })).toThrowError(
+      expect.objectContaining<Partial<StockMovementValidationError>>({
+        code: "STOCK_MOVEMENT_KIND_INVALID",
+      })
+    );
+  });
+
   it("rejects transfers to the same location", () => {
     expect(() => validateStockMovementRequest({ ...base, toLocationId: 100 })).toThrowError(
       expect.objectContaining<Partial<StockMovementValidationError>>({
