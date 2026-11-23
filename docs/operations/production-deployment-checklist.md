@@ -8,8 +8,8 @@ incidents into this reference.
 
 | Component | Required baseline |
 |---|---|
-| Node.js | 24.22.2 (`.node-version`, `.nvmrc`, CI, CircleCI, and Render) |
-| PostgreSQL | 16 |
+| Node.js | 24.22.2 (`.node-version`, `.nvmrc`, CI and Render) |
+| PostgreSQL | CI runs PostgreSQL 18; `render.yaml` does not pin the production version, so confirm it in the Render dashboard |
 | Build | `npm ci --registry=https://registry.npmjs.org/ && npm run build` |
 | Start | `npm start` |
 | Readiness health check | `/api/health/ready` |
@@ -32,8 +32,9 @@ secrets out of source control. `npm run verify:env-docs` must pass.
 
 `main` must satisfy `.github/RELEASE_GOVERNANCE.md`: PR-only changes, blocked
 force pushes/deletion, a current PR head, and required checks enforced by
-GitHub. The permanent Release Governance workflow must also be green on the
-exact PR head.
+GitHub. The Release Governance audit ("Protect main and release path" in
+`.github/workflows/repo-maintenance.yml`) runs after merge on `main` and daily;
+it does not report on PR heads.
 
 Run the permanent local gates that apply to the change:
 
@@ -63,15 +64,16 @@ resource limitation as a pass.
 The PR head must be green, and the exact merged `main` SHA must be checked
 again.
 
-- GitHub Actions: Release Governance, CI, Security, CodeQL, Semgrep, Dependency
-  Review when applicable, I18n Audit, RTL and Accessibility, Mobile
-  Responsiveness, GitHub Actions Quality, Browser E2E and Performance & Database
-  Safety when triggered, Release Verification, and resilience checks when
-  triggered.
-- CircleCI: `static-build`, `postgres-regression`,
-  `backend-core-regression`, `frontend-regression`, and
-  `security-readiness`.
-- Post-merge commit status: `Main Certification`.
+- Required on every PR head (the authoritative list is
+  `config/pr-protection-policy.json`): `Check / Build / Lint / Test`,
+  `Secret scan`, `Dependency audit`, `Focused security readiness`,
+  `Analyze JavaScript / TypeScript`, `Semgrep CE new-findings gate`,
+  `actionlint`, `zizmor` and `Classified untranslated-text audit`. They come
+  from `.github/workflows/pr-checks.yml` and `.github/workflows/security.yml`.
+- Path-triggered checks, such as RTL / Accessibility, Mobile Responsiveness,
+  end-to-end and phase contracts, must also pass whenever they run on the PR.
+- Post-merge: `Main Certification` (`.github/workflows/main-certification.yml`)
+  on the exact merged `main` SHA. CircleCI is retired and no longer reports.
 
 Do not merge with a pending, cancelled, skipped-required, or failed gate. Do not
 rely on checks from an older SHA. Main Certification is the post-merge
@@ -82,12 +84,16 @@ and resilience checks retain their own authority for the guarantees they test.
 ## Database safety
 
 - Persistent databases advance only through reviewed numbered migrations in
-  `migrations/`, applied explicitly before deploying:
-  `npm run db:migrate:status`, then
-  `MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate`, then
-  `npm run db:verify`. The application never changes the schema and refuses to
-  start on a mismatch. The first release of the migrations-only system needs a
-  one-time adoption (`npm run db:adopt`) — see docs/engineering/database-migrations.md.
+  `migrations/`. `npm start` applies pending ones before the server starts
+  (`scripts/db/migrate.mjs deploy`), and adopts a legacy database without
+  migration history once. A failed migration exits before the server starts,
+  so Render keeps the previous release serving. Review what is pending
+  beforehand with `npm run db:migrate:status`, and take a backup first when a
+  migration is not purely additive. The server process itself never changes
+  the schema and refuses to start on a mismatch. See
+  [database-migrations.md](../engineering/database-migrations.md).
+- Never edit a migration that has been applied, not even a comment: the runner
+  refuses on a checksum mismatch and the release will not start.
 - `drizzle-kit push` is not used against any database.
 - Never test restore by overwriting production. Follow
   `docs/operations/database-backup-rollback-recovery.md`.

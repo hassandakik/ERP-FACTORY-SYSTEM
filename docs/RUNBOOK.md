@@ -15,7 +15,7 @@ separately verified target database.
 | Item | Value |
 |---|---|
 | Web service | `erp-pos-system`, Render `starter` plan (512 MB) |
-| Database | `erp-database` (PostgreSQL 16), plan `basic-256mb` |
+| Database | `erp-database`, plan `basic-256mb` (the PostgreSQL version is not pinned in `render.yaml`) |
 | Node.js | 24.22.2 (`.node-version`) |
 | Build command | `npm ci --registry=https://registry.npmjs.org/ && npm run build` |
 | Start command | `npm start` |
@@ -93,11 +93,13 @@ Full procedure: [operations/database-backup-rollback-recovery.md](operations/dat
 
 - Never test a restore by overwriting production. Restore into a new, disposable
   database; check the target first with `npm run db:restore:preflight`.
-- `.github/workflows/backup-restore-verification.yml` dumps the live database
-  every week, restores it into an isolated scratch database and compares
-  row-count fingerprints of the critical tables.
-- `.github/workflows/resilience-rehearsal.yml` rehearses backup and restore on a
-  disposable database.
+- `.github/workflows/backup-restore-verification.yml` is meant to dump the live
+  database every week, restore it into an isolated scratch database and compare
+  row-count fingerprints of the critical tables. **It is currently disabled in
+  GitHub (checked 2026-11-23)**, so nothing is verifying the production backup
+  automatically. The backup doc says how to set it up and re-enable it.
+- The `backup-restore-rehearsal` job in `.github/workflows/nightly.yml`
+  rehearses backup and restore on a disposable database every Sunday.
 - Keep the pre-incident database unchanged until a restored copy is verified.
 
 ## Rolling back

@@ -18,12 +18,11 @@ It does not authorize a production restore, destructive migration, or manual dat
 
 The repository continuously proves the mechanics needed for recovery without touching production data:
 
-- every push to `main` runs a disposable backup/restore rehearsal as part of exact-main certification;
-- the dedicated resilience workflow also runs a weekly disposable restore rehearsal so recovery does not depend on recent application changes;
+- the `backup-restore-rehearsal` job in `.github/workflows/nightly.yml` runs a weekly disposable restore rehearsal every Sunday at 03:17 UTC, and on manual dispatch with `only: resilience-rehearsal`;
 - each rehearsal creates a PostgreSQL custom-format dump, verifies the catalog and backup signature, restores into a fresh database, and re-runs schema checks;
 - a critical-row fingerprint is captured before backup and after restore for `companies`, `vouchers`, `voucher_entries`, `inventory`, and `ledger_accounts`, and the rehearsal fails if the counts differ;
 - restore duration is measured against a five-minute rehearsal recovery-time budget (`DR_REHEARSAL_RTO_SECONDS=300` by default in CI);
-- structured evidence containing the commit, run identity, backup checksum, count fingerprints, and measured durations is retained by the dedicated resilience workflow for at least 30 days;
+- structured evidence containing the commit, run identity, backup checksum, count fingerprints, and measured durations is uploaded as the `resilience-rehearsal-evidence-<sha>` artifact and retained for 30 days;
 - schedulers remain disabled throughout the rehearsal and scheduler overlap/failure isolation is re-tested afterward.
 
 The five-minute limit is a **CI rehearsal budget**, not a production recovery-time commitment. A disposable CI database is much smaller and simpler than the live production database.
@@ -44,6 +43,12 @@ unless the restore preserves every row of `companies`, `vouchers`,
 `voucher_entries`, `inventory`, and `ledger_accounts` and contains the `users`
 and `migrations_log` tables. Each run publishes backup size, SHA-256, restore
 duration, and the row-count fingerprint to its job summary.
+
+> **Current status (checked 2026-11-23): this workflow is disabled in GitHub**
+> (`disabled_manually`), so the weekly live-backup check is not running. Until
+> an operator completes the setup below and re-enables it under Actions →
+> *Maintenance - Backup Restore Verification* → *Enable workflow*, no automated
+> check proves that the production backup restores.
 
 Setup (one time, by an authorized operator):
 
@@ -75,7 +80,7 @@ Setup (one time, by an authorized operator):
 
 #### Why the backup role must bypass row-level security
 
-`migrations/0016_company_scope_rls_readiness.sql` puts `ENABLE` **and `FORCE`
+The baseline migration (`migrations/0001_baseline_schema.sql`) puts `ENABLE` **and `FORCE`
 ROW LEVEL SECURITY** on the tenant tables — `vouchers`, `customers`,
 `ledger_accounts`, `bank_accounts`, `fixed_assets`, `stock_groups`,
 `stock_items`, `inventory`, `voucher_entries`. `FORCE` means the policy binds
@@ -245,27 +250,40 @@ Counts are evidence of completeness, not proof of accounting correctness. Compar
 
 ## Deployment with versioned migrations
 
-Review the migration registry first:
+Migrations are the numbered files in `migrations/`, applied by
+`scripts/db/migrate.mjs`. `npm start` runs `migrate.mjs deploy` before the
+server starts: it adopts a legacy database without migration history once, then
+applies pending migrations, each in its own transaction under an advisory lock.
+If any migration fails, the process exits before the server starts and Render
+keeps the previous deployment serving.
 
-```bash
-node scripts/verify-migration-registry.mjs --json
-```
+Before a release that carries a migration other than an additive one:
 
-Apply registered migrations only after backup and approval:
+1. Take and verify a backup (above).
+2. Review what is pending, read-only:
 
-```bash
-MIGRATION_CONFIRMATION=APPLY_VERSIONED_MIGRATIONS \
-  node scripts/run-versioned-migrations.mjs --apply
-```
+   ```bash
+   npm run db:migrate:status
+   ```
 
-The runner uses an advisory lock and refuses to execute without both confirmations. It must not be added to an unattended production startup command until migration rehearsals are consistently successful.
+3. Rehearse the migration against a restored disposable database:
+
+   ```bash
+   MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
+   npm run db:verify
+   ```
+
+Set `SKIP_DEPLOY_MIGRATIONS=1` on the service only to hold migrations back on
+purpose; the startup schema check then refuses to start a release whose schema
+is not already in place. Never edit an applied migration: the runner refuses
+on a checksum mismatch.
 
 ## Post-deployment verification
 
 Immediately after deployment:
 
 1. Confirm Render marks the new instance healthy through `/api/health/ready`.
-2. Confirm the response reports no missing critical tables, columns, or indexes.
+2. Confirm the response has `"status": "ready"` and `database.schema.ok` is `true`, meaning no critical table, column or index is missing.
 3. Confirm login and company selection.
 4. Open Accounts, Inventory, Daybook, POS, and the Factory dashboard.
 5. Confirm no migration, readiness, pool-timeout, or repeated restart errors in logs.
@@ -292,8 +310,10 @@ When the new deployment returns 503 from `/api/health/ready`:
 1. Keep the previous healthy Render deployment serving traffic.
 2. Read the readiness response and record exact missing objects.
 3. Do not bypass readiness by changing the health path back to `/api/health`.
-4. Determine whether the missing object has a registered migration.
-5. Review the backup and migration registry.
+4. Read the deploy log for the `migrate.mjs deploy` step, and run
+   `npm run db:migrate:status` and `npm run db:verify` against the database.
+5. Determine whether the missing object has a migration in `migrations/`, and
+   review the backup.
 6. Rehearse the migration against a disposable restored database.
 7. Apply the reviewed correction and redeploy.
 
