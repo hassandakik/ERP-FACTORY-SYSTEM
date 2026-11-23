@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { notificationRules } from "@shared/schema";
@@ -22,10 +22,12 @@ export async function runErpOverdueNotifications(): Promise<number> {
 
   for (const row of candidates) {
     if (!companySet.has(row.company_id) || !row.earliest_invoice_date) continue;
+    const terms = Number(row.payment_terms_days);
+    if (!Number.isSafeInteger(terms) || terms < 0 || terms > 3650) continue;
     const first = new Date(row.earliest_invoice_date);
     if (!Number.isFinite(first.getTime())) continue;
     const due = new Date(first);
-    due.setUTCDate(due.getUTCDate() + Number(row.payment_terms_days));
+    due.setUTCDate(due.getUTCDate() + terms);
     const dueDate = due.toISOString().slice(0, 10);
     if (dueDate > today) continue;
     // One alert per customer/due date, not a new notification every morning.
