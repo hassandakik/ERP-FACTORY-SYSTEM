@@ -77,6 +77,8 @@ const WORKING_STATE_TABLES = [
   "factory_edge_event_stage_cursor",
   "factory_edge_outbox_counter",
   "factory_edge_payment_counter",
+  // Digest of each row a replay wrote for a PC; a later replay overwrites it.
+  "factory_edge_pc_row_digests",
   "factory_edge_pos_counter",
   "factory_edge_pressing_counter",
   "factory_edge_receiving_counter",
