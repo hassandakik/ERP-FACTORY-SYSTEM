@@ -33,6 +33,20 @@ export function useAuthenticatedUser() {
       // Stop active query traffic before destroying the server session. This
       // reduces the chance of an in-flight request racing the logout response.
       await queryClient.cancelQueries();
+      // Revoke push on this device before destroying the authenticated session.
+      // Push revocation failures must not prevent a user from signing out.
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration("/");
+        const subscription = await registration?.pushManager.getSubscription();
+        if (subscription) {
+          await apiRequest("POST", "/api/notifications/push/unsubscribe", {
+            endpoint: subscription.endpoint,
+          });
+          await subscription.unsubscribe();
+        }
+      } catch {
+        // The browser or server may be offline; the logout still proceeds.
+      }
       await apiRequest("POST", "/api/auth/logout", {});
       queryClient.clear();
       resetCsrfToken();
