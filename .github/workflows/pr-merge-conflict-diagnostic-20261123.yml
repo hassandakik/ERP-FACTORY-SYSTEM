@@ -1,0 +1,42 @@
+name: Temporary PR merge conflict diagnostic (2026-11-23)
+on:
+  push:
+    paths:
+      - '.github/workflows/pr-merge-conflict-diagnostic-20261123.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect-main-merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Inspect integration with main (read-only, no push)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "Merge Diagnostic"
+          git config user.email "merge-diagnostic@users.noreply.github.com"
+          git fetch origin main
+          echo "BRANCH=$(git branch --show-current)"
+          echo "HEAD=$(git rev-parse HEAD)"
+          echo "MAIN=$(git rev-parse origin/main)"
+          if git merge --no-commit --no-ff origin/main; then
+            echo "MERGE_DIAGNOSTIC=NO_CONFLICTS"
+          else
+            echo "MERGE_DIAGNOSTIC=CONFLICTS"
+            echo "=== UNMERGED PATHS ==="
+            git diff --name-only --diff-filter=U
+            echo "=== UNMERGED INDEX ENTRIES ==="
+            git ls-files -u | head -300
+          fi
+          echo "=== CHANGED FILES IN WORKING TREE (first 300) ==="
+          git diff --name-only | head -300 || true
+          git merge --abort || true
+          git reset --hard HEAD
+          echo "No branch update or main merge was performed."
