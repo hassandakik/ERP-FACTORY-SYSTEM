@@ -2,7 +2,6 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
-
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -54,6 +53,24 @@ const clearGroundScanInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+type ScanLocation = { locVal: number | null } | { status: 400 | 404; message: string };
+
+/**
+ * Resolve a scan's location against the session company: "all" or empty means
+ * no location; anything else must be one of this company's locations, so a scan
+ * row can never carry another company's location id.
+ */
+async function resolveScanLocation(companyId: string | number, locationId: unknown): Promise<ScanLocation> {
+  if (locationId === undefined || locationId === null || locationId === "" || locationId === "all") {
+    return { locVal: null };
+  }
+  const locVal = Number(locationId);
+  if (!Number.isInteger(locVal) || locVal <= 0) return { status: 400, message: "Invalid locationId" };
+  const found = await pool.query(`SELECT 1 FROM locations WHERE id = $1 AND company_id = $2`, [locVal, companyId]);
+  if (!found.rowCount) return { status: 404, message: "Location not found" };
+  return { locVal };
+}
+
 export function registerFactoryGroundScanRoutes(app: Express) {
   app.get(
     "/api/factory/ground-scan-items",
@@ -62,8 +79,9 @@ export function registerFactoryGroundScanRoutes(app: Express) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const locationId = req.query.locationId as string | undefined;
-        const locVal = locationId && locationId !== "all" ? parseInt(locationId, 10) : null;
+        const location = await resolveScanLocation(companyId, req.query.locationId);
+        if ("status" in location) return res.status(location.status).json({ message: location.message });
+        const { locVal } = location;
         // Scan rows are permanent verification evidence, not the source of truth
         // for stock state. Resolve the current bale and its live outbound order
         // each read so loading, sale, return, dispatch and deletion show without rescanning.
@@ -161,13 +179,10 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         const { locationId, referenceNumber, articleCode, productName, weightKg, status, isInLoadingOrder } = req.body;
         if (!referenceNumber) return res.status(400).json({ message: "referenceNumber required" });
         const ref = String(referenceNumber).trim().toUpperCase();
-        const excluded = await pool.query(
-          "SELECT 1 FROM factory_bales fb JOIN factory_settings fs ON fs.company_id=fb.company_id WHERE fb.company_id=$1 AND fb.reference_number=$2 AND COALESCE(fs.extra_settings->'nonBalePriorityProductIds','[]'::jsonb) @> jsonb_build_array(fb.product_id) LIMIT 1",
-          [companyId, ref]
-        );
-        if (excluded.rowCount)
-          return res.status(422).json({ message: "Non-bale products are excluded from Ground Scan" });
-        const locVal = locationId && locationId !== "all" ? parseInt(locationId, 10) : null;
+        // Physical verification accepts priority non-bale references; Daily Scan applies production exclusions separately.
+        const location = await resolveScanLocation(companyId, locationId);
+        if ("status" in location) return res.status(location.status).json({ message: location.message });
+        const { locVal } = location;
 
         const check = await pool.query(
           locVal !== null
@@ -215,10 +230,17 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         const userId = req.session.userId;
         const { locationId, items } = req.body;
         if (!Array.isArray(items) || items.length === 0) return res.json({ inserted: 0, skipped: 0 });
-        const locVal = locationId && locationId !== "all" ? parseInt(locationId, 10) : null;
+        const location = await resolveScanLocation(companyId, locationId);
+        if ("status" in location) return res.status(location.status).json({ message: location.message });
+        const { locVal } = location;
 
         let inserted = 0;
         let skipped = 0;
+        // The unique key (company_id, location_id, reference_number) treats a NULL
+        // location_id as distinct, so ON CONFLICT never fires for unlocated scans.
+        // De-duplicate those within the request and against existing rows here,
+        // using the same NULL-safe check as the single-scan route.
+        const seenUnlocated = new Set<string>();
         for (const item of items) {
           const ref = String(item.refCode || item.reference_number || "")
             .trim()
@@ -228,20 +250,29 @@ export function registerFactoryGroundScanRoutes(app: Express) {
             continue;
           }
           try {
-            const excluded = await pool.query(
-              "SELECT 1 FROM factory_bales fb JOIN factory_settings fs ON fs.company_id=fb.company_id WHERE fb.company_id=$1 AND fb.reference_number=$2 AND COALESCE(fs.extra_settings->'nonBalePriorityProductIds','[]'::jsonb) @> jsonb_build_array(fb.product_id) LIMIT 1",
-              [companyId, ref]
-            );
-            if (excluded.rowCount) {
-              skipped++;
-              continue;
+            // Physical verification must also accept priority non-bale references.
+            if (locVal === null) {
+              if (seenUnlocated.has(ref)) {
+                skipped++;
+                continue;
+              }
+              seenUnlocated.add(ref);
+              const existing = await pool.query(
+                `SELECT id FROM factory_ground_scan_items WHERE company_id=$1 AND reference_number=$2`,
+                [companyId, ref]
+              );
+              if (existing.rowCount) {
+                skipped++;
+                continue;
+              }
             }
-            await pool.query(
+            const insert = await pool.query(
               `INSERT INTO factory_ground_scan_items
                (company_id, location_id, reference_number, article_code, product_name,
                 weight_kg, status, is_in_loading_order, scanned_at, scanned_by_user_id)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-             ON CONFLICT (company_id, location_id, reference_number) DO NOTHING`,
+             ON CONFLICT (company_id, location_id, reference_number) DO NOTHING
+             RETURNING id`,
               [
                 companyId,
                 locVal,
@@ -255,7 +286,9 @@ export function registerFactoryGroundScanRoutes(app: Express) {
                 userId,
               ]
             );
-            inserted++;
+            // ON CONFLICT DO NOTHING returns no row for a duplicate scan.
+            if (insert.rowCount) inserted++;
+            else skipped++;
           } catch {
             skipped++;
           }
@@ -293,8 +326,9 @@ export function registerFactoryGroundScanRoutes(app: Express) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const locationId = req.query.locationId as string | undefined;
-        const locVal = locationId && locationId !== "all" ? parseInt(locationId, 10) : null;
+        const location = await resolveScanLocation(companyId, req.query.locationId);
+        if ("status" in location) return res.status(location.status).json({ message: location.message });
+        const { locVal } = location;
         if (locVal !== null) {
           await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1 AND location_id=$2`, [
             companyId,

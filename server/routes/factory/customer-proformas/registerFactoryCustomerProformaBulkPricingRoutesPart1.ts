@@ -14,6 +14,7 @@ import {
 import { eq, and } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { normalizeProformaDestination } from "./destination";
+import { customerBelongsToCompany } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import {
   applyCatalogPricesInput,
@@ -64,6 +65,10 @@ export function registerFactoryCustomerProformaBulkPricingRoutesPart1(app: Expre
           return res.status(400).json({
             message: "Article code already exists in this proforma",
           });
+        }
+
+        if (!(await customerBelongsToCompany(companyId, customerId))) {
+          return res.status(404).json({ message: "Customer not found" });
         }
 
         const parsed = insertCustomerProformaSchema.parse({
@@ -177,6 +182,12 @@ export function registerFactoryCustomerProformaBulkPricingRoutesPart1(app: Expre
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { id } = validatedInput(req, applyCatalogPricesInput).params;
+
+        const [proforma] = await db
+          .select({ id: customerProformas.id })
+          .from(customerProformas)
+          .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
+        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
 
         const lines = await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
         if (!lines.length) return res.json({ updated: 0, skipped: 0 });

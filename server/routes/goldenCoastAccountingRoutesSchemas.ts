@@ -87,17 +87,14 @@ const phase1Event = z.discriminatedUnion("type", [
   }),
 ]);
 
+// Setup-accounts and post are retired (410, see goldenCoastLegacyPostingRetirement.ts)
+// and read nothing. Their legacy fields are accepted and ignored, so an old
+// caller gets the 410 rather than a validation 400.
+const retiredField = z.unknown().optional();
+
 export const phase1SetupAccountsInput = {
   query: emptyQuery,
-  body: z.union([
-    z.undefined(),
-    z.strictObject({
-      accounts: z
-        .array(z.strictObject({ subType: z.string(), code: text, name: text }))
-        .nullable()
-        .optional(),
-    }),
-  ]),
+  body: z.union([z.undefined(), z.strictObject({ accounts: retiredField })]),
 } satisfies RequestSchemas;
 
 export const phase1PreviewInput = {
@@ -107,11 +104,13 @@ export const phase1PreviewInput = {
 
 export const phase1PostInput = {
   query: emptyQuery,
-  body: z.strictObject({
-    // The posting batch derives its idempotency key from clientRequestId.
-    clientRequestId: z.string(),
-    voucherNumber: z.string(),
-    voucherDate: z.string(),
-    event: phase1Event,
-  }),
+  body: z.union([
+    z.undefined(),
+    z.strictObject({
+      clientRequestId: retiredField,
+      voucherNumber: retiredField,
+      voucherDate: retiredField,
+      event: retiredField,
+    }),
+  ]),
 } satisfies RequestSchemas;

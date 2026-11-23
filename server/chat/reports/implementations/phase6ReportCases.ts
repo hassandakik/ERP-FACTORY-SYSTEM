@@ -60,100 +60,6 @@ export async function runPhase6SupplierProformas({
   };
 }
 
-export async function runPhase6StockItemDetail({
-  params,
-  companyId,
-  fmtDec,
-  fmt,
-}: {
-  params: DataQueryContext["params"];
-  companyId: DataQueryContext["companyId"];
-  fmtDec: DataQueryContext["fmtDec"];
-  fmt: DataQueryContext["fmt"];
-}) {
-  const itemName6 = params.entityName;
-  if (!itemName6) {
-    return {
-      queryType: "stock_item_detail",
-      title: "Stock Item Detail",
-      summary: "Please specify an item name.",
-    };
-  }
-  const itemRow = await db.execute<{
-    id: number;
-    code: string;
-    name: string;
-    uom: string | null;
-    selling_price: string | null;
-    reorder_level: string | null;
-    opening_qty: string | null;
-    opening_rate: string | null;
-    opening_value: string | null;
-    active: boolean;
-    group_name: string | null;
-  }>(sql`
-        SELECT si.id, si.code, si.name, si.uom, si.selling_price, si.reorder_level,
-          si.opening_qty, si.opening_rate, si.opening_value, si.active,
-          sg.name AS group_name
-        FROM stock_items si
-        LEFT JOIN stock_groups sg ON sg.id = si.stock_group_id
-        WHERE si.company_id = ${companyId}
-          AND si.deleted_at IS NULL
-          AND si.name ILIKE ${"%" + itemName6 + "%"}
-        ORDER BY si.name LIMIT 1
-      `);
-  if (!itemRow.rows.length) {
-    return {
-      queryType: "stock_item_detail",
-      title: "Stock Item Detail",
-      summary: `No item found matching "${itemName6}".`,
-    };
-  }
-  const si6 = itemRow.rows[0];
-  const invRows = await db.execute<{ location: string; qty: string; avg_rate: string; total_value: string }>(sql`
-        SELECT l.name AS location,
-          CAST(inv.quantity AS numeric) AS qty,
-          CAST(inv.avg_rate AS numeric) AS avg_rate,
-          CAST(inv.total_value AS numeric) AS total_value
-        FROM inventory inv
-        JOIN locations l ON l.id = inv.location_id
-        WHERE inv.stock_item_id = ${si6.id}
-          AND inv.company_id = ${companyId}
-          AND inv.quantity > 0
-        ORDER BY inv.quantity DESC
-      `);
-  let totalQty = 0,
-    totalVal = 0;
-  const tableRows6 = invRows.rows.map((r) => {
-    const qty = toMoney(r.qty).toNumber();
-    const val = toMoney(r.total_value).toNumber();
-    totalQty += qty;
-    totalVal += val;
-    return [r.location, fmtDec(qty), fmtDec(toMoney(r.avg_rate).toNumber()), fmt(val)];
-  });
-  const stats6 = [
-    { label: "Code", value: si6.code },
-    { label: "Group", value: si6.group_name || "—" },
-    { label: "UOM", value: si6.uom },
-    { label: "Selling Price", value: fmtDec(toMoney(si6.selling_price).toNumber()) },
-    { label: "Reorder Level", value: `${fmtDec(toMoney(si6.reorder_level).toNumber())} ${si6.uom}` },
-    {
-      label: "Total Stock",
-      value: `${fmtDec(totalQty)} ${si6.uom}`,
-      highlight: totalQty > 0 ? "positive" : "negative",
-    },
-    { label: "Total Value", value: fmt(totalVal), highlight: "positive" },
-  ];
-  return {
-    queryType: "stock_item_detail",
-    title: `Item: ${si6.name}`,
-    subtitle: `${tableRows6.length} location(s) with stock`,
-    stats: stats6,
-    table: { headers: ["Location", "Qty", "Avg Rate", "Value"], rows: tableRows6 },
-    noData: tableRows6.length === 0,
-  };
-}
-
 export async function runPhase6SupplierList({
   params,
   companyId,
@@ -237,12 +143,15 @@ export async function runPhase6CustomerList({
         SELECT c.code, c.legal_name, c.phone, c.payment_terms_days, c.active,
           COALESCE(
             CAST(c.opening_balance AS numeric) * CASE WHEN c.opening_balance_side = 'Dr' THEN 1 ELSE -1 END
-            + COALESCE(SUM(CAST(ve.debit_amount AS numeric) - CAST(ve.credit_amount AS numeric)), 0),
+            + COALESCE(SUM(CAST(ve.debit_amount AS numeric) - CAST(ve.credit_amount AS numeric))
+                FILTER (WHERE v.id IS NOT NULL), 0),
             CAST(c.opening_balance AS numeric) * CASE WHEN c.opening_balance_side = 'Dr' THEN 1 ELSE -1 END
           ) AS net_balance
         FROM customers c
         LEFT JOIN ledger_accounts la ON la.id = c.ledger_account_id AND la.deleted_at IS NULL
         LEFT JOIN voucher_entries ve ON ve.ledger_account_id = la.id
+        -- Entries of deleted or optional vouchers find no v row and are left
+        -- out of the SUM by its FILTER; the customer itself is still listed.
         LEFT JOIN vouchers v ON v.id = ve.voucher_id AND v.deleted_at IS NULL AND v.optional = false
         WHERE c.company_id = ${companyId}
           AND c.deleted_at IS NULL

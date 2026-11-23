@@ -8,6 +8,7 @@ import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { parseMoneyInput, toMoney } from "../../lib/money";
 import { factorySessionActor, postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { PostingValidationError } from "../../services/accounting/postingValidationError";
 import {
   clientRequestId,
   emptyQuery,
@@ -159,6 +160,7 @@ export function registerFactoryTransporterRoutesPart1(app: Express) {
 
         res.json(tx);
       } catch (e: unknown) {
+        if (e instanceof PostingValidationError) return res.status(400).json({ message: e.message, code: e.code });
         res.status(500).json({ message: getErrorMessage(e) });
       }
     }
@@ -228,6 +230,7 @@ export function registerFactoryTransporterRoutesPart1(app: Express) {
 
         res.json(tx);
       } catch (e: unknown) {
+        if (e instanceof PostingValidationError) return res.status(400).json({ message: e.message, code: e.code });
         res.status(500).json({ message: getErrorMessage(e) });
       }
     }

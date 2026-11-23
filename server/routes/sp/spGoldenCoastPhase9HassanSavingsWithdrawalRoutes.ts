@@ -5,6 +5,7 @@ import { accountingPostingRequests, bankAccounts, ledgerAccounts, voucherEntries
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
+import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { resultRows } from "../../lib/queryResult";
@@ -37,9 +38,7 @@ import {
 } from "../../services/accounting/goldenCoastPhase9HassanSavingsWithdrawal";
 import { isGoldenCoastCompany, type DbLike } from "./spGoldenCoastPhase4CutoverFifoRoutes";
 import { requireSpCompany } from "./spHelpers";
-import { validateRequest } from "../../lib/validateRequest";
-import { phase9WithdrawalInput } from "./spGoldenCoastPhase9RequestSchemas";
-
+import { validatePhase9Withdrawal } from "./spGoldenCoastPhase9RequestSchemas";
 const postingDependencies = createDatabasePostingDependencies();
 const phase9RequestBudget = privilegedRequestBudget({ maxBodyBytes: 16 * 1024, maxCollectionItems: 10 });
 const PHASE9_ROLE = "hassan_savings" as const satisfies GoldenCoastAccountRole;
@@ -332,6 +331,11 @@ function respondKnownError(res: Response, error: unknown): boolean {
     res.status(400).json({ code: error.code, message: releaseDebtEnglish(error.message) });
     return true;
   }
+  const closed = closedPeriodErrorResponse(error);
+  if (closed) {
+    res.status(closed.status).json(closed.body);
+    return true;
+  }
   return false;
 }
 
@@ -490,7 +494,7 @@ export function registerSpGoldenCoastPhase9HassanSavingsWithdrawalRoutes(app: Ex
     phase9RequestBudget,
     requireAuth,
     requireNonPOS,
-    validateRequest(phase9WithdrawalInput),
+    validatePhase9Withdrawal,
     (req, res) => void handleWithdrawal(req, res)
   );
 }

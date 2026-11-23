@@ -5,12 +5,12 @@
  */
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
-import type { DbTransaction } from "../../../db";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getFactoryAccessState, requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
 import { parseId } from "../../../lib/parseId";
 import { resultRows } from "../../../lib/queryResult";
+import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
 import { logger } from "../../../lib/logger";
 import {
   DispatchFinancialSourceError,
@@ -165,6 +165,7 @@ async function loadAccounts(tx: DbTransaction, companyId: number): Promise<Accou
       FROM ledger_accounts
      WHERE company_id = ${companyId} AND active = TRUE
        AND deleted_at IS NULL AND is_hidden = FALSE
+       AND ${ledgerPostingLeafCondition(companyId)}
      ORDER BY code, name, id
   `)
   );

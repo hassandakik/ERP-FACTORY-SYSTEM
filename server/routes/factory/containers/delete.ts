@@ -20,7 +20,6 @@ import {
 import { eq, and, or, inArray, ilike, isNull } from "drizzle-orm";
 import { removeContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
 import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
-import { registerFactoryContainerDeleteRoutesPart1 } from "./registerFactoryContainerDeleteRoutesPart1";
 import { z } from "zod";
 import {
   emptyQuery,
@@ -214,6 +213,4 @@ export function registerFactoryContainerDeleteRoutes(app: Express) {
       }
     }
   );
-
-  registerFactoryContainerDeleteRoutesPart1(app);
 }

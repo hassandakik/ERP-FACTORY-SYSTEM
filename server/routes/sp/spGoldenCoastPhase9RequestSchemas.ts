@@ -4,7 +4,7 @@
  * because that module is at the source-size cap.
  */
 import { z } from "zod";
-import { type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "./spRequestSchemas";
 
 /** Read by parseGoldenCoastPhase9WithdrawalInput and actorFromRequest. */
@@ -17,3 +17,6 @@ export const phase9WithdrawalInput = {
     paymentAccount: z.strictObject({ kind: z.string(), id: numberish }).nullable().optional(),
   }),
 } satisfies RequestSchemas;
+
+/** The mounted validator (one import keeps the route file under the line cap). */
+export const validatePhase9Withdrawal = validateRequest(phase9WithdrawalInput);

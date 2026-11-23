@@ -138,10 +138,6 @@
       "status": 200,
       "shape": "[]"
     },
-    "/api/accounting/phase3-historical/plan": {
-      "status": 403,
-      "shape": "{message:scalar}"
-    },
     "/api/accounting/rentals/contracts": {
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
@@ -755,10 +751,6 @@
       "shape": "{code:scalar,message:scalar}"
     },
     "/api/factory/container-doc-types": {
-      "status": 403,
-      "shape": "{code:scalar,message:scalar}"
-    },
-    "/api/factory/container-import-credit-preview": {
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
     },
@@ -2584,11 +2576,11 @@
     },
     "/api/whatsapp/settings": {
       "status": 200,
-      "shape": "{apiToken:scalar,dailyAutoSend:scalar,dailyRecipientId:scalar,dailyRecipientName:scalar,enabled:scalar,hasCredentials:scalar,instanceId:scalar,monthlyAutoSend:scalar}"
+      "shape": "{apiToken:scalar,apiTokenSet:scalar,dailyAutoSend:scalar,dailyRecipientId:scalar,dailyRecipientName:scalar,enabled:scalar,hasCredentials:scalar,instanceId:scalar,monthlyAutoSend:scalar}"
     },
     "/api/whatsapp/settings/pos": {
       "status": 200,
-      "shape": "{apiToken:scalar,enabled:scalar,hasCredentials:scalar,instanceId:scalar}"
+      "shape": "{apiToken:scalar,apiTokenSet:scalar,enabled:scalar,hasCredentials:scalar,instanceId:scalar}"
     },
     "/api/whatsapp/stock-settings": {
       "status": 200,

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { bankAccounts, ledgerAccounts, posShifts, retailCashMovements, userLocations } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
+import { ledgerPostingLeafCondition } from "../services/accounting/postableLedgerAccountPolicy";
 import { getErrorMessage, HttpError } from "../lib/httpHandlers";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../lib/validateRequest";
 import { closedPeriodErrorResponse } from "../lib/closedPeriodError";
@@ -118,9 +119,19 @@ async function assertAccountOwnership(companyId: number, patch: z.infer<typeof s
     const owned = await db
       .select({ id: ledgerAccounts.id })
       .from(ledgerAccounts)
-      .where(and(eq(ledgerAccounts.companyId, companyId), inArray(ledgerAccounts.id, [...new Set(ledgerIds)])));
-    if (owned.length !== new Set(ledgerIds).size)
-      throw new Error("One or more Retail ledger accounts belong to another company");
+      .where(
+        and(
+          eq(ledgerAccounts.companyId, companyId),
+          inArray(ledgerAccounts.id, [...new Set(ledgerIds)]),
+          ledgerPostingLeafCondition(companyId)
+        )
+      );
+    if (owned.length !== new Set(ledgerIds).size) {
+      throw new HttpError(
+        400,
+        "One or more Retail ledger accounts are unavailable, belong to another company, or are group headings"
+      );
+    }
   }
   if (typeof patch.bankAccountId === "number") {
     const [bank] = await db

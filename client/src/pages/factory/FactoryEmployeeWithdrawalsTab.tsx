@@ -1,3 +1,4 @@
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Banknote, Users, Loader2, ArrowDownCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -198,21 +199,13 @@ export default function FactoryEmployeeWithdrawalsTab() {
               </div>
               <div>
                 <Label>Cash Account</Label>
-                <Select
+                                <UnifiedAccountPicker
+                  options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
                   value={bulkForm.cashAccountId}
-                  onValueChange={(v) => setBulkForm((f) => ({ ...f, cashAccountId: v }))}
-                >
-                  <SelectTrigger data-testid="select-bulk-cash-account">
-                    <SelectValue placeholder="Select account" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cashAccounts.map((a) => (
-                      <SelectItem key={a.id} value={String(a.id)}>
-                        {a.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onChange={(v) => setBulkForm((f) => ({ ...f, cashAccountId: v }))}
+                  placeholder="Select account"
+                  testId="select-bulk-cash-account"
+                />
               </div>
             </div>
             <div>

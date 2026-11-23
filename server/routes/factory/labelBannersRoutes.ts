@@ -20,7 +20,7 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { labelDesignColors } from "../../../shared/schema";
 import { eq, asc } from "drizzle-orm";
-import { requireNonPOS } from "../../auth";
+import { requireRole } from "../../auth";
 import { z } from "zod";
 import {
   emptyBody,
@@ -30,6 +30,11 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../lib/validateRequest";
+
+// label_design_colors has no company column: banner colours are shared by every
+// company, so only Admin and Developer may create, edit or delete them or
+// replace their images. Reads stay open to every signed-in user.
+const requireBannerEditor = () => requireRole("Admin", "Developer");
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -158,7 +163,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
   app.post(
     "/api/factory/label-design-colors",
     requireAuth,
-    requireNonPOS,
+    requireBannerEditor(),
     labelImageUpload,
     validateRequest(createColorInput),
     async (req: Request, res: Response) => {
@@ -217,7 +222,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
   app.patch(
     "/api/factory/label-design-colors/:slug",
     requireAuth,
-    requireNonPOS,
+    requireBannerEditor(),
     validateRequest(updateColorInput),
     async (req: Request, res: Response) => {
       const { params, body } = validatedInput(req, updateColorInput);
@@ -247,7 +252,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
   app.delete(
     "/api/factory/label-design-colors/:slug",
     requireAuth,
-    requireNonPOS,
+    requireBannerEditor(),
     validateRequest(deleteSlugInput),
     async (req: Request, res: Response) => {
       const { slug } = validatedInput(req, deleteSlugInput).params;
@@ -268,7 +273,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
   app.post(
     "/api/factory/label-banners/:slug",
     requireAuth,
-    requireNonPOS,
+    requireBannerEditor(),
     labelImageUpload,
     validateRequest(uploadBannerInput),
     async (req: Request, res: Response) => {
@@ -299,7 +304,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
   app.delete(
     "/api/factory/label-banners/:slug",
     requireAuth,
-    requireNonPOS,
+    requireBannerEditor(),
     validateRequest(deleteSlugInput),
     async (req: Request, res: Response) => {
       const { slug } = validatedInput(req, deleteSlugInput).params;

@@ -216,10 +216,12 @@ export function registerOrderCrudRoutesPart2(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { id } = validatedInput(req, hiddenInput).params;
         const { isHidden } = req.body;
-        await db
+        const updated = await db
           .update(customerOrders)
           .set({ isHidden })
-          .where(and(eq(customerOrders.id, id), eq(customerOrders.companyId, companyId)));
+          .where(and(eq(customerOrders.id, id), eq(customerOrders.companyId, companyId)))
+          .returning({ id: customerOrders.id });
+        if (updated.length === 0) return res.status(404).json({ message: "Order not found" });
         res.json({ success: true });
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });

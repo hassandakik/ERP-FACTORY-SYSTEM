@@ -1,3 +1,4 @@
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./BulkDialogs.tsx
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -92,24 +93,18 @@ export function BulkDialogsContent({
             </div>
             <div className="space-y-2">
               <Label>Payment Account</Label>
-              <Select value={bulkWithdrawalAccountId} onValueChange={setBulkWithdrawalAccountId}>
-                <SelectTrigger data-testid="select-withdrawal-account">
-                  <SelectValue placeholder="Select account" />
-                </SelectTrigger>
-                <SelectContent>
-                  {bulkWithdrawalAccountType === "cash"
-                    ? cashAccounts?.map((acc) => (
-                        <SelectItem key={acc.id} value={acc.id.toString()}>
-                          {acc.name}
-                        </SelectItem>
-                      ))
-                    : bankAccounts?.map((acc) => (
-                        <SelectItem key={acc.id} value={acc.id.toString()}>
-                          {acc.accountName}
-                        </SelectItem>
-                      ))}
-                </SelectContent>
-              </Select>
+              <UnifiedAccountPicker
+                options={(bulkWithdrawalAccountType === "cash" ? (cashAccounts ?? []) : (bankAccounts ?? [])).map(
+                  (account) => ({
+                    value: String(account.id),
+                    name: String(account.accountName ?? account.name ?? account.bankName ?? "Unnamed account"),
+                  })
+                )}
+                value={bulkWithdrawalAccountId}
+                onChange={setBulkWithdrawalAccountId}
+                placeholder="Select account"
+                testId="select-withdrawal-account"
+              />
             </div>
           </div>
 

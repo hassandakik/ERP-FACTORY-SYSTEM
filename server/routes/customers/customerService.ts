@@ -14,6 +14,7 @@ import {
 } from "../../services/accounting/accountHistoryPolicy";
 import type { CustomerAuditActor } from "./customerRequestContext";
 import { capturePcCustomerCreateTx, capturePcCustomerUpdateTx } from "./customerPcCapture";
+import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";
 
 async function requireCustomer(customerId: number, companyId: number) {
   const customer = await storage.getCustomerById(customerId);
@@ -283,30 +284,42 @@ export const customerService = {
 
   async delete(customerId: number, companyId: number, actor: CustomerAuditActor) {
     const existing = await requireCustomer(customerId, companyId);
-    const { role: _role, ...auditActor } = actor;
-    // Wave 16 (B): retired and audited in one transaction.
     await db.transaction(async (tx) => {
-      await tx
-        .update(customers)
-        .set({ deletedAt: new Date(), active: false })
-        .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
-      await logAudit(
-        {
-          ...auditActor,
-          companyId,
-          action: "delete",
-          tableName: "customers",
-          recordId: existing.id,
-          recordIdentifier: existing.legalName,
-          changes: {
-            name: { old: existing.legalName, new: null },
-            code: { old: existing.code, new: null },
-            phone: { old: existing.phone || null, new: null },
-            openingBalance: { old: existing.openingBalance || "0", new: null },
-          },
-        },
-        tx
-      );
+      // A PC in entry mode records the delete for the cloud (Phase D3).
+      const beforeSha256 = await pcPartyDeleteSnapshotTx(tx, "customer", companyId, customerId);
+      await deleteCustomerTx(tx, existing, actor);
+      await capturePcPartyDeleteTx(tx, "customer", { companyId, id: customerId, beforeSha256, actor });
     });
   },
 };
+
+/**
+ * Retire a customer (soft delete) with its audit row on the caller's
+ * transaction: the one way the live route (DELETE /api/customers/:id) and the
+ * replay of a delete made offline on a PC (server/edge/phase9PartyDeleteApply.ts)
+ * remove one. Wave 16 (B): retired and audited in one transaction.
+ */
+export async function deleteCustomerTx(tx: DbTransaction, existing: Customer, actor: CustomerAuditActor) {
+  const { role: _role, ...auditActor } = actor;
+  await tx
+    .update(customers)
+    .set({ deletedAt: new Date(), active: false })
+    .where(and(eq(customers.id, existing.id), eq(customers.companyId, existing.companyId)));
+  await logAudit(
+    {
+      ...auditActor,
+      companyId: existing.companyId,
+      action: "delete",
+      tableName: "customers",
+      recordId: existing.id,
+      recordIdentifier: existing.legalName,
+      changes: {
+        name: { old: existing.legalName, new: null },
+        code: { old: existing.code, new: null },
+        phone: { old: existing.phone || null, new: null },
+        openingBalance: { old: existing.openingBalance || "0", new: null },
+      },
+    },
+    tx
+  );
+}

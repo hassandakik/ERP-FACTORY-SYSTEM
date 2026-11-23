@@ -3,6 +3,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { requireAuth, requireRole } from "../auth";
 import { pool } from "../db";
+import { requireExportAccess } from "../lib/permissionMiddleware";
 import { logger } from "../lib/logger";
 import { storage } from "../storage";
 import { getWaSettings, sendWhatsAppFileToChatId } from "../services/whatsappService";
@@ -55,10 +56,18 @@ const sendNpAllNowInput = {
   body: z.strictObject({ recipientId: intish }),
 } satisfies RequestSchemas;
 
+// The settings rows hold the Green API credentials and the schedules that
+// decide what is sent to which group: Admin, Developer and Owner only, for
+// reads too, like the rest of the export center (requireRole always admits
+// Developer; it is listed for the route manifest).
+const settingsAdmins = requireRole("Admin", "Developer", "Owner");
+// Sending through the company WhatsApp account needs the named export permission.
+const whatsappSend = requireExportAccess("exp_whatsapp_send");
+
 export function registerWhatsAppRoutesPart2(app: Express) {
   // ── Stock + Net Position Report Settings ────────────────────────────────────
 
-  app.get("/api/whatsapp/stock-settings", requireAuth, async (_req, res) => {
+  app.get("/api/whatsapp/stock-settings", requireAuth, settingsAdmins, async (_req, res) => {
     try {
       const r = await pool.query(
         `SELECT id, company_id, recipient_id, auto_send, enabled,
@@ -93,14 +102,19 @@ export function registerWhatsAppRoutesPart2(app: Express) {
     }
   });
 
-  app.put("/api/whatsapp/stock-settings", requireAuth, validateRequest(stockSettingsInput), async (req, res) => {
-    try {
-      const { companyId, recipientId, autoSend, enabled, frequency, sendHour, sendDayOfWeek } = req.body as Record<
-        string,
-        unknown
-      >;
-      await pool.query(
-        `INSERT INTO whatsapp_stock_settings (id, company_id, recipient_id, auto_send, enabled, frequency, send_hour, send_day_of_week)
+  app.put(
+    "/api/whatsapp/stock-settings",
+    requireAuth,
+    settingsAdmins,
+    validateRequest(stockSettingsInput),
+    async (req, res) => {
+      try {
+        const { companyId, recipientId, autoSend, enabled, frequency, sendHour, sendDayOfWeek } = req.body as Record<
+          string,
+          unknown
+        >;
+        await pool.query(
+          `INSERT INTO whatsapp_stock_settings (id, company_id, recipient_id, auto_send, enabled, frequency, send_hour, send_day_of_week)
          VALUES (1, $1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT (id) DO UPDATE SET
            company_id       = EXCLUDED.company_id,
@@ -110,25 +124,26 @@ export function registerWhatsAppRoutesPart2(app: Express) {
            frequency        = EXCLUDED.frequency,
            send_hour        = EXCLUDED.send_hour,
            send_day_of_week = EXCLUDED.send_day_of_week`,
-        [
-          companyId ?? null,
-          recipientId ?? null,
-          autoSend ?? false,
-          enabled ?? false,
-          frequency ?? "daily",
-          sendHour ?? 18,
-          sendDayOfWeek ?? null,
-        ]
-      );
-      res.json({ message: "Saved" });
-    } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+          [
+            companyId ?? null,
+            recipientId ?? null,
+            autoSend ?? false,
+            enabled ?? false,
+            frequency ?? "daily",
+            sendHour ?? 18,
+            sendDayOfWeek ?? null,
+          ]
+        );
+        res.json({ message: "Saved" });
+      } catch (err: unknown) {
+        res.status(500).json({ message: getErrorMessage(err) });
+      }
     }
-  });
+  );
 
   // ── Net Position Scheduled Export Settings ──────────────────────────────────
 
-  app.get("/api/whatsapp/np-settings", requireAuth, async (_req, res) => {
+  app.get("/api/whatsapp/np-settings", requireAuth, settingsAdmins, async (_req, res) => {
     try {
       const r = await pool.query(
         `SELECT npe.id, npe.recipient_id, npe.frequency, npe.send_hour, npe.send_day_of_week,
@@ -166,14 +181,19 @@ export function registerWhatsAppRoutesPart2(app: Express) {
     }
   });
 
-  app.put("/api/whatsapp/np-settings", requireAuth, validateRequest(npSettingsInput), async (req, res) => {
-    try {
-      const { recipientId, frequency, sendHour, sendDayOfWeek, enabled, autoSend } = req.body as Record<
-        string,
-        unknown
-      >;
-      await pool.query(
-        `INSERT INTO net_position_export_settings
+  app.put(
+    "/api/whatsapp/np-settings",
+    requireAuth,
+    settingsAdmins,
+    validateRequest(npSettingsInput),
+    async (req, res) => {
+      try {
+        const { recipientId, frequency, sendHour, sendDayOfWeek, enabled, autoSend } = req.body as Record<
+          string,
+          unknown
+        >;
+        await pool.query(
+          `INSERT INTO net_position_export_settings
            (id, recipient_id, frequency, send_hour, send_day_of_week, enabled, auto_send)
          VALUES (1, $1, $2, $3, $4, $5, $6)
          ON CONFLICT (id) DO UPDATE SET
@@ -183,20 +203,21 @@ export function registerWhatsAppRoutesPart2(app: Express) {
            send_day_of_week = EXCLUDED.send_day_of_week,
            enabled          = EXCLUDED.enabled,
            auto_send        = EXCLUDED.auto_send`,
-        [
-          recipientId ?? null,
-          frequency ?? "daily",
-          sendHour ?? 18,
-          sendDayOfWeek ?? null,
-          enabled ?? false,
-          autoSend ?? false,
-        ]
-      );
-      res.json({ message: "Saved" });
-    } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+          [
+            recipientId ?? null,
+            frequency ?? "daily",
+            sendHour ?? 18,
+            sendDayOfWeek ?? null,
+            enabled ?? false,
+            autoSend ?? false,
+          ]
+        );
+        res.json({ message: "Saved" });
+      } catch (err: unknown) {
+        res.status(500).json({ message: getErrorMessage(err) });
+      }
     }
-  });
+  );
 
   // ── Send Net Position (all companies) to group + email NOW ──────────────────
   // Full export of every company: owners/administrators only (Developer is always admitted by requireRole).
@@ -221,110 +242,116 @@ export function registerWhatsAppRoutesPart2(app: Express) {
     }
   );
 
-  app.post("/api/whatsapp/send-np-all-now", requireAuth, validateRequest(sendNpAllNowInput), async (req, res) => {
-    const _t = Date.now();
-    const _uid = req.session.userId;
-    const _cid = req.session.currentCompanyId;
-    try {
-      logger.info("whatsapp send-np-all-now started", {
-        module: "whatsapp",
-        action: "sendNpAllNow",
-        userId: _uid,
-        companyId: _cid,
-      });
-      const { recipientId: reqRecipientId } = req.body as Record<string, unknown>;
+  app.post(
+    "/api/whatsapp/send-np-all-now",
+    requireAuth,
+    whatsappSend,
+    validateRequest(sendNpAllNowInput),
+    async (req, res) => {
+      const _t = Date.now();
+      const _uid = req.session.userId;
+      const _cid = req.session.currentCompanyId;
+      try {
+        logger.info("whatsapp send-np-all-now started", {
+          module: "whatsapp",
+          action: "sendNpAllNow",
+          userId: _uid,
+          companyId: _cid,
+        });
+        const { recipientId: reqRecipientId } = req.body as Record<string, unknown>;
 
-      const allCompanies = await storage.getAllCompanies();
-      if (!allCompanies.length) return res.status(400).json({ message: "No companies found" });
+        const allCompanies = await storage.getAllCompanies();
+        if (!allCompanies.length) return res.status(400).json({ message: "No companies found" });
 
-      const today = getClientDate(req);
-      const year = new Date(today).getFullYear();
-      const npStart = `${year}-01-01`;
-      const npEnd = today;
+        const today = getClientDate(req);
+        const year = new Date(today).getFullYear();
+        const npStart = `${year}-01-01`;
+        const npEnd = today;
 
-      // Build ZIP
-      const zipBuf = await new Promise<Buffer>((resolve, reject) => {
-        const chunks: Buffer[] = [];
-        const arc = new ZipArchive({ zlib: { level: 6 } });
-        arc.on("data", (chunk: Buffer) => chunks.push(chunk));
-        arc.on("end", () => resolve(Buffer.concat(chunks)));
-        arc.on("error", reject);
+        // Build ZIP
+        const zipBuf = await new Promise<Buffer>((resolve, reject) => {
+          const chunks: Buffer[] = [];
+          const arc = new ZipArchive({ zlib: { level: 6 } });
+          arc.on("data", (chunk: Buffer) => chunks.push(chunk));
+          arc.on("end", () => resolve(Buffer.concat(chunks)));
+          arc.on("error", reject);
 
-        void (async () => {
-          for (const company of allCompanies) {
-            try {
-              const buf = await generateNetPositionExcel(company.id, company.name, npStart, npEnd);
-              const safe = company.name.replace(/[^a-z0-9]/gi, "_");
-              arc.append(Buffer.isBuffer(buf) ? buf : Buffer.from(buf), {
-                name: `NetPosition_${safe}_${npEnd}.xlsx`,
-              });
-            } catch (e: unknown) {
-              logger.error(`[NpAllNow] Failed for ${company.name}:`, { error: getErrorMessage(e) });
+          void (async () => {
+            for (const company of allCompanies) {
+              try {
+                const buf = await generateNetPositionExcel(company.id, company.name, npStart, npEnd);
+                const safe = company.name.replace(/[^a-z0-9]/gi, "_");
+                arc.append(Buffer.isBuffer(buf) ? buf : Buffer.from(buf), {
+                  name: `NetPosition_${safe}_${npEnd}.xlsx`,
+                });
+              } catch (e: unknown) {
+                logger.error(`[NpAllNow] Failed for ${company.name}:`, { error: getErrorMessage(e) });
+              }
             }
-          }
-          await arc.finalize();
-        })().catch(reject);
-      });
+            await arc.finalize();
+          })().catch(reject);
+        });
 
-      const messages: string[] = [];
+        const messages: string[] = [];
 
-      // WhatsApp send
-      const recipientId = reqRecipientId ? parseInt(String(reqRecipientId)) : null;
-      const sessCompanyId = req.session.currentCompanyId;
-      if (recipientId) {
-        const rq = await pool.query(
-          "SELECT chat_id FROM whatsapp_recipients WHERE id = $1 AND active = true AND company_id = $2",
-          [recipientId, sessCompanyId]
-        );
-        if (rq.rows.length) {
-          const chatId = rq.rows[0].chat_id as string;
-          const waSettings = await getWaSettings();
-          if (waSettings?.enabled) {
-            const waRes = await sendWhatsAppFileToChatId(
-              chatId,
-              zipBuf,
-              `NetPosition_AllCompanies_${today}.zip`,
-              `Net Position Report — All Companies\nPeriod: ${npStart} → ${npEnd}`,
-              "application/zip"
-            );
-            messages.push(`WhatsApp: ${waRes.success ? "sent" : waRes.error}`);
+        // WhatsApp send
+        const recipientId = reqRecipientId ? parseInt(String(reqRecipientId)) : null;
+        const sessCompanyId = req.session.currentCompanyId;
+        if (recipientId) {
+          const rq = await pool.query(
+            "SELECT chat_id FROM whatsapp_recipients WHERE id = $1 AND active = true AND company_id = $2",
+            [recipientId, sessCompanyId]
+          );
+          if (rq.rows.length) {
+            const chatId = rq.rows[0].chat_id as string;
+            const waSettings = await getWaSettings();
+            if (waSettings?.enabled) {
+              const waRes = await sendWhatsAppFileToChatId(
+                chatId,
+                zipBuf,
+                `NetPosition_AllCompanies_${today}.zip`,
+                `Net Position Report — All Companies\nPeriod: ${npStart} → ${npEnd}`,
+                "application/zip"
+              );
+              messages.push(`WhatsApp: ${waRes.success ? "sent" : waRes.error}`);
+            } else {
+              messages.push("WhatsApp not enabled");
+            }
           } else {
-            messages.push("WhatsApp not enabled");
+            messages.push("WhatsApp recipient not found or inactive");
           }
         } else {
-          messages.push("WhatsApp recipient not found or inactive");
+          messages.push("No WhatsApp group selected");
         }
-      } else {
-        messages.push("No WhatsApp group selected");
+
+        // Email send
+        const emailResult = await sendExportEmail(
+          zipBuf,
+          today,
+          allCompanies.map((c) => c.name)
+        );
+        messages.push(`Email: ${emailResult.success ? "sent" : emailResult.error || "failed"}`);
+
+        logger.info("whatsapp send-np-all-now succeeded", {
+          module: "whatsapp",
+          action: "sendNpAllNow",
+          userId: _uid,
+          companyId: _cid,
+          durationMs: Date.now() - _t,
+        });
+        res.json({ message: messages.join(" | ") });
+      } catch (err: unknown) {
+        logger.error("whatsapp send-np-all-now failed", {
+          module: "whatsapp",
+          action: "sendNpAllNow",
+          userId: _uid,
+          companyId: _cid,
+          durationMs: Date.now() - _t,
+          error: err,
+        });
+        logger.error("[NpAllNow] Error:", { error: getErrorMessage(err) || err });
+        res.status(500).json({ message: getErrorMessage(err) });
       }
-
-      // Email send
-      const emailResult = await sendExportEmail(
-        zipBuf,
-        today,
-        allCompanies.map((c) => c.name)
-      );
-      messages.push(`Email: ${emailResult.success ? "sent" : emailResult.error || "failed"}`);
-
-      logger.info("whatsapp send-np-all-now succeeded", {
-        module: "whatsapp",
-        action: "sendNpAllNow",
-        userId: _uid,
-        companyId: _cid,
-        durationMs: Date.now() - _t,
-      });
-      res.json({ message: messages.join(" | ") });
-    } catch (err: unknown) {
-      logger.error("whatsapp send-np-all-now failed", {
-        module: "whatsapp",
-        action: "sendNpAllNow",
-        userId: _uid,
-        companyId: _cid,
-        durationMs: Date.now() - _t,
-        error: err,
-      });
-      logger.error("[NpAllNow] Error:", { error: getErrorMessage(err) || err });
-      res.status(500).json({ message: getErrorMessage(err) });
     }
-  });
+  );
 }

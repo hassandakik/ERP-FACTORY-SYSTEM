@@ -80,10 +80,11 @@
     },
     "phase-5-operational-writers": {
       "verdict": "phase 5 completed behind the durable operational request boundary",
-      "reason": "The final operational families now receive browser/offline-stable client request identity and are claimed by a company-scoped durable server boundary before the legacy handlers execute. Identical retries/concurrent submissions replay one result; changed payload under a reused identity conflicts; uncertain outcomes fail closed.",
+      "reason": "The final operational families now receive browser/offline-stable client request identity and are claimed by a company-scoped durable server boundary before the legacy handlers execute. Identical retries/concurrent submissions replay one result; changed payload under a reused identity conflicts; uncertain outcomes fail closed. (Offline mode D4 moved the credit note create, unchanged, from creditNoteRoutes.ts into services/inventory/creditNoteCreate.ts: the route still runs it behind the same operational request boundary, and the Phase 9 PC replay runs it exactly once under its receipt.)",
       "files": [
         "server/routes/containers/offload/create.ts",
         "server/routes/creditNoteRoutes.ts",
+        "server/services/inventory/creditNoteCreate.ts",
         "server/routes/factory/containers/create.ts",
         "server/routes/factory/containers/delete.ts",
         "server/routes/factory/containers/other-charges.ts",
@@ -110,7 +111,6 @@
       "verdict": "phase 6 completed with deterministic durable source identity",
       "reason": "These special-purpose routes are not given browser-generated request IDs. The server derives a stable migration/import/repair source key from the operation kind, target company and canonical source payload (or an explicit sourceRunId/importBatchId), persists that key before execution, replays completed reruns, rejects changed data under a reused key, releases definite validation failures, and fails closed on uncertain server outcomes.",
       "files": [
-        "server/routes/admin/adminPoFixRoutes.ts",
         "server/routes/creditSalesImportRoutes.ts",
         "server/routes/exchangeRateRoutes.ts",
         "server/routes/posImportRoutes.ts",

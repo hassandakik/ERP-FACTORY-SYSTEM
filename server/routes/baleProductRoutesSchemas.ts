@@ -37,11 +37,17 @@ export const importPendingBarcodesInput = {
   body: z.strictObject({ barcodes: z.array(importedBarcode).optional() }),
 } satisfies RequestSchemas;
 
-// storage.updatePendingBarcode writes the body as-is, so companyId is accepted
-// (and written) today.
+// The handler keeps only the label fields; companyId (checked by the
+// company-scope boundary), id and createdAt are accepted and dropped.
 export const updatePendingBarcodeInput = {
   params: stringIdParams,
-  body: z.strictObject({ ...pendingBarcodeFields, companyId: z.number().optional() }),
+  body: z.strictObject({
+    ...pendingBarcodeFields,
+    barcode: z.string().min(1).max(100).optional(),
+    companyId: z.number().optional(),
+    id: z.unknown().optional(),
+    createdAt: z.unknown().optional(),
+  }),
 } satisfies RequestSchemas;
 
 export const markBarcodesPrintedInput = {

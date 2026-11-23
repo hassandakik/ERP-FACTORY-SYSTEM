@@ -25,7 +25,11 @@ export const createFactoryProductInput = {
     sellingPrice: numericText.nullable().optional(),
     productionPrice: numericText.nullable().optional(),
     labelDesignColor: z.string().nullable().optional(),
-    adminAuth: z.strictObject({ username: z.string(), password: z.string() }).optional(),
+    // The handler answers 403 for missing credentials, so each part is optional here.
+    adminAuth: z
+      .strictObject({ username: z.string().optional(), password: z.string().optional() })
+      .nullable()
+      .optional(),
     nameEn: notUsed, // sent by client/src/components/CreateBaleProductDialog.tsx; not used
     nameAr: notUsed, // sent by client/src/components/CreateBaleProductDialog.tsx; not used
     descriptionEn: notUsed, // sent by client/src/components/CreateBaleProductDialog.tsx; not used
@@ -34,14 +38,12 @@ export const createFactoryProductInput = {
 } satisfies RequestSchemas;
 
 /**
- * PATCH /api/factory/bale-products/:id writes the body straight into
- * factory_bale_products (scoped to the session company), so every column of
- * that table is accepted, companyId included.
+ * PATCH /api/factory/bale-products/:id: the fields pickEditableProductFields
+ * (productWriteHelpers.ts) lets an edit change.
  */
 export const updateFactoryProductInput = {
   params: stringIdParams,
   body: z.strictObject({
-    companyId: z.number().optional(),
     code: z.string().optional(),
     articleCode: z.string().nullable().optional(),
     name: z.string().optional(),
@@ -54,7 +56,6 @@ export const updateFactoryProductInput = {
     productionPrice: numericText.nullable().optional(),
     labelDesignColor: z.string().nullable().optional(),
     active: z.boolean().optional(),
-    deletedAt: z.null().optional(),
   }),
 } satisfies RequestSchemas;
 

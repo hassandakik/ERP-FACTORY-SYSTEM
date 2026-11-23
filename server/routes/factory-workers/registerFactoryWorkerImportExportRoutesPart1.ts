@@ -153,8 +153,11 @@ export function registerFactoryWorkerImportExportRoutesPart1(app: Express, requi
               "weeklySalary",
               "biWeeklySalary",
             ]) {
-              if (mapped[f] !== undefined && mapped[f] !== "")
-                mapped[f] = String(toMoney(String(mapped[f] ?? "")).toNumber());
+              if (mapped[f] === undefined) continue;
+              // A blank cell must not reach a numeric column as "": drop it, so
+              // an update keeps the stored value and an insert takes the default.
+              if (mapped[f] === null || String(mapped[f]).trim() === "") delete mapped[f];
+              else mapped[f] = String(toMoney(String(mapped[f])).toNumber());
             }
 
             // Find existing worker

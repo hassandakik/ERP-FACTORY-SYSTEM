@@ -11,27 +11,32 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // Each row is checked by containerTrackingImportRowSchema inside the handler,
-// which reports a bad row in `errors` rather than failing the import.
+// which reports a bad row in `errors` rather than failing the import. A null,
+// array or scalar entry is accepted here so the handler can report it too.
 const importCell = z.unknown().optional();
+const malformedImportRow = z.union([z.null(), z.string(), z.number(), z.boolean(), z.array(z.unknown())]);
 const trackingImportInput = {
   query: emptyQuery,
   body: z.strictObject({
     rows: z.array(
-      z.strictObject({
-        containerNumber: importCell,
-        shopName: importCell,
-        eta: importCell,
-        transporter: importCell,
-        transportFee: importCell,
-        numberPlate: importCell,
-        trackingLocation: importCell,
-        borderDate: importCell,
-        offloadDate: importCell,
-        agent: importCell,
-        dutyFee: importCell,
-        docReceived: importCell,
-        trackingDescription: importCell,
-      })
+      z.union([
+        z.strictObject({
+          containerNumber: importCell,
+          shopName: importCell,
+          eta: importCell,
+          transporter: importCell,
+          transportFee: importCell,
+          numberPlate: importCell,
+          trackingLocation: importCell,
+          borderDate: importCell,
+          offloadDate: importCell,
+          agent: importCell,
+          dutyFee: importCell,
+          docReceived: importCell,
+          trackingDescription: importCell,
+        }),
+        malformedImportRow,
+      ])
     ),
   }),
 } satisfies RequestSchemas;
@@ -65,10 +70,16 @@ export function registerContainerTrackingRoutesPart1(app: Express) {
         const errors: string[] = [];
 
         for (const row of rows) {
+          // A null, array or scalar entry is a malformed row: report it rather than
+          // letting a property read on it fail the whole import.
+          const rowLabel =
+            row && typeof row === "object" && !Array.isArray(row) && row.containerNumber
+              ? String(row.containerNumber)
+              : "unknown";
           try {
             const parseResult = containerTrackingImportRowSchema.safeParse(row);
             if (!parseResult.success) {
-              errors.push(`Invalid row data for ${row.containerNumber || "unknown"}`);
+              errors.push(`Invalid row data for ${rowLabel}`);
               continue;
             }
 
@@ -190,7 +201,7 @@ export function registerContainerTrackingRoutesPart1(app: Express) {
               updated++;
             }
           } catch (rowError: unknown) {
-            errors.push(`Error processing ${row.containerNumber || "unknown"}: ${getErrorMessage(rowError)}`);
+            errors.push(`Error processing ${rowLabel}: ${getErrorMessage(rowError)}`);
           }
         }
 

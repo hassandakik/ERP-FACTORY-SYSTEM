@@ -11,7 +11,6 @@ import { eq, and } from "drizzle-orm";
 import { factoryWorkers } from "@shared/schema";
 import { checkFactoryWorkerContractAccess, getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { removeFactoryWorkerFromCategories } from "../../lib/factoryWorkerCategoryMembership";
-import { recordInactiveDays } from "./crudRecordInactiveDays";
 
 export function registerFactoryWorkerCrudRoutesPart1(app: Express, requireAuth: RequestHandler, db: Database) {
   // PATCH /api/factory/workers/:id - Update worker
@@ -73,16 +72,6 @@ export function registerFactoryWorkerCrudRoutesPart1(app: Express, requireAuth: 
           .returning();
 
         if (!updated) return res.status(404).json({ message: "Worker not found" });
-
-        if (becomingInactive) {
-          const tomorrow = new Date(Date.parse(`${todayForStatus}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-          await recordInactiveDays(db, companyId, updated.id, todayForStatus, tomorrow);
-        }
-        if (becomingActive) {
-          const inactiveStart =
-            previousWorker.contractEndDate || previousWorker.updatedAt?.toISOString().slice(0, 10) || todayForStatus;
-          await recordInactiveDays(db, companyId, updated.id, inactiveStart, todayForStatus);
-        }
         if (!updated.active) {
           await removeFactoryWorkerFromCategories(db, companyId, updated.id);
         }
@@ -135,10 +124,6 @@ export function registerFactoryWorkerCrudRoutesPart1(app: Express, requireAuth: 
 
         if (!updated) return res.status(404).json({ message: "Worker not found" });
 
-        if (previousWorker.active) {
-          const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-          await recordInactiveDays(db, companyId, updated.id, today, tomorrow);
-        }
         await removeFactoryWorkerFromCategories(db, companyId, updated.id);
 
         await writeDaybookEntry(db, {
@@ -186,12 +171,6 @@ export function registerFactoryWorkerCrudRoutesPart1(app: Express, requireAuth: 
           .returning();
 
         if (!updated) return res.status(404).json({ message: "Worker not found" });
-
-        if (!previousWorker.active) {
-          const inactiveStart =
-            previousWorker.contractEndDate || previousWorker.updatedAt?.toISOString().slice(0, 10) || today;
-          await recordInactiveDays(db, companyId, updated.id, inactiveStart, today);
-        }
 
         await writeDaybookEntry(db, {
           companyId,

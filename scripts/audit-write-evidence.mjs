@@ -87,6 +87,9 @@ export const PHASE4_OPERATIONAL_REQUEST_BOUNDARY_WRITERS = new Set([
 export const PHASE5_OPERATIONAL_REQUEST_BOUNDARY_WRITERS = new Set([
   "server/routes/containers/offload/create.ts",
   "server/routes/creditNoteRoutes.ts",
+  // Offline mode D4: the credit note create moved, unchanged, into this service
+  // (called behind the same route boundary, and by the exactly-once PC replay).
+  "server/services/inventory/creditNoteCreate.ts",
   "server/routes/factory/containers/create.ts",
   "server/routes/factory/containers/delete.ts",
   "server/routes/factory/containers/other-charges.ts",
@@ -110,7 +113,6 @@ export const PHASE5_OPERATIONAL_REQUEST_BOUNDARY_WRITERS = new Set([
 ]);
 
 export const PHASE6_SPECIAL_PURPOSE_COMPLETED_WRITERS = new Set([
-  "server/routes/admin/adminPoFixRoutes.ts",
   "server/routes/creditSalesImportRoutes.ts",
   "server/routes/exchangeRateRoutes.ts",
   "server/routes/factory/docs-users/companyImportRoutes.ts",

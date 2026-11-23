@@ -14,9 +14,13 @@ import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchema
 import { propertyMonthlyLedger, propertyContracts, propertyPayments } from "../../../shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 
-import { ApplySnapshot, parseNum } from "./_helpers";
+import { parseNum } from "./_helpers";
+import { resultRows } from "../../lib/queryResult";
+import { loadRunForUndo, markRunUndone, RepairRunRefusal } from "./repairRun";
 import { retiredVoucherNumber } from "../../services/accounting/voucherRetirement";
 import { writeAuditEvent } from "../../services/audit";
+import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
+import { assertUndoInCompany, ORPHAN_RETIREMENT_REASON, UndoOutsideCompanyError } from "./undoScope";
 
 // The client sends back the `snapshot` that POST /api/admin/repair-balances/apply returned
 // (ApplySnapshot in ./_helpers), so these shapes mirror what apply.ts builds.
@@ -98,53 +102,100 @@ export function registerBalanceRepairUndoRoutes(app: Express) {
     validateRequest(undoInput),
     async (req: Request, res: Response) => {
       try {
-        const { snapshot } = req.body as { snapshot: ApplySnapshot };
-        if (!snapshot) return res.status(400).json({ message: "No snapshot provided" });
-
-        // 1. Revert ledger drift
-        for (const s of snapshot.ledgerSnapshots ?? []) {
-          await db
-            .update(propertyMonthlyLedger)
-            .set({ paidAmount: s.oldPaid.toFixed(2) })
-            .where(eq(propertyMonthlyLedger.id, s.id));
+        const companyId: number | undefined = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const { snapshot, repairRunId } = (req.body ?? {}) as { snapshot?: unknown; repairRunId?: unknown };
+        if (!snapshot || typeof snapshot !== "object") {
+          return res.status(409).json({ code: "REPAIR_SNAPSHOT_MISSING", message: "No snapshot provided" });
         }
 
-        // 2. Remove inserted voucher entries
-        // 3. Re-soft-delete vouchers that were un-deleted
-        // Both run in one transaction so no voucher is left half-reverted at commit.
+        // The client only says which run to undo (repairRunId) and shows the
+        // snapshot apply gave it. Everything written below comes from the
+        // stored record of that run in the active company (./repairRun.ts): a
+        // snapshot that does not match it, or a run that is missing, another
+        // company's or already undone, is refused with 409 and changes nothing.
+        // The whole undo runs in one transaction.
+        let counts = { ledgerRestored: 0, entriesRemoved: 0, orphansRestored: 0, depositsRestored: 0 };
         await db.transaction(async (tx) => {
-          for (const entryId of snapshot.voucherEntriesAdded ?? []) {
-            await tx.execute(sql`DELETE FROM voucher_entries WHERE id = ${entryId}`);
+          const run = await loadRunForUndo(tx, companyId, repairRunId, snapshot);
+          // Defence in depth: the stored rows are still checked against the company.
+          await assertUndoInCompany(tx, companyId, {
+            ledgerSnapshots: run.ledger,
+            depositSnapshots: run.deposits,
+            voucherEntriesAdded: run.entriesAdded,
+            vouchersUndeleted: run.vouchersUndeleted.map((id) => ({ id })),
+            transfersDeleted: run.transfers.map((t) => ({
+              id: t.id,
+              fromCompanyId: t.from_company_id,
+              toCompanyId: t.to_company_id,
+              fromLedgerAccountId: t.from_ledger_account_id,
+              toLedgerAccountId: t.to_ledger_account_id,
+              fromVoucherId: t.from_voucher_id,
+              toVoucherId: t.to_voucher_id,
+            })),
+            orphanedVouchersDeleted: run.orphanedVouchers,
+          });
+
+          // 1. Revert ledger drift
+          for (const s of run.ledger) {
+            await tx
+              .update(propertyMonthlyLedger)
+              .set({ paidAmount: s.oldPaid.toFixed(2) })
+              .where(and(eq(propertyMonthlyLedger.id, s.id), eq(propertyMonthlyLedger.companyId, companyId)));
           }
 
-          for (const v of snapshot.vouchersUndeleted ?? []) {
-            await tx.execute(sql`UPDATE vouchers SET deleted_at = NOW() WHERE id = ${v.id}`);
+          // 2. Remove inserted voucher entries
+          for (const entryId of run.entriesAdded) {
+            await tx.execute(sql`
+              DELETE FROM voucher_entries
+               WHERE id = ${entryId}
+                 AND voucher_id IN (SELECT id FROM vouchers WHERE company_id = ${companyId})
+            `);
           }
-        });
 
-        // 4. Restore the orphaned vouchers the apply retired. Wave 16 (A): the
-        // apply soft-deletes them with their lines, so the undo clears the
-        // delete and gives the number back, only for a voucher still retired
-        // under the number the snapshot names. It used to insert vouchers and
-        // lines from the request body.
-        for (const ov of snapshot.orphanedVouchersDeleted ?? []) {
-          const voucherId = Number(ov.id);
-          if (!Number.isInteger(voucherId) || voucherId <= 0 || typeof ov.voucherNumber !== "string") continue;
-          const voucherNumber = ov.voucherNumber;
-          await db.transaction(async (tx) => {
+          // 3. Re-soft-delete vouchers that were un-deleted
+          for (const id of run.vouchersUndeleted) {
+            await tx.execute(
+              sql`UPDATE vouchers SET deleted_at = NOW() WHERE id = ${id} AND company_id = ${companyId}`
+            );
+          }
+
+          // 4. Restore the orphaned vouchers the apply retired. Wave 16 (A): the
+          // apply soft-deletes them with their lines, so the undo clears the
+          // delete and gives the number back, only for a voucher still retired
+          // under the recorded number and retired by a balance repair.
+          for (const ov of run.orphanedVouchers) {
+            const voucherId = ov.id;
+            const voucherNumber = ov.voucherNumber;
+            // Voucher numbers are unique: a number released by the apply and
+            // reused since cannot be given back, so the undo is refused cleanly.
+            const taken = await tx.execute(
+              sql`SELECT 1 FROM vouchers WHERE voucher_number = ${voucherNumber} AND id <> ${voucherId}`
+            );
+            if (resultRows(taken).length > 0) {
+              throw new RepairRunRefusal(
+                "REPAIR_UNDO_NUMBER_TAKEN",
+                `Voucher number ${voucherNumber} has been reused since the repair, so the retired voucher cannot be restored.`
+              );
+            }
             const restored = await tx.execute(sql`
               UPDATE vouchers SET deleted_at = NULL, voucher_number = ${voucherNumber}
                WHERE id = ${voucherId} AND deleted_at IS NOT NULL
                  AND voucher_number = ${retiredVoucherNumber(voucherNumber, voucherId)}
+                 AND EXISTS (
+                   SELECT 1 FROM audit_log a
+                    WHERE a.table_name = 'vouchers' AND a.action = 'delete' AND a.record_id = vouchers.id
+                      AND a.changes -> 'reason' ->> 'new' = ${ORPHAN_RETIREMENT_REASON}
+                 )
               RETURNING company_id
             `);
-            const companyId = Number((restored.rows[0] as { company_id?: unknown } | undefined)?.company_id);
-            if (!companyId) return;
+            const voucherCompanyId = Number((restored.rows[0] as { company_id?: unknown } | undefined)?.company_id);
+            if (!voucherCompanyId) continue;
             await writeAuditEvent(
               {
                 userId: req.session.userId ?? "unknown",
                 username: req.session.username || "unknown",
-                companyId,
+                companyId: voucherCompanyId,
                 action: "restore",
                 tableName: "vouchers",
                 recordId: voucherId,
@@ -157,42 +208,54 @@ export function registerBalanceRepairUndoRoutes(app: Express) {
               },
               tx
             );
-          });
-        }
+          }
 
-        // 5. Re-insert deleted inter_company_transfers rows
-        for (const t of snapshot.transfersDeleted ?? []) {
-          await db.execute(sql`
-            INSERT INTO inter_company_transfers
-              (id, transfer_type, from_company_id, to_company_id, transfer_date, amount,
-               from_ledger_account_id, to_ledger_account_id, from_voucher_id, to_voucher_id,
-               description, source_payment_id)
-            VALUES
-              (${t.id}, ${t.transferType}, ${t.fromCompanyId}, ${t.toCompanyId}, ${t.transferDate}::date, ${t.amount},
-               ${t.fromLedgerAccountId}, ${t.toLedgerAccountId}, ${t.fromVoucherId}, ${t.toVoucherId},
-               ${t.description}, ${t.sourcePaymentId})
-            ON CONFLICT (id) DO NOTHING
-          `);
-        }
+          // 5. Re-insert the deleted inter_company_transfers rows exactly as
+          // apply recorded them.
+          for (const t of run.transfers) {
+            await tx.execute(sql`
+              INSERT INTO inter_company_transfers
+                (id, transfer_type, from_company_id, to_company_id, transfer_date, amount,
+                 from_ledger_account_id, to_ledger_account_id, from_voucher_id, to_voucher_id,
+                 description, source_payment_id, created_at)
+              VALUES
+                (${t.id}, ${t.transfer_type}, ${t.from_company_id}, ${t.to_company_id}, ${t.transfer_date}::date,
+                 ${t.amount}::numeric, ${t.from_ledger_account_id}, ${t.to_ledger_account_id}, ${t.from_voucher_id},
+                 ${t.to_voucher_id}, ${t.description}, ${t.source_payment_id}, ${t.created_at}::timestamp)
+              ON CONFLICT (id) DO NOTHING
+            `);
+          }
 
-        // 6. Revert deposit flags
-        for (const s of snapshot.depositSnapshots ?? []) {
-          await db
-            .update(propertyContracts)
-            .set({
-              guaranteePostedToStatement: s.oldFlag,
-              guaranteePostedAmount: s.oldPostedAmount.toFixed(2),
-            })
-            .where(eq(propertyContracts.id, s.contractId));
-        }
+          // 6. Revert deposit flags
+          for (const s of run.deposits) {
+            await tx
+              .update(propertyContracts)
+              .set({
+                guaranteePostedToStatement: s.oldFlag,
+                guaranteePostedAmount: s.oldPostedAmount.toFixed(2),
+              })
+              .where(and(eq(propertyContracts.id, s.contractId), eq(propertyContracts.companyId, companyId)));
+          }
 
-        res.json({
-          ledgerRestored: (snapshot.ledgerSnapshots ?? []).length,
-          entriesRemoved: (snapshot.voucherEntriesAdded ?? []).length,
-          orphansRestored: (snapshot.transfersDeleted ?? []).length,
-          depositsRestored: (snapshot.depositSnapshots ?? []).length,
+          await markRunUndone(tx, req, companyId, Number(repairRunId));
+          counts = {
+            ledgerRestored: run.ledger.length,
+            entriesRemoved: run.entriesAdded.length,
+            orphansRestored: run.transfers.length,
+            depositsRestored: run.deposits.length,
+          };
         });
+
+        res.json(counts);
       } catch (err: unknown) {
+        if (err instanceof RepairRunRefusal) {
+          return res.status(409).json({ code: err.code, message: err.message });
+        }
+        if (err instanceof UndoOutsideCompanyError) {
+          return res.status(404).json({ code: "REPAIR_SNAPSHOT_OUTSIDE_COMPANY", message: err.message });
+        }
+        const closed = closedPeriodErrorResponse(err);
+        if (closed) return res.status(closed.status).json(closed.body);
         logger.error("[BalanceRepair] undo error:", { error: err });
         res.status(500).json({ message: getErrorMessage(err) });
       }
