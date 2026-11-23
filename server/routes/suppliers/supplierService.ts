@@ -1,5 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { companyScopedSuppliers, type CompanyScopedSupplier } from "@shared/schema/supplierCompanyScope";
+import { stockGroups } from "@shared/schema";
 
 import { db, type DbTransaction } from "../../db";
 import { logAudit } from "../_helpers";
@@ -151,6 +152,28 @@ export async function updateSupplierTx(
     .from(companyScopedSuppliers)
     .where(and(eq(companyScopedSuppliers.id, supplierId), eq(companyScopedSuppliers.companyId, companyId)));
   if (!before) throw new SupplierRouteError(404, "Supplier not found");
+  // These checks belong on the shared transaction, not only the HTTP wrapper:
+  // offline replay and future callers must not bypass company ownership.
+  if (parsed.code && parsed.code !== before.code) {
+    const [duplicate] = await tx
+      .select({ id: companyScopedSuppliers.id })
+      .from(companyScopedSuppliers)
+      .where(and(
+        eq(companyScopedSuppliers.companyId, companyId),
+        eq(companyScopedSuppliers.code, parsed.code),
+        ne(companyScopedSuppliers.id, supplierId)
+      ))
+      .limit(1);
+    if (duplicate) throw new SupplierRouteError(400, "Supplier code already exists in this company");
+  }
+  if (parsed.stockGroupId != null) {
+    const [ownedGroup] = await tx
+      .select({ id: stockGroups.id })
+      .from(stockGroups)
+      .where(and(eq(stockGroups.id, parsed.stockGroupId), eq(stockGroups.companyId, companyId)))
+      .limit(1);
+    if (!ownedGroup) throw new SupplierRouteError(404, "Stock group not found");
+  }
   const after = { ...before, ...parsed };
   assertAccountChangeAllowed({
     role,
