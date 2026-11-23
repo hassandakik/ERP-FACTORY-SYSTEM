@@ -114,4 +114,9 @@ export const phase3RemainingTranslationsPart39: readonly Phase3SharedUiEntry[] =
     ar: "يجب ألا يتجاوز {{0}} 2000 حرف",
     fr: "{{0}} doit contenir au plus 2000 caractères",
   },
+  {
+    en: "Invalid locationId",
+    ar: "معرّف الموقع غير صالح",
+    fr: "Identifiant d'emplacement invalide",
+  },
 ];

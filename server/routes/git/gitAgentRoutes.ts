@@ -4,7 +4,7 @@
  * Registered by ./index.ts in the same order as the original single file;
  * Express resolves first-match, so that order is behaviour.
  */
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -15,8 +15,20 @@ import { resultRows } from "../../lib/queryResult";
 import { parseMoneyInput, toMoney } from "../../lib/money";
 import { sqlArray } from "../../lib/sqlArray";
 import type { GitAgentAdjustmentRow, GitAgentAdjustment } from "./gitAgentRoutesTypes";
+import { requestedSessionCompanyId } from "../helpers/requestedSessionCompanyId";
 
-// The handlers parse companyId and id themselves (parseInt, unchecked).
+/**
+ * The session company named by the `:companyId` path parameter, or null after
+ * answering 404: another company's id, or a non-canonical alias of the session
+ * company's id ("120e-1"), is answered like a missing company.
+ */
+function pathCompanyId(req: Request, res: Response): number | null {
+  const companyId = requestedSessionCompanyId(req, req.params.companyId, { required: true });
+  if (companyId === null) res.status(404).json({ message: "Company not found" });
+  return companyId;
+}
+
+// The handlers resolve companyId through pathCompanyId and parse id themselves.
 const agentParams = z.strictObject({ companyId: stringParam, agentName: stringParam });
 const idOrText = z.union([z.number(), z.string()]);
 
@@ -64,7 +76,8 @@ export function registerGitAgentRoutes(app: Express) {
   // ── Agent notes (per-company, per-agent, shared across all users) ─────────
   app.get("/api/git/agent-note/:companyId/:agentName", requireAuth, async (req, res) => {
     try {
-      const companyId = parseInt(req.params.companyId, 10);
+      const companyId = pathCompanyId(req, res);
+      if (companyId === null) return;
       const agentName = req.params.agentName;
       const row = await db.execute(
         sql`SELECT note FROM git_agent_notes WHERE company_id = ${companyId} AND agent_name = ${agentName} LIMIT 1`
@@ -82,7 +95,8 @@ export function registerGitAgentRoutes(app: Express) {
     validateRequest(agentNoteInput),
     async (req, res) => {
       try {
-        const companyId = parseInt(req.params.companyId, 10);
+        const companyId = pathCompanyId(req, res);
+        if (companyId === null) return;
         const agentName = req.params.agentName;
         const note: string = (req.body.note ?? "").trim();
         await db.execute(
@@ -100,7 +114,8 @@ export function registerGitAgentRoutes(app: Express) {
   // ── Bulk fetch: all notes for a company (one round-trip) ─────────────────
   app.get("/api/git/agent-notes-bulk/:companyId", requireAuth, async (req, res) => {
     try {
-      const companyId = parseInt(req.params.companyId, 10);
+      const companyId = pathCompanyId(req, res);
+      if (companyId === null) return;
       const rows = await db.execute(sql`SELECT agent_name, note FROM git_agent_notes WHERE company_id = ${companyId}`);
       res.json({ notes: rows.rows.map((r) => ({ agentName: r.agent_name, note: r.note ?? "" })) });
     } catch (err: unknown) {
@@ -111,7 +126,8 @@ export function registerGitAgentRoutes(app: Express) {
   // ── Bulk fetch: all adjustments for a company (one round-trip) ────────────
   app.get("/api/git/agent-adjustments-bulk/:companyId", requireAuth, async (req, res) => {
     try {
-      const companyId = parseInt(req.params.companyId, 10);
+      const companyId = pathCompanyId(req, res);
+      if (companyId === null) return;
       const result = await db.execute(
         sql`SELECT agent_name, id, description, amount, type, created_at
             FROM git_agent_adjustments
@@ -139,7 +155,8 @@ export function registerGitAgentRoutes(app: Express) {
   // ── Agent manual adjustment entries (per-company, per-agent) ──────────────
   app.get("/api/git/agent-adjustments/:companyId/:agentName", requireAuth, async (req, res) => {
     try {
-      const companyId = parseInt(req.params.companyId, 10);
+      const companyId = pathCompanyId(req, res);
+      if (companyId === null) return;
       const agentName = req.params.agentName;
       const result = await db.execute(
         sql`SELECT id, description, amount, type, created_at
@@ -168,7 +185,8 @@ export function registerGitAgentRoutes(app: Express) {
     validateRequest(createAdjustmentInput),
     async (req, res) => {
       try {
-        const companyId = parseInt(req.params.companyId, 10);
+        const companyId = pathCompanyId(req, res);
+        if (companyId === null) return;
         const agentName = req.params.agentName;
         const description: string = (req.body.description ?? "").trim();
         const amount = parseMoneyInput(req.body.amount)?.toNumber() ?? NaN;
@@ -204,7 +222,8 @@ export function registerGitAgentRoutes(app: Express) {
     validateRequest(deleteAdjustmentInput),
     async (req, res) => {
       try {
-        const companyId = parseInt(req.params.companyId, 10);
+        const companyId = pathCompanyId(req, res);
+        if (companyId === null) return;
         const agentName = req.params.agentName;
         const id = parseInt(req.params.id, 10);
         await db.execute(
@@ -225,7 +244,8 @@ export function registerGitAgentRoutes(app: Express) {
 
   app.get("/api/git/agent-prepaid/:companyId/:agentName", requireAuth, async (req, res) => {
     try {
-      const companyId = parseInt(req.params.companyId, 10);
+      const companyId = pathCompanyId(req, res);
+      if (companyId === null) return;
       const agentName = req.params.agentName;
       const result = await db.execute(
         sql`SELECT container_id FROM git_prepaid_designations
@@ -245,7 +265,8 @@ export function registerGitAgentRoutes(app: Express) {
     validateRequest(setAllPrepaidInput),
     async (req, res) => {
       try {
-        const companyId = parseInt(req.params.companyId, 10);
+        const companyId = pathCompanyId(req, res);
+        if (companyId === null) return;
         const agentName = req.params.agentName;
         const containerIds: number[] = (req.body.containerIds ?? []).map(Number).filter((n: number) => !isNaN(n));
         const userId = (req as { user: { id: unknown } }).user?.id ?? null;
@@ -287,7 +308,8 @@ export function registerGitAgentRoutes(app: Express) {
     validateRequest(replacePrepaidInput),
     async (req, res) => {
       try {
-        const companyId = parseInt(req.params.companyId, 10);
+        const companyId = pathCompanyId(req, res);
+        if (companyId === null) return;
         const agentName = req.params.agentName;
         const { oldContainerId, newContainerId, confirmDifferentAmount } = req.body;
         const userId = (req as { user: { id: unknown } }).user?.id ?? null;
