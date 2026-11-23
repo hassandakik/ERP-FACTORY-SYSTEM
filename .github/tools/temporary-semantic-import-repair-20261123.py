@@ -117,3 +117,40 @@ print("FILES_FIXED", len(changes))
 print("MISSING_IMPORTS_UNMAPPED", len(unresolved))
 for x in unresolved[:90]:
     print("UNMAPPED", repr(x))
+
+
+# TypeScript excludes some .mjs runtime modules. Repair their exact renamed
+# import paths too, using the same Git rename proof; never edit business logic.
+import_re = re.compile(r'(?P<prefix>\bfrom\s*|\brequire\s*\(\s*|\bimport\s*\(\s*)(?P<quote>["\x27])(?P<module>\.{1,2}/[^"\x27]+)(?P=quote)')
+runtime_files = git("ls-files", "*.mjs", "*.js").splitlines()
+runtime_rewrites = []
+for source in runtime_files:
+    if not source.startswith(("server/", "scripts/", "build/", "client/src/")):
+        continue
+    source_path = ROOT / source
+    if not source_path.is_file():
+        continue
+    original = source_path.read_text(errors="replace")
+    def fix_runtime_import(m):
+        module = m.group("module")
+        target, kind = import_target(source, module)
+        if not target:
+            return m.group(0)
+        if any((ROOT / candidate).is_file() for candidate in file_resolution(target)):
+            return m.group(0)
+        mapped = [(old,renames[old]) for old in file_resolution(target) if old in renames]
+        mapped = [(old,new) for old,new in mapped if (ROOT/new).is_file()]
+        if len({new for old,new in mapped}) != 1:
+            return m.group(0)
+        old, new = mapped[0]
+        fixed = rewrite_spec(source, old, new, kind, module)
+        if not fixed or fixed == module:
+            return m.group(0)
+        runtime_rewrites.append((source, module, fixed))
+        return m.group(0).replace(m.group("quote")+module+m.group("quote"), m.group("quote")+fixed+m.group("quote"))
+    updated = import_re.sub(fix_runtime_import, original)
+    if updated != original:
+        source_path.write_text(updated)
+print("RUNTIME_MODULE_REMAPS", len(runtime_rewrites))
+for src, old, new in runtime_rewrites[:100]:
+    print("RUNTIME_REMAP", src, old, "->", new)
