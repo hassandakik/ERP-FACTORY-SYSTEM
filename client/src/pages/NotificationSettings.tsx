@@ -2,6 +2,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { PageHeader } from "@/components/PageHeader";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { Bell, Truck, FileText, ArrowLeftRight, CheckCircle2, X, Loader2, Shield } from "lucide-react";
@@ -74,9 +75,12 @@ const GROUP_ICONS: Record<string, typeof Truck> = {
 export default function NotificationSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
 
   const { data: rules = [], isLoading: rulesLoading } = useQuery<NotifRule[]>({
-    queryKey: ["/api/notification-rules"],
+    queryKey: ["/api/notification-rules", companyId],
+    enabled: !!companyId,
     queryFn: async () => {
       const r = await fetch("/api/notification-rules", { credentials: "include" });
       if (!r.ok) throw new Error("Failed to load rules");
@@ -85,7 +89,8 @@ export default function NotificationSettings() {
   });
 
   const { data: allUsers = [], isLoading: usersLoading } = useQuery<UserItem[]>({
-    queryKey: ["/api/notification-users"],
+    queryKey: ["/api/notification-users", companyId],
+    enabled: !!companyId,
     queryFn: async () => {
       const r = await fetch("/api/notification-users", { credentials: "include" });
       if (!r.ok) throw new Error("Failed to load users");
@@ -103,7 +108,7 @@ export default function NotificationSettings() {
     mutationFn: ({ eventType, recipientUserIds }: { eventType: string; recipientUserIds: string[] }) =>
       apiRequest("PUT", "/api/notification-rules", { eventType, recipientUserIds }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notification-rules"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] });
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Save failed", description: err.message, variant: "destructive" }),
