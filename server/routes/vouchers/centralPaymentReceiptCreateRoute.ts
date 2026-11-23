@@ -6,6 +6,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { db, type DbTransaction } from "../../db";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import type { VoucherEntryInsertFields } from "../../services/accounting/accountingTypes";
 import { PostingValidationError, postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
@@ -262,6 +263,13 @@ async function createCentralPaymentReceipt(req: Request, res: Response, next: Ne
       durationMs: Date.now() - startedAt,
     });
 
+    if (!posted.replayed) {
+      notifyErpCommitted(
+        posted.voucher.voucherType === "Payment" ? "ERP_PAYMENT_POSTED" : "ERP_RECEIPT_POSTED",
+        companyId, "voucher", posted.voucher.id, userId, posted.voucher.voucherNumber,
+        posted.voucher.voucherType === "Payment" ? "ERP payment posted" : "ERP receipt posted"
+      );
+    }
     res.json({
       voucher: posted.voucher,
       entries: posted.entries,
