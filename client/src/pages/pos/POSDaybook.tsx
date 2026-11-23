@@ -39,7 +39,6 @@ export default function POSDaybook() {
     salesOnly,
     searchTerm,
     searchedVouchers,
-    selectedCompany,
     selectedVoucher,
     setFilter,
     setHiddenRowIds,
