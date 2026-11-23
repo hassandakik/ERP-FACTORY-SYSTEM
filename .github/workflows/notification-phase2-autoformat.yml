@@ -1,0 +1,58 @@
+name: Notification branch formatting
+on:
+  push:
+    branches:
+      - feature/notifications-foundation-phase1-20261123
+permissions:
+  contents: write
+jobs:
+  format:
+    if: "!contains(github.event.head_commit.message, '[push-format]')"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Format notification changes only
+        run: |
+          node node_modules/prettier/bin/prettier.cjs --write \
+            client/src/components/PushNotificationControl.tsx \
+            client/src/components/useNotificationsCenterState.ts \
+            client/src/i18n/backendMessagesPhase7Translations.part12.ts \
+            client/src/i18n/backendMessagesPhase7Translations.part13.ts \
+            client/src/i18n/sharedUiPhase3Translations.part7.ts \
+            server/lib/notificationService.ts \
+            server/routes/notificationPushRoutes.ts \
+            server/routes/notificationRoutes.ts \
+            server/services/notificationPushDelivery.ts \
+            server/services/webPushTransport.ts \
+            shared/schema/erp/alerts-notifications.ts \
+            tests/notification-foundation-phase1.test.ts \
+            tests/notification-web-push-phase2.test.ts
+      - name: Commit formatted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/src/components/PushNotificationControl.tsx \
+            client/src/components/useNotificationsCenterState.ts \
+            client/src/i18n/backendMessagesPhase7Translations.part12.ts \
+            client/src/i18n/backendMessagesPhase7Translations.part13.ts \
+            client/src/i18n/sharedUiPhase3Translations.part7.ts \
+            server/lib/notificationService.ts \
+            server/routes/notificationPushRoutes.ts \
+            server/routes/notificationRoutes.ts \
+            server/services/notificationPushDelivery.ts \
+            server/services/webPushTransport.ts \
+            shared/schema/erp/alerts-notifications.ts \
+            tests/notification-foundation-phase1.test.ts \
+            tests/notification-web-push-phase2.test.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "style(notifications): apply repository Prettier conventions [push-format]"
+            git push origin HEAD:feature/notifications-foundation-phase1-20261123
+          fi
