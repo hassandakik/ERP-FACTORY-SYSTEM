@@ -43,7 +43,10 @@ describe("config/README.md", () => {
   const sections = tableRows("Sections of ratchets.json");
 
   it("lists every file in config/ with a description and a removal condition", () => {
-    const onDisk = fs.readdirSync(configDir).filter((name) => name !== "README.md").sort();
+    const onDisk = fs
+      .readdirSync(configDir)
+      .filter((name) => name !== "README.md")
+      .sort();
     const listed = new Set(files.map((row) => row.name));
     expect(
       onDisk.filter((name) => !listed.has(name)),

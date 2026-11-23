@@ -318,9 +318,7 @@ describe("API smoke sweep", () => {
   it("keeps every swept endpoint's status and response structure", () => {
     const shapes = loadShapes();
     const unstable = new Set(shapes.unstable);
-    const knownFailing = new Set(
-      (readRatchet(BASELINE_SECTION) as { knownFailing: string[] }).knownFailing
-    );
+    const knownFailing = new Set((readRatchet(BASELINE_SECTION) as { knownFailing: string[] }).knownFailing);
 
     const drifted = Object.entries(shapes.routes)
       .filter(([routePath]) => !unstable.has(routePath) && observed[routePath])

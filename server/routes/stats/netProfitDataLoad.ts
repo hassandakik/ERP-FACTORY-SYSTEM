@@ -54,7 +54,7 @@ export interface NetProfitData {
 export async function loadNetProfitData(
   companyId: number,
   toDate: string | null | undefined,
-  liveBusinessDate?: string | null,
+  liveBusinessDate?: string | null
 ): Promise<NetProfitData> {
   // Program 6D optimization: replace the large per-row entry materialisations
   // with grouped-SQL queries. Wave 10: customers, suppliers and employees come
@@ -269,7 +269,10 @@ export async function loadNetProfitData(
       });
       profitAndLossBalances.set(Number(row.ledger_account_id), {
         debit: toMoney(row.total_debit).minus(toMoney(row.close_debit)).minus(toMoney(row.future_pnl_debit)).toNumber(),
-        credit: toMoney(row.total_credit).minus(toMoney(row.close_credit)).minus(toMoney(row.future_pnl_credit)).toNumber(),
+        credit: toMoney(row.total_credit)
+          .minus(toMoney(row.close_credit))
+          .minus(toMoney(row.future_pnl_credit))
+          .toNumber(),
       });
     }
   }

@@ -44,7 +44,13 @@ export interface NetPositionSupplierContext {
 export interface NetPositionSupplierBalances {
   supplierLockedRateMapNp: Map<number, number>;
   allContainersF: (typeof factoryContainers.$inferSelect)[];
-  supplierItems: { supplierId?: number; name: string; balanceUsd: number; fxBasisAdjustmentUsd?: number; breakdown?: { label: string; native: string; usd: number }[] }[];
+  supplierItems: {
+    supplierId?: number;
+    name: string;
+    balanceUsd: number;
+    fxBasisAdjustmentUsd?: number;
+    breakdown?: { label: string; native: string; usd: number }[];
+  }[];
   totalSupplierLiabilities: number;
   totalSupplierOverpayments: number;
 }
@@ -73,12 +79,17 @@ export function supplierOpenPayableFxBasisAdjustment(input: {
     if (currency === "USD" || !outstanding.gt(0)) continue;
 
     const sources = input.containers.filter(
-      (c) => (c.currencyCode || "USD").trim().toUpperCase() === currency &&
+      (c) =>
+        (c.currencyCode || "USD").trim().toUpperCase() === currency &&
         toMoney(c.totalKg).times(toMoney(c.ratePerKg)).gt(0)
     );
-    if (sources.length === 0 ||
-      sources.some((c) => !["OFFLOADED", "RECEIVED", "PARTIALLY_RECEIVED"].includes(String(c.status ?? "").toUpperCase()))
-    ) continue;
+    if (
+      sources.length === 0 ||
+      sources.some(
+        (c) => !["OFFLOADED", "RECEIVED", "PARTIALLY_RECEIVED"].includes(String(c.status ?? "").toUpperCase())
+      )
+    )
+      continue;
 
     const rates = sources.map((c) => {
       const r = resolveStoredFxRate(currency, c.fxRateToUsd, c.fxRateConfirmed ?? undefined);
@@ -207,19 +218,20 @@ export async function computeNetPositionSupplierBalances(
       }
       const rounded = ctx.round2(brokerUsd.toNumber());
       if (Math.abs(rounded) > 0.01) {
-        const fxBasisAdjustmentUsd = rounded > 0 && !ctx.knownAt
-          ? supplierOpenPayableFxBasisAdjustment({
-              pools: stmt.currencyLedgers.map((ledger) => ({
-                currencyCode: String(ledger.currencyCode),
-                balance: String(ledger.netBalance),
-              })),
-              containers: allContainersF.filter(
-                (c) => c.supplierId === s.id || linkedSupplierParent.get(c.supplierId ?? -1) === s.id
-              ),
-              getConfigFx: ctx.getConfigFx,
-              round2: ctx.round2,
-            })
-          : 0;
+        const fxBasisAdjustmentUsd =
+          rounded > 0 && !ctx.knownAt
+            ? supplierOpenPayableFxBasisAdjustment({
+                pools: stmt.currencyLedgers.map((ledger) => ({
+                  currencyCode: String(ledger.currencyCode),
+                  balance: String(ledger.netBalance),
+                })),
+                containers: allContainersF.filter(
+                  (c) => c.supplierId === s.id || linkedSupplierParent.get(c.supplierId ?? -1) === s.id
+                ),
+                getConfigFx: ctx.getConfigFx,
+                round2: ctx.round2,
+              })
+            : 0;
         supplierItems.push({
           supplierId: s.id,
           name: s.name,
@@ -244,14 +256,15 @@ export async function computeNetPositionSupplierBalances(
     );
 
     if (Math.abs(balance) > 0.01) {
-      const fxBasisAdjustmentUsd = balance > 0 && !ctx.knownAt
-        ? supplierOpenPayableFxBasisAdjustment({
-            pools,
-            containers: allContainersF.filter((c) => c.supplierId === s.id),
-            getConfigFx: ctx.getConfigFx,
-            round2: ctx.round2,
-          })
-        : 0;
+      const fxBasisAdjustmentUsd =
+        balance > 0 && !ctx.knownAt
+          ? supplierOpenPayableFxBasisAdjustment({
+              pools,
+              containers: allContainersF.filter((c) => c.supplierId === s.id),
+              getConfigFx: ctx.getConfigFx,
+              round2: ctx.round2,
+            })
+          : 0;
       supplierItems.push({
         supplierId: s.id,
         name: s.name,
