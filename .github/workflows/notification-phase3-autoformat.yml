@@ -34,6 +34,7 @@ jobs:
             server/routes/containers/containerFreightWriteRoutes.ts \
             server/routes/containers/purchaseOrderDeleteRoute.ts \
             server/routes/import/po-import.ts \
+            server/routes/chatbotPoImportRoutes.ts \
             server/routes/notificationRoutes.ts \
             client/src/pages/NotificationSettings.tsx \
             client/src/pages/NotificationSettingsParts.tsx \
@@ -58,6 +59,7 @@ jobs:
             server/routes/containers/containerFreightWriteRoutes.ts \
             server/routes/containers/purchaseOrderDeleteRoute.ts \
             server/routes/import/po-import.ts \
+            server/routes/chatbotPoImportRoutes.ts \
             server/routes/notificationRoutes.ts \
             client/src/pages/NotificationSettings.tsx \
             client/src/pages/NotificationSettingsParts.tsx \
