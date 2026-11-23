@@ -2,7 +2,7 @@
 
 **Status (2026-11-07):** the Create Only role is enforced in code and verified by automated tests. It is **not activated**: no one can be assigned the role until an operator sets `PERMISSIONS_V2_CREATE_ONLY_ASSIGNMENT=enabled`, and that must not happen before every gate in `config/permissions-v2-release-readiness.json` is verified. The V2 role/user matrix stays in shadow mode; nothing here switches a company to `active`.
 
-Related: [route review](permissions-control-center-phase3-route-review.md) · [administrator guide](permissions-control-center-admin-guide.md) · [Phase 8 release gates](permissions-control-center-phase8.md).
+Related: [route review](permissions-control-center-phase3-route-review.md) · [administrator guide](permissions-control-center-admin-guide.md) · [Phase 8 release gates](../archive/permissions-control-center/permissions-control-center-phase8.md).
 
 ## What is delivered
 

@@ -24,7 +24,7 @@ Canonical existing implementations:
 - `client/src/pages/CostCenters.tsx`
 - `client/src/components/financial/CostCenterReports.tsx`
 - `migrations/20261021_001_cost_centers_phase1.sql` and subsequent versioned Cost Centers migrations
-- `docs/cost-centers-phase6.md`, `docs/cost-centers-phase8-release.md`
+- `docs/archive/cost-centers/cost-centers-phase6.md`, `docs/archive/cost-centers/cost-centers-phase8-release.md`
 
 **Phase 12 does NOT create a second cost-center directory, budget table, allocation service, or accounting write pipeline.** Duplicating those would permit divergent company budgets, allocation totals and source recognition. The existing cost-center feature's own migration and release controls remain in force; a unified-accounting code commit does not run them.
 

@@ -1,8 +1,8 @@
 # Dead-code prevention standards
 
 These rules came out of the 2026-10 dead-code cleanup (records in
-[`archive/engineering/dead-code/`](archive/engineering/dead-code/), handoff in
-[dead-code-cleanup-final-report.md](dead-code-cleanup-final-report.md)). They apply to people
+[`archive/engineering/dead-code/`](../archive/engineering/dead-code/), handoff in
+[dead-code-cleanup-final-report.md](../archive/engineering/dead-code/dead-code-cleanup-final-report.md)). They apply to people
 and to AI coding agents. Most of the dead code that cleanup removed came from a few repeatable
 habits; each rule below names the habit it stops.
 

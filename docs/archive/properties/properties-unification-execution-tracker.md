@@ -140,7 +140,7 @@
 - `PropertiesSidebar.tsx` now derives the six pinned page names/URLs from the executable manifest; its command-search section helper filters entries through the same capability registry; recent navigation is filtered to accessible URLs.
 - `CommandPalette.tsx` and `useHelpTrainingTopics.ts` now apply selected-company capability rules for Properties commands and training navigation, not separate ad-hoc Developer comparisons.
 - The Rentals hub uses the manifest's typed tab values; all three replacement-history legacy rental redirects use central constants. The Shops tab from Phase 1 remains reachable.
-- Updated `docs/properties-navigation-registry.md` to document the executable manifest and frontend-only authorization boundary.
+- Updated `docs/navigation/properties-navigation-registry.md` to document the executable manifest and frontend-only authorization boundary.
 - **No server/API authorization, reconciliation role fallback, SQL, vouchers, or accounting behavior was modified.** Client capabilities control appearance and route mounts only; all server write authorization remains mandatory.
 
 **Static verification**
@@ -168,7 +168,7 @@
 - Classified `PropertiesDashboard.tsx` as **compatibility-only**, not dead: `PropertiesRoutes.tsx` still mounts `/properties/dashboard`, and the dashboard still has cash/payable account creation, deletion and reordering actions. Preserved route, file and server endpoints; removed the obsolete primary `Properties Dashboard` command-search result only.
 - Removed the historical category count from the category toolbar because the historical category is filtered out from that toolbar, and removed the unreachable Hassan Properties `effectiveView === "OTHER"` callout since the Properties typed module policy forces `ALL`. Did **not** remove, rewrite, reverse or backfill the original billing adjustment or any record.
 - Added `tests/properties-unification-regression.test.ts`, focused on verified HP identity, dated voucher-backed snapshot selection, rental navigation/redirects, selected-company permissions, and exclusion of Factory/ERP reference projections from landlord totals. **Tests written, not run**.
-- Added `docs/properties-unification-phase6-handoff.md` with a parity matrix, legacy dashboard disposition, explicit risk boundaries, and Claude's independent pre-merge review checklist.
+- Added `docs/archive/properties/properties-unification-phase6-handoff.md` with a parity matrix, legacy dashboard disposition, explicit risk boundaries, and Claude's independent pre-merge review checklist.
 
 **Static audit**
 - Re-fetched twelve current feature-branch source/test/document files and checked fifteen invariants (duplicate state removed, view hook authoritative, unreachable UI removed, dashboard still routed but hidden from command search, typed tabs and aliases, isolated API roots, verified HP ID/code, historical cutoff/vouchers, existing reconciliation math, new tests and handoff). **15/15 passed**.

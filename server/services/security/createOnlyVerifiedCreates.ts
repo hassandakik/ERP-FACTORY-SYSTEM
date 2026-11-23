@@ -2,7 +2,7 @@
  * Handler-verified Create Only business writes.
  *
  * Every entry was reviewed against its route handler and the services it calls
- * (see docs/permissions-control-center-phase3-route-review.md). The signatures
+ * (see docs/security/permissions-control-center-phase3-route-review.md). The signatures
  * come from CREATE_ONLY_VERIFIED_CREATE_SIGNATURES, which the global Create Only
  * guard also uses, so the outer allowlist and the per-route guards cannot drift.
  * Each per-route guard refuses every request shape that could touch an existing

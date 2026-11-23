@@ -2,7 +2,7 @@
 
 Presentation-only work: no API, query-key, calculation, permission, mutation or schema changes. Desktop (≥ `sm`/`md`) keeps its tables and layouts; phones get cards, stacked forms and pinned workflow actions.
 
-Rendered certification: `scripts/verify-factory-mobile-browser.mjs` (see `docs/mobile-tablet-web-regression.md`), run in the UI Quality → Mobile Responsiveness job at 320×568, 360×800, 390×844, touch landscape 844×390, tablet 768×1024 and desktop 1440×900 over registered canonical routes, the Monthly Production Matrix, Production Bonuses, the V5 proforma editor, and seeded detail/workflow routes. The Wave 4 smoke continues to protect the Factory floor screens.
+Rendered certification: `scripts/verify-factory-mobile-browser.mjs` (see `docs/ui/mobile-tablet-web-regression.md`), run in the UI Quality → Mobile Responsiveness job at 320×568, 360×800, 390×844, touch landscape 844×390, tablet 768×1024 and desktop 1440×900 over registered canonical routes, the Monthly Production Matrix, Production Bonuses, the V5 proforma editor, and seeded detail/workflow routes. The Wave 4 smoke continues to protect the Factory floor screens.
 
 ## Shared building blocks
 

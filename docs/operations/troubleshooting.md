@@ -122,7 +122,7 @@ Fix: try setting `PGSSLMODE=disable` in Render's env vars if the PostgreSQL inst
 The schema gate found pending migrations, missing/changed objects or no
 migration history. Run `npm run db:migrate:status` and `npm run db:verify`
 against the database, apply migrations with `npm run db:migrate` (or adopt a
-legacy database with `npm run db:adopt`). See docs/database-migrations.md.
+legacy database with `npm run db:adopt`). See docs/engineering/database-migrations.md.
 `drizzle-kit push` is not used.
 
 ---

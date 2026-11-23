@@ -50,7 +50,7 @@ npx vitest run tests/properties-unification-phase8-presentation.test.ts
 1. `client/src/properties/config/propertiesNavigation.ts`: canonical registry now owns the deterministic Properties parent-route contract, including matched dynamic account-ledger details and compatibility aliases. Corrected Account Groups parent to Accounts, Create Property parent to the Warehouses tab, and ledger vouchers parent to the precise monthly ledger.
 2. `client/src/lib/parent-routes.ts`: all Properties parent lookups delegate to `getPropertiesParentRoute`. ERP and Factory parent logic is unchanged.
 3. `tests/properties-parent-routes.test.ts`: expanded test matrix for registry metadata parity, root pages, deep links, legacy aliases, query/hash, trailing slashes, malformed and unknown URLs.
-4. `docs/properties-navigation-registry.md`: documented single-source Back/Escape logic and intentionally preserved compatibility behavior.
+4. `docs/navigation/properties-navigation-registry.md`: documented single-source Back/Escape logic and intentionally preserved compatibility behavior.
 
 ### Phase 13 acceptance
 
@@ -89,7 +89,7 @@ At the final Phase 13 comparison, `properties-unification-phase12` was **13 comm
 4. `client/src/pages/properties/PropertyRentalPage.tsx`, `RentalPaymentsLog.tsx` and `PropertiesPaymentsPremium.tsx`: show an explicit unverified-currency state rather than a fallback USD symbol for missing payment currencies. Preserve recorded numeric values, module endpoints, and read-only source records.
 5. `tests/properties-unification-phase8-presentation.test.ts`: corrected legacy assumptions that a missing currency proves USD.
 6. `tests/properties-unification-phase14-parity.test.ts`: added selected-company role matrix; USD/non-USD/unknown classification; export guard; immutable historical company ID and cutoff; voucher-backed rent, guarantee overlap and ledger-account balance separation.
-7. `docs/properties-navigation-registry.md`: updated frontend permission contract to match the implementation.
+7. `docs/navigation/properties-navigation-registry.md`: updated frontend permission contract to match the implementation.
 
 ### Source acceptance
 - [x] No selected Properties company or assigned role means no Properties frontend visibility.

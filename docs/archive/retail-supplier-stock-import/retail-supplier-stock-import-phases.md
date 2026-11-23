@@ -298,7 +298,7 @@ No CI, tests, merge, rebase, deployment or database changes were run.
   Claude execution (barcode text safety, schema limits and media signatures).
 - Prepared the integration checklist, current branch-drift precautions,
   remaining upload cleanup boundary and precise Claude validation instructions
-  in `docs/retail-supplier-stock-import-phase7-handoff.md`.
+  in `docs/archive/retail-supplier-stock-import/retail-supplier-stock-import-phase7-handoff.md`.
 
 **Status:** All seven phases have source changes committed to
 `feature/retail-supplier-stock-import-20261024`. No CI, tests, merge, rebase,

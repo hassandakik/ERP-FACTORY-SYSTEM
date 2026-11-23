@@ -1,6 +1,6 @@
 /**
  * Phase 21 (B) — audit rows inside their transactions
- * (docs/accounting-audit-2026-10.md, section 13 AT1a/AT1b/AT1c and the wave log).
+ * (docs/archive/accounting/accounting-audit-2026-10.md, section 13 AT1a/AT1b/AT1c and the wave log).
  *
  * For one writer of each group, through the real route:
  *   (1) after a successful write its audit row exists, and

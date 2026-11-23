@@ -17,21 +17,21 @@ commit SHAs, remaining gaps and the newly chosen next phase.
 
 - **Phase 1 — Common UI foundations:** implemented. Page shells, action
   bars, status badges, empty/loading presentations. See
-  `docs/shared-ui-phase-1.md`.
+  `docs/archive/shared-ui/shared-ui-phase-1.md`.
 - **Phase 2 — Shared responsive tabs:** implemented, then superseded on
   merge by the universal responsive pill tabs (#2185,
-  `docs/universal-responsive-pill-tabs.md`), which is now the shared tab
-  standard; the usage rules in `docs/shared-ui-phase-2.md` still apply.
+  `docs/ui/universal-responsive-pill-tabs.md`), which is now the shared tab
+  standard; the usage rules in `docs/archive/shared-ui/shared-ui-phase-2.md` still apply.
 - **Phase 3 — Tables, filters, pagination and view preferences:** implemented
   for canonical primitives and selected ERP, Factory, POS, Properties and
-  Settings lists. See `docs/shared-ui-phase-3.md`.
+  Settings lists. See `docs/archive/shared-ui/shared-ui-phase-3.md`.
 - **Phase 4 — Forms, monetary display and protective actions:** implementation
-  committed. See `docs/shared-ui-phase-4.md`.
+  committed. See `docs/archive/shared-ui/shared-ui-phase-4.md`.
 - **Phase 5 — Cross-module adoption and consistency:** IMPLEMENTED.
   Consolidated controlled SearchField, unified semantic status and page states,
   applied shared forms, improved async confirmations, and migrated selected
   workflows across Accounting, Agents, Bales, Stock, Inventory, Payroll, POS,
-  Settings and Factory. See `docs/shared-ui-phase-5.md`. Most recent Phase 5
+  Settings and Factory. See `docs/archive/shared-ui/shared-ui-phase-5.md`. Most recent Phase 5
   implementation commit: `3431f69977d946784f0e78e7eae611aa4dec155d`.
   Remaining specialized-module UI adoption is not automatically considered
   production-verified and may be incorporated into subsequent targeted waves.
@@ -39,7 +39,7 @@ commit SHAs, remaining gaps and the newly chosen next phase.
   Hardened shared search/tabs/table/filters/pagination/confirmations and
   migrated representative Factory, POS and inventory workflows for labelled
   fields, keyboard actions, recoverable API errors, phone touch targets, RTL
-  and safe async form closing. See `docs/shared-ui-phase-6.md`.
+  and safe async form closing. See `docs/archive/shared-ui/shared-ui-phase-6.md`.
   Last implementation commit: `8085a97a7a5d1ad6d4e35f80d4ec96a0e7a19983`.
   Accessibility has NOT been certified or tested.
 - **Phase 7 — Architecture debt and dead-code cleanup:** IMPLEMENTED.
@@ -47,7 +47,7 @@ commit SHAs, remaining gaps and the newly chosen next phase.
   interceptors; consolidated legacy flat-list pagination and two debounce
   hooks; removed redundant local interfaces and confirmed dead imports.
   All existing side-effect entry points and tenant-scoped query cache keys
-  were retained. See `docs/shared-ui-phase-7.md`. Last implementation
+  were retained. See `docs/archive/shared-ui/shared-ui-phase-7.md`. Last implementation
   commit: `9cc134fa285ceba998ca696a2e07a22dced6a7b7`.
   No checks run and no claim that the entire repository has zero dead code.
 - **Phase 8 — Claude review, validation and fixes:** EXECUTED on
@@ -56,7 +56,7 @@ commit SHAs, remaining gaps and the newly chosen next phase.
   merged in. Independent review of the full Phases 1–7 diff, real
   verification runs (typecheck, lint, Prettier gate, frontend suite, build,
   doc-index, UX/accessibility/pagination verifiers) and fixes for every
-  confirmed defect. See `docs/shared-ui-phase-8-claude-handoff.md` for the
+  confirmed defect. See `docs/archive/shared-ui/shared-ui-phase-8-claude-handoff.md` for the
   execution record: issues found, fixes, commands and results, and the
   remaining limitations. Fix commit: `7612c13` (after Prettier commit
   `0c94488`). Backend tests and the browser smokes were not run

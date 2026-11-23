@@ -53,7 +53,7 @@ export class DatabaseSchemaMismatchError extends Error {
     super(
       "Database schema does not match this release; refusing to start.\n  - " +
         problems.join("\n  - ") +
-        "\nApply migrations explicitly with `npm run db:migrate` (see docs/database-migrations.md)."
+        "\nApply migrations explicitly with `npm run db:migrate` (see docs/engineering/database-migrations.md)."
     );
     this.name = "DatabaseSchemaMismatchError";
     this.problems = problems;

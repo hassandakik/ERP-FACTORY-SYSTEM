@@ -57,7 +57,7 @@ throwaway database:
 
 The migration runner itself is tested by `npm run test:db:migrations` with
 `MIGRATION_TEST_ADMIN_URL` pointing at a disposable PostgreSQL server (each test
-creates and drops its own databases). See docs/database-migrations.md.
+creates and drops its own databases). See docs/engineering/database-migrations.md.
 
 ## Static repository contracts
 

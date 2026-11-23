@@ -45,7 +45,7 @@ New or migrated accounting writes must use the strict boundary rather than impor
 
 ## Posting-path classification
 
-The machine-readable source of truth is `docs/program-2-posting-path-inventory.json`.
+The machine-readable source of truth is `docs/accounting/program-2-posting-path-inventory.json`.
 
 Each path is assigned one of four states:
 

@@ -5,9 +5,9 @@ checks were run or that the current branch is production-ready.
 
 Repository: `Hassan-Merhi/ERP-FACTORY-SYSTEM`
 Branch: `refactor/shared-ui-standardization-phases-1-5`
-Phase roadmap: `docs/shared-ui-continuation-roadmap.md`
-Detailed phase summaries: `docs/shared-ui-phase-1.md` through
-`docs/shared-ui-phase-7.md`.
+Phase roadmap: `docs/archive/shared-ui/shared-ui-continuation-roadmap.md`
+Detailed phase summaries: `docs/archive/shared-ui/shared-ui-phase-1.md` through
+`docs/archive/shared-ui/shared-ui-phase-7.md`.
 
 ## Prompt for Claude
 
@@ -199,7 +199,7 @@ were resolved to `main`:
 - The wave 2 verifier and test assert `erp-mobile-scroll-tabs` and
   `PillTabButton` (`main`'s contract) instead of `<TabsList`;
   `renders.test.tsx` asserts the workers tablist's role and accessible name.
-- `docs/shared-ui-phase-2.md` and the roadmap record Phase 2 as superseded
+- `docs/archive/shared-ui/shared-ui-phase-2.md` and the roadmap record Phase 2 as superseded
   by the universal pill tabs; its usage rules still apply.
 
 No other file of this branch used the removed tabs API (`orientation`,

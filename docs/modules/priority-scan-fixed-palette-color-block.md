@@ -144,7 +144,7 @@ Formatting corrections used `node node_modules/prettier/bin/prettier.cjs --write
 - `tests/priority-scan-wave1.test.ts`
 - `tests/ui/priority-scan-palette.test.tsx` (new)
 - `tests/ui/priority-specialist-print.test.tsx` (new)
-- `docs/priority-scan-fixed-palette-color-block.md`
+- `docs/modules/priority-scan-fixed-palette-color-block.md`
 
 ## Integration verification — 2026-10-10 (Claude)
 
@@ -156,7 +156,7 @@ Run on Node 24.21.0 against a disposable local PostgreSQL 16 database (`heliumdb
 - **Print enlarged A5 and sticker boxes.** Every `@media print` block forced 25×14 mm, overriding A5 (22×12 mm) and sticker (20×10 mm). The printed sticker then no longer matched its preview and pushed the barcode area. Print now only forces `print-color-adjust: exact`; the size comes from the shared per-format rule.
 - **Phase 7 integration fixture** still configured a loading through the API with the old `#7c3aed` preset and failed with 400 once palette enforcement was live. It now uses `#9400D3`. Direct-SQL legacy history fixtures are intentionally left on legacy colors.
 - **Repository audit failure.** This doc was missing from `config/doc-index.json` and `docs/README.md`, which fails `audit:doc-index` (Repository Audits). It is registered as a reference.
-- **Stale reference doc.** `docs/automatic-priority-print-loading.md` still described the recolored HMD logo; it now describes the color box.
+- **Stale reference doc.** `docs/modules/automatic-priority-print-loading.md` still described the recolored HMD logo; it now describes the color box.
 - **Dead code.** `client/src/lib/priorityHmdLogo.ts` had no remaining importers and was removed.
 
 ### Added coverage

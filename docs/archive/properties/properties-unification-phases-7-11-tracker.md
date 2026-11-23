@@ -93,7 +93,7 @@ The Phase 3 stable-ID assignment (company id 13, code HP, company type propertie
 1. `client/src/properties/config/propertiesNavigation.ts`: Added `findPropertiesNavigationEntry` with exact and full-segment dynamic URL matching, including selected rental tab query links. `canNavigateProperties` now handles actual voucher and ledger URLs instead of requiring literal route-pattern strings. This changes client-side discovery/navigation checks only, never server authorization.
 2. `client/src/app/PropertiesRoutes.tsx`: The three old rental aliases now register from the canonical redirect map with `<Redirect replace>`. The hidden legacy dashboard route is explicitly preserved because its cash/payable account CRUD functions still run through real APIs.
 3. `client/src/components/PropertiesSidebar.tsx`: Six pinned route icons are mapped by path identity rather than manifest array index; labels, order, persisted drag sorting and capability policy remain unchanged.
-4. `docs/properties-navigation-registry.md`: Updated legacy and current backend role-context notes, deep-link behavior and safe dashboard disposition.
+4. `docs/navigation/properties-navigation-registry.md`: Updated legacy and current backend role-context notes, deep-link behavior and safe dashboard disposition.
 5. `tests/properties-unification-phase10-navigation.test.ts`: Added source and policy regression checks for direct dashboard access, bookmark redirects, three hub tabs, dynamic route matching, unknown paths, selected-company permission gates, and pinned icon contract.
 
 ### Legacy dashboard decision
@@ -123,7 +123,7 @@ At the final Phase 10 comparison on 2026-11-09, GitHub reported `properties-unif
 - **Completed:** 27/27 live, GitHub-fetched static source checks passed for Phases 7–10; original route guards and financial/date/history invariants examined.
 - **Completed:** Integration path comparison found no overlapping filenames between the feature diff and upstream-main diff at the initial Phase 11 snapshot (feature: 22 paths; upstream: 71). This does not imply semantic compatibility or certify merge safety.
 - **Fixed:** Full-history copy action was incorrectly labeled for unverified Properties companies: now `copyIsFull = isFullHistory`; regression asserted. Positive company-permission test now uses a consistent company ID.
-- **Committed:** `scripts/verify-properties-unification-phase11.mjs` (dependency-free 27-point static check) and `docs/properties-unification-phase11-verification.md` (detailed results, test commands, API/browser accounting matrix and signoff requirements).
+- **Committed:** `scripts/verify-properties-unification-phase11.mjs` (dependency-free 27-point static check) and `docs/archive/properties/properties-unification-phase11-verification.md` (detailed results, test commands, API/browser accounting matrix and signoff requirements).
 - **Blocked:** No runnable repository checkout or dependencies. Container `git ls-remote` failed because the host could not resolve `github.com`. Vitest, `npm run check`, browser navigation, live API authorizations, ledger reconciliation, and integration of 149+ upstream commits were not executed.
 - **Release gate:** NOT MERGE-CERTIFIED. Do not interpret source inspections as a runtime pass. A release owner must incorporate latest main into this branch and execute the report's required checks before any merge.
 

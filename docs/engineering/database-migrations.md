@@ -1,8 +1,8 @@
 # Database migrations
 
 The ERP + Factory database schema has exactly one source of truth: the numbered
-SQL files in [`migrations/`](../migrations), applied by one tool,
-[`scripts/db/migrate.mjs`](../scripts/db/migrate.mjs).
+SQL files in [`migrations/`](../../migrations), applied by one tool,
+[`scripts/db/migrate.mjs`](../../scripts/db/migrate.mjs).
 
 - The application **never** changes the schema. Server startup only *verifies*
   it (read-only) and refuses to start when the database does not match the
@@ -120,7 +120,7 @@ What adoption never does:
 
 Procedure:
 
-1. Take and verify a backup (see [operations/database-backup-rollback-recovery.md](operations/database-backup-rollback-recovery.md)).
+1. Take and verify a backup (see [operations/database-backup-rollback-recovery.md](../operations/database-backup-rollback-recovery.md)).
 2. On an **isolated restore** of that backup:
    1. Run `npm run db:adopt`. Review the plan. `blockers` must be empty, and
       `dataChecks.failed` lists any rows (duplicates, `NULL`s, overflow, CHECK
@@ -159,7 +159,7 @@ Both schemas were adopted on isolated PostgreSQL 18 restores of the
 Every data-dependent statement in both plans was also checked **read-only
 against the live production data**: duplicates, `NULL`s, numeric overflow and
 CHECK violations. All counts were 0. See
-[archive/database-migrations-only-cutover-2026-11-16.md](archive/database-migrations-only-cutover-2026-11-16.md).
+[archive/database-migrations-only-cutover-2026-11-16.md](../archive/database-migrations-only-cutover-2026-11-16.md).
 
 ## Corrections found by testing against the deployed schema
 
@@ -403,7 +403,7 @@ Proofs, all on PostgreSQL 18:
   cloud and in LAN mode) against the baseline changes nothing;
 - both deployed schemas adopt cleanly.
 
-Details and counts: [archive/database-migrations-only-cutover-2026-11-16.md](archive/database-migrations-only-cutover-2026-11-16.md).
+Details and counts: [archive/database-migrations-only-cutover-2026-11-16.md](../archive/database-migrations-only-cutover-2026-11-16.md).
 
 ## Data operations that still run at startup
 

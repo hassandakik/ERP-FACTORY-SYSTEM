@@ -335,7 +335,7 @@ against latest `main` only when Claude takes ownership; none were run here.
   vouchers, internal transaction-owned postings and non-Retail companies are
   unaffected.
 - Added detailed owner/Claude handoff at
-  `docs/retail-pos-inventory-claude-handoff.md`, including route mappings,
+  `docs/archive/retail-pos-inventory/retail-pos-inventory-claude-handoff.md`, including route mappings,
   migration sequencing, permission boundaries, accounting examples, source
   and runtime verification matrix and a ready-to-paste Claude instruction.
 - The branch is source-complete for the agreed phase plan, but **not yet
@@ -349,7 +349,7 @@ or production accounting/stock writes were performed by ChatGPT.
 ## Claude verification (2026-10-23)
 
 Verified on this branch after merging current `main`. Evidence, fixes and
-open items are recorded in `docs/retail-pos-inventory-claude-handoff.md`
+open items are recorded in `docs/archive/retail-pos-inventory/retail-pos-inventory-claude-handoff.md`
 ("Verification record"). Accounting reconciliation runs in
 `tests/retail-pos-inventory-workflow-integration.test.ts`.
 

@@ -149,4 +149,4 @@ DDL is adopted once with `npm run db:adopt` (plan, dry run, apply).
 To add a column or table: write a new `migrations/NNNN_description.sql`, update
 `shared/schema/` types, regenerate `migrations/manifest/*.tsv` with
 `npm run db:manifest` on an empty disposable database, and let the "Database
-Migrations" workflow verify it. Full guide: [database-migrations.md](database-migrations.md).
+Migrations" workflow verify it. Full guide: [database-migrations.md](../engineering/database-migrations.md).

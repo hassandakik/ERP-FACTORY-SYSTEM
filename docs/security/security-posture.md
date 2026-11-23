@@ -16,8 +16,8 @@ Related reference docs:
 
 - [permissions-security.md](permissions-security.md) — roles, route auth, CSRF layers
 - [security-privacy.md](security-privacy.md) — authentication, sessions, data handling
-- [security-company-isolation-wave3.md](security-company-isolation-wave3.md) — RLS, privileged maintenance, backups
-- [security/scorecard-review-and-exceptions.md](security/scorecard-review-and-exceptions.md) — OpenSSF Scorecard review practice
+- [security-company-isolation-wave3.md](../archive/security/security-company-isolation-wave3.md) — RLS, privileged maintenance, backups
+- [security/scorecard-review-and-exceptions.md](scorecard-review-and-exceptions.md) — OpenSSF Scorecard review practice
 - [permissions-control-center-activation.md](permissions-control-center-activation.md) — Permissions V2 Create Only activation status
 
 ---

@@ -87,7 +87,7 @@ and resilience checks retain their own authority for the guarantees they test.
   `MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate`, then
   `npm run db:verify`. The application never changes the schema and refuses to
   start on a mismatch. The first release of the migrations-only system needs a
-  one-time adoption (`npm run db:adopt`) — see docs/database-migrations.md.
+  one-time adoption (`npm run db:adopt`) — see docs/engineering/database-migrations.md.
 - `drizzle-kit push` is not used against any database.
 - Never test restore by overwriting production. Follow
   `docs/operations/database-backup-rollback-recovery.md`.

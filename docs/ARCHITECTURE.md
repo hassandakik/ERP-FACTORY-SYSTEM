@@ -1,164 +1,181 @@
 # Architecture
 
+How the codebase fits together. For where each business module lives, see
+[MODULE-MAP.md](MODULE-MAP.md); for getting a development environment running,
+see [ONBOARDING.md](ONBOARDING.md); for operating production, see
+[RUNBOOK.md](RUNBOOK.md).
+
 ## Overview
 
-Full-stack TypeScript monorepo. A single Express server handles both the REST API and serves the Vite-built frontend. There is no separate frontend deployment step — `npm run build` produces everything and `node dist/index.js` runs it all.
+Full-stack TypeScript monorepo. One Express server handles the REST API, the
+WebSocket channel and the built frontend. There is no separate frontend
+deployment: `npm run build` produces everything and `npm start` runs it.
 
 ```
 client/   → React frontend (Vite)
-server/   → Express backend (tsx / esbuild)
-shared/   → Types and schema shared by both sides
+server/   → Express backend (tsx in development, esbuild bundle in production)
+shared/   → Drizzle schema, Zod schemas and types used by both sides
+migrations/ → numbered SQL files; the only owner of the database schema
 ```
 
----
+```
+shared/schema  ──► Drizzle table definitions + Zod insert schemas + TypeScript types
+      │
+      ├──► server/  Drizzle ORM + pg pool → storage modules and services → route handlers → JSON API
+      │
+      └──► client/  insert schemas for form validation (zodResolver)
+                    TanStack Query fetches /api/* at runtime
+```
+
+## Companies, shells and tenancy
+
+Every row belongs to a company. A user can belong to several companies and
+switches between them; the active company is held in the server session, never
+taken from the request body. Company types are defined in
+`shared/schema/common.ts`: `erp`, `factory`, `factory_v2`, `properties`,
+`supplier_partner` and `retail`.
+
+The frontend renders one of four shells, chosen in
+`client/src/app/AuthenticatedApp.tsx`:
+
+| Condition | Shell |
+|---|---|
+| User role is `POS` | `client/src/app/PosShell.tsx` |
+| Properties company on a Properties route | `client/src/app/PropertiesShell.tsx` |
+| Factory or Factory V2 company, or a Factory route | `client/src/app/FactoryShell.tsx` |
+| Everything else (ERP, Supplier Partner, Retail) | `client/src/app/ErpShell.tsx` |
+
+Tenant isolation has two layers:
+
+1. **Application.** `registerTenantIsolationBoundary` in
+   `server/routes/tenantBoundaryRegistrar.ts` is registered ahead of every API
+   registrar. The access boundary
+   (`server/security/access/manifestAccessBoundary.ts`) reads each route's
+   declared rule from `config/route-access-manifest.json`, resolves the active
+   company from session and company-role state, rejects forged company IDs, and
+   enforces the route's role, permission keys and named policies. See
+   [security/manifest-driven-access-consolidation.md](security/manifest-driven-access-consolidation.md).
+2. **Database.** The baseline migration enables and **forces row-level
+   security** on the high-risk tenant tables, including `vouchers`,
+   `voucher_entries`, `customers`, `ledger_accounts`, `bank_accounts`,
+   `fixed_assets`, `stock_groups`, `stock_items` and `inventory`. `server/db.ts`
+   binds `app.current_company_id` on each pooled connection from the request's
+   tenant context, so a query without tenant context is denied rather than
+   seeing every company.
 
 ## Frontend (`client/src/`)
 
-**Routing** — `wouter`. All routes are defined in `client/src/App.tsx`. The app renders one of three route trees depending on the session role:
-
-- `POS` role → limited route set (`/`, `/pos/edit/:id`, `/location-inventory`, `/pos-daybook`, `/vouchers`, etc.)
-- Full ERP user → full route set (`/tracking`, `/financial-overview`, `/pos`, `/location-inventory`, `/stock-items`, `/containers-otw`, `/vouchers`, `/daybook`, `/parties`, `/suppliers`, `/customers`, `/payroll`, `/factory/*`, etc.)
-
-**State / data fetching** — TanStack Query v5. All queries use `queryKey` arrays and a shared default fetcher. Mutations use `apiRequest` from `client/src/lib/queryClient.ts` and invalidate cache after success.
-
-**Forms** — `react-hook-form` + `zodResolver` using insert schemas from `shared/schema`.
-
-**UI components** — `shadcn/ui` (Radix primitives + Tailwind CSS). Source in `client/src/components/ui/`. App-level shared components in `client/src/components/`.
-
-**Contexts** — `client/src/contexts/` (theme, user session, company selection).
-
-**Offline** — Dexie.js + a custom sync engine. Draft autosave and conflict resolution are handled in `client/src/lib/`. An `OfflineBanner` component surfaces the offline state.
-
-**Key directories**
+- **Routing.** `wouter`. Pages are lazy-loaded through `client/src/lazyPages.ts`;
+  each shell owns its route switch.
+- **Data.** TanStack Query with array query keys and a shared default fetcher.
+  Mutations use `apiRequest` from `client/src/lib/queryClient.ts` and invalidate
+  the cache on success. A WebSocket (`server/wsServer.ts`) pushes change
+  signals, so other users' screens refresh without a reload.
+- **Forms.** `react-hook-form` + `zodResolver`, using insert schemas from
+  `@shared/schema`.
+- **UI.** `shadcn/ui` (Radix + Tailwind) in `client/src/components/ui/`;
+  app-level shared components in `client/src/components/`. Visual rules are in
+  `design_guidelines.md` at the repository root.
+- **Offline.** Dexie (IndexedDB) under `client/src/lib/`, with draft autosave and
+  the `OfflineBanner` component. Wider offline mode is behind
+  `OFFLINE_MODE_ENABLED` and is not enabled in production.
 
 | Path | Purpose |
 |---|---|
-| `client/src/pages/` | Page components, sub-divided into `factory/`, `pos/`, `properties/`, and root ERP pages |
-| `client/src/components/` | Shared UI primitives and feature-specific components |
-| `client/src/components/ui/` | shadcn/ui base components |
-| `client/src/hooks/` | Custom React hooks |
-| `client/src/lib/` | API client, queryClient, offline/sync utilities |
-| `client/src/contexts/` | React contexts |
-
----
+| `client/src/app/` | Shells, access guards, page registries |
+| `client/src/pages/` | Pages, grouped by module (`factory/`, `pos/`, `properties/`, `sp/`, `retail/`, …) |
+| `client/src/components/` | Shared and feature components; `ui/` holds the shadcn primitives |
+| `client/src/contexts/` | React contexts (company, currency, mode, …) |
+| `client/src/hooks/` | Reusable hooks |
+| `client/src/lib/` | API client, query client, offline and sync logic |
 
 ## Backend (`server/`)
 
-**Entry point** — `server/index.ts`. Bootstraps Express, configures session (PostgreSQL session store), CSRF protection (two layers: Origin/Referer guard + synchronizer token), and registers all route modules.
+**Startup.** `npm start` first runs `scripts/db/migrate.mjs deploy` as its own
+process (see [Schema and migrations](#schema-and-migrations)), then starts
+`dist/index.js` with two preloads: `server/startupPreload.mjs`, which runs the
+read-only schema gate (`server/schema/startupSchemaGate.mjs`), and
+`server/runtimeMemoryGuard.mjs`. `server/index.ts` composes the app; its
+concerns live in focused modules:
 
-**Route registration** — `server/routes.ts` delegates application HTTP composition to `server/routes/applicationRoutes.ts`. That composition module owns registrar ordering and calls the focused `register*Routes(app)` modules; retired compatibility registries are not part of the runtime path. Route modules are organized into sub-directories:
-
-| Directory | Covers |
+| Module | Concern |
 |---|---|
-| `server/routes/` (root files) | Auth, inventory, ledger, vouchers, POS, containers, stock, accounts, customers, suppliers, employees, import/export, admin, stats, reports, AI, WhatsApp, etc. |
-| `server/routes/vouchers/` | Voucher create, query, journal, payment, purchase update, sales update, transfer |
-| `server/routes/containers/` | Container CRUD, offload, freight, tracking, accounting, documents, costing |
-| `server/routes/factory/` | Bales, scanning, customer orders, employees/POS, raw stock, suppliers, production planner, sheets, dispatch batches, transporters, label banners |
-| `server/routes/admin/` | User management, company settings, data tools, import/export, deleted items, PO fix, repair |
-| `server/routes/payroll/` | Payroll core, advances, worker statements/stats |
-| `server/routes/rental/` | Rental units, contracts, accrual config, payments |
-| `server/routes/stock/` | Stock groups/items, item management, merge, price list import, transfer/adj |
-| `server/routes/stats/` | KPI data, net position, net profit, reports, sales |
+| `server/startup/sessionMiddleware.ts` | Session configuration with the PostgreSQL session store |
+| `server/security/csrfProtection.ts` | CSRF token and enforcement, with the origin guard in `server/security/originGuard.ts` |
+| `server/security/securityHeaders.ts` | Security headers |
+| `server/startup/staticServing.ts` | Serving the built SPA in production |
+| `server/vite.ts` | Vite middleware in development |
+| `server/wsServer.ts` | WebSocket channel |
+| `server/startup/postStartupJobs.ts` | Background jobs started after listen |
 
-**Auth middlewares** (`server/auth.ts`):
+**Routes.** `server/routes.ts` registers the request boundaries (webhooks,
+tenant isolation, voucher boundaries) and then
+`server/routes/applicationRoutes.ts`, which owns registrar order and calls the
+domain `register*Routes(app)` modules. Route modules are grouped by domain under
+`server/routes/` (`vouchers/`, `containers/`, `factory/`, `admin/`, `payroll/`,
+`rental/`, `stock/`, `stats/`, `sp/`, `pos/`, …).
 
-| Middleware | Effect |
-|---|---|
-| `requireAuth` | Verifies session; populates `req.user` |
-| `requireRole(...roles)` | Checks `req.user.role`; Developer always passes |
-| `canDelete` | Blocks Owner, POS, and Manager without `canDeleteRecords` flag |
-| `requireNonPOS` | Blocks the POS role entirely |
-| `checkPOSLocation` | Verifies POS user is assigned to the requested location |
-| `canModifyDate` | Admin/Developer bypass; POS = today only; Manager/Owner = within `daybookEditDays` window |
+**Auth middleware.** `server/auth.ts` exports `requireAuth`, `requireRole`
+(Developer always passes), `canDelete`, `canModifyDate` and `checkPOSLocation`;
+`requireNonPOS` is in `server/authWriteGuards.ts`. Page, action and export
+permissions are checked by `requirePageAccess`, `requireActionAccess` and
+`requireExportAccess` in `server/lib/permissionMiddleware.ts`, which also
+exports `enforcePermissionKey` for the access boundary. The permission catalog
+is `PERMISSION_CATALOG` in `shared/permissionConfig.ts`.
 
-**Storage layer** — `server/storage.ts` re-exports a unified `storage` object composed from domain modules:
+**Storage and services.** `server/storage.ts` exposes one `storage` object
+composed from the domain modules in `server/storage/` (`accounting/`, `auth.ts`,
+`containers-store/`, `employees.ts`, `factory/`, `inventory/`, `pos/`,
+`stock-ops/`, `suppliers.ts`, …). Business logic that spans tables lives in
+`server/services/<domain>/` (`accounting/`, `inventory/`, `factory/`,
+`security/`, `scheduler/`, …).
 
-| Module | Covers |
-|---|---|
-| `server/storage/accounting.ts` | Ledger accounts, vouchers, daybook, bank accounts |
-| `server/storage/auth.ts` | Users, sessions, company roles |
-| `server/storage/containers.ts` | Containers, offloads, container sales |
-| `server/storage/employees.ts` | Employees, groups, salary advances |
-| `server/storage/factory.ts` | Factory entities (bales, orders, workers, products, suppliers) |
-| `server/storage/inventory.ts` | Inventory rows, stock items, locations |
-| `server/storage/pos.ts` | POS sales, shifts, draft sales |
-| `server/storage/stockOps.ts` | Stock transfers, adjustments |
-| `server/storage/suppliers.ts` | Suppliers, supplier balances |
+**Inventory integrity.** Every stock mutation goes through `adjustInventory()`
+in `server/inventoryHelper.ts`, which takes row-level locks and computes cost;
+`reverseInventoryByExactValue()` in the same file undoes a movement at its
+original value.
 
-**Key server helpers**:
+## Schema and migrations
 
-| File | Purpose |
-|---|---|
-| `server/inventoryHelper.ts` | `adjustInventory()` — all inventory mutations; `reverseInventoryByExactValue()` |
-| `server/netPositionHelper.ts` | Net position calculation helpers |
-| `server/lib/permissionHelpers.ts` | Advanced restriction lookup |
-| `server/lib/permissionMiddleware.ts` | `enforcePermissionKey` (used by the access boundary) and the route-level `requirePageAccess`, `requireActionAccess`, `requireExportAccess` guards |
-| `server/lib/dateUtils.ts` | Fiscal date helpers |
+`shared/schema.ts` re-exports `shared/schema/index.ts`. Always import from
+`@shared/schema`, not from the individual files. The schema is split by domain:
+`common.ts`, `accounting.ts`, `inventory.ts`, `containers.ts`, `pos.ts`,
+`properties.ts`, `sp.ts`, `users.ts`, `retail*.ts`, `cost-centers.ts`,
+`unifiedAccounting.ts`, and the `erp/`, `factory/` and `runtime/` directories.
 
-**Services** (`server/services/`): container tracking scheduler, export job manager, email service, WhatsApp service, scheduler service.
+The database schema itself is owned by the numbered SQL files in `migrations/`,
+applied only by `scripts/db/migrate.mjs`:
 
----
+- The server process never changes the schema. At startup it verifies it
+  read-only and refuses to start if the database is behind, ahead, modified or
+  never migrated.
+- `npm start` runs `migrate.mjs deploy` before the server: it adopts a legacy
+  database once, then applies pending migrations, each in its own transaction
+  under an advisory lock. A failure exits non-zero, so the platform keeps the
+  previous release serving. `SKIP_DEPLOY_MIGRATIONS=1` skips the step.
+- `drizzle-kit push` is not used anywhere.
 
-## Shared (`shared/`)
+Full guide: [engineering/database-migrations.md](engineering/database-migrations.md).
 
-`shared/schema.ts` re-exports from the split schema files. Do not import individual schema files directly — always import from `@shared/schema`.
+## Accounting core
 
-| File | Covers |
-|---|---|
-| `shared/schema/common.ts` | Companies, locations, users, user-company roles, company settings |
-| `shared/schema/accounting.ts` | Ledger accounts, bank accounts, fixed assets |
-| `shared/schema/erp.ts` | Vouchers, voucher entries, purchase orders, customers, suppliers, employees, stock transfers/adjustments, sales items, POS shifts, etc. |
-| `shared/schema/inventory.ts` | Inventory, stock items, stock groups, containers, container offloads |
-| `shared/schema/pos.ts` | POS-specific tables (location price groups, draft sales, pending barcodes) |
-| `shared/schema/factory.ts` | Factory bales, products, orders, workers, mix batches |
-| `shared/schema/containers.ts` | Container tracking, freight, documents |
-| `shared/schema/properties.ts` | Property rental units, contracts, accruals |
-| `shared/schema/sp.ts` | Supplier partner (SP) entities |
-| `shared/schema/users.ts` | User preferences, passkeys, notifications |
-| `shared/permissionConfig.ts` | Full permission catalog (`PERMISSION_CATALOG`) |
-
----
-
-## How client / server / shared connect
-
-```
-shared/schema  ──► Drizzle table defs + Zod insert schemas + TypeScript types
-      │
-      ├──► server/  uses Drizzle ORM + pg pool to query PostgreSQL
-      │    └──► storage modules → route handlers → Express JSON API
-      │
-      └──► client/ imports insert schemas for form validation (zodResolver)
-           └──► TanStack Query fetches from /api/* endpoints at runtime
-```
-
----
-
-## Company Types
-
-| Value | Description |
-|---|---|
-| `erp` | Standard ERP (accounting, inventory, vouchers) |
-| `factory` | Factory / bale production system |
-| `factory_v2` | Updated factory schema (Needs verification — may overlap with `factory`) |
-| `properties` | Property rental management |
-| `supplier_partner` | Supplier partner (SP) entity |
-
----
-
-## Multi-tenancy
-
-Tenant identity is server-owned. The access boundary (`server/security/access/manifestAccessBoundary.ts`, mounted once ahead of every API registrar) reads each route's declared rule from `config/route-access-manifest.json`, resolves the active company from authenticated session/company-role state, rejects forged caller-supplied primary company IDs, and membership-checks intentional secondary-company references. It also enforces the route's declared role, permission keys and named policies; see [manifest-driven-access-consolidation.md](manifest-driven-access-consolidation.md). Factory and Properties use their server-pinned company context; ordinary ERP/POS routes use the active ERP company.
-
-PostgreSQL adds a second fail-closed boundary for high-risk tenant tables. Migration `0016_company_scope_rls_readiness.sql` enables and **FORCES ROW LEVEL SECURITY** on vouchers, customers, ledger accounts, bank accounts, fixed assets, stock groups, stock items, and inventory; voucher entries are scoped through their parent voucher. Request transactions bind `app.current_company_id` and any explicitly authorized secondary companies. Missing or malformed database tenant context is denied rather than falling back to all-company access.
-
----
+All financial records are double-entry vouchers: every voucher's debits equal
+its credits, and account balances are derived from posted vouchers, never set
+directly. ERP, Factory and Properties share the same accounting tables and
+posting services in `server/services/accounting/`. See
+[accounting/accounting-flow.md](accounting/accounting-flow.md) and
+[accounting/vouchers-flow.md](accounting/vouchers-flow.md).
 
 ## Build
 
 ```bash
-npm run dev          # tsx server/index.ts (dev, hot reload via Vite)
-npm run build        # vite build (frontend) + esbuild bundle (server)
-npm run start        # node dist/index.js (production)
+npm run dev     # tsx server/index.ts with Vite middleware on one port (5000)
+npm run build   # vite build → dist/public, scripts/build-server.mjs (esbuild) → dist/index.js,
+                # then verify the server bundle and runtime dependencies
+npm start       # migrate.mjs deploy, then node dist/index.js with the preloads
 ```
 
-The `prebuild` script asserts that `vite` and `esbuild` are resolvable before the build starts.
+`prebuild` asserts that `vite` and `esbuild` resolve and that the lockfile uses
+the public registry. Everything the production bundle imports must be in
+`dependencies`, because deployment runs `npm ci` with `NODE_ENV=production`;
+`npm run verify:runtime-dependencies` (the last build step) enforces this.

@@ -1,6 +1,6 @@
 /**
  * Wave 16 (B) — accounts with history, audit inside the transaction, one line
- * target (docs/accounting-audit-2026-10.md, wave log).
+ * target (docs/archive/accounting/accounting-audit-2026-10.md, wave log).
  *
  *   - Account rules: an account with posted lines changes its opening only by
  *     an Admin or Owner (audited in the transaction), permits category edits

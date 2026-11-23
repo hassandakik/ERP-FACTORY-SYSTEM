@@ -7,8 +7,8 @@ Baseline: `main@3a210f315ddba5aaf0bbe6dee21b5d5e3417b97f`. Merged into `main` on
 > approval on 2026-10-13, after merging `origin/main@0599a9bab`; results are in
 > "Validation run" below. No deployment or live-database migration was run.
 
-Per-phase evidence: [`archive/engineering/dead-code/`](archive/engineering/dead-code/).
-Standards going forward: [dead-code-prevention.md](dead-code-prevention.md).
+Per-phase evidence: [`archive/engineering/dead-code/`](./).
+Standards going forward: [dead-code-prevention.md](../../../engineering/dead-code-prevention.md).
 
 ## 1. Executive summary
 

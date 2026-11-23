@@ -72,7 +72,7 @@ The following older descriptions conflict with the current policy:
 
 - the skipped `inventory.test.ts` case titled `qty <= 0 implies total_value = 0 and rate = 0`;
 - two `factory-container-lifecycle.test.ts` TODO messages that identify preserved `averageRate` as the cause preventing reverse/re-offload coverage;
-- the older skipped-test summary in `docs/testing.md` that recommends forcing `averageRate = 0` whenever quantity is non-positive.
+- the older skipped-test summary in `docs/engineering/testing.md` that recommends forcing `averageRate = 0` whenever quantity is non-positive.
 
 Those references are historical and are superseded by this policy and the active inventory-hardening tests.
 

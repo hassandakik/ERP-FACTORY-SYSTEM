@@ -302,7 +302,7 @@ a 390×844 touch phone viewport:
 > Continue work on branch `feature/retail-pos-inventory-workflow` in
 > `Hassan-Merhi/ERP-FACTORY-SYSTEM`. All eight phases are committed in source,
 > but ChatGPT deliberately ran no checks, CI, builds, merge, rebase or deploy.
-> Read `docs/retail-pos-inventory-workflow.md` and this handoff in full.
+> Read `docs/archive/retail-pos-inventory/retail-pos-inventory-workflow.md` and this handoff in full.
 > Review all Phase 1–8 changes against current main; inspect TS/React/Express/
 > Drizzle contracts, migration sequencing and retail accounting invariants.
 > Reconcile upstream changes cautiously on the same branch. Run focused tests,

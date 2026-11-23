@@ -95,5 +95,5 @@ human/assistive-technology review remain necessary before claims of a
 verified release; neither was requested or performed in these waves.
 
 The next phase is architecture debt and careful dead-code deduplication,
-tracked in `docs/shared-ui-continuation-roadmap.md`. Further issues found in
+tracked in `docs/archive/shared-ui/shared-ui-continuation-roadmap.md`. Further issues found in
 specialized modules can become evidence-based Phase 8+ work.

@@ -256,7 +256,7 @@ Factory inventory cost. Claude must perform all those independently.
   budget months are not prorated, and budget variance is **not** certified
   as an exact match to booked P&L. Properties/Rentals has no native
   cost-center workspace and must not reuse another shell's company data.
-  See `docs/unified-accounting-phase12.md`. Claude must verify this
+  See `docs/archive/unified-accounting/unified-accounting-phase12.md`. Claude must verify this
   integration and review Cost Centers' independently versioned migration
   readiness before any rollout.
 - Fiscal close, period locks and immutable audit history preserved;

@@ -8,8 +8,8 @@ on:
       - "server/**"
       - "scripts/**"
       - "render.yaml"
-      - "docs/program-6d-query-classifications.json"
-      - "docs/program-6d-phase10-current-review.json"
+      - "docs/engineering/program-6d-query-classifications.json"
+      - "docs/engineering/program-6d-phase10-current-review.json"
       - "docs/archive/program-6d-database-query-optimization.md"
       - ".github/workflows/performance-database-safety.yml"
 
@@ -45,7 +45,7 @@ jobs:
       - name: Materialize reviewed Phase 10 evidence
         run: |
           node scripts/materialize-program6d-phase10-review.mjs \
-            --manifest=docs/program-6d-phase10-current-review.json \
+            --manifest=docs/engineering/program-6d-phase10-current-review.json \
             --output=tmp/phase10-current-query-classifications.json
 
       - name: Strict query-risk classification gate
@@ -95,7 +95,7 @@ jobs:
           path: |
             tmp/performance-database-query-report.json
             tmp/phase10-current-query-classifications.json
-            docs/program-6d-phase10-current-review.json
+            docs/engineering/program-6d-phase10-current-review.json
           if-no-files-found: error
           retention-days: 14
 
