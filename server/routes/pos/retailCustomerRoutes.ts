@@ -38,6 +38,7 @@ import { getCustomerBalance } from "../../storage/accounting/customer-balances";
 import { customerService } from "../customers/customerService";
 import { getCustomerAuditActor } from "../customers/customerRequestContext";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
+import { registerRetailSalesHistoryExport } from "./retailSalesHistoryExport";
 
 const customerCreateInput = {
   query: emptyQuery,
@@ -83,6 +84,7 @@ export function normalizeRetailReceiptNumber(value: string): number | null {
 }
 
 export function registerRetailCustomerRoutes(app: Express): void {
+  registerRetailSalesHistoryExport(app);
   /** Search customers by name, phone or code (empty search lists the most recent ones). */
   app.get("/api/pos/retail/customers", requireAuth, async (req, res) => {
     try {
