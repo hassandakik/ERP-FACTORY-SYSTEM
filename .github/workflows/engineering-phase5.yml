@@ -44,6 +44,8 @@ jobs:
         run: node scripts/verify-raw-sql-allowlist.mjs
       - name: Static server query-risk inventory
         run: node scripts/run-program6d-query-review.mjs --report=artifacts/engineering/phase-5-query-risk-report.json
+      - name: Verify classification evidence for high-severity query findings
+        run: node scripts/validate-program6d-query-classifications.mjs --report=artifacts/engineering/phase-5-query-risk-report.json --classifications=docs/engineering/program-6d-query-classifications.json --strict
       - name: Database integrity, performance and migration unit tests
         run: node --test tests/database-performance-audit.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/db/migration-runner.node.test.mjs
       - name: Upload query risk findings
