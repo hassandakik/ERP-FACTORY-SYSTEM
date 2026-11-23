@@ -4,10 +4,10 @@ import { BellRing, BellOff, Loader2 } from "lucide-react";
 
 interface PushConfig { enabled: boolean; publicKey: string | null }
 
-function decodeVapidKey(encoded: string): Uint8Array {
+function decodeVapidKey(encoded: string): ArrayBuffer {
   const normalized = encoded.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
-  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0)).buffer;
 }
 
 function canUseWebPush(): boolean {
