@@ -27,6 +27,8 @@ describe("Ground Scan physical verification", () => {
 
   it("accepts a valid factory reference even when its product is in the non-bale priority category", async () => {
     query.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM locations"))
+        return { rowCount: 1, rows: [{ id: 19 }] };
       if (sql.includes("SELECT id FROM factory_ground_scan_items"))
         return { rowCount: 0, rows: [] };
       if (sql.includes("INSERT INTO factory_ground_scan_items"))
@@ -44,7 +46,7 @@ describe("Ground Scan physical verification", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.reference_number).toBe("REF308630");
-    expect(query).toHaveBeenCalledTimes(2);
+    expect(query).toHaveBeenCalledTimes(3);
     expect(query.mock.calls.every(([sql]) => !String(sql).includes("factory_settings"))).toBe(true);
   });
 
@@ -55,18 +57,18 @@ describe("Ground Scan physical verification", () => {
       referenceNumber: "REF308630",
     });
     expect(res.status).toBe(409);
-    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 
   it("accepts the same reference in legacy bulk uploads without classifying it as a production bale", async () => {
-    query.mockResolvedValue({ rowCount: 1, rows: [] });
+    query.mockResolvedValue({ rowCount: 1, rows: [{ id: 19 }] });
     const res = await request(appWithFactorySession()).post("/api/factory/ground-scan-items/bulk").send({
       locationId: "19",
       items: [{ refCode: "ref308630", articleCode: "HMD12011", weightKg: 40 }],
     });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ inserted: 1, skipped: 0 });
-    expect(query).toHaveBeenCalledTimes(1);
-    expect(String(query.mock.calls[0][0])).toContain("factory_ground_scan_items");
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(String(query.mock.calls[1][0])).toContain("factory_ground_scan_items");
   });
 });

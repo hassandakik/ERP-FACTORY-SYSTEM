@@ -2,21 +2,15 @@
 import type { Express } from "express";
 import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
-import { storage } from "../../storage";
 import { masterDataDbErrorResponse } from "../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { logAudit } from "../_helpers";
 import { insertLedgerAccountSchema, ledgerAccounts } from "@shared/schema";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { toMoney } from "../../lib/money";
-import { isSystemResolvedAccountCode } from "../../services/accounting/systemAccounts";
-import {
-  SYSTEM_ACCOUNT_CODE_RESERVED_CODE,
-  SYSTEM_ACCOUNT_CODE_RESERVED_MESSAGE,
-  VALID_LEDGER_SUBTYPES,
-  ledgerParentErrorResponse,
-} from "./ledgerParentErrorResponse";
+import { ledgerParentErrorResponse } from "./ledgerParentErrorResponse";
 import { registerLedgerAccountWriteRoutesPart1 } from "./registerLedgerAccountWriteRoutesPart1";
+import { createLedgerAccountTx, LedgerAccountCreateRefusal } from "./ledgerAccountCreate";
+import { capturePcLedgerAccountCreateTx } from "./ledgerAccountPcCapture";
 
 export function registerLedgerAccountWriteRoutes(app: Express) {
   app.post("/api/ledger-accounts", requireAuth, requireNonPOS, async (req, res) => {
@@ -32,107 +26,17 @@ export function registerLedgerAccountWriteRoutes(app: Express) {
         });
       }
 
-      // Check for duplicate name within the same company
-      const existingByName = await storage.getLedgerAccountByName(parsed.name, parsed.companyId);
-      if (existingByName) {
-        return res.status(400).json({
-          message: "Duplicate ledger: A ledger account with this name already exists",
-        });
-      }
-
-      // Phase 19 (B), C6: a code the system resolves accounts by is the
-      // registry's to create (ensureSystemAccounts), never a user's.
-      if (parsed.code && isSystemResolvedAccountCode(parsed.code)) {
-        return res
-          .status(409)
-          .json({ message: SYSTEM_ACCOUNT_CODE_RESERVED_MESSAGE, code: SYSTEM_ACCOUNT_CODE_RESERVED_CODE });
-      }
-
-      // Auto-generate code from name if not provided
-      if (!parsed.code) {
-        // Generate code from name: take first 3 letters of each word, uppercase
-        const words = parsed.name
-          .trim()
-          .split(/\s+/)
-          .filter((w) => w.length > 0);
-        let baseCode = words
-          .map((w) => w.substring(0, 3))
-          .join("")
-          .toUpperCase();
-
-        // Fallback if baseCode is empty (shouldn't happen with validation, but be safe)
-        if (!baseCode || baseCode.length === 0) {
-          baseCode = "ACC";
-        }
-
-        // Ensure uniqueness by adding suffix if needed
-        let code = baseCode;
-        let suffix = 1;
-        while (
-          isSystemResolvedAccountCode(code) ||
-          (await storage.getLedgerAccountByCode(code, req.session.currentCompanyId!))
-        ) {
-          code = `${baseCode}${suffix}`;
-          suffix++;
-        }
-        parsed.code = code;
-      } else {
-        // Check for duplicate code if manually provided
-        const existing = await storage.getLedgerAccountByCode(parsed.code, req.session.currentCompanyId!);
-        if (existing) {
-          return res.status(400).json({ message: "Ledger account code already exists" });
-        }
-      }
-
-      // Validate opening balance amount and side must both be present or both absent
-      const hasBalance = parsed.openingBalance && !toMoney(parsed.openingBalance).isZero();
-      const hasSide = parsed.openingBalanceSide && (parsed.openingBalanceSide as string) !== "";
-
-      if (hasBalance && !hasSide) {
-        return res.status(400).json({ message: "Opening balance requires Dr/Cr side" });
-      }
-
-      // Validate subType based on accountType
-      // "Group" is a universal special subType used to mark an account as a parent group
-      // and bypasses the per-type validation intentionally.
-      if (parsed.subType && parsed.subType !== "Group" && VALID_LEDGER_SUBTYPES[parsed.accountType]) {
-        if (!VALID_LEDGER_SUBTYPES[parsed.accountType].includes(parsed.subType)) {
-          return res.status(400).json({
-            message: `Invalid subType "${parsed.subType}" for accountType "${parsed.accountType}". Valid options: ${VALID_LEDGER_SUBTYPES[parsed.accountType].join(", ")}`,
-          });
-        }
-      }
-
-      // Wave 16 (B): created and audited in one transaction.
+      const actor = { userId: req.session.userId!, username: req.session.username || "unknown" };
       const account = await db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(ledgerAccounts)
-          .values({ ...parsed, code: parsed.code || `LA-${Date.now()}` })
-          .returning();
-        await logAudit(
-          {
-            userId: req.session.userId!,
-            username: req.session.username || "unknown",
-            companyId: parsed.companyId,
-            action: "create",
-            tableName: "ledger_accounts",
-            recordId: created.id,
-            recordIdentifier: created.name,
-            changes: {
-              name: { new: created.name },
-              code: { new: created.code },
-              accountType: { new: created.accountType },
-              subType: { new: created.subType || null },
-              openingBalance: { new: created.openingBalance || "0" },
-              openingBalanceSide: { new: created.openingBalanceSide || null },
-            },
-          },
-          tx
-        );
+        const created = await createLedgerAccountTx(tx, parsed, actor);
+        // On a PC in entry mode the account is recorded for the cloud, where it
+        // is held for review (Phase C4); elsewhere this does nothing.
+        await capturePcLedgerAccountCreateTx(tx, created, actor);
         return created;
       });
       res.status(201).json(account);
     } catch (error: unknown) {
+      if (error instanceof LedgerAccountCreateRefusal) return res.status(error.status).json(error.body);
       const parentRefused = ledgerParentErrorResponse(error);
       if (parentRefused) return res.status(parentRefused.status).json(parentRefused.body);
       const dbError = masterDataDbErrorResponse(error, "ledger-account", req.session.currentCompanyId);

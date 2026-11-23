@@ -74,4 +74,29 @@ export const phase3RemainingTranslationsPart39: readonly Phase3SharedUiEntry[] =
     ar: "لا يمكنك تغيير دورك في الشركة أو إزالته. اطلب ذلك من مسؤول آخر.",
     fr: "Vous ne pouvez pas modifier ni retirer votre propre rôle dans la société. Demandez à un autre administrateur.",
   },
+  {
+    en: "A role assignment cannot be moved to another user",
+    ar: "لا يمكن نقل تعيين الدور إلى مستخدم آخر",
+    fr: "Une attribution de rôle ne peut pas être transférée à un autre utilisateur",
+  },
+  {
+    en: 'No free target location code could be derived from "${base}".',
+    ar: 'تعذر اشتقاق رمز موقع هدف متاح من "{{0}}".',
+    fr: "Aucun code d'emplacement cible libre n'a pu être dérivé de « {{0}} ».",
+  },
+  {
+    en: "${field} must be a valid date (YYYY-MM-DD)",
+    ar: "يجب أن يكون {{0}} تاريخًا صالحًا (YYYY-MM-DD)",
+    fr: "{{0}} doit être une date valide (AAAA-MM-JJ)",
+  },
+  {
+    en: "${field} must be a number between 0 and 1,000,000,000",
+    ar: "يجب أن يكون {{0}} رقمًا بين 0 و1,000,000,000",
+    fr: "{{0}} doit être un nombre compris entre 0 et 1 000 000 000",
+  },
+  {
+    en: "${field} must be at most 2000 characters",
+    ar: "يجب ألا يتجاوز {{0}} 2000 حرف",
+    fr: "{{0}} doit contenir au plus 2000 caractères",
+  },
 ];

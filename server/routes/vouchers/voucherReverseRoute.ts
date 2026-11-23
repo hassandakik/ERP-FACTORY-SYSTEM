@@ -8,6 +8,7 @@ import { PostingValidationError } from "../../services/accounting/centralPosting
 import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { reverseVoucherTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
+import { capturePcReversalTx, pcReversalSnapshotTx } from "./reversalPcCapture";
 
 const postingDependencies = createDatabasePostingDependencies();
 
@@ -37,8 +38,10 @@ export function registerVoucherReverseRoute(app: Express): void {
       const body = (req.body ?? {}) as Record<string, unknown>;
 
       try {
-        const result = await db.transaction((tx) =>
-          reverseVoucherTx(
+        const result = await db.transaction(async (tx) => {
+          // A PC in entry mode records the reversal for the cloud (Phase D2).
+          const beforeSha256 = await pcReversalSnapshotTx(tx, companyId, voucherId);
+          const reversed = await reverseVoucherTx(
             tx,
             {
               voucherId,
@@ -48,8 +51,20 @@ export function registerVoucherReverseRoute(app: Express): void {
               actor: { userId: req.session.userId, username: req.session.username || "unknown" },
             },
             postingDependencies
-          )
-        );
+          );
+          await capturePcReversalTx(tx, {
+            companyId,
+            originalVoucherId: voucherId,
+            reversalVoucherId: reversed.reversal.id,
+            beforeSha256,
+            mode: "reverse",
+            reversalDate: body.reversalDate,
+            reason: body.reason,
+            description: null,
+            actor: { userId: String(req.session.userId), username: req.session.username || "unknown" },
+          });
+          return reversed;
+        });
         logger.info("Voucher reversed", {
           module: "accounting",
           action: "voucher-reverse",
