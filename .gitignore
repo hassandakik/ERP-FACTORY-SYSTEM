@@ -76,3 +76,6 @@ uploads/
 coverage/
 actionlint
 tmp/
+artifacts/business-journeys/
+.stryker-tmp/
+artifacts/mutation/

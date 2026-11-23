@@ -23,6 +23,14 @@ import {
   phase9StockItemEditEnvelope,
 } from "./stockItemEditEnvelope.mjs";
 import { canonicalEvidence, hashEvidence } from "./edgeSyncStageProtocol.mjs";
+import { PHASE9_JOURNAL_KIND, phase9JournalEnvelope } from "./phase9JournalEnvelope.mjs";
+import { phase9PcPaymentKinds } from "./phase9PcEventKinds.mjs";
+import {
+  PHASE9_PURCHASE_VOUCHER_KIND,
+  PHASE9_SALES_VOUCHER_KIND,
+  phase9PurchaseVoucherEnvelope,
+  phase9SalesVoucherEnvelope,
+} from "./phase9AccountingVoucherEnvelope.mjs";
 import { phase9PressingEnvelope } from "./pressingEnvelope.mjs";
 import {
   PHASE9_STOCK_ADJUST_KIND,
@@ -116,44 +124,21 @@ function pressingPayload(payload) {
   return stableEqual(rebuilt, payload) ? rebuilt : null;
 }
 
-function stockAdjustPayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_STOCK_ADJUST_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9StockAdjustEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
+const stockAdjustPayload = (payload) => rebuiltPayload(payload, PHASE9_STOCK_ADJUST_KIND, phase9StockAdjustEnvelope);
 
-function stockTransferPayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_STOCK_TRANSFER_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9StockTransferEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
+const stockTransferPayload = (payload) =>
+  rebuiltPayload(payload, PHASE9_STOCK_TRANSFER_KIND, phase9StockTransferEnvelope);
 
-function stockItemEditPayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_STOCK_ITEM_EDIT_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9StockItemEditEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
+const stockItemEditPayload = (payload) =>
+  rebuiltPayload(payload, PHASE9_STOCK_ITEM_EDIT_KIND, phase9StockItemEditEnvelope);
+
+/** A kind referenced by `field` of its payload; only `overridable` conflicts can be approved. */
+const plainKind = (kind, envelope, field = "localVoucherId", overridable = []) =>
+  Object.freeze({
+    parse: (payload) => rebuiltPayload(payload, kind, envelope),
+    localRef: (payload) => payload[field],
+    overridable: Object.freeze(overridable),
+  });
 
 function rebuiltPayload(payload, kind, envelope) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
@@ -168,83 +153,16 @@ function rebuiltPayload(payload, kind, envelope) {
   return stableEqual(rebuilt, payload) ? rebuilt : null;
 }
 
-function posSalePayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_POS_SALE_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9PosSaleEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
+const posSalePayload = (payload) => rebuiltPayload(payload, PHASE9_POS_SALE_KIND, phase9PosSaleEnvelope);
 
-function posSaleEditPayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_POS_SALE_EDIT_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9PosSaleEditEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
+const posSaleEditPayload = (payload) => rebuiltPayload(payload, PHASE9_POS_SALE_EDIT_KIND, phase9PosSaleEditEnvelope);
 
-function posSaleCancelPayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_POS_SALE_CANCEL_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9PosSaleCancelEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
+const posSaleCancelPayload = (payload) =>
+  rebuiltPayload(payload, PHASE9_POS_SALE_CANCEL_KIND, phase9PosSaleCancelEnvelope);
 
-function receivingPayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_RECEIVING_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9ReceivingEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
+const receivingPayload = (payload) => rebuiltPayload(payload, PHASE9_RECEIVING_KIND, phase9ReceivingEnvelope);
 
-function attachmentPayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_ATTACHMENT_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9AttachmentEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
-
-function paymentPayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  if (payload.kind !== PHASE9_PAYMENT_KIND) return null;
-  const { kind: _kind, ...evidence } = payload;
-  let rebuilt;
-  try {
-    rebuilt = phase9PaymentEnvelope(evidence);
-  } catch {
-    return null;
-  }
-  return stableEqual(rebuilt, payload) ? rebuilt : null;
-}
+const attachmentPayload = (payload) => rebuiltPayload(payload, PHASE9_ATTACHMENT_KIND, phase9AttachmentEnvelope);
 
 /**
  * `overridable` lists the conflict codes an Admin/Developer may resolve with
@@ -285,11 +203,11 @@ const STREAMS = Object.freeze({
         localRef: (payload) => payload.localStockItemId,
         overridable: Object.freeze([PHASE9_STOCK_ITEM_NAME_EXISTS_CONFLICT]),
       }),
-      [PHASE9_STOCK_ITEM_DELETE_KIND]: Object.freeze({
-        parse: (payload) => rebuiltPayload(payload, PHASE9_STOCK_ITEM_DELETE_KIND, phase9StockItemDeleteEnvelope),
-        localRef: (payload) => payload.stockItemId,
-        overridable: Object.freeze([]),
-      }),
+      [PHASE9_STOCK_ITEM_DELETE_KIND]: plainKind(
+        PHASE9_STOCK_ITEM_DELETE_KIND,
+        phase9StockItemDeleteEnvelope,
+        "stockItemId"
+      ),
       // Plan batch 3: changes to existing transfers, on the same stream as the
       // transfers themselves so a change never applies before its transfer.
       [PHASE9_STOCK_TRANSFER_EDIT_KIND]: Object.freeze({
@@ -304,12 +222,11 @@ const STREAMS = Object.freeze({
         overridable: Object.freeze([PHASE9_STOCK_TRANSFER_CHANGED_CONFLICT]),
       }),
       // A stale revision is held but reject-only: the revision service refuses it whatever the decision.
-      [PHASE9_STOCK_TRANSFER_REVISION_KIND]: Object.freeze({
-        parse: (payload) =>
-          rebuiltPayload(payload, PHASE9_STOCK_TRANSFER_REVISION_KIND, phase9StockTransferRevisionEnvelope),
-        localRef: (payload) => payload.localRevisionId,
-        overridable: Object.freeze([]),
-      }),
+      [PHASE9_STOCK_TRANSFER_REVISION_KIND]: plainKind(
+        PHASE9_STOCK_TRANSFER_REVISION_KIND,
+        phase9StockTransferRevisionEnvelope,
+        "localRevisionId"
+      ),
       [PHASE9_STOCK_TRANSFER_REVISION_REVIEW_KIND]: Object.freeze({
         parse: (payload) =>
           rebuiltPayload(
@@ -368,17 +285,18 @@ const STREAMS = Object.freeze({
   }),
   payments: Object.freeze({
     kinds: Object.freeze({
-      [PHASE9_PAYMENT_KIND]: Object.freeze({
-        parse: paymentPayload,
-        localRef: (payload) => payload.localVoucherId,
-        overridable: Object.freeze([]),
-      }),
+      [PHASE9_PAYMENT_KIND]: plainKind(PHASE9_PAYMENT_KIND, phase9PaymentEnvelope),
       // Plan batch 4: edits and deletes, on the same stream as the payment itself.
       [PHASE9_PAYMENT_EDIT_KIND]: Object.freeze({
         parse: (payload) => rebuiltPayload(payload, PHASE9_PAYMENT_EDIT_KIND, phase9PaymentEditEnvelope),
         localRef: (payload) => payload.localVoucherId,
         overridable: Object.freeze([PHASE9_PAYMENT_CHANGED_CONFLICT]),
       }),
+      [PHASE9_JOURNAL_KIND]: plainKind(PHASE9_JOURNAL_KIND, phase9JournalEnvelope), // PC entries: journals, sales, purchases
+      [PHASE9_SALES_VOUCHER_KIND]: plainKind(PHASE9_SALES_VOUCHER_KIND, phase9SalesVoucherEnvelope),
+      [PHASE9_PURCHASE_VOUCHER_KIND]: plainKind(PHASE9_PURCHASE_VOUCHER_KIND, phase9PurchaseVoucherEnvelope),
+      // Phases C and D: records and edits only a PC makes (phase9PcEventKinds.mjs).
+      ...phase9PcPaymentKinds(plainKind),
       [PHASE9_PAYMENT_DELETE_KIND]: Object.freeze({
         parse: (payload) => rebuiltPayload(payload, PHASE9_PAYMENT_DELETE_KIND, phase9PaymentDeleteEnvelope),
         localRef: (payload) => payload.localVoucherId,

@@ -12,51 +12,14 @@ import { getActiveRecipients, sendWhatsAppFileToChatId, sendWhatsAppTextToChatId
 import { toPositiveInteger } from "@shared/typeGuards";
 import { MoneyDecimal, sumMoney, toMoney } from "../lib/money";
 import type Decimal from "decimal.js";
-
-/**
- * Voucher-entry rows behind the transporter statement.
- *
- * These are raw projections, so the columns keep their database names and the
- * `numeric` amounts arrive as decimal strings. Nullability follows the schema:
- * `voucher_date`, `voucher_number` and `voucher_type` are NOT NULL, while the
- * narration, description and the LEFT JOINed due date are not.
- */
-interface TransporterSummaryRow {
-  id: number;
-  debit_amount: string | null;
-  credit_amount: string | null;
-  voucher_date: string;
-}
-
-export interface TransporterStatementRow extends TransporterSummaryRow {
-  voucher_id: number;
-  narration: string | null;
-  voucher_description: string | null;
-  voucher_number: string;
-  voucher_type: string;
-  manual_due_date: string | null;
-}
-
-/** Allocated payment total per credit entry; `SUM(numeric)` returns a string. */
-interface AllocationTotalRow {
-  credit_entry_id: number | string | null;
-  paid_amount: string | null;
-}
+import type { TransporterSummaryRow, AllocationTotalRow } from "./registerTransporterStatementRoutesPart1Helpers";
+export {
+  addDays,
+  extractContainerNumber,
+  type TransporterStatementRow,
+} from "./registerTransporterStatementRoutesPart1Helpers";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
-
-export function addDays(dateStr: string, days: number): string {
-  const d = new Date(dateStr);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-// Extract a container number (4 letters + 7 digits) from free text
-export function extractContainerNumber(text: string | null | undefined): string | null {
-  if (!text) return null;
-  const m = text.match(/\b([A-Z]{4}[0-9]{7})\b/);
-  return m ? m[1] : null;
-}
 
 export function registerTransporterStatementRoutesPart1(app: Express) {
   // GET /api/transporter-statement/transporters
@@ -155,15 +118,28 @@ export function registerTransporterStatementRoutesPart1(app: Express) {
         })
         .parse(req.body);
 
+      // The voucher line must belong to the caller's company, and a due date
+      // stored by another company is never overwritten or deleted.
+      const owned = await db.execute(
+        sql`SELECT 1 FROM voucher_entries e JOIN vouchers v ON v.id = e.voucher_id
+             WHERE e.id = ${entryId} AND v.company_id = ${companyId}`
+      );
+      if (owned.rows.length === 0) return res.status(404).json({ message: "Entry not found" });
+
       if (dueDate) {
-        await db.execute(
+        const written = await db.execute(
           sql`INSERT INTO transporter_entry_due_dates (voucher_entry_id, company_id, due_date)
               VALUES (${entryId}, ${companyId}, ${dueDate})
               ON CONFLICT (voucher_entry_id)
-              DO UPDATE SET due_date = EXCLUDED.due_date, updated_at = now()`
+              DO UPDATE SET due_date = EXCLUDED.due_date, updated_at = now()
+              WHERE transporter_entry_due_dates.company_id = EXCLUDED.company_id
+              RETURNING voucher_entry_id`
         );
+        if (written.rows.length === 0) return res.status(404).json({ message: "Entry not found" });
       } else {
-        await db.execute(sql`DELETE FROM transporter_entry_due_dates WHERE voucher_entry_id = ${entryId}`);
+        await db.execute(
+          sql`DELETE FROM transporter_entry_due_dates WHERE voucher_entry_id = ${entryId} AND company_id = ${companyId}`
+        );
       }
 
       res.json({ ok: true, dueDate });

@@ -328,9 +328,304 @@ Admins and Developers see these flags in the **Conflict Center**
 open flags first, each closed with a note (a note is required); closed ones on
 request. The card is not shown when PC sync is off or to anyone else.
 
-Still to come: the other voucher types, masters with held edits and duplicate-customer merge (Phase C),
-edits and deletes of synced records (Phase D), and factory screens and files
-(Phase E).
+**Payment / Receipt edits and deletes on a PC.** In entry mode the PC also
+accepts editing and deleting a Payment or Receipt it holds (synced from the
+cloud or made on the PC). The live route computes the same evidence the
+factory LAN server records, including the voucher as it stood, and writes it to
+`pc_local.outbox` as a finished envelope in the change's own transaction (so
+the change and its record commit together). The cloud accepts an envelope only
+on `POST /api/offline/pc-sync/operations`, only for these two kinds, and only
+when it names the signed-in person, username and company; the same exactly-once
+handlers apply it. If the voucher changed in the cloud since the PC copied it,
+the change is held (`PHASE9_PAYMENT_CHANGED`) for an Admin or Developer to
+approve, or for anyone to discard on the PC. A voucher made on the PC is named
+by its local id, which the cloud resolves through that PC's receipt for the
+create. Every other delete on a PC is refused before any handler runs
+(`423 OFFLINE_PC_LOCAL_DELETE_NOT_SUPPORTED`): it could not be replayed. An edit
+by a different person than the one who made the payment on the same PC waits,
+because each person is a separate device to the cloud. Covered by
+`tests/pc-sync-offline-edits.test.ts`.
+
+**Stock item edits and deletes on a PC.** In entry mode the PC also accepts the
+stock item master changes the factory LAN server records: a single item's edit,
+bulk prices, categories, renames and units, the barcode, category and name
+imports, opening balances, and location selling prices. Only the fields the
+cloud can replay change (name, unit, selling price, category, stock group,
+active, opening quantity, rate and value, location prices, aliases); changing
+any other field, such as the code, is refused
+(`EDGE_PHASE9_STOCK_ITEM_FIELD_CLOUD_ONLY`). An item can be deleted on a PC only
+while it has no inventory and no stock movements. Each change is recorded as
+"field: before -> after" in the change's own transaction; if the cloud changed
+the same field since the PC copied it, the change is held
+(`PHASE9_STOCK_ITEM_CHANGED`) instead of overwriting. Items made on the PC are
+translated to their cloud items, so they can be edited before the next sync.
+Covered by `tests/pc-sync-offline-stock-item-edits.test.ts`.
+
+**Stock transfer changes on a PC.** In entry mode the PC also accepts the
+transfer changes the factory LAN server records: editing a transfer, finalizing
+or approving it (finalizing any other voucher is refused with
+`423 OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`), and creating, approving or
+rejecting a revision. Each is recorded with the transfer as it stood, in the
+change's own transaction. A transfer made on the PC keeps its local id as its
+reference, so it can be changed before the next sync; if the cloud's transfer
+changed since the PC copied it, the change is held instead of overwriting.
+Covered by `tests/pc-sync-offline-transfer-edits.test.ts`.
+
+**Receiving and file changes on a PC.** In entry mode the PC also accepts
+container offloads against existing purchase orders (a first offload or an
+edit, with duties and charges, exactly as entered) and renaming or moving a
+stored file. Each is recorded in the change's own transaction, as the factory
+LAN server records it. A container the cloud does not have, or whose purchase
+order quantities changed since the PC copied them, is held instead of being
+applied. Deleting files on a PC is refused (`OFFLINE_PC_LOCAL_READ_ONLY`).
+Covered by `tests/pc-sync-offline-receiving-files.test.ts`.
+
+**File uploads on a PC.** In entry mode the PC also accepts file uploads of at
+most 10 MB, recorded as the factory LAN server records them (name, type, size
+and SHA-256) in the upload's own transaction. When it syncs, the PC first sends
+the file's bytes, read from its own stored copy, to
+`POST /api/offline/pc-sync/files`, which keeps them only when they hash to the
+declared SHA-256; then it sends the record, whose apply stores the file once. A
+record whose bytes never arrived creates nothing. If the PC's copy no longer
+matches its record, the entry is refused on the PC (`PC_SYNC_FILE_CHANGED`, or
+`PC_SYNC_FILE_MISSING` when the copy is gone) instead of sending other bytes.
+Covered by `tests/pc-sync-offline-file-uploads.test.ts`.
+
+**POS sale edits and cancellations on a PC.** In entry mode the PC also
+accepts editing a POS sale (a return or correction) and cancelling one, both
+recorded as the factory LAN server records them, in the change's own
+transaction. The sale is named by its till sale id, so sales made on the PC can
+be edited or cancelled before the next sync. Because a PC builds its record
+itself, the cloud re-checks the live sale-edit rules against the person's
+current access before applying an edit: a cashier only at their own location,
+inside the daybook edit window, without changing the date, payment or
+location; a Manager or Owner within their daybook edit days; Admin and
+Developer without a date limit. The window is measured when the edit reaches
+the cloud, so an edit made offline near the end of the window may be held. An
+edit outside these rules is held as `PHASE9_POS_EDIT_NOT_ALLOWED` and cannot be
+force-applied: it is re-entered online. A cancellation still needs Admin or
+Developer (`PHASE9_ACTOR_ROLE_NOT_PERMITTED`). Supplier-partner sales stay
+online-only. Covered by `tests/pc-sync-offline-pos-edits.test.ts`.
+
+**Journal vouchers on a PC.** In entry mode the PC also accepts Journal
+vouchers (`POST /api/vouchers/journal`), recorded as entered. The cloud posts
+each one once through the same service as the live route
+(`server/services/accounting/journalVoucherPosting.ts`): the same balance
+check, the rate the cloud approves for that date, the central posting engine,
+order-charge sync, employee balances, audit and factory daybook row. A journal
+that is unbalanced, falls in a closed period, names an account the cloud does
+not have or has no approved rate is held as `PHASE9_JOURNAL_REFUSED` (it cannot
+be force-applied); one by a cashier is held as `PHASE9_ACTOR_ROLE_NOT_PERMITTED`
+(the live route is not open to POS). Journals are PC-only: the browser offline
+route refuses them (`OFFLINE_BROWSER_KIND_NOT_SUPPORTED`). Editing or deleting a
+journal on a PC is still refused. Covered by
+`tests/pc-sync-offline-journals.test.ts`.
+
+**Accounting Sales and Purchase vouchers on a PC.** In entry mode the PC also
+accepts accounting Sales and Purchase vouchers entered through the voucher screen
+(`POST /api/vouchers/with-entries`), but only those the protected central path
+takes and the factory LAN server records: an active (not optional) USD voucher
+with a client request id, at least two lines, each a debit or a credit with at
+most two decimals. Any other voucher type, and an optional or non-USD voucher,
+is refused on the PC before it is saved (`423 OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`).
+The cloud posts each one once through the same service as the live route
+(`server/services/accounting/centralGenericVoucherCreate.ts`): customer lines
+take the customer's linked ledger, then the central posting engine, employee
+balances and audit. A voucher that is unbalanced, falls in a closed period,
+names an account or customer the cloud does not have, or a ledger that does not
+match the customer's linked ledger is held as `PHASE9_SALES_VOUCHER_REFUSED`
+or `PHASE9_PURCHASE_VOUCHER_REFUSED` (reject-only); one by a cashier is held as
+`PHASE9_ACTOR_ROLE_NOT_PERMITTED`. Each type is its own kind
+(`voucher.sales.v1`, `voucher.purchase.v1`), so a voucher is posted only as the
+type it was saved as. A save the PC answers as a replay of one it already made
+(same client request id) is not queued again. Both are PC-only, and container
+purchase orders stay online-only. Covered by
+`tests/pc-sync-offline-accounting-vouchers.test.ts`.
+
+**Phase C owner decisions (2026-11-20).** A customer created on a PC that looks
+like one the cloud already has is held for review, never created silently. An
+edit made on a PC to a customer, supplier or account that was also changed in
+the cloud is held: the cloud version stays until the edit is approved
+(overwriting) or rejected. Only an Admin or Developer decides held master
+records, as for every other held offline item.
+
+**New customers on a PC (Phase C1).** In entry mode the PC accepts
+`POST /api/customers`. The customer service records the new customer as
+`customer.create.v1` in the customer's own transaction, with the PC's ids for
+the customer and for the receivable ledger account it opens. A customer the
+cloud could not replay (for example a negative opening) is refused on the PC
+(`423 OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`). The cloud creates its own
+customer and ledger through the same service as the live route, with its own
+customer code, and records which cloud row each PC id became
+(`factory_edge_pc_record_map`, migration 0013). Later entries from that PC that
+name its customer or ledger (`customerId`, `ledgerAccountId`, or a `customer` /
+`ledger` account) are translated to the cloud's ids before they are applied; one
+naming a customer the cloud has not created yet waits
+(`202 PHASE9_PC_RECORD_NOT_YET_SYNCED`). A customer with the same name
+(ignoring case and spaces) or the same phone (last 9 digits) as an existing one
+is held as `PHASE9_CUSTOMER_POSSIBLE_DUPLICATE`. In the PC app's held-entries
+dialog an Admin or Developer either creates it as a new customer, or picks one
+of the existing customers it looks like ("Same as …"): nothing is created, and
+the PC's customer and ledger are filed as that customer's, so its sales and
+payments from the PC post to it. A merge is refused while the PC's customer
+carries an opening balance (`PHASE9_CUSTOMER_MERGE_OPENING_BALANCE`, it would be
+lost), names a customer the company does not have
+(`PHASE9_CUSTOMER_MERGE_TARGET_MISSING`), or opened a ledger the existing
+customer does not have (`PHASE9_CUSTOMER_LEDGER_NOT_OPENED`); the entry stays
+held for another decision. Discarding it on the PC also refuses the outstanding entries that
+name it or its ledger (`PC_SYNC_NAMES_DISCARDED_CUSTOMER`), so they don't hold up
+later entries; they must be entered again against an existing customer.
+The cloud files a PC's customers under the PC's record key (one per PC and
+company, the same for everyone using the PC), so an entry one person makes can
+name a customer another person created on that PC. A POS credit
+or cash sale paying into the PC's ledger is translated the same way. Customers created by Create Only users are held as
+`PHASE9_ACTOR_ROLE_NOT_PERMITTED`, because the replay cannot repeat that
+role's verified-create check. Covered by `tests/pc-sync-offline-customers.test.ts`.
+
+Customer edits on a PC (Phase C2, `customer.update.v1`). Editing a customer's
+name, phone, active flag, statement note or payment terms on a PC records only
+the changed fields, each with the value the PC had before the edit. The cloud
+applies them through the live update service (history rules and audit row
+included). If the cloud changed one of those fields meanwhile, the edit is held
+as `PHASE9_CUSTOMER_EDIT_CLASH`, listing each field with the PC's before value,
+the PC's new value and the cloud's value; the cloud's version stays until an
+Admin or Developer approves (the PC's values win) or discards it. A cloud change
+to a field the PC did not touch is kept. An edit of a customer removed in the
+cloud is held as `PHASE9_CUSTOMER_EDIT_TARGET_GONE`. Openings, the linked
+ledger and the code cannot be edited offline (`OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`).
+Covered by `tests/pc-sync-offline-customer-edits.test.ts`.
+
+Suppliers on a PC (Phase C3). A supplier created on a PC (`supplier.create.v1`)
+is created once in the cloud through the live service; the PC's code is kept
+when the cloud does not use it yet, otherwise one is derived from the name. Its
+local id is mapped (`factory_edge_pc_record_map`, widened to suppliers by
+migration 0014) and translated in later entries that name it (`supplierId` on a
+voucher line, `accountType: "supplier"` on a journal or payment line). One with
+the same name or phone as an existing supplier is held as
+`PHASE9_SUPPLIER_POSSIBLE_DUPLICATE`; in the PC app an Admin or Developer creates
+it as new or picks the existing supplier it is (refused while it carries an
+opening balance, `PHASE9_SUPPLIER_MERGE_OPENING_BALANCE`). Discarding it also
+refuses the outstanding entries naming it (`PC_SYNC_NAMES_DISCARDED_SUPPLIER`).
+An edit (`supplier.update.v1`: name, email, phone, address, tax id, payment
+terms, active) applies like a customer edit; a field the cloud changed meanwhile
+is held as `PHASE9_SUPPLIER_EDIT_CLASH`, and an edit of a removed supplier as
+`PHASE9_SUPPLIER_EDIT_TARGET_GONE`. The opening, the code and the stock group
+cannot be changed offline. Covered by `tests/pc-sync-offline-suppliers.test.ts`.
+
+Ledger accounts on a PC (Phase C4, owner decision 2026-11-21). Every ledger
+account created on a PC (`ledger_account.create.v1`) is held for review as
+`PHASE9_LEDGER_ACCOUNT_REVIEW`, listing the existing accounts with the same name
+or code, so the chart of accounts never changes without an Admin or Developer.
+Entries from the PC naming it wait meanwhile. In the PC app's held-entries
+dialog they approve it (created through the live service, with the same name,
+reserved-code, opening and sub-type rules; the PC's code is kept when free) or
+pick the existing account it is: the same account type only
+(`PHASE9_LEDGER_ACCOUNT_MERGE_TYPE_MISMATCH`), and never one carrying an
+opening balance (`PHASE9_LEDGER_ACCOUNT_MERGE_OPENING_BALANCE`). An approval the
+account rules refuse (e.g. the name is already used) stays held as
+`PHASE9_LEDGER_ACCOUNT_CREATE_REFUSED`. Discarding it refuses the entries
+naming it (`PC_SYNC_NAMES_DISCARDED_ACCOUNT`). A parent created on the PC and
+foreign-currency openings are not taken offline. Covered by
+`tests/pc-sync-offline-ledger-accounts.test.ts`. This completes Phase C.
+
+Journal edits on a PC (Phase D1a, `voucher.journal-edit.v1`). Editing a posted,
+non-optional Journal on a PC records its new inputs and the SHA-256 of the
+voucher as the PC saw it (the same digest as Payment edits). The cloud finds the
+journal by its id, or (made on the same PC) through that PC's receipt for its
+create, and applies the edit through the live journal code only while its
+voucher is unchanged; otherwise it is held as `PHASE9_JOURNAL_CHANGED` until an
+Admin or Developer approves (the PC's edit wins) or rejects it. A journal with
+an intercompany counterpart (`PHASE9_JOURNAL_INTERCOMPANY`), a removed or
+optional journal (`PHASE9_JOURNAL_MISSING`), a closed period or any other
+refusal of the posting code can only be rejected. On the PC, an edit of an
+optional journal or of one with an intercompany counterpart is refused
+(`OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED`). Covered by
+`tests/pc-sync-offline-journal-edits.test.ts`.
+
+Container Purchase voucher edits on a PC (Phase D1b, owner decision
+2026-11-21, `voucher.purchase-edit.v1`). Editing a container purchase voucher's
+lines on a PC records the new lines, the day of the edit and the SHA-256 of the
+voucher and its purchase order (lines and total) as the PC saw them. The cloud
+applies it through the live purchase-edit code (order lines and total,
+container totals, goods lines, goods in transit, audit) only while both are
+unchanged; otherwise it is held as `PHASE9_PURCHASE_CHANGED` until an Admin or
+Developer approves (the PC's edit wins) or rejects it. Admin, Owner and
+Developer may edit any such voucher; a Manager only one dated the day the edit
+was made (`PHASE9_ACTOR_ROLE_NOT_PERMITTED` otherwise). A removed voucher
+(`PHASE9_PURCHASE_MISSING`), a closed period or any other refusal can only be
+rejected. Only purchase vouchers the cloud already has can be edited offline.
+Covered by `tests/pc-sync-offline-purchase-edits.test.ts`.
+
+Reversals on a PC (Phase D2, `voucher.reversal.v1`). Reversing a posted voucher
+on a PC ("reverse" with a reason, or "exact") records the original (its cloud
+id, or the local id of its create on this PC), the SHA-256 of the original as
+the PC saw it, and the reversal date (the day it was made when none was given).
+The cloud posts the mirror voucher through the live reversal code (Admin, Owner
+or Developer, as live) only while the original is unchanged; otherwise it is
+held as `PHASE9_REVERSAL_CHANGED`, and approving posts the reversal against the
+current version. An original already reversed, an intercompany or trip-owned
+voucher, a closed period or any other refusal of the correction policy is held
+as `PHASE9_REVERSAL_REFUSED` and can only be rejected; an original the cloud
+does not have as `PHASE9_REVERSAL_ORIGINAL_MISSING`. Covered by
+`tests/pc-sync-offline-reversals.test.ts`.
+
+Customer and supplier deletes on a PC (Phase D3, `customer.delete.v1`,
+`supplier.delete.v1`). Removing a customer or supplier on a PC records the
+record (its cloud id, or the local id of one created on this PC) and the
+SHA-256 of the record and its posted voucher lines as the PC saw them. The cloud
+removes it (soft delete with its audit row, through the live service) only
+while both are unchanged; a record edited or posted to in the cloud meanwhile is
+held as `PHASE9_CUSTOMER_DELETE_CHANGED` / `PHASE9_SUPPLIER_DELETE_CHANGED`
+until an Admin or Developer approves or rejects it. A record already removed in
+the cloud is left as it is. Covered by `tests/pc-sync-offline-party-deletes.test.ts`.
+
+Credit and Debit Notes on a PC (Phase D4a, `credit-note.create.v1`). A note
+created on a PC records its inputs; the cloud creates it once through the live
+service (gapless number, cash and inventory lines, stock movements,
+revaluation, variance, audit). A stock item or cash ledger the PC created is
+translated first, and the note waits until it exists. A refusal by the service
+(e.g. a location of another company) is held as `PHASE9_CREDIT_NOTE_REFUSED` and
+can only be rejected. Covered by `tests/pc-sync-offline-credit-notes.test.ts`.
+
+Credit and Debit Note edits on a PC (Phase D4b, `credit-note.edit.v1`). The edit
+records the note's new inputs, the note (its cloud id, or the PC's own create)
+and the SHA-256 of the note as the PC saw it. The cloud applies it through the
+live service (`updateCreditNoteTx`: old lines moved back, new ones posted, audit)
+only while the note is unchanged; otherwise it is held as
+`PHASE9_CREDIT_NOTE_CHANGED` for an Admin or Developer to approve (the PC's edit
+wins) or reject. A note it cannot find (`PHASE9_CREDIT_NOTE_MISSING`), a closed
+period or a refusal by the service (`PHASE9_CREDIT_NOTE_EDIT_REFUSED`) can only
+be rejected. Covered by `tests/pc-sync-offline-credit-note-edits.test.ts`.
+
+Ledger account edits on a PC (Phase D5a, `ledger_account.update.v1`). Only the
+fields that changed travel, each with its value before and after. Like an
+account a PC creates, every edit is held (`PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW`,
+showing the PC's values and the cloud's current ones) until an Admin or
+Developer approves it; approving applies it through the live service
+(`updateLedgerAccountTx`), judging the code/active and system-account rules
+against the editor's current role. An edit of an account the PC created waits
+until that account exists. An approved edit the live rules refuse is held as
+`PHASE9_LEDGER_ACCOUNT_EDIT_REFUSED` and can only be rejected. A change of a
+foreign-currency opening is not taken offline. Covered by
+`tests/pc-sync-offline-ledger-account-edits.test.ts`.
+
+Online-only accounting writes (Phase D5). These stay online and answer 423
+`OFFLINE_PC_LOCAL_READ_ONLY` on a PC; the list and the reasons live in
+`server/offline/pcLocal/onlineOnlyRoutes.ts`, kept true by
+`tests/pc-sync-offline-online-only.test.ts`:
+
+- `PATCH /api/vouchers/:id` and `PUT /api/vouchers/:id/with-entries`: free-form
+  edits of any voucher type; each type a PC enters has its own offline edit.
+- `PATCH /api/vouchers/:id/optional`: optional (draft) vouchers post nothing and
+  are finished online.
+- `PATCH /api/vouchers/:id/transfer`: the legacy Stock Transfer voucher edit; the
+  stock transfer workflow is offline.
+- `PATCH /api/vouchers/:id/adjustment`: Consumption, Production and Mixed
+  vouchers are not created on a PC; they move with the factory screens (Phase E).
+- Bulk voucher and ledger account deletes, retiring a ledger account, and the
+  Owner's year-end zero-balances: they depend on the cloud's full picture.
+
+Phase D is complete. Still to come: factory screens and files (Phase E).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 sync process and the staged server were exercised on Linux only; the Electron

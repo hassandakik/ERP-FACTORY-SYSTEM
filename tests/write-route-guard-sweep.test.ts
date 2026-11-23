@@ -69,6 +69,16 @@
  * services/accounting/legacyEmployeeAccountMigration.ts. Narrowing is right
  * here, as with the stock-transfer revisions above.
  *
+ * Full offline mode D1b removed PATCH /api/vouchers/:id/purchase and
+ * PATCH /api/vouchers/:id/adjustment: their route family
+ * (vouchers/voucherPurchaseUpdateRoutes.ts and its Part1) was sensitive only
+ * through the purchase edit's direct writes, which moved into
+ * services/accounting/purchaseVoucherEdit.ts (updatePurchaseVoucherTx, shared
+ * with the offline replay). Both still write through that service; their
+ * refusal without a session is asserted in
+ * tests/pc-sync-offline-purchase-edits.test.ts, and the purchase edit itself
+ * in tests/wave7-leftovers-atomic-posting.test.ts.
+ *
  * The inventory below is written out rather than derived from the manifest at
  * runtime, for two reasons: the coverage audit looks for path literals in test
  * sources, and an explicit list is reviewable in a diff. The first test keeps
@@ -169,11 +179,9 @@ const SENSITIVE_WRITE_ROUTES = [
   "PATCH /api/stock-transfers/:id",
   "PATCH /api/voucher-entries/:id",
   "PATCH /api/vouchers/:id",
-  "PATCH /api/vouchers/:id/adjustment",
   "PATCH /api/vouchers/:id/journal",
   "PATCH /api/vouchers/:id/optional",
   "PATCH /api/vouchers/:id/payment-receipt",
-  "PATCH /api/vouchers/:id/purchase",
   "PATCH /api/vouchers/:id/transfer",
   "POST /api/accounting/account-types/normalize",
   "POST /api/accounting/factory-fx-repair/apply",
@@ -257,7 +265,6 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/factory/containers",
   "POST /api/factory/containers/:id/other-charges/sync",
   "POST /api/factory/containers/:id/reverse-offload",
-  "POST /api/factory/containers/backfill-import-credits",
   "POST /api/factory/containers/bulk-delete",
   "POST /api/factory/customer-orders",
   "POST /api/factory/customer-orders-loading",
@@ -331,11 +338,6 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/factory/workers/:id/advances",
   "POST /api/factory/workers/:id/bulk-repay-advances",
   "POST /api/factory/workers/:id/deductions",
-  "POST /api/fix-old-po-credits",
-  "POST /api/fix-parent-po-supplier-entries",
-  "POST /api/golden-coast/accounting/phase1/post",
-  "POST /api/golden-coast/accounting/phase1/preview",
-  "POST /api/golden-coast/accounting/phase1/setup-accounts",
   "POST /api/insurance/admin/clear-all",
   "POST /api/insurance/admin/journal-direction/apply",
   "POST /api/insurance/extra-charges",

@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { resultRows } from "../lib/queryResult";
 import {
@@ -144,7 +144,7 @@ export function registerPasskeyRoutes(app: Express) {
 
       const credId = req.body.id;
       const credRow = await db.execute(sql`
-        SELECT pc.*, u.id as uid, u.username, u.role
+        SELECT pc.*, u.id as uid, u.username
         FROM passkey_credentials pc
         JOIN users u ON u.id = pc.user_id
         WHERE pc.credential_id = ${credId}
@@ -181,14 +181,16 @@ export function registerPasskeyRoutes(app: Express) {
         return res.status(400).json({ message: "Passkey verification failed" });
       }
 
+      const userId: string = String(cred.uid);
+      const [userRecord] = await db.select().from(users).where(eq(users.id, userId));
+      if (!userRecord) return res.status(401).json({ message: "User not found" });
+      // Same rule as the password login: an inactive account cannot sign in.
+      if (!userRecord.active) return res.status(403).json({ message: "Account is inactive" });
+
       await db.execute(sql`
         UPDATE passkey_credentials SET counter = ${verification.authenticationInfo.newCounter}
         WHERE credential_id = ${credId}
       `);
-
-      const userId: string = String(cred.uid);
-      const [userRecord] = await db.select().from(users).where(eq(users.id, userId));
-      if (!userRecord) return res.status(401).json({ message: "User not found" });
 
       // Resolve authorization context before session regeneration. The challenge
       // has already been verified, and no authenticated state is written until a
@@ -205,6 +207,7 @@ export function registerPasskeyRoutes(app: Express) {
       req.session.userId = userId;
       req.session.username = cred.username;
       req.session.csrfToken = randomBytes(32).toString("hex");
+      req.session.companyRevision = randomUUID();
       req.session.ip =
         (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || null;
       req.session.userAgent = req.headers["user-agent"] || null;

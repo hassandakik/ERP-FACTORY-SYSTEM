@@ -1,5 +1,4 @@
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useState, useEffect, useRef } from "react";
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/page-state";
@@ -9,139 +8,35 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
-import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Loader2, ArrowLeftRight } from "lucide-react";
-import { type Company, type LedgerAccount } from "@shared/schema";
-import type { SettingsIntercompanyPosConfig } from "./settingsTypes";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useIntercompanyPosTabState } from "./useIntercompanyPosTabState";
 
 export function IntercompanyPosTab() {
-  const { toast } = useToast();
-  const { selectedCompany } = useCompany();
-
-  // Current config
-  const { data: config, isLoading: configLoading } = useQuery<SettingsIntercompanyPosConfig>({
-    queryKey: ["/api/intercompany-pos-config", selectedCompany?.id],
-  });
-
-  // All companies (for dest company dropdown)
-  const { data: allCompanies = [] } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
-  });
-
-  // Current company accounts (source interco account)
-  const { data: srcAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts", selectedCompany?.id],
-  });
-
-  const [destCompanyId, setDestCompanyId] = useState<string>("");
-  const [sourceIntercoAccountId, setSourceIntercoAccountId] = useState<string>("");
-  const [destIntercoAccountId, setDestIntercoAccountId] = useState<string>("");
-  const [enabled, setEnabled] = useState(true);
-  const [skipSourceVoucher, setSkipSourceVoucher] = useState(false);
-  const [initialized, setInitialized] = useState(false);
-
-  // Dest company accounts
-  const { data: destAccounts = [], isLoading: destAccountsLoading } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/intercompany-pos-config/dest-accounts", destCompanyId],
-    queryFn: async () => {
-      if (!destCompanyId) return [];
-      const res = await fetch(`/api/intercompany-pos-config/dest-accounts?companyId=${destCompanyId}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to load dest accounts");
-      return res.json();
-    },
-    enabled: !!destCompanyId,
-  });
-
-  // Populate form when config loads
-  useEffect(() => {
-    if (config && !initialized) {
-      setDestCompanyId(String(config.destCompanyId ?? ""));
-      setSourceIntercoAccountId(String(config.sourceIntercoAccountId ?? ""));
-      setDestIntercoAccountId(String(config.destIntercoAccountId ?? ""));
-      setEnabled(config.enabled ?? true);
-      setSkipSourceVoucher(config.skipSourceVoucher ?? false);
-      setInitialized(true);
-    }
-    if (!config && !configLoading && !initialized) {
-      setInitialized(true);
-    }
-  }, [config, configLoading, initialized]);
-
-  // Reset dest interco account when dest company changes
-  const prevDestCompanyId = useRef(destCompanyId);
-  const isFirstDestCompanyChange = useRef(true);
-  useEffect(() => {
-    if (isFirstDestCompanyChange.current) {
-      isFirstDestCompanyChange.current = false;
-      prevDestCompanyId.current = destCompanyId;
-      return;
-    }
-    if (destCompanyId !== prevDestCompanyId.current) {
-      setDestIntercoAccountId("");
-      prevDestCompanyId.current = destCompanyId;
-    }
-  }, [destCompanyId]);
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch("/api/intercompany-pos-config", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          destCompanyId: parseInt(destCompanyId),
-          sourceIntercoAccountId: parseInt(sourceIntercoAccountId),
-          destIntercoAccountId: parseInt(destIntercoAccountId),
-          enabled,
-          skipSourceVoucher,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message ?? "Failed to save");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-pos-config"] });
-      toast({ title: "Saved", description: "Intercompany POS transfer config saved." });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
-  });
-
-  const [rebuildFrom, setRebuildFrom] = useState("");
-  const [rebuildTo, setRebuildTo] = useState("");
-  const rebuildMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/intercompany-pos-config/rebuild", {
-        fromDate: rebuildFrom,
-        toDate: rebuildTo,
-      });
-      return (await res.json()) as { datesChecked: number; datesRebuilt: number; failedDates: string[] };
-    },
-    onSuccess: (result) => {
-      toast({
-        title: result.failedDates.length ? "Rebuild finished with errors" : "Rebuild complete",
-        description: result.failedDates.length
-          ? `Failed dates: ${result.failedDates.join(", ")}`
-          : `${result.datesRebuilt} of ${result.datesChecked} dates rebuilt.`,
-        variant: result.failedDates.length ? "destructive" : "default",
-      });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
-  });
-
-  const otherCompanies = allCompanies.filter((c) => c.id !== selectedCompany?.id);
-  const canSave = destCompanyId && sourceIntercoAccountId && destIntercoAccountId;
+  const {
+    configLoading,
+    config,
+    srcAccounts,
+    destCompanyId,
+    setDestCompanyId,
+    sourceIntercoAccountId,
+    setSourceIntercoAccountId,
+    destIntercoAccountId,
+    setDestIntercoAccountId,
+    enabled,
+    setEnabled,
+    skipSourceVoucher,
+    setSkipSourceVoucher,
+    destAccountsLoading,
+    destAccounts,
+    saveMutation,
+    rebuildFrom,
+    setRebuildFrom,
+    rebuildTo,
+    setRebuildTo,
+    rebuildMutation,
+    otherCompanies,
+    canSave,
+  } = useIntercompanyPosTabState();
 
   return (
     <div className="space-y-6">
@@ -209,22 +104,16 @@ export function IntercompanyPosTab() {
               {/* Source interco account */}
               <div className="space-y-1.5">
                 <Label>Source Intercompany Account (this company)</Label>
-                <Select
-                  value={sourceIntercoAccountId}
-                  onValueChange={setSourceIntercoAccountId}
-                  data-testid="select-src-account"
-                >
-                  <SelectTrigger data-testid="select-src-account-trigger">
-                    <SelectValue placeholder="Select account…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {srcAccounts.map((a) => (
-                      <SelectItem key={a.id} value={String(a.id)} data-testid={`option-src-account-${a.id}`}>
-                        {a.name} <span className="text-muted-foreground text-xs ml-1">({a.accountType})</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div data-testid="select-src-account">
+                  <UnifiedAccountPicker
+                    value={sourceIntercoAccountId}
+                    onChange={setSourceIntercoAccountId}
+                    options={srcAccounts.map((a) => ({ value: String(a.id), name: a.name }))}
+                    placeholder="Select account…"
+                    testId="select-src-account-trigger"
+                    optionTestId={(id) => `option-src-account-${id}`}
+                  />
+                </div>
                 <p className="text-xs text-muted-foreground">
                   Debited in the source company journal (intercompany receivable / due-from account).
                 </p>
@@ -236,22 +125,17 @@ export function IntercompanyPosTab() {
                 {!destCompanyId ? (
                   <p className="text-xs text-muted-foreground italic">Select a destination company first.</p>
                 ) : (
-                  <Select
-                    value={destIntercoAccountId}
-                    onValueChange={setDestIntercoAccountId}
-                    data-testid="select-dest-account"
-                  >
-                    <SelectTrigger data-testid="select-dest-account-trigger">
-                      <SelectValue placeholder={destAccountsLoading ? "Loading…" : "Select account…"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {destAccounts.map((a) => (
-                        <SelectItem key={a.id} value={String(a.id)} data-testid={`option-dest-account-${a.id}`}>
-                          {a.name} <span className="text-muted-foreground text-xs ml-1">({a.accountType})</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div data-testid="select-dest-account">
+                    <UnifiedAccountPicker
+                      value={destIntercoAccountId}
+                      onChange={setDestIntercoAccountId}
+                      options={destAccounts.map((a) => ({ value: String(a.id), name: a.name }))}
+                      placeholder="Select account…"
+                      disabled={destAccountsLoading}
+                      testId="select-dest-account-trigger"
+                      optionTestId={(id) => `option-dest-account-${id}`}
+                    />
+                  </div>
                 )}
                 <p className="text-xs text-muted-foreground">
                   Credited in the destination company journal (intercompany payable / due-to account).

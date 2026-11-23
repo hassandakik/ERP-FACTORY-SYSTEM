@@ -13,6 +13,7 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/intercompanyContainerTradingTranslations.ts",
   "client/src/i18n/intercompanyContainerTradingTranslations.backend.ts",
   "client/src/i18n/sharedInterfaceTranslations.ts",
+  "client/src/i18n/factoryDispatchTranslations.ts",
   "client/src/i18n/accountingDocumentTranslations.ts",
   "client/src/i18n/sharedUiTranslations.part1.ts",
   "client/src/i18n/sharedUiTranslations.part2.ts",

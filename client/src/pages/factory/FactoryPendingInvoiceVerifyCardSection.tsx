@@ -1,19 +1,17 @@
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FactoryPendingInvoiceVerify.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Check, ChevronsUpDown, Package, Plus, Ship, Trash2, Truck } from "lucide-react";
+import { Package, Plus, Trash2, Truck } from "lucide-react";
 import { fmtNum } from "./factorypendinginvoiceverify/utils";
 import { useFactoryPendingInvoiceVerifyState } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
+export { FactoryPendingInvoiceVerifyCardSection2 } from "./FactoryPendingInvoiceVerifyCardSection2";
 
 export function FactoryPendingInvoiceVerifyCardSection({
   addChargeMutation,
   canChange,
-  chargeAccountOpen,
   chargeAmount,
   chargeLedgerAccountId,
   chargeName,
@@ -23,7 +21,6 @@ export function FactoryPendingInvoiceVerifyCardSection({
   ledgerAccounts,
   recordChanges,
   removeChargeMutation,
-  setChargeAccountOpen,
   setChargeAmount,
   setChargeLedgerAccountId,
   setChargeName,
@@ -113,52 +110,15 @@ export function FactoryPendingInvoiceVerifyCardSection({
             />
           )}
 
-          <Popover open={chargeAccountOpen} onOpenChange={setChargeAccountOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                aria-expanded={chargeAccountOpen}
-                className="w-full justify-between font-normal"
-                data-testid="select-charge-account"
-              >
-                <span className="truncate text-left">
-                  {chargeLedgerAccountId
-                    ? (ledgerAccounts.find((a) => String(a.id) === chargeLedgerAccountId)?.name ?? "Select account...")
-                    : chargeType !== "FREIGHT"
-                      ? "Select account (required)..."
-                      : "Select account (optional)..."}
-                </span>
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[min(320px,calc(100vw-2rem))] p-0" align="start">
-              <Command>
-                <CommandInput placeholder="Search accounts..." data-testid="input-charge-account-search" />
-                <CommandList>
-                  <CommandEmpty>No account found.</CommandEmpty>
-                  <CommandGroup>
-                    {ledgerAccounts.map((acct) => (
-                      <CommandItem
-                        key={acct.id}
-                        value={`${acct.name} ${acct.code}`}
-                        onSelect={() => {
-                          setChargeLedgerAccountId(String(acct.id));
-                          setChargeAccountOpen(false);
-                        }}
-                        data-testid={`option-account-${acct.id}`}
-                      >
-                        <Check
-                          className={`mr-2 h-4 w-4 shrink-0 ${String(acct.id) === chargeLedgerAccountId ? "opacity-100" : "opacity-0"}`}
-                        />
-                        <span className="flex-1 truncate">{acct.name}</span>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+          <UnifiedAccountPicker
+            options={ledgerAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
+            value={chargeLedgerAccountId}
+            onChange={setChargeLedgerAccountId}
+            placeholder={chargeType !== "FREIGHT" ? "Select account (required)..." : "Select account (optional)..."}
+            testId="select-charge-account"
+            searchTestId="input-charge-account-search"
+            optionTestId={(id) => `option-account-${id}`}
+          />
           {chargeType !== "FREIGHT" && !chargeLedgerAccountId && (
             <p className="text-xs text-amber-600 dark:text-amber-400">
               A ledger account is required so the charge posts to accounting.
@@ -190,116 +150,6 @@ export function FactoryPendingInvoiceVerifyCardSection({
             </Button>
           </div>
         </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function FactoryPendingInvoiceVerifyCardSection2({
-  assignContainerMutation,
-  bookingInfo,
-  canChange,
-  containerNotes,
-  containerNumber,
-  destination,
-  recordChanges,
-  setBookingInfo,
-  setContainerNotes,
-  setContainerNumber,
-  setDestination,
-  setShippingCompany,
-  shippingCompany,
-}: Pick<
-  ReturnType<typeof useFactoryPendingInvoiceVerifyState>,
-  | "assignContainerMutation"
-  | "bookingInfo"
-  | "canChange"
-  | "containerNotes"
-  | "containerNumber"
-  | "destination"
-  | "recordChanges"
-  | "setBookingInfo"
-  | "setContainerNotes"
-  | "setContainerNumber"
-  | "setDestination"
-  | "setShippingCompany"
-  | "shippingCompany"
->) {
-  return (
-    <Card className="mb-6">
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Ship className="h-5 w-5" />
-          Container / Shipping
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm font-medium mb-1 block">Container Number</label>
-            <Input
-              value={containerNumber}
-              onChange={(e) => setContainerNumber(e.target.value)}
-              placeholder="e.g. MSCU1234567"
-              data-testid="input-container-number"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-1 block">Shipping Company</label>
-            <Input
-              value={shippingCompany}
-              onChange={(e) => setShippingCompany(e.target.value)}
-              placeholder="e.g. MSC, Maersk"
-              data-testid="input-shipping-company"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-1 block">Destination</label>
-            <Input
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              placeholder="e.g. Rotterdam, UK"
-              data-testid="input-destination"
-            />
-          </div>
-        </div>
-        <div>
-          <label className="text-sm font-medium mb-1 block">Booking Info</label>
-          <Input
-            type="text"
-            value={bookingInfo}
-            onChange={(e) => setBookingInfo(e.target.value)}
-            placeholder="Quotation price or booking details..."
-            data-testid="input-booking-info"
-          />
-        </div>
-        <div>
-          <label className="text-sm font-medium mb-1 block">Container Notes</label>
-          <Textarea
-            value={containerNotes}
-            onChange={(e) => setContainerNotes(e.target.value)}
-            placeholder="Additional notes..."
-            data-testid="input-container-notes"
-          />
-        </div>
-        <Button
-          variant="outline"
-          onClick={() =>
-            assignContainerMutation.mutate({
-              containerNumber,
-              shippingCompany,
-              containerNotes,
-              bookingInfo,
-              destination,
-            })
-          }
-          disabled={assignContainerMutation.isPending || !canChange}
-          title={recordChanges.reason ?? undefined}
-          data-testid="button-save-container"
-        >
-          <Ship className="mr-2 h-4 w-4" />
-          Save Container Info
-        </Button>
       </CardContent>
     </Card>
   );

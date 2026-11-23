@@ -1,5 +1,6 @@
 // Extracted from ./requestStormGuard.ts to keep that module under the source-size cap.
 import { factoryCatalogLanguageCacheVariant } from "./factoryCatalogCacheVariant";
+import { companyReadCacheIdentity } from "./companyCacheScope";
 import type { BandwidthCacheScope, BandwidthInvalidationScope } from "./bandwidthInvalidationPolicy";
 
 export type CacheRule = {
@@ -146,7 +147,28 @@ export function shouldBypass(
   );
 }
 
+/**
+ * The few small reads that decide which workspace a tab mounts. A background
+ * tab that follows another tab's company switch needs them to leave its
+ * loading screen; holding them until the tab is opened left it stuck there.
+ * Page data stays deferred.
+ */
+const WORKSPACE_BOOTSTRAP_PATHS = [
+  /^\/api\/factory\/my-access$/,
+  /^\/api\/factory\/settings$/,
+  /^\/api\/company-settings$/,
+  /^\/api\/my-permissions$/,
+  /^\/api\/my-erp-pages$/,
+  /^\/api\/user-preferences$/,
+  /^\/api\/companies\/\d+$/,
+];
+
+export function isWorkspaceBootstrapRead(pathname: string): boolean {
+  return WORKSPACE_BOOTSTRAP_PATHS.some((pattern) => pattern.test(pathname));
+}
+
 export function shouldDeferUntilVisible(pathname: string, ttlMs: number): boolean {
+  if (isWorkspaceBootstrapRead(pathname)) return false;
   return ttlMs > 0 || HEAVY_HIDDEN_TAB_PATHS.some((pattern) => pattern.test(pathname));
 }
 
@@ -161,7 +183,7 @@ export function buildRequestKey(url: URL, headers: Headers): string {
   ]
     .map((name) => `${name}=${headers.get(name) || ""}`)
     .join("|");
-  return `${url.toString()}|${varyHeaders}|${factoryCatalogLanguageCacheVariant(url, headers)}`;
+  return `${companyReadCacheIdentity()}|${url.toString()}|${varyHeaders}|${factoryCatalogLanguageCacheVariant(url, headers)}`;
 }
 
 export function trimCache(): void {

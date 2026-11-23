@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { closedPeriodErrorResponse } from "./closedPeriodError";
 import { HttpError } from "./httpError";
+import { PostingValidationError } from "../services/accounting/postingValidationError";
 
 // Intersect with the globally-augmented `Request["user"]` shape (see the
 // Express namespace augmentation in server/index.ts) so this stays a valid
@@ -42,7 +43,21 @@ export function getErrorMessage(error: unknown): string {
  */
 export function errorStatus(error: unknown, fallback = 500): number {
   if (error instanceof HttpError) return error.statusCode;
+  if (error instanceof PostingValidationError) return 400;
   return closedPeriodErrorResponse(error) ? 409 : fallback;
+}
+
+/**
+ * JSON body for an error caught by a route: the message, plus the closed-period
+ * code when the guard refused the write. Clients that keep a request identity
+ * until they see a definite outcome need the code: a 409 without one reads as
+ * "outcome uncertain", so the identity would be kept and the stored refusal
+ * replayed after the period is reopened.
+ */
+export function errorBody(error: unknown): { message: string; code?: string } {
+  const closedPeriod = closedPeriodErrorResponse(error);
+  if (closedPeriod) return closedPeriod.body;
+  return { message: getErrorMessage(error) };
 }
 
 export function getErrorStack(error: unknown): string | undefined {

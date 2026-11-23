@@ -59,6 +59,7 @@ export function registerOrderCrudRoutesPart2(app: Express) {
         shippingCompany: r.shipping_company ?? null,
         containerNotes: r.container_notes ?? null,
         bookingInfo: canViewBookingInfo(req.session) ? (r.booking_info ?? null) : null,
+        agentName: canViewBookingInfo(req.session) ? (r.agent_name ?? null) : null,
         destination: r.destination ?? null,
         verifiedByUserId: r.verified_by_user_id ?? null,
         verifiedAt: r.verified_at ?? null,
@@ -199,10 +200,12 @@ export function registerOrderCrudRoutesPart2(app: Express) {
       if (id === null) return res.status(400).json({ message: "Invalid id" });
       const { isHidden } = req.body;
       if (typeof isHidden !== "boolean") return res.status(400).json({ message: "isHidden must be boolean" });
-      await db
+      const updated = await db
         .update(customerOrders)
         .set({ isHidden })
-        .where(and(eq(customerOrders.id, id), eq(customerOrders.companyId, companyId)));
+        .where(and(eq(customerOrders.id, id), eq(customerOrders.companyId, companyId)))
+        .returning({ id: customerOrders.id });
+      if (updated.length === 0) return res.status(404).json({ message: "Order not found" });
       res.json({ success: true });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

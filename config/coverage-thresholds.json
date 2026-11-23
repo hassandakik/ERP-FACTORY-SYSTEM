@@ -2,53 +2,53 @@
   "description": "Coverage floors for the backend and frontend suites. Read by vitest.config.ts, vitest.config.frontend.ts, and scripts/audit-coverage-ratchet.mjs. Global floors sit just below measured coverage (10% of the measured value, capped at 2 points globally and 3 per file), so ordinary churn does not fail CI but deleting tests does. Raise a floor when the ratchet audit reports headroom; never lower one without saying why in the commit message.",
   "backend": {
     "global": {
-      "lines": 71,
-      "statements": 69,
-      "functions": 75,
-      "branches": 58
+      "lines": 87,
+      "statements": 85,
+      "functions": 88,
+      "branches": 78
     },
     "perFile": {
       "server/services/accounting/centralPostingEngine.ts": {
         "lines": 92,
-        "statements": 92,
-        "functions": 97,
-        "branches": 89
+        "statements": 93,
+        "functions": 98,
+        "branches": 90
       },
       "server/services/accounting/voucherPostingService.ts": {
         "lines": 99,
         "statements": 99,
         "functions": 99,
-        "branches": 95
+        "branches": 98
       },
       "server/services/accounting/genericVoucherPosting.ts": {
         "lines": 90,
         "statements": 89,
-        "functions": 97,
-        "branches": 87
+        "functions": 98,
+        "branches": 89
       },
       "server/services/accounting/manualJournalPosting.ts": {
         "lines": 85,
-        "statements": 83,
-        "functions": 97,
-        "branches": 75
+        "statements": 84,
+        "functions": 98,
+        "branches": 77
       },
       "server/services/accounting/paymentReceiptPosting.ts": {
-        "lines": 95,
-        "statements": 95,
-        "functions": 97,
-        "branches": 87
+        "lines": 96,
+        "statements": 96,
+        "functions": 98,
+        "branches": 88
       },
       "server/services/accounting/currencyAmounts.ts": {
-        "lines": 97,
-        "statements": 97,
+        "lines": 98,
+        "statements": 98,
         "functions": 99,
-        "branches": 92
+        "branches": 99
       },
       "server/services/accounting/periodLockService.ts": {
-        "lines": 88,
-        "statements": 85,
-        "functions": 97,
-        "branches": 75
+        "lines": 89,
+        "statements": 86,
+        "functions": 98,
+        "branches": 76
       },
       "server/services/accounting/financialCloseService.ts": {
         "lines": 99,
@@ -57,52 +57,52 @@
         "branches": 77
       },
       "server/inventoryHelper.ts": {
-        "lines": 95,
-        "statements": 91,
-        "functions": 97,
-        "branches": 87
+        "lines": 98,
+        "statements": 95,
+        "functions": 98,
+        "branches": 91
       },
       "server/routes/helpers/passwordHelpers.ts": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 97
+        "lines": 98,
+        "statements": 98,
+        "functions": 98,
+        "branches": 98
       },
       "server/services/security/authorizationPolicy.ts": {
-        "lines": 90,
-        "statements": 90,
-        "functions": 97,
-        "branches": 87
+        "lines": 91,
+        "statements": 91,
+        "functions": 98,
+        "branches": 88
       },
       "server/services/security/companyIsolationPolicy.ts": {
         "lines": 94,
         "statements": 94,
-        "functions": 97,
+        "functions": 98,
         "branches": 87
       },
       "server/services/security/companyRequestScopePolicy.ts": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 97
+        "lines": 98,
+        "statements": 98,
+        "functions": 98,
+        "branches": 98
       },
       "server/services/security/activeCompanyPermissionPolicy.ts": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 92
+        "lines": 98,
+        "statements": 98,
+        "functions": 98,
+        "branches": 93
       },
       "server/services/security/privilegedOperationPolicy.ts": {
-        "lines": 94,
-        "statements": 94,
-        "functions": 97,
-        "branches": 91
+        "lines": 95,
+        "statements": 95,
+        "functions": 98,
+        "branches": 92
       },
       "server/services/security/sessionSecurityPolicy.ts": {
-        "lines": 94,
-        "statements": 94,
-        "functions": 97,
-        "branches": 88
+        "lines": 95,
+        "statements": 95,
+        "functions": 98,
+        "branches": 92
       },
       "server/services/security/requestCompanyScope.ts": {
         "lines": 99,
@@ -111,25 +111,25 @@
         "branches": 93
       },
       "server/services/security/credentialVersionService.ts": {
-        "lines": 93,
-        "statements": 94,
-        "functions": 87,
+        "lines": 99,
+        "statements": 99,
+        "functions": 99,
         "branches": 89
       },
       "server/services/security/namedPermissionService.ts": {
         "lines": 99,
         "statements": 99,
         "functions": 99,
-        "branches": 95
+        "branches": 98
       }
     }
   },
   "frontend": {
     "global": {
-      "lines": 37,
-      "statements": 35,
-      "functions": 26,
-      "branches": 27
+      "lines": 39,
+      "statements": 37,
+      "functions": 28,
+      "branches": 28
     },
     "perFile": {
       "client/src/pages/StockHub.tsx": {
@@ -145,10 +145,10 @@
         "branches": 97
       },
       "client/src/components/ui/period-filter.tsx": {
-        "lines": 78,
-        "statements": 79,
-        "functions": 65,
-        "branches": 82
+        "lines": 88,
+        "statements": 87,
+        "functions": 74,
+        "branches": 87
       },
       "client/src/pages/pos/hooks/usePosState.ts": {
         "lines": 97,
@@ -165,8 +165,8 @@
       "client/src/pages/analyticslegacy/accountMath.ts": {
         "lines": 93,
         "statements": 92,
-        "functions": 89,
-        "branches": 88
+        "functions": 91,
+        "branches": 90
       },
       "client/src/components/stock-transfer/smartTransferPreviewUi.ts": {
         "lines": 97,
@@ -184,19 +184,19 @@
         "lines": 97,
         "statements": 97,
         "functions": 97,
-        "branches": 87
+        "branches": 89
       },
       "client/src/components/vouchers/PaymentReceiptTab.tsx": {
         "lines": 84,
-        "statements": 84,
-        "functions": 80,
-        "branches": 89
+        "statements": 82,
+        "functions": 85,
+        "branches": 86
       },
       "client/src/pages/StockInSalesReport.tsx": {
-        "lines": 60,
-        "statements": 57,
-        "functions": 63,
-        "branches": 54
+        "lines": 69,
+        "statements": 72,
+        "functions": 61,
+        "branches": 79
       },
       "client/src/contexts/CurrencyContext.tsx": {
         "lines": 95,
@@ -262,12 +262,12 @@
         "lines": 95,
         "statements": 90,
         "functions": 92,
-        "branches": 78
+        "branches": 81
       },
       "client/src/contexts/CompanyContext.tsx": {
-        "lines": 93,
-        "statements": 90,
-        "functions": 91,
+        "lines": 97,
+        "statements": 94,
+        "functions": 97,
         "branches": 88
       },
       "client/src/contexts/LocationContext.tsx": {
@@ -301,10 +301,10 @@
         "branches": 87
       },
       "client/src/hooks/screen-feed-capture-engine.ts": {
-        "lines": 87,
-        "statements": 85,
-        "functions": 82,
-        "branches": 64
+        "lines": 89,
+        "statements": 88,
+        "functions": 92,
+        "branches": 78
       },
       "client/src/hooks/screen-feed-capture-policy.ts": {
         "lines": 97,
@@ -332,8 +332,8 @@
       },
       "client/src/hooks/use-client-table-pagination.ts": {
         "lines": 97,
-        "statements": 87,
-        "functions": 63,
+        "statements": 97,
+        "functions": 97,
         "branches": 63
       },
       "client/src/hooks/use-erp-phone-layout.ts": {
@@ -344,9 +344,9 @@
       },
       "client/src/hooks/use-escape-back.ts": {
         "lines": 97,
-        "statements": 88,
+        "statements": 90,
         "functions": 97,
-        "branches": 83
+        "branches": 86
       },
       "client/src/hooks/use-main-content-focus.ts": {
         "lines": 97,
@@ -391,10 +391,10 @@
         "branches": 88
       },
       "client/src/hooks/use-screen-feed.ts": {
-        "lines": 94,
-        "statements": 91,
+        "lines": 97,
+        "statements": 97,
         "functions": 97,
-        "branches": 82
+        "branches": 97
       },
       "client/src/hooks/use-scroll-overflow-probe.ts": {
         "lines": 97,
@@ -418,7 +418,7 @@
         "lines": 97,
         "statements": 97,
         "functions": 97,
-        "branches": 87
+        "branches": 92
       },
       "client/src/hooks/use-visual-viewport-metrics.ts": {
         "lines": 97,
@@ -440,15 +440,15 @@
       },
       "client/src/hooks/useBoundedTableRows.ts": {
         "lines": 93,
-        "statements": 89,
+        "statements": 91,
         "functions": 97,
-        "branches": 79
+        "branches": 86
       },
       "client/src/hooks/useLabelDesignColors.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
-        "branches": 54
+        "branches": 97
       },
       "client/src/hooks/useZmwVoucherRate.ts": {
         "lines": 97,
@@ -471,7 +471,7 @@
       "client/src/lib/bandwidthHotspotGuard.ts": {
         "lines": 96,
         "statements": 94,
-        "functions": 94,
+        "functions": 97,
         "branches": 87
       },
       "client/src/lib/bandwidthPayloadGuard.ts": {
@@ -560,9 +560,9 @@
       },
       "client/src/lib/factoryClientAccess.ts": {
         "lines": 97,
-        "statements": 85,
+        "statements": 91,
         "functions": 97,
-        "branches": 70
+        "branches": 77
       },
       "client/src/lib/factoryOfflineQueueSafety.ts": {
         "lines": 97,
@@ -577,10 +577,10 @@
         "branches": 89
       },
       "client/src/lib/formatNumber.ts": {
-        "lines": 85,
-        "statements": 87,
+        "lines": 88,
+        "statements": 89,
         "functions": 97,
-        "branches": 71
+        "branches": 79
       },
       "client/src/lib/labelHtml.ts": {
         "lines": 97,
@@ -669,7 +669,7 @@
       "client/src/lib/queryClient.ts": {
         "lines": 90,
         "statements": 88,
-        "functions": 94,
+        "functions": 97,
         "branches": 76
       },
       "client/src/lib/queryKeys.ts": {
@@ -700,7 +700,7 @@
         "lines": 93,
         "statements": 90,
         "functions": 97,
-        "branches": 84
+        "branches": 87
       },
       "client/src/lib/retailImageUrl.ts": {
         "lines": 97,
@@ -749,6 +749,24 @@
         "statements": 86,
         "functions": 77,
         "branches": 72
+      },
+      "client/src/components/vouchers/useCreditNoteTabState.ts": {
+        "lines": 89,
+        "statements": 86,
+        "functions": 94,
+        "branches": 79
+      },
+      "client/src/pages/pos/hooks/usePosMutations.ts": {
+        "lines": 97,
+        "statements": 96,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/useCashBankReconciliationState.tsx": {
+        "lines": 89,
+        "statements": 89,
+        "functions": 75,
+        "branches": 85
       }
     }
   }

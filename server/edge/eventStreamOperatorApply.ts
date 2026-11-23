@@ -58,6 +58,32 @@ import { phase9AttachmentApplyHandler } from "./attachmentApply";
 import { PHASE9_ATTACHMENT_KIND, PHASE9_ATTACHMENT_UPDATE_KIND } from "./attachmentEnvelope.mjs";
 import { phase9AttachmentUpdateApplyHandler } from "./attachmentUpdateApply";
 import { phase9PaymentApplyHandler } from "./paymentApply";
+import { phase9JournalApplyHandler } from "./phase9JournalApply";
+import { PHASE9_JOURNAL_EDIT_KIND, PHASE9_JOURNAL_KIND } from "./phase9JournalEnvelope.mjs";
+import { phase9PurchaseVoucherApplyHandler, phase9SalesVoucherApplyHandler } from "./phase9AccountingVoucherApply";
+import { PHASE9_PURCHASE_VOUCHER_KIND, PHASE9_SALES_VOUCHER_KIND } from "./phase9AccountingVoucherEnvelope.mjs";
+import { phase9CustomerCreateApplyHandler } from "./phase9CustomerCreateApply";
+import { PHASE9_CUSTOMER_CREATE_KIND } from "./phase9CustomerCreateEnvelope.mjs";
+import { phase9CustomerUpdateApplyHandler } from "./phase9CustomerUpdateApply";
+import { PHASE9_CUSTOMER_UPDATE_KIND } from "./phase9CustomerUpdateEnvelope.mjs";
+import { phase9SupplierCreateApplyHandler, phase9SupplierUpdateApplyHandler } from "./phase9SupplierApply";
+import { PHASE9_SUPPLIER_CREATE_KIND, PHASE9_SUPPLIER_UPDATE_KIND } from "./phase9SupplierEnvelope.mjs";
+import { phase9LedgerAccountApplyHandler } from "./phase9LedgerAccountApply";
+import {
+  PHASE9_LEDGER_ACCOUNT_CREATE_KIND,
+  PHASE9_LEDGER_ACCOUNT_UPDATE_KIND,
+} from "./phase9LedgerAccountEnvelope.mjs";
+import { phase9LedgerAccountEditApplyHandler } from "./phase9LedgerAccountEditApply";
+import { phase9JournalEditApplyHandler } from "./phase9JournalEditApply";
+import { phase9PurchaseEditApplyHandler } from "./phase9PurchaseEditApply";
+import { PHASE9_PURCHASE_EDIT_KIND } from "./phase9PurchaseEditEnvelope.mjs";
+import { phase9VoucherReversalApplyHandler } from "./phase9VoucherReversalApply";
+import { PHASE9_VOUCHER_REVERSAL_KIND } from "./phase9VoucherReversalEnvelope.mjs";
+import { phase9CustomerDeleteApplyHandler, phase9SupplierDeleteApplyHandler } from "./phase9PartyDeleteApply";
+import { PHASE9_CUSTOMER_DELETE_KIND, PHASE9_SUPPLIER_DELETE_KIND } from "./phase9PartyDeleteEnvelope.mjs";
+import { phase9CreditNoteApplyHandler } from "./phase9CreditNoteApply";
+import { PHASE9_CREDIT_NOTE_CREATE_KIND, PHASE9_CREDIT_NOTE_EDIT_KIND } from "./phase9CreditNoteEnvelope.mjs";
+import { phase9CreditNoteEditApplyHandler } from "./phase9CreditNoteEditApply";
 import { phase9PaymentDeleteApplyHandler, phase9PaymentEditApplyHandler } from "./paymentFollowUpApply";
 import { PHASE9_PAYMENT_DELETE_KIND, PHASE9_PAYMENT_EDIT_KIND, PHASE9_PAYMENT_KIND } from "./paymentEnvelope.mjs";
 import { PHASE9_STOCK_ADJUST_KIND, PHASE9_STOCK_TRANSFER_KIND } from "./stockEnvelope.mjs";
@@ -91,6 +117,22 @@ export const PHASE9_HANDLERS = Object.freeze({
   [PHASE9_PAYMENT_KIND]: phase9PaymentApplyHandler,
   [PHASE9_PAYMENT_EDIT_KIND]: phase9PaymentEditApplyHandler,
   [PHASE9_PAYMENT_DELETE_KIND]: phase9PaymentDeleteApplyHandler,
+  [PHASE9_JOURNAL_KIND]: phase9JournalApplyHandler,
+  [PHASE9_SALES_VOUCHER_KIND]: phase9SalesVoucherApplyHandler,
+  [PHASE9_PURCHASE_VOUCHER_KIND]: phase9PurchaseVoucherApplyHandler,
+  [PHASE9_CUSTOMER_CREATE_KIND]: phase9CustomerCreateApplyHandler,
+  [PHASE9_CUSTOMER_UPDATE_KIND]: phase9CustomerUpdateApplyHandler,
+  [PHASE9_SUPPLIER_CREATE_KIND]: phase9SupplierCreateApplyHandler,
+  [PHASE9_SUPPLIER_UPDATE_KIND]: phase9SupplierUpdateApplyHandler,
+  [PHASE9_LEDGER_ACCOUNT_CREATE_KIND]: phase9LedgerAccountApplyHandler,
+  [PHASE9_LEDGER_ACCOUNT_UPDATE_KIND]: phase9LedgerAccountEditApplyHandler,
+  [PHASE9_JOURNAL_EDIT_KIND]: phase9JournalEditApplyHandler,
+  [PHASE9_PURCHASE_EDIT_KIND]: phase9PurchaseEditApplyHandler,
+  [PHASE9_VOUCHER_REVERSAL_KIND]: phase9VoucherReversalApplyHandler,
+  [PHASE9_CUSTOMER_DELETE_KIND]: phase9CustomerDeleteApplyHandler,
+  [PHASE9_SUPPLIER_DELETE_KIND]: phase9SupplierDeleteApplyHandler,
+  [PHASE9_CREDIT_NOTE_CREATE_KIND]: phase9CreditNoteApplyHandler,
+  [PHASE9_CREDIT_NOTE_EDIT_KIND]: phase9CreditNoteEditApplyHandler,
 });
 
 const REVIEWER_ROLES = ["Admin", "Developer"];

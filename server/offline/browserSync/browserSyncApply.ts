@@ -25,6 +25,11 @@ import { hashEvidence } from "../../edge/edgeSyncStageProtocol.mjs";
 import { phase9OverridableConflicts, validatePhase9Event } from "../../edge/eventProtocol.mjs";
 import { Phase9EventConflict } from "../../edge/cloudEventStore.mjs";
 import { Phase9StockItemNotYetSynced, translatePhase9LanStockItems } from "../../edge/stockItemMap.mjs";
+import { Phase9PcRecordNotYetSynced, translatePhase9PcRecords } from "../../edge/phase9PcRecordMap.mjs";
+import { pcRequestExtras } from "./pcRequestExtras";
+import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
+
+export { PC_ENVELOPE_KINDS };
 import { PHASE9_HANDLERS } from "../../edge/eventStreamOperatorApply";
 import {
   createTenantDatabaseScope,
@@ -50,9 +55,18 @@ export interface BrowserOperationRequest {
   kind: string;
   localRef: number;
   capturedAt: string;
-  input: unknown;
+  input?: unknown;
+  /**
+   * A finished envelope built by a PC's live route in the change's own
+   * transaction (edits and deletes of records it already had). Accepted only
+   * when the caller allows it (the PC route), for PC_ENVELOPE_KINDS.
+   */
+  envelope?: Record<string, unknown>;
   /** A conflict code the user (Admin/Developer) approves, the factory's version winning. */
   override?: string | null;
+  /** PC route only (see pcRequestExtras): the PC's record key, and a held customer's merge target. */
+  pcKey?: string;
+  mergeInto?: number;
 }
 
 export interface BrowserReceipt {
@@ -100,14 +114,61 @@ function refusalFrom(error: unknown): BrowserOperationRefusal {
 }
 
 /** Build and validate the evidence envelope; refusals are the browser's input being wrong. */
-export function prepareBrowserOperation(actor: BrowserActor, request: BrowserOperationRequest): PreparedOperation {
+/** Handler refusals that no retry can fix (the entry is refused, not retried). */
+const PERMANENT_APPLY_REFUSALS: ReadonlySet<string> = new Set([
+  "PHASE9_ATTACHMENT_FILE_NOT_STAGED",
+  "PHASE9_ATTACHMENT_FILE_SIZE_MISMATCH",
+]);
+
+function prepareEnvelopeOperation(actor: BrowserActor, request: BrowserOperationRequest): PreparedOperation {
+  const stream = Object.prototype.hasOwnProperty.call(PC_ENVELOPE_KINDS, request.kind)
+    ? PC_ENVELOPE_KINDS[request.kind]
+    : null;
+  const payload = request.envelope;
+  if (
+    !stream ||
+    !payload ||
+    typeof payload !== "object" ||
+    Array.isArray(payload) ||
+    payload.kind !== request.kind ||
+    payload.actorUsername !== actor.username ||
+    !Number.isSafeInteger(request.localRef) ||
+    request.localRef < 1 ||
+    request.localRef > BROWSER_LOCAL_REF_MAX
+  ) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
+  }
+  const event = {
+    sequence: "1",
+    operationId: request.operationId.toLowerCase(),
+    companyId: actor.companyId,
+    actorUserId: actor.userId,
+    kind: request.kind,
+    localRef: request.localRef,
+    payload,
+    payloadSha256: hashEvidence(payload),
+  };
+  try {
+    // Same company, person, operation id and local reference inside the payload, and a valid shape.
+    validatePhase9Event(stream, event);
+  } catch (error) {
+    throw refusalFrom(error);
+  }
+  return { stream, event };
+}
+
+export function prepareBrowserOperation(
+  actor: BrowserActor,
+  request: BrowserOperationRequest,
+  { allowEnvelope = false, allowPcOnly = allowEnvelope }: { allowEnvelope?: boolean; allowPcOnly?: boolean } = {}
+): PreparedOperation {
   if (
     typeof request.deviceId !== "string" ||
     !UUID.test(request.deviceId) ||
     typeof request.operationId !== "string" ||
     !UUID.test(request.operationId) ||
     !Number.isSafeInteger(request.localRef) ||
-    request.localRef < BROWSER_LOCAL_REF_BASE ||
+    (request.envelope === undefined && request.localRef < BROWSER_LOCAL_REF_BASE) ||
     request.localRef > BROWSER_LOCAL_REF_MAX ||
     typeof request.capturedAt !== "string" ||
     !INSTANT.test(request.capturedAt)
@@ -118,8 +179,13 @@ export function prepareBrowserOperation(actor: BrowserActor, request: BrowserOpe
   if (!Number.isFinite(captured) || captured > Date.now() + MAX_CLOCK_SKEW_MS) {
     throw new BrowserOperationRefusal("OFFLINE_BROWSER_CLOCK_AHEAD");
   }
+  if (request.envelope !== undefined) {
+    if (!allowEnvelope) throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
+    return prepareEnvelopeOperation(actor, request);
+  }
   const kind = browserOperationKind(request.kind);
-  if (!kind) throw new BrowserOperationRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
+  // A PC-only kind (it needs the PC's full local copy) is refused on the browser route.
+  if (!kind || (kind.pcOnly && !allowPcOnly)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
   const capturedAt = new Date(captured).toISOString();
   let payload: Record<string, unknown>;
   try {
@@ -286,6 +352,8 @@ export interface BrowserApplyOptions {
    * offline mode: owner-approved negative stock from PCs, always flagged).
    */
   preApprovedOverrides?: readonly string[];
+  /** Accept a finished envelope (PC_ENVELOPE_KINDS); only the PC route sets this. */
+  allowEnvelope?: boolean;
   /** Runs inside the apply transaction, after the receipt is written. */
   afterApply?: (client: PoolClient, receipt: BrowserReceipt, override: string | null) => Promise<void>;
 }
@@ -297,7 +365,7 @@ export async function applyBrowserOperation(
 ): Promise<BrowserApplyResult> {
   let prepared: PreparedOperation;
   try {
-    prepared = prepareBrowserOperation(actor, request);
+    prepared = prepareBrowserOperation(actor, request, { allowEnvelope: options.allowEnvelope === true });
   } catch (error) {
     if (error instanceof BrowserOperationRefusal) return { status: "invalid", code: error.message };
     throw error;
@@ -310,6 +378,9 @@ export async function applyBrowserOperation(
       if (prior) return { status: "applied" as const, receipt: prior };
 
       const override = typeof request.override === "string" && request.override ? request.override : null;
+      const pcRoute = options.allowEnvelope === true;
+      const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });
+      if (!extras) throw new BrowserSyncRefusal("OFFLINE_BROWSER_REQUEST_INVALID", 400);
       if (override) {
         const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);
         const preApproved = options.preApprovedOverrides?.includes(override) === true;
@@ -321,7 +392,13 @@ export async function applyBrowserOperation(
         prepared.event.kind
       ];
       if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);
-      const handled = await translatePhase9LanStockItems(client, deviceId, prepared.event);
+      // Records the device made itself (stock items; a PC's customers and their
+      // ledgers) are named by the cloud's ids before the handler sees them.
+      const handled = await translatePhase9PcRecords(
+        client,
+        extras.recordSite,
+        await translatePhase9LanStockItems(client, deviceId, prepared.event)
+      );
       await handler.authorize(client, handled as never);
       const result = (await handler.apply(
         client,
@@ -329,6 +406,8 @@ export async function applyBrowserOperation(
         {
           overrideConflicts: override ? [override] : [],
           siteId: deviceId,
+          pcRecordSite: extras.recordSite,
+          ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
         } as never
       )) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
       if (
@@ -357,7 +436,14 @@ export async function applyBrowserOperation(
         detail: ((error as unknown as { detail?: Record<string, unknown> }).detail ?? {}) as Record<string, unknown>,
       };
     }
-    if (error instanceof Phase9StockItemNotYetSynced) return { status: "waiting", code: error.message };
+    if (error instanceof Phase9StockItemNotYetSynced || error instanceof Phase9PcRecordNotYetSynced) {
+      return { status: "waiting", code: error.message };
+    }
+    // A PC sends a file's bytes before its record, so these cannot succeed on a
+    // retry: refuse the entry instead of answering "try again" forever.
+    if (error instanceof Error && PERMANENT_APPLY_REFUSALS.has(error.message)) {
+      return { status: "invalid", code: error.message };
+    }
     throw error;
   }
 }
@@ -371,7 +457,9 @@ export async function discardBrowserOperation(
   actor: BrowserActor,
   request: BrowserOperationRequest
 ): Promise<BrowserReceipt> {
-  const prepared = prepareBrowserOperation(actor, request);
+  // Giving up a held entry never posts anything, so a PC-only kind (a held
+  // journal) may be discarded through this path too.
+  const prepared = prepareBrowserOperation(actor, request, { allowPcOnly: true });
   const deviceId = request.deviceId.toLowerCase();
   return inTenantTransaction(actor.companyId, async (client) => {
     await lockDevice(client, actor, deviceId);

@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import {
   mayOfferRentalPaymentDelete,
   rentalPaymentDateLabel,
@@ -13,7 +13,8 @@ import {
 } from "../client/src/pages/properties/property-rental/paymentsReceiptMath";
 import { getRentalModulePolicy } from "../client/src/properties/config/rentalModulePolicy";
 
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+// A split module is read together with the siblings extracted from it.
+const read = (path: string) => readModuleFamily(fileURLToPath(new URL(path, import.meta.url)));
 
 describe("Phase 9 rental payment UI parity", () => {
   it("shows accurate deletion impact by rental module without implying a Properties auto-transfer", () => {

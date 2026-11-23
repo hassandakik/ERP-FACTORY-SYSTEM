@@ -1,8 +1,9 @@
 import { useCompany, type Company } from "@/contexts/CompanyContext";
-import type { CompanyType } from "@/contracts/sessionContracts";
-import { AlertTriangle, Check, ChevronDown, Layers, Search, WifiOff } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Layers, WifiOff } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { SearchField } from "@/components/ui/search-field";
+import { searchAny } from "@shared/searchNormalization";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,45 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { enqueueRequest } from "@/lib/offlineQueue";
-
-const TYPE_META: Record<CompanyType, { color: string; label: string }> = {
-  erp: { color: "#3b82f6", label: "ERP" },
-  retail: { color: "#0ea5e9", label: "Retail" },
-  factory: { color: "#f97316", label: "Factory" },
-  factory_v2: { color: "#f97316", label: "Factory V2" },
-  properties: { color: "#6366f1", label: "Properties" },
-  supplier_partner: { color: "#f43f5e", label: "Supplier Partner" },
-};
-
-function getTypeMeta(type: CompanyType) {
-  return TYPE_META[type];
-}
-
-function getInitials(name: string) {
-  const words = name.trim().split(/\s+/);
-  if (words.length === 1) return name.substring(0, 2).toUpperCase();
-  return (words[0][0] + words[1][0]).toUpperCase();
-}
-
-function CompanyAvatar({ name, type, size = "sm" }: { name: string; type: CompanyType; size?: "sm" | "md" }) {
-  const { color } = getTypeMeta(type);
-  const dim =
-    size === "md"
-      ? "h-9 w-9 rounded-[11px] text-[11px] shadow-[0_3px_10px_rgba(22,45,96,0.16)] ring-1 ring-white/35"
-      : "h-5 w-5 rounded-md text-[11px]";
-  return (
-    <span
-      className={`${dim} relative flex shrink-0 items-center justify-center overflow-hidden font-bold text-white shadow-inner`}
-      style={{ background: `linear-gradient(145deg, ${color}, ${color}c9)` }}
-    >
-      {getInitials(name)}
-    </span>
-  );
-}
-
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Please try again.";
-}
+import { getTypeMeta, CompanyAvatar, getErrorMessage } from "./CompanySelectorParts";
 
 export function CompanySelector({ showMobileName = false }: { showMobileName?: boolean } = {}) {
   const { selectedCompany, companies, isLoading, error: companyError, selectCompany } = useCompany();
@@ -144,9 +107,9 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
   }
 
   const activeType = selectedCompany.companyType;
-  const query = searchTerm.trim().toLocaleLowerCase();
+  const query = searchTerm.trim();
   const filteredCompanies = companies.filter((company) =>
-    `${company.name} ${getTypeMeta(company.companyType).label}`.toLocaleLowerCase().includes(query)
+    searchAny(query, `${company.name} ${getTypeMeta(company.companyType).label}`)
   );
 
   if (companies.length <= 1) {
@@ -222,33 +185,28 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
               {companies.length}
             </div>
           </div>
-          <div className="relative mt-2.5">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500 dark:text-slate-400"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              ref={searchInputRef}
-              data-testid="workspace-switcher-search"
-              aria-label="Search workspaces"
-              autoComplete="off"
-              placeholder="Search workspace..."
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              onKeyDown={(event) => {
-                if (["ArrowDown", "ArrowUp", "Enter"].includes(event.key) && filteredCompanies.length) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  firstOptionRef.current?.focus();
-                } else if (event.key !== "Escape" && event.key !== "Tab") {
-                  // Keep Radix menu typeahead from intercepting search input text.
-                  event.stopPropagation();
-                }
-              }}
-              className="h-9 w-full rounded-xl border border-slate-200/90 bg-white/60 pl-9 pr-3 text-[13px] text-slate-900 outline-none shadow-[inset_0_1px_3px_rgba(62,78,150,.05)] placeholder:text-slate-500 focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/30 dark:border-white/15 dark:bg-white/[.07] dark:text-white dark:placeholder:text-slate-400 dark:focus-visible:border-blue-400"
-            />
-          </div>
+          <SearchField
+            ref={searchInputRef}
+            wrapperClassName="mt-2.5"
+            data-testid="workspace-switcher-search"
+            aria-label="Search workspaces"
+            autoComplete="off"
+            placeholder="Search workspace..."
+            value={searchTerm}
+            onValueChange={setSearchTerm}
+            propagateEscape
+            onKeyDown={(event) => {
+              if (["ArrowDown", "ArrowUp", "Enter"].includes(event.key) && filteredCompanies.length) {
+                event.preventDefault();
+                event.stopPropagation();
+                firstOptionRef.current?.focus();
+              } else if (event.key !== "Escape" && event.key !== "Tab") {
+                // Keep Radix menu typeahead from intercepting search input text.
+                event.stopPropagation();
+              }
+            }}
+            className="h-9 rounded-xl border-slate-200/90 bg-white/60 text-[13px] text-slate-900 shadow-[inset_0_1px_3px_rgba(62,78,150,.05)] placeholder:text-slate-500 focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/30 dark:border-white/15 dark:bg-white/[.07] dark:text-white dark:placeholder:text-slate-400 dark:focus-visible:border-blue-400"
+          />
           {!isOnline && (
             <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-amber-300/50 bg-amber-50/80 px-2.5 py-2 text-[11px] text-amber-900 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-200">
               <WifiOff className="h-3.5 w-3.5 shrink-0" />
