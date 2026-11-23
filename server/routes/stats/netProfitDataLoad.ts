@@ -49,7 +49,7 @@ export interface NetProfitData {
  * query uses, and all of it runs in a single Promise.all so the probe costs no
  * sequential latency. Splitting it further would serialise the batch.
  *
- * config/report-characterization.json pins the endpoint's output across the move.
+ * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
 export async function loadNetProfitData(
   companyId: number,

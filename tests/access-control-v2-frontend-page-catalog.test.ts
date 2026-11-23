@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import pageCatalog from "../config/permissions-v2-page-catalog.json";
+import pageCatalog from "../shared/permissions-v2-page-catalog.json";
 import {
   PERMISSION_PAGE_CATALOG,
   decideReadOnlyRoleRoute,

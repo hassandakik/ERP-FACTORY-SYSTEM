@@ -71,7 +71,7 @@ helper that moved without being re-exported, or a circular import resolving to
 
 Mutating, long-running, and file-generating endpoints are excluded — the
 exclusion list is deliberately narrow. Endpoints that fail under test seed data
-are recorded in `config/api-smoke-baseline.json` — 2 today, both dependent on
+are recorded in `config/ratchets.json` (`api-smoke-baseline`) — 2 today, both dependent on
 state the test harness does not create (`GET /api/sessions` reads the
 `connect-pg-simple` session table). Stale entries are reported, not asserted:
 whether a baselined endpoint fails varies by environment, so failing the build
@@ -84,7 +84,7 @@ The sweep runs as its own Vitest invocation (`npm run test:smoke-sweep`, wired
 into CI as a separate step) so that "an endpoint stopped responding" stays a
 distinct signal rather than one red line inside a two-thousand-test run.
 
-### 0.3 Source-text assertion triage (`config/source-text-assertion-baseline.json`)
+### 0.3 Source-text assertion triage (`source-text-assertion-baseline` in `config/ratchets.json`)
 
 82 tests read source files. The audit separates two kinds:
 
@@ -113,7 +113,7 @@ npm run audit:source-text-assertions
 Classification is heuristic — a test reading source files that also asserts on
 parsed JSON can be reported as source-coupled. The reverse index is exact.
 
-### 0.4 Size ratchet (`config/god-file-boundaries.json`, v18)
+### 0.4 Size ratchet (`god-file-boundaries` in `config/ratchets.json`, v18)
 
 Extends the existing boundary system rather than adding a competing ESLint rule.
 

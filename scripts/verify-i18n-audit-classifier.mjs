@@ -54,6 +54,8 @@ export function Example() {
     process.execPath,
     [
       auditScript,
+      "--policy",
+      "config/i18n-audit-policy.json",
       "--no-enforce",
       "--json-out",
       "artifacts/report.json",

@@ -1,6 +1,6 @@
 # Permissions Control Center — Create Only Activation Runbook
 
-**Status (2026-11-07):** the Create Only role is enforced in code and verified by automated tests. It is **not activated**: no one can be assigned the role until an operator sets `PERMISSIONS_V2_CREATE_ONLY_ASSIGNMENT=enabled`, and that must not happen before every gate in `config/permissions-v2-release-readiness.json` is verified. The V2 role/user matrix stays in shadow mode; nothing here switches a company to `active`.
+**Status (2026-11-07):** the Create Only role is enforced in code and verified by automated tests. It is **not activated**: no one can be assigned the role until an operator sets `PERMISSIONS_V2_CREATE_ONLY_ASSIGNMENT=enabled`, and that must not happen before every gate in `server/services/security/permissions-v2-release-readiness.json` is verified. The V2 role/user matrix stays in shadow mode; nothing here switches a company to `active`.
 
 Related: [route review](permissions-control-center-phase3-route-review.md) · [administrator guide](permissions-control-center-admin-guide.md) · [Phase 8 release gates](permissions-control-center-phase8.md).
 
@@ -27,7 +27,7 @@ The migration validation uses a **throwaway** cluster with the application's rea
 
 ## Remaining release blockers
 
-The live list, with evidence and the commit each gate refers to, is `config/permissions-v2-release-readiness.json`. As of 2026-11-07:
+The live list, with evidence and the commit each gate refers to, is `server/services/security/permissions-v2-release-readiness.json`. As of 2026-11-07:
 
 1. **Frontend parity** — every catalogued page is gated for View Only and Create Only and verified by the page audit's import scan ([page audit](permissions-v2-frontend-page-audit.md)); a walkthrough on a deployed staging build is still needed.
 2. **Staging migration, data integrity and rollback drill** — tooling and procedure ready ([staging certification](permissions-v2-staging-certification.md)); needs a staging database and written approval.
@@ -46,7 +46,7 @@ The V2 role/user matrix itself can now be activated per company ([effective engi
 5. Repeat the snapshot; any difference is an automatic stop.
 6. Run the HTTP suite against staging-like data with a test company; confirm 403s and unchanged fingerprints.
 7. Rollback drill (below), then re-apply.
-8. Record the evidence for each gate in `config/permissions-v2-release-readiness.json`.
+8. Record the evidence for each gate in `server/services/security/permissions-v2-release-readiness.json`.
 
 ## Rollout (after every gate is verified and the owner approves)
 

@@ -83,7 +83,7 @@ The baselines are one-way ratchets. Existing ceilings may fall, but a change
 must not widen them merely to make CI pass.
 
 `npm run audit:ui-unification` (`scripts/audit-ui-unification-ratchet.mjs`,
-baseline `config/ui-unification-ratchet.json`) keeps client code on the shared
+baseline `config/ratchets.json` (`ui-unification-ratchet`)) keeps client code on the shared
 UI pieces from the UI unification program (`docs/ui-unification/plan.md`). It
 counts, per file under `client/src` (tests excluded), native `confirm()` calls
 (use `confirmAction`), raw `xlsx` / `xlsx-js-style` / `exceljs` / `file-saver` /

@@ -1,6 +1,6 @@
 # Permissions V2 — staging migration and data certification
 
-**Status:** tooling ready and rehearsed locally. **Staging certification has NOT been performed.** No staging database, backup location, service role or written approval was available to this change, so the `migration-staging`, `data-integrity` and `rollback-drill` gates in `config/permissions-v2-release-readiness.json` stay blocked.
+**Status:** tooling ready and rehearsed locally. **Staging certification has NOT been performed.** No staging database, backup location, service role or written approval was available to this change, so the `migration-staging`, `data-integrity` and `rollback-drill` gates in `server/services/security/permissions-v2-release-readiness.json` stay blocked.
 
 Never run any of this against production.
 

@@ -7,7 +7,7 @@ import Decimal from "decimal.js";
  * binary floats, and summing many of those drifts by fractions of a cent
  * (0.1 + 0.2 !== 0.3). Use these helpers instead of parseFloat for money, and
  * convert to a 2-decimal string only at the edge (an insert, a response).
- * tests/float-money-ratchet.test.ts keeps the parseFloat count from growing.
+ * tests/no-float-money.test.ts forbids parseFloat in server/ and shared/ source.
  */
 export type MoneyInput = Decimal.Value | null | undefined;
 

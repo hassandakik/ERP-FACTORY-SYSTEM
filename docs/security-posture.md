@@ -102,7 +102,7 @@ Built in `server/security/securityHeaders.ts` via Helmet:
 | `PERMISSIONS_V2_CREATE_ONLY_ASSIGNMENT` | Allows assigning the Create Only role | **Unset / off** |
 | Company activation / enforcement | Moves a company out of shadow mode | **Shadow** — not activated |
 
-Activation requires the gates in `config/permissions-v2-release-readiness.json` and owner sign-off. See [permissions-control-center-activation.md](permissions-control-center-activation.md).
+Activation requires the gates in `server/services/security/permissions-v2-release-readiness.json` and owner sign-off. See [permissions-control-center-activation.md](permissions-control-center-activation.md).
 
 ---
 

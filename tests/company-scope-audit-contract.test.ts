@@ -2,12 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { readRatchet } from "../scripts/lib/ratchets.mjs";
+
 const root = process.cwd();
-const configPath = path.join(root, "config/company-scope-review.json");
 
 describe("company-scope review registry", () => {
   it("contains unique, existing files with actionable review reasons", () => {
-    const config = JSON.parse(fs.readFileSync(configPath, "utf8")) as {
+    const config = readRatchet("company-scope-review") as {
       reviews: Array<{ path: string; reason: string }>;
     };
     const paths = config.reviews.map((review) => review.path);

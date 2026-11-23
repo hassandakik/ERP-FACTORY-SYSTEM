@@ -8,7 +8,7 @@
 
 - Read-only company-scoped **Permission change audit** viewer in Settings > Users & Permissions. Shows latest 100 saved role/user policy revisions, actor, subject, reason, time and exact changed rules.
 - Admin documentation: `docs/permissions-control-center-admin-guide.md`.
-- Machine-readable readiness registry: `config/permissions-v2-release-readiness.json`, all nine gates explicitly blocked until evidence is attached.
+- Machine-readable readiness registry: `server/services/security/permissions-v2-release-readiness.json`, all nine gates explicitly blocked until evidence is attached.
 - Test `tests/access-control-v2-phase8-release-readiness.test.ts` verifies gate completeness, real SHA, evidence and owner authorization prerequisites and that Create Only cannot silently be assigned or activated.
 - Existing phase-specific protections retained and no production change performed.
 
@@ -42,7 +42,7 @@ Previously observed PR run at commit `99e30f35b74e1dc906fcfd9f43c06e138eeee9df` 
 
 ## Shadow-only merge to main (2026-11-06)
 
-The repository owner approved merging this branch into `main` as a **shadow-only** increment. That approval covers the merge only. It does not apply the SQL migration, switch `rolloutMode` to `active`, or assign the Create Only role, and every gate in `config/permissions-v2-release-readiness.json` stays blocked.
+The repository owner approved merging this branch into `main` as a **shadow-only** increment. That approval covers the merge only. It does not apply the SQL migration, switch `rolloutMode` to `active`, or assign the Create Only role, and every gate in `server/services/security/permissions-v2-release-readiness.json` stays blocked.
 
 Work done to make the branch mergeable:
 
@@ -56,4 +56,4 @@ Until the API's migration is applied, the new endpoints answer `503 ACCESS_POLIC
 
 ## Create Only activation work (2026-11-07)
 
-Phases 3, 5, 6 and 7 are implemented on `feature/permissions-control-center-activation`: server enforcement with 13 handler-verified creates, the assignment switch, frontend gating and request guard, and automated plus isolated-database verification. One release gate (`handler-review`) is verified with evidence; the others stay blocked with the remaining work recorded in `config/permissions-v2-release-readiness.json`. See [the activation runbook](permissions-control-center-activation.md) and [the route review](permissions-control-center-phase3-route-review.md).
+Phases 3, 5, 6 and 7 are implemented on `feature/permissions-control-center-activation`: server enforcement with 13 handler-verified creates, the assignment switch, frontend gating and request guard, and automated plus isolated-database verification. One release gate (`handler-review`) is verified with evidence; the others stay blocked with the remaining work recorded in `server/services/security/permissions-v2-release-readiness.json`. See [the activation runbook](permissions-control-center-activation.md) and [the route review](permissions-control-center-phase3-route-review.md).

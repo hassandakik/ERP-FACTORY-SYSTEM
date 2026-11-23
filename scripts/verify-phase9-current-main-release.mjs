@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 
+import { readRatchet } from "./lib/ratchets.mjs";
+
 const failures = [];
 const read = (file) => {
   if (!fs.existsSync(file)) {
@@ -12,7 +14,7 @@ const read = (file) => {
 
 const workflowPath = ".github/workflows/release-verification.yml";
 const workflow = read(workflowPath);
-const configSource = read("config/i18n-phase9-final-release.json");
+
 const baselineVerifier = read("scripts/verify-phase9-final-i18n-baseline.mjs");
 const browserSmoke = read("scripts/run-phase9-language-browser-smoke.mjs");
 const releaseTest = read("tests/phase9-final-release-gate.test.ts");
@@ -20,9 +22,9 @@ const releaseDoc = read("docs/archive/translation/phase-9-current-main-release.m
 
 let config = null;
 try {
-  config = JSON.parse(configSource);
+  config = readRatchet("i18n-phase9-final-release");
 } catch (error) {
-  failures.push(`Phase 9 release configuration is invalid JSON: ${error instanceof Error ? error.message : error}`);
+  failures.push(`Phase 9 release configuration is unreadable: ${error instanceof Error ? error.message : error}`);
 }
 
 for (const token of [

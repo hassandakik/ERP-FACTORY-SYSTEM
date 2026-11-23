@@ -40,18 +40,11 @@ describe("tracking continuous-list cleanup", () => {
     expect(route).not.toContain("Unable to build account statement cursor");
   });
 
-  it("keeps the quality reference synchronized with the earned type-escape ceiling", () => {
+  it("keeps the quality reference synchronized with the zero type-escape rule", () => {
     const qualityProgram = source("docs/system-quality-program.md");
-    const typeEscapeBoundaries = JSON.parse(source("config/type-escape-boundaries.json")) as {
-      totals: { typeEscapeCeiling: number };
-    };
 
-    // Derived, not hard-coded: this test pins the *synchronisation*, and the
-    // ceiling ratchets down often enough that a literal here just goes stale
-    // and contradicts audit:doc-index, which treats the config as the source
-    // of truth for this figure. Zero is the completed-cleanup state.
-    const ceiling = typeEscapeBoundaries.totals.typeEscapeCeiling;
-    expect(ceiling).toBeGreaterThanOrEqual(0);
-    expect(qualityProgram).toContain(`| Type escapes (AST) | ${ceiling.toLocaleString("en-US")} total |`);
+    // Type escapes are forbidden outright (scripts/audit-type-escapes.mjs,
+    // ESLint no-explicit-any), so the reference figure is fixed at zero.
+    expect(qualityProgram).toContain("| Type escapes (AST) | 0 total |");
   });
 });

@@ -1,0 +1,50 @@
+# config/
+
+Repository-level guard configuration: the manifests, policies, floors and
+ratchet baselines that tests, audits and CI enforce. Every file here, and every
+section of `ratchets.json`, is listed below with what it is and the condition
+under which it can be removed. `tests/config-readme.test.ts` fails when a file
+or section is added without a row here, or a row has no removal condition.
+
+What does not belong here:
+
+- **Test snapshots** regenerated with `UPDATE_*=1` live in `tests/snapshots/`.
+- **Data owned by one runtime module** lives beside that module (for example
+  `shared/permissions-v2-page-catalog.json`).
+- **A ratchet that reaches zero** is deleted and replaced by a plain rule (an
+  ESLint error or a test asserting zero), not kept at zero.
+
+## Files
+
+| File | What it is | Removal condition |
+| --- | --- | --- |
+| `coverage-thresholds.json` | Backend and frontend coverage floors, read by `vitest.config.ts`, `vitest.config.frontend.ts` and `scripts/audit-coverage-ratchet.mjs`. | When coverage is no longer enforced by Vitest. |
+| `doc-index.json` | Reference/record classification of every doc under `docs/`, and the figures in docs that are bound to a live value (`npm run audit:doc-index`). | When `docs/` is no longer audited. |
+| `mutation-testing.json` | Stryker's mutate list, the tests that must notice mutants, and per-file mutation-score floors (`npm run test:mutation`). | When mutation testing is retired. |
+| `pc-sync-table-policy.json` | Which rows of each table a PC may hold in full offline mode; read at runtime by `server/offline/pcSync/tablePolicy.mjs` and the change-feed installer, and audited against the live schema. | When full offline (PC sync) mode is removed. |
+| `pr-protection-policy.json` | Required status checks for `main` and the workflow that produces each (`scripts/verify-pr-protection-policy.mjs`). | When branch protection is managed as code somewhere else. |
+| `ratchets.json` | Every active one-way ratchet, one section per rule (table below). Read and written only through `scripts/lib/ratchets.mjs`; `npm run audit:ratchets` runs them all. | When every section has reached zero and been replaced by a plain rule. |
+| `route-access-manifest.json` | The access rule for every registered Express route, enforced at runtime by `server/security/access/manifestAccessBoundary.ts` and kept complete by `tests/route-access-manifest.test.ts`. | When route access is declared at registration instead of in a manifest. |
+| `route-manifest.json` | Ordered snapshot of every registered route and middleware mount; `tests/route-manifest.test.ts` fails on any unreviewed change. | When routes are registered declaratively, so the list is generated rather than snapshotted. |
+
+## Sections of ratchets.json
+
+Each section is the baseline of one ratchet. Numbers may only move in the
+tightening direction. Run one with its npm alias or all of them with
+`npm run audit:ratchets`.
+
+| Section | What it guards | Removal condition |
+| --- | --- | --- |
+| `api-smoke-baseline` | GET endpoints allowed to answer 5xx in the smoke sweep (`npm run test:smoke-sweep`). | When `knownFailing` is empty: replace it with an assertion that no swept endpoint returns 5xx. |
+| `ci-ratchet-allowances` | Exact, reviewed deltas on the god-file, route-manifest and source-text ratchets. | When every allowance has been repaid and the lists are empty. |
+| `code-line-policy` | The 300-line warning / 500-line cap, with legacy oversized files frozen at their reference-commit size (`node scripts/audit-file-lines.mjs`). | When no application file is above 500 lines: the cap becomes a plain rule. |
+| `company-scope-review` | Data queries reviewed as safe without a company filter (`npm run audit:company-scope`). | When `reviews` is empty. |
+| `god-file-boundaries` | Line caps and forbidden patterns for the composition files, retired registries, and the repository scan (`npm run audit:god-files`). | When the bounded files' limits are expressed as lint rules and `grandfathered` stays empty. |
+| `i18n-audit-policy` | How the untranslated-text audit classifies candidate literals; its digest is pinned by `i18n-phase14-baseline`. | With the last i18n ratchet. |
+| `i18n-phase14-baseline` | Per-module ceilings on actionable untranslated literals (`node scripts/audit-i18n-phase14.mjs`). | When every module is at zero: replace it with a zero rule. |
+| `i18n-phase9-final-release` | Phase 9 release caps, still checked by the manual release-verification workflow (`node scripts/verify-phase9-final-i18n-baseline.mjs`). | When `i18n-phase14-baseline` is at zero in every module, which satisfies every Phase 9 cap. |
+| `runtime-only-tables` | Tables the migrations create but `shared/schema` does not declare. | When `tables` is empty. |
+| `source-text-assertion-baseline` | Tests that assert on literal source text (`npm run audit:source-text-assertions`). | When `sourceCoupledTests` is empty. |
+| `ui-unification-ratchet` | Per-file counts of legacy UI patterns (`npm run audit:ui-unification`). | When every baseline count is zero. |
+| `voucher-write-evidence-review` | The reviewed inventory of files that create voucher rows (`npm run audit:write-evidence`). | When `write-evidence-baseline` has no voucher backlog and only canonical writers create vouchers. |
+| `write-evidence-baseline` | Stock writes without journal evidence and voucher writes without request identity (`npm run audit:write-evidence`). | When both ceilings are zero. |

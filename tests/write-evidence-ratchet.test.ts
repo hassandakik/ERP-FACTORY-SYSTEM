@@ -12,10 +12,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { auditWriteEvidence, compareBacklog } from "../scripts/audit-write-evidence.mjs";
+import { readRatchet } from "../scripts/lib/ratchets.mjs";
 
-const baseline = JSON.parse(
-  fs.readFileSync(path.join(process.cwd(), "config/write-evidence-baseline.json"), "utf8")
-) as {
+const baseline = readRatchet("write-evidence-baseline") as {
   stockWritesWithoutJournalEvidence: {
     ceiling: number;
     files: string[];
@@ -30,9 +29,7 @@ const baseline = JSON.parse(
   };
 };
 
-const voucherReview = JSON.parse(
-  fs.readFileSync(path.join(process.cwd(), "config/voucher-write-evidence-review.json"), "utf8")
-) as {
+const voucherReview = readRatchet("voucher-write-evidence-review") as {
   reviewState: string;
   summary: {
     initialReviewed: number;

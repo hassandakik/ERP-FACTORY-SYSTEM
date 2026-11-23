@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readRatchet } from "../scripts/lib/ratchets.mjs";
 import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const source = (path: string) => readModuleFamily(resolve(process.cwd(), path));
@@ -27,7 +28,7 @@ describe("Factory Phase 2 reviewed company-scope audit exceptions", () => {
   });
 
   it("documents both exceptions without dropping the fail-on-findings gate", () => {
-    const registry = JSON.parse(source("config/company-scope-review.json")) as {
+    const registry = readRatchet("company-scope-review") as {
       reviews: Array<{ path: string; reason: string }>;
     };
     for (const path of [

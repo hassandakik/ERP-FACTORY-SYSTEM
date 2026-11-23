@@ -24,7 +24,7 @@ import { resolveStoredFxRate } from "../../../services/factory/currencyConversio
  * balances because the inventory valuations in ./netPositionInventory need
  * them and this block is where they are loaded.
  *
- * config/report-characterization.json pins the endpoint's output across the move.
+ * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
 export interface NetPositionSupplierContext {
   companyId: number;

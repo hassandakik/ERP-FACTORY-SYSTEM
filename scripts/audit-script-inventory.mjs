@@ -14,15 +14,15 @@
  *
  * The distinction matters: an npm alias makes a script runnable, not a CI gate.
  * Automatic wired scripts must pass on a bare checkout unless their declared
- * environment dependency makes that impossible. Manual known-failing scripts
- * may be tracked, but they are forbidden from becoming automatic gates while
- * failing. Orphan count remains a falling ceiling.
+ * environment dependency (ENVIRONMENT_DEPENDENT below) makes that impossible.
+ * Orphans are forbidden outright: the orphan ceiling and the known-failing
+ * exception list both reached zero, so config/script-inventory.json was
+ * removed and neither can be raised again.
  *
  * Usage:
  *   npm run audit:scripts
  *   node scripts/audit-script-inventory.mjs --json
  *   node scripts/audit-script-inventory.mjs --list
- *   UPDATE_SCRIPT_INVENTORY=1 node scripts/audit-script-inventory.mjs
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -30,8 +30,64 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const configPath = path.join(projectRoot, "config/script-inventory.json");
 const SELF = "audit-script-inventory.mjs";
+
+/**
+ * Scripts the audit does not execute, because they cannot run on a bare
+ * checkout. Each entry says why. An entry for a script that no longer exists fails.
+ */
+export const ENVIRONMENT_DEPENDENT = {
+  "audit-file-lines.mjs":
+    "Requires a Git worktree with the frozen baseline commit and history; the dedicated code-file-line-policy workflow checks out full Git history and runs this blocking gate. CI repository audits consume a source-only archive without .git.",
+  "verify-database-phase9-release.mjs":
+    "Requires --commit=<sha> and release evidence; refuses to run without them.",
+  "verify-restore-target.mjs":
+    "Validates a restore target database URL supplied by the caller.",
+  "verify-server-bundle.mjs":
+    "Reads dist/ \u2014 requires npm run build.",
+  "verify-runtime-dependencies.mjs":
+    "Reads esbuild's metafile from dist/ \u2014 requires npm run build.",
+  "verify-production-artifact.mjs":
+    "Inspects the built production artifact.",
+  "verify-dependency-audit.mjs":
+    "Runs npm audit, which needs registry access.",
+  "verify-sp-migration-rehearsal.mjs":
+    "Executes a migration rehearsal against a database.",
+  "verify-database-backup.mjs":
+    "Exercises backup and restore against a database.",
+  "verify-memory-stabilization.mjs":
+    "Measures runtime memory against a running server.",
+  "audit-coverage-ratchet.mjs":
+    "Reads coverage/ \u2014 requires a coverage run.",
+  "audit-lint-warnings.mjs":
+    "Reads artifacts/lint/eslint-report.json \u2014 requires npm run lint.",
+  "audit-god-file-boundaries.mjs":
+    "Reports reviewed growth allowances as failures; the gate is tests/god-file-boundaries.test.ts, which consults the ci-ratchet-allowances section of config/ratchets.json.",
+  "verify-mobile-responsive-phase1-browser.mjs":
+    "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
+  "verify-mobile-responsive-wave2-browser.mjs":
+    "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
+  "verify-factory-mobile-browser.mjs":
+    "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
+  "verify-factory-blue-theme-browser.mjs":
+    "Renders production CSS in Chromium; requires npm run build to generate dist/public/assets and a working Puppeteer browser.",
+  "verify-factory-blue-theme-auth-browser.mjs":
+    "Renders authenticated Factory pages; requires a built running test server, disposable PostgreSQL fixture, test company, and ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD.",
+  "verify-iphone-duo-phase1-browser.mjs":
+    "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
+  "verify-mobile-responsive-wave3-browser.mjs":
+    "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
+  "verify-mobile-responsive-wave4-browser.mjs":
+    "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
+  "verify-remote-support-rollout-metrics.mjs":
+    "Polls remote-support rollout metrics from a running deployment \u2014 requires REMOTE_SUPPORT_GATE_BASE_URL/REMOTE_SUPPORT_GATE_USERNAME/REMOTE_SUPPORT_GATE_PASSWORD. The gate itself still fails loudly in .github/workflows/remote-support-rollout-e2e.yml, where those secrets are provided.",
+  "verify-offline-read-browser.mjs":
+    "Launches a real headless Chromium for the IndexedDB acceptance; requires google-chrome/chromium or CHROME_BIN (CI ubuntu runners provide Chrome).",
+  "verify-nightly-transaction-reconciliation.mjs":
+    "Reads disposable heliumdb fixture and browser reports; requires a local test database plus NODE_ENV=test, ERP_E2E_DISPOSABLE_DB=1 and TRAINING_SANDBOX_VERIFIED=1. Fails closed when run on an unseeded checkout.",
+  "audit-account-selector-new-code.mjs":
+    "Requires the PR merge-base and full Git history to diff account-selector source; the UI Quality PR job enforces this ratchet with fetch-depth: 0. CI Repository Audits uses a source archive without .git.",
+};
 
 function listScripts() {
   return fs
@@ -176,11 +232,9 @@ function executeScript(script, args) {
 }
 
 export function auditScriptInventory({ run = true } = {}) {
-  const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
   const scriptsOnDisk = listScripts();
   const scriptSet = new Set(scriptsOnDisk);
-  const environmentDependent = new Map(Object.entries(config.environmentDependent ?? {}));
-  const knownFailing = new Map(Object.entries(config.knownFailing ?? {}));
+  const environmentDependent = new Map(Object.entries(ENVIRONMENT_DEPENDENT));
   const aliases = packageAliases();
   const { ci, chains } = collectSources();
   const failures = [];
@@ -190,11 +244,6 @@ export function auditScriptInventory({ run = true } = {}) {
     if (!scriptSet.has(script)) failures.push(`environmentDependent lists ${script}, but that script no longer exists.`);
     if (!String(reason ?? "").trim()) failures.push(`environmentDependent.${script} must explain why the script cannot run here.`);
   }
-  for (const [script, reason] of knownFailing) {
-    if (!scriptSet.has(script)) failures.push(`knownFailing lists ${script}, but that script no longer exists.`);
-    if (!String(reason ?? "").trim()) failures.push(`knownFailing.${script} must explain the real outstanding failure.`);
-  }
-
   for (const script of scriptsOnDisk) {
     const entry = classify(script, ci, chains, aliases);
     let passes = null;
@@ -202,7 +251,7 @@ export function auditScriptInventory({ run = true } = {}) {
       run &&
       script !== SELF &&
       !environmentDependent.has(script) &&
-      (entry.bucket === "wired" || knownFailing.has(script));
+      entry.bucket === "wired";
 
     if (needsExecution) {
       const result = executeScript(script, invocationArgs(script, entry, ci));
@@ -215,31 +264,18 @@ export function auditScriptInventory({ run = true } = {}) {
       }
     }
 
-    if (knownFailing.has(script)) {
-      if (entry.bucket === "wired") {
-        failures.push(
-          `scripts/${script} is listed knownFailing but is now an automatic CI gate. Automatic gates may not be suppressed; fix the script or remove it from the automatic workflow.`
-        );
-      }
-      if (passes === true) {
-        failures.push(`scripts/${script} now passes but remains in knownFailing. Remove the stale exception.`);
-      }
-    }
-
     scripts.push({ script, ...entry, passes });
   }
 
   const orphans = scripts.filter((entry) => entry.bucket === "orphan");
-  const ceiling = config.orphanCeiling;
-  if (ceiling !== undefined && orphans.length > ceiling) {
+  if (orphans.length > 0) {
     failures.push(
-      `${orphans.length} verify/audit scripts are invoked or exposed by nothing; the ceiling is ${ceiling}. ` +
-        `Wire it up, expose it intentionally, or delete it.`
+      `${orphans.length} verify/audit scripts are invoked or exposed by nothing: ` +
+        `${orphans.map((entry) => entry.script).join(", ")}. Wire each up, expose it intentionally, or delete it.`
     );
   }
 
   return {
-    version: config.version,
     failures,
     scripts,
     summary: {
@@ -248,23 +284,13 @@ export function auditScriptInventory({ run = true } = {}) {
       manual: scripts.filter((entry) => entry.bucket === "manual").length,
       chained: scripts.filter((entry) => entry.bucket === "chained").length,
       orphan: orphans.length,
-      orphanCeiling: ceiling ?? null,
       environmentDependent: environmentDependent.size,
-      knownFailing: knownFailing.size,
     },
   };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const report = auditScriptInventory();
-
-  if (process.env.UPDATE_SCRIPT_INVENTORY === "1") {
-    const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
-    config.orphanCeiling = report.summary.orphan;
-    fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
-    console.log(`Orphan ceiling set to ${report.summary.orphan}.`);
-    process.exit(0);
-  }
 
   if (process.argv.includes("--json")) {
     console.log(JSON.stringify(report, null, 2));
@@ -283,7 +309,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { summary } = report;
   console.log(
     `Scripts: ${summary.total} — ${summary.wired} automatic gates, ${summary.manual} manual, ` +
-      `${summary.chained} chained, ${summary.orphan} orphaned (ceiling ${summary.orphanCeiling}).`
+      `${summary.chained} chained, ${summary.orphan} orphaned.`
   );
 
   if (report.failures.length > 0) {

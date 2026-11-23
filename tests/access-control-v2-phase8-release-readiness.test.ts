@@ -18,7 +18,7 @@ interface Readiness {
   gates: ReleaseGate[];
 }
 const ready = JSON.parse(
-  fs.readFileSync(path.join(root, "config/permissions-v2-release-readiness.json"), "utf8")
+  fs.readFileSync(path.join(root, "server/services/security/permissions-v2-release-readiness.json"), "utf8")
 ) as Readiness;
 const expected = [
   "handler-review",

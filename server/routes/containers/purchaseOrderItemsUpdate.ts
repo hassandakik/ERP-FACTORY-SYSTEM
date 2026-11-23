@@ -50,7 +50,7 @@ export interface PurchaseOrderItemsUpdateContext {
  * a dozen `req.body` charge fields plus `req.session` for the audit row; keeping
  * it means the arithmetic below is unchanged from what the pin was taken over.
  *
- * config/report-characterization.json pins PATCH /api/purchase-orders/:id
+ * tests/snapshots/report-characterization.json pins PATCH /api/purchase-orders/:id
  * across the move.
  */
 export async function applyPurchaseOrderItemsUpdate(

@@ -9,7 +9,7 @@
 The existing ordered manifest `config/route-manifest.json` records **2,239 registered Express routes** and **137 middleware mounts**. At the Phase 1 snapshot it includes:
 
 - 1,009 GET, 2 HEAD, 1 OPTIONS and **1,227 potentially mutating** route registrations (including uncommon methods).
-- 112 unique **candidate** business route/action mappings in `config/access-control-v2-route-review.json`, matching 135 registrations in the ordered manifest; duplicates are not mistaken for separate authorization decisions.
+- 112 unique **candidate** business route/action mappings in `shared/access-control-v2-route-review.json`, matching 135 registrations in the ordered manifest; duplicates are not mistaken for separate authorization decisions.
 - **1,092 potentially mutating registrations remain unreviewed**, including routes that perform bulk mutation, repair, import and status changes. This is an explicitly tracked, fail-closed **Phase 3** queue, NOT an approval to activate Create Only.
 - All candidate routes were checked to occur in the existing registered route manifest. The exact route signature includes HTTP method and the Express path with `:id` segments, not any URL prefix guessed from user input.
 
@@ -65,7 +65,7 @@ No existing role may change effective access merely because V2 is present in sha
 - Individual user decision takes priority over role decision ONLY after company scope, hard guards and hard Create Only restrictions.
 - Existing roles can be compared by passing the current `legacyAllowed` decision. Missing/unmapped permissions fail closed for the new policy.
 
-**Candidate != verified.** `shared/accessControlV2RouteReview.ts` reads 112 candidate signatures from `config/access-control-v2-route-review.json`. Its exported lookup is for inspection only and never authorizes a request. Phase 3 must inspect actual handlers, downstream posting effects, and the immutable/approval states before converting candidates to enforceable routes.
+**Candidate != verified.** `shared/accessControlV2RouteReview.ts` reads 112 candidate signatures from `shared/access-control-v2-route-review.json`. Its exported lookup is for inspection only and never authorizes a request. Phase 3 must inspect actual handlers, downstream posting effects, and the immutable/approval states before converting candidates to enforceable routes.
 
 ## 4. Proposed migration/schema specification — Phase 2, NOT executed
 

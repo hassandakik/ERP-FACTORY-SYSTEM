@@ -41,7 +41,7 @@ Role rules and user overrides can be edited only while the company is in `shadow
 
 ## Enforcement middleware
 
-`permissionsV2Enforcement` runs after the tenant boundary. While `PERMISSIONS_V2_ENFORCEMENT` is off it returns immediately with no database work. When on, it checks business writes whose route has a reviewed business-action mapping in `config/access-control-v2-route-review.json`, only for companies in `active` mode, and refuses with `403 PERMISSION_V2_DENIED`. If the policy cannot be read for such a write it refuses with `503 PERMISSION_SERVICE_UNAVAILABLE` instead of running unchecked.
+`permissionsV2Enforcement` runs after the tenant boundary. While `PERMISSIONS_V2_ENFORCEMENT` is off it returns immediately with no database work. When on, it checks business writes whose route has a reviewed business-action mapping in `shared/access-control-v2-route-review.json`, only for companies in `active` mode, and refuses with `403 PERMISSION_V2_DENIED`. If the policy cannot be read for such a write it refuses with `503 PERMISSION_SERVICE_UNAVAILABLE` instead of running unchecked.
 
 ## Administrator safety rules
 

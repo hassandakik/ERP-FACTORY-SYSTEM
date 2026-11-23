@@ -21,7 +21,7 @@
  *   View Only keeps its existing (legacy) behaviour: the page opens and the
  *   server refuses the write.
  *
- * The rows live in config/permissions-v2-page-catalog.json (with the page
+ * The rows live in shared/permissions-v2-page-catalog.json (with the page
  * names and review notes used only by the audit report) and are validated
  * here when the module loads.
  *
@@ -40,7 +40,7 @@
  *   read-only roles; the server refuses them and the client request guard
  *   explains the refusal before sending. Listed as remaining UI work.
  */
-import pageCatalog from "../config/permissions-v2-page-catalog.json";
+import pageCatalog from "./permissions-v2-page-catalog.json";
 import {
   ACCESS_CONTROL_ACTIONS,
   ACCESS_CONTROL_RESOURCES,

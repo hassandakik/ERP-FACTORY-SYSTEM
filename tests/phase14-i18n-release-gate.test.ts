@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { readRatchet } from "../scripts/lib/ratchets.mjs";
+
 describe("Phase 14 trilingual release gate", () => {
   it("loads RTL hardening globally", () => {
     const app = fs.readFileSync("client/src/App.tsx", "utf8");
@@ -20,8 +22,8 @@ describe("Phase 14 trilingual release gate", () => {
   it("keeps a classified audit and reviewed per-module ratchet", () => {
     const audit = fs.readFileSync("scripts/audit-i18n-phase14.mjs", "utf8");
     const classifier = fs.readFileSync("scripts/verify-i18n-audit-classifier.mjs", "utf8");
-    const policy = JSON.parse(fs.readFileSync("config/i18n-audit-policy.json", "utf8"));
-    const baseline = JSON.parse(fs.readFileSync("config/i18n-phase14-baseline.json", "utf8"));
+    const policy = readRatchet("i18n-audit-policy");
+    const baseline = readRatchet("i18n-phase14-baseline");
     const workflow = fs.readFileSync(".github/workflows/ui-quality.yml", "utf8");
     const prRatchet = fs.readFileSync("scripts/run-i18n-pr-ratchet.mjs", "utf8");
     const prRatchetVerifier = fs.readFileSync("scripts/verify-i18n-pr-ratchet.mjs", "utf8");

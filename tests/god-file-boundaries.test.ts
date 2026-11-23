@@ -1,8 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
-
 import { describe, expect, it } from "vitest";
 import { auditGodFileBoundaries } from "../scripts/audit-god-file-boundaries.mjs";
+import { readRatchet } from "../scripts/lib/ratchets.mjs";
 
 interface BoundariesConfig {
   version: number;
@@ -18,13 +16,9 @@ interface RatchetAllowances {
   godFileLineCaps: Record<string, number>;
 }
 
-const config = JSON.parse(
-  fs.readFileSync(path.join(process.cwd(), "config/god-file-boundaries.json"), "utf8")
-) as BoundariesConfig;
+const config = readRatchet("god-file-boundaries") as BoundariesConfig;
 
-const allowances = JSON.parse(
-  fs.readFileSync(path.join(process.cwd(), "config/ci-ratchet-allowances.json"), "utf8")
-) as RatchetAllowances;
+const allowances = readRatchet("ci-ratchet-allowances") as RatchetAllowances;
 
 function isReviewedGrowth(file: { path: string; lines: number }): boolean {
   const reviewedCap = allowances.godFileLineCaps[file.path];
@@ -67,7 +61,7 @@ describe("repository-wide god-file architecture boundaries", () => {
     // The ratchet is the point: a file already over the limit may shrink freely,
     // but growing it - or pushing a new file over the limit - has to be a
     // deliberate, reviewed change rather than silent drift. Exact reviewed caps
-    // are kept in config/ci-ratchet-allowances.json so further growth still fails.
+    // are kept in the ci-ratchet-allowances ratchet so further growth still fails.
     expect(grown, `Files exceeding their cap:\n${grown.join("\n")}`).toEqual([]);
   });
 
@@ -106,7 +100,7 @@ describe("repository-wide god-file architecture boundaries", () => {
     expect(
       stale,
       "These files are baselined but no longer need to be. Remove them from " +
-        `config/god-file-boundaries.json to make the gain permanent:\n${stale.join("\n")}`
+        `the god-file-boundaries section of config/ratchets.json to make the gain permanent:\n${stale.join("\n")}`
     ).toEqual([]);
   });
 

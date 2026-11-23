@@ -24,7 +24,7 @@ export const cents = (value: Decimal) => value.toDecimalPlaces(2, MoneyDecimal.R
  * they move together. Everything else the block produced was scratch - only
  * these four values were read after it.
  *
- * config/report-characterization.json pins the endpoint's output across the move.
+ * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
 export interface NetPositionInventoryContext {
   companyId: number;

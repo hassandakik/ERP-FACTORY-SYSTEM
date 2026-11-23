@@ -6,7 +6,7 @@
  * An unlisted route is unreviewed. Neither kind can authorize business writes
  * until the actual handler and side effects have been verified in Phase 3.
  */
-import routeReview from "../config/access-control-v2-route-review.json";
+import routeReview from "./access-control-v2-route-review.json";
 import {
   ACCESS_CONTROL_ACTIONS,
   ACCESS_CONTROL_RESOURCES,
