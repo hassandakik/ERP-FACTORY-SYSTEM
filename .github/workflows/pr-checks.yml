@@ -874,7 +874,7 @@ jobs:
 
           echo "CI Gate accepted all applicable jobs."
 
-  # ----- formerly .github/workflows/pr-checks.yml (UI Quality) -----
+  # ----- formerly .github/workflows/ui-quality.yml (UI Quality) -----
 
   ui-changes:
     name: Detect UI quality changes
