@@ -91,7 +91,7 @@ for (const file of [
   "scripts/verify-program8a-incomplete-workflows.mjs",
   "scripts/program8b-approval-exception-baseline.json",
   "scripts/verify-program8b-approval-exceptions.mjs",
-  "docs/program-8b-approval-exception-workflows.md",
+  "docs/security/program-8b-approval-exception-workflows.md",
   "scripts/program8c-reporting-traceability-baseline.json",
   "scripts/verify-program8c-reporting-traceability.mjs",
   "docs/archive/program-8c-reporting-traceability.md",

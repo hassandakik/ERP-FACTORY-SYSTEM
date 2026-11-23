@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { FACTORY_ACCESS_REGISTRY, resolveFactoryPage } from "@shared/factoryAccessRegistry";
 
 /**
- * Keeps docs/factory-navigation-registry.md, the live Factory route table and the Factory
+ * Keeps docs/navigation/factory-navigation-registry.md, the live Factory route table and the Factory
  * sidebar/access registry in agreement, so mobile certification only targets reachable routes.
  */
 
@@ -12,7 +12,7 @@ function source(path: string): string {
 }
 
 const routesSource = source("client/src/components/FactoryRoutes.tsx");
-const registryDoc = source("docs/factory-navigation-registry.md");
+const registryDoc = source("docs/navigation/factory-navigation-registry.md");
 
 const routePaths = Array.from(routesSource.matchAll(/path="([^"]+)"/g), (match) => match[1]);
 const redirectPaths = new Set(

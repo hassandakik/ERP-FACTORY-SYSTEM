@@ -10,7 +10,7 @@
  * Usage:
  *   node scripts/validate-program6d-query-classifications.mjs \
  *     --report=tmp/program6d-report.json \
- *     --classifications=docs/program-6d-query-classifications.json
+ *     --classifications=docs/engineering/program-6d-query-classifications.json
  *
  * Add --strict to fail while any high-severity finding is unclassified,
  * deferred, or missing the evidence required by its classification.

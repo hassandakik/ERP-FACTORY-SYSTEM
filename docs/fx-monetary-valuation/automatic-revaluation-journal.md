@@ -79,7 +79,7 @@ number rather than posting a second loss. Use an audited reversal, correct the
 FX account to Indirect Expense when necessary, and let a subsequent rate save
 post the proper base-only adjustment. Never silently delete/retag source entries.
 The same review caution applies to Mali's legacy `FX-REVAL-*` vouchers
-(decision B1 in `docs/accounting-audit-2026-10.md`).
+(decision B1 in `docs/archive/accounting/accounting-audit-2026-10.md`).
 
 ## Deployment
 

@@ -151,7 +151,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log("Runtime DDL audit: no schema-changing SQL in server/ or shared/ runtime code.");
   } else {
     console.error(`Runtime DDL audit: ${findings.length} schema-changing statement(s) found in runtime code.`);
-    console.error("Schema changes belong in migrations/ (see docs/database-migrations.md).");
+    console.error("Schema changes belong in migrations/ (see docs/engineering/database-migrations.md).");
     for (const f of findings) console.error(`  ${f.file}:${f.line}  ${f.statement}`);
   }
   if (findings.length) process.exitCode = 1;

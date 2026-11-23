@@ -65,10 +65,10 @@ const ALL_VIEWPORTS = [
 ];
 
 /**
- * Canonical top-level destinations, read from docs/factory-navigation-registry.md (the same list the
+ * Canonical top-level destinations, read from docs/navigation/factory-navigation-registry.md (the same list the
  * route-registry test guards). Escape must never navigate away from these or their hub sections.
  */
-const registryDoc = await fs.readFile(path.resolve("docs/factory-navigation-registry.md"), "utf8");
+const registryDoc = await fs.readFile(path.resolve("docs/navigation/factory-navigation-registry.md"), "utf8");
 const TOP_LEVEL_ROUTES = new Set(
   Array.from(
     (registryDoc.split("## Canonical top-level pages")[1] ?? "").split("\n## ")[0].matchAll(/\| `(\/factory\/[^`]+)` \|/g),

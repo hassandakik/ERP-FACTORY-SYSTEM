@@ -79,7 +79,7 @@ for (const path of [
   "docs/archive/remote-support-phase-14.md",
   "docs/archive/remote-support-phase-15.md",
   "docs/archive/remote-support-phase-16.md",
-  "docs/remote-support-phase-17-transport-resilience.md",
+  "docs/operations/remote-support-phase-17-transport-resilience.md",
 ]) {
   if (!existsSync(path)) failures.push(`${path}: missing`);
 }

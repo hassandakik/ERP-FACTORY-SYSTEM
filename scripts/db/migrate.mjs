@@ -235,7 +235,7 @@ async function cmdApply() {
       if (!history.exists && (await userRelationCount(client)) > 0) {
         throw new Error(
           "This database already has tables but no migration history. It is an existing database and must be " +
-            "adopted, never rebuilt: run `npm run db:adopt` (read-only plan) and follow docs/database-migrations.md."
+            "adopted, never rebuilt: run `npm run db:adopt` (read-only plan) and follow docs/engineering/database-migrations.md."
         );
       }
       const { pending } = reconcileHistory(migrations, history.rows);

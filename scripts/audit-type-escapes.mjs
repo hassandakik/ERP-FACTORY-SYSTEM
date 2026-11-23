@@ -257,7 +257,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (summary.drizzleRowCasts > 0) {
       console.log(
         `${summary.drizzleRowCasts} of the \`as any\` casts discard a Drizzle result type ((x as any).rows) — ` +
-          `see Phase 1b in docs/system-quality-program.md.`
+          `see Phase 1b in docs/engineering/system-quality-program.md.`
       );
     }
   }

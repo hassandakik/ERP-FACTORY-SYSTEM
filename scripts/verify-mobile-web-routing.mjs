@@ -21,7 +21,7 @@ const main = read("client/src/main.tsx");
 const app = read("client/src/App.tsx");
 const indexHtml = read("client/index.html");
 const browserSmoke = read("scripts/run-responsive-browser-smoke.mjs");
-const regressionGuide = read("docs/mobile-tablet-web-regression.md");
+const regressionGuide = read("docs/ui/mobile-tablet-web-regression.md");
 
 for (const [label, source] of [
   ["root production env", rootProduction],

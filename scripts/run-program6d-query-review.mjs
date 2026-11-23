@@ -12,7 +12,7 @@
  *   node scripts/run-program6d-query-review.mjs
  *   node scripts/run-program6d-query-review.mjs --report=tmp/program6d-report.json
  *   node scripts/run-program6d-query-review.mjs \
- *     --classifications=docs/program-6d-query-classifications.json --strict
+ *     --classifications=docs/engineering/program-6d-query-classifications.json --strict
  */
 
 import { mkdir, writeFile } from "node:fs/promises";

@@ -30,7 +30,7 @@ Database repair, backfill, diagnostic and recovery tools are kept, as required:
 `diagnose-historical-sales-cost.ts`, `inventory-valuation-wave5-dry-run.ts`,
 `audit-inventory-mutations.sh`, `audit-inventory-valuation-drift.sql`,
 `apply-phase3-heavy-read-indexes.mjs` (concurrent index DDL), `run-production-migrations.mjs`
-(documented in `docs/financial-close-and-migrations.md`), `wipe-company12-data.ts`
+(documented in `docs/accounting/financial-close-and-migrations.md`), `wipe-company12-data.ts`
 (documented in the accounting audit), `collect-program6d-query-plans.mjs`,
 `reconcile-program6d-net-profit.mjs`, `generate-program6c-inventory-classifications.mjs`,
 `enable-local-auth.ts`, `smoke-test-csrf.ts`, `setup-replit-db.sh`, plus root `replit.nix`

@@ -19,8 +19,8 @@ container-tracking `track-due`/`track-now` services, SP cut-over user moves, two
 
 | File | Evidence |
 |---|---|
-| `server/storage/index.ts` | Shadowed barrel: every `from "../storage"` resolves to `server/storage.ts` (a file wins over a directory index), which assembles the live `storage` object. Nothing imported the directory index. `docs/architecture.md` now points at `server/storage.ts`. |
-| `server/lib/serverLog.ts` | No importer; superseded by the structured `server/lib/logger.ts`. Removed from the `docs/architecture.md` file table. |
+| `server/storage/index.ts` | Shadowed barrel: every `from "../storage"` resolves to `server/storage.ts` (a file wins over a directory index), which assembles the live `storage` object. Nothing imported the directory index. `docs/ARCHITECTURE.md` now points at `server/storage.ts`. |
+| `server/lib/serverLog.ts` | No importer; superseded by the structured `server/lib/logger.ts`. Removed from the `docs/ARCHITECTURE.md` file table. |
 | `server/services/factory/historical-replay/apply.ts`, `exactApplyV5.ts` | No importer. The live replay apply path is served by the V4 route chain; client mentions of `historical-replay/apply` are API URLs, not this file. |
 | `server/services/stockTransferRevisionLifecycle.ts` (+ `tests/stock-transfer-revision-lifecycle.test.ts`, `tests/stock-transfer-revision-lifecycle-math.test.ts`, one case in `tests/wave15-stock-paths.test.ts`) | Its only production caller was `vouchers/stockTransferRevisionLifecycleRoutes.ts`, which Phase 3 proved unreachable (the terminal immutable revision routes register first). `immutableStockTransferRevisionLifecycle.ts` is the live implementation and keeps its tests, including the wave 15 "immutable lifecycle" value-conservation case. |
 | `server/lib/trackingPriority.ts` (+ `tests/tracking-priority.test.ts`) | No production importer; automated container tracking is permanently disabled (`66c6aa5f3`). |
