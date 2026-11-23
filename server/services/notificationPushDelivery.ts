@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "../db";
 import { logger } from "../lib/logger";
 import { notifications, notificationPushDeliveries, notificationPushSubscriptions, userCompanyRoles, users } from "@shared/schema";
