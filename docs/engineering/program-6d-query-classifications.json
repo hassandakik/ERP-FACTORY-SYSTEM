@@ -6873,6 +6873,104 @@
       "rationale": "Voucher repair undo validates identifier reuse before restoring each retired voucher, preserving accounting identity uniqueness.",
       "orderingDependency": "The run.orphanedVouchers loop checks voucher_number uniqueness then conditionally restores the corresponding voucher under the same transaction. Its guard is coupled to each undo operation to avoid restoring a now-reused number.",
       "reviewedAt": "2026-11-23"
+    },
+    {
+      "id": "P6D-1b41ae4a5f57",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Supplier Partner offload reversal verifies each prepaid charge is still available while holding its row lock.",
+      "orderingDependency": "For each prepaid_used charge the same transaction SELECTs sp_prepaid_charges FOR UPDATE, checks used balance and immediately decrements use; parallelizing checks would lose contention safety."
+    },
+    {
+      "id": "P6D-cc3d35901092",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Supplier Partner offload validates each prepaid charge balance under a transaction lock before consumption.",
+      "orderingDependency": "The loop acquires FOR UPDATE on sp_prepaid_charges by charge and company then checks amount_used against paid before booking the charge; moving outside transaction risks double-use."
+    },
+    {
+      "id": "P6D-3e8a01f3f9c8",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Supplier Partner FIFO sale locks remaining lots for the exact stock item before consuming them.",
+      "orderingDependency": "SELECT sp_stock_movements ... ORDER BY created_at,id FOR UPDATE determines FIFO cost layers and prevents concurrent sales from taking the same quantity."
+    },
+    {
+      "id": "P6D-e668fc111b0e",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Supplier Partner FIFO sale uses the same ordered lot lock for article-code fallback matching.",
+      "orderingDependency": "When no stock item ID resolves, a scoped article-code SELECT ORDER BY created_at,id FOR UPDATE supplies sequential FIFO lots; candidate locking must precede posting."
+    },
+    {
+      "id": "P6D-eaa80e7e0b0d",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Immutable stock transfer revisions validate each source item stock while holding the inventory row lock.",
+      "orderingDependency": "For positive revision delta, a transaction SELECT quantity FOR UPDATE by company/location/item is immediately used to refuse insufficient stock before applying that change."
+    },
+    {
+      "id": "P6D-b9a504af8363",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Immutable stock transfer revisions inspect destination inventory after source checks within the same locked transaction.",
+      "orderingDependency": "The destination stock query is part of each transfer item adjustment and follows source validation; fetching before earlier changes could use stale quantity."
+    },
+    {
+      "id": "P6D-c113d4809b51",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Container offload cost correction must reprice the currently locked inventory row atomically.",
+      "orderingDependency": "Within the offload posting transaction, SELECT inventory FOR UPDATE precedes computing corrected quantity*rate and updating that same stock row; moving the read outside the transaction risks costing corruption."
+    },
+    {
+      "id": "P6D-394c8eb86c50",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Syncing voucher-linked order charges locks the affected order before recalculating its totals.",
+      "orderingDependency": "For each changed charge, SELECT customer_orders FOR UPDATE is deliberately ordered before recalculateOrderTotals and invoice-balance sync to serialize concurrent charge changes."
+    },
+    {
+      "id": "P6D-98cd92f9233d",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Syncing voucher-linked order charges locks customer invoice balances before applying recalculated order amounts.",
+      "orderingDependency": "After recalculating an order within the transaction, SELECT customer_balances FOR UPDATE protects its dependent invoice row against concurrent updates."
+    },
+    {
+      "id": "P6D-e36cd780a120",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Changing an optional sale back to posted status requires ordered stock row locks to prevent overselling.",
+      "orderingDependency": "The code groups quantities by item, sorts item IDs globally and SELECTs each inventory row FOR UPDATE before checking the combined required quantity; lock order avoids deadlocks."
+    },
+    {
+      "id": "P6D-5c6743a7d2c4",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Rental payment deletion recalculates each affected ledger month's paid balance after deleting linked payment rows.",
+      "orderingDependency": "Inside the same transaction, DELETE property_payments precedes the per-ledger-row SELECT SUM/UPDATE in a CTE. Reordering would leave stale paid_amount or prepaid flags."
+    },
+    {
+      "id": "P6D-032a9625476b",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Rental payment posting checks the live accrued-liability voucher for each due allocation before assigning its posting leg.",
+      "orderingDependency": "Within transaction-backed allocation processing, SELECT validates the matching liability credit, active voucher, company and accrual link for this precise monthly ledger row; it cannot rely on an unverified cached accrual flag."
+    },
+    {
+      "id": "P6D-e26e452e0831",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "ERP supplier return locks each chosen original offload item before it computes refundable stock and voucher effects.",
+      "orderingDependency": "The code serializes the idempotency key, locks selected source lines in stable input order with FOR UPDATE, then verifies supplier and currency constraints before any return posting."
+    },
+    {
+      "id": "P6D-d19e83dc39d7",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "ERP supplier return locks the globally sorted inventory demand set before applying the return.",
+      "orderingDependency": "The code aggregates quantities by location/item, sorts keys for consistent lock order and SELECTs each row FOR UPDATE under the same transaction before recording shortages and accounting."
     }
   ]
 }
