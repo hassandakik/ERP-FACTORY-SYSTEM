@@ -11,12 +11,20 @@ import { logAudit } from "./_helpers";
 import { requireAuth, requireNonPOS, checkPOSLocation } from "../auth";
 import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
+import { z } from "zod";
+import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+
+const reopenFiscalPeriodInput = {
+  params: z.strictObject({ id: stringParam }),
+  query: emptyQuery,
+  body: z.strictObject({ reason: z.string().nullable().optional() }).optional(),
+} satisfies RequestSchemas;
 
 export function registerFinancialSalesRoutesPart1(app: Express) {
   // Reopen the latest closed fiscal period (Admin). Soft-deletes the closing
   // journal, restores the opening balances the close zeroed and lifts the lock
   // back to the previous close. A reason is required and audited.
-  app.post("/api/fiscal-period/:id/reopen", requireAuth, async (req, res) => {
+  app.post("/api/fiscal-period/:id/reopen", requireAuth, validateRequest(reopenFiscalPeriodInput), async (req, res) => {
     try {
       const userRole = req.session.currentRole;
       if (userRole !== "Admin" && userRole !== "Developer") {

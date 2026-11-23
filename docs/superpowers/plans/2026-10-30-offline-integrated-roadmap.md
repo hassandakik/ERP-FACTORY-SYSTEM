@@ -309,7 +309,17 @@ plan are in the plan document and the
   account deletes, zero-balances); adjustment voucher edits move to Phase E with
   the factory screens. Listed with reasons in
   `server/offline/pcLocal/onlineOnlyRoutes.ts` and tested.
-- Phase D is complete. Next: Phase E (factory screens and files).
+- Phase D is complete.
+- Owner direction 2026-11-23: Phase E takes the production floor, factory POS
+  and daybook, sales orders and dispatch, and workers/payroll/purchasing
+  offline; setup and messaging screens stay online-only.
+- Phase E0: factory requests made on a PC are recorded with the rows they
+  changed and replayed in the cloud through the live route on the receipt's
+  transaction (`factory.request.v1`, migration 0015, pinned database scope),
+  held when a row changed in the cloud, with the PC's new rows filed.
+- Phase E1: factory POS and daybook routes.
+- Next: E2-E3 production floor, E4-E5 sales orders and dispatch, E6-E8
+  workers/payroll/purchasing, E9 online-only setup screens.
 
 ## Resume checklist (next session)
 

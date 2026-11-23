@@ -53,10 +53,13 @@ describe("retail financial settings and reports", () => {
         await w.agent.get("/api/retail/financial/reconciliation"),
         await w.agent.get("/api/pos/retail/shift-ledger-balance"),
         await w.agent.get("/api/pos/retail/shifts/1/summary"),
-        await w.agent.post("/api/pos/retail/shifts/1/cash-movements").send({}),
       ]) {
         expect(res.status).toBe(409);
       }
+      // An empty movement body is refused by request validation before the retail check.
+      const movement = await w.agent.post("/api/pos/retail/shifts/1/cash-movements").send({});
+      expect(movement.status).toBe(400);
+      expect(movement.body.code).toBe("REQUEST_VALIDATION_FAILED");
     }));
 
   it("refuses another company's location, ledger and bank account in settings", () =>

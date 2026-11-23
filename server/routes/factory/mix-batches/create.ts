@@ -17,74 +17,81 @@ import { MixRawStockShortageError } from "../../../services/factory/mixRawStockQ
 import { handlePostFactoryMixBatchesStep1 } from "./handlePostFactoryMixBatchesStep1";
 import { handlePostFactoryMixBatchesStep2 } from "./handlePostFactoryMixBatchesStep2";
 import { handlePostFactoryMixBatchesStep3 } from "./handlePostFactoryMixBatchesStep3";
+import { validateRequest } from "../../../lib/validateRequest";
+import { createMixBatchInput } from "./mixBatchWriteSchemas";
 
 export function registerFactoryMixBatchCreateRoutes(app: Express) {
-  app.post("/api/factory/mix-batches", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const step1Result = handlePostFactoryMixBatchesStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const {
-        companyId,
-        supplierSources,
-        openingBatchId,
-        name,
-        notes,
-        sources,
-        batchSources,
-        operatorUser,
-        batchDate,
-        hasOpeningBatch,
-        weightOf,
-      } = step1Result;
+  app.post(
+    "/api/factory/mix-batches",
+    requireAuth,
+    validateRequest(createMixBatchInput),
+    async (req: Request, res: Response) => {
+      try {
+        const step1Result = handlePostFactoryMixBatchesStep1(req, res);
+        if (step1Result.done) return step1Result.value;
+        const {
+          companyId,
+          supplierSources,
+          openingBatchId,
+          name,
+          notes,
+          sources,
+          batchSources,
+          operatorUser,
+          batchDate,
+          hasOpeningBatch,
+          weightOf,
+        } = step1Result;
 
-      const result = await db.transaction(async (tx) => {
-        const step2Result = await handlePostFactoryMixBatchesStep2(
-          { companyId, hasOpeningBatch, openingBatchId, supplierSources, weightOf, batchDate },
-          tx,
-          req
-        );
-        const { batchCode, mixCost, sourceRecords } = step2Result;
+        const result = await db.transaction(async (tx) => {
+          const step2Result = await handlePostFactoryMixBatchesStep2(
+            { companyId, hasOpeningBatch, openingBatchId, supplierSources, weightOf, batchDate },
+            tx,
+            req
+          );
+          const { batchCode, mixCost, sourceRecords } = step2Result;
 
-        return await handlePostFactoryMixBatchesStep3(
-          {
-            sources,
-            companyId,
-            weightOf,
-            batchSources,
-            batchDate,
-            name,
-            notes,
-            operatorUser,
-            mixCost,
-            sourceRecords,
-            batchCode,
-          },
-          tx,
-          req
-        );
-      });
+          return await handlePostFactoryMixBatchesStep3(
+            {
+              sources,
+              companyId,
+              weightOf,
+              batchSources,
+              batchDate,
+              name,
+              notes,
+              operatorUser,
+              mixCost,
+              sourceRecords,
+              batchCode,
+            },
+            tx,
+            req
+          );
+        });
 
-      const mbToday = getClientDate(req);
-      const mbTxDate = batchDate || mbToday;
-      await writeDaybookEntry(db, {
-        companyId,
-        txDate: mbTxDate,
-        txType: "MIX_BATCH_CREATED",
-        referenceId: result.id,
-        referenceTable: "factory_mix_batches",
-        description: `Mix batch created: ${result.batchCode}${result.name ? ` – ${result.name}` : ""} (${toMoney(result.totalWeightKg).toFixed(1)} kg)`,
-        amountCurrency: toMoney(result.totalCost).toNumber(),
-        amountUsd: toMoney(result.totalCost).toNumber(),
-      });
+        const mbToday = getClientDate(req);
+        const mbTxDate = batchDate || mbToday;
+        await writeDaybookEntry(db, {
+          companyId,
+          txDate: mbTxDate,
+          txType: "MIX_BATCH_CREATED",
+          referenceId: result.id,
+          referenceTable: "factory_mix_batches",
+          description: `Mix batch created: ${result.batchCode}${result.name ? ` – ${result.name}` : ""} (${toMoney(result.totalWeightKg).toFixed(1)} kg)`,
+          amountCurrency: toMoney(result.totalCost).toNumber(),
+          amountUsd: toMoney(result.totalCost).toNumber(),
+        });
 
-      res.json(result);
-    } catch (error: unknown) {
-      if (error instanceof MixRawStockShortageError) {
-        return res.status(error.status).json({ code: error.code, message: error.message });
+        res.json(result);
+      } catch (error: unknown) {
+        if (error instanceof MixRawStockShortageError) {
+          return res.status(error.status).json({ code: error.code, message: error.message });
+        }
+        if (sendFactoryCostBasisRefusal(res, error)) return;
+        logger.error("Error creating mix batch:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
       }
-      if (sendFactoryCostBasisRefusal(res, error)) return;
-      logger.error("Error creating mix batch:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 }

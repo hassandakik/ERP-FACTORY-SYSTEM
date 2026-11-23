@@ -80,10 +80,15 @@ describe("balance repair undo of a stored run", () => {
         [w.companyId]
       );
 
+      // A run id that is not a number is refused by request validation.
+      const invalid = await w.agent.post(UNDO).send({ repairRunId: "abc", snapshot });
+      expect(invalid.status).toBe(400);
+      expect(invalid.body.code).toBe("REQUEST_VALIDATION_FAILED");
+      expect(await balanceRepairState(w, seed)).toEqual(appliedState);
+
       // A repair applied before undo records were kept has no run id.
       for (const [label, id] of [
         ["no run id", undefined],
-        ["invalid run id", "abc"],
         ["unknown run id", 2147483000],
         ["another kind of audit row", voucherAudit.id],
         ["another company's run", foreignRunId],

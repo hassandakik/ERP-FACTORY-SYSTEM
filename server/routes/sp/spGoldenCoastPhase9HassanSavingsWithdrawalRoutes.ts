@@ -36,6 +36,7 @@ import {
   hassanSavingsCreditBalance,
   findReplayedWithdrawal,
 } from "./spGoldenCoastPhase9HassanSavingsWithdrawalRoutesHelpers";
+import { validatePhase9Withdrawal } from "./spGoldenCoastPhase9RequestSchemas";
 
 const postingDependencies = createDatabasePostingDependencies();
 const phase9RequestBudget = privilegedRequestBudget({ maxBodyBytes: 16 * 1024, maxCollectionItems: 10 });
@@ -257,6 +258,7 @@ export function registerSpGoldenCoastPhase9HassanSavingsWithdrawalRoutes(app: Ex
     phase9RequestBudget,
     requireAuth,
     requireNonPOS,
+    validatePhase9Withdrawal,
     (req, res) => void handleWithdrawal(req, res)
   );
 }

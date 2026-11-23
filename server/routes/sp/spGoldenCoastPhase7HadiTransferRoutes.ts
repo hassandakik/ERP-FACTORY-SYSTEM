@@ -7,6 +7,8 @@ import {
   phase16RequestBudget,
 } from "./goldenCoastPhase16LegacyHadiRetiredPayload";
 import { handleReadiness } from "./spGoldenCoastPhase7HadiTransferRoutesHandleReadiness";
+import { validateRequest } from "../../lib/validateRequest";
+import { phase7TransferInput } from "./spGoldenCoastPhase7TransferSchemas";
 
 export function registerSpGoldenCoastPhase7HadiTransferRoutes(app: Express): void {
   // HADI discovery still reads the Phase 7 readiness probe.
@@ -29,6 +31,7 @@ export function registerSpGoldenCoastPhase7HadiTransferRoutes(app: Express): voi
     phase16RequestBudget,
     requireAuth,
     requireNonPOS,
+    validateRequest(phase7TransferInput),
     (_req, res) => void res.status(409).json(goldenCoastPhase16LegacyHadiRetiredPayload())
   );
 }

@@ -85,16 +85,16 @@ describe("properties WhatsApp statement routes", () => {
       expect(defaults.body).toHaveProperty("frequency");
 
       const refusals: Array<[Record<string, unknown>, RegExp]> = [
-        [{ enabled: "yes" }, /true or false/],
+        [{ enabled: "yes" }, /Invalid request data/], // a wrong JSON type fails the request schema
         [{ chatId: "" }, /before enabling/],
         [{ chatId: "hello" }, /international phone number/],
-        [{ frequency: "hourly" }, /daily, weekly or monthly/],
+        [{ frequency: "hourly" }, /Invalid request data/],
         [{ sendTime: "25:00" }, /24-hour/],
         [{ dayOfWeek: 7 }, /schedule day/],
         [{ dayOfMonth: 29 }, /schedule day/],
         [{ timezone: "x".repeat(81) }, /Invalid timezone/],
         [{ timezone: "Mars/Olympus" }, /Invalid timezone/],
-        [{ periodMode: "last_year" }, /statement period/],
+        [{ periodMode: "last_year" }, /Invalid request data/],
       ];
       for (const [patch, message] of refusals) {
         const res = await w.agent.put(base(accountId)).send({ ...valid, ...patch });

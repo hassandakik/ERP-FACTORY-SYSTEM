@@ -106,7 +106,7 @@ describe("historical replay adjustment valuation classification", () => {
         .patch(classify("abc"))
         .send({ valuationBasis: "QUANTITY_ONLY", basisEvidence: EVIDENCE });
       expect(badId.status).toBe(400);
-      expect(badId.body.message).toBe("Invalid adjustment id");
+      expect(badId.body.message).toBe("Invalid request data");
       const badBasis = await world.agent.patch(classify(1)).send({ valuationBasis: "GUESS", basisEvidence: EVIDENCE });
       expect(badBasis.status).toBe(400);
       expect(badBasis.body.message).toMatch(/valuationBasis must be/);

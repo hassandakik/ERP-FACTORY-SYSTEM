@@ -104,7 +104,8 @@ describe("production bonus decisions", () => {
       ]) {
         const res = await decide(w, [bad]);
         expect(res.status).toBe(400);
-        expect(res.body.message).toBe("Invalid bonus review selection");
+        // A null entry fails the request schema before the handler's own check.
+        expect(res.body.message).toBe(bad === null ? "Invalid request data" : "Invalid bonus review selection");
       }
       expect((await decide(w, [ok, ok])).body.message).toMatch(/only appear once/);
       expect((await decide(w, [ok, { ...ok, date: "2026-03-06" }])).body.message).toMatch(/up to 32 days/);

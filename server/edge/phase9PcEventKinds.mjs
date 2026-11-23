@@ -50,6 +50,11 @@ import {
   phase9SupplierDeleteEnvelope,
 } from "./phase9PartyDeleteEnvelope.mjs";
 import {
+  PHASE9_FACTORY_REQUEST_KIND,
+  PHASE9_FACTORY_ROW_CHANGED_CONFLICT,
+  phase9FactoryRequestEnvelope,
+} from "./phase9FactoryRequestEnvelope.mjs";
+import {
   PHASE9_CREDIT_NOTE_CHANGED_CONFLICT,
   PHASE9_CREDIT_NOTE_CREATE_KIND,
   PHASE9_CREDIT_NOTE_EDIT_KIND,
@@ -131,5 +136,9 @@ export function phase9PcPaymentKinds(plainKind) {
       "localVoucherId",
       [PHASE9_CREDIT_NOTE_CHANGED_CONFLICT]
     ),
+    // Phase E: factory requests made on a PC, replayed through the live route.
+    [PHASE9_FACTORY_REQUEST_KIND]: plainKind(PHASE9_FACTORY_REQUEST_KIND, phase9FactoryRequestEnvelope, "localRef", [
+      PHASE9_FACTORY_ROW_CHANGED_CONFLICT,
+    ]),
   };
 }

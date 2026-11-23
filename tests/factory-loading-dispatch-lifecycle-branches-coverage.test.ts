@@ -71,8 +71,8 @@ describe("dispatch lifecycle refusals", () => {
   it("refuses unconfirmed, changed, empty and read-only closes and early reopens", () =>
     withFactoryWorld(async (w) => {
       const t = await world(w);
+      expect(code(await t.close([]))).toBe("REQUEST_VALIDATION_FAILED");
       for (const body of [
-        [],
         { confirm: false, fingerprint: ZERO_FP },
         { confirm: true, fingerprint: "abc" },
         { confirm: true },
@@ -88,9 +88,10 @@ describe("dispatch lifecycle refusals", () => {
       expect((await t.close({ confirm: true, fingerprint: empty.fingerprint }, viewer)).status).toBe(403);
       const manager = await w.agentFor("Manager");
       expect(code(await t.reopen({ reason: "Reopen for a recount" }, manager))).toBe("SUPERVISOR_ONLY");
-      for (const body of [{}, { reason: "short" }, { reason: "x".repeat(1001) }, { reason: 12345678901 }]) {
+      for (const body of [{}, { reason: "short" }, { reason: "x".repeat(1001) }]) {
         expect(code(await t.reopen(body)), JSON.stringify(body)).toBe("REOPEN_REASON_REQUIRED");
       }
+      expect(code(await t.reopen({ reason: 12345678901 }))).toBe("REQUEST_VALIDATION_FAILED");
       expect(code(await t.reopen({ reason: "Reopen for a recount" }))).toBe("NOT_CLOSED");
 
       await w.q(`UPDATE customer_orders SET status = 'CANCELLED' WHERE id = $1`, [t.orderId]);

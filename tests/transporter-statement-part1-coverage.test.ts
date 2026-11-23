@@ -182,7 +182,7 @@ describe("transporter statement WhatsApp summary", () => {
     await withFactoryWorld(async (w) => {
       expect((await send(w, "x")).status).toBe(400);
       const account = await loansAccount(w, "Wa");
-      expect((await send(w, account, { dateFrom: 5 })).status).toBe(500);
+      expect((await send(w, account, { dateFrom: 5 })).status).toBe(400);
       const other = await w.one(
         `INSERT INTO companies (code, name, company_type) VALUES ($1::varchar, $1::text, 'factory') RETURNING id`,
         [`${w.tag}Y`]

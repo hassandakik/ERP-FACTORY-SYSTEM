@@ -7,6 +7,8 @@ import { requireAuth } from "../../auth";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
 import { logAudit } from "../_helpers";
 import { sql } from "drizzle-orm";
+import { validateRequest } from "../../lib/validateRequest";
+import * as schema from "./locationWriteSchemas";
 import {
   fetchGreenApiChats,
   getPosWaSettings,
@@ -104,6 +106,7 @@ export function registerLocationCrudRoutes(app: Express) {
     "/api/locations/:locationId/whatsapp-settings",
     requireAuth,
     requireExportAccess(LOCATION_WHATSAPP_PERMISSION),
+    validateRequest(schema.locationWhatsappSettingsInput),
     async (req, res) => {
       try {
         const locationId = parseInt(req.params.locationId);
@@ -207,6 +210,7 @@ export function registerLocationCrudRoutes(app: Express) {
     "/api/locations/:locationId/whatsapp-test",
     requireAuth,
     requireExportAccess(LOCATION_WHATSAPP_PERMISSION),
+    validateRequest(schema.locationWhatsappTestInput),
     async (req, res) => {
       try {
         const locationId = parseInt(req.params.locationId);

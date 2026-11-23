@@ -13,6 +13,8 @@ import {
   handleError,
   invalidDateTimeRange,
 } from "./factoryPressingReportRoutesConditions";
+import { validateRequest } from "../../lib/validateRequest";
+import { removeViewInput, saveView } from "./registerFactoryPressingReportRoutesSchemas";
 
 export function registerFactoryPressingReportRoutesStep2(app: Express) {
   app.get("/api/factory/pressing-machines/report/options", requireAuth, async (req: Request, res: Response) => {
@@ -80,7 +82,7 @@ export function registerFactoryPressingReportRoutesStep2(app: Express) {
     }
   });
 
-  app.post("/api/factory/pressing-machines/report/views", requireAuth, async (req: Request, res: Response) => {
+  app.post("/api/factory/pressing-machines/report/views", requireAuth, validateRequest(saveView), async (req, res) => {
     try {
       const ctx = await context(req);
       const body = pressingSavedViewSchema.parse(req.body);
@@ -141,6 +143,7 @@ export function registerFactoryPressingReportRoutesStep2(app: Express) {
   app.post(
     "/api/factory/pressing-machines/report/views/:id/remove",
     requireAuth,
+    validateRequest(removeViewInput),
     async (req: Request, res: Response) => {
       try {
         const ctx = await context(req);

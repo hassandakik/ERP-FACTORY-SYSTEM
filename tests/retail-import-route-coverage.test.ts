@@ -45,7 +45,7 @@ describe("POST /api/retail/import refusals", () => {
         Array.from({ length: 5001 }, () => ({}))
       );
       expect(tooMany.status).toBe(400);
-      expect(tooMany.body.message).toMatch(/limited to 5,000 rows/);
+      expect(tooMany.body.code).toBe("REQUEST_VALIDATION_FAILED");
       expect(await productCount(w)).toBe(0);
     });
   });

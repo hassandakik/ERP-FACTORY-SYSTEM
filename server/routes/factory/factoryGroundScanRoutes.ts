@@ -2,6 +2,56 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
+import { z } from "zod";
+import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+
+const locationIdField = z.union([z.string(), z.number()]).nullable().optional();
+const optionalText = z.string().nullable().optional();
+const optionalNumberLike = z.union([z.number(), z.string()]).nullable().optional();
+
+// client/src/pages/factory/GroundScan.tsx handleScan.
+const createGroundScanInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    locationId: locationIdField,
+    referenceNumber: z.union([z.string(), z.number()]).nullable().optional(),
+    articleCode: optionalText,
+    productName: optionalText,
+    weightKg: optionalNumberLike,
+    status: optionalText,
+    isInLoadingOrder: z.boolean().nullable().optional(),
+  }),
+} satisfies RequestSchemas;
+
+// Items are ScannedBale rows migrated from the old localStorage store
+// (client/src/pages/factory/groundscan/types.ts); snake_case keys are read as fallbacks.
+const bulkGroundScanItem = z.strictObject({
+  refCode: optionalText,
+  reference_number: optionalText,
+  articleCode: optionalText,
+  article_code: optionalText,
+  productName: optionalText,
+  product_name: optionalText,
+  weightKg: optionalNumberLike,
+  weight_kg: optionalNumberLike,
+  status: optionalText,
+  isInLoadingOrder: z.boolean().nullable().optional(),
+  scannedAt: optionalText,
+  dateBaleProduced: z.unknown().optional(), // sent by client/src/pages/factory/GroundScan.tsx (ScannedBale); not used
+  workerName: z.unknown().optional(), // sent by client/src/pages/factory/GroundScan.tsx (ScannedBale); not used
+});
+
+const bulkGroundScanInput = {
+  query: emptyQuery,
+  body: z.strictObject({ locationId: locationIdField, items: z.array(bulkGroundScanItem).nullable().optional() }),
+} satisfies RequestSchemas;
+
+const deleteGroundScanInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+
+const clearGroundScanInput = {
+  query: z.strictObject({ locationId: z.string().optional() }),
+  body: emptyBody,
+} satisfies RequestSchemas;
 
 type ScanLocation = { locVal: number | null } | { status: 400 | 404; message: string };
 
@@ -120,6 +170,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
   app.post(
     "/api/factory/ground-scan-items",
     requireAuth,
+    validateRequest(createGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -171,6 +222,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
   app.post(
     "/api/factory/ground-scan-items/bulk",
     requireAuth,
+    validateRequest(bulkGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -251,6 +303,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
   app.delete(
     "/api/factory/ground-scan-items/:id",
     requireAuth,
+    validateRequest(deleteGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -268,6 +321,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
   app.delete(
     "/api/factory/ground-scan-items",
     requireAuth,
+    validateRequest(clearGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;

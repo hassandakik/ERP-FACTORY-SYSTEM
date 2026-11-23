@@ -9,6 +9,8 @@ import { customerOrders, factoryShippingContainerRows } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { getCompanyId } from "./_helpers";
 import { parseListPagination, setListPaginationHeaders } from "../../../lib/listPagination";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
+import * as schemas from "./shippingContainerRouteSchemas";
 
 export function registerShippingContainerRowRoutesPart1(app: Express) {
   // ── GET list all shipping container rows ─────────────────────────────────────
@@ -124,133 +126,146 @@ export function registerShippingContainerRowRoutesPart1(app: Express) {
   });
 
   // ── POST create row ───────────────────────────────────────────────────────────
-  app.post("/api/factory/shipping-container-rows", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/factory/shipping-container-rows",
+    requireAuth,
+    validateRequest(schemas.createShippingRowInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = getCompanyId(req);
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { customerOrderId, orderDate, containerArrivedDate, note, anything } = req.body;
-      if (!customerOrderId || !orderDate) {
-        return res.status(400).json({ message: "customerOrderId and orderDate are required" });
-      }
+        const { customerOrderId, orderDate, containerArrivedDate, note, anything } = req.body;
+        if (!customerOrderId || !orderDate) {
+          return res.status(400).json({ message: "customerOrderId and orderDate are required" });
+        }
 
-      // Verify the order belongs to this company
-      const [order] = await db
-        .select({ id: customerOrders.id })
-        .from(customerOrders)
-        .where(
-          and(
-            eq(customerOrders.id, Number(customerOrderId)),
-            eq(customerOrders.companyId, companyId),
-            isNull(customerOrders.deletedAt)
+        // Verify the order belongs to this company
+        const [order] = await db
+          .select({ id: customerOrders.id })
+          .from(customerOrders)
+          .where(
+            and(
+              eq(customerOrders.id, Number(customerOrderId)),
+              eq(customerOrders.companyId, companyId),
+              isNull(customerOrders.deletedAt)
+            )
+          );
+        if (!order) return res.status(404).json({ message: "Invoice not found" });
+
+        // Uniqueness check (belt-and-suspenders on top of the DB unique index)
+        const existing = await db
+          .select({ id: factoryShippingContainerRows.id })
+          .from(factoryShippingContainerRows)
+          .where(
+            and(
+              eq(factoryShippingContainerRows.companyId, companyId),
+              eq(factoryShippingContainerRows.customerOrderId, Number(customerOrderId))
+            )
           )
-        );
-      if (!order) return res.status(404).json({ message: "Invoice not found" });
+          .limit(1);
+        if (existing.length > 0) {
+          return res.status(409).json({ message: "This invoice already has a shipping container row" });
+        }
 
-      // Uniqueness check (belt-and-suspenders on top of the DB unique index)
-      const existing = await db
-        .select({ id: factoryShippingContainerRows.id })
-        .from(factoryShippingContainerRows)
-        .where(
-          and(
-            eq(factoryShippingContainerRows.companyId, companyId),
-            eq(factoryShippingContainerRows.customerOrderId, Number(customerOrderId))
-          )
-        )
-        .limit(1);
-      if (existing.length > 0) {
-        return res.status(409).json({ message: "This invoice already has a shipping container row" });
+        const [newRow] = await db
+          .insert(factoryShippingContainerRows)
+          .values({
+            companyId,
+            customerOrderId: Number(customerOrderId),
+            orderDate,
+            containerArrivedDate: containerArrivedDate || null,
+            note: note || null,
+            anything: anything || null,
+          })
+          .returning();
+
+        res.status(201).json(newRow);
+      } catch (error: unknown) {
+        logger.error("Error creating shipping container row:", { error: error });
+        if ((error as { code?: string }).code === "23505") {
+          return res.status(409).json({ message: "This invoice already has a shipping container row" });
+        }
+        res.status(400).json({ message: getErrorMessage(error) });
       }
-
-      const [newRow] = await db
-        .insert(factoryShippingContainerRows)
-        .values({
-          companyId,
-          customerOrderId: Number(customerOrderId),
-          orderDate,
-          containerArrivedDate: containerArrivedDate || null,
-          note: note || null,
-          anything: anything || null,
-        })
-        .returning();
-
-      res.status(201).json(newRow);
-    } catch (error: unknown) {
-      logger.error("Error creating shipping container row:", { error: error });
-      if ((error as { code?: string }).code === "23505") {
-        return res.status(409).json({ message: "This invoice already has a shipping container row" });
-      }
-      res.status(400).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 
   // ── PATCH update row-only fields (arrived date, note) ────────────────────────
-  app.patch("/api/factory/shipping-container-rows/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.patch(
+    "/api/factory/shipping-container-rows/:id",
+    requireAuth,
+    validateRequest(schemas.updateShippingRowInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = getCompanyId(req);
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+        const { id } = validatedInput(req, schemas.updateShippingRowInput).params;
 
-      const [existing] = await db
-        .select({ id: factoryShippingContainerRows.id })
-        .from(factoryShippingContainerRows)
-        .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
-      if (!existing) return res.status(404).json({ message: "Row not found" });
+        const [existing] = await db
+          .select({ id: factoryShippingContainerRows.id })
+          .from(factoryShippingContainerRows)
+          .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
+        if (!existing) return res.status(404).json({ message: "Row not found" });
 
-      const patch: Partial<typeof factoryShippingContainerRows.$inferInsert> = { updatedAt: new Date() };
-      if (req.body.eta !== undefined) patch.eta = req.body.eta || null;
-      if (req.body.containerArrivedDate !== undefined)
-        patch.containerArrivedDate = req.body.containerArrivedDate || null;
-      if (req.body.note !== undefined) patch.note = req.body.note || null;
-      if (req.body.anything !== undefined) patch.anything = req.body.anything || null;
-      if (req.body.ciNumber !== undefined) patch.ciNumber = req.body.ciNumber || null;
-      if (req.body.trackingLink !== undefined) patch.trackingLink = req.body.trackingLink || null;
+        const patch: Partial<typeof factoryShippingContainerRows.$inferInsert> = { updatedAt: new Date() };
+        if (req.body.eta !== undefined) patch.eta = req.body.eta || null;
+        if (req.body.containerArrivedDate !== undefined)
+          patch.containerArrivedDate = req.body.containerArrivedDate || null;
+        if (req.body.note !== undefined) patch.note = req.body.note || null;
+        if (req.body.anything !== undefined) patch.anything = req.body.anything || null;
+        if (req.body.ciNumber !== undefined) patch.ciNumber = req.body.ciNumber || null;
+        if (req.body.trackingLink !== undefined) patch.trackingLink = req.body.trackingLink || null;
 
-      const [updated] = await db
-        .update(factoryShippingContainerRows)
-        .set(patch)
-        .where(eq(factoryShippingContainerRows.id, id))
-        .returning();
+        const [updated] = await db
+          .update(factoryShippingContainerRows)
+          .set(patch)
+          .where(eq(factoryShippingContainerRows.id, id))
+          .returning();
 
-      res.json(updated);
-    } catch (error: unknown) {
-      logger.error("Error updating shipping container row:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
+        res.json(updated);
+      } catch (error: unknown) {
+        logger.error("Error updating shipping container row:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   // ── PATCH sync editable fields to customer_orders ────────────────────────────
-  app.patch("/api/factory/shipping-container-rows/:id/sync-order", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.patch(
+    "/api/factory/shipping-container-rows/:id/sync-order",
+    requireAuth,
+    validateRequest(schemas.syncShippingRowOrderInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = getCompanyId(req);
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+        const { id } = validatedInput(req, schemas.syncShippingRowOrderInput).params;
 
-      const [row] = await db
-        .select({ customerOrderId: factoryShippingContainerRows.customerOrderId })
-        .from(factoryShippingContainerRows)
-        .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
-      if (!row) return res.status(404).json({ message: "Row not found" });
+        const [row] = await db
+          .select({ customerOrderId: factoryShippingContainerRows.customerOrderId })
+          .from(factoryShippingContainerRows)
+          .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
+        if (!row) return res.status(404).json({ message: "Row not found" });
 
-      const patch: Partial<typeof customerOrders.$inferInsert> = { updatedAt: new Date() };
-      if (req.body.containerNumber !== undefined) patch.containerNumber = req.body.containerNumber || null;
-      if (req.body.shippingCompany !== undefined) patch.shippingCompany = req.body.shippingCompany || null;
-      if (req.body.destination !== undefined) patch.destination = req.body.destination || null;
+        const patch: Partial<typeof customerOrders.$inferInsert> = { updatedAt: new Date() };
+        if (req.body.containerNumber !== undefined) patch.containerNumber = req.body.containerNumber || null;
+        if (req.body.shippingCompany !== undefined) patch.shippingCompany = req.body.shippingCompany || null;
+        if (req.body.destination !== undefined) patch.destination = req.body.destination || null;
 
-      const [updated] = await db
-        .update(customerOrders)
-        .set(patch)
-        .where(and(eq(customerOrders.id, row.customerOrderId), eq(customerOrders.companyId, companyId)))
-        .returning();
+        const [updated] = await db
+          .update(customerOrders)
+          .set(patch)
+          .where(and(eq(customerOrders.id, row.customerOrderId), eq(customerOrders.companyId, companyId)))
+          .returning();
 
-      res.json(updated);
-    } catch (error: unknown) {
-      logger.error("Error syncing order fields:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
+        res.json(updated);
+      } catch (error: unknown) {
+        logger.error("Error syncing order fields:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 }

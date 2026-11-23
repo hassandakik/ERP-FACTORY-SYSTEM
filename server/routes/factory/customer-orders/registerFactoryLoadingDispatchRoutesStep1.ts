@@ -9,6 +9,8 @@ import { resultRows } from "../../../lib/queryResult";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { isUniqueViolation, parseOptionalText, parseTripNumber, resolveOrder } from "./loadingDispatchRouteHelpers";
+import { validateRequest } from "../../../lib/validateRequest";
+import { updateDispatchInput } from "./loadingDispatchRoutesSchemas";
 
 export const loadingAccess = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 
@@ -97,6 +99,7 @@ export function registerFactoryLoadingDispatchRoutesStep1(app: Express) {
     "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId",
     requireAuth,
     loadingAccess,
+    validateRequest(updateDispatchInput),
     async (req, res) => {
       try {
         const scope = await resolveOrder(req, res);

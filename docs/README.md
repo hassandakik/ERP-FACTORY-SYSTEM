@@ -125,6 +125,7 @@ Roles, the access manifest, Permissions V2 and the security posture.
 | [phase4-main-ruleset-hardening.md](security/phase4-main-ruleset-hardening.md) | Current main ruleset security gaps, immutable dependency pinning and required administrative verification |
 | [program-8b-approval-exception-workflows.md](security/program-8b-approval-exception-workflows.md) | Control model for high-risk actions |
 | [raw-sql-audit.md](security/raw-sql-audit.md) | Raw SQL injection audit results and the `npm run check:raw-sql` review gate (allowlist, register, how to fix findings) |
+| [write-route-validation.md](security/write-route-validation.md) | Zod input validation on every write route: the `validateRequest` helper, strict schemas, and the `npm run audit:write-validation` gate |
 | [scorecard-review-and-exceptions.md](security/scorecard-review-and-exceptions.md) | Security scorecard review and documented exceptions |
 | [security-posture.md](security/security-posture.md) | Current security controls, residual risks and how the posture is measured |
 | [security-privacy.md](security/security-privacy.md) | Authentication, sessions, data handling |

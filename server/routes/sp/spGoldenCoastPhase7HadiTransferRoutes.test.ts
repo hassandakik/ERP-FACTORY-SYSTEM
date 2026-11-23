@@ -38,7 +38,7 @@ describe("Golden Coast Phase 7 HADI transfer route surface", () => {
       spIndexSource.indexOf("registerSpGoldenCoastPhase7HadiTransferRoutes(app);")
     );
     expect(phase16GuardSource).toContain("res.status(409).json(goldenCoastPhase16LegacyHadiRetiredPayload());");
-    expect(phase16GuardSource).toContain("void handleRemittance(req, res);");
+    expect(phase16GuardSource).toContain("() => void handleRemittance(req, res)");
   });
 
   it("inherits sp_sales_create permission and SP audit logging from the shared access-control boundary", () => {

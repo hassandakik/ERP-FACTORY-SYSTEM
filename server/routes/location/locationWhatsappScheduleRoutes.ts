@@ -9,6 +9,8 @@ import { logger } from "../../lib/logger";
 import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissionMiddleware";
 import { storage } from "../../storage";
 import { logAudit } from "../_helpers";
+import { validateRequest } from "../../lib/validateRequest";
+import { locationWhatsappScheduleInput } from "./locationWriteSchemas";
 import {
   LOCATION_WHATSAPP_PERMISSION,
   isValidTimezone,
@@ -127,6 +129,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
     requireNonPOS,
     requireExportAccess(LOCATION_WHATSAPP_PERMISSION),
     requireCostScheduleAccess,
+    validateRequest(locationWhatsappScheduleInput),
     async (req, res) => {
       try {
         const locationId = Number.parseInt(req.params.locationId, 10);

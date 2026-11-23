@@ -175,7 +175,7 @@ describe("finalized returns apply refusals", () => {
       const cases: Array<[Record<string, unknown>, string, string?]> = [
         [{ ...body(own.orderId, [bale]), orderId: "x" }, "Select a finalized invoice"],
         [body(own.orderId, []), "Select 1–200 valid physical bale references"],
-        [{ ...body(own.orderId, [bale]), baleIds: "1" }, "Select 1–200 valid physical bale references"],
+        [{ ...body(own.orderId, [bale]), baleIds: "1" }, "Invalid request data"],
         [body(own.orderId, [bale, -1] as number[]), "Select 1–200 valid physical bale references"],
         [body(own.orderId, [bale, bale]), "تم تحديد البالة مرتين", "ar"],
         [body(own.orderId, [bale], { reason: "bad" }), "Return reason must be 5–500 characters"],
@@ -184,7 +184,7 @@ describe("finalized returns apply refusals", () => {
           "Le motif du retour doit comporter entre 5 et 500 caractères",
           "fr",
         ],
-        [body(own.orderId, [bale], { confirmReturn: "true" }), "Confirm selected bales are physically returned"],
+        [body(own.orderId, [bale], { confirmReturn: "true" }), "Invalid request data"],
         [body(own.orderId, [bale], { expectedTotal: "50.001" }), "Refresh invoice before returning its bales"],
       ];
       for (const [payload, message, language] of cases) {

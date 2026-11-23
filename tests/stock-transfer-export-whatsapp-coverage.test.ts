@@ -19,7 +19,8 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 
 const GROUPS = "/api/stock-transfer-order/whatsapp-groups";
 const SEND = "/api/stock-transfer-order/send-whatsapp";
-const item = { stockItemName: "Sacks", sourceLocationName: "Yard", quantity: 5, rate: 9.99 };
+// No client sends a cost; request validation refuses one (checked below).
+const item = { stockItemName: "Sacks", sourceLocationName: "Yard", quantity: 5 };
 
 beforeEach(() => {
   wa.settings.mockReset().mockResolvedValue({ enabled: true, instanceId: "1101", apiToken: "tok" });
@@ -102,9 +103,13 @@ describe("send transfer export to WhatsApp", () => {
       for (const groupIds of [[], [a, a], [a, b, 3], [0], "1"]) {
         expect((await send({ ...valid, groupIds })).status).toBe(400);
       }
+      for (const patch of [{ items: [null] }, { items: [{ ...item, rate: 9.99 }] }]) {
+        const res = await send({ ...valid, ...patch });
+        expect(res.status, JSON.stringify(patch)).toBe(400);
+        expect(res.body.code).toBe("REQUEST_VALIDATION_FAILED");
+      }
       for (const patch of [
         { items: [] },
-        { items: [null] },
         { items: [{ ...item, quantity: 0 }] },
         { items: [{ ...item, stockItemName: "" }] },
         { transferDate: "01/03/2026" },

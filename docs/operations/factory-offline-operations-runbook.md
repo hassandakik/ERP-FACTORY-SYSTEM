@@ -625,7 +625,55 @@ Online-only accounting writes (Phase D5). These stay online and answer 423
 - Bulk voucher and ledger account deletes, retiring a ledger account, and the
   Owner's year-end zero-balances: they depend on the cloud's full picture.
 
-Phase D is complete. Still to come: factory screens and files (Phase E).
+Phase D is complete.
+
+### Factory screens on a PC (Phase E)
+
+Owner decision 2026-11-23: the production floor, factory POS and daybook, sales
+orders and dispatch, and workers, payroll and factory purchasing work offline on
+a PC; the setup and messaging screens (status builder, French catalog, label
+banners, logos, alerts, categories, WhatsApp rules and statements) stay
+online-only.
+
+A factory screen is not rebuilt as a separate offline entry. The request the
+person made is recorded and replayed in the cloud through the same route
+(`factory.request.v1`):
+
+- On the PC, the request runs on one local transaction that every database
+  call of the route goes through (`server/lib/pinnedDbClient.ts`). The PC's
+  write capture logs each row the route inserts, updates or deletes; on a 2xx
+  answer those rows, with the request as made (method, path, query, body and
+  the few headers routes read), become the entry, and the route's writes and the
+  entry commit together. Any other answer rolls everything back, and the screen
+  sees the answer only after that (`server/offline/pcLocal/factoryRequestCapture.ts`).
+- In the cloud (`server/edge/phase9FactoryRequestApply.ts`) the PC's own ids the
+  request names become the cloud ids they were filed as (a request naming one
+  not filed yet waits). A row the PC updated or deleted must still be what the
+  PC saw, or, for a row an earlier replay wrote for that PC, what that replay
+  left (`factory_edge_pc_row_digests`); otherwise the request is held as
+  `PHASE9_FACTORY_ROW_CHANGED` for an Admin or Developer to approve (the request
+  is replayed) or reject. The request is then replayed in-process through the
+  live route on the sync receipt's own transaction, as the person with their
+  current role, so the route's own checks, numbering, postings and audit run as
+  for any request, exactly once. A refusal (4xx) is held as
+  `PHASE9_FACTORY_REQUEST_REFUSED` and can only be rejected; a server failure is
+  retried. The rows the replay created are paired with the PC's (same table, same
+  order) and filed (`row:<table>` in `factory_edge_pc_record_map`, migration
+  0015); a replay that created a different number of rows can only be rejected
+  (`PHASE9_FACTORY_REPLAY_DIVERGED`).
+- A PC gives each table's new rows ids from its own block of a million
+  (`pc_local.id_slots`), so a local id alone names one table's row.
+- The routes taken offline are listed in
+  `server/offline/factoryReplay/factoryOfflineRoutes.ts`; every other factory
+  write stays refused on a PC (423).
+
+Phase E1: factory POS sales (create, edit, cancel) and the daybook (edit, cost
+edit, delete, void). `tests/pc-sync-offline-factory-requests.test.ts` exercises a
+sale's create, edit, clash and cancel and a daybook entry's edit and delete.
+
+Still to come: the production floor (E2, E3), sales orders and dispatch (E4,
+E5), workers, payroll and factory purchasing (E6 to E8), and the online-only
+list for the setup screens (E9).
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 sync process and the staged server were exercised on Linux only; the Electron

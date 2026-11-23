@@ -53,11 +53,14 @@ describe("dispatch scans: record", () => {
     await withFactoryWorld(async (w) => {
       const { orderId, bales } = await loadingWithBales(w, ["10.00", "12.00"]);
       const tripId = await createTrip(w, orderId);
-      for (const scanCode of ["", "   ", 42, "x".repeat(121)]) {
+      for (const scanCode of ["", "   ", "x".repeat(121)]) {
         const res = await w.agent.post(scans(orderId, tripId)).send({ scanCode });
         expect(res.status).toBe(400);
         expect(res.body.code).toBe("INVALID_BARCODE");
       }
+      const numeric = await w.agent.post(scans(orderId, tripId)).send({ scanCode: 42 });
+      expect(numeric.status).toBe(400);
+      expect(numeric.body.code).toBe("REQUEST_VALIDATION_FAILED");
       const unknown = await w.agent.post(scans(orderId, tripId)).send({ scanCode: "NOT-LOADED" });
       expect(unknown.status).toBe(422);
       expect(unknown.body.code).toBe("DISPATCH_NOT_IN_LOADING");

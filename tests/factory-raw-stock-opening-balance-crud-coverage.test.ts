@@ -39,7 +39,8 @@ describe("PATCH opening balance", () => {
       const { id } = await openingBalance(w);
       const patch = (body: Record<string, unknown>, target: string | number = id) =>
         w.agent.patch(`${URL}/${target}`).send(body);
-      expect((await patch({}, "abc")).body.message).toBe("Invalid id");
+      // The request schema (validateRequest) refuses a non-numeric id.
+      expect((await patch({}, "abc")).status).toBe(400);
       expect((await patch({ receivedKg: "0" })).body.message).toBe("Received KG must be positive");
       expect((await patch({ receivedKg: "x" })).body.message).toBe("Received KG must be positive");
       expect((await patch({ costPerKg: "-1" })).body.message).toBe("Cost per KG must be non-negative");

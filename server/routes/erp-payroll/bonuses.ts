@@ -11,6 +11,8 @@ import { eq, and, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
+import { validateRequest } from "../../lib/validateRequest";
+import { singleEmployeeAdjustmentInput } from "./payrollWriteSchemas";
 import { postEmployeeVoucherTx } from "./postEmployeeBatch";
 import { erpRequestSourceId, pairLines, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
 import {
@@ -157,99 +159,105 @@ export function registerPayrollBonusRoutes(app: Express) {
   registerPayrollBonusRoutesPart1(app);
 
   // Payroll - Employee Bonus
-  app.post("/api/payroll/bonus-employee", requireAuth, requireNonPOS, async (req, res) => {
-    try {
-      if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+  app.post(
+    "/api/payroll/bonus-employee",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(singleEmployeeAdjustmentInput),
+    async (req, res) => {
+      try {
+        if (!req.session.currentCompanyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
 
-      const { employeeId, amount, date, notes } = req.body;
+        const { employeeId, amount, date, notes } = req.body;
 
-      if (!employeeId || !amount || !date) {
-        return res.status(400).json({ message: "Employee, amount, and date are required" });
-      }
+        if (!employeeId || !amount || !date) {
+          return res.status(400).json({ message: "Employee, amount, and date are required" });
+        }
 
-      const parsedBonus = parseMoneyInput(amount);
-      if (!parsedBonus || !parsedBonus.gt(0)) {
-        return res.status(400).json({ message: "Amount must be a positive number" });
-      }
-      const bonusCents = moneyString(parsedBonus);
+        const parsedBonus = parseMoneyInput(amount);
+        if (!parsedBonus || !parsedBonus.gt(0)) {
+          return res.status(400).json({ message: "Amount must be a positive number" });
+        }
+        const bonusCents = moneyString(parsedBonus);
 
-      // Get employee
-      const [employee] = await db
-        .select()
-        .from(employees)
-        .where(and(eq(employees.id, employeeId), eq(employees.companyId, req.session.currentCompanyId)));
-      if (!employee) {
-        return res.status(404).json({ message: "Employee not found" });
-      }
+        // Get employee
+        const [employee] = await db
+          .select()
+          .from(employees)
+          .where(and(eq(employees.id, employeeId), eq(employees.companyId, req.session.currentCompanyId)));
+        if (!employee) {
+          return res.status(404).json({ message: "Employee not found" });
+        }
 
-      // Look up the employee's group for per-group bonus expense splitting
-      const bonusDepGroupRows = await db
-        .select({ groupName: employeeGroups.name })
-        .from(employeeGroupMembers)
-        .innerJoin(employeeGroups, eq(employeeGroupMembers.employeeGroupId, employeeGroups.id))
-        .where(
-          and(
-            eq(employeeGroupMembers.employeeId, employee.id),
-            eq(employeeGroups.companyId, req.session.currentCompanyId!),
-            eq(employeeGroups.active, true)
+        // Look up the employee's group for per-group bonus expense splitting
+        const bonusDepGroupRows = await db
+          .select({ groupName: employeeGroups.name })
+          .from(employeeGroupMembers)
+          .innerJoin(employeeGroups, eq(employeeGroupMembers.employeeGroupId, employeeGroups.id))
+          .where(
+            and(
+              eq(employeeGroupMembers.employeeId, employee.id),
+              eq(employeeGroups.companyId, req.session.currentCompanyId!),
+              eq(employeeGroups.active, true)
+            )
           )
-        )
-        .limit(1);
-      const bonusSingleGrp = bonusDepGroupRows[0]?.groupName?.trim() || "__default__";
-      const bonusSingleIsDefault = bonusSingleGrp === "__default__";
-      const bonusSingleCode = bonusSingleIsDefault
-        ? "BONUS_EXPENSE"
-        : `BONUS_EXP_${bonusSingleGrp
-            .toUpperCase()
-            .replace(/[^A-Z0-9]/g, "_")
-            .substring(0, 25)}`;
-      const bonusSingleName = bonusSingleIsDefault ? "Bonus Expense" : `Bonus Expense - ${bonusSingleGrp}`;
+          .limit(1);
+        const bonusSingleGrp = bonusDepGroupRows[0]?.groupName?.trim() || "__default__";
+        const bonusSingleIsDefault = bonusSingleGrp === "__default__";
+        const bonusSingleCode = bonusSingleIsDefault
+          ? "BONUS_EXPENSE"
+          : `BONUS_EXP_${bonusSingleGrp
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, "_")
+              .substring(0, 25)}`;
+        const bonusSingleName = bonusSingleIsDefault ? "Bonus Expense" : `Bonus Expense - ${bonusSingleGrp}`;
 
-      const bonusSingleAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
-      let bonusSingleAccount = bonusSingleAccounts.find((a: Record<string, unknown>) => a.code === bonusSingleCode);
-      if (!bonusSingleAccount) {
-        bonusSingleAccount = await storage.createLedgerAccount({
-          companyId: req.session.currentCompanyId!,
-          code: bonusSingleCode,
-          name: bonusSingleName,
-          accountType: "Indirect Expense",
-          openingBalance: "0",
-          active: true,
+        const bonusSingleAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
+        let bonusSingleAccount = bonusSingleAccounts.find((a: Record<string, unknown>) => a.code === bonusSingleCode);
+        if (!bonusSingleAccount) {
+          bonusSingleAccount = await storage.createLedgerAccount({
+            companyId: req.session.currentCompanyId!,
+            code: bonusSingleCode,
+            name: bonusSingleName,
+            accountType: "Indirect Expense",
+            openingBalance: "0",
+            active: true,
+          });
+        }
+
+        // Phase 22 (B): Dr bonus expense / Cr employee through the central engine,
+        // the employee balance moved from the posted lines in the same transaction.
+        const requestSourceId = erpRequestSourceId(req);
+        const voucher = await db.transaction(async (tx) => {
+          const { voucher } = await postEmployeeVoucherTx(tx, {
+            companyId: req.session.currentCompanyId!,
+            voucherType: "Journal",
+            voucherDate: date,
+            description: notes || `Bonus for ${employee.firstName} ${employee.lastName}`,
+            lines: pairLines(
+              { ledgerAccountId: bonusSingleAccount.id },
+              { employeeId: employee.id },
+              bonusCents,
+              "Bonus payment"
+            ),
+            source: { type: "employee-bonus", id: `${employee.id}:${requestSourceId}` },
+            actor: sessionPostingActor(req, "Bonus payment"),
+          });
+          return voucher;
         });
+
+        // Get updated employee balance
+        const [updatedBonusEmployee] = await db.select().from(employees).where(eq(employees.id, employee.id));
+
+        res.json({
+          voucher,
+          employee: updatedBonusEmployee || employee,
+        });
+      } catch (error: unknown) {
+        res.status(500).json({ message: getErrorMessage(error) });
       }
-
-      // Phase 22 (B): Dr bonus expense / Cr employee through the central engine,
-      // the employee balance moved from the posted lines in the same transaction.
-      const requestSourceId = erpRequestSourceId(req);
-      const voucher = await db.transaction(async (tx) => {
-        const { voucher } = await postEmployeeVoucherTx(tx, {
-          companyId: req.session.currentCompanyId!,
-          voucherType: "Journal",
-          voucherDate: date,
-          description: notes || `Bonus for ${employee.firstName} ${employee.lastName}`,
-          lines: pairLines(
-            { ledgerAccountId: bonusSingleAccount.id },
-            { employeeId: employee.id },
-            bonusCents,
-            "Bonus payment"
-          ),
-          source: { type: "employee-bonus", id: `${employee.id}:${requestSourceId}` },
-          actor: sessionPostingActor(req, "Bonus payment"),
-        });
-        return voucher;
-      });
-
-      // Get updated employee balance
-      const [updatedBonusEmployee] = await db.select().from(employees).where(eq(employees.id, employee.id));
-
-      res.json({
-        voucher,
-        employee: updatedBonusEmployee || employee,
-      });
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 }

@@ -7,6 +7,8 @@ import { errorStatus, getErrorMessage, translateDatabaseError } from "../../lib/
 import { logger } from "../../lib/logger";
 import { resultRows } from "../../lib/queryResult";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
+import { z } from "zod";
+import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import {
   isRealBonusDate,
   parseTargetBonusPaymentCommand,
@@ -18,6 +20,34 @@ const requireProductionTargets = requireFactoryTabAccess(
   "factory/stock-entry",
   "hide_tab_stockentry_production_targets"
 );
+// parseTargetBonusPaymentCommand keeps its own checks and messages.
+const payInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    confirm: z.boolean().optional(),
+    paymentDate: z.string().optional(),
+    currency: z.string().nullable().optional(),
+    cashAccountId: z.number().optional(),
+    selections: z
+      .array(
+        z.strictObject({
+          date: z.string(),
+          workerId: z.number(),
+          expectedAmount: z.union([z.number(), z.string()]),
+        })
+      )
+      .optional(),
+  }),
+} satisfies RequestSchemas;
+const reverseInput = {
+  params: idParams,
+  query: emptyQuery,
+  body: z.strictObject({
+    confirm: z.boolean().optional(),
+    reversalDate: z.string().nullable().optional(),
+    reason: z.string().nullable().optional(),
+  }),
+} satisfies RequestSchemas;
 function company(req: Request): number | null {
   const id = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
@@ -122,6 +152,7 @@ export function registerFactoryTargetBonusPaymentRoutes(app: Express): void {
     "/api/factory/staff-tracking/production-bonuses/pay",
     requireAuth,
     requireProductionTargets,
+    validateRequest(payInput),
     async (req: Request, res: Response) => {
       if (!canPost(req)) return res.status(403).json({ message: "Admin or Owner approval required" });
       const companyId = company(req);
@@ -141,13 +172,12 @@ export function registerFactoryTargetBonusPaymentRoutes(app: Express): void {
     "/api/factory/staff-tracking/production-bonuses/payments/:id/reverse",
     requireAuth,
     requireProductionTargets,
+    validateRequest(reverseInput),
     async (req: Request, res: Response) => {
       if (!canPost(req)) return res.status(403).json({ message: "Admin or Owner required" });
       const companyId = company(req);
       if (!companyId) return res.status(400).json({ message: "Factory company required" });
-      const paymentId = Number(req.params.id);
-      if (!Number.isSafeInteger(paymentId) || paymentId <= 0)
-        return res.status(400).json({ message: "Invalid payment ID" });
+      const paymentId = validatedInput(req, reverseInput).params.id;
       if (req.body?.confirm !== true) return res.status(400).json({ message: "Review and confirm the reversal" });
       try {
         const result = await reverseTargetBonusPayment(

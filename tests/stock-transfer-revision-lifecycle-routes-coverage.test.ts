@@ -96,7 +96,7 @@ describe("pending revisions from POS", () => {
         .post(`/api/stock-transfer-revisions/${created.body.id}/reject`)
         .send({ reason: "x".repeat(1001) });
       expect(tooLong.status).toBe(400);
-      expect(tooLong.body.message).toBe("Invalid rejection data");
+      expect(tooLong.body.message).toBe("Invalid request data");
       const rejected = await w.agent
         .post(`/api/stock-transfer-revisions/${created.body.id}/reject`)
         .send({ reason: "Count was right" });
@@ -173,17 +173,23 @@ describe("revision reads and review refusals", () => {
 // In the app, requireAuth, the admin compatibility lane and requireNonPOS
 // answer a missing company, a bad id or a non-pending POS submission before
 // these handlers run, so the handlers' own guards are pinned by invoking them
-// directly (registered on a recording stand-in app).
-type Handler = (req: unknown, res: unknown) => Promise<unknown> | unknown;
+// directly (registered on a recording stand-in app). A route's request
+// validator still runs first: the handlers read its parsed input.
+type Handler = (req: unknown, res: unknown, next?: () => void) => Promise<unknown> | unknown;
 const handlers = new Map<string, Handler>();
+const validators = new Map<string, Handler>();
 registerImmutableStockTransferRevisionRoutes(
   new Proxy(
     {},
     {
       get:
         (_target, method: string) =>
-        (path: string, ...chain: Handler[]) =>
-          handlers.set(`${method.toUpperCase()} ${path}`, chain[chain.length - 1]),
+        (path: string, ...chain: Handler[]) => {
+          const key = `${method.toUpperCase()} ${path}`;
+          handlers.set(key, chain[chain.length - 1]);
+          const validator = chain.find((fn) => fn.name === "validateRequest");
+          if (validator) validators.set(key, validator);
+        },
     }
   ) as never
 );
@@ -201,7 +207,16 @@ async function direct(route: string, params: Record<string, string>, session: Re
       return res;
     },
   };
-  await handlers.get(route)!({ params, session, body, headers: {}, user: session.user }, res);
+  const req = { params, query: {}, session, body, headers: {}, user: session.user };
+  let validated = true;
+  const validator = validators.get(route);
+  if (validator) {
+    validated = false;
+    await validator(req, res, () => {
+      validated = true;
+    });
+  }
+  if (validated) await handlers.get(route)!(req, res);
   return { status, body: payload };
 }
 

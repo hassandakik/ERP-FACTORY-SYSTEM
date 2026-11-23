@@ -81,7 +81,7 @@ describe("PATCH tracking", () => {
     expect([readOnly.status, readOnly.body.message]).toEqual([403, "This role cannot edit existing containers"]);
     expect((await patch("abc", { agent: "x" })).status).toBe(400);
     const invalid = await patch(ids[OWN], { freightStatus: "Maybe", docReceived: "yes" });
-    expect([invalid.status, invalid.body.message]).toEqual([400, "Invalid tracking data"]);
+    expect([invalid.status, invalid.body.message]).toEqual([400, "Invalid request data"]);
     expect((await patch(2_147_000_555, { agent: "x" })).status).toBe(404);
     expect((await row(OWN)).agent).toBeNull();
   });

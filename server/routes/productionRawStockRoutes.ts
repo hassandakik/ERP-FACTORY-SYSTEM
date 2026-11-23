@@ -15,6 +15,27 @@ import { requireAuth } from "../auth";
 import { productionRawStock, containers, suppliers, insertMixBatchSourceSchema } from "@shared/schema";
 import { parseMoneyInput, toMoney } from "../lib/money";
 import { registerProductionRawStockRoutesPart1 } from "./registerProductionRawStockRoutesPart1";
+import { z } from "zod";
+import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+
+/** parseInt / parseMoneyInput read numbers and numeric strings. */
+const numberOrString = z.union([z.number(), z.string()]);
+
+const offloadInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    containerId: numberOrString.nullable().optional(),
+    receivedKg: numberOrString.nullable().optional(),
+    costPerKg: numberOrString.nullable().optional(),
+  }),
+} satisfies RequestSchemas;
+
+const addMixBatchSourceInput = {
+  params: z.strictObject({ id: stringParam }),
+  query: emptyQuery,
+  // The handler sets mixBatchId from the path.
+  body: insertMixBatchSourceSchema.omit({ mixBatchId: true }).strict(),
+} satisfies RequestSchemas;
 
 export function registerProductionRawStockRoutes(app: Express) {
   // Production Raw Stock API Routes
@@ -58,7 +79,7 @@ export function registerProductionRawStockRoutes(app: Express) {
     }
   });
 
-  app.post("/api/production-raw-stock/offload", requireAuth, async (req, res) => {
+  app.post("/api/production-raw-stock/offload", requireAuth, validateRequest(offloadInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -179,7 +200,7 @@ export function registerProductionRawStockRoutes(app: Express) {
     }
   });
 
-  app.post("/api/mix-batches/:id/sources", requireAuth, async (req, res) => {
+  app.post("/api/mix-batches/:id/sources", requireAuth, validateRequest(addMixBatchSourceInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {

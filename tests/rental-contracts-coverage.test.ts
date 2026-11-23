@@ -219,7 +219,7 @@ describe("edit contract info", () => {
         w.agent.patch(`${BASE}/contracts/${id}/info`).send(body);
       expect((await info("abc", { tenantName: "T", startDate: "2026-01-01" })).status).toBe(400);
       const bad = await info(own, { tenantName: "", startDate: "2026-01-01" });
-      expect([bad.status, bad.body.message]).toEqual([400, "Tenant name required"]);
+      expect([bad.status, bad.body.message]).toEqual([400, "Invalid request data"]);
       const other = await otherCompany(w);
       const foreign = await contract(w, await unit(w, other), other);
       expect((await info(foreign, { tenantName: "Hijack", startDate: "2026-01-01" })).status).toBe(404);

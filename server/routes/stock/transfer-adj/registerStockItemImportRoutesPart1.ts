@@ -3,6 +3,8 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
+import { validateRequest } from "../../../lib/validateRequest";
+import { importGradeCategoryTemplateInput, updateCategoriesInput } from "./transferAdjRouteSchemas";
 import { spreadsheetUpload, logAudit } from "../../_helpers";
 import { stockItems, stockGrades, stockCategories } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
@@ -15,67 +17,73 @@ import {
 
 export function registerStockItemImportRoutesPart1(app: Express) {
   // ── Bulk category (stock group) update for existing stock items ───────────────
-  app.post("/api/stock-items/update-categories", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/stock-items/update-categories",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(updateCategoriesInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { rows } = req.body as { rows: { itemCode: string; categoryName: string }[] };
-      if (!Array.isArray(rows) || rows.length === 0)
-        return res.status(400).json({ message: "rows must be a non-empty array" });
+        const { rows } = req.body as { rows: { itemCode: string; categoryName: string }[] };
+        if (!Array.isArray(rows) || rows.length === 0)
+          return res.status(400).json({ message: "rows must be a non-empty array" });
 
-      // Build lookups
-      const allItems = await db
-        .select({ id: stockItems.id, code: stockItems.code })
-        .from(stockItems)
-        .where(and(eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)));
-      const itemByCode = new Map(allItems.map((i) => [i.code.toLowerCase().trim(), i.id]));
+        // Build lookups
+        const allItems = await db
+          .select({ id: stockItems.id, code: stockItems.code })
+          .from(stockItems)
+          .where(and(eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)));
+        const itemByCode = new Map(allItems.map((i) => [i.code.toLowerCase().trim(), i.id]));
 
-      const allCats = await db
-        .select({ id: stockCategories.id, name: stockCategories.name })
-        .from(stockCategories)
-        .where(eq(stockCategories.companyId, companyId));
-      const catByName = new Map(allCats.map((c) => [c.name.toLowerCase().trim(), c.id]));
+        const allCats = await db
+          .select({ id: stockCategories.id, name: stockCategories.name })
+          .from(stockCategories)
+          .where(eq(stockCategories.companyId, companyId));
+        const catByName = new Map(allCats.map((c) => [c.name.toLowerCase().trim(), c.id]));
 
-      let updated = 0;
-      let notFound = 0;
-      let categoryNotFound = 0;
-      const notFoundCodes: string[] = [];
-      const categoryNotFoundNames: string[] = [];
+        let updated = 0;
+        let notFound = 0;
+        let categoryNotFound = 0;
+        const notFoundCodes: string[] = [];
+        const categoryNotFoundNames: string[] = [];
 
-      const recorder = stockItemEditRecorder("POST /api/stock-items/update-categories");
-      await db.transaction(async (tx) => {
-        for (const row of rows) {
-          const code = String(row.itemCode || "").trim();
-          const catName = String(row.categoryName || "").trim();
-          if (!code || !catName) continue;
+        const recorder = stockItemEditRecorder("POST /api/stock-items/update-categories");
+        await db.transaction(async (tx) => {
+          for (const row of rows) {
+            const code = String(row.itemCode || "").trim();
+            const catName = String(row.categoryName || "").trim();
+            if (!code || !catName) continue;
 
-          const itemId = itemByCode.get(code.toLowerCase());
-          if (!itemId) {
-            notFound++;
-            notFoundCodes.push(code);
-            continue;
+            const itemId = itemByCode.get(code.toLowerCase());
+            if (!itemId) {
+              notFound++;
+              notFoundCodes.push(code);
+              continue;
+            }
+
+            const catId = catByName.get(catName.toLowerCase());
+            if (!catId) {
+              categoryNotFound++;
+              if (!categoryNotFoundNames.includes(catName)) categoryNotFoundNames.push(catName);
+              continue;
+            }
+
+            await updateStockItemFieldsTx(tx, recorder, itemId, { categoryId: catId });
+            updated++;
           }
+          // Factory LAN server: the category changes are recorded for the cloud.
+          await finishStockItemEditCaptureTx(tx, req, recorder);
+        });
 
-          const catId = catByName.get(catName.toLowerCase());
-          if (!catId) {
-            categoryNotFound++;
-            if (!categoryNotFoundNames.includes(catName)) categoryNotFoundNames.push(catName);
-            continue;
-          }
-
-          await updateStockItemFieldsTx(tx, recorder, itemId, { categoryId: catId });
-          updated++;
-        }
-        // Factory LAN server: the category changes are recorded for the cloud.
-        await finishStockItemEditCaptureTx(tx, req, recorder);
-      });
-
-      res.json({ updated, notFound, categoryNotFound, notFoundCodes, categoryNotFoundNames });
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+        res.json({ updated, notFound, categoryNotFound, notFoundCodes, categoryNotFoundNames });
+      } catch (error: unknown) {
+        res.status(500).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   // ── Grade/Category Template Import ────────────────────────────────────────────
 
@@ -84,6 +92,7 @@ export function registerStockItemImportRoutesPart1(app: Express) {
     requireAuth,
     requireNonPOS,
     spreadsheetUpload.single("file"),
+    validateRequest(importGradeCategoryTemplateInput),
     async (req: import("express").Request, res) => {
       try {
         const companyId = req.session.currentCompanyId;
