@@ -9,7 +9,11 @@ import { emptyQuery, positiveIntParam, type RequestSchemas } from "../../../lib/
 /** Handlers do `Number(...)`, `parseInt(...)` or `parseMoneyInput(...)` on these. */
 const numberLike = z.union([z.number(), z.string()]);
 const optionalNumberLike = numberLike.nullable().optional();
-/** `req.body.companyId || getFactoryCompanyId(req)`: any falsy value falls back to the session. */
+/**
+ * The screens still send companyId. Handlers take the company from the session
+ * (getFactoryCompanyId); the access boundary refuses a companyId that names
+ * another company.
+ */
 const bodyCompanyId = optionalNumberLike;
 const periodDate = z.string().nullable().optional();
 /** `{ [workerId]: amount }`; unparsable or null values fall back to the default. */

@@ -14,7 +14,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { stockTransferVouchers, vouchers } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -32,20 +32,34 @@ export function registerStockTransferRevisionReadRoutes(app: Express) {
     validateRequest(updateNotesInput),
     async (req, res) => {
       try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
         const id = parseInt(req.params.id);
         if (!id) return res.status(400).json({ message: "Transfer ID is required" });
         const { notes } = req.body;
-        const [updatedTransfer] = await db
-          .update(stockTransferVouchers)
-          .set({ notes: notes ?? null })
-          .where(eq(stockTransferVouchers.id, id))
-          .returning({ voucherId: stockTransferVouchers.voucherId });
-        if (!updatedTransfer) return res.status(404).json({ message: "Transfer not found" });
 
-        await db
-          .update(vouchers)
-          .set({ description: notes ?? null })
-          .where(eq(vouchers.id, updatedTransfer.voucherId));
+        const found = await db.transaction(async (tx) => {
+          // The transfer belongs to the company through its voucher; another
+          // company's transfer answers exactly like a missing one.
+          const [transfer] = await tx
+            .select({ id: stockTransferVouchers.id, voucherId: stockTransferVouchers.voucherId })
+            .from(stockTransferVouchers)
+            .innerJoin(vouchers, eq(vouchers.id, stockTransferVouchers.voucherId))
+            .where(and(eq(stockTransferVouchers.id, id), eq(vouchers.companyId, companyId)))
+            .limit(1);
+          if (!transfer) return false;
+
+          await tx
+            .update(stockTransferVouchers)
+            .set({ notes: notes ?? null })
+            .where(eq(stockTransferVouchers.id, transfer.id));
+          await tx
+            .update(vouchers)
+            .set({ description: notes ?? null })
+            .where(and(eq(vouchers.id, transfer.voucherId), eq(vouchers.companyId, companyId)));
+          return true;
+        });
+        if (!found) return res.status(404).json({ message: "Transfer not found" });
 
         res.json({ success: true });
       } catch (error: unknown) {

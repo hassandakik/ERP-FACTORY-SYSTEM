@@ -22,7 +22,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
     validateRequest(payrollPaymentSummaryPdfInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { payrollIds } = req.body;
         if (!payrollIds?.length) return res.status(400).json({ message: "payrollIds required" });
