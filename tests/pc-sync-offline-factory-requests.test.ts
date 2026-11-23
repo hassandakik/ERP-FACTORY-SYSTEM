@@ -1,0 +1,226 @@
+/**
+ * Full offline mode (Phase E): factory requests made on a PC offline, replayed
+ * in the cloud through the live route (`factory.request.v1`).
+ *
+ * The PC is a disposable database holding the company's copy. Proves, with a
+ * factory POS sale: the PC records the request and the rows it changed in the
+ * same transaction as the route's writes, and records nothing for a refused
+ * request or a factory write that is not offline (423); the cloud replays the
+ * request once through the live route and files the PC's new row; a later edit
+ * naming the PC's sale by its local id reaches the cloud's sale; an edit of a
+ * sale changed in the cloud meanwhile is held until approved; a request naming
+ * a PC row not filed yet waits; a route that is not offline is refused.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+import express from "express";
+import session from "express-session";
+import request from "supertest";
+import { pool } from "../server/db";
+import { createHttpApp } from "../server/httpApp";
+import { registerRoutes } from "../server/routes";
+import { setReplayApp } from "../server/offline/factoryReplay/injectRequest";
+import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
+import type { Phase9FactoryRequestPayload } from "../server/edge/phase9FactoryRequestEnvelope.mjs";
+import { createPcLocalCompanyCopy, type PcLocalCopy } from "./helpers/pcLocalCompanyCopy";
+import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+
+const PREFIX = "pcfactreq";
+const DEVICE = randomUUID();
+const PC_KEY = randomUUID();
+const KIND = "factory.request.v1";
+const CHANGED = "PHASE9_FACTORY_ROW_CHANGED";
+let ctx: TestContext;
+let cloud: ReturnType<typeof request.agent>;
+let pcAgent: ReturnType<typeof request.agent>;
+let pc: PcLocalCopy;
+let pcServer: { close?: () => void } | undefined;
+const today = () => new Date().toISOString().slice(0, 10);
+
+function sale(quantity: number, notes: string | null = null) {
+  return {
+    locationId: ctx.locationId,
+    cashAccountId: ctx.cashAccountId,
+    currencyCode: "USD",
+    paymentType: "CASH",
+    txDate: today(),
+    notes,
+    items: [{ productName: `${PREFIX} bale`, quantity, unitPrice: "15.00" }],
+  };
+}
+
+async function outbox(): Promise<Array<{ kind: string; local_ref: number; envelope: Phase9FactoryRequestPayload }>> {
+  return (await pc.local.query("SELECT kind, local_ref, envelope FROM pc_local.outbox ORDER BY id")).rows;
+}
+
+function deliver(envelope: Phase9FactoryRequestPayload, override?: string) {
+  return cloud.post("/api/offline/pc-sync/operations").send({
+    deviceId: DEVICE,
+    pcKey: PC_KEY,
+    operationId: envelope.requestId,
+    kind: KIND,
+    localRef: envelope.localRef,
+    capturedAt: new Date().toISOString(),
+    envelope,
+    ...(override ? { override } : {}),
+  });
+}
+
+async function cloudSale(id: number) {
+  const { rows } = await pool.query(
+    "SELECT total_amount::numeric AS total, notes, company_id FROM factory_pos_sales WHERE id = $1",
+    [id]
+  );
+  return rows[0] as { total: string; notes: string | null; company_id: number } | undefined;
+}
+
+async function filed(localId: number) {
+  const { rows } = await pool.query(
+    "SELECT record_type, cloud_id FROM factory_edge_pc_record_map WHERE site_id = $1::uuid AND local_id = $2",
+    [PC_KEY, localId]
+  );
+  return rows[0] as { record_type: string; cloud_id: number } | undefined;
+}
+
+beforeAll(async () => {
+  process.env.OFFLINE_PC_SYNC_ENABLED = "1";
+  process.env.OFFLINE_BROWSER_SYNC_ENABLED = "1";
+  ctx = await seedTestData(PREFIX);
+  cloud = request.agent(ctx.app);
+  await cloud.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
+  await cloud.post("/api/auth/set-company").send({ companyId: ctx.companyId });
+
+  pc = await createPcLocalCompanyCopy("pcsync_local_factory_req_test", ctx.companyId, [ctx.userId]);
+  const pcApp = createHttpApp();
+  pcApp.use(express.json());
+  pcApp.use(session({ secret: "pc-local-test", resave: false, saveUninitialized: false, cookie: { secure: false } }));
+  pcApp.use(
+    makePcLocalReadOnlyGuard(
+      { OFFLINE_PC_LOCAL_MODE: "entry" },
+      async () => ({
+        query: (text: string, values?: unknown[]) => pc.local.query(text, values as unknown[]),
+        release: () => undefined,
+      }),
+      () => pc.lease()
+    )
+  );
+  pcServer = (await registerRoutes(pcApp)) as unknown as { close?: () => void };
+  // Replays go to the cloud's app, never to the PC's.
+  setReplayApp(ctx.app);
+  pcAgent = request.agent(pcApp);
+  await pcAgent.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
+  await pcAgent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
+}, 300_000);
+
+afterAll(async () => {
+  delete process.env.OFFLINE_PC_SYNC_ENABLED;
+  delete process.env.OFFLINE_BROWSER_SYNC_ENABLED;
+  pcServer?.close?.();
+  await pc?.close();
+  await pool.query("ALTER TABLE factory_edge_applied_events DISABLE TRIGGER USER");
+  await pool.query("DELETE FROM factory_edge_applied_events WHERE site_id = $1::uuid", [DEVICE]);
+  await pool.query("ALTER TABLE factory_edge_applied_events ENABLE TRIGGER USER");
+  await pool.query("ALTER TABLE factory_edge_pc_record_map DISABLE TRIGGER USER");
+  await pool.query("DELETE FROM factory_edge_pc_record_map WHERE site_id = $1::uuid", [PC_KEY]);
+  await pool.query("ALTER TABLE factory_edge_pc_record_map ENABLE TRIGGER USER");
+  await pool.query("DELETE FROM factory_edge_pc_row_digests WHERE site_id = $1::uuid", [PC_KEY]);
+  await cleanupTestData(PREFIX);
+  closeTestServer();
+}, 120_000);
+
+describe("PC offline factory requests", () => {
+  let localSaleId: number;
+  let cloudSaleId: number;
+
+  it("records a factory POS sale with its rows; the cloud replays it once, translates later edits and holds clashes", async () => {
+    const res = await pcAgent.post("/api/factory/pos/sale").set("x-client-date", today()).send(sale(2));
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const entries = await outbox();
+    expect(entries).toHaveLength(1);
+    const envelope = entries[0].envelope;
+    expect(envelope).toMatchObject({ kind: KIND, method: "POST", route: "/api/factory/pos/sale", localRefs: [] });
+    const saleInsert = envelope.writes.find((w) => w.table === "factory_pos_sales" && w.op === "I");
+    expect(saleInsert).toBeTruthy();
+    localSaleId = Number(saleInsert!.key.id);
+    expect(localSaleId).toBeGreaterThanOrEqual(1_000_000_000);
+    // The entry's reference is the first row the request inserted.
+    expect(entries[0].local_ref).toBe(Number(envelope.writes.find((w) => w.op === "I")!.key.id));
+    const localRow = await pc.local.query("SELECT total_amount::numeric AS t FROM factory_pos_sales WHERE id = $1", [
+      localSaleId,
+    ]);
+    expect(Number(localRow.rows[0].t)).toBe(30);
+
+    const first = await deliver(envelope);
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    const mapping = await filed(localSaleId);
+    expect(mapping?.record_type).toBe("row:factory_pos_sales");
+    cloudSaleId = Number(mapping!.cloud_id);
+    expect(cloudSaleId).toBeLessThan(1_000_000_000);
+    expect(await cloudSale(cloudSaleId)).toMatchObject({ company_id: ctx.companyId });
+    expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(30);
+    expect((await deliver(envelope)).body).toMatchObject({ replayed: true });
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM factory_pos_sales WHERE company_id = $1", [
+      ctx.companyId,
+    ]);
+    expect(rows[0].n).toBe(1);
+
+    // A later edit naming the PC's own sale id reaches the cloud's sale.
+    // (One case: the suite clears posting markers between cases.)
+    await pc.local.query("DELETE FROM pc_local.outbox");
+    const edit = await pcAgent.put(`/api/factory/pos/sales/${localSaleId}`).set("x-client-date", today()).send(sale(3));
+    expect(edit.status, JSON.stringify(edit.body)).toBe(200);
+    const [editEntry] = await outbox();
+    expect(editEntry.envelope).toMatchObject({ route: "/api/factory/pos/sales/:id", localRefs: [localSaleId] });
+    const delivered = await deliver(editEntry.envelope);
+    expect(delivered.status, JSON.stringify(delivered.body)).toBe(200);
+    expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(45);
+
+    // An edit of a sale changed in the cloud meanwhile is held until approved.
+    await pc.local.query("DELETE FROM pc_local.outbox");
+    // Someone changes the sale in the cloud before the PC's next edit arrives.
+    await pool.query("UPDATE factory_pos_sales SET notes = 'changed in the cloud' WHERE id = $1", [cloudSaleId]);
+    const clash = await pcAgent
+      .put(`/api/factory/pos/sales/${localSaleId}`)
+      .set("x-client-date", today())
+      .send(sale(4));
+    expect(clash.status, JSON.stringify(clash.body)).toBe(200);
+    const [clashEntry] = await outbox();
+    const held = await deliver(clashEntry.envelope);
+    expect(held.status).toBe(409);
+    expect(held.body).toMatchObject({ code: CHANGED, overridable: true });
+    expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(45);
+    const approved = await deliver(clashEntry.envelope, CHANGED);
+    expect(approved.status, JSON.stringify(approved.body)).toBe(200);
+    expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(60);
+  });
+
+  it("records nothing for a refused request or a factory write that is not offline", async () => {
+    await pc.local.query("DELETE FROM pc_local.outbox");
+    const before = await pc.local.query("SELECT count(*)::int AS n FROM factory_pos_sales");
+    const refused = await pcAgent.post("/api/factory/pos/sale").send({ ...sale(1), items: [] });
+    expect(refused.status).toBe(400);
+    const notOffline = await pcAgent.post("/api/factory/status-builder/metrics").send({ name: "x" });
+    expect(notOffline.status).toBe(423);
+    expect(notOffline.body).toEqual({ code: "OFFLINE_PC_LOCAL_READ_ONLY" });
+    expect(await outbox()).toEqual([]);
+    const after = await pc.local.query("SELECT count(*)::int AS n FROM factory_pos_sales");
+    expect(after.rows[0].n).toBe(before.rows[0].n);
+  });
+
+  it("makes a request naming a PC row not filed yet wait, and refuses a route that is not offline", async () => {
+    const res = await pcAgent.post("/api/factory/pos/sale").set("x-client-date", today()).send(sale(1));
+    expect(res.status).toBe(200);
+    const [entry] = await outbox();
+    const waiting = await deliver({ ...entry.envelope, requestId: randomUUID(), localRefs: [1_999_999_001] });
+    expect(waiting.status).toBe(202);
+    expect(waiting.body).toMatchObject({ code: "PHASE9_PC_RECORD_NOT_YET_SYNCED" });
+    const notOffline = await deliver({
+      ...entry.envelope,
+      requestId: randomUUID(),
+      route: "/api/factory/status-builder/metrics",
+      path: "/api/factory/status-builder/metrics",
+    });
+    expect(notOffline.status).toBe(409);
+    expect(notOffline.body).toMatchObject({ code: "PHASE9_FACTORY_ROUTE_NOT_OFFLINE", overridable: false });
+  });
+});

@@ -9891,6 +9891,235 @@
         }
       ],
       "reason": "The helper forwards a drizzle sql tagged-template object to tx.execute; all values inside are bound parameters written in this test file. Test-only code run inside a transaction that is always rolled back against the disposable test database; no request, file or external data reaches it."
+    },
+    {
+      "id": "5306b7391be2c240a829",
+      "path": "tests/helpers/pcLocalCompanyCopy.ts",
+      "kind": "query-text",
+      "context": "createPcLocalCompanyCopy",
+      "classification": "test-fixture",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "createPcLocalCompanyCopy callers pass a string literal (tests/pc-sync-offline-factory-requests.test.ts: 'pcsync_local_factory_req_test').",
+          "validation": "Literal disposable database name chosen by the test; never user input."
+        }
+      ],
+      "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests.",
+      "userControlled": "no"
+    },
+    {
+      "id": "fda76f0a8a7bffebecd8",
+      "path": "tests/helpers/pcLocalCompanyCopy.ts",
+      "kind": "query-text",
+      "context": "createPcLocalCompanyCopy",
+      "classification": "test-fixture",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "createPcLocalCompanyCopy callers pass a string literal (tests/pc-sync-offline-factory-requests.test.ts: 'pcsync_local_factory_req_test').",
+          "validation": "Literal disposable database name chosen by the test; never user input."
+        }
+      ],
+      "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests.",
+      "userControlled": "no"
+    },
+    {
+      "id": "df4144494fa55f10e72e",
+      "path": "tests/helpers/pcLocalCompanyCopy.ts",
+      "kind": "query-text",
+      "context": "createPcLocalCompanyCopy",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "JSON.stringify(table.name)",
+          "source": "table.name = pg_class.relname of the disposable PC database's public tables (catalog query in createPcLocalCompanyCopy).",
+          "validation": "Catalog-derived identifier, double-quoted by JSON.stringify (relnames match [a-z0-9_]); the database is built from migrations/ by the test."
+        }
+      ],
+      "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests.",
+      "userControlled": "no"
+    },
+    {
+      "id": "eb693161cddc4d092dee",
+      "path": "tests/helpers/pcLocalCompanyCopy.ts",
+      "kind": "query-text",
+      "context": "createPcLocalCompanyCopy",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "JSON.stringify(table.name)",
+          "source": "table.name = pg_class.relname of the disposable PC database's public tables (catalog query in createPcLocalCompanyCopy).",
+          "validation": "Catalog-derived identifier, double-quoted by JSON.stringify (relnames match [a-z0-9_]); the database is built from migrations/ by the test."
+        }
+      ],
+      "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests.",
+      "userControlled": "no"
+    },
+    {
+      "id": "f2e424dc194d57f19045",
+      "path": "tests/helpers/pcLocalCompanyCopy.ts",
+      "kind": "query-text",
+      "context": "createPcLocalCompanyCopy",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "JSON.stringify(table.name)",
+          "source": "table.name = pg_class.relname of the disposable PC database's public tables (catalog query in createPcLocalCompanyCopy).",
+          "validation": "Catalog-derived identifier, double-quoted by JSON.stringify (relnames match [a-z0-9_]); the database is built from migrations/ by the test."
+        }
+      ],
+      "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests.",
+      "userControlled": "no"
+    },
+    {
+      "id": "6aa2905edd43e7c363f1",
+      "path": "tests/helpers/pcLocalCompanyCopy.ts",
+      "kind": "query-text",
+      "context": "createPcLocalCompanyCopy",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "JSON.stringify(table.name)",
+          "source": "table.name = pg_class.relname of the disposable PC database's public tables (catalog query in createPcLocalCompanyCopy).",
+          "validation": "Catalog-derived identifier, double-quoted by JSON.stringify (relnames match [a-z0-9_]); the database is built from migrations/ by the test."
+        },
+        {
+          "expression": "columns",
+          "source": "columns = string_agg(format('%I', attname)) from pg_attribute of the same table.",
+          "validation": "Each column identifier quoted by PostgreSQL format('%I')."
+        }
+      ],
+      "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests.",
+      "userControlled": "no"
+    },
+    {
+      "id": "59f492fe8a3cf2297d81",
+      "path": "tests/helpers/pcLocalCompanyCopy.ts",
+      "kind": "query-text",
+      "context": "createPcLocalCompanyCopy.close",
+      "classification": "test-fixture",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "createPcLocalCompanyCopy callers pass a string literal (tests/pc-sync-offline-factory-requests.test.ts: 'pcsync_local_factory_req_test').",
+          "validation": "Literal disposable database name chosen by the test; never user input."
+        }
+      ],
+      "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests.",
+      "userControlled": "no"
+    },
+    {
+      "id": "598fc385a93801350186",
+      "path": "tests/pc-sync-offline-factory-requests.test.ts",
+      "kind": "indirect-query-text",
+      "context": "query",
+      "classification": "test-fixture",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "The PC local read-only guard (server/offline/pcLocal/localReadOnlyGuard.ts) passes its own static statements to this connection adapter.",
+          "validation": "Pass-through adapter to the disposable PC database; every statement and value comes from the guard's static SQL."
+        }
+      ],
+      "reason": "Test-only adapter handing the PC guard a connection to the disposable PC database.",
+      "userControlled": "no"
+    },
+    {
+      "id": "c696400fea2596fa73f7",
+      "path": "migrations/0015_offline_factory_request_replay.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "format('SELECT to_jsonb(t) FROM public.%I t WHERE %s', p_table, cond) INTO result",
+          "source": "p_table: table names from a validated factory.request.v1 envelope (^[a-z][a-z0-9_]{0,62}$), resolved with to_regclass first; cond: string_agg(format('t.%I::text = %L', k, p_key ->> k), ' AND ') over the key object.",
+          "validation": "The table is quoted with %I; in cond every column is quoted with %I and every value with %L, so the %s only ever carries that quoted condition. STABLE SECURITY INVOKER, read only."
+        }
+      ],
+      "reason": "Reads one row as JSON for the offline factory replay's changed-row check (migration 0015); identifiers %I-quoted, values %L-quoted.",
+      "userControlled": "no"
+    },
+    {
+      "id": "deedfdd1196cca250685",
+      "path": "migrations/0015_offline_factory_request_replay.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "format('SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END FROM %s', seq) INTO position",
+          "source": "seq = pg_get_serial_sequence(format('public.%I', p_table), 'id'): the catalog's own, already-quoted sequence name, after to_regclass resolved the table.",
+          "validation": "Catalog-derived regclass text quoted by PostgreSQL; read only."
+        }
+      ],
+      "reason": "Reads where a table's id sequence stands before the offline factory replay (migration 0015).",
+      "userControlled": "no"
+    },
+    {
+      "id": "27e661fa5e71ee24db60",
+      "path": "server/lib/pinnedDbClient.ts",
+      "kind": "query-text",
+      "context": "pinnedDbLease.query",
+      "classification": "allowlisted-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "name = `pinned_sp_${scope.next}`: a fixed prefix and a per-scope integer counter (server/lib/pinnedDbClient.ts pinnedDbLease).",
+          "validation": "Generated identifier of the form pinned_sp_<integer>; no input reaches it."
+        }
+      ],
+      "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
+      "userControlled": "no"
+    },
+    {
+      "id": "5d7f3794883f525ef84e",
+      "path": "server/lib/pinnedDbClient.ts",
+      "kind": "query-text",
+      "context": "pinnedDbLease.query",
+      "classification": "allowlisted-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "name = `pinned_sp_${scope.next}`: a fixed prefix and a per-scope integer counter (server/lib/pinnedDbClient.ts pinnedDbLease).",
+          "validation": "Generated identifier of the form pinned_sp_<integer>; no input reaches it."
+        }
+      ],
+      "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
+      "userControlled": "no"
+    },
+    {
+      "id": "1236e9956c9121efba8c",
+      "path": "server/lib/pinnedDbClient.ts",
+      "kind": "query-text",
+      "context": "pinnedDbLease.query",
+      "classification": "allowlisted-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "name = `pinned_sp_${scope.next}`: a fixed prefix and a per-scope integer counter (server/lib/pinnedDbClient.ts pinnedDbLease).",
+          "validation": "Generated identifier of the form pinned_sp_<integer>; no input reaches it."
+        }
+      ],
+      "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
+      "userControlled": "no"
+    },
+    {
+      "id": "6ee5ba7961c81eae1700",
+      "path": "server/lib/pinnedDbClient.ts",
+      "kind": "query-text",
+      "context": "pinnedDbLease.query",
+      "classification": "allowlisted-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "name = `pinned_sp_${scope.next}`: a fixed prefix and a per-scope integer counter (server/lib/pinnedDbClient.ts pinnedDbLease).",
+          "validation": "Generated identifier of the form pinned_sp_<integer>; no input reaches it."
+        }
+      ],
+      "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
+      "userControlled": "no"
     }
   ]
 }

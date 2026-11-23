@@ -8,6 +8,7 @@ import { logDatabasePoolSnapshot, logSlowDatabaseQuery } from "./lib/databaseTel
 import { isRequestPerformanceContextActive, recordDatabaseQuery } from "./lib/requestPerformanceContext";
 import { auditActorSettingValues } from "./services/audit/auditActorContext";
 import { desiredDatabaseScope, POOL_PRESSURE_GRACE_MS } from "./dbDesiredDatabaseScope";
+import { pinnedDbClient, pinnedDbLease } from "./lib/pinnedDbClient";
 export type { RawQueryRow } from "./dbDesiredDatabaseScope";
 
 let connectionString: string;
@@ -135,6 +136,10 @@ async function ensureDatabaseClientScope(client: PoolClient): Promise<void> {
 }
 
 const scopedPoolConnect = (async () => {
+  // Phase E: inside a pinned scope (server/lib/pinnedDbClient.ts) every lease
+  // is the caller's own held transaction.
+  const pinned = await pinnedDbLease();
+  if (pinned) return pinned;
   const client = await basePool.connect();
   try {
     await ensureDatabaseClientScope(client);
@@ -146,6 +151,8 @@ const scopedPoolConnect = (async () => {
 }) as typeof basePool.connect;
 
 const scopedPoolQuery = (async (...args: Parameters<typeof basePool.query>) => {
+  const pinned = pinnedDbClient();
+  if (pinned) return Reflect.apply(pinned.query, pinned, args);
   const shouldRecordRequestQuery = isRequestPerformanceContextActive();
   const startedAt = performance.now();
   const client = await basePool.connect();
