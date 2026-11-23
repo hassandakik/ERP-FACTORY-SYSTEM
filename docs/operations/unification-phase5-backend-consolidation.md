@@ -31,6 +31,14 @@ The public `normalizeRetailReceiptNumber` export is retained through `retailCust
 | CSV export | `server/services/retail/retailVariantReports.ts` | Spreadsheet formula neutralization |
 | Permissions | `server/services/security/activeCompanyPermissionContext.ts` | Current active company and role context |
 
+## Continued implementation and CI evidence
+
+- Added `scripts/audit-unification-phase5-backend.mjs` as a read-only, dependency-free scan for route signatures, possible duplicate exported functions and direct route/edge database writers. It produces a JSON report and does not modify source or production data.
+- Added `tests/unification-phase5-backend-audit.test.ts` using a temporary three-file fixture to check route collision detection, writer counts and duplicate exported names. This does **not** constitute a completed production-repo census; the script still needs to be run across the full repository and its candidates manually classified.
+- The prior head `923ef32e` passed Phase Contracts, E2E, Native Builds and Nightly. PR Checks still reported three failed jobs: Type-check, Lint / Format and Classified untranslated-text audit. The Type-check failures were: retired POS Daybook print prop and two Retail CSV local types; fixes committed. The ESLint error was an unused Daybook `selectedCompany`; removed.
+- Earlier Prettier checks identified twelve changed files requiring formatting, and the untranslated-text audit counted eleven new actionable literals against the then-current merge base. These findings remain **unresolved until a new final-head run is green**. Do not bypass either check by changing CI policy.
+- The updated HEAD has not yet produced a final green set of workflows, so the phase remains open.
+
 ## Remaining mandatory backend audit/release gates
 
 1. Inventory all direct table writes and route registration trees by module; classify as canonical, intentionally specialized or unowned duplicate. Record dependency graph and runtime ownership for each high-risk writer.
