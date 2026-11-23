@@ -6,36 +6,54 @@ on:
 permissions:
   contents: read
 jobs:
-  inspect-main-merge:
+  validate-main-preferred-merge:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - name: Check out PR branch
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Test main-preferred merge strategy (read-only, no push)
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Merge test against main, respecting deletions on main
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "Merge Diagnostic"
           git config user.email "merge-diagnostic@users.noreply.github.com"
           git fetch origin main
-          echo "BRANCH=$(git branch --show-current)"
-          echo "HEAD=$(git rev-parse HEAD)"
-          echo "MAIN=$(git rev-parse origin/main)"
-          if git merge --no-commit --no-ff -X theirs origin/main; then
-            echo "MERGE_STRATEGY_RESULT=NO_UNRESOLVED_CONFLICTS"
-            echo "=== CHANGED FINANCIAL PATHS ==="
-            git diff --name-only origin/main | grep -Ei 'account|voucher|ledger|finance|posting|journal|balance|rent|payment|receivable|payable|cash|expense|stock|dispatch|invoice|cost|purchase|sales|intercompany' | head -100 || true
-          else
-            echo "MERGE_STRATEGY_RESULT=UNRESOLVED_CONFLICTS"
-            echo "=== UNRESOLVED CONFLICT PATHS ==="
-            git diff --name-only --diff-filter=U || true
-            echo "=== UNRESOLVED CONFLICT DETAILS ==="
-            git status --short | head -200 || true
+          git merge --no-commit --no-ff -X theirs origin/main || true
+          echo "=== UNRESOLVED PATHS BEFORE CONSERVATIVE CLEANUP ==="
+          git diff --name-only --diff-filter=U
+          mapfile -d '' conflicted < <(git diff --name-only --diff-filter=U -z)
+          for f in "${conflicted[@]}"; do
+            if git cat-file -e "origin/main:${f}" 2>/dev/null; then
+              echo "BLOCK: conflicted file still exists in main: ${f}"
+              exit 10
+            fi
+            echo "RESOLVE: preserve main deletion: ${f}"
+            git rm -- "${f}"
+          done
+          if test -n "$(git diff --name-only --diff-filter=U)"; then
+            echo "BLOCK: unresolved merge conflicts remain"
+            exit 11
           fi
-          git merge --abort || true
-          git reset --hard HEAD
-          echo "Read-only test completed; no branches updated."
+          echo "MERGE_CANDIDATE=CONFLICT_FREE"
+          echo "=== CHANGES FROM MAIN ==="
+          git diff --cached --stat origin/main | tail -12 || true
+      - name: Install dependencies for validation only
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: TypeScript check for merged candidate
+        run: npm run check
+      - name: Write-route and validation coverage checks
+        run: npm run audit:write-routes && npm run audit:write-validation
+      - name: Build merged candidate
+        run: npm run build
+      - name: No branch push
+        if: always()
+        run: echo "Read-only candidate test; no code was committed, no pull request was merged, and main was not changed."
