@@ -1,23 +1,15 @@
 // Extracted from ./BulkDialogs.tsx
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { encodeLocationOption } from "./payrollUtils";
-import { ChevronRight, Loader2, Printer, RefreshCw } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { BulkDialogsProps } from "./BulkDialogs";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { BulkBonusDialogSection1 } from "./BulkBonusDialogSection1";
+import { BulkBonusDialogSection2 } from "./BulkBonusDialogSection2";
 
 export function BulkBonusDialog({
   formatAmount,
@@ -124,106 +116,20 @@ export function BulkBonusDialog({
               </div>
             </div>
 
-            <div className="border rounded-md p-3 space-y-2 bg-muted/30">
-              <p className="text-sm font-medium">Auto-Calculate from Saved Rates</p>
-              <div className="flex flex-wrap gap-2 items-center">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={bulkBonusAutoMonth === "thisMonth" ? "default" : "outline"}
-                  onClick={() => setBulkBonusAutoMonth("thisMonth")}
-                >
-                  This Month
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={bulkBonusAutoMonth === "custom" ? "default" : "outline"}
-                  onClick={() => setBulkBonusAutoMonth("custom")}
-                >
-                  Custom
-                </Button>
-                {bulkBonusAutoMonth === "custom" && (
-                  <>
-                    <Input
-                      type="date"
-                      className="h-8 w-36 text-sm"
-                      value={bulkBonusAutoStart}
-                      onChange={(e) => setBulkBonusAutoStart(e.target.value)}
-                    />
-                    <Input
-                      type="date"
-                      className="h-8 w-36 text-sm"
-                      value={bulkBonusAutoEnd}
-                      onChange={(e) => setBulkBonusAutoEnd(e.target.value)}
-                    />
-                  </>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={autoCalculateBonuses}
-                  disabled={bulkBonusAutoLoading}
-                  data-testid="button-auto-calculate-bonuses"
-                >
-                  {bulkBonusAutoLoading ? (
-                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4 mr-1" />
-                  )}
-                  Calculate All
-                </Button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted-foreground whitespace-nowrap">Sales % location:</span>
-                <Select value={bulkBonusAutoPctLocationId} onValueChange={setBulkBonusAutoPctLocationId}>
-                  <SelectTrigger className="h-7 text-xs w-44" data-testid="select-bulk-bonus-pct-location">
-                    <SelectValue placeholder="Select for % bonus" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectLabel>This Company</SelectLabel>
-                      {locations.map((loc) => (
-                        // The company is part of the value so the sales total
-                        // is read from the company that actually sells at the
-                        // location, not from whoever owns the location row.
-                        <SelectItem key={loc.id} value={encodeLocationOption(loc.id, loc.companyId)}>
-                          {loc.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                    {allCompanyLocations.length > 0 && (
-                      <SelectGroup>
-                        <SelectLabel>Other Companies</SelectLabel>
-                        {allCompanyLocations.map((loc) => (
-                          <SelectItem
-                            key={`oc-${loc.companyId}-${loc.id}`}
-                            value={encodeLocationOption(loc.id, loc.companyId)}
-                          >
-                            {loc.name} ({loc.companyName})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    )}
-                  </SelectContent>
-                </Select>
-                {bulkBonusAutoPctLocationId && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 px-2 text-xs"
-                    onClick={() => setBulkBonusAutoPctLocationId("")}
-                  >
-                    Clear
-                  </Button>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Per-unit bale rates use their configured locations. Sales % bonus uses the location selected above
-                (leave blank to skip % calculation).
-              </p>
-            </div>
+            <BulkBonusDialogSection1
+              bulkBonusAutoMonth={bulkBonusAutoMonth}
+              setBulkBonusAutoMonth={setBulkBonusAutoMonth}
+              bulkBonusAutoStart={bulkBonusAutoStart}
+              setBulkBonusAutoStart={setBulkBonusAutoStart}
+              bulkBonusAutoEnd={bulkBonusAutoEnd}
+              setBulkBonusAutoEnd={setBulkBonusAutoEnd}
+              autoCalculateBonuses={autoCalculateBonuses}
+              bulkBonusAutoLoading={bulkBonusAutoLoading}
+              bulkBonusAutoPctLocationId={bulkBonusAutoPctLocationId}
+              setBulkBonusAutoPctLocationId={setBulkBonusAutoPctLocationId}
+              locations={locations}
+              allCompanyLocations={allCompanyLocations}
+            />
 
             <div className="border rounded-md flex-1 overflow-hidden">
               <div className="max-h-[400px] overflow-y-auto">
@@ -310,70 +216,17 @@ export function BulkBonusDialog({
             </div>
           </div>
         ) : (
-          <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
-            <div className="border rounded-md flex-1 overflow-hidden">
-              <div className="max-h-[420px] overflow-y-auto">
-                <Table>
-                  <TableHeader className="sticky top-0 bg-background">
-                    <TableRow>
-                      <TableHead>Employee</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {employeeStaff
-                      .filter((emp) => parseFloat(bulkBonusAmounts[emp.id] || "0") > 0)
-                      .map((emp) => {
-                        const pending = pendingBonuses[emp.id];
-                        return (
-                          <TableRow key={emp.id}>
-                            <TableCell className="font-medium">
-                              {emp.firstName} {emp.lastName}
-                            </TableCell>
-                            <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
-                              {pending?.description || bulkBonusNotes || "Bonus"}
-                            </TableCell>
-                            <TableCell className="text-right font-mono font-semibold">
-                              {formatAmount(parseFloat(bulkBonusAmounts[emp.id] || "0"))}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-
-            <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t">
-              <div className="text-sm">
-                <span className="text-muted-foreground">Total: </span>
-                <span className="font-semibold font-mono">
-                  {formatAmount(Object.values(bulkBonusAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0))}
-                </span>
-                <span className="text-muted-foreground ml-2">
-                  ({Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length} employees)
-                </span>
-                {bulkBonusDate && <span className="text-muted-foreground ml-2">· {bulkBonusDate}</span>}
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setBulkBonusStep("edit")} data-testid="button-back-bulk-bonus">
-                  Back
-                </Button>
-                <Button variant="outline" onClick={handlePrintBulkBonus} data-testid="button-print-bulk-bonus">
-                  <Printer className="h-4 w-4 mr-2" />
-                  Print
-                </Button>
-                <Button
-                  onClick={() => bulkBonusMutation.mutate()}
-                  disabled={bulkBonusMutation.isPending}
-                  data-testid="button-confirm-bulk-bonus"
-                >
-                  {bulkBonusMutation.isPending ? "Processing..." : "Confirm & Deposit"}
-                </Button>
-              </div>
-            </div>
-          </div>
+          <BulkBonusDialogSection2
+            employeeStaff={employeeStaff}
+            bulkBonusAmounts={bulkBonusAmounts}
+            pendingBonuses={pendingBonuses}
+            bulkBonusNotes={bulkBonusNotes}
+            formatAmount={formatAmount}
+            bulkBonusDate={bulkBonusDate}
+            setBulkBonusStep={setBulkBonusStep}
+            handlePrintBulkBonus={handlePrintBulkBonus}
+            bulkBonusMutation={bulkBonusMutation}
+          />
         )}
       </DialogContent>
     </Dialog>

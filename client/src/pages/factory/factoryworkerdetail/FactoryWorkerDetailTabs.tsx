@@ -1,12 +1,8 @@
 // Extracted from ./FactoryWorkerDetailView.tsx
-import { DollarSign, CreditCard, Building, Phone, Banknote, Wrench, Eye } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { CreditCard, Building, Phone } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Skeleton } from "@/components/ui/skeleton";
-import { PAYROLL_STATUS, fmt, fmtNum } from "./utils";
+import { fmt, fmtNum } from "./utils";
 import { FactoryWorkerAdvancesPanel } from "./FactoryWorkerAdvancesPanel";
 import { FactoryWorkerDocumentsBalesPanel } from "./FactoryWorkerDocumentsBalesPanel";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
@@ -15,6 +11,8 @@ import { PersonInfoCard } from "../people/PersonDetailParts";
 import { type WorkerDetailTab } from "./useFactoryWorkerDetailViewTabs";
 import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
+import { FactoryWorkerDetailTabsSection1 } from "./FactoryWorkerDetailTabsSection1";
+import { FactoryWorkerDetailTabsSection2 } from "./FactoryWorkerDetailTabsSection2";
 
 export function FactoryWorkerDetailTabs({
   model,
@@ -193,177 +191,9 @@ export function FactoryWorkerDetailTabs({
                 </Card>
               </div>
 
-              <Card>
-                <CardContent className="p-0">
-                  {model.payrollsLoading ? (
-                    <div className="p-4 space-y-2">
-                      {Array.from({ length: 4 }).map((_, i) => (
-                        <Skeleton key={i} className="h-10 w-full" />
-                      ))}
-                    </div>
-                  ) : !model.payrolls?.length ? (
-                    <div className="text-center py-12 text-muted-foreground">
-                      <DollarSign className="mx-auto h-8 w-8 mb-3 opacity-30" />
-                      <p className="font-medium">No payroll records</p>
-                    </div>
-                  ) : (
-                    <div className="table-responsive">
-                      <Table mobileLayout="cards">
-                        <TableHeader className="sticky top-0 z-30 bg-background">
-                          <TableRow>
-                            <TableHead>Period</TableHead>
-                            <TableHead className="text-right">Base</TableHead>
-                            <TableHead className="text-right">Transport</TableHead>
-                            <TableHead className="text-right">Bonus</TableHead>
-                            <TableHead className="text-right">Advances</TableHead>
-                            <TableHead className="text-right">Net</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>Paid On</TableHead>
-                            <TableHead></TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {model.payrolls.map((p) => {
-                            const cfg = PAYROLL_STATUS[p.status] || PAYROLL_STATUS.DRAFT;
-                            return (
-                              <TableRow key={p.id} data-testid={`row-payroll-${p.id}`}>
-                                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                                  {p.periodStart?.slice(0, 10)} – {p.periodEnd?.slice(0, 10)}
-                                </TableCell>
-                                <TableCell className="text-right font-mono text-sm">${fmtNum(p.baseSalary)}</TableCell>
-                                <TableCell className="text-right font-mono text-sm">
-                                  ${fmtNum(p.transport || "0")}
-                                </TableCell>
-                                <TableCell className="text-right font-mono text-sm">${fmtNum(p.bonuses)}</TableCell>
-                                <TableCell className="text-right font-mono text-sm">${fmtNum(p.advances)}</TableCell>
-                                <TableCell className="text-right font-mono text-sm font-semibold">
-                                  ${fmtNum(p.netSalary)}
-                                </TableCell>
-                                <TableCell>
-                                  <Badge variant="outline" className={`text-xs ${cfg.className}`}>
-                                    {cfg.label}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="text-xs text-muted-foreground">
-                                  {p.paidAt ? model.formatDate(p.paidAt) : "—"}
-                                </TableCell>
-                                <TableCell>
-                                  <div className="flex items-center gap-1">
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      onClick={() => model.setDetailPayrollId(p.id)}
-                                      data-testid={`button-detail-payroll-${p.id}`}
-                                      title="View details"
-                                    >
-                                      <Eye className="h-4 w-4 text-muted-foreground" />
-                                    </Button>
-                                    {model.canChangeExistingRecords && p.status !== "PAID" && (
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => {
-                                          model.setPayTargetId(p.id);
-                                          model.setPayCashAccountId("");
-                                          model.setPayOpen(true);
-                                        }}
-                                        data-testid={`button-pay-payroll-${p.id}`}
-                                      >
-                                        Pay
-                                      </Button>
-                                    )}
-                                    {model.canChangeExistingRecords &&
-                                      model.isDeveloper &&
-                                      (p.status === "PAID" || p.status === "APPROVED") &&
-                                      !p.cashAccountId && (
-                                        <Button
-                                          size="icon"
-                                          variant="ghost"
-                                          onClick={() => {
-                                            model.setFixAcctTargetId(p.id);
-                                            model.setFixAcctCashId("");
-                                            model.setFixAcctOpen(true);
-                                          }}
-                                          data-testid={`button-fix-acct-${p.id}`}
-                                          title="Generate missing accounting entry"
-                                        >
-                                          <Wrench className="h-4 w-4 text-amber-500" />
-                                        </Button>
-                                      )}
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              <FactoryWorkerDetailTabsSection1 model={model} />
 
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <Banknote className="h-4 w-4" />
-                    Advances Given
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
-                  {model.advancesLoading ? (
-                    <div className="p-4 space-y-2">
-                      {Array.from({ length: 2 }).map((_, i) => (
-                        <Skeleton key={i} className="h-10 w-full" />
-                      ))}
-                    </div>
-                  ) : !model.workerAdvances?.length ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                      <p className="text-sm">No advances given</p>
-                    </div>
-                  ) : (
-                    <div className="table-responsive">
-                      <Table mobileLayout="cards">
-                        <TableHeader className="sticky top-0 z-30 bg-background">
-                          <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                            <TableHead className="text-right">Remaining</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>Notes</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {model.workerAdvances.map((adv) => (
-                            <TableRow key={adv.id} data-testid={`row-statement-advance-${adv.id}`}>
-                              <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                                {model.formatDate(adv.advanceDate)}
-                              </TableCell>
-                              <TableCell className="text-right font-mono text-sm">${fmtNum(adv.amount)}</TableCell>
-                              <TableCell className="text-right font-mono text-sm">
-                                ${fmtNum(adv.remainingBalance)}
-                              </TableCell>
-                              <TableCell>
-                                <Badge variant="secondary" className="text-xs">
-                                  {adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Deduction"}
-                                </Badge>
-                              </TableCell>
-                              <TableCell>
-                                <Badge variant={adv.fullyPaid ? "outline" : "default"} className="text-xs">
-                                  {adv.fullyPaid ? "Repaid" : "Outstanding"}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
-                                {adv.notes || "—"}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              <FactoryWorkerDetailTabsSection2 model={model} />
             </TabsContent>
           )}
 

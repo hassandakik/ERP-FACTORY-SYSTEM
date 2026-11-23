@@ -1,9 +1,6 @@
-import { Package, CheckSquare, ChevronLeft, ChevronRight, Lock, ShieldAlert } from "lucide-react";
+import { Package, ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -22,9 +19,10 @@ import { BalesHistoryDialog3 } from "./baleshistory/components/BalesHistoryDialo
 import { BalesHistoryDialog4 } from "./baleshistory/components/BalesHistoryDialog4";
 import { BalesHistoryDialog5 } from "./baleshistory/components/BalesHistoryDialog5";
 import { useBalesHistoryState, type EmbeddablePageProps } from "./useBalesHistoryState";
-import { BalesHistoryTableBodySection } from "./BalesHistoryTableBodySection";
 import { BalesHistorySection, BalesHistorySection2 } from "./BalesHistorySection";
 import { EmptyState } from "@/components/ui/page-state";
+import { BalesHistorySection1 } from "./BalesHistorySection1";
+import { BalesHistorySection3 } from "./BalesHistorySection3";
 
 /** `embedded`: rendered as the Bales hub "History" tab, whose PageHeader already titles the page. */
 export default function BalesHistory(props: EmbeddablePageProps) {
@@ -143,70 +141,21 @@ export default function BalesHistory(props: EmbeddablePageProps) {
 
         {/* Selection action bar */}
         {selectedIds.size > 0 && (
-          <div className="bales-modern-selection flex items-center gap-3 px-3 py-2 flex-wrap">
-            <CheckSquare className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="text-sm font-medium">{selectedIds.size} selected</span>
-            {canChangeExistingRecords && (
-              <>
-                <Select value={bulkStatus} onValueChange={setBulkStatus}>
-                  <SelectTrigger className="w-[170px] h-7 text-xs" data-testid="select-bulk-status">
-                    <SelectValue placeholder="Change status to..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="PENDING_PRESSING">Pending Pressing</SelectItem>
-                    <SelectItem value="LABEL_PRINTED">Label Printed</SelectItem>
-                    <SelectItem value="PRESSED">Pressed</SelectItem>
-                    <SelectItem value="FINALIZED">Finalized</SelectItem>
-                    <SelectItem value="IN_STOCK">In Stock</SelectItem>
-                    <SelectItem value="RESERVED">Reserved</SelectItem>
-                    <SelectItem value="SOLD">Sold</SelectItem>
-                    <SelectItem value="REPACKED">Repacked</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  size="sm"
-                  disabled={!bulkStatus || bulkUpdateStatus.isPending}
-                  onClick={() =>
-                    wrapAdminAction(
-                      () => bulkUpdateStatus.mutate({ ids: Array.from(selectedIds), status: bulkStatus }),
-                      "Bulk Update Status"
-                    )
-                  }
-                  data-testid="button-bulk-update"
-                >
-                  {bulkUpdateStatus.isPending ? "Updating..." : "Apply"}
-                </Button>
-                {inStockSelectedCount > 0 && (
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => {
-                      setRemoveDialogOpen(true);
-                      setSupervisorUsername("");
-                      setSupervisorPassword("");
-                      setRemovalReason("");
-                      setAuthError("");
-                    }}
-                    data-testid="button-remove-bales"
-                  >
-                    <ShieldAlert className="h-3.5 w-3.5 mr-1.5" />
-                    Remove ({inStockSelectedCount})
-                  </Button>
-                )}
-              </>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setSelectedIds(new Set());
-                setBulkStatus("");
-              }}
-              data-testid="button-clear-selection"
-            >
-              Clear
-            </Button>
-          </div>
+          <BalesHistorySection1
+            selectedIds={selectedIds}
+            canChangeExistingRecords={canChangeExistingRecords}
+            bulkStatus={bulkStatus}
+            setBulkStatus={setBulkStatus}
+            bulkUpdateStatus={bulkUpdateStatus}
+            wrapAdminAction={wrapAdminAction}
+            inStockSelectedCount={inStockSelectedCount}
+            setRemoveDialogOpen={setRemoveDialogOpen}
+            setSupervisorUsername={setSupervisorUsername}
+            setSupervisorPassword={setSupervisorPassword}
+            setRemovalReason={setRemovalReason}
+            setAuthError={setAuthError}
+            setSelectedIds={setSelectedIds}
+          />
         )}
 
         {filtered.length === 0 ? (
@@ -216,70 +165,33 @@ export default function BalesHistory(props: EmbeddablePageProps) {
             description={searchTerm ? "Try a different search term" : undefined}
           />
         ) : (
-          <div>
-            <Table>
-              <TableHeader className="sticky top-0 z-30 border-b border-border/60">
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={filtered.length > 0 && filtered.every((r) => selectedIds.has(r.bale.id))}
-                      onCheckedChange={() => toggleSelectAll(filtered)}
-                      data-testid="checkbox-select-all"
-                    />
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Ref #
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Product
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Article
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Qty
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Weight (kg)
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Status
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Last Printed
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <BalesHistoryTableBodySection
-                canChangeExistingRecords={canChangeExistingRecords}
-                editingNameId={editingNameId}
-                editingNameValue={editingNameValue}
-                expandedGroups={expandedGroups}
-                groupedFiltered={groupedFiltered}
-                handleReprint={handleReprint}
-                mhd={mhd}
-                myAccess={myAccess}
-                nameInputRef={nameInputRef}
-                saveEditName={saveEditName}
-                selectedIds={selectedIds}
-                setDeleteConfirm={setDeleteConfirm}
-                setEditingNameId={setEditingNameId}
-                setEditingNameValue={setEditingNameValue}
-                setRepackConfirm={setRepackConfirm}
-                setReturnToStockBale={setReturnToStockBale}
-                setSelectedIds={setSelectedIds}
-                setWeightEditBale={setWeightEditBale}
-                startEditName={startEditName}
-                toggleGroup={toggleGroup}
-                toggleSelect={toggleSelect}
-                updateStatus={updateStatus}
-                wrapAdminAction={wrapAdminAction}
-              />
-            </Table>
-          </div>
+          <BalesHistorySection3
+            filtered={filtered}
+            selectedIds={selectedIds}
+            toggleSelectAll={toggleSelectAll}
+            canChangeExistingRecords={canChangeExistingRecords}
+            editingNameId={editingNameId}
+            editingNameValue={editingNameValue}
+            expandedGroups={expandedGroups}
+            groupedFiltered={groupedFiltered}
+            handleReprint={handleReprint}
+            mhd={mhd}
+            myAccess={myAccess}
+            nameInputRef={nameInputRef}
+            saveEditName={saveEditName}
+            setDeleteConfirm={setDeleteConfirm}
+            setEditingNameId={setEditingNameId}
+            setEditingNameValue={setEditingNameValue}
+            setRepackConfirm={setRepackConfirm}
+            setReturnToStockBale={setReturnToStockBale}
+            setSelectedIds={setSelectedIds}
+            setWeightEditBale={setWeightEditBale}
+            startEditName={startEditName}
+            toggleGroup={toggleGroup}
+            toggleSelect={toggleSelect}
+            updateStatus={updateStatus}
+            wrapAdminAction={wrapAdminAction}
+          />
         )}
 
         {/* ── Pagination ── */}

@@ -20,7 +20,7 @@
  *    translated. A replay that created a different number of rows than the PC
  *    can only be rejected (PHASE9_FACTORY_REPLAY_DIVERGED).
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { runWithPinnedDbClient } from "../lib/pinnedDbClient";
 import { getReplayApp, injectRequest } from "../offline/factoryReplay/injectRequest";
@@ -36,46 +36,29 @@ import {
   PHASE9_FACTORY_REPLAY_APP_MISSING,
   PHASE9_FACTORY_REPLAY_FAILED,
   PHASE9_FACTORY_ROW_CHANGED_CONFLICT,
-  type Phase9FactoryRequestPayload,
-  type Phase9FactoryWrite,
 } from "./phase9FactoryRequestEnvelope.mjs";
 import { Phase9PcRecordNotYetSynced, recordPhase9PcRecordMapping } from "./phase9PcRecordMap.mjs";
+import {
+  roleRow,
+  filedIds,
+  insertedByTable,
+  replaySession,
+  replayUrl,
+  type Queryable,
+  type Phase9FactoryRequestEvent,
+} from "./phase9FactoryRequestApplyHelpers";
+export type { Phase9FactoryRequestEvent } from "./phase9FactoryRequestApplyHelpers";
 
-type Queryable = Pick<PoolClient, "query">;
 type Context = {
   readonly overrideConflicts: readonly string[];
   readonly siteId?: string;
   readonly pcRecordSite?: string;
 };
 
-export interface Phase9FactoryRequestEvent {
-  sequence: string;
-  operationId: string;
-  companyId: number;
-  actorUserId: string;
-  kind: string;
-  localRef: number;
-  payload: Phase9FactoryRequestPayload;
-  payloadSha256: string;
-}
-
 interface Result {
   outcome: "cloud-applied" | "already-present";
   cloudRef: number;
   businessDate: string;
-}
-
-const ROLE_COLUMNS = `r.role, r.assigned_location_id, r.pos_station, r.cash_account_id, r.can_sell_negative_stock,
-  r.pos_view_only, r.daybook_edit_days, r.can_access_customers, r.can_delete_records`;
-
-async function roleRow(client: Queryable, userId: string, companyId: number) {
-  const found = await client.query(
-    `SELECT u.active, u.username, ${ROLE_COLUMNS} FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [userId, companyId]
-  );
-  return found.rows[0] as Record<string, unknown> | undefined;
 }
 
 /** CURRENT cloud access to the company (and the factory company) the request was made in. */
@@ -88,17 +71,6 @@ async function authorize(client: Queryable, event: Phase9FactoryRequestEvent): P
   }
 }
 
-/** The cloud ids the PC's own ids became, for this PC and company. */
-async function filedIds(client: Queryable, site: string, companyId: number, ids: number[]) {
-  if (!ids.length) return new Map<number, number>();
-  const found = await client.query(
-    `SELECT local_id, cloud_id FROM factory_edge_pc_record_map
-      WHERE site_id = $1::uuid AND company_id = $2 AND local_id = ANY($3::int[])`,
-    [site, companyId, ids]
-  );
-  return new Map(found.rows.map((row) => [Number(row.local_id), Number(row.cloud_id)]));
-}
-
 const keyText = (key: Record<string, unknown>) =>
   JSON.stringify(
     Object.entries(key)
@@ -107,84 +79,6 @@ const keyText = (key: Record<string, unknown>) =>
   );
 const digestOf = (table: string, row: Record<string, unknown>) =>
   createHash("sha256").update(canonicalFactoryRow(table, row)).digest("hex");
-
-/** The rows this request inserts on the PC, by table, in id order (single integer "id" keys only). */
-function insertedByTable(writes: readonly Phase9FactoryWrite[]): Map<string, number[]> {
-  const out = new Map<string, number[]>();
-  for (const write of writes) {
-    if (write.op !== "I") continue;
-    const columns = Object.keys(write.key);
-    const id = columns.length === 1 && columns[0] === "id" ? localIdOf(write.key.id) : null;
-    if (id === null) continue;
-    out.set(write.table, [...(out.get(write.table) ?? []), id]);
-  }
-  for (const ids of out.values()) ids.sort((a, b) => a - b);
-  return out;
-}
-
-/** The replay's session: the person in the cloud as signing in and choosing the company would make it. */
-async function replaySession(client: Queryable, event: Phase9FactoryRequestEvent) {
-  const row = await roleRow(client, event.actorUserId, event.companyId);
-  if (!row || row.active !== true) throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", {});
-  const credential = await client.query("SELECT credential_version FROM user_credential_versions WHERE user_id = $1", [
-    event.actorUserId,
-  ]);
-  const version = Number(credential.rows[0]?.credential_version ?? 0) || 0;
-  const now = Date.now();
-  const csrfToken = randomBytes(32).toString("hex");
-  const noop = (callback?: (error?: unknown) => void) => {
-    callback?.();
-  };
-  const session: Record<string, unknown> = {
-    id: `offline-replay-${event.operationId}`,
-    cookie: { maxAge: null, originalMaxAge: null },
-    userId: event.actorUserId,
-    username: String(row.username ?? event.payload.actorUsername),
-    currentCompanyId: event.companyId,
-    currentRole: String(row.role),
-    currentLocationId: row.assigned_location_id ?? null,
-    currentPOSStation: row.pos_station ?? null,
-    cashAccountId: row.cash_account_id ?? null,
-    canSellNegativeStock: row.can_sell_negative_stock === true,
-    posViewOnly: row.pos_view_only === true,
-    daybookEditDays: Number(row.daybook_edit_days ?? 0),
-    canAccessCustomers: row.can_access_customers === true,
-    canDeleteRecords: row.can_delete_records === true,
-    createdAt: now,
-    lastSeenAt: now,
-    credentialVersion: version,
-    activeCredentialVersion: version,
-    credentialVersionCheckedAt: now,
-    companySelectedAt: now,
-    csrfToken,
-    save: noop,
-    reload: noop,
-    regenerate: noop,
-    destroy: noop,
-    touch: () => undefined,
-    resetMaxAge: () => undefined,
-  };
-  if (event.payload.factoryCompanyId !== null) session.factoryCompanyId = event.payload.factoryCompanyId;
-  return { session, csrfToken };
-}
-
-function replayUrl(path: string, query: string, map: ReadonlyMap<number, number>): string {
-  const translatedPath = path
-    .split("/")
-    .map((segment) => {
-      const local = localIdOf(segment);
-      return local !== null && map.has(local) ? String(map.get(local)) : segment;
-    })
-    .join("/");
-  if (!query) return translatedPath;
-  const params = new URLSearchParams(query);
-  const out = new URLSearchParams();
-  for (const [name, value] of params) {
-    const local = localIdOf(value);
-    out.append(name, local !== null && map.has(local) ? String(map.get(local)) : value);
-  }
-  return `${translatedPath}?${out.toString()}`;
-}
 
 function refusalMessage(body: string): string {
   try {

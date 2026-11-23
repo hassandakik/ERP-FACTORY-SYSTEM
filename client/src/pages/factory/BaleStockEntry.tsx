@@ -13,6 +13,7 @@ import FactoryProductionTargets from "./FactoryProductionTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translateFactoryStaffTrackingText } from "@/i18n/factoryStaffTrackingTranslations";
 import "./factoryTrackingModern.css";
+import "./factoryTrackingModernPart2.css";
 import "./baleStockEntryRefresh.css";
 import "./baleStockEntryModern.css";
 import "./baleStockEntryModernPart2.css";

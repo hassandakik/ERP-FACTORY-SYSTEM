@@ -7,6 +7,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { formatNumber } from "@/lib/formatNumber";
 import { StatusBadge, formatNativePurchase, SalePriceBreakdown } from "./itemMarketAnalysisParts";
 import type { ItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
+import { ItemMarketAnalysisTableSection1 } from "./ItemMarketAnalysisTableSection1";
 
 export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
   return (
@@ -174,89 +175,14 @@ export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
                                   const salePriceExpanded = m.expandedSalePriceKey === salePriceKey;
 
                                   return (
-                                    <Fragment key={company.id}>
-                                      <TableRow>
-                                        <TableCell>
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-8 gap-1.5 px-2"
-                                            onClick={() =>
-                                              m.setExpandedSalePriceKey(salePriceExpanded ? null : salePriceKey)
-                                            }
-                                          >
-                                            {salePriceExpanded ? (
-                                              <ChevronDown className="h-4 w-4" />
-                                            ) : (
-                                              <ChevronRight className="h-4 w-4" />
-                                            )}
-                                            <span className="font-medium">{row.companyName}</span>
-                                          </Button>
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">
-                                          {formatNumber(row.importCount)}
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">
-                                          {formatNumber(row.importedQty)}
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">
-                                          {rowMixedCurrency ? (
-                                            <span className="text-xs text-muted-foreground">Mixed currencies</span>
-                                          ) : (
-                                            formatNativePurchase(
-                                              m.includeOffloadingCost
-                                                ? row.purchaseValueWithOffloading
-                                                : row.purchaseValue,
-                                              row.purchaseCurrencies
-                                            )
-                                          )}
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">
-                                          {formatNativePurchase(
-                                            m.includeOffloadingCost
-                                              ? row.weightedPurchaseCostWithOffloading
-                                              : row.weightedPurchaseCost,
-                                            row.purchaseCurrencies
-                                          )}
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">
-                                          {formatNumber(row.soldQty)}
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">
-                                          {m.formatAmount(row.avgSellingPrice)}
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">
-                                          {m.formatAmount(row.revenue)}
-                                        </TableCell>
-                                        <TableCell
-                                          className={`text-right font-medium tabular-nums ${
-                                            row.profit < 0
-                                              ? "text-red-600 dark:text-red-400"
-                                              : "text-emerald-600 dark:text-emerald-400"
-                                          }`}
-                                        >
-                                          {m.formatAmount(row.profit)}
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">
-                                          {row.marginPct.toFixed(1)}%
-                                        </TableCell>
-                                        <TableCell>
-                                          <StatusBadge status={row.marketStatus} />
-                                        </TableCell>
-                                      </TableRow>
-                                      {salePriceExpanded && (
-                                        <TableRow>
-                                          <TableCell colSpan={11} className="bg-muted/10 p-3">
-                                            <SalePriceBreakdown
-                                              companyId={row.companyId}
-                                              stockItemId={row.stockItemId}
-                                              startDate={m.period.fromDate}
-                                              endDate={m.period.toDate}
-                                            />
-                                          </TableCell>
-                                        </TableRow>
-                                      )}
-                                    </Fragment>
+                                    <ItemMarketAnalysisTableSection1
+                                      key={company.id}
+                                      m={m}
+                                      salePriceExpanded={salePriceExpanded}
+                                      salePriceKey={salePriceKey}
+                                      row={row}
+                                      rowMixedCurrency={rowMixedCurrency}
+                                    />
                                   );
                                 })}
                               </TableBody>

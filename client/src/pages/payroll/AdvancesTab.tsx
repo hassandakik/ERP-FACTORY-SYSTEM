@@ -1,22 +1,7 @@
-import { confirmAction } from "@/components/ConfirmHost";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
-  Pencil,
-  Trash2,
-  ArrowDownCircle,
-  Loader2,
-  ChevronDown,
-  ChevronUp,
-  Banknote,
-  TrendingDown,
-  Activity,
-} from "lucide-react";
+import { Loader2, ChevronDown, ChevronUp, Banknote, TrendingDown, Activity } from "lucide-react";
 import { type SalaryAdvance } from "./payrollSchemas";
 import { AdvanceReassignDialog } from "./AdvanceReassignDialog";
 import { AddWorkerDeductionDialog } from "./AddWorkerDeductionDialog";
@@ -27,6 +12,8 @@ import {
   AdvancesTabTabsContentSection2,
 } from "./AdvancesTabDialogSection";
 import { isPayrollAdvancesTab, usePayrollAdvancesTab } from "./payrollTabs";
+import { AdvancesTabSection1 } from "./AdvancesTabSection1";
+import { AdvancesTabSection2 } from "./AdvancesTabSection2";
 
 export function AdvancesTab(props: AdvancesTabProps) {
   const {
@@ -84,83 +71,19 @@ export function AdvancesTab(props: AdvancesTabProps) {
 
   const renderAdvanceRows = (rows: SalaryAdvance[]) =>
     rows.map((advance) => (
-      <TableRow key={advance.id}>
-        <TableCell>
-          <span className="font-medium">{advance.employeeName}</span>
-        </TableCell>
-        <TableCell>{formatDisplayDate(advance.advanceDate)}</TableCell>
-        <TableCell className="text-right font-mono">{formatAmount(parseFloat(advance.amount))}</TableCell>
-        <TableCell className="text-right font-mono font-bold text-amber-600 dark:text-amber-400">
-          {formatAmount(parseFloat(advance.remainingBalance))}
-        </TableCell>
-        <TableCell>
-          <Badge variant="outline" className="text-[11px]">
-            {advance.isOpeningBalance ? "Opening Balance" : "Advance"}
-          </Badge>
-        </TableCell>
-        <TableCell>
-          {advance.fullyPaid ? (
-            <Badge variant="default" className="bg-green-500">
-              Fully Paid
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="border-amber-500 text-amber-500">
-              Outstanding
-            </Badge>
-          )}
-        </TableCell>
-        <TableCell className="text-sm text-muted-foreground max-w-[180px] truncate">{advance.notes || "—"}</TableCell>
-        <TableCell className="text-right">
-          <div className="flex justify-end gap-1">
-            {canReassignAdvance && (
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() => {
-                  setReassignTarget(advance);
-                }}
-                title="Change worker for this advance"
-                aria-label={`Change worker for advance #${advance.id}`}
-                data-testid={`button-reassign-advance-${advance.id}`}
-              >
-                <Pencil className="h-4 w-4 text-blue-500" />
-              </Button>
-            )}
-            {recordChanges.allowed && !advance.fullyPaid && (
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() => {
-                  setSelectedAdvance(advance);
-                  deductionForm.setValue("deductionAmount", advance.remainingBalance);
-                  setDeductionDialogOpen(true);
-                }}
-                title="Record Repayment"
-                data-testid={`button-repay-advance-${advance.id}`}
-              >
-                <ArrowDownCircle className="h-4 w-4 text-green-600" />
-              </Button>
-            )}
-            {recordChanges.allowed && (
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-destructive"
-                onClick={async () => {
-                  if (
-                    await confirmAction({ title: "Are you sure you want to delete this advance?", tone: "destructive" })
-                  ) {
-                    deleteAdvanceMutation.mutate(advance.id);
-                  }
-                }}
-                data-testid={`button-delete-advance-${advance.id}`}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </TableCell>
-      </TableRow>
+      <AdvancesTabSection1
+        key={advance.id}
+        advance={advance}
+        formatDisplayDate={formatDisplayDate}
+        formatAmount={formatAmount}
+        canReassignAdvance={canReassignAdvance}
+        setReassignTarget={setReassignTarget}
+        recordChanges={recordChanges}
+        setSelectedAdvance={setSelectedAdvance}
+        deductionForm={deductionForm}
+        setDeductionDialogOpen={setDeductionDialogOpen}
+        deleteAdvanceMutation={deleteAdvanceMutation}
+      />
     ));
 
   const advanceTableHeaders = (
@@ -331,53 +254,13 @@ export function AdvancesTab(props: AdvancesTabProps) {
       />
 
       {/* ── Record Repayment Dialog ── */}
-      <Dialog open={deductionDialogOpen} onOpenChange={setDeductionDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Record Repayment</DialogTitle>
-            <DialogDescription>Manually record a repayment for {selectedAdvance?.employeeName}.</DialogDescription>
-          </DialogHeader>
-          <Form {...deductionForm}>
-            <form onSubmit={deductionForm.handleSubmit((data) => deductionMutation.mutate(data))} className="space-y-4">
-              <FormField
-                control={deductionForm.control}
-                name="deductionAmount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Repayment Amount</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.01" {...field} data-testid="input-repayment-amount" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={deductionForm.control}
-                name="payrollMonth"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Reference Month (YYYY-MM)</FormLabel>
-                    <FormControl>
-                      <Input type="month" {...field} data-testid="input-repayment-month" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={deductionMutation.isPending}
-                data-testid="button-save-repayment"
-              >
-                {deductionMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Submit Repayment
-              </Button>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
+      <AdvancesTabSection2
+        deductionDialogOpen={deductionDialogOpen}
+        setDeductionDialogOpen={setDeductionDialogOpen}
+        selectedAdvance={selectedAdvance}
+        deductionForm={deductionForm}
+        deductionMutation={deductionMutation}
+      />
     </div>
   );
 }
