@@ -7,7 +7,7 @@
 Every file in `scripts/`, `build/` and the repository root was searched for references in
 `package.json` scripts, `.github/workflows`, `render.yaml`, other scripts, tests, configs and
 operational docs. Every `package.json` script target and every `node scripts/...` call in the
-workflows was checked to exist (all do; `build-windows.yml` runs `scripts/generate-icons.js`
+workflows was checked to exist (all do; `build-windows.yml` (since 2026-11-23: `.github/workflows/native-builds.yml`) runs `scripts/generate-icons.js`
 inside `desktop/`).
 
 ## Removed (8)
@@ -30,7 +30,7 @@ Database repair, backfill, diagnostic and recovery tools are kept, as required:
 `diagnose-historical-sales-cost.ts`, `inventory-valuation-wave5-dry-run.ts`,
 `audit-inventory-mutations.sh`, `audit-inventory-valuation-drift.sql`,
 `apply-phase3-heavy-read-indexes.mjs` (concurrent index DDL), `run-production-migrations.mjs`
-(documented in `docs/financial-close-and-migrations.md`), `wipe-company12-data.ts`
+(documented in `docs/accounting/financial-close-and-migrations.md`), `wipe-company12-data.ts`
 (documented in the accounting audit), `collect-program6d-query-plans.mjs`,
 `reconcile-program6d-net-profit.mjs`, `generate-program6c-inventory-classifications.mjs`,
 `enable-local-auth.ts`, `smoke-test-csrf.ts`, `setup-replit-db.sh`, plus root `replit.nix`

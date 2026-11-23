@@ -12,7 +12,7 @@ const read = (file) => {
   return fs.readFileSync(file, "utf8");
 };
 
-const workflowPath = ".github/workflows/release-verification.yml";
+const workflowPath = ".github/workflows/release.yml";
 const workflow = read(workflowPath);
 
 const baselineVerifier = read("scripts/verify-phase9-final-i18n-baseline.mjs");

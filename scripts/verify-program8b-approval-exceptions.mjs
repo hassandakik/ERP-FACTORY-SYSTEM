@@ -67,7 +67,7 @@ for (const workflow of baseline.workflowFamilies ?? []) {
 
 if (workflowIds.size < 7) fail("expected all high-risk workflow families to be classified");
 
-const docsPath = path.join(root, "docs/program-8b-approval-exception-workflows.md");
+const docsPath = path.join(root, "docs/security/program-8b-approval-exception-workflows.md");
 if (!fs.existsSync(docsPath)) fail("missing Program 8B audit document");
 else {
   const docs = fs.readFileSync(docsPath, "utf8");

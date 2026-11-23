@@ -47,7 +47,7 @@ describe("Phase 9 final verification and release contract", () => {
   });
 
   it("keeps the complete release matrix manual and current-main scoped", () => {
-    const workflow = read(".github/workflows/release-verification.yml");
+    const workflow = read(".github/workflows/release.yml");
     const currentMainVerifier = read("scripts/verify-phase9-current-main-release.mjs");
 
     for (const token of [

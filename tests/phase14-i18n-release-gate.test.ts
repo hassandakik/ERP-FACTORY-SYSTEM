@@ -24,7 +24,7 @@ describe("Phase 14 trilingual release gate", () => {
     const classifier = fs.readFileSync("scripts/verify-i18n-audit-classifier.mjs", "utf8");
     const policy = readRatchet("i18n-audit-policy");
     const baseline = readRatchet("i18n-phase14-baseline");
-    const workflow = fs.readFileSync(".github/workflows/ui-quality.yml", "utf8");
+    const workflow = fs.readFileSync(".github/workflows/pr-checks.yml", "utf8");
     const prRatchet = fs.readFileSync("scripts/run-i18n-pr-ratchet.mjs", "utf8");
     const prRatchetVerifier = fs.readFileSync("scripts/verify-i18n-pr-ratchet.mjs", "utf8");
 

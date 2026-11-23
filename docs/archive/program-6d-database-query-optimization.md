@@ -10,7 +10,7 @@ Reduce database latency, memory pressure, and repeated query work without changi
 
 All completion criteria met as of 2026-07-19:
 
-- every high-severity scanner finding is classified in `docs/program-6d-query-classifications.json`;
+- every high-severity scanner finding is classified in `docs/engineering/program-6d-query-classifications.json`;
 - strict validation passes (0 unresolved high-severity findings);
 - real database reconciliation passes with zero unexplained differences (995/995 cases);
 - migrated-account semantics are covered (57 cases across companies with cross-company vouchers);
@@ -28,7 +28,7 @@ npm run audit:query-risks
 node scripts/run-program6d-query-review.mjs --report=tmp/program6d-report.json
 node scripts/validate-program6d-query-classifications.mjs \
   --report=tmp/program6d-report.json \
-  --classifications=docs/program-6d-query-classifications.json \
+  --classifications=docs/engineering/program-6d-query-classifications.json \
   --strict
 node scripts/verify-program6d-query-safety.mjs
 ```

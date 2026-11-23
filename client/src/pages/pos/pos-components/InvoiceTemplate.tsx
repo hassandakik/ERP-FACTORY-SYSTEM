@@ -3,32 +3,10 @@ import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { SafeStyle } from "@/components/SafeStyle";
 import { getPosInvoiceNativeZmwTotal, getPosInvoiceNativeZmwUnits } from "./posInvoiceZmwTotals";
 import Decimal from "decimal.js";
-
-export type InvoiceSaleItem = {
-  stockItemName?: string;
-  quantity?: string | number;
-  rate?: string | number;
-  rateUSD?: string | number;
-  originalCurrencyRate?: string | number;
-  configuredPrice?: string | number;
-};
-
-export type InvoiceSale = {
-  saleDate?: string;
-  isCreditSale?: boolean;
-  customer?: { name?: string } | null;
-  items?: InvoiceSaleItem[];
-  nativeZmwTotal?: string;
-  location?: { id?: number; whatsappGroupChatId?: unknown };
-  voucher?: {
-    id?: number;
-    voucherNumber?: string;
-    customerId?: number;
-    exchangeRate?: string | number;
-    currency?: string | null;
-    description?: string | null;
-  };
-};
+import { InvoiceTemplateSection1 } from "./InvoiceTemplateSection1";
+import { InvoiceTemplateSection2, type InvoiceSaleItem, type InvoiceSale } from "./InvoiceTemplateSection2";
+export type { InvoiceSaleItem, InvoiceSale } from "./InvoiceTemplateSection2";
+import { InvoiceTemplateSection3 } from "./InvoiceTemplateSection3";
 
 export interface InvoiceTemplateProps {
   printRef: React.RefObject<HTMLDivElement | null>;
@@ -186,259 +164,21 @@ export function InvoiceTemplate({
             fontFamily: "Arial, Helvetica, sans-serif",
           }}
         >
-          <thead>
-            <tr style={{ backgroundColor: "#e0e0e0" }}>
-              <th
-                style={{
-                  textAlign: "left",
-                  padding: "4px 6px",
-                  width: "34%",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                Description
-              </th>
-              <th
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  width: "7%",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                Qty
-              </th>
-              <th
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  width: "10%",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                {hasLockedZmw ? "Rate (K)" : "Rate"}
-              </th>
-              <th
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  width: "11%",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                {hasLockedZmw ? "Amt (K)" : "Amt"}
-              </th>
-              <th
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  width: "11%",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                {hasLockedZmw ? "Config (USD)" : "Config"}
-              </th>
-              <th
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  width: "13%",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                {hasLockedZmw ? "P/L Bale (USD)" : "P/L Bale"}
-              </th>
-              <th
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  width: "14%",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                {hasLockedZmw ? "Total P/L (USD)" : "Total P/L"}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {(savedSale?.items ?? []).map((item: InvoiceSaleItem, idx: number) => {
-              const itemRateUSD = parseFloat(String(item.rateUSD ?? item.rate ?? 0));
-              const itemAmountUSD = parseFloat(String(item.quantity ?? 0)) * itemRateUSD;
-              const configuredPrice = parseFloat(String(item.configuredPrice || "0"));
-              const plPerBale = itemRateUSD - configuredPrice;
-              const totalPL = plPerBale * parseFloat(String(item.quantity ?? 0));
-              const plBaleColor = plPerBale > 0 ? "#0a7e1f" : plPerBale < 0 ? "#c2272d" : undefined;
-              const totalPLColor = totalPL > 0 ? "#0a7e1f" : totalPL < 0 ? "#c2272d" : undefined;
-              return (
-                <tr key={idx} style={{ backgroundColor: "#ffffff" }}>
-                  <td
-                    style={{
-                      padding: "4px 6px",
-                      verticalAlign: "middle",
-                      wordBreak: "break-word",
-                      fontWeight: "600",
-                      border: "1px solid #bbb",
-                    }}
-                  >
-                    {item.stockItemName}
-                  </td>
-                  <td
-                    style={{
-                      textAlign: "center",
-                      padding: "4px 6px",
-                      verticalAlign: "middle",
-                      fontWeight: "600",
-                      border: "1px solid #bbb",
-                    }}
-                  >
-                    {fmtPrint(parseFloat(String(item.quantity ?? 0)))}
-                  </td>
-                  <td
-                    style={{
-                      textAlign: "center",
-                      padding: "4px 6px",
-                      verticalAlign: "middle",
-                      fontWeight: "600",
-                      border: "1px solid #bbb",
-                    }}
-                  >
-                    {hasLockedZmw
-                      ? formatMoneyDisplay(nativeUnits[idx].toNumber(), { currency: "ZMW" })
-                      : displaySaleMoney(itemRateUSD)}
-                  </td>
-                  <td
-                    style={{
-                      textAlign: "center",
-                      padding: "4px 6px",
-                      verticalAlign: "middle",
-                      fontWeight: "600",
-                      border: "1px solid #bbb",
-                    }}
-                  >
-                    {hasLockedZmw
-                      ? formatMoneyDisplay(nativeLineAmount(item, idx).toNumber(), { currency: "ZMW" })
-                      : displaySaleMoney(itemAmountUSD)}
-                  </td>
-                  <td
-                    style={{
-                      textAlign: "center",
-                      padding: "4px 6px",
-                      verticalAlign: "middle",
-                      fontWeight: "600",
-                      border: "1px solid #bbb",
-                    }}
-                  >
-                    {fmtPrintCurrency(configuredPrice)}
-                  </td>
-                  <td
-                    style={{
-                      textAlign: "center",
-                      padding: "4px 6px",
-                      verticalAlign: "middle",
-                      fontWeight: "600",
-                      border: "1px solid #bbb",
-                      color: plBaleColor,
-                    }}
-                  >
-                    {fmtPrint(plPerBale, "$")}
-                  </td>
-                  <td
-                    style={{
-                      textAlign: "center",
-                      padding: "4px 6px",
-                      verticalAlign: "middle",
-                      fontWeight: "600",
-                      border: "1px solid #bbb",
-                      color: totalPLColor,
-                    }}
-                  >
-                    {fmtPrint(totalPL, "$")}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr style={{ backgroundColor: "#e0e0e0" }}>
-              <td style={{ padding: "4px 6px", fontWeight: "900", border: "1px solid #999", verticalAlign: "middle" }}>
-                TOTAL
-              </td>
-              <td
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                {fmtPrint(
-                  (savedSale?.items ?? []).reduce(
-                    (sum: number, item: InvoiceSaleItem) => sum + parseFloat(String(item.quantity || 0)),
-                    0
-                  )
-                )}
-              </td>
-              <td style={{ border: "1px solid #999" }}></td>
-              <td
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                }}
-              >
-                {formattedInvoiceTotal}
-              </td>
-              <td style={{ border: "1px solid #999" }}></td>
-              <td style={{ border: "1px solid #999" }}></td>
-              <td
-                style={{
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  fontWeight: "900",
-                  border: "1px solid #999",
-                  verticalAlign: "middle",
-                  color: (() => {
-                    const t = (savedSale?.items ?? []).reduce(
-                      (s: number, i: InvoiceSaleItem) =>
-                        s +
-                        (parseFloat(String(i.rateUSD || i.rate)) - parseFloat(String(i.configuredPrice || "0"))) *
-                          parseFloat(String(i.quantity)),
-                      0
-                    );
-                    return t > 0 ? "#0a7e1f" : t < 0 ? "#c2272d" : undefined;
-                  })(),
-                }}
-              >
-                {(() => {
-                  const t = (savedSale?.items ?? []).reduce(
-                    (s: number, i: InvoiceSaleItem) =>
-                      s +
-                      (parseFloat(String(i.rateUSD || i.rate)) - parseFloat(String(i.configuredPrice || "0"))) *
-                        parseFloat(String(i.quantity)),
-                    0
-                  );
-                  return fmtPrint(t, "$");
-                })()}
-              </td>
-            </tr>
-          </tfoot>
+          <InvoiceTemplateSection1 hasLockedZmw={hasLockedZmw} />
+          <InvoiceTemplateSection2
+            savedSale={savedSale}
+            fmtPrint={fmtPrint}
+            hasLockedZmw={hasLockedZmw}
+            nativeUnits={nativeUnits}
+            displaySaleMoney={displaySaleMoney}
+            nativeLineAmount={nativeLineAmount}
+            fmtPrintCurrency={fmtPrintCurrency}
+          />
+          <InvoiceTemplateSection3
+            fmtPrint={fmtPrint}
+            savedSale={savedSale}
+            formattedInvoiceTotal={formattedInvoiceTotal}
+          />
         </table>
 
         {/* Total Paid */}

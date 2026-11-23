@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "canonicalPullRequestApplicationWorkflow": ".github/workflows/ci.yml",
+  "canonicalPullRequestApplicationWorkflow": ".github/workflows/pr-checks.yml",
   "retiredDuplicatePullRequestWorkflows": [
     ".github/workflows/pr-tests.yml"
   ],

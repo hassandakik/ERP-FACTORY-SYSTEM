@@ -1,17 +1,17 @@
 // Extracted from ./rentalPaymentPostingService.ts to keep that module under the source-size cap.
 import { db } from "../../db";
-import { propertyMonthlyLedger } from "@shared/schema";
-import { inArray, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { sumMoney, toMoney } from "../../lib/money";
+import { toMoney } from "../../lib/money";
 import { findOrCreateLedgerAccount, type RentalModule } from "../../routes/rental/shared";
-import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { getRentalBillingDay, getRentalPeriodDueDate, isRentalPeriodDue } from "./rentalPeriodService";
-import { rentalPaymentVoucherSuffix } from "./rentalPostingIdentity";
 import { shouldSettleAccruedRentPayable } from "./rentalPaymentClassification";
 import { isRentRecognitionHeld } from "./rentRecognitionHold";
 import { postAccrualPassTx } from "../../routes/rental/shared/accrual-posting";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
+import { rentalPaymentPostingServicePostGroupCoreStep1 } from "./rentalPaymentPostingServicePostGroupCoreStep1";
+import { rentalPaymentPostingServicePostGroupCoreStep2 } from "./rentalPaymentPostingServicePostGroupCoreStep2";
+import { rentalPaymentPostingServicePostGroupCoreStep3 } from "./rentalPaymentPostingServicePostGroupCoreStep3";
 
 // ── Core accounting engine ────────────────────────────────────────────────────
 
@@ -47,89 +47,24 @@ export async function postGroupCore(
     groupId: string;
   }
 ): Promise<number | null> {
+  const step1Result = await rentalPaymentPostingServicePostGroupCoreStep1(opts, tx);
   const {
     companyId,
-    module: mod,
+    mod,
     contract,
-    unit,
     cashAccountId,
     allocs,
     totalAmountStr,
     paymentDate,
     currency,
-    exchangeRate,
     narration,
     shopExpenseAccountName,
     incomeAccountName,
-    isSharedPayment,
     groupId,
-  } = opts;
-
-  /**
-   * Phase 22 (B): one line in the payment's currency (native amount; a non-USD
-   * line carries its rate), posted through the central engine.
-   */
-  const foreign = String(currency || "USD").toUpperCase() !== "USD";
-  function line(
-    ledgerAccountId: number,
-    side: "debit" | "credit",
-    native: Decimal.Value,
-    text: string
-  ): ErpVoucherLine {
-    const amount = toMoney(native);
-    return {
-      ledgerAccountId,
-      debit: side === "debit" ? amount : 0,
-      credit: side === "credit" ? amount : 0,
-      narration: text,
-      transaction: foreign ? { currency, amount, rate: exchangeRate } : null,
-    };
-  }
-  async function post(input: {
-    voucherNumber: string;
-    voucherType: string;
-    description: string;
-    phase: string;
-    lines: ErpVoucherLine[];
-  }) {
-    const posted = await postErpVoucherTx(tx, {
-      companyId,
-      voucherNumber: input.voucherNumber,
-      voucherType: input.voucherType,
-      voucherDate: paymentDate,
-      description: input.description,
-      currency,
-      exchangeRate: foreign ? exchangeRate : null,
-      lines: input.lines,
-      source: { type: "rental-payment", id: `${companyId}:${groupId}`, revision: input.phase },
-    });
-    return posted.voucher;
-  }
-
-  // Never mark a rent payment POSTED without a cash/bank counterpart.
-  // Historically this returned null yet the caller still marked monthly
-  // allocations as paid, leaving a missing cash voucher and phantom settlement.
-  if (!cashAccountId || !Number.isSafeInteger(cashAccountId) || cashAccountId <= 0) {
-    const error: RentalPostingError = new Error("RENTAL_PAYMENT_CASH_ACCOUNT_REQUIRED");
-    error.status = 409;
-    throw error;
-  }
-
-  const accountValid = (
-    await tx.execute(sql`
-    SELECT id FROM ledger_accounts
-    WHERE id=${cashAccountId} AND company_id=${companyId}
-      AND active=TRUE AND deleted_at IS NULL
-    LIMIT 1
-  `)
-  ).rows;
-  if (accountValid.length !== 1) {
-    const error: RentalPostingError = new Error("RENTAL_PAYMENT_CASH_ACCOUNT_NOT_AVAILABLE_IN_COMPANY");
-    error.status = 409;
-    throw error;
-  }
-
-  const isShop = isSharedPayment || unit?.unitType === "SHOP";
+    line,
+    post,
+    isShop,
+  } = step1Result;
 
   if (isShop) {
     const billingDay = contract ? getRentalBillingDay(contract.startDate as string) : 1;
@@ -308,174 +243,33 @@ export async function postGroupCore(
       }
     }
 
-    const sumCheck = accrualAmt.plus(advanceAmt).plus(prepaidAmt);
-    if (sumCheck.minus(toMoney(totalAmountStr)).abs().gt("0.005")) {
-      const error: RentalPostingError = new Error("RENTAL_PAYMENT_CLASSIFICATION_AMOUNT_MISMATCH");
-      error.status = 409;
-      throw error;
-    }
-
-    // RENT- / ADV-REC- numbers are kept (deterministic, read by the payment
-    // deletion service to find the recognition journal).
-    const voucherNum = `RENT-${paymentDate.replace(/-/g, "")}-${rentalPaymentVoucherSuffix(groupId)}`;
-    const payLines: ErpVoucherLine[] = [line(cashAccountId, "credit", totalAmountStr, narration)];
-    if (accrualAmt.gt(0.005)) {
-      const accPayId = await findOrCreateLedgerAccount(
-        tx,
-        companyId,
-        "Accrued Rent Payable",
-        "Liability",
-        "ACC-RENT-PAY"
-      );
-      payLines.push(line(accPayId, "debit", accrualAmt.toFixed(2), narration));
-    }
-    if (advanceAmt.gt(0.005)) {
-      const advId = await findOrCreateLedgerAccount(tx, companyId, "Advance Rent Paid", "Asset", "ADV-RENT-PAID");
-      payLines.push(line(advId, "debit", advanceAmt.toFixed(2), narration));
-    }
-    if (prepaidAmt.gt(0.005)) {
-      const prepId = await findOrCreateLedgerAccount(tx, companyId, "Prepaid Rent", "Asset", "PREPAID-RENT");
-      payLines.push(line(prepId, "debit", prepaidAmt.toFixed(2), narration));
-    }
-    const v = await post({
-      voucherNumber: voucherNum,
-      voucherType: "Payment",
-      description: narration,
-      phase: "payment",
-      lines: payLines,
-    });
-
-    let recognitionVoucherId: number | null = null;
-    if (advanceAmt.gt(0.005)) {
-      const recNarr = `Advance rent recognition - ${narration}`;
-      const expId = await findOrCreateLedgerAccount(
-        tx,
-        companyId,
-        shopExpenseAccountName,
-        "Indirect Expense",
-        "SHOP-RENT-EXP"
-      );
-      const advId = await findOrCreateLedgerAccount(tx, companyId, "Advance Rent Paid", "Asset", "ADV-RENT-PAID");
-      const rv = await post({
-        voucherNumber: `ADV-REC-${paymentDate.replace(/-/g, "")}-${rentalPaymentVoucherSuffix(groupId)}`,
-        voucherType: "Journal",
-        description: recNarr,
-        phase: "advance-recognition",
-        lines: [
-          // Recognize ALL due rent once, including the yet-unpaid portion.
-          // The new payment clears the advance asset. A later payment debits
-          // the credited AP rather than generating another expense voucher.
-          line(expId, "debit", advanceExpectedAmt.toFixed(2), recNarr),
-          line(advId, "credit", advanceAmt.toFixed(2), recNarr),
-          ...(advanceExpectedAmt.minus(advanceAmt).gt("0.005")
-            ? [
-                line(
-                  await findOrCreateLedgerAccount(tx, companyId, "Accrued Rent Payable", "Liability", "ACCR-RENT-PAY"),
-                  "credit",
-                  advanceExpectedAmt.minus(advanceAmt).toFixed(2),
-                  recNarr
-                ),
-              ]
-            : []),
-        ],
-      });
-      recognitionVoucherId = rv.id;
-    }
-
-    if (advanceLedgerIds.length > 0) {
-      await tx
-        .update(propertyMonthlyLedger)
-        .set({
-          usedAdvanceAccount: true,
-          usedPrepaidAccount: false,
-          accrualVoucherId: recognitionVoucherId,
-        })
-        .where(inArray(propertyMonthlyLedger.id, advanceLedgerIds));
-    }
-    if (prepaidLedgerIds.length > 0) {
-      await tx
-        .update(propertyMonthlyLedger)
-        .set({ usedPrepaidAccount: true, usedAdvanceAccount: false })
-        .where(inArray(propertyMonthlyLedger.id, prepaidLedgerIds));
-    }
-    if (accrualLedgerIds.length > 0) {
-      await tx
-        .update(propertyMonthlyLedger)
-        .set({ usedPrepaidAccount: false, usedAdvanceAccount: false })
-        .where(inArray(propertyMonthlyLedger.id, accrualLedgerIds));
-    }
-
-    return v.id;
-  } else {
-    const incomeAccountId = await findOrCreateLedgerAccount(
+    return await rentalPaymentPostingServicePostGroupCoreStep2(
+      { totalAmountStr, paymentDate, groupId, line, cashAccountId, narration, companyId, post, shopExpenseAccountName },
+      accrualAmt,
+      advanceAmt,
+      prepaidAmt,
       tx,
-      companyId,
-      incomeAccountName,
-      "Income",
-      "RENT-INC",
-      "Indirect Income"
+      advanceExpectedAmt,
+      advanceLedgerIds,
+      prepaidLedgerIds,
+      accrualLedgerIds
     );
-
-    if (mod === "PROPERTIES") {
-      const voucherNum = `RENT-${paymentDate.replace(/-/g, "")}-${rentalPaymentVoucherSuffix(groupId)}`;
-      const v = await post({
-        voucherNumber: voucherNum,
-        voucherType: "Receipt",
-        description: narration,
-        phase: "payment",
-        lines: [
-          line(cashAccountId, "debit", totalAmountStr, narration),
-          line(incomeAccountId, "credit", totalAmountStr, narration),
-        ],
-      });
-
-      const landlordLedgerIds = allocs.map((a) => a.ledgerRowId).filter(Boolean) as number[];
-      if (landlordLedgerIds.length > 0) {
-        await tx
-          .update(propertyMonthlyLedger)
-          .set({ usedPrepaidAccount: false, usedAdvanceAccount: false })
-          .where(inArray(propertyMonthlyLedger.id, landlordLedgerIds));
-      }
-
-      return v.id;
-    }
-
-    const pd = new Date(paymentDate + "T00:00:00Z");
-    const payYear = pd.getUTCFullYear();
-    const payMonth = pd.getUTCMonth() + 1;
-    const futureAllocs = allocs.filter((a) => a.forYear > payYear || (a.forYear === payYear && a.forMonth > payMonth));
-    // Exact: the earned and deferred credits add up to the cash debit to the cent.
-    const deferredChunk = sumMoney(futureAllocs.map((a) => a.chunk));
-    const earnedChunk = toMoney(totalAmountStr).minus(deferredChunk);
-
-    const voucherNum = `RENT-${paymentDate.replace(/-/g, "")}-${rentalPaymentVoucherSuffix(groupId)}`;
-    const lLines: ErpVoucherLine[] = [line(cashAccountId, "debit", totalAmountStr, narration)];
-    if (earnedChunk.gt("0.005")) lLines.push(line(incomeAccountId, "credit", earnedChunk.toFixed(2), narration));
-    if (deferredChunk.gt("0.005")) {
-      const deferredId = await findOrCreateLedgerAccount(
-        tx,
+  } else {
+    return await rentalPaymentPostingServicePostGroupCoreStep3(
+      {
         companyId,
-        "Deferred Rent Revenue",
-        "Liability",
-        "DEF-RENT-REV"
-      );
-      lLines.push(line(deferredId, "credit", deferredChunk.toFixed(2), narration));
-      const futureIds = futureAllocs.map((a) => a.ledgerRowId).filter(Boolean) as number[];
-      if (futureIds.length > 0) {
-        await tx
-          .update(propertyMonthlyLedger)
-          .set({ usedPrepaidAccount: true })
-          .where(inArray(propertyMonthlyLedger.id, futureIds));
-      }
-    }
-    const v = await post({
-      voucherNumber: voucherNum,
-      voucherType: "Receipt",
-      description: narration,
-      phase: "payment",
-      lines: lLines,
-    });
-
-    return v.id;
+        incomeAccountName,
+        mod,
+        paymentDate,
+        groupId,
+        post,
+        narration,
+        line,
+        cashAccountId,
+        totalAmountStr,
+        allocs,
+      },
+      tx
+    );
   }
 }

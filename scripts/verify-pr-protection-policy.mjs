@@ -53,7 +53,7 @@ for (const context of required) {
   requireText(source, `name: ${context}`, `${workflowPath} producer for ${context}`);
 }
 
-const releaseGovernance = read(".github/workflows/release-governance.yml");
+const releaseGovernance = read(".github/workflows/repo-maintenance.yml");
 if (/^\s*pull_request:\s*$/m.test(releaseGovernance)) {
   failures.push("Release Governance must stay post-merge/scheduled, not a PR-required producer.");
 }
@@ -66,10 +66,10 @@ if (/^\s*pull_request:\s*$/m.test(mainCertification)) {
 requireText(mainCertification, "name: Main Certification", "Main Certification");
 
 for (const [path, context] of [
-  [".github/workflows/codeql.yml", "Analyze JavaScript / TypeScript"],
-  [".github/workflows/semgrep.yml", "Semgrep CE new-findings gate"],
-  [".github/workflows/actions-quality.yml", "actionlint"],
-  [".github/workflows/actions-quality.yml", "zizmor"],
+  [".github/workflows/security.yml", "Analyze JavaScript / TypeScript"],
+  [".github/workflows/security.yml", "Semgrep CE new-findings gate"],
+  [".github/workflows/pr-checks.yml", "actionlint"],
+  [".github/workflows/pr-checks.yml", "zizmor"],
 ]) {
   const source = read(path);
   requirePrTrigger(source, path);

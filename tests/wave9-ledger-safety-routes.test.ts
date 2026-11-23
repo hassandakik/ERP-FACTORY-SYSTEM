@@ -1,5 +1,5 @@
 /**
- * Wave 9 ledger safety (docs/accounting-audit-2026-10.md, section 7).
+ * Wave 9 ledger safety (docs/archive/accounting/accounting-audit-2026-10.md, section 7).
  *
  * Live paths that could commit an unbalanced active voucher, and the automatic
  * FX revaluation that posted wrong journals:

@@ -1,6 +1,6 @@
 /**
  * Real-device workflow probes for the ERP phone remediation (items 1–14 of
- * docs/erp-mobile-program.md, "Real-device remediation").
+ * docs/ui/erp-mobile-program.md, "Real-device remediation").
  *
  * The route sweep in verify-erp-mobile-program.mjs proves each page loads without
  * overflow; these probes drive the phone workflows themselves: open the record, the

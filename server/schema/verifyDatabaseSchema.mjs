@@ -40,7 +40,7 @@ export async function verifyDatabaseSchema(
   if (!history.exists) {
     problems.push(
       "public.schema_migrations does not exist: this database has never been migrated or adopted. " +
-        "Fresh database: run `npm run db:migrate`. Existing ERP database: run `npm run db:adopt` (see docs/database-migrations.md)."
+        "Fresh database: run `npm run db:migrate`. Existing ERP database: run `npm run db:adopt` (see docs/engineering/database-migrations.md)."
     );
     return { ok: false, problems, summary };
   }

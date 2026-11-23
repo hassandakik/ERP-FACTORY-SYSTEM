@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import "./StockItemsModern.css";
+import "./StockItemsModernPart2.css";
 import { StockItemsDialogs } from "./StockItemsDialogs";
 import { useStockItemsViewState, type StockItemsModel } from "./useStockItemsViewState";
 import { StockItemsViewErpListTableSection } from "./StockItemsViewErpListTableSection";

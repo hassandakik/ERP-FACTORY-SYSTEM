@@ -10,25 +10,21 @@ import {
   IDLE_REFRESH_MS,
   MAX_DIRTY_LATENCY_MS,
 } from "./screen-feed-capture-policy";
-import { normalizeScreenFeedPoint } from "./screen-feed-viewing-quality";
-import { sendScreenFeedControlMessage, subscribeScreenFeedTransportStatus } from "@/lib/screen-feed-binary-transport";
 import {
   BACKGROUND_MUTATION_MIN_GAP_MS,
   CAPTURE_MUTATION_ATTRIBUTE_FILTER,
   INTERACTION_ACTIVE_WINDOW_MS,
-  POINTER_INTERVAL_MS,
-  POLL_INTERVAL_MS,
-  UNWATCHED_POLL_INTERVAL_MS,
   compactFailureReason,
-  cursorsDiffer,
-  ignoredForCapture,
   loadScreenFeedCaptureEngine,
   mutationHasVisibleChange,
   reportCaptureFailure,
   scheduleCaptureWork,
-  trimLabel,
-  type ClickEvent,
 } from "./loadScreenFeedCaptureEngine";
+import { screenFeedStep3 } from "./screenFeedStep3";
+import { screenFeedStep4 } from "./screenFeedStep4";
+import { screenFeedStep5 } from "./screenFeedStep5";
+import { screenFeedStep6 } from "./screenFeedStep6";
+import { screenFeedStep7 } from "./screenFeedStep7";
 
 export function useScreenFeed() {
   const busyRef = useRef(false);
@@ -55,14 +51,8 @@ export function useScreenFeed() {
     let disposed = false;
     let lastObservedHref = window.location.href;
     let mutationObserver: MutationObserver | null = null;
-    const clickBuffer: ClickEvent[] = [];
-    const trackedScrollElements = new Set<HTMLElement>();
-
-    const clearCaptureTimer = () => {
-      if (captureTimerRef.current) clearTimeout(captureTimerRef.current);
-      captureTimerRef.current = null;
-      captureDueAtRef.current = 0;
-    };
+    const step5Result = screenFeedStep5(captureTimerRef, captureDueAtRef);
+    const { clickBuffer, trackedScrollElements, clearCaptureTimer } = step5Result;
 
     function scheduleAt(dueAt: number) {
       if (!watchedRef.current || document.visibilityState !== "visible" || disposed || busyRef.current) return;
@@ -111,43 +101,18 @@ export function useScreenFeed() {
       scheduleAt(Math.max(minGapAt, Math.min(settleAt, maxLatencyAt)));
     }
 
-    function completeCaptureCycle(result: {
-      uploaded: boolean;
-      unchanged: boolean;
-      failed: boolean;
-      cancelled: boolean;
-      signature: string | null;
-      latestClickTs: number;
-      durationMs: number;
-    }) {
-      lastCaptureAtRef.current = Date.now();
-      lastCaptureDurationRef.current = Math.max(0, result.durationMs);
-      if (result.cancelled) {
-        if (watchedRef.current && document.visibilityState === "visible") {
-          if (!dirtyRef.current) {
-            dirtySinceRef.current = Date.now();
-            pendingMinGapRef.current = ACTIVE_CAPTURE_MIN_GAP_MS;
-          }
-          dirtyRef.current = true;
-        }
-        return;
-      }
-      if (result.uploaded) {
-        lastSignatureRef.current = result.signature;
-        lastUploadedClickTsRef.current = result.latestClickTs;
-      } else if (result.unchanged && result.signature) {
-        lastSignatureRef.current = result.signature;
-      }
-      if (!result.failed) consecutiveFailuresRef.current = 0;
-      if (result.failed) {
-        consecutiveFailuresRef.current += 1;
-        if (!dirtyRef.current) {
-          dirtySinceRef.current = Date.now();
-          pendingMinGapRef.current = ACTIVE_CAPTURE_MIN_GAP_MS;
-        }
-        dirtyRef.current = true;
-      }
-    }
+    const step6Result = screenFeedStep6(
+      lastCaptureAtRef,
+      lastCaptureDurationRef,
+      watchedRef,
+      dirtyRef,
+      dirtySinceRef,
+      pendingMinGapRef,
+      lastSignatureRef,
+      lastUploadedClickTsRef,
+      consecutiveFailuresRef
+    );
+    const { completeCaptureCycle } = step6Result;
 
     function finishSchedulingAfterCapture(failed: boolean) {
       if (!watchedRef.current || document.visibilityState !== "visible" || disposed) return;
@@ -233,45 +198,14 @@ export function useScreenFeed() {
       }, interactive);
     }
 
-    const onPointerMove = (event: PointerEvent) => {
-      if (!watchedRef.current) return;
-      const point = normalizeScreenFeedPoint(event.clientX, event.clientY, window.innerWidth, window.innerHeight);
-      pointerRef.current = { ...point, visible: true, ts: Date.now() };
-    };
-    const onPointerLeave = () => {
-      if (!watchedRef.current) return;
-      const previous = pointerRef.current ?? { x: 0, y: 0, visible: false, ts: Date.now() };
-      pointerRef.current = { ...previous, visible: false, ts: Date.now() };
-    };
-    const noteInteraction = () => {
-      lastInteractionAtRef.current = Date.now();
-    };
-    const onClick = (event: MouseEvent) => {
-      if (!watchedRef.current) return;
-      const target =
-        event.target instanceof HTMLElement
-          ? event.target
-          : event.target instanceof Element
-            ? event.target.parentElement
-            : null;
-      if (!target || target.closest("[data-screenfeed-ignore='true']")) return;
-      noteInteraction();
-      const point = normalizeScreenFeedPoint(event.clientX, event.clientY, window.innerWidth, window.innerHeight);
-      clickBuffer.push({ ...point, label: trimLabel(target), ts: Date.now() });
-      if (clickBuffer.length > 50) clickBuffer.shift();
-      markDirty();
-    };
-    const onInput = (event: Event) => {
-      if (!watchedRef.current || ignoredForCapture(event.target as Node | null)) return;
-      noteInteraction();
-      markDirty();
-    };
-    const onScroll = (event: Event) => {
-      if (!watchedRef.current || ignoredForCapture(event.target as Node | null)) return;
-      noteInteraction();
-      if (event.target instanceof HTMLElement) trackedScrollElements.add(event.target);
-      markDirty();
-    };
+    const step7Result = screenFeedStep7(
+      { clickBuffer, trackedScrollElements },
+      watchedRef,
+      pointerRef,
+      lastInteractionAtRef,
+      markDirty
+    );
+    const { onPointerMove, onPointerLeave, noteInteraction, onClick, onInput, onScroll } = step7Result;
     const onResize = () => {
       if (!watchedRef.current) return;
       noteInteraction();
@@ -286,24 +220,8 @@ export function useScreenFeed() {
       markDirty({ urgent: true });
     };
 
-    const sendPointerUpdate = () => {
-      const cursor = pointerRef.current;
-      if (
-        !watchedRef.current ||
-        document.visibilityState !== "visible" ||
-        !cursor ||
-        !cursorsDiffer(lastSentPointerRef.current, cursor)
-      )
-        return;
-      if (sendScreenFeedControlMessage({ type: "screen-feed:cursor", tabId, cursor })) {
-        lastSentPointerRef.current = cursor;
-      }
-    };
-    const startPointerLoop = () => {
-      if (pointerTimerRef.current || document.visibilityState !== "visible") return;
-      sendPointerUpdate();
-      pointerTimerRef.current = setInterval(sendPointerUpdate, POINTER_INTERVAL_MS);
-    };
+    const step3Result = screenFeedStep3(pointerRef, watchedRef, lastSentPointerRef, tabId, pointerTimerRef);
+    const { sendPointerUpdate, startPointerLoop } = step3Result;
     const stopPointerLoop = () => {
       if (pointerTimerRef.current) clearInterval(pointerTimerRef.current);
       pointerTimerRef.current = null;
@@ -329,127 +247,34 @@ export function useScreenFeed() {
       });
     };
 
-    const stopCapturing = () => {
-      clearCaptureTimer();
-      stopPointerLoop();
-      stopMutationObserver();
-      lastSignatureRef.current = null;
-      lastUploadedClickTsRef.current = 0;
-      lastCaptureAtRef.current = 0;
-      lastInteractionAtRef.current = 0;
-      lastCaptureDurationRef.current = 0;
-      consecutiveFailuresRef.current = 0;
-      dirtyRef.current = false;
-      dirtySinceRef.current = 0;
-      pendingMinGapRef.current = ACTIVE_CAPTURE_MIN_GAP_MS;
-      clickBuffer.length = 0;
-      trackedScrollElements.clear();
-      pointerRef.current = null;
-    };
-
-    const applyWatchStatus = (watched: boolean, fast: boolean) => {
-      const wasWatched = watchedRef.current;
-      const modeChanged = fastModeRef.current !== fast;
-      fastModeRef.current = fast;
-      if (watched) {
-        watchedRef.current = true;
-        startMutationObserver();
-        startPointerLoop();
-        if (!wasWatched || modeChanged) {
-          lastSignatureRef.current = null;
-          markDirty({ urgent: true });
-        }
-      } else if (wasWatched) {
-        watchedRef.current = false;
-        stopCapturing();
-      }
-    };
-
-    const pollWatcherStatus = async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const response = await fetch(`/api/screen-feed/being-watched?tabId=${encodeURIComponent(tabId)}`, {
-          credentials: "include",
-        });
-        if (!response.ok) return applyWatchStatus(false, false);
-        const data = await response.json();
-        applyWatchStatus(Boolean(data?.watched), Boolean(data?.fast));
-      } catch {
-        applyWatchStatus(false, false);
-      }
-    };
-
-    let pollId: ReturnType<typeof setInterval> | null = null;
-    let pollIntervalMs = 0;
-    const stopFallbackPolling = () => {
-      if (pollId) clearInterval(pollId);
-      pollId = null;
-      pollIntervalMs = 0;
-    };
-    const startFallbackPolling = () => {
-      const desiredInterval = watchedRef.current ? POLL_INTERVAL_MS : UNWATCHED_POLL_INTERVAL_MS;
-      if (pollId && pollIntervalMs === desiredInterval) return;
-      const firstRun = !pollId;
-      if (pollId) clearInterval(pollId);
-      pollIntervalMs = desiredInterval;
-      if (firstRun) void pollWatcherStatus();
-      pollId = setInterval(() => {
-        void pollWatcherStatus();
-        startFallbackPolling();
-      }, desiredInterval);
-    };
-
-    const bindProducer = () => {
-      if (!sendScreenFeedControlMessage({ type: "screen-feed:producer-bind", tabId })) startFallbackPolling();
-    };
-    const unsubscribeTransport = subscribeScreenFeedTransportStatus((message) => {
-      if (message.type === "screen-feed-transport-ready") {
-        stopFallbackPolling();
-        bindProducer();
-        return;
-      }
-      if (message.type === "screen-feed:producer-bound") {
-        stopFallbackPolling();
-        return;
-      }
-      if (message.type === "screen-feed:status") {
-        applyWatchStatus(Boolean(message.watched), Boolean(message.fast));
-        return;
-      }
-      if (message.type === "screen-feed-transport-disconnected") startFallbackPolling();
-    });
-    // Recovery only. In the normal path the socket readiness event immediately
-    // stops this before the first interval fires.
-    startFallbackPolling();
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState !== "visible") {
-        clearCaptureTimer();
-        stopPointerLoop();
-        stopMutationObserver();
-        return;
-      }
-      bindProducer();
-      if (watchedRef.current) {
-        startMutationObserver();
-        startPointerLoop();
-        lastSignatureRef.current = null;
-        markDirty({ urgent: true });
-        sendPointerUpdate();
-      }
-      if (pollId) void pollWatcherStatus();
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onPointerLeave, { passive: true });
-    window.addEventListener("click", onClick, { capture: true });
-    document.addEventListener("input", onInput, { capture: true });
-    document.addEventListener("change", onInput, { capture: true });
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    window.addEventListener("resize", onResize, { passive: true });
-    window.addEventListener("popstate", onNavigation);
-    window.addEventListener("hashchange", onNavigation);
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    const step4Result = screenFeedStep4(
+      { startPointerLoop, sendPointerUpdate, onPointerMove, onPointerLeave, onClick },
+      clearCaptureTimer,
+      stopPointerLoop,
+      stopMutationObserver,
+      lastSignatureRef,
+      lastUploadedClickTsRef,
+      lastCaptureAtRef,
+      lastInteractionAtRef,
+      lastCaptureDurationRef,
+      consecutiveFailuresRef,
+      dirtyRef,
+      dirtySinceRef,
+      pendingMinGapRef,
+      clickBuffer,
+      trackedScrollElements,
+      pointerRef,
+      watchedRef,
+      fastModeRef,
+      startMutationObserver,
+      markDirty,
+      tabId,
+      onInput,
+      onScroll,
+      onResize,
+      onNavigation
+    );
+    const { stopCapturing, stopFallbackPolling, unsubscribeTransport, onVisibilityChange } = step4Result;
 
     return () => {
       disposed = true;

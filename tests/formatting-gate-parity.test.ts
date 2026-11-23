@@ -16,7 +16,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const WORKFLOW_FILES = [".github/workflows/ci.yml"] as const;
+const WORKFLOW_FILES = [".github/workflows/pr-checks.yml"] as const;
 const CIRCLECI_CONFIG = ".circleci/config.yml";
 const LOCAL_SCRIPT = "scripts/check-changed-file-formatting.mjs";
 

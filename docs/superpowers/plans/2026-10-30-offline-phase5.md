@@ -35,7 +35,7 @@ Phase 3 owns the factory HTTPS LAN edge, local PostgreSQL installation and site 
 - Encrypted batch persisted without sensitive plaintext, read unlocked only under a live verified actor, lock and unlock transitions.
 - Reject changed grant salt, raw body injected in an encrypted grant, expired grant, wrong-actor unlock, and cold-start unlock.
 - Existing Phase 2 read-cache/pagination regressions.
-- Typecheck and Prettier check in `.github/workflows/offline-phase5-check.yml`.
+- Typecheck and Prettier check in `.github/workflows/offline-phase5-check.yml` (since 2026-11-23: `.github/workflows/phase-contracts.yml`).
 
 ## Remaining operational acceptance
 

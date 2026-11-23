@@ -2,7 +2,7 @@
 
 ## Committed implementation
 
-The controlled migration runner is now exercised against a **real disposable PostgreSQL 18 database** in `.github/workflows/database-migration-tests.yml` on relevant pull requests. Node-only contract tests also run in that workflow.
+The controlled migration runner is now exercised against a **real disposable PostgreSQL 18 database** in `.github/workflows/database-migration-tests.yml` (since 2026-11-23: `.github/workflows/pr-checks.yml`) on relevant pull requests. Node-only contract tests also run in that workflow.
 
 Run (inside the isolated, locally hosted test environment only):
 

@@ -1,9 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Boxes, Coins, ShieldCheck, Layers, Wallet, UsersRound } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/properties/config/rentalSections";
@@ -15,10 +11,12 @@ import { CreateUnitDialog } from "./property-rental/components/CreateUnitDialog"
 import { UnitActionDialog } from "./property-rental/components/UnitActionDialog";
 import { BulkPaymentDialog } from "./property-rental/components/BulkPaymentDialog";
 import { RentalUnitCards } from "./property-rental/components/RentalUnitCards";
-import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { PaymentsReconciliation } from "./property-rental/components/PaymentsReconciliation";
 import { usePropertyRentalPageState } from "./usePropertyRentalPageState";
 import { PropertyRentalUnitsTable } from "./PropertyRentalUnitsTable";
+import { PropertyRentalPageSection1 } from "./PropertyRentalPageSection1";
+import { PropertyRentalPageSection2 } from "./PropertyRentalPageSection2";
+import { PropertyRentalPageSection3 } from "./PropertyRentalPageSection3";
 
 export default function PropertyRentalPage(props: Props) {
   const m = usePropertyRentalPageState(props);
@@ -151,182 +149,32 @@ export default function PropertyRentalPage(props: Props) {
           </p>
         )}
         {phoneCards ? (
-          <ErpMobileSummaryGrid
-            className={isPropertiesRental ? "properties-rentals-mobile-stats" : undefined}
-            data-testid={`summary-${testIdPrefix}`}
-            items={[
-              { label: "TOTAL UNITS", value: units.length },
-              {
-                label: "RENT / MONTH",
-                value: `${summaryMoney(totals.totalMonthlyRent)}`,
-                valueClassName: "text-blue-600 dark:text-blue-400",
-              },
-              {
-                label: isPropertiesRental ? "TO COLLECT" : "OUTSTANDING",
-                value: `${summaryMoney(totals.totalOwed)}`,
-                valueClassName: isPropertiesRental
-                  ? "text-green-600 dark:text-green-400"
-                  : "text-red-600 dark:text-red-400",
-              },
-              {
-                label: isPropertiesRental ? "OWED TO TENANTS" : "CREDIT",
-                value: `${summaryMoney(totals.totalCredit)}`,
-                valueClassName: isPropertiesRental
-                  ? "text-red-600 dark:text-red-400"
-                  : "text-green-600 dark:text-green-400",
-              },
-              {
-                label: isPropertiesRental ? "GUARANTEE HELD" : "TOTAL GUARANTEE",
-                value: guaranteeValue,
-                valueClassName: isPropertiesRental ? "text-red-600 dark:text-red-400" : undefined,
-              },
-              { label: usesRentExpensePaidBasis ? "TOTAL PAID · LEDGER BASIS" : paidLabel, value: paidValue },
-            ]}
+          <PropertyRentalPageSection1
+            isPropertiesRental={isPropertiesRental}
+            testIdPrefix={testIdPrefix}
+            units={units}
+            summaryMoney={summaryMoney}
+            totals={totals}
+            guaranteeValue={guaranteeValue}
+            usesRentExpensePaidBasis={usesRentExpensePaidBasis}
+            paidLabel={paidLabel}
+            paidValue={paidValue}
           />
         ) : (
           /* Summary tiles: six equal tiles; the former Outstanding/Credit pair overflowed its card at
              tablet widths. */
-          <div
-            className={
-              isPropertiesRental
-                ? "properties-rentals-kpis grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
-                : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2"
-            }
-          >
-            <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--units" : undefined}>
-              <CardHeader className="px-3 pt-3 pb-1">
-                {isPropertiesRental && (
-                  <span className="properties-rentals-stat-icon" aria-hidden="true">
-                    <Boxes className="h-[19px] w-[19px]" />
-                  </span>
-                )}
-                <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-                  TOTAL UNITS
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-3 pb-3">
-                <div className="text-lg font-bold" data-testid={`stat-${testIdPrefix}-total-units`}>
-                  {units.length}
-                </div>
-              </CardContent>
-            </Card>
-            <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--rent" : undefined}>
-              <CardHeader className="px-3 pt-3 pb-1">
-                {isPropertiesRental && (
-                  <span className="properties-rentals-stat-icon" aria-hidden="true">
-                    <Coins className="h-[19px] w-[19px]" />
-                  </span>
-                )}
-                <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-                  RENT / MONTH
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-3 pb-3">
-                <div
-                  className="text-lg font-bold text-blue-600 dark:text-blue-400"
-                  data-testid={`stat-${testIdPrefix}-monthly-rent`}
-                >
-                  {summaryMoney(totals.totalMonthlyRent)}
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">expected from active leases</p>
-              </CardContent>
-            </Card>
-            <Card
-              className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--guarantee" : undefined}
-            >
-              <CardHeader className="px-3 pt-3 pb-1">
-                {isPropertiesRental && (
-                  <span className="properties-rentals-stat-icon" aria-hidden="true">
-                    <ShieldCheck className="h-[19px] w-[19px]" />
-                  </span>
-                )}
-                <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-                  {isPropertiesRental ? "GUARANTEE HELD" : "TOTAL GUARANTEE"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-3 pb-3">
-                <div
-                  className={`text-lg font-bold ${isPropertiesRental ? "text-red-600 dark:text-red-400" : ""}`}
-                  data-testid={`stat-${testIdPrefix}-total-guarantee`}
-                >
-                  {guaranteeValue}
-                </div>
-              </CardContent>
-            </Card>
-            <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--paid" : undefined}>
-              <CardHeader className="px-3 pt-3 pb-1">
-                {isPropertiesRental && (
-                  <span className="properties-rentals-stat-icon" aria-hidden="true">
-                    <Layers className="h-[19px] w-[19px]" />
-                  </span>
-                )}
-                <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-                  {paidLabel}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-3 pb-3">
-                <div
-                  className={`text-lg font-bold ${summaryPaid > 0 ? "text-green-600 dark:text-green-400" : ""}`}
-                  data-testid={`stat-${testIdPrefix}-total-paid`}
-                >
-                  {paidValue}
-                </div>
-                {usesRentExpensePaidBasis && (
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Recognized rent · ledger basis, including accruals
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-            <Card
-              className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--collect" : undefined}
-            >
-              <CardHeader className="px-3 pt-3 pb-1">
-                {isPropertiesRental && (
-                  <span className="properties-rentals-stat-icon" aria-hidden="true">
-                    <Wallet className="h-[19px] w-[19px]" />
-                  </span>
-                )}
-                <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-                  {isPropertiesRental ? "TO COLLECT" : "OUTSTANDING"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-3 pb-3">
-                <div
-                  className={`text-lg font-bold ${isPropertiesRental ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
-                  data-testid={`stat-${testIdPrefix}-total-outstanding`}
-                >
-                  {summaryMoney(totals.totalOwed)}
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {isPropertiesRental ? "tenants owe you" : "owed by tenants"}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--owed" : undefined}>
-              <CardHeader className="px-3 pt-3 pb-1">
-                {isPropertiesRental && (
-                  <span className="properties-rentals-stat-icon" aria-hidden="true">
-                    <UsersRound className="h-[19px] w-[19px]" />
-                  </span>
-                )}
-                <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-                  {isPropertiesRental ? "OWED TO TENANTS" : "CREDIT"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-3 pb-3">
-                <div
-                  className={`text-lg font-bold ${isPropertiesRental ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
-                  data-testid={`stat-${testIdPrefix}-total-credit`}
-                >
-                  {summaryMoney(totals.totalCredit)}
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {isPropertiesRental ? "tenant prepayments / overpayments" : "advance / overpaid"}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+          <PropertyRentalPageSection2
+            isPropertiesRental={isPropertiesRental}
+            testIdPrefix={testIdPrefix}
+            units={units}
+            summaryMoney={summaryMoney}
+            totals={totals}
+            guaranteeValue={guaranteeValue}
+            paidLabel={paidLabel}
+            summaryPaid={summaryPaid}
+            paidValue={paidValue}
+            usesRentExpensePaidBasis={usesRentExpensePaidBasis}
+          />
         )}
 
         {phoneCards ? (
@@ -378,58 +226,14 @@ export default function PropertyRentalPage(props: Props) {
         )}
 
         {renameGroup && (
-          <Dialog open onOpenChange={(open) => !open && !renameLocationGroup.isPending && setRenameGroup(null)}>
-            <DialogContent data-testid={`dialog-${testIdPrefix}-rename-group`}>
-              <DialogHeader>
-                <DialogTitle>Rename location group</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-2">
-                <Label htmlFor="rename-rental-location-group">Group name</Label>
-                <Input
-                  id="rename-rental-location-group"
-                  value={newGroupName}
-                  maxLength={120}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (
-                      e.key === "Enter" &&
-                      newGroupName.trim() &&
-                      newGroupName.trim().toUpperCase() !== renameGroup.name.toUpperCase() &&
-                      !renameLocationGroup.isPending
-                    ) {
-                      renameLocationGroup.mutate({
-                        unitId: renameGroup.unitId,
-                        locationGroup: newGroupName.trim(),
-                      });
-                    }
-                  }}
-                  data-testid={`input-${testIdPrefix}-rename-group`}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Renames this location for all its warehouses or shops in this company. Contracts, payments, and
-                  accounting records are unchanged.
-                </p>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setRenameGroup(null)} disabled={renameLocationGroup.isPending}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={() =>
-                    renameLocationGroup.mutate({ unitId: renameGroup.unitId, locationGroup: newGroupName.trim() })
-                  }
-                  disabled={
-                    !newGroupName.trim() ||
-                    newGroupName.trim().toUpperCase() === renameGroup.name.toUpperCase() ||
-                    renameLocationGroup.isPending
-                  }
-                  data-testid={`button-${testIdPrefix}-save-group`}
-                >
-                  {renameLocationGroup.isPending ? "Saving…" : `Rename ${renameGroup.count} units`}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <PropertyRentalPageSection3
+            renameLocationGroup={renameLocationGroup}
+            setRenameGroup={setRenameGroup}
+            testIdPrefix={testIdPrefix}
+            newGroupName={newGroupName}
+            setNewGroupName={setNewGroupName}
+            renameGroup={renameGroup}
+          />
         )}
 
         {/* Confirm delete unit dialog */}

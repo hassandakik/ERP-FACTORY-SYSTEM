@@ -179,7 +179,7 @@ export function registerSchemaDiagnosticRoutes(app: Express) {
     }
     return res.status(410).json({
       ok: false,
-      // Schema changes are applied only by scripts/db/migrate.mjs (docs/database-migrations.md).
+      // Schema changes are applied only by scripts/db/migrate.mjs (docs/engineering/database-migrations.md).
       code: "SCHEMA_MANAGED_BY_MIGRATIONS",
     });
   });

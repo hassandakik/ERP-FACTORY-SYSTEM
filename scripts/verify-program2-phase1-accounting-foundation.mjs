@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
 const phaseDocumentPath = "docs/archive/program-2-phase-1-accounting-foundation.md";
-const inventoryPath = "docs/program-2-posting-path-inventory.json";
+const inventoryPath = "docs/accounting/program-2-posting-path-inventory.json";
 const accountingBoundaryPath = "server/services/accounting/index.ts";
 const requiredFiles = [
   phaseDocumentPath,

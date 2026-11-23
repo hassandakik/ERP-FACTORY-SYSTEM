@@ -41,7 +41,7 @@ describe("tracking continuous-list cleanup", () => {
   });
 
   it("keeps the quality reference synchronized with the zero type-escape rule", () => {
-    const qualityProgram = source("docs/system-quality-program.md");
+    const qualityProgram = source("docs/engineering/system-quality-program.md");
 
     // Type escapes are forbidden outright (scripts/audit-type-escapes.mjs,
     // ESLint no-explicit-any), so the reference figure is fixed at zero.
