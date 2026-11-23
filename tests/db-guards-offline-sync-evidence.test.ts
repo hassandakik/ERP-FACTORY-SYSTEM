@@ -69,7 +69,13 @@ const EVIDENCE_TABLES = [
   { table: "factory_edge_voucher_outbox", message: "EDGE_OUTBOX_IMMUTABLE" },
 ];
 
-/** Counters and cursors: working state that is meant to change. */
+/**
+ * Counters, cursors and replay digests: working state that is meant to change.
+ * factory_edge_pc_row_digests holds the latest digest of each row an offline
+ * factory-request replay wrote for a PC; the apply handler deletes and rewrites
+ * entries as rows change (server/edge/phase9FactoryRequestApply.ts), so it is
+ * not append-only evidence.
+ */
 const WORKING_STATE_TABLES = [
   "factory_edge_apply_cursor",
   "factory_edge_attachment_counter",
@@ -77,6 +83,7 @@ const WORKING_STATE_TABLES = [
   "factory_edge_event_stage_cursor",
   "factory_edge_outbox_counter",
   "factory_edge_payment_counter",
+  "factory_edge_pc_row_digests",
   "factory_edge_pos_counter",
   "factory_edge_pressing_counter",
   "factory_edge_receiving_counter",
