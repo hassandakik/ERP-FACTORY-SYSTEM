@@ -179,8 +179,8 @@ export type NotificationPushSubscription = typeof notificationPushSubscriptions.
 /** Durable retry queue for one notification/device; unique to prevent duplicate jobs. */
 export const notificationPushDeliveries = pgTable("notification_push_deliveries", {
   id: serial("id").primaryKey(),
-  notificationId: integer("notification_id").notNull(),
-  subscriptionId: integer("subscription_id").notNull(),
+  notificationId: integer("notification_id").notNull().references(() => notifications.id, { onDelete: "cascade" }),
+  subscriptionId: integer("subscription_id").notNull().references(() => notificationPushSubscriptions.id, { onDelete: "cascade" }),
   status: text("status").notNull().default("pending"),
   attempts: integer("attempts").notNull().default(0),
   nextAttemptAt: timestamp("next_attempt_at").notNull().defaultNow(),
