@@ -10,20 +10,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { customers, ledgerAccounts, locations, stockItems } from "@shared/schema";
 import { db } from "../../db";
-
-/**
- * A positive integer id written canonically (42 or "42"), else null. Routes
- * later read ids with parseInt or Number, which disagree on input such as
- * "42junk" or "1e2", so only the form both read the same way is accepted.
- */
-function canonicalId(value: unknown): number | null {
-  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0 ? value : null;
-  if (typeof value === "string" && /^[1-9]\d*$/.test(value)) {
-    const id = Number(value);
-    return Number.isSafeInteger(id) ? id : null;
-  }
-  return null;
-}
+import { canonicalId } from "../../lib/canonicalId";
 
 /** An optional id the request left out: null, undefined, empty, or zero. */
 function isAbsentId(value: unknown): boolean {

@@ -7,6 +7,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdatePricesInput, bulkUpdateUomInput, importOpeningBalancesInput } from "./stockItemBulkSchemas";
 import { logAudit } from "../../_helpers";
+import { ownLocationIds, strictIds } from "../../helpers/companyOwnership";
 import { stockItems } from "@shared/schema";
 import { eq, and, or } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
@@ -37,6 +38,15 @@ export function registerStockItemBulkRoutesPart1(app: Express) {
 
         const companyId = req.session.currentCompanyId;
 
+        // A location price may only be written for one of this company's
+        // locations; another company's location answers like a missing one.
+        const requestedLocationIds = strictIds(prices.map((entry) => entry.locationId));
+        if (!requestedLocationIds) return res.status(400).json({ message: "Invalid locationId" });
+        const ownedLocationIds = await ownLocationIds(companyId, requestedLocationIds);
+        if (ownedLocationIds.size !== requestedLocationIds.length) {
+          return res.status(404).json({ message: "Location not found" });
+        }
+
         // Pre-fetch all items + aliases once to avoid N+1
         const allItems = await storage.getAllStockItems(companyId);
         const allAliases = await storage.getAllCompanyCodeAliases(companyId);
@@ -65,7 +75,7 @@ export function registerStockItemBulkRoutesPart1(app: Express) {
           const item = itemsByCode.get((barcode as string).toLowerCase());
           if (item) {
             if (locationId) {
-              locationUpdates.push({ stockItemId: item.id, locationId, sellingPrice });
+              locationUpdates.push({ stockItemId: item.id, locationId: Number(locationId), sellingPrice });
             } else {
               globalUpdates.push({ id: item.id, sellingPrice });
             }

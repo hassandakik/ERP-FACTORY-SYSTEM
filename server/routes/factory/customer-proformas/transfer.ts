@@ -97,16 +97,19 @@ export function registerFactoryCustomerProformaTransferRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { lineId } = validatedInput(req, toggleProformaLineFixedInput).params;
+        // The line belongs to the company through its proforma; a line of
+        // another company's proforma answers exactly like a missing one.
         const [line] = await db
-          .select()
+          .select({ id: customerProformaLines.id, priceFixed: customerProformaLines.priceFixed })
           .from(customerProformaLines)
-          .where(eq(customerProformaLines.id, lineId))
+          .innerJoin(customerProformas, eq(customerProformas.id, customerProformaLines.proformaId))
+          .where(and(eq(customerProformaLines.id, lineId), eq(customerProformas.companyId, companyId)))
           .limit(1);
         if (!line) return res.status(404).json({ message: "Line not found" });
         const [updated] = await db
           .update(customerProformaLines)
           .set({ priceFixed: !line.priceFixed })
-          .where(eq(customerProformaLines.id, lineId))
+          .where(eq(customerProformaLines.id, line.id))
           .returning();
         res.json(updated);
       } catch (error: unknown) {
