@@ -49,6 +49,8 @@ const EVENT_TYPES = [
     color: "text-emerald-500",
     bg: "bg-emerald-500/10",
   },
+  { id: "ERP_FX_REVALUATION_POSTED", label: "FX Revaluation Posted", description: "Automatic FX valuation journal is committed.", icon: FileText, group: "Accounting", color: "text-blue-500", bg: "bg-blue-500/10" },
+  { id: "ERP_INTERCOMPANY_PAYMENT_POSTED", label: "Intercompany Payment Posted", description: "A mirrored intercompany payment is committed.", icon: ArrowLeftRight, group: "Intercompany", color: "text-purple-500", bg: "bg-purple-500/10" },
   { id: "ERP_VOUCHER_UPDATED", label: "Voucher Updated", description: "An ERP journal voucher edit is saved.", icon: FileText, group: "Accounting", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "ERP_VOUCHER_DELETED", label: "Voucher Deleted", description: "An ERP journal or payment voucher is deleted.", icon: FileText, group: "Accounting", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "ERP_PAYMENT_POSTED", label: "Payment Posted", description: "An ERP outgoing payment is posted.", icon: FileText, group: "Accounting", color: "text-blue-500", bg: "bg-blue-500/10" },
