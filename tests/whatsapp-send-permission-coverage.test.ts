@@ -2,7 +2,8 @@
  * The company WhatsApp account: manual sends (send-net-position,
  * send-np-all-now, send-stock-report) and the recipient list they send to
  * need the named export permission exp_whatsapp_send. The chat pickers and
- * instance-state checks stay readable by any signed-in user.
+ * instance-state checks (the account's contacts and groups) need the same
+ * permission, or an Admin, Owner or Developer role.
  *
  * Real HTTP app in one rolled-back transaction per test; Green API, the
  * report renderers and the e-mail transport are mocked at their module
@@ -127,16 +128,20 @@ describe("WhatsApp send permission", () => {
     });
   });
 
-  it("keeps chats and instance state readable without the permission", async () => {
+  it("refuses chats and instance state without the permission, before contacting the account", async () => {
     await withFactoryWorld(async (w) => {
       await denyRole(w, "Manager");
       const manager = await w.agentFor("Manager");
-      const chats = await manager.get("/api/whatsapp/chats");
-      expect(chats.status).toBe(200);
-      expect(chats.body).toEqual([{ id: "1203630001@g.us", name: "Sales" }]);
-      expect((await manager.get("/api/whatsapp/chats/pos")).status).toBe(200);
-      expect((await manager.get("/api/whatsapp/instance-state/main")).body).toEqual({ state: "authorized" });
-      expect((await manager.get("/api/whatsapp/instance-state/pos")).body).toEqual({ state: "authorized" });
+      for (const route of [
+        "/api/whatsapp/chats",
+        "/api/whatsapp/chats/pos",
+        "/api/whatsapp/instance-state/main",
+        "/api/whatsapp/instance-state/pos",
+      ]) {
+        expect((await manager.get(route)).status, route).toBe(403);
+      }
+      expect(m.chats).not.toHaveBeenCalled();
+      expect(m.state).not.toHaveBeenCalled();
       for (const mock of sendMocks()) expect(mock).not.toHaveBeenCalled();
     });
   });
@@ -144,6 +149,8 @@ describe("WhatsApp send permission", () => {
   it("lets a Manager holding the permission manage recipients and send", async () => {
     await withFactoryWorld(async (w) => {
       const manager = await w.agentFor("Manager");
+      const chats = await manager.get("/api/whatsapp/chats");
+      expect([chats.status, chats.body]).toEqual([200, [{ id: "1203630001@g.us", name: "Sales" }]]);
       const created = await manager.post("/api/whatsapp/recipients").send({ chatId: "1203630002@g.us", name: "Ops" });
       expect(created.status).toBe(200);
       expect(created.body).toMatchObject({ chatId: "1203630002@g.us", name: "Ops", isGroup: true, active: true });

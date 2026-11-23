@@ -2,36 +2,32 @@ import { ChangeEvent } from "react";
 import { Redirect } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Ship, AlertTriangle, Filter, ChevronDown, X } from "lucide-react";
+import { Ship, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { cn } from "@/lib/utils";
 import { isBlockingQueryError } from "@/lib/abortError";
 import { ContainerDrawer } from "./git-containers/ContainerDrawer";
 import { ContainerTable } from "./git-containers/ContainerTable";
-import { ContainerBulkActions } from "./git-containers/ContainerBulkActions";
-import { FilterBar, countGitContainerFilters } from "./git-containers/FilterBar";
-import { ErpFilterSheet } from "@/components/ui/erp-mobile-filters";
+import { countGitContainerFilters } from "./git-containers/FilterBar";
 import { ImportResultBanner } from "./git-containers/ImportResultBanner";
 import { useGITContainersState } from "./useGITContainersState";
-import { GITContainersPopoverSection, GITContainersSection, GITContainersSection2 } from "./GITContainersSection";
-import { SearchField } from "@/components/ui/search-field";
+import { GITContainersSection, GITContainersSection2 } from "./GITContainersSection";
+import { GITContainersActiveFilterChips, buildGITContainersFilterChips } from "./GITContainersFilterChips";
+import { GITContainersFilterPanels } from "./GITContainersFilterPanels";
+import { GITContainersToolbar } from "./GITContainersToolbar";
 import { sendGitContainersToWhatsApp } from "./gitContainersWhatsApp";
 
 export default function GITContainers(props: { embedded?: boolean }) {
+  const state = useGITContainersState(props);
   const {
     agentFilters,
-    agents,
     allCompanies,
     allContainers,
-    allEtaDates,
     arrived,
     atPort,
     atSea,
     colVis,
-    companies,
     companyFilter,
     containerFilters,
-    containerNumbers,
     data,
     delayed,
     delayedFilter,
@@ -44,27 +40,22 @@ export default function GITContainers(props: { embedded?: boolean }) {
     fileInputRef,
     filteredContainers,
     freightFilter,
-    hasContainersWithNoEta,
     importMutation,
     importResult,
     inTransit,
     isAllowed,
     isError,
     isLoading,
-    isPhoneLayout,
     isProperties,
     isViewOnly,
     leftDar,
     locationFilters,
-    locations,
     notesFilter,
     offloadOverdue,
     openDrawer,
-    otwHiddenCount,
     printRef,
     refetch,
     restrictedToCurrentCompany,
-    search,
     setAgentFilters,
     setAllCompanies,
     setCompanyFilter,
@@ -84,23 +75,17 @@ export default function GITContainers(props: { embedded?: boolean }) {
     setTransporterFilters,
     setTruckFilters,
     setWaSending,
-    showFilters,
     sortOrder,
     supplierFilters,
-    suppliers,
     toast,
-    toggleOtwCol,
     totalCost,
     totalTransportDuty,
     transporterFilters,
-    transporters,
     truckFilters,
-    trucks,
     undoImportMutation,
     user,
     userLoading,
-    waSending,
-  } = useGITContainersState(props);
+  } = state;
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -125,51 +110,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
     sortOrder,
   });
 
-  const activeFilterChips: Array<{ key: string; label: string; clear: () => void }> = [];
-  if (companyFilter !== "ALL")
-    activeFilterChips.push({
-      key: "company",
-      label: `Company: ${companyFilter}`,
-      clear: () => setCompanyFilter("ALL"),
-    });
-  const multiChip = (key: string, title: string, selected: string[], reset: () => void) => {
-    if (selected.length)
-      activeFilterChips.push({
-        key,
-        label: `${title}: ${selected.length === 1 ? selected[0] : `${selected.length} selected`}`,
-        clear: reset,
-      });
-  };
-  multiChip("container", "Container", containerFilters, () => setContainerFilters([]));
-  multiChip("supplier", "Supplier", supplierFilters, () => setSupplierFilters([]));
-  multiChip("transporter", "Transporter", transporterFilters, () => setTransporterFilters([]));
-  multiChip("agent", "Agent", agentFilters, () => setAgentFilters([]));
-  multiChip("truck", "Truck", truckFilters, () => setTruckFilters([]));
-  multiChip("location", "Location", locationFilters, () => setLocationFilters([]));
-  if (docsFilter !== "ALL")
-    activeFilterChips.push({ key: "docs", label: `Docs: ${docsFilter}`, clear: () => setDocsFilter("ALL") });
-  if (delayedFilter !== "ALL")
-    activeFilterChips.push({
-      key: "delayed",
-      label: `Delayed: ${delayedFilter}`,
-      clear: () => setDelayedFilter("ALL"),
-    });
-  if (freightFilter !== "ALL")
-    activeFilterChips.push({
-      key: "freight",
-      label: `Freight: ${freightFilter}`,
-      clear: () => setFreightFilter("ALL"),
-    });
-  if (etaFilter !== "ALL")
-    activeFilterChips.push({ key: "eta", label: "ETA: Custom", clear: () => setEtaFilter("ALL") });
-  if (notesFilter !== "ALL")
-    activeFilterChips.push({ key: "notes", label: `Notes: ${notesFilter}`, clear: () => setNotesFilter("ALL") });
-  if (sortOrder !== "DEFAULT")
-    activeFilterChips.push({
-      key: "sort",
-      label: `Sort: ${sortOrder === "ETA_ASC" ? "Earliest ETA" : "Latest ETA"}`,
-      clear: () => setSortOrder("DEFAULT"),
-    });
+  const activeFilterChips = buildGITContainersFilterChips(state);
 
   function clearFilters() {
     setCompanyFilter("ALL");
@@ -274,187 +215,19 @@ export default function GITContainers(props: { embedded?: boolean }) {
         />
 
         {/* ── Search + Filters Toggle ── (narrow phones: search row, then paired controls) */}
-        <div className="flex shrink-0 items-center gap-2 flex-wrap max-sm:grid max-sm:grid-cols-2">
-          <SearchField
-            value={search}
-            onValueChange={setSearch}
-            placeholder="Search container #, company, truck, transporter, agent…"
-            wrapperClassName="flex-1 min-w-48 max-sm:col-span-2 max-sm:min-w-0"
-            className="h-10 rounded-xl border-border/80 bg-card shadow-sm dark:border-white/10 sm:h-11"
-            data-testid="input-otw-search"
-          />
-          <Button
-            variant={showFilters ? "default" : "outline"}
-            size="default"
-            className={cn(
-              "h-10 rounded-xl px-4 font-semibold shadow-sm sm:h-11",
-              showFilters
-                ? "bg-violet-600 text-white hover:bg-violet-700"
-                : "border-violet-500/40 text-violet-700 hover:bg-violet-500/10 dark:text-violet-300"
-            )}
-            aria-expanded={showFilters}
-            aria-controls="otw-filter-panel"
-            onClick={() => setShowFilters((v) => !v)}
-            data-testid="button-otw-filters"
-          >
-            <Filter className="h-4 w-4 mr-1" />
-            Filters
-            {gitFilterCount > 0 && (
-              <span
-                className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-xs leading-none text-primary-foreground"
-                data-testid="otw-filters-active-count"
-              >
-                {gitFilterCount}
-              </span>
-            )}
-            {!isPhoneLayout && (
-              <ChevronDown className={cn("h-3.5 w-3.5 ml-1 transition-transform", showFilters && "rotate-180")} />
-            )}
-          </Button>
-
-          <GITContainersPopoverSection colVis={colVis} otwHiddenCount={otwHiddenCount} toggleOtwCol={toggleOtwCol} />
-
-          <ContainerBulkActions
-            allowPrivilegedActions={!restrictedToCurrentCompany}
-            className="max-sm:col-span-2 max-sm:*:flex-1"
-            waSending={waSending}
-            onImportClick={() => fileInputRef.current?.click()}
-            onSendWhatsApp={sendToWhatsApp}
-            onPrint={() => window.print()}
-          />
-        </div>
+        <GITContainersToolbar state={state} gitFilterCount={gitFilterCount} sendToWhatsApp={sendToWhatsApp} />
 
         {activeFilterChips.length > 0 && (
-          <div className="flex shrink-0 min-w-0 flex-wrap items-center gap-1.5" data-testid="otw-active-filter-chips">
-            <span className="mr-1 text-xs text-muted-foreground">Active filters:</span>
-            {activeFilterChips.slice(0, 5).map((chip) => (
-              <button
-                key={chip.key}
-                type="button"
-                onClick={chip.clear}
-                aria-label={`Remove ${chip.label} filter`}
-                data-testid={`otw-filter-chip-${chip.key}`}
-                className="inline-flex max-w-[210px] items-center gap-1.5 rounded-full border border-violet-300/70 bg-violet-100/80 px-2.5 py-1 text-xs font-medium text-violet-800 transition-colors hover:bg-violet-200 dark:border-violet-500/40 dark:bg-violet-500/15 dark:text-violet-200 dark:hover:bg-violet-500/25"
-              >
-                <span className="truncate">{chip.label}</span>
-                <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-              </button>
-            ))}
-            {activeFilterChips.length > 5 && (
-              <button
-                type="button"
-                onClick={() => setShowFilters(true)}
-                className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
-              >
-                +{activeFilterChips.length - 5} more
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="ml-1 px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-              data-testid="otw-clear-all-chips"
-            >
-              Clear all
-            </button>
-          </div>
+          <GITContainersActiveFilterChips
+            activeFilterChips={activeFilterChips}
+            clearFilters={clearFilters}
+            setShowFilters={setShowFilters}
+          />
         )}
 
         <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.xls" onChange={handleFileChange} />
 
-        {!isPhoneLayout && (
-          <FilterBar
-            showFilters={showFilters}
-            onApply={() => setShowFilters(false)}
-            companyFilter={companyFilter}
-            setCompanyFilter={setCompanyFilter}
-            companies={companies}
-            containerNumbers={containerNumbers}
-            containerFilters={containerFilters}
-            setContainerFilters={setContainerFilters}
-            suppliers={suppliers}
-            supplierFilters={supplierFilters}
-            setSupplierFilters={setSupplierFilters}
-            transporters={transporters}
-            transporterFilters={transporterFilters}
-            setTransporterFilters={setTransporterFilters}
-            agents={agents}
-            agentFilters={agentFilters}
-            setAgentFilters={setAgentFilters}
-            trucks={trucks}
-            truckFilters={truckFilters}
-            setTruckFilters={setTruckFilters}
-            locations={locations}
-            locationFilters={locationFilters}
-            setLocationFilters={setLocationFilters}
-            docsFilter={docsFilter}
-            setDocsFilter={setDocsFilter}
-            delayedFilter={delayedFilter}
-            setDelayedFilter={setDelayedFilter}
-            freightFilter={freightFilter}
-            setFreightFilter={setFreightFilter}
-            etaFilter={etaFilter}
-            setEtaFilter={setEtaFilter}
-            allEtaDates={allEtaDates}
-            hasContainersWithNoEta={hasContainersWithNoEta}
-            notesFilter={notesFilter}
-            setNotesFilter={setNotesFilter}
-            sortOrder={sortOrder}
-            setSortOrder={setSortOrder}
-            clearFilters={clearFilters}
-          />
-        )}
-        {isPhoneLayout && (
-          <ErpFilterSheet
-            open={showFilters}
-            onOpenChange={setShowFilters}
-            label="Container filters"
-            onClear={clearFilters}
-            canClear={gitFilterCount > 0}
-            data-testid="otw-filters"
-          >
-            <FilterBar
-              showFilters
-              variant="sheet"
-              companyFilter={companyFilter}
-              setCompanyFilter={setCompanyFilter}
-              companies={companies}
-              containerNumbers={containerNumbers}
-              containerFilters={containerFilters}
-              setContainerFilters={setContainerFilters}
-              suppliers={suppliers}
-              supplierFilters={supplierFilters}
-              setSupplierFilters={setSupplierFilters}
-              transporters={transporters}
-              transporterFilters={transporterFilters}
-              setTransporterFilters={setTransporterFilters}
-              agents={agents}
-              agentFilters={agentFilters}
-              setAgentFilters={setAgentFilters}
-              trucks={trucks}
-              truckFilters={truckFilters}
-              setTruckFilters={setTruckFilters}
-              locations={locations}
-              locationFilters={locationFilters}
-              setLocationFilters={setLocationFilters}
-              docsFilter={docsFilter}
-              setDocsFilter={setDocsFilter}
-              delayedFilter={delayedFilter}
-              setDelayedFilter={setDelayedFilter}
-              freightFilter={freightFilter}
-              setFreightFilter={setFreightFilter}
-              etaFilter={etaFilter}
-              setEtaFilter={setEtaFilter}
-              allEtaDates={allEtaDates}
-              hasContainersWithNoEta={hasContainersWithNoEta}
-              notesFilter={notesFilter}
-              setNotesFilter={setNotesFilter}
-              sortOrder={sortOrder}
-              setSortOrder={setSortOrder}
-              clearFilters={clearFilters}
-            />
-          </ErpFilterSheet>
-        )}
+        <GITContainersFilterPanels state={state} gitFilterCount={gitFilterCount} clearFilters={clearFilters} />
 
         <ImportResultBanner
           importResult={importResult}

@@ -1,68 +1,16 @@
 import { SearchField } from "@/components/ui/search-field";
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Check, Loader2, MessageCircle, Send } from "lucide-react";
+import { CalendarClock, Check, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequestPrivileged } from "@/lib/queryClient";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { usePropertiesWhatsAppStatementPart1, type PropertiesWaSettings } from "./usePropertiesWhatsAppStatementPart1";
+import { PropertiesWhatsAppStatementSection1 } from "./PropertiesWhatsAppStatementSection1";
+import { PropertiesWhatsAppStatementSection2 } from "./PropertiesWhatsAppStatementSection2";
 
-interface PropertiesWaSettings {
-  chatId: string;
-  enabled: boolean;
-  frequency: "daily" | "weekly" | "monthly";
-  sendTime: string;
-  dayOfWeek: number;
-  dayOfMonth: number;
-  timezone: string;
-  periodMode: "current_month" | "previous_month";
-}
-interface WhatsAppChat {
-  id: string;
-  name: string;
-  type: string;
-}
-interface Delivery {
-  mode: "manual" | "scheduled";
-  chat_id: string;
-  from_date: string | null;
-  to_date: string | null;
-  status: string;
-  error: string | null;
-  created_at: string;
-}
-const defaults: PropertiesWaSettings = {
-  chatId: "",
-  enabled: false,
-  frequency: "monthly",
-  sendTime: "09:00",
-  dayOfWeek: 1,
-  dayOfMonth: 1,
-  timezone: "Asia/Beirut",
-  periodMode: "previous_month",
-};
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-async function jsonRequest(url: string, method = "GET", body?: unknown) {
-  // All state-changing requests use the shared CSRF-aware transport and never
-  // enter an offline write queue (WhatsApp sends must not replay later).
-  const response =
-    method === "GET" ? await fetch(url, { credentials: "include" }) : await apiRequestPrivileged(method, url, body);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.message || `WhatsApp request failed (${response.status})`);
-  return data;
-}
 
 export function PropertiesWhatsAppStatement({
   accountId,
@@ -77,95 +25,27 @@ export function PropertiesWhatsAppStatement({
   toDate?: string | null;
   compact?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<PropertiesWaSettings>(defaults);
-  const [filter, setFilter] = useState<"all" | "group" | "person">("all");
-  const [search, setSearch] = useState("");
-  const [newPhone, setNewPhone] = useState("");
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const endpoint = `/api/properties/accounts/${accountId}/whatsapp-statement`;
-  const settingsKey = ["properties-account-wa-statement", accountId];
-  const historyKey = ["properties-account-wa-history", accountId];
-
+  const step1Result = usePropertiesWhatsAppStatementPart1(accountId, fromDate, toDate);
   const {
-    data: settings,
-    isLoading: settingsLoading,
-    error: settingsError,
-  } = useQuery<PropertiesWaSettings>({
-    queryKey: settingsKey,
-    queryFn: () => jsonRequest(endpoint),
-    enabled: open,
-    staleTime: 0,
-  });
-  const { data: chats = [], isLoading: chatsLoading } = useQuery<WhatsAppChat[]>({
-    queryKey: ["properties-wa-available-chats"],
-    queryFn: () => jsonRequest("/api/whatsapp/chats/pos"),
-    enabled: open,
-    staleTime: 60_000,
-    retry: false,
-  });
-  const { data: history = [] } = useQuery<Delivery[]>({
-    queryKey: historyKey,
-    queryFn: () => jsonRequest(endpoint + "/history"),
-    enabled: open,
-    staleTime: 0,
-  });
-
-  useEffect(() => {
-    if (open && settings) {
-      setDraft(settings);
-      setNewPhone("");
-    }
-  }, [open, settings, accountId]);
-
-  const displayedChats = useMemo(
-    () =>
-      chats
-        .filter((chat) => {
-          const isGroup = chat.id.endsWith("@g.us");
-          if ((filter === "group" && !isGroup) || (filter === "person" && isGroup)) return false;
-          const q = search.trim().toLowerCase();
-          return !q || chat.name.toLowerCase().includes(q) || chat.id.toLowerCase().includes(q);
-        })
-        .slice(0, 100),
-    [chats, filter, search]
-  );
-
-  const saveMutation = useMutation({
-    mutationFn: async (settingsToSave: PropertiesWaSettings) => jsonRequest(endpoint, "PUT", settingsToSave),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: settingsKey });
-      toast({ title: "Properties WhatsApp settings saved" });
-    },
-    onError: (error: Error) =>
-      toast({
-        title: "Could not save WhatsApp settings",
-        description: error.message,
-        variant: "destructive",
-      }),
-  });
-  const sendMutation = useMutation({
-    mutationFn: async () => {
-      // One-click manual delivery also saves the chosen recipient. The selected
-      // automatic schedule is not silently enabled; it uses the checkbox below.
-      await jsonRequest(endpoint, "PUT", draft);
-      await queryClient.invalidateQueries({ queryKey: settingsKey });
-      return jsonRequest(endpoint + "/send", "POST", {
-        requestId: crypto.randomUUID(),
-        startDate: fromDate || null,
-        endDate: toDate || null,
-      });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: historyKey });
-      toast({ title: "WhatsApp accepted the statement PDF", description: "Check the selected chat for delivery." });
-    },
-    onError: (error: Error) => {
-      void queryClient.invalidateQueries({ queryKey: historyKey });
-      toast({ title: "Statement not confirmed", description: error.message, variant: "destructive" });
-    },
-  });
+    open,
+    setOpen,
+    draft,
+    setDraft,
+    filter,
+    setFilter,
+    search,
+    setSearch,
+    newPhone,
+    setNewPhone,
+    settingsLoading,
+    settingsError,
+    chats,
+    chatsLoading,
+    history,
+    displayedChats,
+    saveMutation,
+    sendMutation,
+  } = step1Result;
   const busy = settingsLoading || saveMutation.isPending || sendMutation.isPending;
   const recipient = chats.find((chat) => chat.id === draft.chatId);
   const recipientLabel = recipient?.name || draft.chatId || "No recipient selected";
@@ -370,51 +250,16 @@ export function PropertiesWhatsAppStatement({
               </p>
             </div>
 
-            <div className="space-y-2">
-              <Label>Recent deliveries</Label>
-              <div className="max-h-32 overflow-y-auto rounded-md border text-xs">
-                {history.length === 0 && <p className="p-3 text-muted-foreground">No statement sends yet.</p>}
-                {history.slice(0, 8).map((item, index) => (
-                  <div key={index} className="flex items-center justify-between gap-3 border-b last:border-0 px-3 py-2">
-                    <span>
-                      {item.mode === "scheduled" ? "Auto" : "Manual"} · {new Date(item.created_at).toLocaleString()}
-                    </span>
-                    <span
-                      title={item.error || ""}
-                      className={item.status === "accepted" ? "text-green-600" : "text-amber-600"}
-                    >
-                      {item.status === "accepted" ? "Accepted by WhatsApp" : item.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <PropertiesWhatsAppStatementSection1 history={history} />
           </div>
 
-          <DialogFooter className="gap-2 sm:justify-between">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Close
-            </Button>
-            <div className="flex gap-2 flex-wrap">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy || !draft.chatId.trim()}
-                onClick={() => saveMutation.mutate(draft)}
-              >
-                {saveMutation.isPending && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}
-                Save settings
-              </Button>
-              <Button type="button" disabled={busy || !draft.chatId.trim()} onClick={() => sendMutation.mutate()}>
-                {sendMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4 mr-1" />
-                )}
-                Save &amp; Send Now
-              </Button>
-            </div>
-          </DialogFooter>
+          <PropertiesWhatsAppStatementSection2
+            setOpen={setOpen}
+            busy={busy}
+            draft={draft}
+            saveMutation={saveMutation}
+            sendMutation={sendMutation}
+          />
         </DialogContent>
       </Dialog>
     </>

@@ -1,31 +1,24 @@
 // Extracted from ./balesReimportRoutes.ts to keep that module under the source-size cap.
-import { lineAmount, MoneyDecimal, plusMoney, toMoney } from "../../../lib/money";
+import { lineAmount, MoneyDecimal } from "../../../lib/money";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
-import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 import { writeAuditEvent } from "../../../services/audit/auditService";
-import { assertStockImportAllowedTx, sendStockImportRefusal } from "../../../services/factory/stockImportPolicy";
+import { sendStockImportRefusal } from "../../../services/factory/stockImportPolicy";
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { writeDaybookEntry } from "../_helpers";
-import {
-  factoryBaleImportBatches,
-  factoryBaleProducts,
-  factoryBales,
-  factoryCategories,
-  factoryMixBatches,
-  locations,
-  stockGroups,
-  stockItems,
-} from "@shared/schema";
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { factoryBaleImportBatches, stockGroups, stockItems } from "@shared/schema";
+import { and, eq } from "drizzle-orm";
 import { canonicalStockMovementAdapter } from "./canonicalStockMovementAdapter";
 import { validateRequest } from "../../../lib/validateRequest";
 import { reimportInput, spreadsheetUpload } from "./balesReimportRoutesUpload";
+import { registerBalesReimportRoutesPart1Step1 } from "./registerBalesReimportRoutesPart1Step1";
+import { registerBalesReimportRoutesPart1Step2 } from "./registerBalesReimportRoutesPart1Step2";
+import { registerBalesReimportRoutesPart1Step3 } from "./registerBalesReimportRoutesPart1Step3";
 
 export function registerBalesReimportRoutesPart1(app: Express) {
   // Wave 18 C (owner decision): a spreadsheet creates stock value with no
@@ -46,269 +39,23 @@ export function registerBalesReimportRoutesPart1(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const ExcelJS = (await import("exceljs")).default;
-        const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(toArrayBuffer(req.file.buffer));
-        const sheet = workbook.getWorksheet(1);
-        if (!sheet) return res.status(400).json({ message: "No worksheet found in file" });
-
-        // 0-based, so the indexes below are getCell(index + 1). (Keyed by the
-        // 1-based column number, the array had a hole at 0 and every
-        // findIndex threw; the lookups were also one column off.)
-        const headers: string[] = [];
-        sheet.getRow(1).eachCell({ includeEmpty: true }, (cell, colNumber) => {
-          headers[colNumber - 1] = String(cell.value || "")
-            .trim()
-            .toLowerCase();
-        });
-
-        const refIdx = headers.findIndex((h) => h.includes("reference"));
-        const articleIdx = headers.findIndex((h) => h.includes("article"));
-        const nameIdx = headers.findIndex((h) => h.includes("product name"));
-        const catIdx = headers.findIndex((h) => h.includes("category"));
-        const weightIdx = headers.findIndex((h) => h.includes("weight"));
-        const costPerKgIdx = headers.findIndex((h) => h.includes("cost per kg"));
-        const totalCostIdx = headers.findIndex((h) => h.includes("total cost"));
-        const locIdIdx = headers.findIndex((h) => h.includes("location id"));
-        const statusIdx = headers.findIndex((h) => h.includes("status"));
-        const mixBatchIdx = headers.findIndex((h) => h.includes("mix batch"));
-        const baleCodeIdx = headers.findIndex((h) => h.includes("bale code"));
-        const gradeIdx = headers.findIndex((h) => h.includes("grade"));
-        const finalizedIdx = headers.findIndex((h) => h.includes("finalized"));
-
-        if (refIdx < 0 || nameIdx < 0 || weightIdx < 0) {
-          return res
-            .status(400)
-            .json({ message: "Excel must have at least: Reference Number, Product Name, Weight (kg) columns" });
-        }
-
-        type BaleImportRow = {
-          referenceNumber: string;
-          articleCode: string;
-          productName: string;
-          category: string;
-          weightKg: string;
-          costPerKg: string;
-          totalCost: string;
-          erpLocationId: number | null;
-          status: string;
-          mixBatchId: number | null;
-          baleCode: string;
-          grade: string;
-          finalizedAt: string;
-        };
-        const rows: BaleImportRow[] = [];
-        const fileRefSet = new Set<string>();
-        const fileDuplicates: string[] = [];
-
-        sheet.eachRow((row, rowNumber) => {
-          if (rowNumber === 1) return;
-          const refNum = String(row.getCell(refIdx + 1).value || "").trim();
-          if (!refNum) return;
-
-          if (fileRefSet.has(refNum)) {
-            fileDuplicates.push(refNum);
-          }
-          fileRefSet.add(refNum);
-
-          rows.push({
-            referenceNumber: refNum,
-            articleCode: articleIdx >= 0 ? String(row.getCell(articleIdx + 1).value || "").trim() : "",
-            productName: nameIdx >= 0 ? String(row.getCell(nameIdx + 1).value || "").trim() : "",
-            category: catIdx >= 0 ? String(row.getCell(catIdx + 1).value || "").trim() : "",
-            weightKg:
-              weightIdx >= 0 ? String(toMoney(String(row.getCell(weightIdx + 1).value ?? "")).toNumber() || "0") : "0",
-            costPerKg:
-              costPerKgIdx >= 0
-                ? String(toMoney(String(row.getCell(costPerKgIdx + 1).value ?? "")).toNumber() || "0")
-                : "0",
-            totalCost:
-              totalCostIdx >= 0
-                ? String(toMoney(String(row.getCell(totalCostIdx + 1).value ?? "")).toNumber() || "0")
-                : "0",
-            erpLocationId: locIdIdx >= 0 ? parseInt(String(row.getCell(locIdIdx + 1).value || "0")) || null : null,
-            status: statusIdx >= 0 ? String(row.getCell(statusIdx + 1).value || "IN_STOCK").trim() : "IN_STOCK",
-            mixBatchId: mixBatchIdx >= 0 ? parseInt(String(row.getCell(mixBatchIdx + 1).value || "0")) || null : null,
-            baleCode: baleCodeIdx >= 0 ? String(row.getCell(baleCodeIdx + 1).value || "").trim() : "",
-            grade: gradeIdx >= 0 ? String(row.getCell(gradeIdx + 1).value || "").trim() : "",
-            finalizedAt: finalizedIdx >= 0 ? String(row.getCell(finalizedIdx + 1).value || "").trim() : "",
-          });
-        });
-
-        if (rows.length === 0) {
-          return res.status(400).json({ message: "No bale rows found in Excel" });
-        }
-
-        if (fileDuplicates.length > 0) {
-          return res.status(400).json({
-            message: `Duplicate reference numbers within the file: ${fileDuplicates.slice(0, 10).join(", ")}`,
-          });
-        }
+        const step1 = await registerBalesReimportRoutesPart1Step1(res, req.file.buffer);
+        if (step1.done) return step1.value;
+        const { rows } = step1;
 
         const result = await db.transaction(async (tx) => {
-          await assertStockImportAllowedTx(tx, companyId);
-          const existingBarcodes = await tx
-            .select({ referenceNumber: factoryBales.referenceNumber })
-            .from(factoryBales)
-            .where(eq(factoryBales.companyId, companyId));
-          const existingRefSet = new Set(existingBarcodes.map((b) => b.referenceNumber));
+          const { productByName, productByArticle, categoryByName, batch, costedMixIds, droppedMixBatchIds } =
+            await registerBalesReimportRoutesPart1Step2(tx, req, companyId, rows);
 
-          const duplicates = rows.filter((r) => existingRefSet.has(r.referenceNumber));
-          if (duplicates.length > 0) {
-            throw new Error(
-              `These reference numbers already exist: ${duplicates
-                .slice(0, 10)
-                .map((d) => d.referenceNumber)
-                .join(", ")}${duplicates.length > 10 ? ` and ${duplicates.length - 10} more` : ""}`
-            );
-          }
-
-          const validLocIds = new Set<number>();
-          const allLocs = await tx
-            .select({ id: locations.id })
-            .from(locations)
-            .where(eq(locations.companyId, companyId));
-          allLocs.forEach((l) => validLocIds.add(l.id));
-
-          const invalidLocRows = rows.filter((r) => r.erpLocationId && !validLocIds.has(r.erpLocationId));
-          if (invalidLocRows.length > 0) {
-            throw new Error(
-              `Invalid location IDs found: ${invalidLocRows
-                .map((r) => `${r.referenceNumber} (loc ${r.erpLocationId})`)
-                .slice(0, 5)
-                .join(", ")}`
-            );
-          }
-
-          const allProducts = await tx
-            .select()
-            .from(factoryBaleProducts)
-            .where(eq(factoryBaleProducts.companyId, companyId));
-          type ImportedBaleProduct = (typeof allProducts)[number];
-          const productByName = new Map<string, ImportedBaleProduct>(
-            allProducts.map((p: ImportedBaleProduct) => [p.name.toLowerCase(), p] as const)
-          );
-          const productByArticle = new Map<string | undefined, ImportedBaleProduct>(
-            allProducts.map((p: ImportedBaleProduct) => [p.articleCode?.toLowerCase(), p] as const)
-          );
-
-          const allCategories = await tx
-            .select()
-            .from(factoryCategories)
-            .where(eq(factoryCategories.companyId, companyId));
-          type ImportedBaleCategory = (typeof allCategories)[number];
-          const categoryByName = new Map<string | undefined, ImportedBaleCategory>(
-            allCategories.map((c: ImportedBaleCategory) => [c.name?.toLowerCase(), c] as const)
-          );
-
-          const [batch] = await tx
-            .insert(factoryBaleImportBatches)
-            .values({
-              companyId,
-              fileName: req.file?.originalname || "reimport.xlsx",
-              baleCount: 0,
-              errorCount: 0,
-              totalWeightKg: "0",
-              importedByUserId: String(req.session?.userId || ""),
-              importedByName: req.session?.username || null,
-              notes: "Bale reimport (original reference numbers)",
-            })
-            .returning();
-
-          // Phase 19 C (F7/DI10): a mix-batch id from the sheet is kept only when the
-          // mix is this company's, live and costed (cost per kg above zero);
-          // any other id is dropped (the bale has no mix), and listed in the audit.
-          const sheetMixIds = [...new Set(rows.map((r) => r.mixBatchId).filter((id): id is number => id != null))];
-          const costedMixIds = new Set<number>(
-            sheetMixIds.length === 0
-              ? []
-              : (
-                  await tx
-                    .select({ id: factoryMixBatches.id })
-                    .from(factoryMixBatches)
-                    .where(
-                      and(
-                        eq(factoryMixBatches.companyId, companyId),
-                        inArray(factoryMixBatches.id, sheetMixIds),
-                        isNull(factoryMixBatches.deletedAt),
-                        gt(factoryMixBatches.costPerKg, "0")
-                      )
-                    )
-                ).map((mix) => mix.id)
-          );
-          const droppedMixBatchIds = sheetMixIds.filter((id) => !costedMixIds.has(id));
-
-          type ReimportBaleRow = typeof factoryBales.$inferSelect & {
-            _product?: typeof factoryBaleProducts.$inferSelect;
-          };
-          const createdBales: ReimportBaleRow[] = [];
-          let totalWeight = 0;
-
-          for (const row of rows) {
-            let product =
-              (row.articleCode ? productByArticle.get(row.articleCode.toLowerCase()) : null) ||
-              productByName.get(row.productName.toLowerCase());
-            if (!product) {
-              const autoCode =
-                row.articleCode ||
-                "IMP-" +
-                  row.productName
-                    .replace(/[^a-zA-Z0-9]/g, "")
-                    .toUpperCase()
-                    .substring(0, 20) +
-                  "-" +
-                  Date.now().toString(36).slice(-4).toUpperCase();
-              const categoryObj = row.category ? categoryByName.get(row.category.toLowerCase()) : null;
-              const [newProduct] = await tx
-                .insert(factoryBaleProducts)
-                .values({
-                  companyId,
-                  code: autoCode,
-                  articleCode: row.articleCode || autoCode,
-                  name: row.productName,
-                  active: true,
-                  ...(categoryObj ? { categoryId: categoryObj.id } : {}),
-                })
-                .returning();
-              product = newProduct;
-              productByName.set(row.productName.toLowerCase(), product);
-              if (row.articleCode) productByArticle.set(row.articleCode.toLowerCase(), product);
-            }
-
-            let finalizedAt: Date | null = null;
-            if (row.finalizedAt) {
-              const parsed = new Date(row.finalizedAt);
-              if (!isNaN(parsed.getTime())) finalizedAt = parsed;
-            }
-            if (!finalizedAt) finalizedAt = new Date();
-
-            const originalStatus = row.status || "IN_STOCK";
-
-            const [bale] = await tx
-              .insert(factoryBales)
-              .values({
-                companyId,
-                productId: product.id,
-                erpLocationId: row.erpLocationId,
-                baleCode: row.baleCode || product.code,
-                referenceNumber: row.referenceNumber,
-                articleCode: row.articleCode || product.articleCode,
-                productName: row.productName,
-                category: row.category || null,
-                grade: row.grade || null,
-                weightKg: row.weightKg,
-                costPerKg: row.costPerKg,
-                totalCost: row.totalCost,
-                status: originalStatus,
-                mixBatchId: row.mixBatchId != null && costedMixIds.has(row.mixBatchId) ? row.mixBatchId : null,
-                finalizedAt,
-                importBatchId: batch.id,
-              })
-              .returning();
-
-            createdBales.push({ ...bale, _product: product });
-            totalWeight = plusMoney(totalWeight, row.weightKg);
-          }
+          const { createdBales, totalWeight } = await registerBalesReimportRoutesPart1Step3(tx, {
+            companyId,
+            rows,
+            productByName,
+            productByArticle,
+            categoryByName,
+            costedMixIds,
+            batch,
+          });
 
           const stockGroupCache = new Map<string, number>();
           const stockItemCache = new Map<string, number>();

@@ -1,19 +1,14 @@
-import { ArrowLeft, Boxes, ChevronDown, ChevronRight, MapPin, Pencil, Plus, Upload } from "lucide-react";
+import { ArrowLeft, Boxes, ChevronRight, MapPin, Plus, Upload } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { RetailSupplierImportDialog } from "./RetailSupplierImportDialog";
 import { ProductEditor } from "./RetailProductEditor";
-import { ProductImageGallery } from "./RetailProductImage";
-import { RetailCatalogList } from "./RetailCatalogList";
 import { useRetailInventoryState } from "./useRetailInventoryState";
-import {
-  RetailInventorySection,
-  RetailInventorySection2,
-  RetailInventorySection3,
-  RetailInventorySection4,
-} from "./RetailInventorySection";
+import { RetailInventorySection2, RetailInventorySection3, RetailInventorySection4 } from "./RetailInventorySection";
+import { RetailInventorySection1 } from "./RetailInventorySection1";
+import { RetailInventorySection5 } from "./RetailInventorySection5";
 
 export default function RetailInventory() {
   const {
@@ -99,74 +94,25 @@ export default function RetailInventory() {
       );
     }
     return (
-      <div className="mx-auto max-w-7xl space-y-5 p-4 pb-24 md:p-6 md:pb-24">
-        <PageHeader
-          title={detailProduct.name}
-          meta={
-            <span>
-              {detailProduct.brand.name}
-              {detailProduct.category ? ` · ${detailProduct.category}` : ""}
-            </span>
-          }
-          backTarget="/retail/inventory"
-        >
-          <Button
-            onClick={() => {
-              if (!recordChanges.allowed) return;
-              setEditingProduct(detailProduct);
-              setEditorOpen(true);
-            }}
-            disabled={!recordChanges.allowed}
-            title={recordChanges.reason ?? undefined}
-            aria-label={recordChanges.reason ?? "Edit product"}
-          >
-            <Pencil className="mr-2 h-4 w-4" /> Edit product
-          </Button>
-        </PageHeader>
-
-        <ProductImageGallery
-          product={detailProduct}
-          className="max-w-full"
-          imageClassName="h-36 w-36 rounded-lg border sm:h-44 sm:w-44"
-        />
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Stock by color and size</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RetailCatalogList
-              products={[detailProduct]}
-              filters={{
-                ...catalogFilters,
-                locationId: "",
-                color: "",
-                size: "",
-                stockStatus: "all",
-                showArchived: true,
-              }}
-              selected={selected}
-              onToggle={toggleVariant}
-              onToggleProduct={toggleVariants}
-              onOpenProduct={() => undefined}
-              onEdit={openEditor}
-              onArchiveProduct={(product, active) => void setProductActive(product, active)}
-              onVariantAction={handleVariantAction}
-              changeDisabledReason={recordChanges.reason}
-            />
-          </CardContent>
-        </Card>
-        {bulkBar}
-        {actionDialogs}
-
-        <ProductEditor
-          open={editorOpen}
-          onOpenChange={setEditorOpen}
-          product={editingProduct}
-          brands={brands}
-          locations={locations}
-        />
-      </div>
+      <RetailInventorySection1
+        detailProduct={detailProduct}
+        recordChanges={recordChanges}
+        setEditingProduct={setEditingProduct}
+        setEditorOpen={setEditorOpen}
+        catalogFilters={catalogFilters}
+        selected={selected}
+        toggleVariant={toggleVariant}
+        toggleVariants={toggleVariants}
+        openEditor={openEditor}
+        setProductActive={setProductActive}
+        handleVariantAction={handleVariantAction}
+        bulkBar={bulkBar}
+        actionDialogs={actionDialogs}
+        editorOpen={editorOpen}
+        editingProduct={editingProduct}
+        brands={brands}
+        locations={locations}
+      />
     );
   }
 
@@ -282,67 +228,28 @@ export default function RetailInventory() {
           setSelected={setSelected}
         />
       ) : (
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold tracking-tight" data-no-translate>
-            Brands in {selectedCategory?.name ?? (categoryKey === "__uncategorized__" ? "Uncategorized" : categoryKey)}
-          </h2>
-          {!selectedCategory || selectedCategory.brands.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-              No brands match this category and the current filters.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {selectedCategory.brands.map((brand) => (
-                <div
-                  key={brand.key}
-                  className="overflow-hidden rounded-2xl border border-border/70 bg-card/70 shadow-sm"
-                >
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-4 bg-gradient-to-r from-primary/10 via-card to-card p-4 text-left transition-colors hover:from-primary/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:p-5"
-                    aria-expanded={expandedBrandKey === brand.key}
-                    onClick={() => {
-                      setExpandedBrandKey((current) => (current === brand.key ? null : brand.key));
-                      setPage(1);
-                      setSelected(new Set());
-                    }}
-                  >
-                    {expandedBrandKey === brand.key ? (
-                      <ChevronDown className="h-5 w-5 text-primary" />
-                    ) : (
-                      <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                    )}
-                    <span className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight" data-no-translate>
-                      {brand.name}
-                    </span>
-                    <span className="rounded-full border border-border/70 bg-muted/40 px-3 py-1 text-xs text-muted-foreground">
-                      {brand.productCount} products
-                    </span>
-                  </button>
-                  {expandedBrandKey === brand.key && (
-                    <RetailInventorySection
-                      catalogFailed={catalogFailed}
-                      catalogFilters={catalogFilters}
-                      catalogPage={catalogPage}
-                      handleVariantAction={handleVariantAction}
-                      isLoading={isLoading}
-                      navigate={navigate}
-                      openEditor={openEditor}
-                      page={page}
-                      products={products}
-                      recordChanges={recordChanges}
-                      selected={selected}
-                      setPage={setPage}
-                      setProductActive={setProductActive}
-                      toggleVariant={toggleVariant}
-                      toggleVariants={toggleVariants}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <RetailInventorySection5
+          selectedCategory={selectedCategory}
+          categoryKey={categoryKey}
+          expandedBrandKey={expandedBrandKey}
+          setExpandedBrandKey={setExpandedBrandKey}
+          setPage={setPage}
+          setSelected={setSelected}
+          catalogFailed={catalogFailed}
+          catalogFilters={catalogFilters}
+          catalogPage={catalogPage}
+          handleVariantAction={handleVariantAction}
+          isLoading={isLoading}
+          navigate={navigate}
+          openEditor={openEditor}
+          page={page}
+          products={products}
+          recordChanges={recordChanges}
+          selected={selected}
+          setProductActive={setProductActive}
+          toggleVariant={toggleVariant}
+          toggleVariants={toggleVariants}
+        />
       )}
 
       <ProductEditor

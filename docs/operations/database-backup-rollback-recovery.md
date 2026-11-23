@@ -33,35 +33,44 @@ Production Recovery Point Objective (RPO) and Recovery Time Objective (RTO) depe
 
 Before claiming a production RPO or RTO, an authorized operator must record the provider's backup schedule/retention and complete a timed restore rehearsal using a production-sized, non-production copy. The approved objectives and evidence location belong in the private operations record, not in repository secrets or public logs.
 
-### Automated live-backup verification
+### Production backups: Render managed backups (decision 2026-11-23)
 
-The disposable rehearsals above prove the *mechanics* of dump/restore. The
-`Maintenance - Backup Restore Verification` workflow proves the *live path*:
-every Sunday at 03:11 UTC (and on manual dispatch) it dumps the real
-production database, restores into an isolated scratch PostgreSQL, and fails
-unless the restore preserves every row of `companies`, `vouchers`,
-`voucher_entries`, `inventory`, and `ledger_accounts` and contains the `users`
-and `migrations_log` tables. Each run publishes backup size, SHA-256, restore
-duration, and the row-count fingerprint to its job summary.
+Production backups are **Render's managed backups** of the production database
+(`database`, `dpg-d75mfh0ule4c73ctksfg-a`, PostgreSQL 18, plan `basic_1gb`).
+The repository does not take or verify live production backups itself.
 
-> **Current status (checked 2026-11-23): this workflow is disabled in GitHub**
-> (`disabled_manually`), so the weekly live-backup check is not running. Until
-> an operator completes the setup below and re-enables it under Actions →
-> *Maintenance - Backup Restore Verification* → *Enable workflow*, no automated
-> check proves that the production backup restores.
+Why: this repository cannot read a complete copy of production. Every
+`pg_dump` of production, and the live-backup workflow below, needs a login
+with `BYPASSRLS` (see the next section), and on Render that is not available
+to us. Checked read-only on 2026-11-23:
 
-Setup (one time, by an authorized operator):
+- the application login `erp_user` is not a superuser and does not have
+  `BYPASSRLS` (it does have `CREATEROLE`);
+- the only login with `BYPASSRLS` is `postgres`, which Render reserves;
+- on PostgreSQL 16 and later, only a superuser or a role that already has
+  `BYPASSRLS` can grant it, so `erp_user` cannot create a backup role that
+  has it;
+- a role named `erp_backup` exists from an earlier setup attempt: no login, no
+  `BYPASSRLS`, `SELECT` on the tables. It is unused and can be dropped.
 
-1. In the Render dashboard, copy the production database's **External**
-   connection string (GitHub Actions connects over the public internet, so
-   the internal URL will not work).
-2. Confirm the role in that connection string can bypass row-level security:
+What still proves recovery:
 
-   ```sql
-   SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user;
-   ```
+1. **Render managed backups** restore production. Before relying on them, the
+   owner records in this runbook the recovery window that Render offers for
+   this database's plan and workspace, and completes one timed restore into a
+   **new** Render database (never over production). That timing is the input
+   to "Production RPO and RTO" above.
+2. **The weekly disposable rehearsal** (`backup-restore-rehearsal` in
+   `.github/workflows/nightly.yml`, above) proves the `pg_dump` /
+   `pg_restore` mechanics and the schema on every change to the restore path.
 
-   If both are `false`, create a read-only role that can, and use it instead:
+`.github/workflows/backup-restore-verification.yml` stays **disabled** in
+GitHub (`disabled_manually`). It ran three times (2026-09-06 to 2026-09-20)
+and failed each time on row-level security; enabling it would only fail
+weekly. Re-enable it only if production moves to a database where a
+`BYPASSRLS` login is available, following this setup:
+
+1. Create a read-only role with `BYPASSRLS`:
 
    ```sql
    CREATE ROLE erp_backup LOGIN PASSWORD '<strong-password>';
@@ -72,11 +81,12 @@ Setup (one time, by an authorized operator):
    ALTER ROLE erp_backup BYPASSRLS;
    ```
 
-   `SELECT`-only plus `BYPASSRLS` is what the workflow needs and no more: it
-   can read every row and write nothing.
-3. Store the connection string as the repository secret `BACKUP_DATABASE_URL`
-   (Settings → Secrets and variables → Actions → New repository secret).
-4. Run the workflow once via `workflow_dispatch` and confirm it goes green.
+2. Store its external connection string as the repository secret
+   `BACKUP_DATABASE_URL`.
+3. Enable the workflow and run it once by `workflow_dispatch`. It dumps
+   production, restores into a scratch database and compares row counts of
+   `companies`, `vouchers`, `voucher_entries`, `inventory` and
+   `ledger_accounts`.
 
 #### Why the backup role must bypass row-level security
 
@@ -135,15 +145,23 @@ Record these values in the deployment ticket or PR:
 - Current production commit
 - Render deployment identifier
 - Database host/database name, without credentials
-- Backup filename
-- Backup timestamp
-- Backup size
-- Backup SHA-256
+- Backup reference: for production, the latest Render managed-backup recovery
+  point; for a self-administered database, the dump's filename, timestamp,
+  size and SHA-256
 - Person approving the deployment
 - Expected migration class
 - Expected readiness response
 
 ### Create a PostgreSQL custom-format backup
+
+> **Not possible against the current Render production database.** `pg_dump`
+> as `erp_user` stops with `query would be affected by row-level security
+> policy`, because no available login has `BYPASSRLS` (see "Production
+> backups" above). For production, the pre-deployment backup is Render's
+> managed backup: record the time of the latest available recovery point
+> instead of the filename, size and SHA-256 below. The steps here apply to
+> databases where a `BYPASSRLS` login exists, such as a restored copy you
+> administer yourself.
 
 Use a secure shell or approved database administration environment. Do not place credentials in the command history or repository.
 

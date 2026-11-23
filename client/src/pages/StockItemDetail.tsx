@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import {
@@ -8,20 +8,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Package, TrendingUp, MapPin, X, Calendar, ChevronDown } from "lucide-react";
+import { ArrowLeft, Package, MapPin, X, Calendar, ChevronDown } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import {
   PRESET_LABELS,
-  StockItemDetailCardSection,
-  formatSmartNumber,
   useStockItemDetailState,
   type DatePreset,
   type InventoryLocation,
   type Sale,
 } from "./useStockItemDetailState";
+import { StockItemDetailSection1 } from "./StockItemDetailSection1";
 
 function sumField<Row>(rows: readonly Row[] | undefined, key: keyof Row): number {
   return (rows ?? []).reduce((sum, row) => sum + parseFloat(String(row[key] ?? "0") || "0"), 0);
@@ -248,134 +246,14 @@ export default function StockItemDetail() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-          <Card className="flex flex-col">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Package className="h-4 w-4" />
-                Purchases
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1 overflow-hidden">
-              {itemDetails.purchases.length ? (
-                <div className="h-64 overflow-y-auto">
-                  <Table>
-                    <TableHeader className="sticky top-0 bg-background">
-                      <TableRow>
-                        <TableHead>Container</TableHead>
-                        <TableHead className="text-right">Qty</TableHead>
-                        <TableHead className="text-right">Rate</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {itemDetails.purchases.map((purchase, index) => (
-                        <TableRow key={index}>
-                          <TableCell className="text-sm font-mono">
-                            {purchase.containerNumber || purchase.supplierName || "-"}
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-sm">
-                            {formatSmartNumber(purchase.quantity)}
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-sm">
-                            {formatAmount(parseFloat(purchase.rate))}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                    <TableFooter>
-                      <TableRow className="font-semibold">
-                        <TableCell>Total</TableCell>
-                        <TableCell className="text-right font-mono">
-                          {formatSmartNumber(
-                            itemDetails.purchases.reduce(
-                              (sum, purchase) => sum + parseFloat(purchase.quantity || "0"),
-                              0
-                            )
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right font-mono">
-                          {formatAmount(
-                            itemDetails.purchases.reduce((sum, purchase) => sum + parseFloat(purchase.amount || "0"), 0)
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    </TableFooter>
-                  </Table>
-                </div>
-              ) : (
-                <div className="h-64 flex items-center justify-center text-muted-foreground">No purchase history</div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="flex flex-col">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <TrendingUp className="h-4 w-4" />
-                Sales
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1 overflow-hidden">
-              {filteredSales.length ? (
-                <div className="h-64 overflow-y-auto">
-                  <Table>
-                    <TableHeader className="sticky top-0 bg-background">
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Location</TableHead>
-                        <TableHead className="text-right">Qty</TableHead>
-                        <TableHead className="text-right">Rate</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredSales.map((sale, index) => (
-                        <TableRow
-                          key={index}
-                          onClick={() => handleSaleClick(sale)}
-                          className={sale.voucherId ? "cursor-pointer hover-elevate" : ""}
-                        >
-                          <TableCell className="text-sm">{formatDisplayDate(new Date(sale.saleDate))}</TableCell>
-                          <TableCell className="text-sm">{sale.locationName || "-"}</TableCell>
-                          <TableCell className="text-right font-mono text-sm">
-                            {formatSmartNumber(sale.quantity)}
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-sm">
-                            {formatAmount(parseFloat(sale.sellingPrice))}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                    <TableFooter>
-                      <TableRow className="font-semibold">
-                        <TableCell>Total</TableCell>
-                        <TableCell />
-                        <TableCell className="text-right font-mono">
-                          {formatSmartNumber(
-                            filteredSales.reduce((sum, sale) => sum + parseFloat(sale.quantity || "0"), 0)
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right font-mono">
-                          {formatAmount(
-                            filteredSales.reduce((sum, sale) => sum + parseFloat(sale.totalSales || "0"), 0)
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    </TableFooter>
-                  </Table>
-                </div>
-              ) : (
-                <div className="h-64 flex items-center justify-center text-muted-foreground">
-                  No sales history for this location
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <StockItemDetailCardSection
-            filteredInventoryLocations={filteredInventoryLocations}
-            formatAmount={formatAmount}
-          />
-        </div>
+        <StockItemDetailSection1
+          itemDetails={itemDetails}
+          formatAmount={formatAmount}
+          filteredSales={filteredSales}
+          handleSaleClick={handleSaleClick}
+          formatDisplayDate={formatDisplayDate}
+          filteredInventoryLocations={filteredInventoryLocations}
+        />
       )}
     </div>
   );

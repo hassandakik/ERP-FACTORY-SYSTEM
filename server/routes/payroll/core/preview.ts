@@ -26,7 +26,7 @@ export function registerPayrollPreviewRoutes(app: Express) {
     validateRequest(payrollPreviewInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { workerIds, periodStart, periodEnd, daysCount, bonusPerWorker, transportOverrides } = req.body;
         if (!periodStart || !periodEnd) return res.status(400).json({ message: "Period dates required" });

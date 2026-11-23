@@ -1,6 +1,5 @@
-import { useSupplierProfitCheckModelPart1 } from "./useSupplierProfitCheckModelPart1";
-import { useSupplierProfitCheckModelPart2 } from "./useSupplierProfitCheckModelPart2";
 import { useSupplierProfitCheckModelPart3 } from "./useSupplierProfitCheckModelPart3";
+import { useSupplierProfitCheckModelPart4 } from "./useSupplierProfitCheckModelPart4";
 export type {
   ImportPreview,
   ImportedPriceRow,
@@ -12,6 +11,7 @@ export type {
 } from "./useSupplierProfitCheckModelPart1";
 
 export function useSupplierProfitCheckModel() {
+  const step1Result = useSupplierProfitCheckModelPart4();
   const {
     activeStatuses,
     autosaveStatus,
@@ -46,11 +46,9 @@ export function useSupplierProfitCheckModel() {
     proformas,
     qtyMap,
     qtyVersion,
-    queryClient,
     queryEnabled,
     recordChanges,
     rows,
-    saveOverrideMutation,
     savedProforma,
     search,
     selectedLocationId,
@@ -61,13 +59,9 @@ export function useSupplierProfitCheckModel() {
     setColVisibility,
     setDuties,
     setFreight,
-    setImportLoading,
-    setImportParsed,
     setImportPreview,
     setImportedRows,
     setIsSaving,
-    setManualAvgPrices,
-    setManualPoPrices,
     setNewItemAvgSell,
     setNewItemCode,
     setNewItemDubaiPrice,
@@ -104,8 +98,6 @@ export function useSupplierProfitCheckModel() {
     suppliers,
     surcharge,
     toast,
-  } = useSupplierProfitCheckModelPart1();
-  const {
     addItemMutation,
     extraCostPerBale,
     handleArrowNav,
@@ -115,40 +107,7 @@ export function useSupplierProfitCheckModel() {
     handleManualPoChange,
     totalBales,
     totalExtraCharges,
-  } = useSupplierProfitCheckModelPart2({
-    duties,
-    freight,
-    importParsed,
-    importPreview,
-    otherCharges,
-    periodFilter,
-    qtyMap,
-    queryClient,
-    recordChanges,
-    rows,
-    saveOverrideMutation,
-    selectedLocationId,
-    sellPriceSource,
-    setAutosaveStatus,
-    setImportLoading,
-    setImportParsed,
-    setImportPreview,
-    setImportedRows,
-    setManualAvgPrices,
-    setManualPoPrices,
-    setNewItemAvgSell,
-    setNewItemCode,
-    setNewItemDubaiPrice,
-    setNewItemGroupId,
-    setNewItemName,
-    setQtyMap,
-    setSavedProforma,
-    setShowAddItemDialog,
-    setShowImportDialog,
-    supplierId,
-    surcharge,
-    toast,
-  });
+  } = step1Result;
   const {
     computedRows,
     filteredRows,

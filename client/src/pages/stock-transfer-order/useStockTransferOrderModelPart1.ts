@@ -1,23 +1,14 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
-import { useToast } from "@/hooks/use-toast";
 import type {
-  ExistingStockTransfer,
   ExistingVoucherHeader,
-  Location,
   LocationSummaryResponse,
-  OrderItem,
-  QuantityPickerState,
-  StockItemData,
   StockItemOption,
   StockTransferRevision,
 } from "../stocktransferorder/types";
-import { SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
+import { STORAGE_KEY } from "../stocktransferorder/utils";
+import { useStockTransferOrderModelPart1Part1 } from "./useStockTransferOrderModelPart1Part1";
 
 export function isGloballyHandledError(error: unknown): boolean {
   return (
@@ -29,147 +20,84 @@ export function isGloballyHandledError(error: unknown): boolean {
 }
 
 export function useStockTransferOrderModelPart1() {
-  const [, navigate] = useLocation();
-  const { toast } = useToast();
-  const { selectedCompany } = useCompany();
-  const { formatAmount } = useCurrencyContext();
-
-  const editVoucherId = (() => {
-    const params = new URLSearchParams(window.location.search);
-    const value = params.get("edit");
-    return value ? parseInt(value) : null;
-  })();
-
-  const [selectedLocationIds, setSelectedLocationIds] = useState<number[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const sessionSnapshot = (() => {
-    if (editVoucherId !== null) return null;
-    try {
-      const saved = sessionStorage.getItem(SESSION_STATE_KEY);
-      if (saved) {
-        sessionStorage.removeItem(SESSION_STATE_KEY);
-        return JSON.parse(saved) as {
-          expandedGroups?: number[];
-          destinationLocationId?: number | null;
-          orderItems?: OrderItem[];
-        };
-      }
-    } catch {
-      // Session restoration is a convenience only.
-    }
-    return null;
-  })();
-
-  const [expandedGroups, setExpandedGroups] = useState<Set<number>>(
-    () => new Set<number>(sessionSnapshot?.expandedGroups || [])
-  );
-  const [locationDialogOpen, setLocationDialogOpen] = useState(false);
-  const [destinationLocationId, setDestinationLocationId] = useState<number | null>(
-    () => sessionSnapshot?.destinationLocationId ?? null
-  );
-  const [orderItems, setOrderItems] = useState<OrderItem[]>(() => sessionSnapshot?.orderItems || []);
-  const [quantityPicker, setQuantityPicker] = useState<QuantityPickerState>({
-    open: false,
-    stockItem: null,
-    locationId: 0,
-    locationName: "",
-    availableQty: 0,
-  });
-  const [pickerQuantity, setPickerQuantity] = useState("");
-  const [validationErrors, setValidationErrors] = useState<string[]>([]);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [transferDate, setTransferDate] = useState<Date>(new Date());
-  const [isOptional, setIsOptional] = useState(false);
-  const [editDataLoaded, setEditDataLoaded] = useState(false);
-
-  const quantityInputRef = useRef<HTMLInputElement>(null);
-  const matrixRef = useRef<HTMLDivElement>(null);
-  const [focusedCell, setFocusedCell] = useState<{ row: number; col: number } | null>(null);
-  const prevDialogOpen = useRef(false);
-
-  const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const [hasDraft, setHasDraft] = useState(false);
-  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [revisionsExpanded, setRevisionsExpanded] = useState(false);
-
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
-  const [mobileSearchTerm, setMobileSearchTerm] = useState("");
-  const [mobileSourceLocationId, setMobileSourceLocationId] = useState<number | null>(null);
-  const [mobileQty, setMobileQty] = useState("");
-  const [mobileSelectedItemId, setMobileSelectedItemId] = useState<number | null>(null);
-
-  const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
-  const [historyItem, setHistoryItem] = useState<StockItemData | null>(null);
-  const [historyLocation, setHistoryLocation] = useState<Location | null>(null);
-  const [historyPeriod, setHistoryPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_year"));
-
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [detailYear, setDetailYear] = useState(new Date().getFullYear());
-  const [detailMonth, setDetailMonth] = useState(0);
-  const [detailMonthName, setDetailMonthName] = useState("");
-  const [detailDirection, setDetailDirection] = useState<"in" | "out">("out");
-
-  const { data: locations = [] } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
-
-  const { data: historyData, isLoading: historyLoading } = useQuery<unknown>({
-    queryKey: [
-      "/api/locations",
-      historyLocation?.id,
-      "stock-items",
-      historyItem?.id,
-      "monthly-summary",
-      { startDate: historyPeriod.fromDate, endDate: historyPeriod.toDate },
-    ],
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/locations/${historyLocation!.id}/stock-items/${historyItem!.id}/monthly-summary?startDate=${historyPeriod.fromDate}&endDate=${historyPeriod.toDate}`,
-        { credentials: "include" }
-      );
-      if (!response.ok) throw new Error("Failed to fetch history");
-      return response.json();
-    },
-    enabled: historyDialogOpen && !!historyItem && !!historyLocation,
-  });
-
-  const { data: detailData, isLoading: detailLoading } = useQuery<unknown>({
-    queryKey: [
-      "/api/locations",
-      historyLocation?.id,
-      "stock-items",
-      historyItem?.id,
-      "monthly-detail",
-      { year: detailYear, month: detailMonth },
-    ],
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/locations/${historyLocation!.id}/stock-items/${historyItem!.id}/monthly-detail?year=${detailYear}&month=${detailMonth}`,
-        { credentials: "include" }
-      );
-      if (!response.ok) throw new Error("Failed to fetch detail");
-      return response.json();
-    },
-    enabled: detailOpen && !!historyItem && !!historyLocation && detailMonth > 0,
-  });
-
-  const { data: existingTransfer } = useQuery<ExistingStockTransfer | undefined>({
-    queryKey: ["/api/stock-transfers", editVoucherId],
-    queryFn: async () => {
-      const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Failed to fetch transfer");
-      const data = (await response.json()) as ExistingStockTransfer | ExistingStockTransfer[];
-      return Array.isArray(data) ? data[0] : data;
-    },
-    enabled: !!editVoucherId,
-  });
+  const step1Result = useStockTransferOrderModelPart1Part1();
+  const {
+    navigate,
+    toast,
+    selectedCompany,
+    formatAmount,
+    editVoucherId,
+    selectedLocationIds,
+    setSelectedLocationIds,
+    expandedGroups,
+    setExpandedGroups,
+    locationDialogOpen,
+    setLocationDialogOpen,
+    destinationLocationId,
+    setDestinationLocationId,
+    orderItems,
+    setOrderItems,
+    quantityPicker,
+    setQuantityPicker,
+    pickerQuantity,
+    setPickerQuantity,
+    validationErrors,
+    setValidationErrors,
+    isProcessing,
+    setIsProcessing,
+    transferDate,
+    setTransferDate,
+    isOptional,
+    setIsOptional,
+    editDataLoaded,
+    setEditDataLoaded,
+    quantityInputRef,
+    matrixRef,
+    focusedCell,
+    setFocusedCell,
+    prevDialogOpen,
+    autosaveStatus,
+    setAutosaveStatus,
+    hasDraft,
+    setHasDraft,
+    autosaveTimer,
+    revisionsExpanded,
+    setRevisionsExpanded,
+    mobileSheetOpen,
+    setMobileSheetOpen,
+    mobileSearchTerm,
+    setMobileSearchTerm,
+    mobileSourceLocationId,
+    setMobileSourceLocationId,
+    mobileQty,
+    setMobileQty,
+    mobileSelectedItemId,
+    setMobileSelectedItemId,
+    historyDialogOpen,
+    setHistoryDialogOpen,
+    historyItem,
+    setHistoryItem,
+    historyLocation,
+    setHistoryLocation,
+    historyPeriod,
+    setHistoryPeriod,
+    detailOpen,
+    setDetailOpen,
+    detailYear,
+    setDetailYear,
+    detailMonth,
+    setDetailMonth,
+    detailMonthName,
+    setDetailMonthName,
+    detailDirection,
+    setDetailDirection,
+    locations,
+    historyData,
+    historyLoading,
+    detailData,
+    detailLoading,
+    existingTransfer,
+  } = step1Result;
 
   const { data: existingVoucher } = useQuery<ExistingVoucherHeader | undefined>({
     queryKey: ["/api/vouchers", editVoucherId],
@@ -232,7 +160,7 @@ export function useStockTransferOrderModelPart1() {
       }
     }
     setIsOptional(existingVoucher.optional === true);
-  }, [editVoucherId, existingVoucher]);
+  }, [editVoucherId, existingVoucher, setTransferDate, setIsOptional]);
   return {
     autosaveStatus,
     autosaveTimer,

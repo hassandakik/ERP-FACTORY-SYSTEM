@@ -1,13 +1,14 @@
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageHeader } from "@/components/PageHeader";
-import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
-import { exact, fmt, type BookEntry } from "./CashBankReconciliationTypes";
+import { exact, fmt } from "./CashBankReconciliationTypes";
 import { CashBankReconciliationSection, useCashBankReconciliationState } from "./useCashBankReconciliationState";
-import { CashBankReconciliationCardSection } from "./CashBankReconciliationCardSection";
+import { CashBankReconciliationSection1 } from "./CashBankReconciliationSection1";
+import { CashBankReconciliationSection2 } from "./CashBankReconciliationSection2";
+import { CashBankReconciliationSection3 } from "./CashBankReconciliationSection3";
+import { CashBankReconciliationSection4 } from "./CashBankReconciliationSection4";
+import { CashBankReconciliationSection5 } from "./CashBankReconciliationSection5";
 
 export default function CashBankReconciliation() {
   const {
@@ -52,89 +53,17 @@ export default function CashBankReconciliation() {
 
   return (
     <div className="space-y-5 p-3 sm:p-5" data-testid="cash-bank-reconciliation">
-      <PageHeader
-        title="Cash & Bank Reconciliation"
-        subtitle="ERP · Factory · Rentals — one accounting ledger, imported statement evidence and audited matches."
-      >
-        <a className="rounded-md border px-3 py-2 text-sm" href={createPath}>
-          Create voucher for an unrecorded bank fee or transfer
-        </a>
-        {detail.data && (
-          <RowsExportMenu
-            title="Cash and Bank Reconciliation"
-            filters={[
-              { label: "Account", value: detail.data.account.name },
-              { label: "Statement", value: `#${detail.data.statement.id} · ${detail.data.statement.currency}` },
-            ]}
-            period={{ from: detail.data.statement.period_start, to: detail.data.statement.period_end }}
-            sheetName="Statement movements"
-            rows={detail.data.lines}
-            columns={[
-              { header: "Date", value: (line) => line.date },
-              { header: "Reference", value: (line) => line.reference || line.description },
-              { header: "Amount", value: (line) => line.amount, type: "number" },
-              { header: "Status", value: (line) => line.status },
-              { header: "Review", value: (line) => line.reviewCategory?.replaceAll("_", " ") },
-              { header: "Matched voucher", value: (line) => line.matchedVoucherNumber },
-            ]}
-            extraSheets={[
-              {
-                name: "Posted voucher movements",
-                rows: bookEntriesShown,
-                columns: [
-                  { header: "Voucher", value: (item) => item.voucherNumber },
-                  { header: "Date", value: (item) => item.date },
-                  { header: "Entry", value: (item) => item.entryId, type: "number" },
-                  { header: "Amount", value: (item) => item.amount, type: "number" },
-                  { header: "Currency", value: (item) => item.currency },
-                  {
-                    header: "Status",
-                    value: (item) =>
-                      !item.currencyVerified
-                        ? "FX unverified"
-                        : item.matched
-                          ? "Matched"
-                          : item.eligible
-                            ? "Uncleared"
-                            : "Other currency",
-                  },
-                ],
-              } satisfies RowsExportSheet<BookEntry>,
-            ]}
-            resource="erp.accounts"
-            data-testid="button-export-cash-bank"
-          />
-        )}
-      </PageHeader>
-      <Card>
-        <CardHeader>
-          <CardTitle>1. Choose cash or bank account</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Label htmlFor="cash-bank-account">Account</Label>
-          <UnifiedAccountPicker
-            id="cash-bank-account"
-            options={(accounts.data ?? []).map((a) => ({
-              value: a.accountKind + ":" + a.accountId,
-              name: a.name,
-            }))}
-            value={account || ""}
-            onChange={(value) => {
-              setAccount(value);
-              setStatementId(null);
-              setSelectedLine(null);
-              setPreview(null);
-            }}
-            placeholder="Choose existing account..."
-            ariaLabel="Cash or bank account"
-            className="h-10 w-full"
-            allowClear
-          />
-          {accounts.isError && <p className="text-sm text-destructive">{(accounts.error as Error).message}</p>}
-        </CardContent>
-      </Card>
+      <CashBankReconciliationSection1 createPath={createPath} detail={detail} bookEntriesShown={bookEntriesShown} />
+      <CashBankReconciliationSection2
+        accounts={accounts}
+        account={account}
+        setAccount={setAccount}
+        setStatementId={setStatementId}
+        setSelectedLine={setSelectedLine}
+        setPreview={setPreview}
+      />
       {current && (
-        <CashBankReconciliationCardSection
+        <CashBankReconciliationSection3
           busy={busy}
           file={file}
           form={form}
@@ -147,32 +76,13 @@ export default function CashBankReconciliation() {
         />
       )}
       {current && (
-        <Card>
-          <CardHeader>
-            <CardTitle>3. Imported statements</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {statements.isError && <p className="text-destructive text-sm">{(statements.error as Error).message}</p>}
-            {!statements.data?.length && (
-              <p className="text-sm text-muted-foreground">No statements imported for this account.</p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {(statements.data ?? []).map((row) => (
-                <Button
-                  key={row.id}
-                  variant={statementId === Number(row.id) ? "default" : "outline"}
-                  onClick={() => {
-                    setStatementId(Number(row.id));
-                    setSelectedLine(null);
-                    setSelectedEntry(null);
-                  }}
-                >
-                  #{row.id} · {row.period_end} · {row.currency}
-                </Button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <CashBankReconciliationSection4
+          statements={statements}
+          statementId={statementId}
+          setStatementId={setStatementId}
+          setSelectedLine={setSelectedLine}
+          setSelectedEntry={setSelectedEntry}
+        />
       )}
       {detail.isError && (
         <p className="text-sm text-destructive" role="alert">
@@ -340,15 +250,7 @@ export default function CashBankReconciliation() {
                           <td className="p-2 text-right tabular-nums">
                             {item.amount} {item.currency}
                           </td>
-                          <td className="p-2">
-                            {!item.currencyVerified
-                              ? "FX unverified"
-                              : item.matched
-                                ? "Matched"
-                                : item.eligible
-                                  ? "Uncleared"
-                                  : "Other currency"}
-                          </td>
+                          <CashBankReconciliationSection5 item={item} />
                           <td className="p-2">
                             <Button
                               size="sm"

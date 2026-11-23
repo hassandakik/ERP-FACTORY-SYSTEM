@@ -9,34 +9,20 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
-import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { requireAuth } from "../../../auth";
 
 import { adjustInventory } from "../../../inventoryHelper";
-import { writeDaybookEntry, checkFactoryAdmin } from "../_helpers";
-import {
-  factoryCategories,
-  factoryBaleProducts,
-  factoryMixBatches,
-  factoryPressingBatches,
-  factoryBales,
-  stockItems,
-  stockGroups,
-  locations,
-} from "@shared/schema";
-import { eq, and, sql, inArray } from "drizzle-orm";
-import { MoneyDecimal, toMoney } from "../../../lib/money";
-import {
-  baleCostFromMix,
-  FACTORY_COST_SCALE,
-  mixCostForPressing,
-  sendFactoryCostBasisRefusal,
-} from "../../../services/factory/baleCostBasis";
+import { writeDaybookEntry } from "../_helpers";
+import { factoryCategories, factoryBaleProducts, stockItems, stockGroups, locations } from "@shared/schema";
+import { eq, and, inArray } from "drizzle-orm";
+import { sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";
 import { FACTORY_BALE_RECOST_MOVED_MESSAGE } from "../../../services/factory/baleRecost";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { finalizeInput } from "./balesPressingRoutesSchemas";
+import { handlePostFactoryFinalizeStep1 } from "./handlePostFactoryFinalizeStep1";
+import { handlePostFactoryFinalizeStep2 } from "./handlePostFactoryFinalizeStep2";
 
 // The retired backfill takes no input.
 const backfillCostsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -54,115 +40,17 @@ export function registerBalesFinalizeRoutes(app: Express) {
     validateRequest(finalizeInput),
     async (req: Request, res: Response) => {
       try {
-        if (!checkFactoryAdmin(req, res)) return;
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const { pressingBatchId, scannedBaleIds, erpLocationId, mixBatchId } = req.body;
-
-        if (!pressingBatchId || !scannedBaleIds || !erpLocationId || !mixBatchId) {
-          return res
-            .status(400)
-            .json({ message: "pressingBatchId, scannedBaleIds, erpLocationId, and mixBatchId are required" });
-        }
-        if (!(await isFactorySessionLocation(req.session, erpLocationId))) {
-          return res.status(400).json({ message: "Location not found" });
-        }
+        const step1Result = await handlePostFactoryFinalizeStep1(req, res);
+        if (step1Result.done) return step1Result.value;
+        const { companyId, pressingBatchId, scannedBaleIds, erpLocationId, mixBatchId } = step1Result;
 
         const result = await db.transaction(async (tx) => {
-          const [pressingBatch] = await tx
-            .select()
-            .from(factoryPressingBatches)
-            .where(
-              and(eq(factoryPressingBatches.id, pressingBatchId), eq(factoryPressingBatches.companyId, companyId))
-            );
-
-          if (!pressingBatch) throw new Error("Pressing batch not found");
-          if (pressingBatch.status === "FINALIZED") throw new Error("Pressing batch is already fully finalized");
-
-          const [mixBatch] = await tx
-            .select()
-            .from(factoryMixBatches)
-            .where(and(eq(factoryMixBatches.id, mixBatchId), eq(factoryMixBatches.companyId, companyId)))
-            .for("update");
-
-          if (!mixBatch) throw new Error("Mix batch not found");
-
-          const mixRemaining = toMoney(mixBatch.totalWeightKg).minus(toMoney(mixBatch.usedKg));
-
-          const pendingBales = await tx
-            .select()
-            .from(factoryBales)
-            .where(and(eq(factoryBales.pressingBatchId, pressingBatchId), eq(factoryBales.status, "PENDING_PRESSING")));
-
-          const scannedSet = new Set(scannedBaleIds);
-          const pendingBaleIds = new Set(pendingBales.map((b) => b.id));
-          for (const scannedId of scannedBaleIds) {
-            if (!pendingBaleIds.has(scannedId)) {
-              throw new Error(`Bale ID ${scannedId} is not a valid pending bale for this pressing batch`);
-            }
-          }
-
-          const balesToFinalize = pendingBales.filter((b) => scannedSet.has(b.id));
-          const missingBales = pendingBales.filter((b) => !scannedSet.has(b.id));
-
-          let totalWeight = new MoneyDecimal(0);
-          for (const bale of balesToFinalize) {
-            totalWeight = totalWeight.plus(toMoney(bale.weightKg));
-          }
-
-          if (totalWeight.greaterThan(mixRemaining.plus(0.001))) {
-            throw new Error(
-              `Not enough mix batch remaining. Need ${totalWeight.toFixed(3)} kg but only ${mixRemaining.toFixed(3)} kg available`
-            );
-          }
-
-          // Wave 11: a pressed bale costs weight × its mix's USD cost per kg, so
-          // the work in progress pressing relieves (usedKg × the mix cost) is
-          // exactly the finished-goods value it adds. The mix cost is held in USD
-          // (its sources at their USD rates; container cost recalculations and
-          // the reviewed re-cost keep it current). A mix with no cost refuses
-          // under perpetual inventory and gives unvalued bales before it.
-          const costPerKg = await mixCostForPressing(tx, companyId, req.body.txDate || getClientDate(req), mixBatch);
-
-          const now = new Date();
-          const updatedBales = [];
-
-          for (const bale of balesToFinalize) {
-            const baleCost = baleCostFromMix(bale.weightKg, costPerKg);
-
-            const [updated] = await tx
-              .update(factoryBales)
-              .set({
-                status: "IN_STOCK",
-                erpLocationId,
-                mixBatchId,
-                costPerKg: baleCost.costPerKg.toFixed(FACTORY_COST_SCALE),
-                totalCost: baleCost.totalCost.toFixed(FACTORY_COST_SCALE),
-                finalizedAt: now,
-                updatedAt: now,
-              })
-              .where(eq(factoryBales.id, bale.id))
-              .returning();
-
-            updatedBales.push(updated);
-          }
-
-          await tx
-            .update(factoryMixBatches)
-            .set({ usedKg: sql`${factoryMixBatches.usedKg} + ${totalWeight.toFixed()}`, updatedAt: now })
-            .where(eq(factoryMixBatches.id, mixBatchId));
-
-          const isFullyFinalized = missingBales.length === 0;
-          await tx
-            .update(factoryPressingBatches)
-            .set({
-              status: isFullyFinalized ? "FINALIZED" : "PARTIALLY_FINALIZED",
-              mixBatchId,
-              finalizedAt: isFullyFinalized ? now : null,
-              finalizedLocationId: erpLocationId,
-            })
-            .where(eq(factoryPressingBatches.id, pressingBatchId));
+          const step2Result = await handlePostFactoryFinalizeStep2(
+            { pressingBatchId, companyId, mixBatchId, scannedBaleIds, erpLocationId },
+            tx,
+            req
+          );
+          const { balesToFinalize, missingBales, updatedBales, isFullyFinalized } = step2Result;
 
           const productIds: number[] = [];
           for (const b of balesToFinalize) {

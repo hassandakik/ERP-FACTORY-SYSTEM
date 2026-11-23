@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { Company } from "../../client/src/contexts/CompanyContext";
 import { ensureCompanyForNavigation } from "../../client/src/lib/ensureCompanyForNavigation";
+import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 
 function company(id: number, active = true): Company {
   return {
@@ -32,10 +33,17 @@ describe("company-owned navigation", () => {
 
   it("waits for the central switch to resolve before permitting navigation", async () => {
     let resolveSwitch!: (accepted: boolean) => void;
-    const select = vi.fn(() => new Promise<boolean>((resolve) => { resolveSwitch = resolve; }));
+    const select = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveSwitch = resolve;
+        })
+    );
     const pending = ensureCompanyForNavigation(2, assigned[0], assigned, select);
     let finished = false;
-    void pending.then(() => { finished = true; });
+    void pending.then(() => {
+      finished = true;
+    });
 
     await Promise.resolve();
     expect(finished).toBe(false);
@@ -51,13 +59,15 @@ describe("company-owned navigation", () => {
     const rejected = vi.fn(async () => false);
     expect(await ensureCompanyForNavigation(2, assigned[0], assigned, rejected)).toBe(false);
 
-    const throws = vi.fn(async (): Promise<boolean> => { throw new TypeError("network down"); });
+    const throws = vi.fn(async (): Promise<boolean> => {
+      throw new TypeError("network down");
+    });
     expect(await ensureCompanyForNavigation(2, assigned[0], assigned, throws)).toBe(false);
   });
 
   it("requires supplier and All Daybook links to await the same queue, with no independent POST", () => {
     const suppliers = readFileSync("client/src/pages/useSuppliersState.tsx", "utf8");
-    const journal = readFileSync("client/src/pages/transactionjournal/useTransactionJournalModel.ts", "utf8");
+    const journal = readModuleFamily("client/src/pages/transactionjournal/useTransactionJournalModel.ts");
 
     for (const src of [suppliers, journal]) {
       expect(src).toContain("ensureCompanyForNavigation");

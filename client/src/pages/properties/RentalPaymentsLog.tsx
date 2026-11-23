@@ -10,6 +10,7 @@ import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/propertie
 import { PropertiesPaymentsPremium } from "./property-rental/components/PropertiesPaymentsPremium";
 import { RentalPaymentDeleteDialog } from "./property-rental/components/RentalPaymentDeleteDialog";
 import "./property-rental/propertiesPaymentsPremium.css";
+import "./property-rental/propertiesPaymentsPremiumPart2.css";
 import { PaymentsReconciliation } from "./property-rental/components/PaymentsReconciliation";
 import { MONTH_NAMES, type Props } from "./RentalPaymentsLogModel";
 import { useRentalPaymentsLogState } from "./useRentalPaymentsLogState";

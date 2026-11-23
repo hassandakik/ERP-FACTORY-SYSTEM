@@ -1,10 +1,11 @@
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
 import { useDataToolsModelPart1 } from "./useDataToolsModelPart1";
-import { useDataToolsModelPart2 } from "./useDataToolsModelPart2";
+import { useDataToolsModelPart4 } from "./useDataToolsModelPart4";
 export type { SilentTransferErrorLine, SilentTransferItem, SilentTransferWarnItem } from "./useDataToolsModelPart1";
 
 export function useDataToolsModel() {
+  const step1Result = useDataToolsModelPart4();
   const {
     allStockItems,
     appMode,
@@ -26,19 +27,16 @@ export function useDataToolsModel() {
     isSilentApplying,
     isSilentParsing,
     locations,
-    modeApiRequest,
     selectedCompany,
     setBulkRenameOpen,
     setCostPriceImportOpen,
     setCostPriceLocationId,
-    setIsImportingStock,
     setIsSilentApplying,
     setIsSilentParsing,
     setSilentAppliedCount,
     setSilentDstId,
     setSilentErrorLines,
     setSilentFile,
-    setSilentImportLoading,
     setSilentImportMode,
     setSilentImportPreview,
     setSilentIncludeWarnings,
@@ -55,12 +53,8 @@ export function useDataToolsModel() {
     setSilentTransferOpen,
     setSilentValidItems,
     setSilentWarnItems,
-    setStockErrors,
-    setStockFile,
-    setStockImportComplete,
     setStockImportOpen,
     setStockLocationId,
-    setStockPreview,
     silentAppliedCount,
     silentDstId,
     silentErrorLines,
@@ -92,32 +86,13 @@ export function useDataToolsModel() {
     stockLocationId,
     stockPreview,
     toast,
-  } = useDataToolsModelPart1();
-  const {
     downloadSilentTemplate,
     exportSilentExcel,
     handleSilentImportFile,
     handleStockDialogClose,
     handleStockFileChange,
     handleStockImport,
-  } = useDataToolsModelPart2({
-    allStockItems,
-    modeApiRequest,
-    setIsImportingStock,
-    setSilentImportLoading,
-    setSilentImportPreview,
-    setStockErrors,
-    setStockFile,
-    setStockImportComplete,
-    setStockImportOpen,
-    setStockPreview,
-    silentImportPreview,
-    silentLocInventory,
-    stockErrors,
-    stockLocationId,
-    stockPreview,
-    toast,
-  });
+  } = step1Result;
   const { applySilentImport, exportSilentPDF } = useDataToolsModelPart3({
     locations,
     setSilentImportMode,

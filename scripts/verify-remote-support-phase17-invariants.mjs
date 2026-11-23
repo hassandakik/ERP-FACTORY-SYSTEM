@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const failures = [];
 
@@ -9,7 +10,8 @@ function read(path) {
     failures.push(`${path}: missing`);
     return "";
   }
-  return readFileSync(path, "utf8");
+  // A module may be split into sibling files under the file-size policy; read them together.
+  return readModuleFamily(path);
 }
 
 function requireMarkers(path, markers) {

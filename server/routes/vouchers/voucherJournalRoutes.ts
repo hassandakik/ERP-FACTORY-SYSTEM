@@ -11,14 +11,10 @@ import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { journalBodyFields } from "./voucherWriteInputSchemas";
 import { syncEmployeeBalancesFromEntries } from "../_helpers";
-import {
-  assertNotIntercompanyTransferLeg,
-  sendIntercompanyTransferLegRefusal,
-} from "../../services/accounting/intercompanyTransferLegGuard";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { vouchers, voucherEntries } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   assertVoucherEditableTx,
   recordVoucherEditAuditTx,
@@ -32,6 +28,7 @@ import { journalBaseTotal, journalRate, journalTotals, syncJournalToOrderCharge 
 import { registerVoucherJournalRoutesPart1 } from "./registerVoucherJournalRoutesPart1";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
+import { handlePatchVouchersIdJournalStep1 } from "./handlePatchVouchersIdJournalStep1";
 
 /** The journal form body; the central update layer (updateActiveJournal.ts) also reads clientRequestId. */
 const updateJournalInput = {
@@ -57,22 +54,10 @@ function registerVoucherJournalRoutesPart2(app: Express) {
       const _uid = req.session.userId;
       const _cid = req.session.currentCompanyId;
       try {
-        logger.info("journal voucher update started", {
-          module: "vouchers",
-          action: "updateJournal",
-          userId: _uid,
-          companyId: _cid,
-        });
-        const voucherId = parseInt(req.params.id);
-        if (isNaN(voucherId)) {
-          return res.status(400).json({ message: "Invalid voucher ID" });
-        }
-
-        if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
-
+        const step1Result = await handlePatchVouchersIdJournalStep1(_uid, _cid, req, res);
+        if (step1Result.done) return step1Result.value;
         const {
+          voucherId,
           voucherDate,
           entries,
           notes,
@@ -80,35 +65,10 @@ function registerVoucherJournalRoutesPart2(app: Express) {
           currency,
           exchangeRate,
           effectiveDate,
-          mainAccountId: mainAccountIdPatch,
-          mainAccountType: mainAccountTypePatch,
-        } = req.body;
-
-        // Validate required fields
-        if (!voucherDate || !entries || !Array.isArray(entries) || entries.length === 0) {
-          return res.status(400).json({ message: "Missing required fields" });
-        }
-
-        // Phase 19 C (MC-2): an intercompany transfer leg (a Payment, Receipt or
-        // draft journal reaching this legacy editor) is not edited here (409): the
-        // transfer is deleted (both legs) and recorded again. This editor used to
-        // rescale the other company's voucher after commit, outside a transaction.
-        try {
-          await assertNotIntercompanyTransferLeg(voucherId);
-        } catch (legError: unknown) {
-          if (sendIntercompanyTransferLegRefusal(res, legError)) return;
-          throw legError;
-        }
-
-        // Determine voucher currency and rate for the PATCH handler.
-        // currency/exchangeRate may not be sent on a PATCH (preserve existing values).
-        const [priorVoucher] = await db
-          .select()
-          .from(vouchers)
-          .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, req.session.currentCompanyId!)))
-          .limit(1);
-        if (!priorVoucher) return res.status(404).json({ message: "Voucher not found" });
-        assertLockedZmwVoucherEdit(priorVoucher, { voucherDate, currency, exchangeRate });
+          mainAccountIdPatch,
+          mainAccountTypePatch,
+          priorVoucher,
+        } = step1Result;
         // Only a posted Kwacha voucher locks its currency and rate on edit; the
         // existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
         const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";

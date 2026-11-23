@@ -21,16 +21,13 @@ import {
   companies,
 } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
-import {
-  createAutoTransferConfigInput,
-  deleteAutoTransferConfigInput,
-  reverseAccrualInput,
-} from "./rentalWriteRouteSchemas";
+import { createAutoTransferConfigInput, reverseAccrualInput } from "./rentalWriteRouteSchemas";
 import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
 import { toMoney } from "../../lib/money";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { registerRentalAccrualConfigRoutesStep1 } from "./correctedLedgerRowNarrations";
 import { registerRentalAccrualConfigRoutesStep2 } from "./registerRentalAccrualConfigRoutesStep2";
+import { registerRentalAccrualConfigRoutesStep4 } from "./rentalAccrualConfigRoutesHelpers";
 
 export function registerRentalAccrualConfigRoutes(
   app: Express,
@@ -274,29 +271,6 @@ function registerRentalAccrualConfigRoutesStep3(
         res.status(201).json(created);
       } catch (e: unknown) {
         if (e instanceof RentalAutoTransferScopeError) return res.status(e.status).json({ message: e.message });
-        res.status(500).json({ message: getErrorMessage(e) });
-      }
-    }
-  );
-  return {};
-}
-
-function registerRentalAccrualConfigRoutesStep4(app: Express, urlPrefix: string) {
-  // DELETE — remove a specific auto-transfer rule by ID
-  app.delete(
-    `${urlPrefix}/auto-transfer-config/:id`,
-    requireAuth,
-    validateRequest(deleteAutoTransferConfigInput),
-    async (req: Request, res: Response) => {
-      try {
-        const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const { id } = validatedInput(req, deleteAutoTransferConfigInput).params;
-        await db
-          .delete(rentalAutoTransferConfigs)
-          .where(and(eq(rentalAutoTransferConfigs.id, id), eq(rentalAutoTransferConfigs.companyId, companyId)));
-        res.json({ ok: true });
-      } catch (e: unknown) {
         res.status(500).json({ message: getErrorMessage(e) });
       }
     }

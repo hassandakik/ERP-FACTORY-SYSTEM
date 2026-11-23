@@ -13,73 +13,15 @@ import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getProfitCheckSupplierScope } from "./supplier-scope";
-import { z } from "zod";
-import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-
-const numberish = z.union([z.number(), z.string()]);
-
-// Sent by useSupplierProfitCheckModelPart3.ts; resolveAndConsolidateItems reads
-// these fields through String()/Number() and keeps its own checks.
-const proformaItem = z.strictObject({
-  barcode: z.string().nullable().optional(),
-  code: z.string().nullable().optional(),
-  name: z.string().nullable().optional(),
-  itemName: z.string().nullable().optional(),
-  qty: numberish.nullable().optional(),
-  supplierPrice: numberish.nullable().optional(),
-  weight: numberish.nullable().optional(),
-});
-
-const saveProformaInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    supplierId: numberish.optional(),
-    reference: z.string().nullable().optional(),
-    notes: z.string().nullable().optional(),
-    items: z.array(proformaItem).optional(),
-  }),
-} satisfies RequestSchemas;
-
-// The handler keeps its positive-integer proforma id check.
-const updateProformaItemsInput = {
-  params: stringIdParams,
-  query: emptyQuery,
-  body: z.strictObject({ items: z.array(proformaItem).optional() }),
-} satisfies RequestSchemas;
-
-class ProfitCheckInputError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400
-  ) {
-    super(message);
-  }
-}
-
-interface IncomingProformaItem {
-  barcode?: unknown;
-  code?: unknown;
-  name?: unknown;
-  itemName?: unknown;
-  qty?: unknown;
-  supplierPrice?: unknown;
-  weight?: unknown;
-}
-
-interface ConsolidatedLine {
-  stockItemId: number | null;
-  barcode: string;
-  itemName: string;
-  qty: number;
-  weightPerBale: number;
-  pricePerBale: number;
-}
-
-function optionalNonNegativeNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const number = Number(value);
-  return Number.isFinite(number) && number >= 0 ? number : null;
-}
+import { validateRequest } from "../../lib/validateRequest";
+import {
+  saveProformaInput,
+  updateProformaItemsInput,
+  ProfitCheckInputError,
+  optionalNonNegativeNumber,
+  type IncomingProformaItem,
+  type ConsolidatedLine,
+} from "./proformaHelpers";
 
 async function resolveAndConsolidateItems(
   client: PoolClient,

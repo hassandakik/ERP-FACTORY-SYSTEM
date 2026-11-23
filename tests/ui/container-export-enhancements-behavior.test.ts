@@ -154,6 +154,51 @@ describe("Container Items Excel export", () => {
     await wb.xlsx.writeBuffer();
     expect((other.getRow(1).values as unknown[]).slice(1)).toEqual(["CODE", "NAME", "QTY"]);
   });
+
+  it("still rebuilds the sheet with fallback headings when the export data request fails", async () => {
+    globalThis.fetch = vi.fn(async () => {
+      throw new Error("offline");
+    }) as any;
+    await loadOn("/containers/12");
+    const { ExcelJS } = await import("@/lib/excelHelper");
+    await vi.waitFor(() => expect(ExcelJS.Workbook.name).toBe("ContainerExportWorkbook"));
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Container Items");
+    ws.addRow(["CODE", "NAME", "QTY", "RATE", "VALUE"]);
+    ws.addRow(["Z1", "Zeta shoes", "3", "10", "30"]);
+    await wb.xlsx.writeBuffer();
+
+    const values = (r: number) => (ws.getRow(r).values as unknown[]).slice(1);
+    expect(values(1)[0]).toBe("CONTAINER EXPORT");
+    expect(values(2)[0]).toBe("CONTAINER: ");
+    expect(values(2)[4]).toBe("TRUCK: ");
+    expect(values(3)).toEqual(["NO", "CODE", "DESCRIPTION", "Q'TY", "RATE", "TOTAL"]);
+    expect(values(4)).toEqual([1, "Z1", "Zeta shoes", 3, 10, 30]);
+  });
+
+  it("installs the export rewrite when the export menu is opened away from a container page", async () => {
+    await loadOn("/inventory");
+    const { ExcelJS } = await import("@/lib/excelHelper");
+    const plainName = ExcelJS.Workbook.name;
+    expect(plainName).not.toBe("ContainerExportWorkbook");
+
+    const elsewhere = document.createElement("button");
+    const exportMenu = document.createElement("button");
+    exportMenu.setAttribute("data-testid", "button-export-dropdown");
+    document.body.append(elsewhere, exportMenu);
+    try {
+      elsewhere.click();
+      await Promise.resolve();
+      expect(ExcelJS.Workbook.name).toBe(plainName);
+
+      exportMenu.click();
+      await vi.waitFor(() => expect(ExcelJS.Workbook.name).toBe("ContainerExportWorkbook"));
+    } finally {
+      elsewhere.remove();
+      exportMenu.remove();
+    }
+  });
 });
 
 describe("Print on a container page", () => {

@@ -1,12 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const read = (relativePath: string) => fs.readFileSync(path.resolve(process.cwd(), relativePath), "utf8");
 
 describe("Supplier Partner navigation phase 2", () => {
   it("sends the retired Overview route to SP Reports", () => {
-    const routes = read("client/src/routes/ErpRoutes.tsx");
+    const routes = readModuleFamily(path.resolve(process.cwd(), "client/src/routes/ErpRoutes.tsx"));
     expect(routes).not.toContain("SpOverview");
     expect(routes).toContain('<Route path="/sp">\n        <Redirect replace to="/sp/reports" />');
   });

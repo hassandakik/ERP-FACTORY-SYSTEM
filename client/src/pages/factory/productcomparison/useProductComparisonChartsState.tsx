@@ -1,173 +1,69 @@
 // Extracted from ./ProductComparisonCharts.tsx to keep that module under the source-size cap.
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { AlertTriangle, CalendarDays } from "lucide-react";
-import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { getFactoryProductComparisonCopy } from "@/i18n/factoryProductComparisonTranslations";
 import { Card, CardContent } from "@/components/ui/card";
-import type { ReportData } from "@/pages/factory/productioncomparison/types";
-import { deriveGrade, pctChange } from "@/pages/factory/productioncomparison/utils";
-import {
-  buildAutomaticComparisonRanges,
-  type ComparisonDirection,
-  currentDayValue,
-  currentMonthValue,
-  currentYearValue,
-  isValidComparisonRange,
-  type ProductComparisonPeriod,
-} from "./utils";
-import {
-  formatRangeLabel,
-  localeFor,
-  localizedCategoryName,
-  localizedProductName,
-  metricValue,
-  productKey,
-  reportMap,
-  type BaleProductCatalogRow,
-  type CategoryRow,
-  type Metric,
-} from "./ProductComparisonChartsStat";
+import { pctChange } from "@/pages/factory/productioncomparison/utils";
+import { formatRangeLabel, metricValue, reportMap, type BaleProductCatalogRow } from "./ProductComparisonChartsStat";
+import { useProductComparisonChartsStatePart1 } from "./useProductComparisonChartsStatePart1";
+import { useProductComparisonChartsStatePart2 } from "./useProductComparisonChartsStatePart2";
+import { useProductComparisonChartsStatePart3 } from "./useProductComparisonChartsStatePart3";
 
 export function useProductComparisonChartsState() {
-  const { language } = useApplicationLanguage();
-  const copy = getFactoryProductComparisonCopy(language);
-  const locale = localeFor(language);
+  const step1Result = useProductComparisonChartsStatePart1();
+  const {
+    language,
+    copy,
+    locale,
+    period,
+    setPeriod,
+    direction,
+    setDirection,
+    metric,
+    setMetric,
+    day,
+    setDay,
+    month,
+    setMonth,
+    year,
+    setYear,
+    customA,
+    setCustomA,
+    customB,
+    setCustomB,
+    selectedProducts,
+    setSelectedProducts,
+    selectedCategories,
+    setSelectedCategories,
+    selectedGrades,
+    setSelectedGrades,
+    categories,
+    activeCatalog,
+  } = step1Result;
 
-  const [period, setPeriod] = useState<ProductComparisonPeriod>("month");
-  const [direction, setDirection] = useState<ComparisonDirection>("previous");
-  const [metric, setMetric] = useState<Metric>("bales");
-  const [day, setDay] = useState(() => currentDayValue());
-  const [month, setMonth] = useState(() => currentMonthValue());
-  const [year, setYear] = useState(() => currentYearValue());
-  const [customA, setCustomA] = useState<[string, string]>(() => {
-    const today = currentDayValue();
-    return [today, today];
+  const step2Result = useProductComparisonChartsStatePart2({
+    period,
+    customA,
+    customB,
+    direction,
+    day,
+    month,
+    year,
+    selectedProducts,
+    copy,
   });
-  const [customB, setCustomB] = useState<[string, string]>(() => {
-    const today = currentDayValue();
-    return [today, today];
+  const { ranges, selectedRangeValid, comparisonRangeValid, queriesEnabled, selectedReport, comparisonReport } =
+    step2Result;
+
+  const step3Result = useProductComparisonChartsStatePart3({
+    activeCatalog,
+    categories,
+    language,
+    locale,
+    selectedProducts,
+    selectedCategories,
+    selectedGrades,
   });
-  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedGrades, setSelectedGrades] = useState<string[]>([]);
-
-  const { data: catalog = [] } = useQuery<BaleProductCatalogRow[]>({
-    queryKey: ["/api/factory/bale-products"],
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const { data: categories = [] } = useQuery<CategoryRow[]>({
-    queryKey: ["/api/factory/categories"],
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const activeCatalog = useMemo(() => catalog.filter((product) => product.active !== false), [catalog]);
-
-  useEffect(() => {
-    if (catalog.length === 0) return;
-
-    const activeKeys = new Set(activeCatalog.map(productKey).filter(Boolean));
-    setSelectedProducts((current) => {
-      const next = current.filter((key) => activeKeys.has(key));
-      return next.length === current.length ? current : next;
-    });
-  }, [catalog.length, activeCatalog]);
-
-  const ranges = useMemo(() => {
-    if (period === "custom") {
-      return {
-        selected: { from: customA[0], to: customA[1] },
-        comparison: { from: customB[0], to: customB[1] },
-      };
-    }
-    return buildAutomaticComparisonRanges(period, direction, { day, month, year });
-  }, [period, direction, day, month, year, customA, customB]);
-
-  const selectedRangeValid = isValidComparisonRange(ranges.selected);
-  const comparisonRangeValid = isValidComparisonRange(ranges.comparison);
-  const queriesEnabled = selectedProducts.length > 0 && selectedRangeValid && comparisonRangeValid;
-
-  const selectedReport = useQuery<ReportData>({
-    queryKey: ["/api/factory/production-value-report", ranges.selected.from, ranges.selected.to, "product-comparison"],
-    enabled: queriesEnabled,
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const params = new URLSearchParams({ from: ranges.selected.from, to: ranges.selected.to });
-      const response = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message ?? copy.requestFailed);
-      return response.json();
-    },
-  });
-
-  const comparisonReport = useQuery<ReportData>({
-    queryKey: [
-      "/api/factory/production-value-report",
-      ranges.comparison.from,
-      ranges.comparison.to,
-      "product-comparison",
-    ],
-    enabled: queriesEnabled,
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const params = new URLSearchParams({ from: ranges.comparison.from, to: ranges.comparison.to });
-      const response = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message ?? copy.requestFailed);
-      return response.json();
-    },
-  });
-
-  const gradeOptions = useMemo(() => {
-    const grades = new Set<string>();
-    for (const product of activeCatalog) {
-      const grade = deriveGrade(product.articleCode || product.code || "");
-      if (grade !== "—") grades.add(grade);
-    }
-    return [...grades].sort();
-  }, [activeCatalog]);
-
-  const categoryOptions = useMemo(
-    () =>
-      categories
-        .slice()
-        .sort((a, b) => localizedCategoryName(a, language).localeCompare(localizedCategoryName(b, language), locale))
-        .map((category) => ({ value: String(category.id), label: localizedCategoryName(category, language) })),
-    [categories, language, locale]
-  );
-
-  const catalogByKey = useMemo(() => {
-    const map = new Map<string, BaleProductCatalogRow>();
-    for (const product of activeCatalog) {
-      const key = productKey(product);
-      if (key) map.set(key, product);
-    }
-    return map;
-  }, [activeCatalog]);
-
-  const productOptions = useMemo(() => {
-    return activeCatalog
-      .filter((product) => {
-        const key = productKey(product);
-        if (!key) return false;
-        if (selectedProducts.includes(key)) return true;
-        if (selectedCategories.length > 0 && !selectedCategories.includes(String(product.categoryId ?? "")))
-          return false;
-        const grade = deriveGrade(product.articleCode || product.code || "");
-        if (selectedGrades.length > 0 && !selectedGrades.includes(grade)) return false;
-        return true;
-      })
-      .map((product) => ({
-        value: productKey(product),
-        label: localizedProductName(product, language),
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label, locale));
-  }, [activeCatalog, selectedProducts, selectedCategories, selectedGrades, language, locale]);
+  const { gradeOptions, categoryOptions, catalogByKey, productOptions } = step3Result;
 
   const selectedRows = useMemo(() => reportMap(selectedReport.data?.production.byProduct), [selectedReport.data]);
   const comparisonRows = useMemo(() => reportMap(comparisonReport.data?.production.byProduct), [comparisonReport.data]);

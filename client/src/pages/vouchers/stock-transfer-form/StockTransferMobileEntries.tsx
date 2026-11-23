@@ -1,8 +1,8 @@
 import { searchAny } from "@shared/searchNormalization";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { StockTransferMobileEntriesSection1 } from "./StockTransferMobileEntriesSection1";
 
 export function StockTransferMobileEntries({ model }: { model: StockTransferFormModel }) {
   const {
@@ -63,7 +63,14 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
                 .slice(0, 8)
             : [];
         return (
-          <div key={field.id} className={isPOS ? "pos-transfer-mobile-row border rounded-md p-3 space-y-2 bg-card" : "border rounded-md p-3 space-y-2 bg-card"}>
+          <div
+            key={field.id}
+            className={
+              isPOS
+                ? "pos-transfer-mobile-row border rounded-md p-3 space-y-2 bg-card"
+                : "border rounded-md p-3 space-y-2 bg-card"
+            }
+          >
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground font-medium">#{index + 1}</span>
               {transferFields.length > 1 && (
@@ -140,85 +147,27 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
                 )}
               </div>
             )}
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Item</label>
-              <input
-                type="text"
-                value={
-                  activeTransferRow === index && activeFieldType === "item"
-                    ? transferSearchTerm
-                    : entry?.stockItemName || ""
-                }
-                onChange={(e) => {
-                  setTransferSearchTerm(e.target.value);
-                  setTransferHighlightedIndex(0);
-                  if (!e.target.value) {
-                    stockTransferForm.setValue(`entries.${index}.stockItemId`, 0);
-                    stockTransferForm.setValue(`entries.${index}.stockItemCode`, "");
-                    stockTransferForm.setValue(`entries.${index}.stockItemName`, "");
-                  }
-                }}
-                onFocus={() => {
-                  transferFocusIdRef.current += 1;
-                  setActiveTransferRow(index);
-                  setActiveFieldType("item");
-                  setTransferHighlightedIndex(0);
-                  setTransferSearchTerm(entry?.stockItemName || "");
-                  setShowItemSidebar(true);
-                  setShowSourceSidebar(false);
-                  if (entry?.sourceLocationId > 0) setTransferInventorySource(entry.sourceLocationId);
-                  else if (isPOS && posSelectedSourceId) setTransferInventorySource(posSelectedSourceId);
-                }}
-                onBlur={() => {
-                  const focusId = transferFocusIdRef.current;
-                  setTimeout(() => {
-                    if (transferFocusIdRef.current === focusId) {
-                      setActiveTransferRow(null);
-                      setActiveFieldType(null);
-                      setTransferSearchTerm("");
-                      setShowItemSidebar(false);
-                    }
-                  }, 200);
-                }}
-                placeholder="Type to search item..."
-                data-testid={`input-item-name-mobile-${index}`}
-                className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring"
-              />
-              {mobileFilteredItems.length > 0 && (
-                <div className="border rounded-md bg-popover shadow-md max-h-40 overflow-y-auto z-20 relative">
-                  {mobileFilteredItems.map((item) => (
-                    <button
-                      key={item.stockItemId}
-                      type="button"
-                      className="w-full text-left px-3 py-2 text-sm hover-elevate border-b last:border-b-0"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        const sourceId = Number(transferInventorySource);
-                        if (!(sourceId > 0)) return;
-                        const sourceLocation = locations.find((l) => l.id === sourceId);
-                        stockTransferForm.setValue(`entries.${index}.sourceLocationId`, sourceId, {
-                          shouldValidate: true,
-                        });
-                        stockTransferForm.setValue(`entries.${index}.sourceLocationName`, sourceLocation?.name || "");
-                        stockTransferForm.setValue(`entries.${index}.stockItemId`, item.stockItemId, {
-                          shouldValidate: true,
-                        });
-                        stockTransferForm.setValue(`entries.${index}.stockItemCode`, item.stockItemCode || "");
-                        stockTransferForm.setValue(`entries.${index}.stockItemName`, item.stockItemName);
-                        stockTransferForm.setValue(`entries.${index}.rate`, item.averageRate || "0");
-                        setTransferSearchTerm("");
-                        setShowItemSidebar(false);
-                      }}
-                    >
-                      <div className="font-medium truncate">{item.stockItemName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        Qty: {formatNumber(typeof item.quantity === "number" ? item.quantity : undefined, 0)}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <StockTransferMobileEntriesSection1
+              activeTransferRow={activeTransferRow}
+              index={index}
+              activeFieldType={activeFieldType}
+              transferSearchTerm={transferSearchTerm}
+              entry={entry}
+              setTransferSearchTerm={setTransferSearchTerm}
+              setTransferHighlightedIndex={setTransferHighlightedIndex}
+              stockTransferForm={stockTransferForm}
+              transferFocusIdRef={transferFocusIdRef}
+              setActiveTransferRow={setActiveTransferRow}
+              setActiveFieldType={setActiveFieldType}
+              setShowItemSidebar={setShowItemSidebar}
+              setShowSourceSidebar={setShowSourceSidebar}
+              setTransferInventorySource={setTransferInventorySource}
+              isPOS={isPOS}
+              posSelectedSourceId={posSelectedSourceId}
+              mobileFilteredItems={mobileFilteredItems}
+              transferInventorySource={transferInventorySource}
+              locations={locations}
+            />
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">Qty</label>

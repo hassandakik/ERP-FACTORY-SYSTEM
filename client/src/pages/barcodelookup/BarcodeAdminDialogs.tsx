@@ -1,7 +1,6 @@
-import { AlertTriangle, ArrowLeftRight, Undo2 } from "lucide-react";
+import { AlertTriangle, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -11,9 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { useBarcodeLookupModel } from "./useBarcodeLookupModel";
-
-type BarcodeLookupModel = ReturnType<typeof useBarcodeLookupModel>;
+import { BarcodeAdminDialogsSection1, type BarcodeLookupModel } from "./BarcodeAdminDialogsSection1";
+import { BarcodeAdminDialogsSection2 } from "./BarcodeAdminDialogsSection2";
 
 export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
@@ -113,203 +111,9 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={model.showChangeProductDialog}
-        onOpenChange={(open) => {
-          model.setShowChangeProductDialog(open);
-          if (!open) {
-            model.setSelectedNewProductId(null);
-            model.setChangeProductSearch("");
-          }
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Change Linked Bale Product</DialogTitle>
-            <DialogDescription>
-              Select a new product to link to reference{" "}
-              <span className="font-mono font-semibold">{referenceNumber}</span>. This will update the article code,
-              bale code and product name on the bale record and label print.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <Input
-              placeholder="Search by name or article code..."
-              value={model.changeProductSearch}
-              onChange={(event) => model.setChangeProductSearch(event.target.value)}
-              data-testid="input-change-product-search"
-            />
-            <div className="border rounded-md max-h-64 overflow-y-auto">
-              {model.filteredBaleProducts.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-6">No products found</p>
-              ) : (
-                model.filteredBaleProducts.map((product) => (
-                  <button
-                    key={product.id}
-                    type="button"
-                    className={`w-full text-left px-3 py-2 text-sm hover-elevate ${model.selectedNewProductId === product.id ? "bg-muted font-semibold" : ""}`}
-                    onClick={() => model.setSelectedNewProductId(product.id)}
-                    data-testid={`item-product-${product.id}`}
-                  >
-                    <span className="font-medium">{product.name}</span>
-                    {product.articleCode && (
-                      <span className="ml-2 text-muted-foreground font-mono text-xs">{product.articleCode}</span>
-                    )}
-                    <span className="ml-2 text-muted-foreground font-mono text-xs">{product.code}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-          <DialogFooter className="gap-2 flex-wrap">
-            <Button
-              variant="outline"
-              onClick={() => model.setShowChangeProductDialog(false)}
-              disabled={model.changeProductMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={!model.selectedNewProductId || model.changeProductMutation.isPending}
-              onClick={() => {
-                if (referenceNumber && model.selectedNewProductId) {
-                  model.changeProductMutation.mutate({
-                    refNum: referenceNumber,
-                    newProductId: model.selectedNewProductId,
-                  });
-                }
-              }}
-              data-testid="button-confirm-change-product"
-            >
-              {model.changeProductMutation.isPending ? "Saving..." : "Confirm Change"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <BarcodeAdminDialogsSection1 model={model} referenceNumber={referenceNumber} />
 
-      <Dialog
-        open={model.showSwapDialog}
-        onOpenChange={(open) => {
-          if (!open) {
-            model.setShowSwapDialog(false);
-            model.setSwapRef("");
-            model.setSwapPreview(null);
-          }
-        }}
-      >
-        <DialogContent className="max-w-md" data-testid="dialog-swap-bale">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ArrowLeftRight className="h-5 w-5 text-amber-500" />
-              Swap Bale
-            </DialogTitle>
-            <DialogDescription>
-              Replace <span className="font-mono font-semibold">{referenceNumber}</span> with another in-stock bale. The
-              current bale returns to stock; the replacement takes its place in the order.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-1">
-            <div className="space-y-1.5">
-              <p className="text-sm font-medium">Replacement Bale Reference</p>
-              <div className="flex gap-2">
-                <Input
-                  placeholder="e.g. REF200012"
-                  value={model.swapRef}
-                  onChange={(event) => {
-                    model.setSwapRef(event.target.value);
-                    model.setSwapPreview(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && model.swapRef.trim()) model.swapPreviewMutation.mutate(model.swapRef);
-                  }}
-                  data-testid="input-swap-ref"
-                />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!model.swapRef.trim() || model.swapPreviewMutation.isPending}
-                  onClick={() => model.swapPreviewMutation.mutate(model.swapRef)}
-                  data-testid="button-lookup-swap-ref"
-                >
-                  {model.swapPreviewMutation.isPending ? "Looking…" : "Look Up"}
-                </Button>
-              </div>
-            </div>
-
-            {model.swapPreview && (
-              <div className="rounded-md border p-3 space-y-2 text-sm">
-                <p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">Replacement Bale</p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Reference</p>
-                    <p className="font-mono font-semibold">{model.swapPreview.referenceNumber}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Status</p>
-                    <p>
-                      {model.swapPreview.status === "IN_STOCK" ? (
-                        <span className="text-green-600 dark:text-green-400 font-medium">In Stock</span>
-                      ) : (
-                        <span className="text-destructive font-medium">{model.swapPreview.status}</span>
-                      )}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Product</p>
-                    <p>{model.swapPreview.productName ?? "—"}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Weight</p>
-                    <p>{model.swapPreview.weightKg} KG</p>
-                  </div>
-                  {model.swapPreview.articleCode && (
-                    <div>
-                      <p className="text-xs text-muted-foreground">Article Code</p>
-                      <p className="font-mono">{model.swapPreview.articleCode}</p>
-                    </div>
-                  )}
-                </div>
-                {model.swapPreview.status !== "IN_STOCK" && (
-                  <div className="flex items-start gap-2 p-2 rounded-md bg-destructive/10 text-destructive text-xs">
-                    <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                    <p>This bale is not IN_STOCK. Only in-stock bales can be used as replacements.</p>
-                  </div>
-                )}
-              </div>
-            )}
-            <p className="text-xs text-muted-foreground">
-              The price used in the order remains unchanged. Order totals will be recalculated based on the replacement
-              bale's weight.
-            </p>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                model.setShowSwapDialog(false);
-                model.setSwapRef("");
-                model.setSwapPreview(null);
-              }}
-              data-testid="button-cancel-swap"
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={!model.swapPreview || model.swapPreview.status !== "IN_STOCK" || model.swapMutation.isPending}
-              onClick={() => {
-                if (!referenceNumber || !model.swapPreview) return;
-                model.swapMutation.mutate({
-                  currentBaleRef: referenceNumber,
-                  replacementBaleRef: model.swapPreview.referenceNumber,
-                });
-              }}
-              data-testid="button-confirm-swap"
-            >
-              {model.swapMutation.isPending ? "Swapping…" : "Confirm Swap"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <BarcodeAdminDialogsSection2 model={model} referenceNumber={referenceNumber} />
 
       <Dialog
         open={model.showReturnToStockDialog}

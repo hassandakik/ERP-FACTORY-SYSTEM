@@ -1,101 +1,18 @@
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
 import type { PayrollRun } from "./types";
 import { getRunDateHeaders } from "./erpRunPayrollDates";
-import { useERPRunPayrollStateModel } from "./useERPRunPayrollStateModel";
+import { useERPRunPayrollModelPart1 } from "./useERPRunPayrollModelPart1";
+import { useERPRunPayrollModelPart2 } from "./useERPRunPayrollModelPart2";
 
 export function useERPRunPayrollModel() {
-  const hs = useERPRunPayrollStateModel();
+  const step1Result = useERPRunPayrollModelPart1(printRun);
+  const { hs, payRunMutation, deleteRunMutation, undoRunMutation, getWorkerCodeById } = step1Result;
 
-  const payRunMutation = useMutation({
-    mutationFn: async ({ runId, accountId }: { runId: number; accountId: string }) => {
-      if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      const res = await apiRequest("PATCH", `/api/payroll/runs/${runId}`, {
-        action: "pay",
-        paymentAccountId: parseInt(accountId),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to pay");
-      return data;
-    },
-    onSuccess: (_data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
-      hs.toast({ title: "Payroll paid", description: "Ledger entries created successfully." });
-      hs.setPayDialogRun(null);
-      hs.setPayAccountId("");
-      // Print immediately after paying
-      if (hs.payDialogRun) {
-        const run = { ...hs.payDialogRun, status: "PAID" };
-        setTimeout(() => printRun(run), 300);
-      }
-    },
-    onError: (e: Error) => hs.toast({ title: "Update failed", description: e.message, variant: "destructive" }),
-  });
-
-  const deleteRunMutation = useMutation({
-    mutationFn: async (runId: number) => {
-      if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      const res = await apiRequest("DELETE", `/api/payroll/runs/${runId}`, undefined);
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.message || "Failed to delete");
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
-      hs.toast({ title: "Draft deleted" });
-      hs.setDeleteRunId(null);
-    },
-    onError: (e: Error) => hs.toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
-  });
-
-  const undoRunMutation = useMutation({
-    mutationFn: async (runId: number) => {
-      if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
-      const res = await apiRequest("POST", `/api/payroll/runs/${runId}/undo`, {});
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.message || "Failed to undo");
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      hs.toast({
-        title: "Payroll undone",
-        description: "Run reversed to draft. Ledger entries and advance deductions removed.",
-      });
-      hs.setUndoRunId(null);
-    },
-    onError: (e: Error) => hs.toast({ title: "Update failed", description: e.message, variant: "destructive" }),
-  });
-
-  // ── Helpers for the worker-salaries template ──────────────────────────────
-  function getWorkerCodeById(employeeId: number): string {
-    return hs.workerById[employeeId]?.code || "";
-  }
-
-  interface TemplateRow {
-    code: string;
-    name: string;
-    days: string[];
-  }
-  function getRunTemplateRows(run: PayrollRun): TemplateRow[] {
-    return (run.items || []).map((it) => ({
-      code: getWorkerCodeById(it.employeeId),
-      name: it.employeeName,
-      days: Array<string>(10).fill(""),
-    }));
-  }
+  const step2Result = useERPRunPayrollModelPart2({ getWorkerCodeById });
+  const { getRunTemplateRows } = step2Result;
 
   // ── Print (payroll amounts template) ──────────────────────────────────────
   function printRun(run: PayrollRun) {

@@ -7,15 +7,17 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
 import * as XLSX from "@/lib/excelHelper";
 import type { AttendanceRecord, AttendanceStatus, PrintLang, ViewMode, WeekDay, WorkerRow } from "./types";
 import {
-  LABELS,
-  PERSON_LABELS,
-  STATUS_MARKS,
   WEEKLY_COLGROUP,
   WEEKLY_CSS,
   buildRangeSheet,
   weekLabel,
   type AttendancePersonKind,
 } from "./utilsBuildRangeSheet";
+import { generateWeeklyBlankSheetHtmlStep1, escHtml } from "./generateWeeklyBlankSheetHtmlStep1";
+export { escHtml } from "./generateWeeklyBlankSheetHtmlStep1";
+import { generateWeeklyResultsSheetHtmlStep1 } from "./generateWeeklyResultsSheetHtmlStep1";
+export { STATUS_PRINT_COLORS } from "./generateWeeklyResultsSheetHtmlStep1";
+import { generateRangePrintHtmlStep1 } from "./generateRangePrintHtmlStep1";
 export type { AttendancePersonKind } from "./utilsBuildRangeSheet";
 export {
   LABELS,
@@ -50,26 +52,8 @@ export function generateWeeklyBlankSheetHtml(
   lang: PrintLang,
   kind: AttendancePersonKind = "worker"
 ) {
-  const L = LABELS[lang];
-  const P = PERSON_LABELS[kind][lang];
-  const dayHeaders = weekDays
-    .map((d) => {
-      const name = lang === "ar" ? d.dayNameAr : d.dayName;
-      return `<th>${name}<br/>${d.dayNum}</th>`;
-    })
-    .join("");
-
-  const rows = workers
-    .map((w, i) => {
-      const dayCells = weekDays.map(() => `<td class="day"></td>`).join("");
-      return `<tr>
-      <td class="num">${i + 1}</td>
-      <td class="name" dir="auto">${escHtml(w.fullName)}</td>
-      ${dayCells}
-      <td class="notes"></td>
-    </tr>`;
-    })
-    .join("");
+  const step1Result = generateWeeklyBlankSheetHtmlStep1(lang, kind, weekDays, workers);
+  const { L, P, dayHeaders, rows } = step1Result;
 
   const htmlLang = lang === "ar" ? "ar" : "en";
 
@@ -115,14 +99,6 @@ export function generateWeeklyBlankSheetHtml(
 </html>`;
 }
 
-export const STATUS_PRINT_COLORS: Record<string, string> = {
-  Present: "#15803d",
-  Absent: "#b91c1c",
-  Late: "#b45309",
-  "Half Day": "#1d4ed8",
-  Leave: "#7e22ce",
-};
-
 export function generateWeeklyResultsSheetHtml(
   workers: WorkerRow[],
   attendanceMap: Record<number, AttendanceStatus>,
@@ -133,45 +109,16 @@ export function generateWeeklyResultsSheetHtml(
   lang: PrintLang,
   kind: AttendancePersonKind = "worker"
 ) {
-  const L = LABELS[lang];
-  const P = PERSON_LABELS[kind][lang];
-
-  const dayHeaders = weekDays
-    .map((d) => {
-      const name = lang === "ar" ? d.dayNameAr : d.dayName;
-      const isSelected = d.iso === selectedDate;
-      const bg = isSelected ? ' style="background:#d0e0f0"' : "";
-      return `<th${bg}>${name}<br/>${d.dayNum}</th>`;
-    })
-    .join("");
-
-  const present = workers.filter((w) => (attendanceMap[w.id] ?? "Present") === "Present").length;
-  const absent = workers.filter((w) => attendanceMap[w.id] === "Absent").length;
-
-  const rows = workers
-    .map((w, i) => {
-      const status = attendanceMap[w.id] ?? "Present";
-      const color = STATUS_PRINT_COLORS[status] ?? "#374151";
-      const mark = STATUS_MARKS[status] ?? escHtml(status.charAt(0));
-      const notes = escHtml(notesMap[w.id] ?? "");
-
-      const dayCells = weekDays
-        .map((d) => {
-          if (d.iso === selectedDate) {
-            return `<td class="day" style="font-weight:700;color:${color};font-size:9pt">${mark}</td>`;
-          }
-          return `<td class="day"></td>`;
-        })
-        .join("");
-
-      return `<tr>
-      <td class="num">${i + 1}</td>
-      <td class="name" dir="auto">${escHtml(w.fullName)}</td>
-      ${dayCells}
-      <td class="notes" style="color:#555">${notes}</td>
-    </tr>`;
-    })
-    .join("");
+  const step2Result = generateWeeklyResultsSheetHtmlStep1(
+    lang,
+    kind,
+    weekDays,
+    selectedDate,
+    workers,
+    attendanceMap,
+    notesMap
+  );
+  const { L, P, dayHeaders, present, absent, rows } = step2Result;
 
   const htmlLang = lang === "ar" ? "ar" : "en";
 
@@ -266,57 +213,8 @@ export function generateRangePrintHtml(
   endDate: string,
   lang: PrintLang
 ) {
-  const lookup = new Map<number, Map<string, string>>();
-  for (const r of attendance) {
-    if (!lookup.has(r.workerId)) lookup.set(r.workerId, new Map());
-    lookup.get(r.workerId)!.set(r.attendanceDate, r.status);
-  }
-
-  const titleLabel = lang === "ar" ? "كشف الحضور" : "Attendance Sheet";
-  const workerLabel = lang === "ar" ? "اسم العامل" : "Worker Name";
-  const totalPLabel = lang === "ar" ? "حضور" : "P";
-  const totalALabel = lang === "ar" ? "غياب" : "A";
-
-  const dateHeaders = dates
-    .map((d) => {
-      const dt = new Date(d + "T00:00:00");
-      const day = dt.getDate();
-      const weekday = dt.toLocaleDateString(lang === "ar" ? "ar-SA" : "en-US", { weekday: "short" });
-      const isFri = dt.getDay() === 5;
-      const isSat = dt.getDay() === 6;
-      const bg = isFri || isSat ? ' style="background:#f0f0f0"' : "";
-      return `<th${bg}>${day}<br/><span style="font-size:6pt;color:#777">${weekday}</span></th>`;
-    })
-    .join("");
-
-  const rows = workers
-    .map((w, i) => {
-      const wMap = lookup.get(w.id) ?? new Map();
-      let presentCount = 0,
-        absentCount = 0;
-      const dayCells = dates
-        .map((d) => {
-          const dt = new Date(d + "T00:00:00");
-          const isFri = dt.getDay() === 5;
-          const isSat = dt.getDay() === 6;
-          const status = wMap.get(d) ?? "Present";
-          const mark = STATUS_MARKS[status] ?? escHtml(status.charAt(0));
-          const color = STATUS_PRINT_COLORS[status] ?? "#374151";
-          if (status === "Absent") absentCount++;
-          else presentCount++;
-          const bgStyle = isFri || isSat ? "background:#f7f7f7;" : "";
-          return `<td class="day" style="${bgStyle}color:${color};font-weight:600">${mark}</td>`;
-        })
-        .join("");
-      return `<tr>
-      <td class="num">${i + 1}</td>
-      <td class="name" dir="auto">${escHtml(w.fullName)}</td>
-      ${dayCells}
-      <td class="day" style="color:#15803d;font-weight:700">${presentCount}</td>
-      <td class="day" style="color:#b91c1c;font-weight:700">${absentCount}</td>
-    </tr>`;
-    })
-    .join("");
+  const step3Result = generateRangePrintHtmlStep1(attendance, lang, dates, workers);
+  const { titleLabel, workerLabel, totalPLabel, totalALabel, dateHeaders, rows } = step3Result;
 
   const htmlLang = lang === "ar" ? "ar" : "en";
   const dateColWidth = Math.max(3, Math.floor(70 / dates.length));
@@ -371,8 +269,4 @@ export function generateRangePrintHtml(
   </div>
 </body>
 </html>`;
-}
-
-export function escHtml(str: string) {
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

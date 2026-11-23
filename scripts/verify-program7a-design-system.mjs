@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { readFile } from "node:fs/promises";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const requiredFiles = {
   tokens: "client/src/index.css",
@@ -11,9 +12,11 @@ const requiredFiles = {
   states: "client/src/components/ui/page-state.tsx",
 };
 
-const [tokens, button, input, textarea, form, states] = await Promise.all(
+// The token stylesheet is split into parts under the file-size policy; read them together.
+const [, button, input, textarea, form, states] = await Promise.all(
   Object.values(requiredFiles).map((path) => readFile(path, "utf8")),
 );
+const tokens = readModuleFamily(requiredFiles.tokens);
 
 const failures = [];
 

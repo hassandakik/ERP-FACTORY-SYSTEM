@@ -16,6 +16,7 @@ import { requireAuth } from "../../../auth";
 import { eq, and, inArray } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, factoryDaybookEntries, ledgerAccounts } from "@shared/schema";
 import { findOrCreateLedger, getFactoryCompanyId } from "./_helpers";
+import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
 import {
   financialOperationErrorStatus,
   financialOperationRequestPayload,
@@ -43,7 +44,7 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
     validateRequest(payrollFixAccountingInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { id } = validatedInput(req, payrollFixAccountingInput).params;
         const cashAccountId = req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
@@ -140,7 +141,7 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
     validateRequest(payrollMarkPaidBulkInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { payrollIds, cashAccountId } = req.body;
         if (!payrollIds?.length) return res.status(400).json({ message: "payrollIds required" });
@@ -150,6 +151,9 @@ export function registerPayrollMarkPaidRoutes(app: Express) {
         if (normalizedIds.length === 0) return res.status(400).json({ message: "Valid payrollIds required" });
         const cashId = cashAccountId ? parseInt(cashAccountId) : null;
         const paymentDate = req.body.paymentDate || getClientDate(req);
+        // Another company's account answers like a missing one, before anything is written.
+        if (cashId && !(await allLedgerAccountsOwned(companyId, [cashId])))
+          return res.status(400).json({ message: "Cash account not found" });
 
         const pendingGuard = await ensureNoPendingProductionBonuses(Number(companyId), normalizedIds);
         if (!pendingGuard.ok) return res.status(pendingGuard.status).json(pendingGuard);

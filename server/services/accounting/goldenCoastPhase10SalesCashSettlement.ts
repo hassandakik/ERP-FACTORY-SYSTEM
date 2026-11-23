@@ -1,14 +1,25 @@
 import { createHash } from "node:crypto";
-import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "./centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "./genericVoucherPosting";
 import { GOLDEN_COAST_CUTOVER_DATE } from "./goldenCoastPhase4CutoverFifo";
 import {
-  gcSalesCashPayableAfterPayment,
-  gcSalesCashPayableBalance,
-  gcSalesCashSettleablePayable,
-} from "./goldenCoastSalesCashPayable";
+  GoldenCoastPhase10SettlementError,
+  money,
+  positiveMoney,
+  nonNegativeMoney,
+  type GoldenCoastPhase10CashAccount,
+  type GoldenCoastPhase10SettlementInput,
+  type GoldenCoastPhase10SettlementPlan,
+} from "./goldenCoastPhase10SalesCashSettlementHelpers";
+export {
+  GoldenCoastPhase10SettlementError,
+  planGoldenCoastPhase10Settlement,
+  type GoldenCoastPhase10ErrorCode,
+  type GoldenCoastPhase10CashAccount,
+  type GoldenCoastPhase10SettlementInput,
+  type GoldenCoastPhase10SettlementPlan,
+} from "./goldenCoastPhase10SalesCashSettlementHelpers";
 
 /**
  * Phase 10 is the direct-Golden-Coast alternative to the HADI settlement flow:
@@ -29,55 +40,6 @@ export const GOLDEN_COAST_PHASE10_MAX_REQUEST_ID_LENGTH = 64;
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]+$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const MONEY_SCALE = 2;
-
-export type GoldenCoastPhase10ErrorCode =
-  | "GC_PHASE10_INPUT_INVALID"
-  | "GC_PHASE10_PRE_CUTOVER_DATE"
-  | "GC_PHASE10_SETTLEMENT_EXCEEDS_BALANCE"
-  | "GC_PHASE10_BALANCE_INVALID";
-
-export class GoldenCoastPhase10SettlementError extends Error {
-  readonly code: GoldenCoastPhase10ErrorCode;
-
-  constructor(message: string, code: GoldenCoastPhase10ErrorCode = "GC_PHASE10_INPUT_INVALID") {
-    super(releaseDebtEnglish(message));
-    this.name = "GoldenCoastPhase10SettlementError";
-    this.code = code;
-  }
-}
-
-export interface GoldenCoastPhase10CashAccount {
-  kind: "ledger" | "bank";
-  id: number;
-}
-
-export interface GoldenCoastPhase10SettlementInput {
-  companyId: number;
-  settlementDate: string;
-  /** Amount applied against the payable. The payable falls by this in full. */
-  amountUsd: string;
-  /**
-   * Bank or transfer fee paid on top of the settlement. It is an expense, never
-   * a reduction of what Fresh Start is owed, so it leaves the paying account
-   * alongside `amountUsd` and lands in Shared Charges.
-   */
-  transferFeeUsd: string;
-  clientRequestId: string;
-  paymentAccount: GoldenCoastPhase10CashAccount;
-  reference: string | null;
-}
-
-export interface GoldenCoastPhase10SettlementPlan extends GoldenCoastPhase10SettlementInput {
-  gcSalesCashDebitBalanceBeforeUsd: string;
-  gcSalesCashDebitBalanceAfterUsd: string;
-  /** Outstanding payable (credit-normal) before this payment. */
-  gcSalesCashPayableBeforeUsd: string;
-  /** Outstanding payable after this payment is posted. */
-  gcSalesCashPayableAfterUsd: string;
-  /** Total leaving the paying cash/bank account: settlement plus fee. */
-  cashOutflowUsd: string;
-}
 
 function positiveId(value: unknown, field: string): number {
   const id = Number(value);
@@ -85,53 +47,6 @@ function positiveId(value: unknown, field: string): number {
     throw new GoldenCoastPhase10SettlementError(`${field} must be a positive integer`);
   }
   return id;
-}
-
-function decimal(value: unknown, field: string): Decimal {
-  if (typeof value !== "string" && typeof value !== "number") {
-    throw new GoldenCoastPhase10SettlementError(`${field} must be a number or numeric string`);
-  }
-  try {
-    const parsed = new Decimal(value);
-    if (!parsed.isFinite()) throw new Error("not finite");
-    return parsed;
-  } catch {
-    throw new GoldenCoastPhase10SettlementError(`${field} must be a finite number`);
-  }
-}
-
-function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
-}
-
-function positiveMoney(value: unknown, field: string): Decimal {
-  const parsed = decimal(value, field);
-  if (!parsed.greaterThan(0)) {
-    throw new GoldenCoastPhase10SettlementError(`${field} must be greater than zero`);
-  }
-  if (parsed.decimalPlaces() > MONEY_SCALE) {
-    throw new GoldenCoastPhase10SettlementError(`${field} supports at most ${MONEY_SCALE} decimal places`);
-  }
-  return parsed;
-}
-
-function nonNegativeMoney(value: unknown, field: string): Decimal {
-  const parsed = decimal(value, field);
-  if (parsed.lessThan(0)) {
-    throw new GoldenCoastPhase10SettlementError(`${field} cannot be negative`);
-  }
-  if (parsed.decimalPlaces() > MONEY_SCALE) {
-    throw new GoldenCoastPhase10SettlementError(`${field} supports at most ${MONEY_SCALE} decimal places`);
-  }
-  return parsed;
-}
-
-function balanceMoney(value: unknown, field: string): Decimal {
-  const parsed = decimal(value, field);
-  if (parsed.decimalPlaces() > 6) {
-    throw new GoldenCoastPhase10SettlementError(`${field} has unsupported precision`, "GC_PHASE10_BALANCE_INVALID");
-  }
-  return parsed;
 }
 
 function requiredText(value: unknown, field: string, maxLength: number): string {
@@ -212,37 +127,6 @@ export function parseGoldenCoastPhase10SettlementInput(input: {
     // but all new UI calls use the correct paymentAccount name.
     paymentAccount: cashAccount(raw.paymentAccount ?? raw.receiptAccount),
     reference: optionalText(raw.reference, "reference", 200),
-  };
-}
-
-/**
- * GC Sales Cash is credit-normal here: a negative Dr-minus-Cr balance is the
- * amount still payable to Fresh Start. A payment moves the signed balance
- * toward zero by debiting GC Sales Cash. It may be partial, but never clears
- * more than the outstanding payable, and a transfer fee never widens that cap.
- */
-export function planGoldenCoastPhase10Settlement(input: {
-  settlement: GoldenCoastPhase10SettlementInput;
-  gcSalesCashDebitBalanceUsd: string | number;
-}): GoldenCoastPhase10SettlementPlan {
-  const amount = positiveMoney(input.settlement.amountUsd, "amountUsd");
-  const balance = balanceMoney(input.gcSalesCashDebitBalanceUsd, "gcSalesCashDebitBalanceUsd");
-  const payable = new Decimal(gcSalesCashSettleablePayable(gcSalesCashPayableBalance(balance.toFixed())));
-  if (amount.greaterThan(payable)) {
-    throw new GoldenCoastPhase10SettlementError(
-      `Payment ${money(amount)} exceeds the current GC Sales Cash payable ${money(payable)}`,
-      "GC_PHASE10_SETTLEMENT_EXCEEDS_BALANCE"
-    );
-  }
-  const fee = nonNegativeMoney(input.settlement.transferFeeUsd, "transferFeeUsd");
-  return {
-    ...input.settlement,
-    gcSalesCashDebitBalanceBeforeUsd: money(balance),
-    // Only the settlement moves the ledger; the fee funds Shared Charges.
-    gcSalesCashDebitBalanceAfterUsd: money(balance.plus(amount)),
-    gcSalesCashPayableBeforeUsd: money(payable),
-    gcSalesCashPayableAfterUsd: gcSalesCashPayableAfterPayment(payable.toFixed(), amount.toFixed()),
-    cashOutflowUsd: money(amount.plus(fee)),
   };
 }
 

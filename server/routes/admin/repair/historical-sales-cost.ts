@@ -1,14 +1,12 @@
 import type { Express, Request, Response } from "express";
 
 import { requireAuth, requirePasswordConfirmation, requireRole } from "../../../auth";
-import { z } from "zod";
 import { getErrorMessage } from "../../../lib/httpHandlers";
-import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { logger } from "../../../lib/logger";
 import { sendInventoryCutoverRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertRunBeforeCutover } from "../../../services/inventory/historicalSalesCostCutoverGuard";
 import {
-  privilegedConcurrencyLimit,
   privilegedMutationRateLimit,
   privilegedReadRateLimit,
   privilegedRequestBudget,
@@ -25,72 +23,18 @@ import {
   rollbackHistoricalSalesCostPartial,
   verifyHistoricalSalesCostPartialApply,
 } from "../../../services/inventory/historicalSalesCostPartialApply";
+import {
+  repairConcurrency,
+  actor,
+  parseCompanyIds,
+  dryRunInput,
+  applyInput,
+  partialApplyInput,
+  rollbackInput,
+} from "./historical-sales-cost-helpers";
 
 const developerOnly = requireRole("Developer");
 const repairBudget = privilegedRequestBudget({ maxBodyBytes: 16 * 1024, maxCollectionItems: 100 });
-const repairConcurrency = privilegedConcurrencyLimit({
-  scope: "historical-sales-cost-repair",
-  maxConcurrent: 1,
-});
-
-function actor(req: Request): string {
-  return String(req.session.username || req.session.userId || "developer");
-}
-
-function repairRequestError(code: string): Error {
-  const error = new Error();
-  error.message = code;
-  return error;
-}
-
-function parseCompanyIds(value: unknown): number[] | undefined {
-  if (value === undefined || value === null) return undefined;
-  if (!Array.isArray(value)) throw repairRequestError("HSCR_COMPANY_IDS_NOT_ARRAY");
-  const companyIds = [...new Set(value.map((id) => Number(id)))];
-  if (companyIds.some((id) => !Number.isInteger(id) || id <= 0)) {
-    throw repairRequestError("HSCR_COMPANY_IDS_INVALID");
-  }
-  return companyIds;
-}
-
-// The handlers keep their own HSCR_* checks: confirmations, hash formats and run ids
-// (parsed with parseInt) are compared there, so the schemas only fix the shapes.
-const runIdParams = z.strictObject({ runId: stringParam });
-const optionalText = z.string().optional();
-
-const dryRunInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    confirmation: optionalText,
-    companyIds: z
-      .array(z.union([z.number(), z.string()]))
-      .nullable()
-      .optional(),
-  }),
-} satisfies RequestSchemas;
-
-const applyInput = {
-  params: runIdParams,
-  query: emptyQuery,
-  body: z.strictObject({ auditHash: optionalText, confirmation: optionalText }),
-} satisfies RequestSchemas;
-
-const partialApplyInput = {
-  params: runIdParams,
-  query: emptyQuery,
-  body: z.strictObject({
-    mode: optionalText,
-    auditHash: optionalText,
-    targetHash: optionalText,
-    confirmation: optionalText,
-  }),
-} satisfies RequestSchemas;
-
-const rollbackInput = {
-  params: runIdParams,
-  query: emptyQuery,
-  body: z.strictObject({ auditHash: optionalText, confirmation: optionalText }),
-} satisfies RequestSchemas;
 
 export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
   app.post(

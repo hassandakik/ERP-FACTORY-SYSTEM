@@ -11,63 +11,16 @@ import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { requireRole } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { getProfitCheckSupplierScope } from "./supplier-scope";
-import { z } from "zod";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-
-const numberish = z.union([z.number(), z.string()]);
-/** normalizeNullablePrice: null or "" resets, otherwise Number() must be positive. */
-const nullablePrice = numberish.nullable().optional();
-
-// Sent by useSupplierProfitCheckSafeModelPart1.ts. Omitted prices keep their
-// previous value, so poPrice/avgPrice stay optional (absent, not undefined).
-const bulkOverridesInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    supplierId: numberish.optional(),
-    overrides: z
-      .array(z.strictObject({ stockItemId: numberish.optional(), poPrice: nullablePrice, avgPrice: nullablePrice }))
-      .optional(),
-  }),
-} satisfies RequestSchemas;
-
-// Sent by useSupplierProfitCheckModelPart1.ts and useSupplierProfitCheckSafeModel.tsx.
-const overrideInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    supplierId: numberish.optional(),
-    stockItemId: numberish.optional(),
-    poPrice: nullablePrice,
-    avgPrice: nullablePrice,
-  }),
-} satisfies RequestSchemas;
-
-function normalizeNullablePrice(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const number = Number(value);
-  if (!Number.isFinite(number) || number <= 0) throw new Error("Price must be greater than zero or null");
-  return number;
-}
-
-async function supplierBelongsToCompany(supplierId: number, companyId: number): Promise<boolean> {
-  return Boolean(await getProfitCheckSupplierScope(supplierId, companyId));
-}
-
-async function stockItemBelongsToCompany(stockItemId: number, companyId: number): Promise<boolean> {
-  const result = await pool.query(
-    `SELECT id FROM stock_items WHERE id = $1 AND company_id = $2 AND deleted_at IS NULL`,
-    [stockItemId, companyId]
-  );
-  return result.rows.length > 0;
-}
-
-interface BulkOverrideRow {
-  stockItemId: number;
-  hasPoPrice: boolean;
-  hasAvgPrice: boolean;
-  poPrice: number | null;
-  avgPrice: number | null;
-}
+import { validateRequest } from "../../lib/validateRequest";
+import {
+  bulkOverridesInput,
+  overrideInput,
+  normalizeNullablePrice,
+  supplierBelongsToCompany,
+  stockItemBelongsToCompany,
+  OVERRIDE_WRITER_ROLES,
+  type BulkOverrideRow,
+} from "./po-overrides-helpers";
 
 async function upsertBulkRows(client: PoolClient, supplierId: number, rows: BulkOverrideRow[]) {
   const both = rows.filter((row) => row.hasPoPrice && row.hasAvgPrice);
@@ -144,10 +97,6 @@ async function upsertBulkRows(client: PoolClient, supplierId: number, rows: Bulk
     );
   }
 }
-
-// Writing override prices changes every user's profit-check result, so only
-// managers and above may do it (Developer is always admitted by requireRole).
-const OVERRIDE_WRITER_ROLES = ["Admin", "Developer", "Owner", "Manager"];
 
 export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth: RequestHandler) {
   const writeGuard = [requireAuth, requireRole(...OVERRIDE_WRITER_ROLES)];

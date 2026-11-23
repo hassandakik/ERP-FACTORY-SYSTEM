@@ -12,14 +12,7 @@ import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { removeDaybookEntriesForSource } from "../../../../services/factory/daybookSourceIntegrity";
 import { requireAuth } from "../../../../auth";
-import { z } from "zod";
-import {
-  emptyBody,
-  emptyQuery,
-  stringParam,
-  validateRequest,
-  type RequestSchemas,
-} from "../../../../lib/validateRequest";
+import { validateRequest } from "../../../../lib/validateRequest";
 import { writeDaybookEntry, getOrCreateLedgerAccount } from "../../_helpers";
 import {
   factorySuppliers,
@@ -42,32 +35,7 @@ import {
 import { postFactoryVoucherTx } from "../../../../services/factory/factoryVoucherPosting";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../../services/factory/factoryDocumentFxRate";
 import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucherRetirement";
-
-// Field types follow insertFactorySupplierPaymentSchema, which the handler
-// still parses; keys are in the order the client sends them, because the
-// parsed body feeds the idempotency fingerprint. clientRequestId is the
-// idempotency key (resolveFinancialOperationKey).
-const createSupplierPaymentInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    supplierId: z.number(),
-    date: z.string(),
-    amount: z.string(),
-    currencyCode: z.string().optional(),
-    fxRateToUsd: z.string().optional(),
-    amountUsd: z.string(),
-    paidFromAccountId: z.number().nullable().optional(),
-    notes: z.string().nullable().optional(),
-    effectiveDate: z.string().nullable().optional(),
-    clientRequestId: z.string().optional(),
-  }),
-} satisfies RequestSchemas;
-
-const deleteSupplierPaymentInput = {
-  params: z.strictObject({ id: stringParam }),
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
+import { createSupplierPaymentInput, deleteSupplierPaymentInput } from "./paymentsHelpers";
 
 export function registerFactorySupplierPaymentRoutes(app: Express) {
   app.get("/api/factory/supplier-payments", requireAuth, async (req: Request, res: Response) => {

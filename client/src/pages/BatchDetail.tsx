@@ -1,13 +1,9 @@
-import { ArrowLeft, Package, Boxes, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Package, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState } from "@/components/ui/page-state";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +15,8 @@ import {
   useBatchDetailState,
   type BatchDetailProps,
 } from "./useBatchDetailState";
+import { BatchDetailSection1 } from "./BatchDetailSection1";
+import { BatchDetailSection2 } from "./BatchDetailSection2";
 
 export default function BatchDetail(props: BatchDetailProps) {
   const {
@@ -105,63 +103,15 @@ export default function BatchDetail(props: BatchDetailProps) {
         </div>
       </div>
 
-      <Card data-testid="card-batch-info">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-3 flex-wrap">
-              <Boxes className="h-5 w-5 text-muted-foreground" />
-              <CardTitle data-testid="text-batch-name">{batch.name || batch.batchCode}</CardTitle>
-              <StatusBadge
-                status={batch.status}
-                label={batch.status}
-                showIcon={false}
-                data-testid="badge-batch-status"
-              />
-            </div>
-            <span className="text-sm text-muted-foreground" data-testid="text-batch-date">
-              {formatDisplayDate(batch.createdAt)}
-            </span>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div>
-              <p className="text-xs text-muted-foreground">Total Weight</p>
-              <p className="text-lg font-mono font-semibold" data-testid="text-total-weight">
-                {formatNumber(totalWeight)} kg
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Used Weight</p>
-              <p className="text-lg font-mono font-semibold" data-testid="text-used-weight">
-                {formatNumber(usedWeight)} kg
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Remaining</p>
-              <p className="text-lg font-mono font-semibold" data-testid="text-remaining-weight">
-                {formatNumber(remainingWeight)} kg
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Recorded cost/kg</p>
-              <p className="text-lg font-mono font-semibold" data-testid="text-cost-per-kg">
-                {costPerKgText(costPerKg)}
-              </p>
-            </div>
-          </div>
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>
-                Utilization: <span className="font-mono font-medium text-foreground">{formatNumber(usedWeight)}</span> /{" "}
-                {formatNumber(totalWeight)} kg
-              </span>
-              <span>{usagePercent.toFixed(0)}%</span>
-            </div>
-            <Progress value={usagePercent} className="h-2" data-testid="progress-utilization" />
-          </div>
-        </CardContent>
-      </Card>
+      <BatchDetailSection1
+        batch={batch}
+        formatDisplayDate={formatDisplayDate}
+        totalWeight={totalWeight}
+        usedWeight={usedWeight}
+        remainingWeight={remainingWeight}
+        costPerKg={costPerKg}
+        usagePercent={usagePercent}
+      />
 
       <BatchDetailCardSources sources={sources} />
 
@@ -254,50 +204,16 @@ export default function BatchDetail(props: BatchDetailProps) {
       </Card>
 
       {/* Edit Dialog */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit Batch</DialogTitle>
-            <DialogDescription>
-              Update the name or notes for this batch. Sources and weights cannot be changed after creation.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Batch Name</Label>
-              <Input
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                placeholder={batch.batchCode}
-                data-testid="input-edit-batch-name"
-              />
-              <p className="text-xs text-muted-foreground">Leave blank to use the auto-generated batch code.</p>
-            </div>
-            <div className="space-y-2">
-              <Label>Notes</Label>
-              <Textarea
-                value={editNotes}
-                onChange={(e) => setEditNotes(e.target.value)}
-                placeholder="Optional notes..."
-                rows={3}
-                data-testid="input-edit-batch-notes"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setEditOpen(false)} data-testid="button-cancel-edit">
-                Cancel
-              </Button>
-              <Button
-                onClick={() => editMutation.mutate()}
-                disabled={editMutation.isPending}
-                data-testid="button-save-edit"
-              >
-                {editMutation.isPending ? "Saving..." : "Save"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <BatchDetailSection2
+        editOpen={editOpen}
+        setEditOpen={setEditOpen}
+        editName={editName}
+        setEditName={setEditName}
+        batch={batch}
+        editNotes={editNotes}
+        setEditNotes={setEditNotes}
+        editMutation={editMutation}
+      />
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
