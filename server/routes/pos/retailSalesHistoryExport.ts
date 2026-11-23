@@ -1,7 +1,6 @@
 /** Complete, company-scoped Retail sale-history export. Never export a capped search result. */
 import type { Express } from "express";
 import { and, desc, eq, exists, gte, lt, lte, or } from "drizzle-orm";
-import { z } from "zod";
 import {
   retailBrands, retailPosSaleItems, retailPosSales, retailProductVariants, retailProducts,
 } from "@shared/schema";
@@ -11,17 +10,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { toCsv } from "../../services/retail/retailVariantReports";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import { normalizeRetailReceiptNumber, parseRetailSaleSearchDate } from "./retailSaleSearchParsing";
-
-const filterSchema = z.object({
-  receipt: z.string().trim().max(40).optional(),
-  customerId: z.coerce.number().int().positive().optional(),
-  barcode: z.string().trim().max(191).optional(),
-  search: z.string().trim().max(191).optional(),
-  dateFrom: z.string().trim().max(40).optional(),
-  dateTo: z.string().trim().max(40).optional(),
-  locationId: z.coerce.number().int().positive().optional(),
-});
+import { normalizeRetailReceiptNumber, parseRetailSaleSearchDate, retailSaleFilterSchema } from "./retailSaleSearchParsing";
 
 const PAGE_SIZE = 250;
 const MAX_EXPORT_ROWS = 10_000;
@@ -31,7 +20,7 @@ export function registerRetailSalesHistoryExport(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const filters = filterSchema.parse(req.query);
+      const filters = retailSaleFilterSchema.parse(req.query);
       if (filters.locationId) await ensureCompanyLocation(companyId, filters.locationId);
 
       const from = parseRetailSaleSearchDate(filters.dateFrom, false);
