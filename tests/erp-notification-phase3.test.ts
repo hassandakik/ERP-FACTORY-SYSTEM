@@ -57,6 +57,7 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
       ["server/routes/stockAdjustmentCreateHandler.ts", "return res.status(201).json(adjustment);"],
       ["server/routes/registerStockAdjustmentWasteRoutesPart1.ts", "res.json(updated);"],
       ["server/routes/import/po-import.ts", "res.json({"],
+      ["server/routes/chatbotPoImportRoutes.ts", "res.json({"],
       ["server/routes/containers/containerFreightWriteRoutes.ts", "res.json(updatedPO);"],
       ["server/routes/containers/purchaseOrderDeleteRoute.ts", 'res.json({ message: "Purchase order deleted successfully" });'],
     ];
