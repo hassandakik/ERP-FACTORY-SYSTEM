@@ -44,6 +44,12 @@ unless the restore preserves every row of `companies`, `vouchers`,
 and `migrations_log` tables. Each run publishes backup size, SHA-256, restore
 duration, and the row-count fingerprint to its job summary.
 
+> **Current status (checked 2026-11-23): this workflow is disabled in GitHub**
+> (`disabled_manually`), so the weekly live-backup check is not running. Until
+> an operator completes the setup below and re-enables it under Actions →
+> *Maintenance - Backup Restore Verification* → *Enable workflow*, no automated
+> check proves that the production backup restores.
+
 Setup (one time, by an authorized operator):
 
 1. In the Render dashboard, copy the production database's **External**
