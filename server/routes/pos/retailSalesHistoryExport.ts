@@ -11,6 +11,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { toCsv } from "../../services/retail/retailVariantReports";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
+import { normalizeRetailReceiptNumber, parseRetailSaleSearchDate } from "./retailSaleSearchParsing";
 
 const filterSchema = z.object({
   receipt: z.string().trim().max(40).optional(),
@@ -25,19 +26,6 @@ const filterSchema = z.object({
 const PAGE_SIZE = 250;
 const MAX_EXPORT_ROWS = 10_000;
 
-function dateFilter(value: string | undefined, endOfDay: boolean): Date | null {
-  if (!value) return null;
-  const date = new Date(value.length <= 10 ? value + (endOfDay ? "T23:59:59.999Z" : "T00:00:00.000Z") : value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function receiptId(value: string): number | null {
-  const digits = value.trim().replace(/^#/, "").replace(/^r-?/i, "");
-  if (!/^\d+$/.test(digits)) return null;
-  const n = Number(digits);
-  return Number.isSafeInteger(n) && n > 0 && n <= 2147483647 ? n : null;
-}
-
 export function registerRetailSalesHistoryExport(app: Express): void {
   app.get("/api/pos/retail/sales/export.csv", requireAuth, async (req, res) => {
     try {
@@ -46,8 +34,8 @@ export function registerRetailSalesHistoryExport(app: Express): void {
       const filters = filterSchema.parse(req.query);
       if (filters.locationId) await ensureCompanyLocation(companyId, filters.locationId);
 
-      const from = dateFilter(filters.dateFrom, false);
-      const to = dateFilter(filters.dateTo, true);
+      const from = parseRetailSaleSearchDate(filters.dateFrom, false);
+      const to = parseRetailSaleSearchDate(filters.dateTo, true);
       if (filters.dateFrom && !from || filters.dateTo && !to || from && to && from > to) {
         return res.status(400).json({ message: "Invalid retail sale export date range" });
       }
@@ -57,7 +45,7 @@ export function registerRetailSalesHistoryExport(app: Express): void {
       if (from) conditions.push(gte(retailPosSales.createdAt, from));
       if (to) conditions.push(lte(retailPosSales.createdAt, to));
       if (filters.receipt) {
-        const id = receiptId(filters.receipt);
+        const id = normalizeRetailReceiptNumber(filters.receipt);
         if (!id) return res.status(400).json({ message: "Invalid receipt number" });
         conditions.push(eq(retailPosSales.id, id));
       }
