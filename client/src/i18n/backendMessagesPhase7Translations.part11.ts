@@ -247,4 +247,13 @@ export const backendMessagesPhase7TranslationsPart11: readonly Phase7BackendMess
     ar: "تم استيراد الصفوف لكن تعذر إعادة تحميل الفاتورة المبدئية. حدّث الصفحة بدلاً من الاستيراد مرة أخرى.",
     fr: "Les lignes ont été importées mais le proforma n’a pas pu être rechargé. Actualisez la page au lieu de relancer l’import.",
   },
+  { en: "ERP voucher created", ar: "تم إنشاء قيد في النظام", fr: "Écriture ERP créée" },
+  { en: "ERP voucher posted", ar: "تم ترحيل قيد في النظام", fr: "Écriture ERP comptabilisée" },
+  { en: "ERP credit/debit note created", ar: "تم إنشاء إشعار دائن أو مدين في النظام", fr: "Avoir/note de débit ERP créé" },
+  { en: "ERP credit/debit note updated", ar: "تم تعديل إشعار دائن أو مدين في النظام", fr: "Avoir/note de débit ERP modifié" },
+  { en: "ERP stock adjustment created", ar: "تم إنشاء تسوية مخزون في النظام", fr: "Ajustement de stock ERP créé" },
+  { en: "ERP stock adjustment updated", ar: "تم تعديل تسوية مخزون في النظام", fr: "Ajustement de stock ERP modifié" },
+  { en: "ERP purchase order imported", ar: "تم استيراد أمر شراء في النظام", fr: "Bon de commande ERP importé" },
+  { en: "ERP purchase order updated", ar: "تم تعديل أمر شراء في النظام", fr: "Bon de commande ERP modifié" },
+  { en: "ERP purchase order deleted", ar: "تم حذف أمر شراء في النظام", fr: "Bon de commande ERP supprimé" },
 ];
