@@ -9,6 +9,8 @@ FROM notification_rules n
 JOIN user_company_roles r ON r.user_id = n.recipient_user_id
 WHERE r.company_id > 0
 GROUP BY n.event_type, n.recipient_user_id, r.company_id;
+-- The legacy global uniqueness index conflicts with per-company rules.
+DROP INDEX notification_rules_event_user_uniq;
 DELETE FROM notification_rules;
 INSERT INTO notification_rules (company_id, event_type, recipient_user_id, is_enabled)
 SELECT company_id, event_type, recipient_user_id, is_enabled
