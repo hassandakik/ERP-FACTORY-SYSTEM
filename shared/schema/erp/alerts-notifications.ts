@@ -12,6 +12,7 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 
 export const businessAlerts = pgTable(
@@ -134,7 +135,13 @@ export const notifications = pgTable("notifications", {
   isRead: boolean("is_read").notNull().default(false),
   readAt: timestamp("read_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (t) => ({
+  companyRecipientKeyUnique: uniqueIndex("notifications_company_recipient_idempotency_uidx")
+    .on(t.companyId, t.recipientUserId, t.idempotencyKey)
+    .where(sql`${t.idempotencyKey} IS NOT NULL`),
+  recipientCompanyCreatedIdx: index("notifications_recipient_company_created_idx")
+    .on(t.recipientUserId, t.companyId, t.createdAt.desc()),
+}));
 export type Notification = typeof notifications.$inferSelect;
 
 export const notificationRules = pgTable("notification_rules", {
