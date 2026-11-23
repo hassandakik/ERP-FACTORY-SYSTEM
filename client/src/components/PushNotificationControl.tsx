@@ -19,6 +19,7 @@ export function PushNotificationControl() {
   const [config, setConfig] = useState<PushConfig | null>(null);
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deviceCount, setDeviceCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -30,6 +31,13 @@ export function PushNotificationControl() {
         if (!response.ok) return;
         const data = (await response.json()) as PushConfig;
         if (!cancelled) setConfig(data);
+        if (data.enabled) {
+          const devices = await fetch("/api/notifications/push/devices", { credentials: "include" });
+          if (devices.ok && !cancelled) {
+            const rows = (await devices.json()) as unknown[];
+            setDeviceCount(rows.length);
+          }
+        }
         if (canUseWebPush()) {
           const registration = await navigator.serviceWorker.getRegistration("/");
           const subscription = await registration?.pushManager.getSubscription();
@@ -73,6 +81,7 @@ export function PushNotificationControl() {
       });
       if (!response.ok) throw new Error("Could not register this device");
       setSubscribed(true);
+      setDeviceCount((count) => count === null ? 1 : Math.max(count, 1));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not enable notifications");
     } finally {
@@ -97,8 +106,30 @@ export function PushNotificationControl() {
         await subscription.unsubscribe();
       }
       setSubscribed(false);
+      setDeviceCount((count) => count === null ? null : Math.max(0, count - 1));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not disable notifications");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disableAll = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/notifications/push/disable-all", {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (!response.ok) throw new Error("Could not disable all devices");
+      const registration = canUseWebPush() ? await navigator.serviceWorker.getRegistration("/") : undefined;
+      await (await registration?.pushManager.getSubscription())?.unsubscribe();
+      setSubscribed(false);
+      setDeviceCount(0);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not disable all devices");
     } finally {
       setBusy(false);
     }
@@ -119,6 +150,12 @@ export function PushNotificationControl() {
           {subscribed ? "Disable" : "Enable"}
         </Button>
       </div>
+      {deviceCount !== null && deviceCount > 0 &&
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">{deviceCount} registered device(s)</span>
+          <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy}
+            onClick={() => void disableAll()}>Disable all devices</Button>
+        </div>}
       {!supported && <p className="text-xs text-muted-foreground">
         Web Push is not available in this browser or context.
       </p>}
