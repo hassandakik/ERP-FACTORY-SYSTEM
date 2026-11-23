@@ -34,6 +34,10 @@ jobs:
             git rm -- "${f}"
           done
           test -z "$(git diff --name-only --diff-filter=U)"
+      - name: Identify exact write routes missing Zod validation
+        shell: bash
+        run: |
+          node scripts/audit-write-validation.mjs --list || true
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Iteratively preserve latest main logic for compile-broken route files
