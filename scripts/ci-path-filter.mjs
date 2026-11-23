@@ -31,30 +31,69 @@ const COMPARE_FILE_CAP = 300;
 // The pull request files API returns at most 3000 files.
 const PULL_FILE_CAP = 3000;
 
-export function globToRegExp(pattern) {
+const LITERAL = 0;
+const STAR = 1; // any characters except "/"
+const GLOBSTAR = 2; // any characters, including "/"
+const GLOBSTAR_DIR = 3; // "**/": zero or more whole directories
+
+/**
+ * Compile a path-filter pattern into a matcher. No RegExp is built from the
+ * pattern: matching is a memoized walk over (pattern token, path offset), so
+ * it runs in O(tokens x path length) and cannot backtrack catastrophically.
+ * @returns {{ pattern: string, test: (path: string) => boolean }}
+ */
+export function compileGlob(pattern) {
   if (typeof pattern !== "string" || pattern.trim() === "") throw new Error("Empty path pattern");
   if (/[?+[\]!]/.test(pattern)) throw new Error(`Unsupported path pattern syntax: ${pattern}`);
-  let source = "";
+  const tokens = [];
   for (let index = 0; index < pattern.length; index += 1) {
-    const char = pattern[index];
-    if (char === "*") {
-      if (pattern[index + 1] === "*") {
-        index += 1;
-        if (pattern[index + 1] === "/") {
-          // `**/` matches zero or more directories.
-          index += 1;
-          source += "(?:.*/)?";
-        } else {
-          source += ".*";
-        }
-      } else {
-        source += "[^/]*";
-      }
+    if (pattern[index] !== "*") {
+      tokens.push({ kind: LITERAL, char: pattern[index] });
+    } else if (pattern[index + 1] !== "*") {
+      tokens.push({ kind: STAR });
+    } else if (pattern[index + 2] === "/") {
+      tokens.push({ kind: GLOBSTAR_DIR });
+      index += 2;
     } else {
-      source += char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      tokens.push({ kind: GLOBSTAR });
+      index += 1;
     }
   }
-  return new RegExp(`^${source}$`);
+
+  function test(path) {
+    const memo = new Map();
+    const match = (t, p) => {
+      if (t === tokens.length) return p === path.length;
+      const key = t * (path.length + 1) + p;
+      if (memo.has(key)) return memo.get(key);
+      const token = tokens[t];
+      let result = false;
+      if (token.kind === LITERAL) {
+        result = p < path.length && path[p] === token.char && match(t + 1, p + 1);
+      } else if (token.kind === STAR) {
+        // Consume zero or more non-"/" characters.
+        for (let end = p; ; end += 1) {
+          if (match(t + 1, end)) { result = true; break; }
+          if (end >= path.length || path[end] === "/") break;
+        }
+      } else if (token.kind === GLOBSTAR) {
+        for (let end = p; end <= path.length; end += 1) {
+          if (match(t + 1, end)) { result = true; break; }
+        }
+      } else {
+        // Zero directories, or any prefix ending just after a "/".
+        result = match(t + 1, p);
+        for (let end = p; !result && end < path.length; end += 1) {
+          if (path[end] === "/" && match(t + 1, end + 1)) result = true;
+        }
+      }
+      memo.set(key, result);
+      return result;
+    };
+    return typeof path === "string" && match(0, 0);
+  }
+
+  return { pattern, test };
 }
 
 export function parseFilters(text) {
@@ -72,7 +111,7 @@ export function parseFilters(text) {
     }
     if (!current) throw new Error(`Pattern outside a [filter] block: ${line}`);
     const unquoted = line.replace(/^(['"])(.*)\1$/, "$2");
-    filters.get(current).push({ pattern: unquoted, regex: globToRegExp(unquoted) });
+    filters.get(current).push(compileGlob(unquoted));
   }
   if (filters.size === 0) throw new Error("PATH_FILTERS defines no filters");
   for (const [name, patterns] of filters) {
@@ -82,14 +121,14 @@ export function parseFilters(text) {
 }
 
 /**
- * @param {Map<string, {regex: RegExp}[]>} filters
+ * @param {Map<string, {test: (path: string) => boolean}[]>} filters
  * @param {string[] | null} changedFiles null means "unknown": every filter matches.
  */
 export function evaluate(filters, changedFiles) {
   const result = {};
   const unknown = !Array.isArray(changedFiles) || changedFiles.includes(SELF);
   for (const [name, patterns] of filters) {
-    result[name] = unknown || changedFiles.some((file) => patterns.some(({ regex }) => regex.test(file)));
+    result[name] = unknown || changedFiles.some((file) => patterns.some((matcher) => matcher.test(file)));
   }
   return result;
 }
