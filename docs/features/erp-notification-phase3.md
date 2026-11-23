@@ -7,6 +7,13 @@ Phase 3 adds opt-in, company-scoped ERP lifecycle events to the existing in-app 
 | Event | Successful boundary | Source |
 |---|---|---|
 | `ERP_VOUCHER_CREATED` | Standalone ERP voucher created | `server/routes/vouchers/voucherCreateRoutes.ts` |
+| `ERP_VOUCHER_UPDATED` | Journal or payment/receipt edit committed | `server/routes/vouchers/updateActiveJournal.ts`, `server/routes/vouchers/voucherJournalRoutes.ts`, `server/routes/vouchers/centralPaymentReceiptLifecycleRoute.ts` |
+| `ERP_VOUCHER_DELETED` | Central or legacy voucher deletion completed | `server/routes/vouchers/centralJournalLifecycleRoute.ts`, `server/routes/vouchers/centralPaymentReceiptDeleteRoute.ts`, `server/routes/voucher-entries/delete.ts` |
+| `ERP_PAYMENT_POSTED` / `ERP_RECEIPT_POSTED` | Central ERP Payment/Receipt posting committed, excluding replays | `server/routes/vouchers/centralPaymentReceiptCreateRoute.ts` |
+| `ERP_INVOICE_OVERDUE` | Customer's open debit balance exceeds payment terms (customer-level, not a claim about a particular invoice) | `server/services/scheduler/erpOverdueNotifications.ts` |
+| `ERP_RECONCILIATION_ISSUE` | Daily read-only convergence reconciliation finds discrepancies | `server/services/accounting/scheduledConvergenceReconciliation.ts` |
+| `ERP_FX_REVALUATION_POSTED` | An automatic FX revaluation journal actually posts | `server/routes/exchangeRateRoutes.ts` |
+| `ERP_INTERCOMPANY_PAYMENT_POSTED` | Confirmed paired intercompany payment, excluding replay | `server/routes/import/intercompany-phase4.ts` |
 | `ERP_VOUCHER_POSTED` | ERP voucher with entries committed | `server/routes/vouchers/voucherCreateRoutes.ts` |
 | `ERP_CREDIT_NOTE_CREATED` | Credit/debit note transaction committed | `server/routes/registerCreditNoteRoutesPart1.ts` |
 | `ERP_CREDIT_NOTE_UPDATED` | Credit/debit note edit transaction committed | `server/routes/registerCreditNoteRoutesPart3.ts` |
@@ -28,4 +35,6 @@ The regression test `tests/erp-notification-phase3.test.ts` covers event registr
 
 ## Scope boundaries
 
-This phase only covers the ERP workflows named above; Factory-specific event expansion is Phase 4. It does not create automatic financial posting, modify customer balances, change voucher dates, grant permission to users or send alerts to unconfigured recipients.
+This phase covers only the ERP workflows named above; Factory-specific event expansion is Phase 4.
+
+**Evidence limits:** `ERP_INVOICE_OVERDUE` uses the canonical customer closing balance and earliest posted charge date; it does not identify individual invoice due dates. The current repository does not define customer credit-limit values or a universal voucher-approval lifecycle, so alerts for hypothetical credit-limit breaches or arbitrary approvals are not emitted without a real policy/source of truth. Likewise, negative cash/bank and intercompany mismatch warnings require a validated account-sign and reconciliation policy before automatic delivery. This intentionally avoids inventing financial thresholds or generating misleading alerts. It does not create automatic financial posting, modify customer balances, change voucher dates, grant permission to users or send alerts to unconfigured recipients.
