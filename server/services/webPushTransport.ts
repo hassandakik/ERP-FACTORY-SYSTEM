@@ -137,7 +137,7 @@ export async function sendBrowserPush(sub: BrowserPushSubscription, payload: {
         "Content-Encoding": "aes128gcm",
         "Authorization": `vapid t=${vapidJwt(sub.endpoint)}, k=${publicKey}`,
       },
-      body,
+      body: new Uint8Array(body).buffer,
     });
     // Do not return/log the endpoint or encrypted subscription secrets.
     return response.status;
