@@ -26,9 +26,9 @@ export const companyDataResetInput = {
 export const setParentCompanyInput = {
   query: emptyQuery,
   body: z.strictObject({
-    // The handler accepts a number, a numeric string, or null/absent to clear.
+    // A canonical company id (number or digit string) to set, or null/absent to
+    // clear. No `companyId` alias: a body without parentCompanyId would clear.
     parentCompanyId: z.union([z.number(), z.string()]).nullable().optional(),
-    companyId: z.unknown().optional(), // sent by client/src/pages/settings/SystemToolsTab.tsx; not used
   }),
 } satisfies RequestSchemas;
 
