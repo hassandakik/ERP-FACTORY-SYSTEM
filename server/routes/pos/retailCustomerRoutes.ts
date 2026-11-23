@@ -65,7 +65,9 @@ const saleSearchSchema = z.object({
 });
 
 function parseDate(value: string | undefined, endOfDay: boolean): Date | null {
-  if (!value) return null;
+  // saleSearchSchema makes it a string; checked again so a repeated query
+  // parameter (an array) can never reach .length.
+  if (typeof value !== "string" || !value) return null;
   const parsed = new Date(value.length <= 10 ? `${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z` : value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
