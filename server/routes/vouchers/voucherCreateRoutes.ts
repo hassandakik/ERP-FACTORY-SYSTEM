@@ -7,6 +7,7 @@ import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { getCurrentExchangeRate } from "../_helpers";
 import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import { type InsertVoucher } from "@shared/schema";
 
@@ -129,6 +130,10 @@ export function registerVoucherCreateRoutes(app: Express) {
           "create"
         ),
       });
+      notifyErpCommitted(
+        "ERP_VOUCHER_CREATED", companyId, "voucher", voucher.id,
+        req.session.userId, voucher.voucherNumber, "ERP voucher created"
+      );
       res.json(voucher);
     } catch (error: unknown) {
       res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
@@ -184,6 +189,10 @@ export function registerVoucherCreateRoutes(app: Express) {
           voucherId: createdVoucher.id,
           durationMs: Date.now() - _t,
         });
+        notifyErpCommitted(
+          "ERP_VOUCHER_POSTED", req.session.currentCompanyId, "voucher", createdVoucher.id,
+          req.session.userId, createdVoucher.voucherNumber, "ERP voucher posted"
+        );
         res.json(result);
       } catch (error: unknown) {
         logger.error("Voucher with-entries create failed", {
