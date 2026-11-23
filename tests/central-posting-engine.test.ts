@@ -162,7 +162,7 @@ describe("postBalancedVoucherTx", () => {
 
 describe("Phase 2 — financial posting validation safety contract", () => {
   it.each([
-    ["zero", "0", "100", "POSTING_ENTRY_SIDE_INVALID"],
+    ["both sides zero", "0", "0", "POSTING_ENTRY_SIDE_INVALID"],
     ["negative debit", "-100", "0", "POSTING_AMOUNT_INVALID"],
     ["nonnumeric debit", "100 USD", "0", "POSTING_AMOUNT_INVALID"],
     ["infinite debit", "Infinity", "0", "POSTING_AMOUNT_INVALID"],
@@ -220,8 +220,7 @@ describe("Phase 2 — financial posting validation safety contract", () => {
       const input = request({ voucher: { ...request().voucher, totalAmount } });
       expect(() => validateCentralPostingRequest(input)).toThrowError(
         expect.objectContaining<PostingValidationError>({
-          code: totalAmount === "100 USD" ? "POSTING_TOTAL_INVALID"
-            : ["NaN", "Infinity"].includes(totalAmount) ? "POSTING_TOTAL_MISMATCH" : "POSTING_TOTAL_MISMATCH",
+          code: totalAmount === "100 USD" ? "POSTING_TOTAL_INVALID" : "POSTING_TOTAL_MISMATCH",
         })
       );
     }
