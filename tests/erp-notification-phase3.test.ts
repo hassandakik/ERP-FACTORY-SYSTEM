@@ -9,7 +9,7 @@ const events = [
   "ERP_PURCHASE_ORDER_UPDATED", "ERP_PURCHASE_ORDER_DELETED",
 ] as const;
 
-const dispatchNotification = vi.fn(async () => {});
+const dispatchNotification = vi.fn(async (_opts: Record<string, unknown>) => {});
 vi.mock("../server/lib/notificationService", () => ({ dispatchNotification }));
 
 describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
