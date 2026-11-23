@@ -1,13 +1,14 @@
 /**
  * Company ids that only look like the session company.
  *
- * The company-scope boundary reads a caller-supplied companyId with Number(),
- * while these handlers used to read it with parseInt(): "120e-1" is 12 to the
- * boundary (the session company, so it passes) and 120 to parseInt (another
- * company). Company settings, the GIT agent notes / adjustments / prepaid
- * routes and the transfer WhatsApp group must act only on the session
- * company, answer another company's id like a missing one (404) and write or
- * return nothing for it. The same-company paths keep working.
+ * The company-scope boundary used to read a caller-supplied companyId with
+ * Number() while these handlers read it with parseInt(): "120e-1" was 12 to
+ * the boundary (the session company, so it passed) and 120 to parseInt
+ * (another company). The boundary now accepts only canonical ids
+ * (server/lib/canonicalId.ts), so such an alias is refused with 400 before
+ * any handler runs, and company B's data is neither returned nor written.
+ * The routes also check the id themselves (404 for another company's id).
+ * The same-company paths keep working.
  */
 import { describe, expect, it } from "vitest";
 
@@ -46,9 +47,9 @@ describe("company settings", () => {
       const { other, alias } = await aliasedCompany(w);
       await w.q(`INSERT INTO company_settings (company_id, invoice_footer) VALUES ($1, 'B footer')`, [other]);
       const post = await w.agent.post("/api/company-settings").send({ companyId: alias, invoiceFooter: "pwned" });
-      expect([post.status, post.body.message]).toEqual([404, "Company not found"]);
+      expect(post.status).toBe(400);
       const get = await w.agent.get(`/api/company-settings?companyId=${alias}`);
-      expect([get.status, get.body.message]).toEqual([404, "Company not found"]);
+      expect(get.status).toBe(400);
       expect(get.text).not.toContain("B footer");
       expect(await settingsOf(w, other)).toEqual([{ invoice_footer: "B footer", parent_credit_account_id: null }]);
       expect(await settingsOf(w, w.companyId)).toEqual([]);
@@ -107,7 +108,7 @@ describe("git agent routes", () => {
       ];
       for (const call of calls) {
         const res = await call();
-        expect([res.status, res.body.message], `${res.req.method} ${res.req.path}`).toEqual([404, "Company not found"]);
+        expect(res.status, `${res.req.method} ${res.req.path}`).toBe(400);
         expect(res.text).not.toContain("secret");
         expect(res.text).not.toContain("B fee");
       }
@@ -131,7 +132,7 @@ describe("transfer WhatsApp settings", () => {
       const { other, alias } = await aliasedCompany(w);
       await w.q(`UPDATE companies SET transfer_wa_group_chat_id = 'b@g.us', active = true WHERE id = $1`, [other]);
       const res = await w.agent.patch(`/api/git/transfer-wa-settings/${alias}`).send({ groupChatId: "evil@g.us" });
-      expect([res.status, res.body.message]).toEqual([404, "Company not found"]);
+      expect(res.status).toBe(400);
       const group = (id: number) =>
         w.q<{ g: string | null }>(`SELECT transfer_wa_group_chat_id AS g FROM companies WHERE id = $1`, [id]);
       expect(await group(other)).toEqual([{ g: "b@g.us" }]);
@@ -153,6 +154,6 @@ describe("send stock report", () => {
     withFactoryWorld(async (w) => {
       const { alias } = await aliasedCompany(w);
       const res = await w.agent.post("/api/whatsapp/send-stock-report").send({ companyId: alias, recipientId: 1 });
-      expect([res.status, res.body.message]).toEqual([400, "Invalid companyId"]);
+      expect(res.status).toBe(400);
     }));
 });
