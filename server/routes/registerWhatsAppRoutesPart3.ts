@@ -4,6 +4,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { requireAuth, requireRole } from "../auth";
 import { pool } from "../db";
 import { requireExportAccess } from "../lib/permissionMiddleware";
+import { requireWhatsAppAccountAccess } from "./whatsappRouteGuards";
 import {
   fetchGreenApiChats,
   getPosWaSettings,
@@ -154,7 +155,7 @@ export function registerWhatsAppRoutesPart3(app: Express) {
 
   // ── Fetch chats from Green API (for group picker) ──────────────────────────
 
-  app.get("/api/whatsapp/chats", requireAuth, async (_req, res) => {
+  app.get("/api/whatsapp/chats", requireAuth, requireWhatsAppAccountAccess, async (_req, res) => {
     try {
       const s = await getWaSettings();
       if (!s?.instanceId || !s?.apiToken) {
@@ -221,7 +222,7 @@ export function registerWhatsAppRoutesPart3(app: Express) {
     }
   );
 
-  app.get("/api/whatsapp/chats/pos", requireAuth, async (_req, res) => {
+  app.get("/api/whatsapp/chats/pos", requireAuth, requireWhatsAppAccountAccess, async (_req, res) => {
     try {
       const s = await getPosWaSettings();
       if (!s?.instanceId || !s?.apiToken) {
@@ -237,7 +238,7 @@ export function registerWhatsAppRoutesPart3(app: Express) {
   // ── Instance state checks ──────────────────────────────────────────────────
 
   /** Real-time state of the main WhatsApp instance (id=1). */
-  app.get("/api/whatsapp/instance-state/main", requireAuth, async (_req, res) => {
+  app.get("/api/whatsapp/instance-state/main", requireAuth, requireWhatsAppAccountAccess, async (_req, res) => {
     try {
       const s = await getWaSettings();
       if (!s?.instanceId || !s?.apiToken) {
