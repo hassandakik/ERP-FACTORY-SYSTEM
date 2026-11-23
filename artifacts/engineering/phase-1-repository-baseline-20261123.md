@@ -117,3 +117,12 @@ Those are required for a complete Phase 1 engineering baseline. Run the listed a
 ## Change policy
 
 Do not merge the measurement PR into production merely to treat the baseline as certified. Follow-on remediation should be separately reviewed, and must not change accounting balances or inventory values unintentionally.
+
+
+## CI verification addendum — 2026-11-23
+
+The dedicated **Engineering Phase 1 Baseline** workflow [run 45216846245](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45216846245) completed with GitHub conclusion **success** at commit `63e64504fb41c924fb7e5291a8b132d73191`. The workflow executes the AST/static-import profiler and existing `audit:type-escapes`, `audit:company-scope`, `audit:god-files`, `audit:doc-index`, and `audit:toolchain` commands. The workflow uploaded artifact `engineering-phase-1-static-baseline` (GitHub artifact ID `14838787442`, 7,714 compressed bytes; unexpired at inspection).
+
+**Evidence boundary:** A successful job is evidence that its commands exited successfully, not that every repository gate, database operation or production behavior passed. The artifact metadata is confirmed, but its JSON payload could not be downloaded through the available GitHub repository API interface; consequently exact function/branch/import-cycle/duplicate-source totals and ranked AST hotspots are **not independently inspected or reported here**. The earlier Git-tree inventory above is separately verified and remains the authoritative pinned census. This addendum does not silently replace the pinned baseline with latest-branch measurements.
+
+At inspection, latest PR head was `6754454a4b3a82bc65280b7e5291a8b132d73191`; its Engineering Phase 1 Baseline runs `45220157183` and `45220166132` were **queued**, not passed. Thus the original successful workflow is evidence for an earlier commit, not latest-head certification. Runtime profiling, PostgreSQL query plans, real workflow coverage and full-suite CI remain outside this static-baseline certification.
