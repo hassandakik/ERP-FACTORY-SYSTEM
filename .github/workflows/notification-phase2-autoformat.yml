@@ -21,10 +21,16 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Prepare pinned Prettier without touching the application lockfile
+        run: |
+          mkdir -p /tmp/notifications-prettier
+          curl --fail --silent --show-error --location --retry 3 \
+            https://registry.npmjs.org/prettier/-/prettier-3.9.10.tgz \
+            --output /tmp/notifications-prettier.tgz
+          tar -xzf /tmp/notifications-prettier.tgz -C /tmp/notifications-prettier
       - name: Format notification changes only
         run: |
-          node node_modules/prettier/bin/prettier.cjs --write \
+          node /tmp/notifications-prettier/package/bin/prettier.cjs --write \
             client/src/components/PushNotificationControl.tsx \
             client/src/components/useNotificationsCenterState.ts \
             client/src/i18n/backendMessagesPhase7Translations.part12.ts \
