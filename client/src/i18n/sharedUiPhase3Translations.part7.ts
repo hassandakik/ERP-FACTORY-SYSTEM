@@ -297,4 +297,5 @@ export const phase3SharedUiTranslationsPart7: readonly Phase3SharedUiEntry[] = [
   { en: "Could not disable all devices", ar: "تعذّر تعطيل جميع الأجهزة", fr: "Impossible de désactiver tous les appareils" },
   { en: "Notification from another company", ar: "إشعار من شركة أخرى", fr: "Notification d’une autre société" },
   { en: "Switch to that company to view its notifications.", ar: "انتقل إلى تلك الشركة لعرض إشعاراتها.", fr: "Passez à cette société pour voir ses notifications." },
+  { en: "${deviceCount} registered device(s)", ar: "{0} جهاز/أجهزة مسجّلة", fr: "{0} appareil(s) enregistré(s)" },
 ];
