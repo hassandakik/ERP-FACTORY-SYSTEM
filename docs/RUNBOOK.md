@@ -15,7 +15,7 @@ separately verified target database.
 | Item | Value |
 |---|---|
 | Web service | `erp-pos-system`, Render `starter` plan (512 MB) |
-| Database | `erp-database` (PostgreSQL 16), plan `basic-256mb` |
+| Database | `erp-database`, plan `basic-256mb` (the PostgreSQL version is not pinned in `render.yaml`) |
 | Node.js | 24.22.2 (`.node-version`) |
 | Build command | `npm ci --registry=https://registry.npmjs.org/ && npm run build` |
 | Start command | `npm start` |
@@ -96,8 +96,8 @@ Full procedure: [operations/database-backup-rollback-recovery.md](operations/dat
 - `.github/workflows/backup-restore-verification.yml` dumps the live database
   every week, restores it into an isolated scratch database and compares
   row-count fingerprints of the critical tables.
-- `.github/workflows/resilience-rehearsal.yml` rehearses backup and restore on a
-  disposable database.
+- The `backup-restore-rehearsal` job in `.github/workflows/nightly.yml`
+  rehearses backup and restore on a disposable database every Sunday.
 - Keep the pre-incident database unchanged until a restored copy is verified.
 
 ## Rolling back
