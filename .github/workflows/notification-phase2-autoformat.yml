@@ -3,6 +3,9 @@ on:
   push:
     branches:
       - feature/notifications-foundation-phase1-20261123
+concurrency:
+  group: notification-format-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
