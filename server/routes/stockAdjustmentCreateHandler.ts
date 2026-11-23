@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { storage } from "../storage";
 import { logger } from "../lib/logger";
+import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { companies, locations, stockAdjustmentVouchers, vouchers } from "@shared/schema";
 import { DuplicateStockAdjustmentError } from "../storage/stock-ops/transfers-create";
@@ -137,6 +138,11 @@ export async function stockAdjustmentCreateHandler(req: Request, res: Response) 
       durationMs: Date.now() - startedAt,
     });
 
+    notifyErpCommitted(
+      "ERP_STOCK_ADJUSTMENT_CREATED", companyId, "stock_adjustment",
+      adjustment.adjustment.id, userId, String(voucher.voucherNumber ?? voucherId),
+      "ERP stock adjustment created"
+    );
     return res.status(201).json(adjustment);
   } catch (error: unknown) {
     if (cleanupVoucherOnFailure && Number.isInteger(voucherId) && voucherId > 0) {
