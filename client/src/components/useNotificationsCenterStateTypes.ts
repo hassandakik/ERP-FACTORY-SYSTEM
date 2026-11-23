@@ -42,4 +42,4 @@ export interface LedgerAccount {
   companyId: number;
 }
 
-export type TabId = "all" | "loading" | "invoice" | "intercompany";
+export type TabId = "all" | "loading" | "invoice" | "intercompany" | "erp";
