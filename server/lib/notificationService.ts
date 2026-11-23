@@ -1,9 +1,10 @@
 import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "./logger";
-import { notifications, notificationRules, users, userCompanyRoles } from "@shared/schema";
+import { notifications, notificationRules, notificationPushDeliveries, notificationPushSubscriptions, users, userCompanyRoles } from "@shared/schema";
 import { eq, and, gte, inArray, sql } from "drizzle-orm";
-import { enqueueWebPushForNotification } from "../services/notificationPushDelivery";
+import { processPendingWebPush } from "../services/notificationPushDelivery";
+import { isWebPushConfigured } from "../services/webPushTransport";
 
 export const NOTIFICATION_EVENT_TYPES = {
   LOADING_STARTED: "LOADING_STARTED",
@@ -96,11 +97,26 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
           companyId: opts.companyId,
           isRead: false,
         }).onConflictDoNothing().returning({ id: notifications.id });
+        // Transactional outbox: a committed inbox row can never lose its
+        // initial delivery jobs because the server crashes before enqueue.
+        if (inserted && isWebPushConfigured()) {
+          const devices = await tx.select({ id: notificationPushSubscriptions.id })
+            .from(notificationPushSubscriptions)
+            .where(and(eq(notificationPushSubscriptions.userId, recipientUserId),
+              sql`${notificationPushSubscriptions.disabledAt} IS NULL`));
+          if (devices.length) {
+            await tx.insert(notificationPushDeliveries)
+              .values(devices.map((device) => ({
+                notificationId: inserted.id,
+                subscriptionId: device.id,
+              }))).onConflictDoNothing();
+          }
+        }
         return inserted?.id ?? null;
       });
-      if (insertedId != null) {
-        await enqueueWebPushForNotification(insertedId, recipientUserId).catch((error: unknown) =>
-          logger.error("[NotificationService] Web Push enqueue failed", { error: getErrorMessage(error) }));
+      if (insertedId != null && isWebPushConfigured()) {
+        void processPendingWebPush().catch((error: unknown) =>
+          logger.error("[NotificationService] Web Push wake failed", { error: getErrorMessage(error) }));
       }
     }
   } catch (err: unknown) {
