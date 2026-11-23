@@ -36,3 +36,15 @@ jobs:
         run: npx --no-install vitest run tests/ui/queryKeys.test.ts --config vitest.config.frontend.ts
       - name: Type check application sources
         run: npx --no-install tsc --noEmit
+      - name: Validate frontend census syntax
+        run: node --check scripts/audit-frontend-surface.mjs
+      - name: Measure frontend code surfaces
+        run: node scripts/audit-frontend-surface.mjs --output artifacts/engineering/phase-4-frontend-static-metrics.json
+      - name: Upload frontend baseline
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: engineering-phase-4-frontend-baseline
+          path: artifacts/engineering/phase-4-frontend-static-metrics.json
+          if-no-files-found: warn
+          retention-days: 30
