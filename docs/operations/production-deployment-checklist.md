@@ -9,14 +9,16 @@ incidents into this reference.
 | Component | Required baseline |
 |---|---|
 | Node.js | 24.22.2 (`.node-version`, `.nvmrc`, CI and Render) |
-| PostgreSQL | CI runs PostgreSQL 18; `render.yaml` does not pin the production version, so confirm it in the Render dashboard |
-| Build | `npm ci --registry=https://registry.npmjs.org/ && npm run build` |
+| PostgreSQL | 18 in production (`database`, `basic_1gb`) and in CI |
+| Build | Render runs `npm ci && node build.mjs`; CI runs `npm run build` |
 | Start | `npm start` |
 | Readiness health check | `/api/health/ready` |
 | Deployment source | Exact green commit on protected `main` |
 
-`render.yaml` is the source of truth for the Render service, database,
-commands, health check, Node version, and `autoDeployTrigger: checksPass`.
+The live service settings are in [RUNBOOK.md](../RUNBOOK.md#what-runs-in-production)
+(read from the Render API on 2026-11-23). `render.yaml` does not match them and
+is not what is deployed. In particular the live service auto-deploys **every**
+`main` commit that builds, not only commits whose checks passed.
 
 ## Required environment
 
