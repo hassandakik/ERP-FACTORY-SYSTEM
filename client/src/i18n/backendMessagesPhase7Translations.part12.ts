@@ -342,4 +342,12 @@ export const backendMessagesPhase7TranslationsPart12: readonly Phase7BackendMess
     ar: "وجد إصلاح دفتر اليومية للرواتب في المرحلة 3 اختلافات في المبالغ في الشركة {0}:",
     fr: "La réparation du journal de paie de la phase 3 a trouvé des écarts de montant dans la société {0} :",
   },
+  { en: "Select a company first", ar: "اختر شركة أولاً", fr: "Sélectionnez d'abord une société" },
+  { en: "Too many recipients", ar: "عدد المستلمين كبير جداً", fr: "Trop de destinataires" },
+  { en: "Invalid recipient", ar: "المستلم غير صالح", fr: "Destinataire invalide" },
+  { en: "Recipient is not an active member of this company", ar: "المستلم ليس عضواً نشطاً في هذه الشركة", fr: "Le destinataire n'est pas un membre actif de cette société" },
+  { en: "Web Push is not configured", ar: "لم يتم إعداد الإشعارات الفورية", fr: "Les notifications push ne sont pas configurées" },
+  { en: "Push provider HTTP ${code}", ar: "خطأ HTTP {0} في خدمة الإشعارات", fr: "Erreur HTTP {0} du fournisseur push" },
+  { en: "Web Push is not configured", ar: "لم يتم إعداد إشعارات الويب", fr: "Les notifications Web Push ne sont pas configurées" },
+  { en: "Device already registered to another account", ar: "الجهاز مسجل في حساب آخر", fr: "Cet appareil est déjà enregistré dans un autre compte" },
 ];
