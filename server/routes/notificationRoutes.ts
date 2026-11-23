@@ -11,7 +11,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../lib/validateRequest";
-import { notifications, notificationRules, users, companies, customerOrders } from "@shared/schema";
+import { notifications, notificationRules, users, userCompanyRoles, companies, customerOrders } from "@shared/schema";
 import { eq, and, desc, sql, inArray } from "drizzle-orm";
 import { NOTIFICATION_EVENT_TYPES } from "../lib/notificationService";
 
@@ -45,6 +45,7 @@ export function registerNotificationRoutes(app: Express) {
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
         if (!userId) return res.status(401).json({ message: "Not authenticated" });
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
 
         const unreadOnly = req.query.unread === "true";
         const typeFilter = req.query.type as string | undefined;
@@ -52,7 +53,7 @@ export function registerNotificationRoutes(app: Express) {
 
         const conditions = [eq(notifications.recipientUserId, userId)];
         // Scope to the currently-selected company
-        if (companyId) conditions.push(eq(notifications.companyId, companyId));
+        conditions.push(eq(notifications.companyId, companyId));
         if (unreadOnly) conditions.push(eq(notifications.isRead, false));
         if (typeFilter && typeFilter !== "all") {
           if (typeFilter === "loading") {
@@ -154,9 +155,9 @@ export function registerNotificationRoutes(app: Express) {
       try {
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
-        if (!userId) return res.json({ count: 0 });
+        if (!userId || !companyId) return res.json({ count: 0 });
         const conds = [eq(notifications.recipientUserId, userId), eq(notifications.isRead, false)];
-        if (companyId) conds.push(eq(notifications.companyId, companyId));
+        conds.push(eq(notifications.companyId, companyId));
         const [row] = await db
           .select({ count: sql<number>`COUNT(*)::int` })
           .from(notifications)
@@ -177,11 +178,12 @@ export function registerNotificationRoutes(app: Express) {
       try {
         const userId = req.session?.userId;
         const id = parseInt(validatedInput(req, markNotificationReadInput).params.id);
-        if (!userId || isNaN(id)) return res.status(400).json({ message: "Invalid request" });
+        const companyId = req.session?.currentCompanyId;
+        if (!userId || !companyId || isNaN(id)) return res.status(400).json({ message: "Invalid request" });
         await db
           .update(notifications)
           .set({ isRead: true, readAt: new Date() })
-          .where(and(eq(notifications.id, id), eq(notifications.recipientUserId, userId)));
+          .where(and(eq(notifications.id, id), eq(notifications.recipientUserId, userId), eq(notifications.companyId, companyId)));
         res.json({ ok: true });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
@@ -199,6 +201,7 @@ export function registerNotificationRoutes(app: Express) {
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
         if (!userId) return res.status(401).json({ message: "Not authenticated" });
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
         const conds = [eq(notifications.recipientUserId, userId), eq(notifications.isRead, false)];
         if (companyId) conds.push(eq(notifications.companyId, companyId));
         await db
