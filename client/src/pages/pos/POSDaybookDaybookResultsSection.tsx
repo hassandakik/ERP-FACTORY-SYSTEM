@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePOSDaybookState } from "./usePOSDaybookState";
 import { formatPosVoucherAmount } from "./posdaybook/zmwDisplay";
+import { openPosReceiptPdf } from "./utils/openPosReceiptPdf";
 
 export function POSDaybookDaybookResultsSection({
   currentUser,
@@ -161,7 +162,7 @@ export function POSDaybookDaybookResultsSection({
                             size="icon"
                             className="h-9 w-9 rounded-lg"
                             disabled={isPrinting}
-                            onClick={() => setPrintVoucherId(voucher.id)}
+                            onClick={() => openPosReceiptPdf(voucher.id)}
                             title="Print receipt"
                             aria-label={`Print receipt ${voucher.voucherNumber}`}
                           >
