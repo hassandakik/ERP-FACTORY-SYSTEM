@@ -31,7 +31,7 @@ Changes are tests only; no business rules changed.
 
 ## Required proof before 'complete'
 
-1. Targeted unit test: `npx vitest run tests/central-posting-engine.test.ts --config vitest.config.ts`;
+1. Targeted unit test: `npx --no-install vitest run tests/central-posting-engine.test.ts`; a dedicated `.github/workflows/phase-2-behavior-protection.yml` job has been added for reproducible GitHub Actions execution.
 2. Database-backed tests above, on disposable PostgreSQL with migrations: `tests/central-posting-idempotency.test.ts`, `tests/canonical-stock-movement-concurrency.test.ts`, `tests/accounting-cancel-reverse-phase8.test.ts`, `tests/factory-dispatch-trip-posting-db.test.ts`;
 3. Confirm Phase 1 baseline CI and ordinary PR checks on the **latest** commit;
 4. Record actual statuses and fix test-only regressions on this same branch;
@@ -48,3 +48,9 @@ Changes are tests only; no business rules changed.
 - Test of actual same-service money + stock atomic rollback on failure at each transaction step.
 
 **Safety:** Existing tests contain examples but the entire listed workflow matrix has not been certified from this test-only change. Do not use a passing isolated test to claim full accounting/ERP correctness. Leave `main` unchanged.
+
+## Verification status — 2026-11-23
+
+The initial added zero-sided fixture was corrected to actually exercise the engine's zero-debit/zero-credit validation path. The expected error-code expression for declared totals was simplified. Both edits are **test-only**.
+
+At the time of this update, latest-commit CI was still pending or queued; previous green checks on older commits do **not** certify the new tests. The dedicated Phase 2 unit workflow has been committed, but its result is not yet verified. Database-backed suites require a disposable PostgreSQL instance with the correct migrations and must not be pointed at production. **Phase 2 completion is blocked until the relevant jobs actually pass.**
