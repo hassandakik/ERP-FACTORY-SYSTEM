@@ -121,6 +121,8 @@ export const supplierProfitPoOverrides = pgTable(
 
 export const notifications = pgTable("notifications", {
   id: serial("id").primaryKey(),
+  // Stable identity for retried business events; nullable for legacy producers.
+  idempotencyKey: text("idempotency_key"),
   recipientUserId: varchar("recipient_user_id").notNull(),
   eventType: text("event_type").notNull(),
   title: text("title").notNull(),
@@ -137,10 +139,15 @@ export type Notification = typeof notifications.$inferSelect;
 
 export const notificationRules = pgTable("notification_rules", {
   id: serial("id").primaryKey(),
+  companyId: integer("company_id").notNull(),
   eventType: text("event_type").notNull(),
   recipientUserId: varchar("recipient_user_id").notNull(),
   isEnabled: boolean("is_enabled").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+}, (t) => ({
+  recipientEventCompanyUnique: uniqueIndex("notification_rules_company_event_recipient_uidx")
+    .on(t.companyId, t.eventType, t.recipientUserId),
+  companyEventIdx: index("notification_rules_company_event_idx").on(t.companyId, t.eventType),
+}));
 export type NotificationRule = typeof notificationRules.$inferSelect;
