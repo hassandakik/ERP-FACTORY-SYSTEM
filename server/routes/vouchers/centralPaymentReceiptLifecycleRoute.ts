@@ -5,6 +5,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import {
   intercompanyTransferOfVoucher,
@@ -90,6 +91,10 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
         username: req.session.username,
         body,
       });
+      notifyErpCommitted(
+        "ERP_VOUCHER_UPDATED", companyId, "voucher", voucherId,
+        userId, existing.voucherNumber, "ERP payment/receipt updated"
+      );
       res.json(corrected);
       return;
     }
@@ -264,6 +269,10 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
       durationMs: Date.now() - startedAt,
     });
 
+    notifyErpCommitted(
+      "ERP_VOUCHER_UPDATED", companyId, "voucher", voucherId,
+      userId, result.voucher.voucherNumber, "ERP payment/receipt updated"
+    );
     res.json({ voucher: result.voucher, entries: result.entries, whatsapp });
   } catch (error: unknown) {
     logger.error("central Payment/Receipt update failed", {
