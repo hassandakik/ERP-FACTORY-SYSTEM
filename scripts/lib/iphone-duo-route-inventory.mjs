@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { readModuleFamily } from "./readModuleFamily.mjs";
 
 /**
  * Derive the Duo regression inventory from the mounted route registries, not a
@@ -29,7 +30,8 @@ const splitRoutes = (routes) => ({
 export async function discoverDuoRouteInventory() {
   const entries = await Promise.all(
     Object.entries(SOURCES).map(async ([name, relative]) => {
-      const content = await fs.readFile(path.join(ROOT, relative), "utf8");
+      // Route tables may be split into sibling modules under the file-size policy; read them together.
+      const content = readModuleFamily(path.join(ROOT, relative));
       return [name, content];
     }),
   );
