@@ -30,7 +30,7 @@ describe("Retail sale-history CSV export contract", () => {
   it("uses the shared file download and exports submitted filters, not unsubmitted edits", () => {
     expect(page).toContain("downloadFromUrl(");
     expect(page).toContain('exportFileName("retail-sales-history", "csv"');
-    expect(page).toContain('const source = submittedFilters ?? filters;');
+    expect(page).toContain('const source = submittedFilters;');
     expect(page).toContain('kind="csv"');
   });
 
