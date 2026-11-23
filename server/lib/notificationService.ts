@@ -3,6 +3,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "./logger";
 import { notifications, notificationRules, users, userCompanyRoles } from "@shared/schema";
 import { eq, and, gte, inArray, sql } from "drizzle-orm";
+import { enqueueWebPushForNotification } from "../services/notificationPushDelivery";
 
 export const NOTIFICATION_EVENT_TYPES = {
   LOADING_STARTED: "LOADING_STARTED",
@@ -63,7 +64,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
 
       // Advisory transaction lock serializes concurrent deliveries for one
       // recipient + event + entity; the unique key also protects explicit retries.
-      await db.transaction(async (tx) => {
+      const insertedId = await db.transaction(async (tx): Promise<number | null> => {
         const identity = [opts.companyId, recipientUserId, opts.eventType,
           opts.entityType ?? "", opts.entityId ?? "", stableKey ?? ""].join(":");
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${identity}, 0))`);
@@ -72,7 +73,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
             .where(and(eq(notifications.companyId, opts.companyId),
               eq(notifications.recipientUserId, recipientUserId),
               eq(notifications.idempotencyKey, stableKey))).limit(1);
-          if (delivered.length) return;
+          if (delivered.length) return null;
         } else if (opts.entityType && opts.entityId != null) {
           const recent = await tx.select({ id: notifications.id }).from(notifications)
             .where(and(eq(notifications.companyId, opts.companyId),
@@ -81,9 +82,9 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
               eq(notifications.entityType, opts.entityType),
               eq(notifications.entityId, opts.entityId),
               gte(notifications.createdAt, fiveMinutesAgo))).limit(1);
-          if (recent.length) return;
+          if (recent.length) return null;
         }
-        await tx.insert(notifications).values({
+        const [inserted] = await tx.insert(notifications).values({
           recipientUserId,
           eventType: opts.eventType,
           idempotencyKey: stableKey,
@@ -94,8 +95,13 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
           triggeredByUserId: opts.triggeredByUserId ?? null,
           companyId: opts.companyId,
           isRead: false,
-        }).onConflictDoNothing();
+        }).onConflictDoNothing().returning({ id: notifications.id });
+        return inserted?.id ?? null;
       });
+      if (insertedId != null) {
+        await enqueueWebPushForNotification(insertedId, recipientUserId).catch((error: unknown) =>
+          logger.error("[NotificationService] Web Push enqueue failed", { error: getErrorMessage(error) }));
+      }
     }
   } catch (err: unknown) {
     logger.error("[NotificationService] Failed to dispatch notification:", { error: getErrorMessage(err) });
