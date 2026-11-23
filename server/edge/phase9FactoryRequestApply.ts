@@ -33,6 +33,8 @@ import {
 } from "../offline/factoryReplay/factoryRowCanonical";
 import { Phase9ApplyRefusal, Phase9EventConflict } from "./phase9CloudEventStore.mjs";
 import {
+  PHASE9_FACTORY_REPLAY_APP_MISSING,
+  PHASE9_FACTORY_REPLAY_FAILED,
   PHASE9_FACTORY_ROW_CHANGED_CONFLICT,
   type Phase9FactoryRequestPayload,
   type Phase9FactoryWrite,
@@ -254,7 +256,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
 
   // 4. Replay through the live route on this transaction.
   const app = getReplayApp();
-  if (!app) throw new Error("PHASE9_FACTORY_REPLAY_APP_MISSING");
+  if (!app) throw new Error(PHASE9_FACTORY_REPLAY_APP_MISSING);
   const positions = new Map<string, number | null>();
   for (const table of inserted.keys()) {
     const found = await client.query("SELECT factory_edge_serial_position($1) AS position", [table]);
@@ -271,7 +273,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
       session,
     })
   );
-  if (response.status >= 500) throw new Error(`PHASE9_FACTORY_REPLAY_FAILED ${response.status}`);
+  if (response.status >= 500) throw new Error(PHASE9_FACTORY_REPLAY_FAILED);
   if (response.status < 200 || response.status >= 300) {
     throw new Phase9EventConflict("PHASE9_FACTORY_REQUEST_REFUSED", {
       status: response.status,

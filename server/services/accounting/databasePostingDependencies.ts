@@ -13,6 +13,7 @@ import {
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { PostingValidationError, type CentralPostingDependencies } from "./centralPostingEngine";
 import { assertCustomerLinkedLedgerPairs } from "./customerLinkedLedgerValidation";
+import { assertPostingLedgerLeavesTx } from "./postableLedgerAccountPolicy";
 import { isRetiredVoucherNumber } from "./voucherRetirement";
 import {
   LEGACY_IDEMPOTENCY_TABLE,
@@ -109,6 +110,7 @@ export function createDatabasePostingDependencies(): CentralPostingDependencies 
           }),
         ]);
 
+        await assertPostingLedgerLeavesTx(tx, companyId, targets.ledgerAccountId);
         await assertCustomerLinkedLedgerPairs({ tx, companyId, entries });
       },
     },

@@ -1,5 +1,7 @@
 export declare const PHASE9_FACTORY_REQUEST_KIND: "factory.request.v1";
 export declare const PHASE9_FACTORY_ROW_CHANGED_CONFLICT: "PHASE9_FACTORY_ROW_CHANGED";
+export declare const PHASE9_FACTORY_REPLAY_APP_MISSING: "PHASE9_FACTORY_REPLAY_APP_MISSING";
+export declare const PHASE9_FACTORY_REPLAY_FAILED: "PHASE9_FACTORY_REPLAY_FAILED";
 export declare const PHASE9_FACTORY_REPLAY_HEADERS: readonly string[];
 
 export type Phase9FactoryRowKey = Record<string, string | number | boolean | null>;

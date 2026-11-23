@@ -668,7 +668,8 @@ person made is recorded and replayed in the cloud through the same route
   write stays refused on a PC (423).
 
 Phase E1: factory POS sales (create, edit, cancel) and the daybook (edit, cost
-edit, delete, void). Covered by `tests/pc-sync-offline-factory-requests.test.ts`.
+edit, delete, void). `tests/pc-sync-offline-factory-requests.test.ts` exercises a
+sale's create, edit, clash and cancel and a daybook entry's edit and delete.
 
 Still to come: the production floor (E2, E3), sales orders and dispatch (E4,
 E5), workers, payroll and factory purchasing (E6 to E8), and the online-only

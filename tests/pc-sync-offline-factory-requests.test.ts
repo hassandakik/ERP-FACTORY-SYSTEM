@@ -35,6 +35,7 @@ let cloud: ReturnType<typeof request.agent>;
 let pcAgent: ReturnType<typeof request.agent>;
 let pc: PcLocalCopy;
 let pcServer: { close?: () => void } | undefined;
+let daybookEntryId: number;
 const today = () => new Date().toISOString().slice(0, 10);
 
 function sale(quantity: number, notes: string | null = null) {
@@ -90,6 +91,15 @@ beforeAll(async () => {
   await cloud.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
   await cloud.post("/api/auth/set-company").send({ companyId: ctx.companyId });
 
+  daybookEntryId = Number(
+    (
+      await pool.query(
+        `INSERT INTO factory_daybook_entries (company_id, tx_date, tx_type, description, amount_currency, amount_usd)
+         VALUES ($1, $2, 'EXPENSE', $3, '12.00', '12.00') RETURNING id`,
+        [ctx.companyId, today(), `${PREFIX} daybook`]
+      )
+    ).rows[0].id
+  );
   pc = await createPcLocalCompanyCopy("pcsync_local_factory_req_test", ctx.companyId, [ctx.userId]);
   const pcApp = createHttpApp();
   pcApp.use(express.json());
@@ -192,6 +202,44 @@ describe("PC offline factory requests", () => {
     const approved = await deliver(clashEntry.envelope, CHANGED);
     expect(approved.status, JSON.stringify(approved.body)).toBe(200);
     expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(60);
+
+    // Cancelling the PC's sale cancels the cloud's.
+    await pc.local.query("DELETE FROM pc_local.outbox");
+    const cancel = await pcAgent.delete(`/api/factory/pos/sales/${localSaleId}`).set("x-client-date", today());
+    expect(cancel.status, JSON.stringify(cancel.body)).toBe(200);
+    const [cancelEntry] = await outbox();
+    expect(cancelEntry.envelope).toMatchObject({ method: "DELETE", route: "/api/factory/pos/sales/:id" });
+    const cancelled = await deliver(cancelEntry.envelope);
+    expect(cancelled.status, JSON.stringify(cancelled.body)).toBe(200);
+    const after = await pool.query("SELECT status FROM factory_pos_sales WHERE id = $1", [cloudSaleId]);
+    expect(after.rows[0]?.status ?? "removed").not.toBe("COMPLETED");
+  });
+
+  it("edits and deletes a daybook entry the PC copied from the cloud", async () => {
+    await pc.local.query("DELETE FROM pc_local.outbox");
+    const edit = await pcAgent
+      .put(`/api/factory/daybook/${daybookEntryId}`)
+      .set("x-client-date", today())
+      .send({ reason: "typo", description: `${PREFIX} daybook edited` });
+    expect(edit.status, JSON.stringify(edit.body)).toBe(200);
+    const [editEntry] = await outbox();
+    expect(editEntry.envelope.localRefs).toEqual([]);
+    const applied = await deliver(editEntry.envelope);
+    expect(applied.status, JSON.stringify(applied.body)).toBe(200);
+    const edited = await pool.query("SELECT description FROM factory_daybook_entries WHERE id = $1", [daybookEntryId]);
+    expect(edited.rows[0].description).toBe(`${PREFIX} daybook edited`);
+
+    await pc.local.query("DELETE FROM pc_local.outbox");
+    const removed = await pcAgent.delete(`/api/factory/daybook/entry/${daybookEntryId}`).set("x-client-date", today());
+    expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+    const [removeEntry] = await outbox();
+    expect(removeEntry.envelope).toMatchObject({ method: "DELETE", route: "/api/factory/daybook/entry/:id" });
+    const removeApplied = await deliver(removeEntry.envelope);
+    expect(removeApplied.status, JSON.stringify(removeApplied.body)).toBe(200);
+    const pcRow = await pc.local.query("SELECT 1 FROM factory_daybook_entries WHERE id = $1", [daybookEntryId]);
+    const cloudRow = await pool.query("SELECT 1 FROM factory_daybook_entries WHERE id = $1", [daybookEntryId]);
+    // The cloud's entry ends as the PC's did.
+    expect(cloudRow.rows.length).toBe(pcRow.rows.length);
   });
 
   it("records nothing for a refused request or a factory write that is not offline", async () => {

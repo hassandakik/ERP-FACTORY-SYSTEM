@@ -25,6 +25,10 @@ const MAX_BODY = 2 * 1024 * 1024;
 export const PHASE9_FACTORY_REQUEST_KIND = "factory.request.v1";
 /** Held when a row the PC changed was also changed in the cloud since; approving replays it anyway. */
 export const PHASE9_FACTORY_ROW_CHANGED_CONFLICT = "PHASE9_FACTORY_ROW_CHANGED";
+/** The cloud has no application to replay through (a server set-up fault; retried). */
+export const PHASE9_FACTORY_REPLAY_APP_MISSING = "PHASE9_FACTORY_REPLAY_APP_MISSING";
+/** The replayed route failed with a server error (retried by the next run). */
+export const PHASE9_FACTORY_REPLAY_FAILED = "PHASE9_FACTORY_REPLAY_FAILED";
 /** The request headers a replay carries (the routes read these). */
 export const PHASE9_FACTORY_REPLAY_HEADERS = Object.freeze([
   "accept-language",

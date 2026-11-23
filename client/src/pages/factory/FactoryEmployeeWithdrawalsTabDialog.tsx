@@ -1,3 +1,4 @@
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FactoryEmployeeWithdrawalsTab.tsx
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -103,21 +104,13 @@ export function FactoryEmployeeWithdrawalsTabDialog({
           </div>
           <div>
             <Label>Cash Account</Label>
-            <Select
+                        <UnifiedAccountPicker
+              options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
               value={singleForm.cashAccountId}
-              onValueChange={(v) => setSingleForm((f) => ({ ...f, cashAccountId: v }))}
-            >
-              <SelectTrigger data-testid="select-cash-account">
-                <SelectValue placeholder="Select account" />
-              </SelectTrigger>
-              <SelectContent>
-                {cashAccounts.map((a) => (
-                  <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={(v) => setSingleForm((f) => ({ ...f, cashAccountId: v }))}
+              placeholder="Select account"
+              testId="select-cash-account"
+            />
           </div>
           <div>
             <Label>Notes (optional)</Label>

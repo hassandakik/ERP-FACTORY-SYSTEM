@@ -1,11 +1,11 @@
 // Extracted from ./bales-settle.ts
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
-import { parseId } from "../../lib/parseId";
+import { parseId, parseOptionalId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
-import { eq, and, gte, lte, inArray } from "drizzle-orm";
+import { eq, and, gte, lte, inArray, isNull } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import {
@@ -14,6 +14,7 @@ import {
   factoryPayrolls,
   factoryWorkerAdvances,
   factoryAttendance,
+  ledgerAccounts,
 } from "@shared/schema";
 import {
   checkFactoryWorkerContractAccess,
@@ -215,6 +216,26 @@ export function registerFactoryWorkerBaleSettleRoutesPart1(app: Express, require
         });
       }
 
+      // The settlement's cash account must be one of this company's ledger accounts.
+      let settlementCashAccountId: number | null = null;
+      if (cashAccountId) {
+        const parsedCashAccountId = parseOptionalId(cashAccountId);
+        const [cashAccount] = parsedCashAccountId
+          ? await db
+              .select({ id: ledgerAccounts.id })
+              .from(ledgerAccounts)
+              .where(
+                and(
+                  eq(ledgerAccounts.id, parsedCashAccountId),
+                  eq(ledgerAccounts.companyId, companyId),
+                  isNull(ledgerAccounts.deletedAt)
+                )
+              )
+          : [];
+        if (!cashAccount) return res.status(404).json({ message: "Cash account not found" });
+        settlementCashAccountId = cashAccount.id;
+      }
+
       const settlementStatus = payNow ? "PAID" : "APPROVED";
       const settlementPaidAt = payNow ? new Date() : null;
 
@@ -239,7 +260,7 @@ export function registerFactoryWorkerBaleSettleRoutesPart1(app: Express, require
           overtimeHours: "0",
           status: settlementStatus,
           notes: "Settlement - contract ended",
-          cashAccountId: cashAccountId ? parseInt(cashAccountId) : null,
+          cashAccountId: settlementCashAccountId,
           paidAt: settlementPaidAt,
         })
         .returning();

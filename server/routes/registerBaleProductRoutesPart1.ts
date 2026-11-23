@@ -5,27 +5,23 @@ import { logger } from "../lib/logger";
 import { storage } from "../storage";
 import { requireAuth } from "../auth";
 import { insertBaleProductSchema, insertBaleProductCategorySchema } from "@shared/schema";
+import { z } from "zod";
+
+/** Editable category fields; companyId and timestamps are never taken from the body. */
+const baleCategoryPatchSchema = z.object({
+  name: z.string().min(1, "Category name is required").max(100).optional(),
+  isActive: z.boolean().optional(),
+});
 
 export function registerBaleProductRoutesPart1(app: Express) {
-  app.patch("/api/pending-barcodes/mark-printed", requireAuth, async (req, res) => {
-    try {
-      const { ids } = req.body;
-      if (!Array.isArray(ids)) {
-        return res.status(400).json({ message: "ids must be an array" });
-      }
-      await storage.markBarcodesAsPrinted(ids);
-      res.json({ success: true });
-    } catch (error: unknown) {
-      logger.error("Error marking barcodes as printed:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
-    }
-  });
-
   app.delete("/api/pending-barcodes/:id", requireAuth, async (req, res) => {
     try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
       const _bid = parseInt(req.params.id, 10);
       if (isNaN(_bid)) return res.status(400).json({ message: "Invalid barcode ID" });
-      await storage.deletePendingBarcode(_bid);
+      const deleted = await storage.deletePendingBarcode(_bid, companyId);
+      if (!deleted) return res.status(404).json({ message: "Barcode not found" });
       res.status(204).send();
     } catch (error: unknown) {
       logger.error("Error deleting pending barcode:", { error: error });
@@ -60,11 +56,15 @@ export function registerBaleProductRoutesPart1(app: Express) {
 
   app.patch("/api/bale-product-categories/:id", requireAuth, async (req, res) => {
     try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
       const id = parseInt(req.params.id, 10);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid category ID" });
-      const existing = await storage.getBaleProductCategoryById(id);
+      const existing = await storage.getBaleProductCategoryById(id, companyId);
       if (!existing) return res.status(404).json({ message: "Category not found" });
-      const updated = await storage.updateBaleProductCategory(id, req.body);
+      const updates = baleCategoryPatchSchema.parse(req.body ?? {});
+      const updated = await storage.updateBaleProductCategory(id, companyId, updates);
+      if (!updated) return res.status(404).json({ message: "Category not found" });
       res.json(updated);
     } catch (error: unknown) {
       res.status(400).json({ message: getErrorMessage(error) });
@@ -73,11 +73,12 @@ export function registerBaleProductRoutesPart1(app: Express) {
 
   app.delete("/api/bale-product-categories/:id", requireAuth, async (req, res) => {
     try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
       const id = parseInt(req.params.id, 10);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid category ID" });
-      const existing = await storage.getBaleProductCategoryById(id);
-      if (!existing) return res.status(404).json({ message: "Category not found" });
-      await storage.deleteBaleProductCategory(id);
+      const deleted = await storage.deleteBaleProductCategory(id, companyId);
+      if (!deleted) return res.status(404).json({ message: "Category not found" });
       res.json({ success: true });
     } catch (error: unknown) {
       res.status(400).json({ message: getErrorMessage(error) });
@@ -102,13 +103,19 @@ export function registerBaleProductRoutesPart1(app: Express) {
 
   app.get("/api/bale-products/:id", requireAuth, async (req, res) => {
     try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) {
+        return res.status(400).json({ message: "No company selected" });
+      }
+
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid product ID" });
       }
 
+      // Another company's product is reported as not found, never returned.
       const product = await storage.getBaleProductById(id);
-      if (!product) {
+      if (!product || product.companyId !== companyId) {
         return res.status(404).json({ message: "Product not found" });
       }
 
