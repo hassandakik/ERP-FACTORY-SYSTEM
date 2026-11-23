@@ -31,7 +31,7 @@ describe("Phase 2 Web Push security and recovery contracts", () => {
     expect(delivery).toContain('status: attempts >= 5 ? "failed" : "retry"');
     expect(delivery).toContain("nextAttemptAt:");
     expect(delivery).toContain("startWebPushRetryWorker");
-    expect(delivery).toContain("onConflictDoNothing");
+    expect(read("server/lib/notificationService.ts")).toContain("onConflictDoNothing");
   });
 
   it("keeps existing app tabs intact until a user taps the notification", () => {
