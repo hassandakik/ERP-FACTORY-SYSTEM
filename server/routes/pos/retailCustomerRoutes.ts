@@ -39,6 +39,8 @@ import { customerService } from "../customers/customerService";
 import { getCustomerAuditActor } from "../customers/customerRequestContext";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { registerRetailSalesHistoryExport } from "./retailSalesHistoryExport";
+import { normalizeRetailReceiptNumber, parseRetailSaleSearchDate } from "./retailSaleSearchParsing";
+export { normalizeRetailReceiptNumber } from "./retailSaleSearchParsing";
 
 const customerCreateInput = {
   query: emptyQuery,
@@ -64,24 +66,6 @@ const saleSearchSchema = z.object({
   locationId: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
-
-function parseDate(value: string | undefined, endOfDay: boolean): Date | null {
-  // saleSearchSchema makes it a string; checked again so a repeated query
-  // parameter (an array) can never reach .length.
-  if (typeof value !== "string" || !value) return null;
-  const parsed = new Date(value.length <= 10 ? `${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z` : value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-/** Accepts `123`, `#123` and `R-000123` and returns the sale id. */
-export function normalizeRetailReceiptNumber(value: string): number | null {
-  const cleaned = value.trim().replace(/^#/, "").replace(/^r-?/i, "");
-  if (!/^\d+$/.test(cleaned)) return null;
-  const parsed = Number(cleaned);
-  // retail_pos_sales.id is a PostgreSQL 32-bit integer. A scanned 13-digit
-  // item barcode in the receipt field must never be sent as a sale ID.
-  return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 2147483647 ? parsed : null;
-}
 
 export function registerRetailCustomerRoutes(app: Express): void {
   registerRetailSalesHistoryExport(app);
@@ -327,8 +311,8 @@ export function registerRetailCustomerRoutes(app: Express): void {
       const conditions = [eq(retailPosSales.companyId, companyId)];
       if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
       if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
-      const from = parseDate(query.dateFrom, false);
-      const to = parseDate(query.dateTo, true);
+      const from = parseRetailSaleSearchDate(query.dateFrom, false);
+      const to = parseRetailSaleSearchDate(query.dateTo, true);
       if (from) conditions.push(gte(retailPosSales.createdAt, from));
       if (to) conditions.push(lte(retailPosSales.createdAt, to));
 
