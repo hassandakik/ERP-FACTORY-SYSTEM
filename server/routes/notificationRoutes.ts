@@ -225,7 +225,11 @@ export function registerNotificationRoutes(app: Express) {
         if (!ALLOWED_ROLES.includes(role ?? "")) {
           return res.status(403).json({ message: "Forbidden" });
         }
-        const rules = await db.select().from(notificationRules).orderBy(notificationRules.eventType);
+        const companyId = req.session?.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
+        const rules = await db.select().from(notificationRules)
+          .where(eq(notificationRules.companyId, companyId))
+          .orderBy(notificationRules.eventType);
         res.json(rules);
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
@@ -252,18 +256,40 @@ export function registerNotificationRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid eventType" });
         }
 
-        // Replace rules for this event type
-        await db.delete(notificationRules).where(eq(notificationRules.eventType, eventType));
-        if (recipientUserIds.length > 0) {
-          await db.insert(notificationRules).values(
-            recipientUserIds.map((uid: string) => ({
-              eventType,
-              recipientUserId: uid,
-              isEnabled: true,
-            }))
-          );
+        const companyId = req.session?.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
+        const uniqueRecipients = [...new Set(recipientUserIds)];
+        if (uniqueRecipients.length > 200) return res.status(400).json({ message: "Too many recipients" });
+        if (uniqueRecipients.some((id) => typeof id !== "string" || !id.trim())) {
+          return res.status(400).json({ message: "Invalid recipient" });
         }
-        const updated = await db.select().from(notificationRules).where(eq(notificationRules.eventType, eventType));
+        // Never use a global user list for a company-specific event.
+        const eligible = uniqueRecipients.length === 0 ? [] : await db
+          .select({ userId: userCompanyRoles.userId })
+          .from(userCompanyRoles)
+          .innerJoin(users, eq(users.id, userCompanyRoles.userId))
+          .where(and(eq(userCompanyRoles.companyId, companyId),
+            eq(users.active, true), inArray(userCompanyRoles.userId, uniqueRecipients)));
+        const valid = new Set(eligible.map((r) => r.userId));
+        if (uniqueRecipients.some((id) => !valid.has(id))) {
+          return res.status(400).json({ message: "Recipient is not an active member of this company" });
+        }
+        // Replace is a single atomic operation; a failed insert leaves previous
+        // rules unchanged. Same-company concurrent replacements are serialized.
+        const updated = await db.transaction(async (tx) => {
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${companyId + ":" + eventType}, 0))`);
+          await tx.delete(notificationRules).where(and(
+            eq(notificationRules.companyId, companyId),
+            eq(notificationRules.eventType, eventType)));
+          if (uniqueRecipients.length > 0) {
+            await tx.insert(notificationRules).values(uniqueRecipients.map((recipientUserId) => ({
+              companyId, eventType, recipientUserId, isEnabled: true,
+            })));
+          }
+          return tx.select().from(notificationRules).where(and(
+            eq(notificationRules.companyId, companyId),
+            eq(notificationRules.eventType, eventType)));
+        });
         res.json(updated);
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
@@ -281,15 +307,14 @@ export function registerNotificationRoutes(app: Express) {
         if (!ALLOWED_ROLES.includes(role ?? "")) {
           return res.status(403).json({ message: "Forbidden" });
         }
+        const companyId = req.session?.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
         const allUsers = await db
-          .select({ id: users.id, username: users.username })
+          .selectDistinct({ id: users.id, username: users.username })
           .from(users)
-          .where(
-            and(
-              eq(users.active, true),
-              sql`${users.id} NOT IN (SELECT DISTINCT user_id FROM user_company_roles WHERE role = 'Developer')`
-            )
-          )
+          .innerJoin(userCompanyRoles, eq(users.id, userCompanyRoles.userId))
+          .where(and(eq(users.active, true), eq(userCompanyRoles.companyId, companyId),
+            sql`${users.id} NOT IN (SELECT DISTINCT user_id FROM user_company_roles WHERE role = 'Developer')`))
           .orderBy(users.username);
         res.json(allUsers);
       } catch (err: unknown) {
