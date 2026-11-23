@@ -6803,6 +6803,41 @@
       "status": "false-positive",
       "rationale": "findCompanyHistory checks a fixed list of named history tables to fail closed before a company deletion.",
       "falsePositiveReason": "The loop iterates COMPANY_HISTORY_CHECKS (static schema metadata) and checks only tables with company_id; each LIMIT 1 existence check covers a distinct integrity category, not one user row."
+    },
+    {
+      "id": "P6D-05bcd39a872c",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "The import code generator probes each new candidate only after a collision, with counter < 1000 and an explicit fallback; no fetched rows drive the repetition.",
+      "falsePositiveReason": "makeUniqueCode first tests the base and suffixed names, then loops only while a previously probed unique code collides. The while loop is bounded by 1,000 attempted suffixes, not table row count."
+    },
+    {
+      "id": "P6D-c81281a36667",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "Supplier-partner location code allocation attempts at most 100 deterministic suffixes until a free code is found.",
+      "falsePositiveReason": "uniqueTargetLocationCode uses for(let attempt=0;attempt<100;attempt++) and SELECT 1 LIMIT 1 to detect each candidate name collision, independent of any result-set iteration."
+    },
+    {
+      "id": "P6D-8373b84893c1",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "The SP account migration precondition queries only the explicit dependency names of a selected migration step.",
+      "falsePositiveReason": "requireCompletedMigrationAction iterates the finite MIGRATION_ACTION_DEPENDENCIES[actionName] constant and checks each prerequisite with LIMIT 1; it does not iterate database records."
+    },
+    {
+      "id": "P6D-2001624a33d8",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "The SP migration action guard walks its static prerequisite list to fail closed before a disallowed cutover.",
+      "falsePositiveReason": "requireCompletedAction iterates DEPENDENCIES[action] and queries the most recent completed run for each required action, not a fetched list of tenant rows."
+    },
+    {
+      "id": "P6D-5e5047f839a5",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "The SP Phase 4 request guard probes a small deduplicated set of company IDs explicitly present in request fields and reuses a short-lived cache.",
+      "falsePositiveReason": "loadLatestCutoversForCompanies iterates only IDs from body/query/params via unique Set, with 3-second holdCache. This is not an uncontrolled per-entity row loop; it enforces migration cutover hold policies."
     }
   ]
 }
