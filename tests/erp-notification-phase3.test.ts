@@ -51,6 +51,7 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
   it("wires notifications strictly after successful ERP operations", () => {
     const checks = [
       ["server/routes/vouchers/voucherCreateRoutes.ts", "res.json(voucher);"],
+      ["server/routes/vouchers/centralGenericVoucherCreateRoute.ts", "res.json({"],
       ["server/routes/registerCreditNoteRoutesPart1.ts", "res.json({"],
       ["server/routes/registerCreditNoteRoutesPart3.ts", "res.json({ success: true"],
       ["server/routes/stockAdjustmentCreateHandler.ts", "return res.status(201).json(adjustment);"],
@@ -59,6 +60,8 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
       ["server/routes/containers/containerFreightWriteRoutes.ts", "res.json(updatedPO);"],
       ["server/routes/containers/purchaseOrderDeleteRoute.ts", 'res.json({ message: "Purchase order deleted successfully" });'],
     ];
+    const central = source("server/routes/vouchers/centralGenericVoucherCreateRoute.ts");
+    expect(central).toContain("if (!posted.replayed)");
     for (const [path, response] of checks) {
       const content = source(path);
       const emittedAt = content.lastIndexOf("notifyErpCommitted(");
