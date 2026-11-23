@@ -20,6 +20,14 @@ export function webPushPublicKey(): string | null {
   return key && decode(key).length === 65 ? key : null;
 }
 
+export function isWebPushConfigured(): boolean {
+  const key = webPushPublicKey();
+  const secret = process.env.WEB_PUSH_VAPID_PRIVATE_KEY;
+  const subject = process.env.WEB_PUSH_VAPID_SUBJECT;
+  return !!key && !!secret && decode(secret).length === 32 &&
+    !!subject && /^(mailto:|https:\/\/)/.test(subject);
+}
+
 export function isValidPushEndpoint(endpoint: string): boolean {
   try {
     const parsed = new URL(endpoint);
