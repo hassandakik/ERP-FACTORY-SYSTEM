@@ -4169,6 +4169,25 @@ column	public.net_position_export_settings.last_sent_at	{"type":"timestamp witho
 column	public.net_position_export_settings.recipient_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.net_position_export_settings.send_day_of_week	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.net_position_export_settings.send_hour	{"type":"integer","notNull":true,"default":"18","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.attempts	{"type":"integer","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.delivered_at	{"type":"timestamp without time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.id	{"type":"integer","notNull":true,"default":"nextval('notification_push_deliveries_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.last_error	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.next_attempt_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.notification_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.status	{"type":"text","notNull":true,"default":"'pending'::text","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_deliveries.subscription_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.auth	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.disabled_at	{"type":"timestamp without time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.endpoint	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.id	{"type":"integer","notNull":true,"default":"nextval('notification_push_subscriptions_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.last_success_at	{"type":"timestamp without time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.p256dh	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.user_agent	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_subscriptions.user_id	{"type":"character varying(100)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.notification_rules.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.notification_rules.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.notification_rules.event_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -7221,6 +7240,11 @@ constraint	public.mix_batch_sources.mix_batch_sources_pkey	{"type":"p","def":"PR
 constraint	public.mix_batches.mix_batches_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.mix_batches.mix_batches_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.net_position_export_settings.net_position_export_settings_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.notification_push_deliveries.notification_push_deliveries_notification_id_fkey	{"type":"f","def":"FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE","validated":true}
+constraint	public.notification_push_deliveries.notification_push_deliveries_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.notification_push_deliveries.notification_push_deliveries_subscription_id_fkey	{"type":"f","def":"FOREIGN KEY (subscription_id) REFERENCES notification_push_subscriptions(id) ON DELETE CASCADE","validated":true}
+constraint	public.notification_push_subscriptions.notification_push_subscriptions_endpoint_key	{"type":"u","def":"UNIQUE (endpoint)","validated":true}
+constraint	public.notification_push_subscriptions.notification_push_subscriptions_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.notification_rules.notification_rules_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.notifications.notifications_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.offline_negative_stock_flags.offline_negative_stock_flags_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id)","validated":true}
@@ -8930,6 +8954,12 @@ index	public.mix_batch_sources_pkey	{"table":"public.mix_batch_sources","def":"C
 index	public.mix_batches_company_idx	{"table":"public.mix_batches","def":"CREATE INDEX mix_batches_company_idx ON public.mix_batches USING btree (company_id)","valid":true,"constraint":false}
 index	public.mix_batches_pkey	{"table":"public.mix_batches","def":"CREATE UNIQUE INDEX mix_batches_pkey ON public.mix_batches USING btree (id)","valid":true,"constraint":true}
 index	public.net_position_export_settings_pkey	{"table":"public.net_position_export_settings","def":"CREATE UNIQUE INDEX net_position_export_settings_pkey ON public.net_position_export_settings USING btree (id)","valid":true,"constraint":true}
+index	public.notification_push_deliveries_event_device_uidx	{"table":"public.notification_push_deliveries","def":"CREATE UNIQUE INDEX notification_push_deliveries_event_device_uidx ON public.notification_push_deliveries USING btree (notification_id, subscription_id)","valid":true,"constraint":false}
+index	public.notification_push_deliveries_pending_idx	{"table":"public.notification_push_deliveries","def":"CREATE INDEX notification_push_deliveries_pending_idx ON public.notification_push_deliveries USING btree (status, next_attempt_at)","valid":true,"constraint":false}
+index	public.notification_push_deliveries_pkey	{"table":"public.notification_push_deliveries","def":"CREATE UNIQUE INDEX notification_push_deliveries_pkey ON public.notification_push_deliveries USING btree (id)","valid":true,"constraint":true}
+index	public.notification_push_subscriptions_endpoint_key	{"table":"public.notification_push_subscriptions","def":"CREATE UNIQUE INDEX notification_push_subscriptions_endpoint_key ON public.notification_push_subscriptions USING btree (endpoint)","valid":true,"constraint":true}
+index	public.notification_push_subscriptions_pkey	{"table":"public.notification_push_subscriptions","def":"CREATE UNIQUE INDEX notification_push_subscriptions_pkey ON public.notification_push_subscriptions USING btree (id)","valid":true,"constraint":true}
+index	public.notification_push_subscriptions_user_idx	{"table":"public.notification_push_subscriptions","def":"CREATE INDEX notification_push_subscriptions_user_idx ON public.notification_push_subscriptions USING btree (user_id)","valid":true,"constraint":false}
 index	public.notification_rules_company_event_idx	{"table":"public.notification_rules","def":"CREATE INDEX notification_rules_company_event_idx ON public.notification_rules USING btree (company_id, event_type)","valid":true,"constraint":false}
 index	public.notification_rules_company_event_recipient_uidx	{"table":"public.notification_rules","def":"CREATE UNIQUE INDEX notification_rules_company_event_recipient_uidx ON public.notification_rules USING btree (company_id, event_type, recipient_user_id)","valid":true,"constraint":false}
 index	public.notification_rules_pkey	{"table":"public.notification_rules","def":"CREATE UNIQUE INDEX notification_rules_pkey ON public.notification_rules USING btree (id)","valid":true,"constraint":true}
@@ -9737,6 +9767,8 @@ sequence	public.locations_id_seq	{"type":"integer","start":"1","increment":"1","
 sequence	public.login_history_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.login_history.id"}
 sequence	public.mix_batch_sources_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.mix_batch_sources.id"}
 sequence	public.mix_batches_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.mix_batches.id"}
+sequence	public.notification_push_deliveries_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.notification_push_deliveries.id"}
+sequence	public.notification_push_subscriptions_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.notification_push_subscriptions.id"}
 sequence	public.notification_rules_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.notification_rules.id"}
 sequence	public.notifications_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.notifications.id"}
 sequence	public.offline_negative_stock_flags_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.offline_negative_stock_flags.id"}
@@ -10238,6 +10270,8 @@ table	public.migrations_log	{"kind":"r","unlogged":false,"rls":false,"forceRls":
 table	public.mix_batch_sources	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.mix_batches	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.net_position_export_settings	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.notification_push_deliveries	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.notification_push_subscriptions	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.notification_rules	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.notifications	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.offline_negative_stock_flags	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
