@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatNumber } from "@/lib/formatNumber";
 import { usePOSDaybookState } from "./usePOSDaybookState";
+import { openPosReceiptPdf } from "./utils/openPosReceiptPdf";
 import { formatPosVoucherAmount, formatPosZmwUnitPrice, formatPosZmwLineTotal } from "./posdaybook/zmwDisplay";
 
 export function POSDaybookDialogSection({
@@ -190,7 +191,9 @@ export function POSDaybookDialogSection({
             kind="print"
             variant="outline"
             disabled={!voucherDetails}
-            onClick={() => voucherDetails && setPrintVoucherId(voucherDetails.id)}
+            onClick={() => {
+              if (voucherDetails) openPosReceiptPdf(voucherDetails.id);
+            }}
           />}
           {!isTransfer && recordChanges.allowed && (!posUser || (selectedVoucher?.userId != null && String(selectedVoucher.userId) === String(currentUser?.id))) && (
             <Button
