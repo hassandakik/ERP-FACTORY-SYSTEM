@@ -2,7 +2,7 @@ import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "./logger";
 import { notifications, notificationRules, users, userCompanyRoles } from "@shared/schema";
-import { eq, and, gte, inArray } from "drizzle-orm";
+import { eq, and, gte, inArray, sql } from "drizzle-orm";
 
 export const NOTIFICATION_EVENT_TYPES = {
   LOADING_STARTED: "LOADING_STARTED",
@@ -22,6 +22,8 @@ interface DispatchOptions {
   entityId?: number;
   triggeredByUserId?: string | null;
   companyId: number;
+  /** Stable identity for retries of one committed business event. */
+  idempotencyKey?: string;
 }
 
 export async function dispatchNotification(opts: DispatchOptions): Promise<void> {
@@ -29,7 +31,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
     const rules = await db
       .select({ recipientUserId: notificationRules.recipientUserId })
       .from(notificationRules)
-      .where(and(eq(notificationRules.eventType, opts.eventType), eq(notificationRules.isEnabled, true)));
+      .where(and(eq(notificationRules.eventType, opts.eventType), eq(notificationRules.companyId, opts.companyId), eq(notificationRules.isEnabled, true)));
 
     if (!Number.isSafeInteger(opts.companyId) || opts.companyId <= 0) {
       logger.error("[NotificationService] Refusing notification without valid company scope");
@@ -58,34 +60,40 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
     for (const recipientUserId of recipientIds) {
       if (!activeSet.has(recipientUserId) || !authorizedSet.has(recipientUserId)) continue;
 
-      // Deduplicate: skip if same user+event+entity already notified within 5 min
-      if (opts.entityType && opts.entityId) {
-        const recent = await db
-          .select({ id: notifications.id })
-          .from(notifications)
-          .where(
-            and(
+      // Advisory transaction lock serializes concurrent deliveries for one
+      // recipient + event + entity; the unique key also protects explicit retries.
+      await db.transaction(async (tx) => {
+        const identity = [opts.companyId, recipientUserId, opts.eventType,
+          opts.entityType ?? "", opts.entityId ?? "", opts.idempotencyKey ?? ""].join(":");
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${identity}, 0))`);
+        if (opts.idempotencyKey) {
+          const delivered = await tx.select({ id: notifications.id }).from(notifications)
+            .where(and(eq(notifications.companyId, opts.companyId),
+              eq(notifications.recipientUserId, recipientUserId),
+              eq(notifications.idempotencyKey, opts.idempotencyKey))).limit(1);
+          if (delivered.length) return;
+        } else if (opts.entityType && opts.entityId != null) {
+          const recent = await tx.select({ id: notifications.id }).from(notifications)
+            .where(and(eq(notifications.companyId, opts.companyId),
               eq(notifications.recipientUserId, recipientUserId),
               eq(notifications.eventType, opts.eventType),
               eq(notifications.entityType, opts.entityType),
               eq(notifications.entityId, opts.entityId),
-              gte(notifications.createdAt, fiveMinutesAgo)
-            )
-          )
-          .limit(1);
-        if (recent.length > 0) continue;
-      }
-
-      await db.insert(notifications).values({
-        recipientUserId,
-        eventType: opts.eventType,
-        title: opts.title,
-        message: opts.message,
-        entityType: opts.entityType ?? null,
-        entityId: opts.entityId ?? null,
-        triggeredByUserId: opts.triggeredByUserId ?? null,
-        companyId: opts.companyId ?? null,
-        isRead: false,
+              gte(notifications.createdAt, fiveMinutesAgo))).limit(1);
+          if (recent.length) return;
+        }
+        await tx.insert(notifications).values({
+          recipientUserId,
+          eventType: opts.eventType,
+          idempotencyKey: opts.idempotencyKey ?? null,
+          title: opts.title,
+          message: opts.message,
+          entityType: opts.entityType ?? null,
+          entityId: opts.entityId ?? null,
+          triggeredByUserId: opts.triggeredByUserId ?? null,
+          companyId: opts.companyId,
+          isRead: false,
+        }).onConflictDoNothing();
       });
     }
   } catch (err: unknown) {
