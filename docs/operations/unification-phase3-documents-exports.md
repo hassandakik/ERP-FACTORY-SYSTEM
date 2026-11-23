@@ -1,0 +1,32 @@
+# Unification Phase 3 — Documents, exports, printing and receipts
+
+Date: 2026-11-23  
+Branch: `feature/unification-phase1-security-parity-20261123`  
+Status: **Partially implemented; not certified.** Do not represent CI, browser testing or PDF styling parity as complete until executed against the final SHA.
+
+## Source findings
+
+1. Shared export standards already exist: `client/src/components/export/ReportExportMenu`, `client/src/lib/exportFile`, `client/src/lib/operationalExcelExport` and `shared/universal-excel/engine.ts`.
+2. The Factory Stock Allocation V5 workbook already calls `fetchAllV5AllocationData` and uses the universal Excel builder. It explicitly colors available balances green/red/neutral. The 2026-11-18 UI closeout's **styling parity** exception must be verified against an actual workbook, not assumed from source.
+3. `client/src/pages/pos/hooks/usePosInvoiceActions.ts` already opens the authenticated `/api/pos/invoice/:voucherId/pdf` generator for new-sale printing. `server/routes/pos/posPrintRoutes.ts` uses `generateInvoicePdf`. POS Daybook still has a distinct browser `useReactToPrint` receipt path in `client/src/pages/pos/usePOSDaybookStatePart1.ts`. Confirm receipt parity before migrating it.
+4. `client/src/pages/stockitems/stockItemsExport.ts` already fetches complete filtered pages and checks counts, page size and unique IDs. Reuse its fail-closed pattern for other server-paginated reports rather than exporting the visible page silently.
+5. The UI closeout leaves Credit Note/other voucher print coverage and several server-paginated report exports open; see `docs/ui-unification/closeout.md`.
+
+## Code changes on this branch
+
+- Factory V5 workbook now applies the active category selection and local text filter, matching the visible grid, after loading the complete server-filtered dataset.
+- The workbook includes category and negative-only selection in its metadata for auditability.
+- Added a source-contract regression test covering category/search/status filter parity and complete-page loading.
+
+## Mandatory release evidence still outstanding
+
+- Workbook round-trip render comparison, formatted cell style and totals, large row counts, formula/safe-cell behavior and all current filters.
+- POS new-sale, POS Daybook and WhatsApp receipt PDF visual/currency parity, including historical rates and authorized cost-column visibility.
+- A complete list of server-paged reports still missing export, with full filtered dataset semantics, access controls, and bounded resource use.
+- Voucher/Credit Note print/export coverage, exact source identity and company/role access.
+- End-to-end download filenames, PDF MIME headers, offline behavior, graceful errors, and pop-up behavior.
+- Full TypeScript, lint, Vitest, build, E2E and security CI passing on the exact final branch SHA.
+
+## Data-safety boundaries
+
+Do not change posting, currency conversion, invoice arithmetic, stock, permissions or historical records. Do not merge to main, deploy Render or run production mutations to complete this phase.
