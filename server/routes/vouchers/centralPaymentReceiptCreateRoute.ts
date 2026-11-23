@@ -266,7 +266,11 @@ async function createCentralPaymentReceipt(req: Request, res: Response, next: Ne
     if (!posted.replayed) {
       notifyErpCommitted(
         posted.voucher.voucherType === "Payment" ? "ERP_PAYMENT_POSTED" : "ERP_RECEIPT_POSTED",
-        companyId, "voucher", posted.voucher.id, userId, posted.voucher.voucherNumber,
+        companyId,
+        "voucher",
+        posted.voucher.id,
+        userId,
+        posted.voucher.voucherNumber,
         posted.voucher.voucherType === "Payment" ? "ERP payment posted" : "ERP receipt posted"
       );
     }

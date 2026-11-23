@@ -95,8 +95,7 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
     expect(central).toContain("if (!posted.replayed)");
     expect(source("server/services/scheduler/scheduled-jobs.ts")).toContain("runErpOverdueNotifications");
     expect(source("server/services/scheduler/erpOverdueNotifications.ts")).toContain("idempotencyKey:");
-    expect(source("server/routes/vouchers/centralPaymentReceiptCreateRoute.ts"))
-      .toContain("if (!posted.replayed)");
+    expect(source("server/routes/vouchers/centralPaymentReceiptCreateRoute.ts")).toContain("if (!posted.replayed)");
     expect(source("server/services/scheduler/erpOverdueNotifications.ts")).toContain(
       'eventType: "ERP_INVOICE_OVERDUE"'
     );

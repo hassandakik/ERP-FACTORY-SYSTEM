@@ -142,9 +142,13 @@ export function registerIntercompanyPhase4Routes(app: Express) {
         const payment = await confirmMirroredPayment(confirm.parse(req.body), actor(req));
         if (!payment.replayed) {
           notifyErpCommitted(
-            "ERP_INTERCOMPANY_PAYMENT_POSTED", req.session.currentCompanyId,
-            "intercompany_payment", payment.paymentId, req.session.userId,
-            String(payment.paymentId), "Intercompany payment confirmed"
+            "ERP_INTERCOMPANY_PAYMENT_POSTED",
+            req.session.currentCompanyId,
+            "intercompany_payment",
+            payment.paymentId,
+            req.session.userId,
+            String(payment.paymentId),
+            "Intercompany payment confirmed"
           );
         }
         return res.status(201).json(payment);

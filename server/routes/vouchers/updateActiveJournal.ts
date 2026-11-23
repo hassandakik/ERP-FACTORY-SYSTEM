@@ -190,8 +190,13 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       durationMs: Date.now() - startedAt,
     });
     notifyErpCommitted(
-      "ERP_VOUCHER_UPDATED", companyId, "voucher", voucherId,
-      userId, result.voucher.voucherNumber, "ERP voucher updated"
+      "ERP_VOUCHER_UPDATED",
+      companyId,
+      "voucher",
+      voucherId,
+      userId,
+      result.voucher.voucherNumber,
+      "ERP voucher updated"
     );
     res.json({ voucher: result.voucher, entries: result.entries, whatsapp });
   } catch (error: unknown) {

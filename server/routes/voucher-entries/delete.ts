@@ -256,8 +256,13 @@ export function registerVoucherDeleteRoutes(app: Express) {
         }
 
         notifyErpCommitted(
-          "ERP_VOUCHER_DELETED", companyId, "voucher", voucher.id,
-          req.session.userId, voucher.voucherNumber, "ERP voucher deleted"
+          "ERP_VOUCHER_DELETED",
+          companyId,
+          "voucher",
+          voucher.id,
+          req.session.userId,
+          voucher.voucherNumber,
+          "ERP voucher deleted"
         );
         res.json({ message: "Voucher deleted successfully" });
       } catch (error: unknown) {

@@ -253,8 +253,13 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
 
     if (!deletion.replayed) {
       notifyErpCommitted(
-        "ERP_VOUCHER_DELETED", companyId, "voucher", voucherId,
-        userId, deletion.voucher.voucherNumber, "ERP voucher deleted"
+        "ERP_VOUCHER_DELETED",
+        companyId,
+        "voucher",
+        voucherId,
+        userId,
+        deletion.voucher.voucherNumber,
+        "ERP voucher deleted"
       );
     }
     res.json({

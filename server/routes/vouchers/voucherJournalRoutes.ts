@@ -301,8 +301,13 @@ function registerVoucherJournalRoutesPart2(app: Express) {
           durationMs: Date.now() - _t,
         });
         notifyErpCommitted(
-          "ERP_VOUCHER_UPDATED", _cid, "voucher", result.voucher.id,
-          _uid, result.voucher.voucherNumber, "ERP voucher updated"
+          "ERP_VOUCHER_UPDATED",
+          _cid,
+          "voucher",
+          result.voucher.id,
+          _uid,
+          result.voucher.voucherNumber,
+          "ERP voucher updated"
         );
         res.json({ voucher: result.voucher, entries: result.entries, whatsapp: waJournalPatch });
       } catch (error: unknown) {

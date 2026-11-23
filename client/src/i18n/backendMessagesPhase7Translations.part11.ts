@@ -249,8 +249,16 @@ export const backendMessagesPhase7TranslationsPart11: readonly Phase7BackendMess
   },
   { en: "ERP voucher created", ar: "تم إنشاء قيد في النظام", fr: "Écriture ERP créée" },
   { en: "ERP voucher posted", ar: "تم ترحيل قيد في النظام", fr: "Écriture ERP comptabilisée" },
-  { en: "ERP credit/debit note created", ar: "تم إنشاء إشعار دائن أو مدين في النظام", fr: "Avoir/note de débit ERP créé" },
-  { en: "ERP credit/debit note updated", ar: "تم تعديل إشعار دائن أو مدين في النظام", fr: "Avoir/note de débit ERP modifié" },
+  {
+    en: "ERP credit/debit note created",
+    ar: "تم إنشاء إشعار دائن أو مدين في النظام",
+    fr: "Avoir/note de débit ERP créé",
+  },
+  {
+    en: "ERP credit/debit note updated",
+    ar: "تم تعديل إشعار دائن أو مدين في النظام",
+    fr: "Avoir/note de débit ERP modifié",
+  },
   { en: "ERP stock adjustment created", ar: "تم إنشاء تسوية مخزون في النظام", fr: "Ajustement de stock ERP créé" },
   { en: "ERP stock adjustment updated", ar: "تم تعديل تسوية مخزون في النظام", fr: "Ajustement de stock ERP modifié" },
   { en: "ERP purchase order imported", ar: "تم استيراد أمر شراء في النظام", fr: "Bon de commande ERP importé" },
@@ -262,8 +270,20 @@ export const backendMessagesPhase7TranslationsPart11: readonly Phase7BackendMess
   { en: "ERP receipt posted", ar: "تم ترحيل قبض في النظام", fr: "Encaissement ERP comptabilisé" },
   { en: "ERP customer payment overdue", ar: "تأخر سداد العميل في النظام", fr: "Paiement client ERP en retard" },
   { en: "ERP reconciliation discrepancy", ar: "اختلاف مطابقة في النظام", fr: "Écart de rapprochement ERP" },
-  { en: "ERP FX revaluation posted", ar: "تم ترحيل إعادة تقييم العملات في النظام", fr: "Réévaluation de change ERP comptabilisée" },
+  {
+    en: "ERP FX revaluation posted",
+    ar: "تم ترحيل إعادة تقييم العملات في النظام",
+    fr: "Réévaluation de change ERP comptabilisée",
+  },
   { en: "Intercompany payment confirmed", ar: "تم تأكيد دفعة بين الشركات", fr: "Paiement intersociétés confirmé" },
-  { en: "${discrepancyCount} accounting/inventory reconciliation discrepancy(s) detected", ar: "تم اكتشاف {0} فروقات بين المحاسبة والمخزون", fr: "{0} écart(s) de rapprochement comptabilité/stock détecté(s)" },
-  { en: "${row.legal_name} — outstanding customer balance past ${dueDate}", ar: "{0} — رصيد مستحق بعد {1}", fr: "{0} — solde client impayé depuis le {1}" },
+  {
+    en: "${discrepancyCount} accounting/inventory reconciliation discrepancy(s) detected",
+    ar: "تم اكتشاف {0} فروقات بين المحاسبة والمخزون",
+    fr: "{0} écart(s) de rapprochement comptabilité/stock détecté(s)",
+  },
+  {
+    en: "${row.legal_name} — outstanding customer balance past ${dueDate}",
+    ar: "{0} — رصيد مستحق بعد {1}",
+    fr: "{0} — solde client impayé depuis le {1}",
+  },
 ];

@@ -144,8 +144,13 @@ async function deleteActiveJournal(req: Request, res: Response, next: NextFuncti
 
     if (!deletion.replayed) {
       notifyErpCommitted(
-        "ERP_VOUCHER_DELETED", companyId, "voucher", voucherId,
-        req.session.userId, deletion.voucher.voucherNumber, "ERP voucher deleted"
+        "ERP_VOUCHER_DELETED",
+        companyId,
+        "voucher",
+        voucherId,
+        req.session.userId,
+        deletion.voucher.voucherNumber,
+        "ERP voucher deleted"
       );
     }
     res.json({

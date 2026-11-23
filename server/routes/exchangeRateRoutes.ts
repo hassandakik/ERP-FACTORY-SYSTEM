@@ -278,8 +278,12 @@ export function registerExchangeRateRoutes(app: Express) {
         if (fxRevaluation.status === "posted") {
           invalidateCompanyFxRateCaches(companyId);
           notifyErpCommitted(
-            "ERP_FX_REVALUATION_POSTED", companyId, "voucher",
-            fxRevaluation.voucherId, req.session.userId, String(fxRevaluation.voucherId),
+            "ERP_FX_REVALUATION_POSTED",
+            companyId,
+            "voucher",
+            fxRevaluation.voucherId,
+            req.session.userId,
+            String(fxRevaluation.voucherId),
             "ERP FX revaluation posted"
           );
         }

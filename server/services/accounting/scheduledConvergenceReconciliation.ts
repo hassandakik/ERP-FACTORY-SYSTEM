@@ -140,7 +140,8 @@ export async function runScheduledConvergenceReconciliation(
         await dependencies.notifyReconciliation?.(companyId, result.discrepancies.length);
       } catch (notifyError: unknown) {
         dependencies.warn("ERP reconciliation notification failed", {
-          companyId, error: String(notifyError),
+          companyId,
+          error: String(notifyError),
         });
       }
     } catch (error: unknown) {

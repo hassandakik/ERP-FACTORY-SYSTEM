@@ -44,7 +44,8 @@ export async function runErpOverdueNotifications(): Promise<number> {
     count += 1;
   }
   logger.info("[ERP Notifications] overdue balance scan complete", {
-    eligibleCustomers: count, subscribedCompanies: companies.length,
+    eligibleCustomers: count,
+    subscribedCompanies: companies.length,
   });
   return count;
 }
