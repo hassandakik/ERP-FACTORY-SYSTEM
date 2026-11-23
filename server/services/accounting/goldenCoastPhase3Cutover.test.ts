@@ -8,7 +8,7 @@ import {
   buildGoldenCoastPhase3CutoverPlan,
   goldenCoastPhase3VoucherNumber,
   type GoldenCoastPhase3CutoverInput,
-} from "./goldenCoastCutover";
+} from "./goldenCoastPhase3Cutover";
 
 const accounts = {
   freshStartEquityAccountId: 101,

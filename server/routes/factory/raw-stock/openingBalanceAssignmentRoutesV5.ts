@@ -4,6 +4,8 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import Decimal from "decimal.js";
 import { requireAuth } from "../../../auth";
+import { validateRequest } from "../../../lib/validateRequest";
+import { assignToBalesInput } from "./rawStockWriteRouteSchemas";
 import { pool } from "../../../db";
 import { parseId } from "../../../lib/parseId";
 
@@ -23,6 +25,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
   app.post(
     "/api/factory/raw-stock/:rawStockId/assign-to-bales",
     requireAuth,
+    validateRequest(assignToBalesInput),
     async (req: import("express").Request, res: import("express").Response) => {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });

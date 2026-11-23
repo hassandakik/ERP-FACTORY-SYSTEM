@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { capturePcLocalEnvelopeTx, isPcLocalId, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
-import { phase9AnyVoucherSnapshotTx } from "../../edge/paymentSnapshot";
+import { phase9AnyVoucherSnapshotTx } from "../../edge/phase9PaymentSnapshot";
 import { phase9VoucherReversalEnvelope } from "../../edge/phase9VoucherReversalEnvelope.mjs";
 
 const notSupported = () => new HttpError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");

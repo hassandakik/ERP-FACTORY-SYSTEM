@@ -12,14 +12,14 @@ import { createDatabasePostingDependencies } from "../../services/accounting/dat
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
-} from "../../services/accounting/goldenCoastAccounts";
+} from "../../services/accounting/goldenCoastPhase2Accounts";
 import type { GoldenCoastEquitySalesCashAccounts } from "../../services/accounting/goldenCoastEquitySalesCashSettlement";
 import {
   gcSalesCashConservativePayable,
   gcSalesCashPayableBalance,
   gcSalesCashSettleablePayable,
 } from "../../services/accounting/goldenCoastSalesCashPayable";
-import type { DbLike } from "./spGoldenCoastCutoverFifoRoutes";
+import type { DbLike } from "./spGoldenCoastPhase4CutoverFifoRoutes";
 
 /**
  * Golden Coast — settle the GC Sales Cash payable out of Hassan's own equity.

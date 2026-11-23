@@ -7,7 +7,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireRetailCompany } from "./retailPosContext";
 import { registerRetailStockOpsRoutesStep1, toNumber } from "./registerRetailStockOpsRoutesStep1";
 import { registerRetailStockOpsRoutesStep2 } from "./registerRetailStockOpsRoutesStep2";
-export { retailExchangeSchema } from "./registerRetailStockOpsRoutesStep2";
+export { retailExchangeSchema } from "./retailStockOpsRoutesSchemas";
 
 export function registerRetailStockOpsRoutes(app: Express): void {
   registerRetailStockOpsRoutesStep1(app);

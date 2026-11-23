@@ -88,7 +88,9 @@ describe("french catalogue reads and edits", () => {
         .send({ nameFr: "  Chaussure ", descriptionFr: "   " });
       expect(product.status).toBe(200);
       expect(product.body).toMatchObject({ id: shoe, nameFr: "Chaussure", descriptionFr: null });
-      const cat = await w.agent.patch(`${BASE}/categories/${category}`).send({ nameFr: 7 });
+      // A non-string nameFr is refused by the route's input schema.
+      expect((await w.agent.patch(`${BASE}/categories/${category}`).send({ nameFr: 7 })).status).toBe(400);
+      const cat = await w.agent.patch(`${BASE}/categories/${category}`).send({ nameFr: "  " });
       expect(cat.body).toEqual({ id: category, nameFr: null });
       const named = await w.agent.patch(`${BASE}/categories/${category}`).send({ nameFr: "Chaussures" });
       expect(named.body.nameFr).toBe("Chaussures");
@@ -206,12 +208,14 @@ describe("french catalogue import", () => {
       const { shoe, bag, category, foreignProduct } = await catalog(w);
       expect((await w.agent.post(`${BASE}/import/apply`).send({ rows: [] })).status).toBe(400);
       expect((await w.agent.post(`${BASE}/import/apply`).send({ rows: "x" })).status).toBe(400);
+      // A non-string articleCode is refused by the route's input schema.
+      const numericCode = await w.agent.post(`${BASE}/import/apply`).send({ rows: [{ articleCode: 12 }] });
+      expect(numericCode.status).toBe(400);
       const res = await w.agent.post(`${BASE}/import/apply`).send({
         rows: [
           { articleCode: " sh-1 ", nameFr: "Chaussure", descriptionFr: "Paire", categoryNameFr: "Chaussures" },
           { articleCode: "BG-1", nameFr: "Sacoche", categoryNameFr: "ignored: no category" },
           { articleCode: "", nameFr: "blank" },
-          { articleCode: 12, nameFr: "not a string" },
           { articleCode: "NOPE", nameFr: "Inconnu" },
         ],
       });

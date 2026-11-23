@@ -1,6 +1,8 @@
 // Extracted from ./import-export.ts
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
+import { validateRequest } from "../../lib/validateRequest";
+import { importWorkersInput } from "./factoryWorkerWriteSchemas";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
@@ -17,6 +19,7 @@ export function registerFactoryWorkerImportExportRoutesPart1(app: Express, requi
     "/api/factory/workers/import-excel",
     requireAuth,
     workerSpreadsheetUpload.single("file"),
+    validateRequest(importWorkersInput),
     async (req: Request, res: Response) => {
       try {
         // Always use the session's current company; never trust client-provided companyId

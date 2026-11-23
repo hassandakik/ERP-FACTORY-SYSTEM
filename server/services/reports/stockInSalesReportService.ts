@@ -177,7 +177,9 @@ function mergeAggregateRows(
 
 function historicalRowMatchesFilters(row: HistoricalInventoryRow, filters: StockInSalesReportFilters): boolean {
   if (filters.stockGroupIds.length > 0 && !filters.stockGroupIds.includes(Number(row.stockGroupId))) return false;
-  if (!filters.search) return true;
+  // A string by now (the routes take the first value and parse it with Zod);
+  // checked again so a repeated ?search= can never reach the string methods.
+  if (typeof filters.search !== "string" || !filters.search) return true;
   return searchAny(filters.search, row.stockItemCode, row.stockItemName, row.stockGroupName, row.stockGroupCode);
 }
 

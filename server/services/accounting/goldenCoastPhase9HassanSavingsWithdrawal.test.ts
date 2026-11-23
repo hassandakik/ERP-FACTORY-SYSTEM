@@ -8,7 +8,7 @@ import {
   goldenCoastPhase9WithdrawalDigest,
   parseGoldenCoastPhase9WithdrawalInput,
   planGoldenCoastPhase9Withdrawal,
-} from "./goldenCoastHassanSavingsWithdrawal";
+} from "./goldenCoastPhase9HassanSavingsWithdrawal";
 
 function withdrawal(overrides: Record<string, unknown> = {}) {
   return parseGoldenCoastPhase9WithdrawalInput({

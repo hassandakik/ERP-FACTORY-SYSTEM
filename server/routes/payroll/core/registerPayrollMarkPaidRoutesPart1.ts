@@ -1,6 +1,8 @@
 // Extracted from ./mark-paid.ts
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
+import { payrollMarkPaidInput } from "./payrollCoreSchemas";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -152,90 +154,95 @@ export function registerPayrollMarkPaidRoutesPart1(app: Express) {
     }
   });
 
-  app.patch("/api/factory/payrolls/:id/mark-paid", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.body.companyId || getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const id = parseId(req.params.id);
-      if (id === null) return res.status(400).json({ message: "Invalid id" });
-      const cashAccountId = req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
-      const paymentDate = req.body.paymentDate || getClientDate(req);
+  app.patch(
+    "/api/factory/payrolls/:id/mark-paid",
+    requireAuth,
+    validateRequest(payrollMarkPaidInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const { id } = validatedInput(req, payrollMarkPaidInput).params;
+        const cashAccountId = req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
+        const paymentDate = req.body.paymentDate || getClientDate(req);
 
-      const pendingGuard = await ensureNoPendingProductionBonuses(Number(companyId), [id]);
-      if (!pendingGuard.ok) return res.status(pendingGuard.status).json(pendingGuard);
+        const pendingGuard = await ensureNoPendingProductionBonuses(Number(companyId), [id]);
+        if (!pendingGuard.ok) return res.status(pendingGuard.status).json(pendingGuard);
 
-      const payableAccSingle = cashAccountId
-        ? await findOrCreateLedger(companyId, "Payroll Payable", "Liability")
-        : null;
-      const operationKey = resolveFinancialOperationKey(req);
-      const operation = await withDurableFinancialOperation(
-        {
-          companyId: Number(companyId),
-          operationName: "factory.payroll.mark-paid",
-          idempotencyKey: operationKey,
-          requestFingerprint: financialOperationFingerprint({
-            method: req.method,
-            path: req.path,
+        const payableAccSingle = cashAccountId
+          ? await findOrCreateLedger(companyId, "Payroll Payable", "Liability")
+          : null;
+        const operationKey = resolveFinancialOperationKey(req);
+        const operation = await withDurableFinancialOperation(
+          {
             companyId: Number(companyId),
-            body: financialOperationRequestPayload(req.body),
-            payrollId: id,
-          }),
-        },
-        async (tx) => {
-          const [payroll] = await tx
-            .update(factoryPayrolls)
-            .set({ status: "PAID", paidAt: new Date(paymentDate), cashAccountId })
-            .where(and(eq(factoryPayrolls.id, id), eq(factoryPayrolls.companyId, companyId)))
-            .returning();
-          if (!payroll) throw new Error("Payroll record not found");
-
-          const [worker] = await tx
-            .select({ fullName: factoryWorkers.fullName })
-            .from(factoryWorkers)
-            .where(eq(factoryWorkers.id, payroll.workerId));
-          const workerName = workerDisplayName(worker?.fullName, payroll.workerId);
-          const netAmt = toMoney(payroll.netSalary);
-          if (netAmt.gt(0) && !cashAccountId) throw new Error("cashAccountId is required for non-zero payroll payment");
-
-          let paymentReplayed = false;
-          if (netAmt.gt(0)) {
-            const payableAcc = payableAccSingle!;
-            const narration = `Payroll payment: ${workerName} (${payroll.periodStart} – ${payroll.periodEnd})`;
-            const { replayed } = await postPayrollPaymentVoucherTx(tx, {
+            operationName: "factory.payroll.mark-paid",
+            idempotencyKey: operationKey,
+            requestFingerprint: financialOperationFingerprint({
+              method: req.method,
+              path: req.path,
               companyId: Number(companyId),
-              payrollId: payroll.id,
-              paymentDate: paymentDate,
-              narration,
-              amount: netAmt,
-              payableAccountId: payableAcc.id,
-              cashAccountId: cashAccountId!,
-            });
-            paymentReplayed = replayed;
+              body: financialOperationRequestPayload(req.body),
+              payrollId: id,
+            }),
+          },
+          async (tx) => {
+            const [payroll] = await tx
+              .update(factoryPayrolls)
+              .set({ status: "PAID", paidAt: new Date(paymentDate), cashAccountId })
+              .where(and(eq(factoryPayrolls.id, id), eq(factoryPayrolls.companyId, companyId)))
+              .returning();
+            if (!payroll) throw new Error("Payroll record not found");
+
+            const [worker] = await tx
+              .select({ fullName: factoryWorkers.fullName })
+              .from(factoryWorkers)
+              .where(eq(factoryWorkers.id, payroll.workerId));
+            const workerName = workerDisplayName(worker?.fullName, payroll.workerId);
+            const netAmt = toMoney(payroll.netSalary);
+            if (netAmt.gt(0) && !cashAccountId)
+              throw new Error("cashAccountId is required for non-zero payroll payment");
+
+            let paymentReplayed = false;
+            if (netAmt.gt(0)) {
+              const payableAcc = payableAccSingle!;
+              const narration = `Payroll payment: ${workerName} (${payroll.periodStart} – ${payroll.periodEnd})`;
+              const { replayed } = await postPayrollPaymentVoucherTx(tx, {
+                companyId: Number(companyId),
+                payrollId: payroll.id,
+                paymentDate: paymentDate,
+                narration,
+                amount: netAmt,
+                payableAccountId: payableAcc.id,
+                cashAccountId: cashAccountId!,
+              });
+              paymentReplayed = replayed;
+            }
+
+            // A replayed payment (already posted) already has its daybook mirror.
+            if (!paymentReplayed)
+              await writePayrollPaymentDaybook(tx, {
+                companyId: Number(companyId),
+                payrollId: payroll.id,
+                paymentDate,
+                workerName,
+                netSalary: netAmt.toNumber(),
+                periodStart: payroll.periodStart,
+                periodEnd: payroll.periodEnd,
+              });
+            return { value: payroll, resultReference: payroll.id };
           }
+        );
 
-          // A replayed payment (already posted) already has its daybook mirror.
-          if (!paymentReplayed)
-            await writePayrollPaymentDaybook(tx, {
-              companyId: Number(companyId),
-              payrollId: payroll.id,
-              paymentDate,
-              workerName,
-              netSalary: netAmt.toNumber(),
-              periodStart: payroll.periodStart,
-              periodEnd: payroll.periodEnd,
-            });
-          return { value: payroll, resultReference: payroll.id };
-        }
-      );
-
-      res.json(operation.value);
-    } catch (error: unknown) {
-      if (getErrorMessage(error) === "Payroll record not found")
-        return res.status(404).json({ message: getErrorMessage(error) });
-      const message = getErrorMessage(error);
-      if (message === "cashAccountId is required for non-zero payroll payment")
-        return res.status(400).json({ message });
-      res.status(financialOperationErrorStatus(error)).json({ message });
+        res.json(operation.value);
+      } catch (error: unknown) {
+        if (getErrorMessage(error) === "Payroll record not found")
+          return res.status(404).json({ message: getErrorMessage(error) });
+        const message = getErrorMessage(error);
+        if (message === "cashAccountId is required for non-zero payroll payment")
+          return res.status(400).json({ message });
+        res.status(financialOperationErrorStatus(error)).json({ message });
+      }
     }
-  });
+  );
 }

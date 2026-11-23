@@ -76,14 +76,14 @@ describe("bulk attendance save", () => {
       expect((await post({})).status).toBe(400);
       expect((await post({ records: [] })).status).toBe(400);
       expect((await post({ records: Array.from({ length: 501 }, () => record) })).status).toBe(400);
-      for (const bad of [
-        { ...record, employeeId: 0 },
-        { ...record, status: "Sleeping" },
-        { ...record, notes: 5 },
-        { ...record, notes: "x".repeat(4001) },
-        null,
-      ]) {
-        expect((await post({ records: [bad] })).body.message).toBe("Invalid attendance record");
+      for (const [bad, message] of [
+        [{ ...record, employeeId: 0 }, "Invalid attendance record"],
+        [{ ...record, status: "Sleeping" }, "Invalid attendance record"],
+        [{ ...record, notes: 5 }, "Invalid request data"],
+        [{ ...record, notes: "x".repeat(4001) }, "Invalid attendance record"],
+        [null, "Invalid request data"],
+      ] as Array<[unknown, string]>) {
+        expect((await post({ records: [bad] })).body.message).toBe(message);
       }
       expect((await post({ records: [record, record] })).body.message).toContain("Duplicate");
       expect((await post({ records: [{ ...record, attendanceDate: "2026-02-30" }] })).status).toBe(400);

@@ -146,11 +146,11 @@ describe("intercompany phase 5 routes", () => {
       const agent = await signIn(w, w.userId, w.destinationCompanyId);
       for (const path of ["receive", "cancel", "normalize-internal-profit"]) {
         const res = await agent.post(`${BASE}/lifecycle/${t.tradeId}/${path}`).send({ expectedVersion: 1 });
-        expect(res.status, path).toBe(422);
-        expect(res.body.code).toBe("IC_PHASE5_INPUT");
+        expect(res.status, path).toBe(400);
+        expect(res.body.code).toBe("REQUEST_VALIDATION_FAILED");
       }
       const del = await agent.post(`${BASE}/lifecycle/${t.tradeId}/delete-linked`).send({ expectedVersion: 1 });
-      expect(del.status).toBe(422);
+      expect(del.status).toBe(400);
       expect((await agent.get(`${BASE}/daybook-linked-vouchers`)).status).toBe(422);
       const linked = await agent.get(`${BASE}/daybook-linked-vouchers`).query({ ids: "999999999" });
       expect(linked.body).toEqual({ linked: {} });

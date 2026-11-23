@@ -23,9 +23,9 @@ import { erpRateToDaybookFxRateToUsd } from "../services/accounting/currencyAmou
 import { JournalVoucherInputError, postJournalVoucherTx } from "../services/accounting/journalVoucherPosting";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
 import { ZambiaVoucherRateError } from "../services/accounting/zambiaVoucherRatePolicy";
-import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
 import type { Phase9JournalInputs } from "./phase9JournalEnvelope.mjs";
-import { throwIfClosedPeriod } from "./closedPeriod";
+import { throwIfClosedPeriod } from "./phase9ClosedPeriod";
 
 type Queryable = Pick<PoolClient, "query">;
 

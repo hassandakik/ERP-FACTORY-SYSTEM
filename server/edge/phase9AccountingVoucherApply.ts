@@ -19,13 +19,13 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { getCurrentExchangeRate } from "../routes/_helpers";
 import { postCentralGenericVoucherTx } from "../services/accounting/centralGenericVoucherCreate";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
-import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
 import type {
   Phase9AccountingVoucherEntry,
   Phase9AccountingVoucherHeader,
   Phase9AccountingVoucherType,
 } from "./phase9AccountingVoucherEnvelope.mjs";
-import { throwIfClosedPeriod } from "./closedPeriod";
+import { throwIfClosedPeriod } from "./phase9ClosedPeriod";
 
 type Queryable = Pick<PoolClient, "query">;
 

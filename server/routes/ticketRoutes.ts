@@ -17,6 +17,30 @@ import {
 import { canAccessTicket, canPerformTicketAction, type TicketStatus } from "../lib/ticketPolicy";
 import { MAX_TICKET_ATTACHMENT_BYTES } from "../lib/ticketEvidenceValidation";
 import { registerTicketRoutesPart1, respondError, permitted } from "./registerTicketRoutesPart1";
+import { z } from "zod";
+import {
+  emptyBody,
+  stringIdParams,
+  validateRequest,
+  validatedInput,
+  type RequestSchemas,
+} from "../lib/validateRequest";
+
+const createTicketInput = { body: ticketCreateSchema } satisfies RequestSchemas;
+// positiveId (Number()) keeps its own id check, so the id stays a string here.
+const ticketCommentInput = {
+  params: stringIdParams,
+  // postTicketComment keeps its own TICKET_INVALID_COMMENT check (type, trim, length).
+  body: z.strictObject({ body: z.string().optional() }),
+} satisfies RequestSchemas;
+// multer accepts no text fields (fields: 0), so the parsed body is always empty.
+const ticketAttachmentInput = { params: stringIdParams, body: emptyBody } satisfies RequestSchemas;
+// One handler serves seen/start/finalize/reopen and reads both notes for every
+// action (the client sends resolutionNote on finalize, reason on reopen).
+const ticketTransitionInput = {
+  params: stringIdParams,
+  body: z.strictObject({ resolutionNote: z.string().optional(), reason: z.string().optional() }),
+} satisfies RequestSchemas;
 
 const uploadTicketEvidence = multer({
   storage: multer.memoryStorage(),
@@ -90,28 +114,33 @@ export function registerTicketRoutes(app: Express) {
     }
   });
 
-  app.post("/api/tickets", ...page, requireActionAccess("act_ticket_create"), async (req: Request, res: Response) => {
-    const parsed = ticketCreateSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ message: "Invalid ticket", errors: parsed.error.flatten() });
-    try {
-      const ctx = await getActiveCompanyPermissionContext(req);
-      if (["View Only", "Create Only", "POS"].includes(ctx.role))
-        return res.status(403).json({ message: "Ticket creation disabled for role" });
-      if (
-        parsed.data.voucherId &&
-        (!["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) ||
-          !(await permitted(ctx.companyId, ctx.role, "page_vouchers")))
-      )
-        return res.status(403).json({ message: "Voucher linking requires accounting access" });
-      const ticket = await createSupportTicket(
-        { userId: ctx.userId, companyId: ctx.companyId, role: ctx.role, canAccessPage: true, canCreate: true },
-        parsed.data
-      );
-      return res.status(201).json({ ticket });
-    } catch (error) {
-      return respondError(res, error);
+  app.post(
+    "/api/tickets",
+    ...page,
+    requireActionAccess("act_ticket_create"),
+    validateRequest(createTicketInput),
+    async (req: Request, res: Response) => {
+      const ticketInput = validatedInput(req, createTicketInput).body;
+      try {
+        const ctx = await getActiveCompanyPermissionContext(req);
+        if (["View Only", "Create Only", "POS"].includes(ctx.role))
+          return res.status(403).json({ message: "Ticket creation disabled for role" });
+        if (
+          ticketInput.voucherId &&
+          (!["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) ||
+            !(await permitted(ctx.companyId, ctx.role, "page_vouchers")))
+        )
+          return res.status(403).json({ message: "Voucher linking requires accounting access" });
+        const ticket = await createSupportTicket(
+          { userId: ctx.userId, companyId: ctx.companyId, role: ctx.role, canAccessPage: true, canCreate: true },
+          ticketInput
+        );
+        return res.status(201).json({ ticket });
+      } catch (error) {
+        return respondError(res, error);
+      }
     }
-  });
+  );
   // Phase 3: comments and evidence. Every read/write re-checks the active company and ticket membership.
   app.get("/api/tickets/:id/conversation", ...page, async (req: Request, res: Response) => {
     try {
@@ -127,6 +156,7 @@ export function registerTicketRoutes(app: Express) {
     "/api/tickets/:id/comments",
     ...page,
     requireActionAccess("act_ticket_comment"),
+    validateRequest(ticketCommentInput),
     async (req: Request, res: Response) => {
       try {
         const id = positiveId(req.params.id);
@@ -152,6 +182,7 @@ export function registerTicketRoutes(app: Express) {
         next();
       });
     },
+    validateRequest(ticketAttachmentInput),
     async (req: Request, res: Response) => {
       try {
         const id = positiveId(req.params.id);
@@ -202,18 +233,26 @@ export function registerTicketRoutes(app: Express) {
     ["reopen", "act_ticket_reopen"],
   ] as const) {
     const middleware = permission ? [requireActionAccess(permission)] : [];
-    app.post(`/api/tickets/:id/${action}`, ...page, ...middleware, async (req: Request, res: Response) => {
-      try {
-        const id = positiveId(req.params.id);
-        if (!id) return res.status(400).json({ message: "Invalid ticket ID" });
-        const resolutionNote =
-          typeof req.body?.resolutionNote === "string" ? req.body.resolutionNote.slice(0, 10000) : undefined;
-        const reason = typeof req.body?.reason === "string" ? req.body.reason.slice(0, 10000) : undefined;
-        const ticket = await transitionSupportTicket(await actorForTicket(req), id, action, { resolutionNote, reason });
-        return res.json({ ticket });
-      } catch (error) {
-        return respondError(res, error);
+    app.post(
+      `/api/tickets/:id/${action}`,
+      ...page,
+      ...middleware,
+      validateRequest(ticketTransitionInput),
+      async (req: Request, res: Response) => {
+        try {
+          const id = positiveId(req.params.id);
+          if (!id) return res.status(400).json({ message: "Invalid ticket ID" });
+          const resolutionNote = req.body.resolutionNote?.slice(0, 10000);
+          const reason = req.body.reason?.slice(0, 10000);
+          const ticket = await transitionSupportTicket(await actorForTicket(req), id, action, {
+            resolutionNote,
+            reason,
+          });
+          return res.json({ ticket });
+        } catch (error) {
+          return respondError(res, error);
+        }
       }
-    });
+    );
   }
 }

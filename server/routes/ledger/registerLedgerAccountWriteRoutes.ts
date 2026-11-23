@@ -5,6 +5,8 @@ import { db } from "../../db";
 import { masterDataDbErrorResponse } from "../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { logAudit } from "../_helpers";
+import { validateRequest } from "../../lib/validateRequest";
+import { bulkAssignParentInput, createLedgerAccountInput } from "./registerLedgerAccountWriteRoutesSchemas";
 import { insertLedgerAccountSchema, ledgerAccounts } from "@shared/schema";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { ledgerParentErrorResponse } from "./ledgerParentErrorResponse";
@@ -13,37 +15,43 @@ import { createLedgerAccountTx, LedgerAccountCreateRefusal } from "./ledgerAccou
 import { capturePcLedgerAccountCreateTx } from "./ledgerAccountPcCapture";
 
 export function registerLedgerAccountWriteRoutes(app: Express) {
-  app.post("/api/ledger-accounts", requireAuth, requireNonPOS, async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-      const parsed = insertLedgerAccountSchema.parse(req.body);
-      if (parsed.companyId !== companyId) {
-        return res.status(403).json({
-          message: "Access denied: Ledger account belongs to a different company",
-        });
-      }
+  app.post(
+    "/api/ledger-accounts",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createLedgerAccountInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
+        const parsed = insertLedgerAccountSchema.parse(req.body);
+        if (parsed.companyId !== companyId) {
+          return res.status(403).json({
+            message: "Access denied: Ledger account belongs to a different company",
+          });
+        }
 
-      const actor = { userId: req.session.userId!, username: req.session.username || "unknown" };
-      const account = await db.transaction(async (tx) => {
-        const created = await createLedgerAccountTx(tx, parsed, actor);
-        // On a PC in entry mode the account is recorded for the cloud, where it
-        // is held for review (Phase C4); elsewhere this does nothing.
-        await capturePcLedgerAccountCreateTx(tx, created, actor);
-        return created;
-      });
-      res.status(201).json(account);
-    } catch (error: unknown) {
-      if (error instanceof LedgerAccountCreateRefusal) return res.status(error.status).json(error.body);
-      const parentRefused = ledgerParentErrorResponse(error);
-      if (parentRefused) return res.status(parentRefused.status).json(parentRefused.body);
-      const dbError = masterDataDbErrorResponse(error, "ledger-account", req.session.currentCompanyId);
-      if (dbError) return res.status(dbError.status).json(dbError.body);
-      res.status(errorStatus(error, 400)).json({ message: getErrorMessage(error) });
+        const actor = { userId: req.session.userId!, username: req.session.username || "unknown" };
+        const account = await db.transaction(async (tx) => {
+          const created = await createLedgerAccountTx(tx, parsed, actor);
+          // On a PC in entry mode the account is recorded for the cloud, where it
+          // is held for review (Phase C4); elsewhere this does nothing.
+          await capturePcLedgerAccountCreateTx(tx, created, actor);
+          return created;
+        });
+        res.status(201).json(account);
+      } catch (error: unknown) {
+        if (error instanceof LedgerAccountCreateRefusal) return res.status(error.status).json(error.body);
+        const parentRefused = ledgerParentErrorResponse(error);
+        if (parentRefused) return res.status(parentRefused.status).json(parentRefused.body);
+        const dbError = masterDataDbErrorResponse(error, "ledger-account", req.session.currentCompanyId);
+        if (dbError) return res.status(dbError.status).json(dbError.body);
+        res.status(errorStatus(error, 400)).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   registerLedgerAccountWriteRoutesPart1(app);
 
@@ -56,6 +64,7 @@ export function registerLedgerAccountWriteRoutes(app: Express) {
     requireAuth,
     requireNonPOS,
     requireRole("Admin", "Owner"),
+    validateRequest(bulkAssignParentInput),
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;

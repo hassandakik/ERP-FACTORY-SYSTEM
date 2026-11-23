@@ -11,7 +11,7 @@ import {
   GOLDEN_COAST_EQUITY_SALES_CASH_SOURCE_TYPE,
   GoldenCoastEquitySalesCashError,
 } from "../../services/accounting/goldenCoastEquitySalesCashSettlement";
-import { isGoldenCoastCompany } from "./spGoldenCoastCutoverFifoRoutes";
+import { isGoldenCoastCompany } from "./spGoldenCoastPhase4CutoverFifoRoutes";
 import { requireSpCompany } from "./spHelpers";
 import {
   GoldenCoastEquitySalesCashRouteError,

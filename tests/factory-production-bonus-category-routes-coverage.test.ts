@@ -86,9 +86,9 @@ describe("category target allocation refusals", () => {
         [{ workerId: worker, allocations: good, date: SUNDAY }, /Confirm one worker/],
         [{ workerId: 0, allocations: good }, /Confirm one worker/],
         [{ workerId: worker, allocations: [] }, /Confirm one worker/],
-        [{ workerId: worker, allocations: [null] }, /Invalid category allocation/],
-        [{ workerId: worker, allocations: [{ categoryKey: keys[0], targetBales: "2" }] }, /Invalid category or target/],
-        [{ workerId: worker, allocations: [{ categoryKey: 5, targetBales: 2 }] }, /Invalid category or target/],
+        [{ workerId: worker, allocations: [null] }, /Invalid request data/],
+        [{ workerId: worker, allocations: [{ categoryKey: keys[0], targetBales: "2" }] }, /Invalid request data/],
+        [{ workerId: worker, allocations: [{ categoryKey: 5, targetBales: 2 }] }, /Invalid request data/],
       ];
       for (const [body, message] of cases) {
         const res = await save(w, body);

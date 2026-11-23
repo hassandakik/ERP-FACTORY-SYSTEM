@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readModuleFamily } from "../../../scripts/lib/readModuleFamily.mjs";
 
-const routeSource = readModuleFamily(new URL("./spGoldenCoastHadiTransferRoutes.ts", import.meta.url));
+const routeSource = readModuleFamily(new URL("./spGoldenCoastPhase7HadiTransferRoutes.ts", import.meta.url));
 const spIndexSource = readModuleFamily(new URL("./index.ts", import.meta.url));
 const accessControlSource = readModuleFamily(new URL("./spAccessControl.ts", import.meta.url));
 const serviceSource = readModuleFamily(
-  new URL("../../services/accounting/goldenCoastHadiTransfer.ts", import.meta.url)
+  new URL("../../services/accounting/goldenCoastPhase7HadiTransfer.ts", import.meta.url)
 );
 
 const phase16GuardSource = readModuleFamily(new URL("./spGoldenCoastPhase16HadiTransferGuard.ts", import.meta.url));
@@ -38,7 +38,7 @@ describe("Golden Coast Phase 7 HADI transfer route surface", () => {
       spIndexSource.indexOf("registerSpGoldenCoastPhase7HadiTransferRoutes(app);")
     );
     expect(phase16GuardSource).toContain("res.status(409).json(goldenCoastPhase16LegacyHadiRetiredPayload());");
-    expect(phase16GuardSource).toContain("void handleRemittance(req, res);");
+    expect(phase16GuardSource).toContain("() => void handleRemittance(req, res)");
   });
 
   it("inherits sp_sales_create permission and SP audit logging from the shared access-control boundary", () => {

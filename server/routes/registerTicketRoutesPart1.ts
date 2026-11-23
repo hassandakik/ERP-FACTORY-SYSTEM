@@ -10,6 +10,7 @@ import { getActiveCompanyPermissionContext } from "../services/security/activeCo
 import { supportTickets, supportTicketNotificationContacts, userCompanyRoles, users, vouchers } from "@shared/schema";
 import { storage } from "../storage";
 import { buildPermissionMap, canAccess } from "../lib/permissionHelpers";
+import { validateRequest, validatedInput, type RequestSchemas } from "../lib/validateRequest";
 
 export function respondError(res: Response, error: unknown) {
   const code = error instanceof Error ? error.message : "TICKET_ERROR";
@@ -61,6 +62,8 @@ const contactInput = z
   .refine((x) => !x.emailEnabled || !!x.email, { message: "Email is required when enabled" })
   .refine((x) => !x.whatsappEnabled || !!x.whatsappNumber, { message: "WhatsApp number is required when enabled" });
 
+const notificationSettingsInput = { body: contactInput } satisfies RequestSchemas;
+
 export function registerTicketRoutesPart1(app: Express) {
   // Fixed report paths must precede parameterized /:id routes.
   registerTicketReportingRoutes(app);
@@ -111,39 +114,42 @@ export function registerTicketRoutesPart1(app: Express) {
     }
   });
 
-  app.put("/api/tickets/notification-settings", ...page, async (req: Request, res: Response) => {
-    const input = contactInput.safeParse(req.body);
-    if (!input.success)
-      return res.status(400).json({ message: "Invalid contact preferences", errors: input.error.flatten() });
-    try {
-      const ctx = await getActiveCompanyPermissionContext(req);
-      const number = input.data.whatsappNumber.replace(/^\\+/, "");
-      await db
-        .insert(supportTicketNotificationContacts)
-        .values({
-          companyId: ctx.companyId,
-          userId: ctx.userId,
-          email: input.data.email || null,
-          whatsappChatId: number ? `${number}@c.us` : null,
-          emailEnabled: input.data.emailEnabled,
-          whatsappEnabled: input.data.whatsappEnabled,
-          updatedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: [supportTicketNotificationContacts.companyId, supportTicketNotificationContacts.userId],
-          set: {
-            email: input.data.email || null,
+  app.put(
+    "/api/tickets/notification-settings",
+    ...page,
+    validateRequest(notificationSettingsInput),
+    async (req: Request, res: Response) => {
+      const input = validatedInput(req, notificationSettingsInput).body;
+      try {
+        const ctx = await getActiveCompanyPermissionContext(req);
+        const number = input.whatsappNumber.replace(/^\\+/, "");
+        await db
+          .insert(supportTicketNotificationContacts)
+          .values({
+            companyId: ctx.companyId,
+            userId: ctx.userId,
+            email: input.email || null,
             whatsappChatId: number ? `${number}@c.us` : null,
-            emailEnabled: input.data.emailEnabled,
-            whatsappEnabled: input.data.whatsappEnabled,
+            emailEnabled: input.emailEnabled,
+            whatsappEnabled: input.whatsappEnabled,
             updatedAt: new Date(),
-          },
-        });
-      return res.json({ saved: true });
-    } catch (error) {
-      return respondError(res, error);
+          })
+          .onConflictDoUpdate({
+            target: [supportTicketNotificationContacts.companyId, supportTicketNotificationContacts.userId],
+            set: {
+              email: input.email || null,
+              whatsappChatId: number ? `${number}@c.us` : null,
+              emailEnabled: input.emailEnabled,
+              whatsappEnabled: input.whatsappEnabled,
+              updatedAt: new Date(),
+            },
+          });
+        return res.json({ saved: true });
+      } catch (error) {
+        return respondError(res, error);
+      }
     }
-  });
+  );
 
   app.get("/api/tickets/users", ...page, async (req: Request, res: Response) => {
     try {

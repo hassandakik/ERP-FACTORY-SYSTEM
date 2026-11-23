@@ -163,7 +163,7 @@ describe("factory bale product create", () => {
 
       const notText = await w.agent.post(BASE).send({ name: "Numeric code", articleCode: 42 });
       expect(notText.status).toBe(400);
-      expect(notText.body.code).toBe("PRODUCT_INVALID");
+      expect(notText.body.code).toBe("REQUEST_VALIDATION_FAILED");
       expect(await productCount(w)).toBe(before);
     }));
 });
@@ -202,10 +202,8 @@ describe("factory bale product edit", () => {
         .patch(`${BASE}/${id}`)
         .send({ name: "Sneaky", id: 1, deletedAt: "2026-01-01T00:00:00Z", createdAt: "2020-01-01T00:00:00Z" });
       expect(forbidden.status).toBe(400);
-      expect(forbidden.body).toEqual({
-        message: "These product fields cannot be edited: id, deletedAt, createdAt",
-        code: "PRODUCT_FIELD_NOT_EDITABLE",
-      });
+      // The request schema (validateRequest) refuses them before the handler's own check.
+      expect(forbidden.body.code).toBe("REQUEST_VALIDATION_FAILED");
       expect(await state()).toEqual(before);
     }));
 

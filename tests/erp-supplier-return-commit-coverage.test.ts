@@ -36,7 +36,7 @@ describe("supplier return commit: refusals before posting", () => {
         [{ supplierId: 1.5, lines: [] }, "RETURN_SUPPLIER_INVALID"],
         [{ requestKey: "bad key!", lines: [] }, "RETURN_IDEMPOTENCY_KEY_REQUIRED"],
         [{ returnDate: "2026-13-01", lines: [] }, "RETURN_DATE_INVALID"],
-        [{ lines: "x" }, "RETURN_LINES_INVALID"],
+        [{ lines: "x" }, "REQUEST_VALIDATION_FAILED"],
         [{ lines: [{ offloadItemId: 1, quantity: "0" }] }, "RETURN_QUANTITY_INVALID"],
         [{ lines: [{ offloadItemId: 1, quantity: "1.2345" }] }, "RETURN_QUANTITY_INVALID"],
         [

@@ -17,12 +17,12 @@ import {
   scanRetailStockCount,
   transitionRetailStockCount,
   updateRetailStockCountLine,
-} from "@/pages/pos/retailPosApi";
+} from "@/pages/pos/retailWave2Api";
 import type {
   RetailStockCountLineStatus,
   RetailStockCountSession,
   RetailStockCountSessionLine,
-} from "@/pages/pos/retailTypes";
+} from "@/pages/pos/retailWave2Types";
 
 export const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",

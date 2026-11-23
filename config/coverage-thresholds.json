@@ -468,13 +468,13 @@
         "functions": 97,
         "branches": 95
       },
-      "client/src/lib/bandwidthHotspotGuard.ts": {
+      "client/src/lib/bandwidthPhase1HotspotGuard.ts": {
         "lines": 96,
         "statements": 94,
         "functions": 97,
         "branches": 87
       },
-      "client/src/lib/bandwidthPayloadGuard.ts": {
+      "client/src/lib/bandwidthPhase2PayloadGuard.ts": {
         "lines": 84,
         "statements": 78,
         "functions": 89,
@@ -624,7 +624,7 @@
         "functions": 97,
         "branches": 76
       },
-      "client/src/lib/operationalBandwidthFetch.ts": {
+      "client/src/lib/operationalPhase4BandwidthFetch.ts": {
         "lines": 92,
         "statements": 88,
         "functions": 91,
@@ -636,13 +636,13 @@
         "functions": 97,
         "branches": 95
       },
-      "client/src/lib/bandwidthFetch.ts": {
+      "client/src/lib/phase4BandwidthFetch.ts": {
         "lines": 96,
         "statements": 94,
         "functions": 91,
         "branches": 87
       },
-      "client/src/lib/voucherRequestIdentity.ts": {
+      "client/src/lib/phase5VoucherRequestIdentity.ts": {
         "lines": 97,
         "statements": 93,
         "functions": 97,

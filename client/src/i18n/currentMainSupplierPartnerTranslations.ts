@@ -1,4 +1,4 @@
-import type { Phase4SupplierPartnerEntry } from "./supplierPartnerTranslationTypes";
+import type { Phase4SupplierPartnerEntry } from "./supplierPartnerPhase4TranslationTypes";
 
 /**
  * Supplier Partner messages introduced on current main after the Phase 4

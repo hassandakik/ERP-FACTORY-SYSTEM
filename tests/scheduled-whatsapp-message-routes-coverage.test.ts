@@ -62,21 +62,21 @@ describe("refusals", () => {
     withFactoryWorld(async (w) => {
       const id = await group(w);
       const cases: Array<[unknown, RegExp]> = [
-        [null, /Title is required/],
+        [null, /Invalid request data/],
         [body([id], { title: "x".repeat(121) }), /Title is required/],
         [body([id], { message: "  " }), /Message must be/],
         [body([id], { timezone: "" }), /Invalid timezone/],
         [body([id], { timezone: "Mars/Olympus" }), /valid timezone/],
-        [body([id], { weeklyTimes: [] }), /at least one day/],
+        [body([id], { weeklyTimes: [] }), /Invalid request data/],
         [body([id], { weeklyTimes: { 1: "25:00" } }), /valid 24-hour/],
         [body([id], { weeklyTimes: { 1: null } }), /Enable at least one weekday/],
         [body([id], { startDate: "2026-13-45" }), /Invalid start or end date/],
         [body([id], { startDate: "2026-06-01", endDate: "2026-05-01" }), /Invalid start or end date/],
-        [body([id], { endDate: 20260101 }), /Invalid start or end date/],
+        [body([id], { endDate: 20260101 }), /Invalid request data/],
         [body([]), /between 1 and 50/],
-        [body("1"), /between 1 and 50/],
+        [body("1"), /Invalid request data/],
         [body([0]), /between 1 and 50/],
-        [body([id], { enabled: "yes" }), /Enabled must be true or false/],
+        [body([id], { enabled: "yes" }), /Invalid request data/],
       ];
       for (const [payload, message] of cases) {
         const res = await w.agent.post(BASE).send(payload as object);

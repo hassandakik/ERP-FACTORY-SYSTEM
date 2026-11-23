@@ -174,10 +174,13 @@ describe("WhatsApp main settings", () => {
       // The mask sent back as-is, the legacy mask, an omitted or blank token never overwrite it.
       await w.agent.put("/api/whatsapp/settings").send({ apiToken: read.body.apiToken, enabled: true });
       expect(await token()).toBe(MAIN_TOKEN);
-      for (const body of [{ apiToken: "••••••" }, {}, { apiToken: "" }, { apiToken: null }, { apiToken: 42 }]) {
+      for (const body of [{ apiToken: "••••••" }, {}, { apiToken: "" }, { apiToken: null }]) {
         expect((await w.agent.put("/api/whatsapp/settings").send(body)).status).toBe(200);
         expect(await token(), JSON.stringify(body)).toBe(MAIN_TOKEN);
       }
+      // A non-string token is refused by the request schema and changes nothing.
+      expect((await w.agent.put("/api/whatsapp/settings").send({ apiToken: 42 })).status).toBe(400);
+      expect(await token()).toBe(MAIN_TOKEN);
       const [row] = await w.q(`SELECT enabled, monthly_auto_send FROM whatsapp_settings WHERE id = 1`);
       expect(row).toEqual({ enabled: true, monthly_auto_send: true });
 
@@ -207,8 +210,10 @@ describe("WhatsApp main settings", () => {
         enabled: true,
         hasCredentials: true,
       });
-      // The POS form re-posts exactly what it read.
-      await w.agent.put("/api/whatsapp/settings/pos").send({ ...read.body, instanceId: "2203" });
+      // The POS form re-posts the token and enabled flag it read.
+      await w.agent
+        .put("/api/whatsapp/settings/pos")
+        .send({ instanceId: "2203", apiToken: read.body.apiToken, enabled: read.body.enabled });
       const [row] = await w.q(`SELECT instance_id, api_token FROM whatsapp_settings WHERE id = 2`);
       expect(row).toEqual({ instance_id: "2203", api_token: POS_TOKEN });
       await w.agent.put("/api/whatsapp/settings/pos").send({ apiToken: "new-pos-token-9999" });
@@ -216,10 +221,10 @@ describe("WhatsApp main settings", () => {
     });
   });
 
-  it("reports a database failure on save", async () => {
+  it("refuses a malformed save before it reaches the database", async () => {
     await withFactoryWorld(async (w) => {
       const res = await w.agent.put("/api/whatsapp/settings").send({ enabled: "not-a-bool" });
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(400);
     });
   });
 
