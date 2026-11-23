@@ -55,6 +55,7 @@ const EVENT_TYPES = [
   { id: "ERP_CREDIT_NOTE_UPDATED", label: "Credit/Debit Note Updated", description: "A credit or debit note is edited.", icon: FileText, group: "Accounting", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "ERP_STOCK_ADJUSTMENT_CREATED", label: "Stock Adjustment Created", description: "An ERP stock adjustment is committed.", icon: FileText, group: "Inventory", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "ERP_STOCK_ADJUSTMENT_UPDATED", label: "Stock Adjustment Updated", description: "An ERP stock adjustment is edited.", icon: FileText, group: "Inventory", color: "text-blue-500", bg: "bg-blue-500/10" },
+  { id: "ERP_PURCHASE_ORDER_IMPORTED", label: "Purchase Order Imported", description: "An ERP purchase order import completes successfully.", icon: FileText, group: "Purchasing", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "ERP_PURCHASE_ORDER_UPDATED", label: "Purchase Order Updated", description: "An ERP purchase order is changed.", icon: FileText, group: "Purchasing", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "ERP_PURCHASE_ORDER_DELETED", label: "Purchase Order Deleted", description: "An ERP purchase order is deleted.", icon: FileText, group: "Purchasing", color: "text-blue-500", bg: "bg-blue-500/10" },
   {
