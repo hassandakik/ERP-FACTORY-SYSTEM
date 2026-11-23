@@ -5,7 +5,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { queryClient } from "@/lib/queryClient";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { Employee } from "@shared/schema";
-import { errorMessage } from "./payrollUtils";
+import { employeeForceDeleteUrl, errorMessage } from "./payrollUtils";
 import type { WorkerFormData } from "./payrollSchemas";
 import type { EmployeeDeleteConflict } from "./payrollTypes";
 
@@ -103,7 +103,7 @@ export function usePayrollWorkerMutations({
 
   const handleForceDeleteWorker = () => {
     if (!deleteWorkerConflict || !recordChanges.allowed) return;
-    modeApiRequest("DELETE", `/api/employees/${deleteWorkerConflict.employee.id}?force=true`, undefined)
+    modeApiRequest("DELETE", employeeForceDeleteUrl(deleteWorkerConflict.employee.id), undefined)
       .then(() => {
         toast({ title: "Deleted", description: "Worker force-deleted" });
         queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompanyId] });
