@@ -116,7 +116,8 @@ export function POSDaybookDaybookResultsSection({
           </TableHeader>
           <TableBody>
             {pagination.paginate(searchedVouchers).map((voucher) => {
-              const canResend = !isPOS || (voucher.userId != null && String(voucher.userId) === String(currentUser?.id));
+              const canResend =
+                !isPOS || (voucher.userId != null && String(voucher.userId) === String(currentUser?.id));
               const isSending = whatsappMutation.isPending && whatsappMutation.variables?.id === voucher.id;
               const isHidden = hiddenRowIds.has(voucher.id);
               return (
@@ -160,7 +161,11 @@ export function POSDaybookDaybookResultsSection({
                             className="h-9 w-9 rounded-lg"
                             onClick={() => {
                               if (!openPosReceiptPdf(voucher.id)) {
-                                toast({ title: "Pop-up blocked", description: "Allow pop-ups to open the receipt PDF.", variant: "destructive" });
+                                toast({
+                                  title: "Pop-up blocked",
+                                  description: "Allow pop-ups to open the receipt PDF.",
+                                  variant: "destructive",
+                                });
                               }
                             }}
                             title="Print receipt"

@@ -93,8 +93,7 @@ export function POSDaybookDialogSection({
       <DialogContent className="flex max-h-[85vh] w-[95vw] max-w-4xl flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>
-            {isTransfer ? posDaybookTransferText.heading : "POS Sale Details"} -{" "}
-            {selectedVoucher?.voucherNumber}
+            {isTransfer ? posDaybookTransferText.heading : "POS Sale Details"} - {selectedVoucher?.voucherNumber}
           </DialogTitle>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto">
@@ -187,26 +186,35 @@ export function POSDaybookDialogSection({
             <X className="mr-2 h-4 w-4" />
             Close
           </Button>
-          {!isTransfer && <ExportButton
-            kind="print"
-            variant="outline"
-            disabled={!voucherDetails}
-            onClick={() => {
-              if (voucherDetails && !openPosReceiptPdf(voucherDetails.id)) {
-                toast({ title: "Pop-up blocked", description: "Allow pop-ups to open the receipt PDF.", variant: "destructive" });
-              }
-            }}
-          />}
-          {!isTransfer && recordChanges.allowed && (!posUser || (selectedVoucher?.userId != null && String(selectedVoucher.userId) === String(currentUser?.id))) && (
-            <Button
+          {!isTransfer && (
+            <ExportButton
+              kind="print"
               variant="outline"
-              disabled={!voucherDetails || whatsappMutation.isPending}
-              onClick={() => voucherDetails && whatsappMutation.mutate(voucherDetails)}
-            >
-              <MessageCircle className="mr-2 h-4 w-4" />
-              Resend WhatsApp
-            </Button>
+              disabled={!voucherDetails}
+              onClick={() => {
+                if (voucherDetails && !openPosReceiptPdf(voucherDetails.id)) {
+                  toast({
+                    title: "Pop-up blocked",
+                    description: "Allow pop-ups to open the receipt PDF.",
+                    variant: "destructive",
+                  });
+                }
+              }}
+            />
           )}
+          {!isTransfer &&
+            recordChanges.allowed &&
+            (!posUser ||
+              (selectedVoucher?.userId != null && String(selectedVoucher.userId) === String(currentUser?.id))) && (
+              <Button
+                variant="outline"
+                disabled={!voucherDetails || whatsappMutation.isPending}
+                onClick={() => voucherDetails && whatsappMutation.mutate(voucherDetails)}
+              >
+                <MessageCircle className="mr-2 h-4 w-4" />
+                Resend WhatsApp
+              </Button>
+            )}
           {recordChanges.allowed &&
             isAdminOrOwner &&
             selectedVoucher?.voucherType === "Sales" &&

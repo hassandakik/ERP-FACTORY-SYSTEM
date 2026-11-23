@@ -44,7 +44,9 @@ describe("Retail search/export backend consolidation", () => {
       locationId: "4",
     };
     expect(retailSaleFilterSchema.parse(shared)).toMatchObject({
-      receipt: "#123", customerId: 2, locationId: 4,
+      receipt: "#123",
+      customerId: 2,
+      locationId: 4,
     });
     expect(retailSaleSearchSchema.parse({ ...shared, limit: "50" }).limit).toBe(50);
     expect(() => retailSaleSearchSchema.parse({ ...shared, limit: "101" })).toThrow();

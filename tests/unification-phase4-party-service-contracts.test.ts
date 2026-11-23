@@ -15,20 +15,28 @@ const offlineSupplier = source("server/edge/phase9SupplierApply.ts");
 
 describe("Phase 4 — shared party workflow boundaries", () => {
   it("enforces customer linked-ledger tenant ownership inside the shared transaction", () => {
-    const sharedUpdate = customers.split("export async function updateCustomerTx(")[1]?.split("export const customerService")[0] ?? "";
+    const sharedUpdate =
+      customers.split("export async function updateCustomerTx(")[1]?.split("export const customerService")[0] ?? "";
     expect(sharedUpdate).toContain("parsed.ledgerAccountId");
     expect(sharedUpdate).toContain("eq(ledgerAccounts.companyId, companyId)");
     expect(sharedUpdate).toContain("Linked ledger account must belong to the customer company");
-    expect(sharedUpdate.indexOf("eq(ledgerAccounts.companyId, companyId)")).toBeLessThan(sharedUpdate.indexOf("tx.update(customers)"));
+    expect(sharedUpdate.indexOf("eq(ledgerAccounts.companyId, companyId)")).toBeLessThan(
+      sharedUpdate.indexOf("tx.update(customers)")
+    );
   });
 
   it("protects supplier code and group ownership inside the shared transaction", () => {
-    const sharedUpdate = suppliers.split("export async function updateSupplierTx(")[1]?.split("export async function deleteSupplierTx")[0] ?? "";
+    const sharedUpdate =
+      suppliers
+        .split("export async function updateSupplierTx(")[1]
+        ?.split("export async function deleteSupplierTx")[0] ?? "";
     expect(sharedUpdate).toContain("eq(companyScopedSuppliers.companyId, companyId)");
     expect(sharedUpdate).toContain("Supplier code already exists in this company");
     expect(sharedUpdate).toContain("eq(stockGroups.companyId, companyId)");
     expect(sharedUpdate).toContain("Stock group not found");
-    expect(sharedUpdate.indexOf("eq(stockGroups.companyId, companyId)")).toBeLessThan(sharedUpdate.indexOf("tx\n    .update(companyScopedSuppliers)"));
+    expect(sharedUpdate.indexOf("eq(stockGroups.companyId, companyId)")).toBeLessThan(
+      sharedUpdate.indexOf("tx\n    .update(companyScopedSuppliers)")
+    );
   });
 
   it("preserves canonical Retail and offline service entry points", () => {

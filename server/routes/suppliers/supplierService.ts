@@ -158,11 +158,13 @@ export async function updateSupplierTx(
     const [duplicate] = await tx
       .select({ id: companyScopedSuppliers.id })
       .from(companyScopedSuppliers)
-      .where(and(
-        eq(companyScopedSuppliers.companyId, companyId),
-        eq(companyScopedSuppliers.code, parsed.code),
-        ne(companyScopedSuppliers.id, supplierId)
-      ))
+      .where(
+        and(
+          eq(companyScopedSuppliers.companyId, companyId),
+          eq(companyScopedSuppliers.code, parsed.code),
+          ne(companyScopedSuppliers.id, supplierId)
+        )
+      )
       .limit(1);
     if (duplicate) throw new SupplierRouteError(400, "Supplier code already exists in this company");
   }

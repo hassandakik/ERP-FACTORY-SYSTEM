@@ -31,13 +31,13 @@ describe("Retail sale-history CSV export contract", () => {
   it("uses the shared file download and exports submitted filters, not unsubmitted edits", () => {
     expect(hook).toContain("downloadFromUrl(");
     expect(hook).toContain('exportFileName("retail-sales-history", "csv"');
-    expect(hook).toContain('Object.entries(submittedFilters ?? {})');
-    expect(page).toContain('useRetailSalesHistoryExport(submittedFilters, customer)');
+    expect(hook).toContain("Object.entries(submittedFilters ?? {})");
+    expect(page).toContain("useRetailSalesHistoryExport(submittedFilters, customer)");
     expect(page).toContain('kind="csv"');
   });
 
   it("keeps dangerous spreadsheet formulas as text in CSV", () => {
-    const csv = toCsv([{ customer: "=HYPERLINK(\"bad\")" }], [{ key: "customer", label: "Customer" }]);
+    const csv = toCsv([{ customer: '=HYPERLINK("bad")' }], [{ key: "customer", label: "Customer" }]);
     expect(csv).toContain("'=HYPERLINK");
   });
 });

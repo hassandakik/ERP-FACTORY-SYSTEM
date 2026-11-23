@@ -39,7 +39,11 @@ import { customerService } from "../customers/customerService";
 import { getCustomerAuditActor } from "../customers/customerRequestContext";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { registerRetailSalesHistoryExport } from "./retailSalesHistoryExport";
-import { normalizeRetailReceiptNumber, parseRetailSaleSearchDate, retailSaleSearchSchema } from "./retailSaleSearchParsing";
+import {
+  normalizeRetailReceiptNumber,
+  parseRetailSaleSearchDate,
+  retailSaleSearchSchema,
+} from "./retailSaleSearchParsing";
 export { normalizeRetailReceiptNumber } from "./retailSaleSearchParsing";
 
 const customerCreateInput = {

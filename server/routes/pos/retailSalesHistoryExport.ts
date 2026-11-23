@@ -2,7 +2,11 @@
 import type { Express } from "express";
 import { and, desc, eq, exists, gte, lt, lte, or, type SQL } from "drizzle-orm";
 import {
-  retailBrands, retailPosSaleItems, retailPosSales, retailProductVariants, retailProducts,
+  retailBrands,
+  retailPosSaleItems,
+  retailPosSales,
+  retailProductVariants,
+  retailProducts,
 } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
@@ -10,7 +14,11 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { toCsv } from "../../services/retail/retailVariantReports";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import { normalizeRetailReceiptNumber, parseRetailSaleSearchDate, retailSaleFilterSchema } from "./retailSaleSearchParsing";
+import {
+  normalizeRetailReceiptNumber,
+  parseRetailSaleSearchDate,
+  retailSaleFilterSchema,
+} from "./retailSaleSearchParsing";
 
 const PAGE_SIZE = 250;
 const MAX_EXPORT_ROWS = 10_000;
@@ -25,7 +33,7 @@ export function registerRetailSalesHistoryExport(app: Express): void {
 
       const from = parseRetailSaleSearchDate(filters.dateFrom, false);
       const to = parseRetailSaleSearchDate(filters.dateTo, true);
-      if (filters.dateFrom && !from || filters.dateTo && !to || from && to && from > to) {
+      if ((filters.dateFrom && !from) || (filters.dateTo && !to) || (from && to && from > to)) {
         return res.status(400).json({ message: "Invalid retail sale export date range" });
       }
       const conditions = [eq(retailPosSales.companyId, companyId), lte(retailPosSales.createdAt, new Date())];
@@ -45,24 +53,29 @@ export function registerRetailSalesHistoryExport(app: Express): void {
         ];
         if (filters.barcode) matchConditions.push(eq(retailProductVariants.barcode, filters.barcode));
         if (filters.search) {
-          matchConditions.push(or(
-            punctuationInsensitiveSearch(retailProducts.name, filters.search),
-            punctuationInsensitiveSearch(retailProducts.code, filters.search),
-            punctuationInsensitiveSearch(retailProductVariants.sku, filters.search),
-            punctuationInsensitiveSearch(retailProductVariants.barcode, filters.search),
-            punctuationInsensitiveSearch(retailProductVariants.color, filters.search),
-            punctuationInsensitiveSearch(retailProductVariants.size, filters.search),
-            punctuationInsensitiveSearch(retailBrands.name, filters.search),
-          )!);
+          matchConditions.push(
+            or(
+              punctuationInsensitiveSearch(retailProducts.name, filters.search),
+              punctuationInsensitiveSearch(retailProducts.code, filters.search),
+              punctuationInsensitiveSearch(retailProductVariants.sku, filters.search),
+              punctuationInsensitiveSearch(retailProductVariants.barcode, filters.search),
+              punctuationInsensitiveSearch(retailProductVariants.color, filters.search),
+              punctuationInsensitiveSearch(retailProductVariants.size, filters.search),
+              punctuationInsensitiveSearch(retailBrands.name, filters.search)
+            )!
+          );
         }
-        conditions.push(exists(
-          db.select({ saleId: retailPosSaleItems.saleId })
-            .from(retailPosSaleItems)
-            .innerJoin(retailProductVariants, eq(retailProductVariants.id, retailPosSaleItems.variantId))
-            .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
-            .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
-            .where(and(...matchConditions))
-        ));
+        conditions.push(
+          exists(
+            db
+              .select({ saleId: retailPosSaleItems.saleId })
+              .from(retailPosSaleItems)
+              .innerJoin(retailProductVariants, eq(retailProductVariants.id, retailPosSaleItems.variantId))
+              .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
+              .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
+              .where(and(...matchConditions))
+          )
+        );
       }
 
       const rows: Array<Record<string, unknown>> = [];
@@ -80,18 +93,19 @@ export function registerRetailSalesHistoryExport(app: Express): void {
           subtotal: string;
           taxAmount: string;
           totalAmount: string;
-        }> = await db.select({
-          id: retailPosSales.id,
-          createdAt: retailPosSales.createdAt,
-          locationId: retailPosSales.locationId,
-          customerName: retailPosSales.customerName,
-          status: retailPosSales.status,
-          listSubtotal: retailPosSales.listSubtotal,
-          discountTotal: retailPosSales.discountTotal,
-          subtotal: retailPosSales.subtotal,
-          taxAmount: retailPosSales.taxAmount,
-          totalAmount: retailPosSales.totalAmount,
-        })
+        }> = await db
+          .select({
+            id: retailPosSales.id,
+            createdAt: retailPosSales.createdAt,
+            locationId: retailPosSales.locationId,
+            customerName: retailPosSales.customerName,
+            status: retailPosSales.status,
+            listSubtotal: retailPosSales.listSubtotal,
+            discountTotal: retailPosSales.discountTotal,
+            subtotal: retailPosSales.subtotal,
+            taxAmount: retailPosSales.taxAmount,
+            totalAmount: retailPosSales.totalAmount,
+          })
           .from(retailPosSales)
           .where(and(...pageConditions))
           .orderBy(desc(retailPosSales.id))
@@ -112,7 +126,8 @@ export function registerRetailSalesHistoryExport(app: Express): void {
         }
         if (rows.length > MAX_EXPORT_ROWS) {
           return res.status(413).json({
-            message: "More than 10,000 sales match. Narrow the dates or filters before exporting; no partial file was created.",
+            message:
+              "More than 10,000 sales match. Narrow the dates or filters before exporting; no partial file was created.",
           });
         }
         if (batch.length < PAGE_SIZE) break;

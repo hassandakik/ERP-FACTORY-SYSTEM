@@ -11,7 +11,8 @@ const source = readFileSync(
 );
 
 describe("Factory V5 allocation Excel filter parity", () => {
-  const exportBody = source.split("async function handleExportExcel() {")[1]?.split("/* ── Category multi-select helpers")[0] ?? "";
+  const exportBody =
+    source.split("async function handleExportExcel() {")[1]?.split("/* ── Category multi-select helpers")[0] ?? "";
 
   it("loads the complete server-filtered allocation before building a workbook", () => {
     expect(exportBody).toContain("fetchAllV5AllocationData(exportParams)");

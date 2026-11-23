@@ -14,9 +14,7 @@ export function normalizeRetailReceiptNumber(value: string): number | null {
 /** Interpret a day as UTC start/end, retaining the existing Retail search semantics. */
 export function parseRetailSaleSearchDate(value: string | undefined, endOfDay: boolean): Date | null {
   if (typeof value !== "string" || !value) return null;
-  const parsed = new Date(
-    value.length <= 10 ? `${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z` : value
-  );
+  const parsed = new Date(value.length <= 10 ? `${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z` : value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
