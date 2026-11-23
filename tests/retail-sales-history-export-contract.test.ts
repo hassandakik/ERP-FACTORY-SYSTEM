@@ -6,6 +6,7 @@ import { toCsv } from "../server/services/retail/retailVariantReports";
 const server = readFileSync(resolve(process.cwd(), "server/routes/pos/retailSalesHistoryExport.ts"), "utf8");
 const registry = readFileSync(resolve(process.cwd(), "server/routes/pos/retailCustomerRoutes.ts"), "utf8");
 const page = readFileSync(resolve(process.cwd(), "client/src/pages/retail/RetailSalesHistory.tsx"), "utf8");
+const hook = readFileSync(resolve(process.cwd(), "client/src/pages/retail/useRetailSalesHistoryExport.ts"), "utf8");
 
 describe("Retail sale-history CSV export contract", () => {
   it("registers an authenticated company-scoped export", () => {
@@ -28,9 +29,10 @@ describe("Retail sale-history CSV export contract", () => {
   });
 
   it("uses the shared file download and exports submitted filters, not unsubmitted edits", () => {
-    expect(page).toContain("downloadFromUrl(");
-    expect(page).toContain('exportFileName("retail-sales-history", "csv"');
-    expect(page).toContain('const source = submittedFilters;');
+    expect(hook).toContain("downloadFromUrl(");
+    expect(hook).toContain('exportFileName("retail-sales-history", "csv"');
+    expect(hook).toContain('Object.entries(submittedFilters ?? {})');
+    expect(page).toContain('useRetailSalesHistoryExport(submittedFilters, customer)');
     expect(page).toContain('kind="csv"');
   });
 
