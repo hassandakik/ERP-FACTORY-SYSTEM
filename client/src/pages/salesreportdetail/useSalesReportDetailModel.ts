@@ -1,29 +1,32 @@
 import { searchAny } from "@shared/searchNormalization";
 import { useState } from "react";
-import type { VoucherGroup } from "./types";
+import { useQuery } from "@tanstack/react-query";
+import { useBackToParent } from "@/hooks/use-back-to-parent";
+import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import type { ItemGroup, PLBasis, PLFilter, SalesReportItem, VoucherGroup } from "./types";
 import { LOCATION_PALETTE } from "./utils";
-import { useSalesReportDetailModelPart1 } from "./useSalesReportDetailModelPart1";
-import { useSalesReportDetailModelPart2 } from "./useSalesReportDetailModelPart2";
 
 export function useSalesReportDetailModel() {
-  const step1Result = useSalesReportDetailModelPart1();
-  const {
-    handleBack,
-    formatAmount,
-    plFilter,
-    setPlFilter,
-    plBasis,
-    setPlBasis,
-    expandedItems,
-    setExpandedItems,
-    expandedLocations,
-    setExpandedLocations,
-    viewMode,
-    setViewMode,
-    expandedVouchers,
-    setExpandedVouchers,
-    ITEM_COLUMNS,
-  } = step1Result;
+  const handleBack = useBackToParent();
+  const { formatAmount } = useCurrencyContext();
+  const [plFilter, setPlFilter] = useState<PLFilter>("all");
+  const [plBasis, setPlBasis] = useState<PLBasis>("config");
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const [expandedLocations, setExpandedLocations] = useState<Set<string>>(new Set());
+  const [viewMode, setViewMode] = useState<"items" | "bySale">("items");
+  const [expandedVouchers, setExpandedVouchers] = useState<Set<number>>(new Set());
+
+  const ITEM_COLUMNS = [
+    { id: "qty" as const, label: "Qty" },
+    { id: "costPrice" as const, label: "Cost Price" },
+    { id: "pricePerBale" as const, label: "Price / Bale" },
+    { id: "costProfitBale" as const, label: "Cost Profit / Bale" },
+    { id: "hassanPrice" as const, label: "Hassan's Price" },
+    { id: "hassanProfitBale" as const, label: "Hassan's Profit / Bale" },
+    { id: "hassanProfitTotal" as const, label: "Hassan's Profit" },
+    { id: "costProfitTotal" as const, label: "Cost Profit" },
+  ];
   type ItemColumnId = (typeof ITEM_COLUMNS)[number]["id"];
   // Keep the Cost Profit total available in the selector, but off by default.
   const [hiddenColumns, setHiddenColumns] = useState<Set<ItemColumnId>>(new Set(["costProfitTotal"]));
@@ -37,18 +40,117 @@ export function useSalesReportDetailModel() {
     });
   };
 
-  const step2Result = useSalesReportDetailModelPart2({ plFilter, plBasis });
-  const {
-    displayDate,
-    searchTerm,
-    grouping,
-    allCompanies,
-    isCreditSaleParam,
-    items,
-    isLoading,
-    filteredItems,
-    itemGroups,
-  } = step2Result;
+  useEscapeToParent("/sales-report");
+
+  const params = new URLSearchParams(window.location.search);
+  const startDate = params.get("startDate") || "";
+  const endDate = params.get("endDate") || "";
+  const displayDate = params.get("displayDate") || startDate;
+  const locationId = params.get("locationId") || "";
+  const stockItemId = params.get("stockItemId") || "";
+  const stockGroupId = params.get("stockGroupId") || "";
+  const searchTerm = params.get("searchTerm") || "";
+  const grouping = params.get("grouping") || "daily";
+  const allCompanies = params.get("allCompanies") === "true";
+  const companyFilter = params.get("companyFilter") || "";
+  const isCreditSaleParam = params.get("isCreditSale");
+
+  const queryParams = new URLSearchParams();
+  if (startDate) queryParams.append("startDate", startDate);
+  if (endDate) queryParams.append("endDate", endDate);
+  if (locationId && locationId !== "all") queryParams.append("locationId", locationId);
+  if (stockItemId && stockItemId !== "all") queryParams.append("stockItemId", stockItemId);
+  if (stockGroupId && stockGroupId !== "all") queryParams.append("stockGroupId", stockGroupId);
+  if (allCompanies && companyFilter) queryParams.append("companyFilter", companyFilter);
+  const queryString = queryParams.toString();
+
+  const apiBase = allCompanies ? "/api/dashboard/sales-report-all" : "/api/sales-report";
+  const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
+
+  const { data: items = [], isLoading } = useQuery<SalesReportItem[]>({
+    queryKey: [apiUrl],
+    enabled: !!startDate,
+  });
+
+  // Apply P/L filter, credit sale filter, and optional search term filter
+  const filteredItems = items.filter((item) => {
+    // Separate credit vs cash items based on which row was clicked
+    if (isCreditSaleParam === "true" && !item.isCreditSale) return false;
+    if (isCreditSaleParam === "false" && item.isCreditSale) return false;
+    if (searchTerm) {
+      const matches = searchAny(searchTerm, item.stockItemName, item.locationName);
+      if (!matches) return false;
+    }
+    if (plFilter === "all") return true;
+    const value = plBasis === "cost" ? parseFloat(item.costProfit) : item.configuredProfit;
+    if (plFilter === "gain") return value > 0;
+    if (plFilter === "loss") return value < 0;
+    return true;
+  });
+
+  // Group items by stock item name
+  const itemGroupMap = new Map<number, ItemGroup>();
+  filteredItems.forEach((item) => {
+    if (!itemGroupMap.has(item.stockItemId)) {
+      itemGroupMap.set(item.stockItemId, {
+        stockItemId: item.stockItemId,
+        stockItemName: item.stockItemName,
+        stockItemCode: item.stockItemCode,
+        totalQty: 0,
+        totalSales: 0,
+        totalCost: 0,
+        totalConfiguredCost: 0,
+        costProfit: 0,
+        configuredProfit: 0,
+        locationBreakdown: [],
+      });
+    }
+    const g = itemGroupMap.get(item.stockItemId)!;
+    const qty = parseFloat(item.quantity);
+    g.totalQty += qty;
+    g.totalSales += parseFloat(item.totalSales || "0");
+    g.totalCost += parseFloat(item.totalCost || "0");
+    g.totalConfiguredCost += item.totalConfiguredCost || 0;
+    g.costProfit += parseFloat(item.costProfit || "0");
+    g.configuredProfit += item.configuredProfit || 0;
+
+    // Also track per-location breakdown within this item group
+    // In all-companies mode, use composite key so same-named locations across companies are separate
+    const locKey = allCompanies
+      ? `${item.companyId ?? "?"}-${item.locationId ?? "no-location"}`
+      : String(item.locationId ?? "no-location");
+    const locDisplayName = item.locationName || "No Location";
+    let locSummary = g.locationBreakdown.find((l) => l.locationKey === locKey);
+    if (!locSummary) {
+      locSummary = {
+        locationKey: locKey,
+        locationId: item.locationId,
+        locationName: locDisplayName,
+        totalQty: 0,
+        totalSales: 0,
+        totalCost: 0,
+        totalConfiguredCost: 0,
+        costProfit: 0,
+        configuredProfit: 0,
+        items: [],
+      };
+      g.locationBreakdown.push(locSummary);
+    }
+    locSummary.totalQty += qty;
+    locSummary.totalSales += parseFloat(item.totalSales || "0");
+    locSummary.totalCost += parseFloat(item.totalCost || "0");
+    locSummary.totalConfiguredCost += item.totalConfiguredCost || 0;
+    locSummary.costProfit += parseFloat(item.costProfit || "0");
+    locSummary.configuredProfit += item.configuredProfit || 0;
+    locSummary.items.push(item);
+  });
+
+  const itemGroups = Array.from(itemGroupMap.values()).sort((a, b) => a.stockItemName.localeCompare(b.stockItemName));
+
+  // Sort location breakdowns alphabetically
+  itemGroups.forEach((g) => {
+    g.locationBreakdown.sort((a, b) => a.locationName.localeCompare(b.locationName));
+  });
 
   // Build a stable color map for all unique locations (all companies view or multiple locations)
   const allLocKeys = Array.from(
