@@ -78,12 +78,23 @@ async function roleRow(client: Queryable, userId: string, companyId: number) {
   return found.rows[0] as Record<string, unknown> | undefined;
 }
 
+// Same restricted-role refusal as the other Phase 9 cloud apply handlers.
+const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
+
 /** CURRENT cloud access to the company (and the factory company) the request was made in. */
 async function authorize(client: Queryable, event: Phase9FactoryRequestEvent): Promise<void> {
   for (const companyId of new Set([event.companyId, event.payload.factoryCompanyId ?? event.companyId])) {
     const row = await roleRow(client, event.actorUserId, companyId);
     if (!row || row.active !== true) {
       throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId, companyId });
+    }
+    // Cross-company replay requires write permission in BOTH company contexts.
+    if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
+      throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
+        actorUserId: event.actorUserId,
+        companyId,
+        role: String(row.role),
+      });
     }
   }
 }
