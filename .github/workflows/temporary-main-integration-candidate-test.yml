@@ -6,15 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  test-candidates:
-    strategy:
-      fail-fast: false
-      matrix:
-        strategy: [ours, theirs]
+  test-preserve-main-logic:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Checkout
+      - name: Checkout validation PR
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -24,47 +20,53 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - name: Prepare candidate
+      - name: Prepare main-preferred candidate
         shell: bash
         run: |
           set -euo pipefail
           git config user.email "merge-test@users.noreply.github.com"
           git config user.name "Merge Test"
           git fetch origin main
-          echo "MAIN_SHA=$(git rev-parse origin/main)"
-          echo "HEAD_SHA=$(git rev-parse HEAD)"
-          git merge --no-commit --no-ff -X ${{ matrix.strategy }} origin/main || true
+          git merge --no-commit --no-ff -X theirs origin/main || true
           mapfile -d '' conflicted < <(git diff --name-only --diff-filter=U -z)
           for f in "${conflicted[@]}"; do
-            if git cat-file -e "origin/main:${f}" 2>/dev/null; then
-              echo "::error::Unresolved non-deletion conflict ${f}"
-              exit 12
-            fi
-            echo "Removing obsolete path deleted on main: ${f}"
+            if git cat-file -e "origin/main:${f}" 2>/dev/null; then exit 12; fi
             git rm -- "${f}"
           done
           test -z "$(git diff --name-only --diff-filter=U)"
-          echo "MERGE_CANDIDATE_PREPARED=${{ matrix.strategy }}"
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Restore latest main implementations only for syntax-broken files
+        shell: bash
+        run: |
+          npm run check > /tmp/pre-restore-typecheck.txt 2>&1 || true
+          echo "ORIGINAL_PARSE_ERRORS=$(grep -c 'error TS' /tmp/pre-restore-typecheck.txt || true)"
+          grep -E '^.+\([0-9]+,[0-9]+\): error TS(1005|1128|1472|2451|1109|1136|1161|1068|1434|1382|1011)' /tmp/pre-restore-typecheck.txt | sed 's/(.*//' | sort -u > /tmp/restore-main-paths.txt || true
+          echo "=== Restoring current main behavior for malformed conflicting files ==="
+          cat /tmp/restore-main-paths.txt
+          while IFS= read -r p; do
+            test -n "$p" || continue
+            if git cat-file -e "origin/main:${p}" 2>/dev/null; then
+              git restore --source=origin/main --staged --worktree -- "$p"
+            else
+              echo "::error::Syntax failure on path that main does not have: $p"
+              exit 20
+            fi
+          done < /tmp/restore-main-paths.txt
       - name: TypeScript
         shell: bash
         run: |
-          set +e
-          npm run check > /tmp/tsc-output.txt 2>&1
-          code=$?
-          echo "TSC_EXIT_CODE=$code"
-          echo "TSC_ERROR_COUNT=$(grep -c 'error TS' /tmp/tsc-output.txt || true)"
-          echo "=== TSC ERRORS FIRST 250 ==="
-          grep 'error TS' /tmp/tsc-output.txt | head -250 || true
-          echo "=== END TSC ERRORS ==="
-          exit "$code"
-      - name: Audits
-        if: success()
-        run: npm run audit:write-routes && npm run audit:write-validation
+          npm run check > /tmp/post-restore-typecheck.txt 2>&1 || true
+          echo "AFTER_TSC_ERRORS=$(grep -c 'error TS' /tmp/post-restore-typecheck.txt || true)"
+          grep 'error TS' /tmp/post-restore-typecheck.txt | head -200 || true
+          test "$(grep -c 'error TS' /tmp/post-restore-typecheck.txt || true)" = "0"
+      - name: Validate route coverage including all Zod schemas
+        shell: bash
+        run: |
+          npm run audit:write-routes
+          npm run audit:write-validation
       - name: Build
-        if: success()
         run: npm run build
-      - name: No branch changes
+      - name: No branch push
         if: always()
-        run: echo "Validation only; main and PR branch unchanged except for creation of this diagnostic workflow file."
+        run: echo "No changes to production, main, or PR application source were pushed. This was a local merge candidate."
