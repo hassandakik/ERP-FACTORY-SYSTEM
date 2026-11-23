@@ -1,152 +1,150 @@
 # Deployment
 
-## Local Development
+How the app is built, started and configured. For the release procedure and
+incident handling, start at [RUNBOOK.md](../RUNBOOK.md); for the release gate,
+see [production-deployment-checklist.md](production-deployment-checklist.md).
+
+## Local development
 
 ```bash
-# Install dependencies
-npm install
-
-# Start development server (Express + Vite hot reload)
+npm ci
+cp .env.example .env    # set DATABASE_URL and SESSION_SECRET
+MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate   # empty database
 npm run dev
 ```
 
-The dev server runs on port `5000` (configurable). Vite serves the frontend at the same port via Express middleware (`server/vite.ts`). No separate frontend dev server is needed.
-
----
+The dev server listens on `PORT` (default `5000`). Vite is served through
+Express middleware (`server/vite.ts`), so there is no separate frontend dev
+server. Full setup: [ONBOARDING.md](../ONBOARDING.md).
 
 ## Build
 
 ```bash
-# Verify build tools are available, then build
 npm run build
 ```
 
-This runs two steps (see `package.json` `build` script):
-1. `vite build` — compiles and bundles the React frontend into `dist/public/`
-2. `esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist` — bundles the Express server into `dist/index.js`
+`prebuild` first checks that `vite` and `esbuild` resolve and that the lockfile
+uses the public registry (`scripts/verify-lockfile-registry.mjs`). The build then:
 
-The `prebuild` script asserts `vite` and `esbuild` are resolvable before the build starts.
+1. runs `vite build`, which writes the frontend to `dist/public/`;
+2. runs `scripts/build-server.mjs`, which bundles `server/index.ts` with esbuild
+   (ESM, Node platform) into `dist/index.js`;
+3. runs `scripts/verify-server-bundle.mjs` and
+   `scripts/verify-runtime-dependencies.mjs`. The second fails the build if
+   anything the bundle imports is only in `devDependencies`, because deployment
+   installs with `NODE_ENV=production`.
 
----
-
-## Production Start
+## Production start
 
 ```bash
-node dist/index.js
+npm start
 ```
 
-The server reads env vars at startup. Missing required vars (especially `DATABASE_URL` or the PG* set) cause an immediate crash with a clear error message.
+`npm start` runs two processes in order:
 
----
+1. `node scripts/db/migrate.mjs deploy`. It adopts a legacy database that has no
+   migration history (once), then applies pending migrations, each in its own
+   transaction under an advisory lock. Any failure exits non-zero, so the server
+   is not started and Render keeps the previous release serving.
+   `SKIP_DEPLOY_MIGRATIONS=1` skips this step.
+2. `node dist/index.js`, with the `server/startupPreload.mjs` and
+   `server/runtimeMemoryGuard.mjs` preloads. The preload verifies the schema
+   read-only and refuses to start on a database that is behind, ahead, modified
+   or never migrated. The server process never changes the schema.
 
-## Environment Variables
+Without `DATABASE_URL` (or the `PG*` variables) the server exits with
+`No database configuration found`.
+
+## Environment variables
 
 **`.env.example` is the source of truth.** It documents every variable the
-server reads — currently 97 — with its default and effect, grouped by area.
-`npm run verify:env-docs` fails CI if the two ever drift, so the file cannot
-go stale the way it previously did.
+server reads, with its default and effect, grouped by area.
+`npm run verify:env-docs` fails CI if code and documentation drift.
 
 Only two variables must be set:
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string. Takes priority over the individual `PG*` vars, which are the fallback for platforms that inject discrete values. |
-| `SESSION_SECRET` | Signs session cookies. The process **exits** when this is missing and `NODE_ENV=production`. |
+| `DATABASE_URL` | PostgreSQL connection string. Takes priority over the individual `PG*` variables, which are the fallback for platforms that inject discrete values. |
+| `SESSION_SECRET` | Signs session cookies. The process **exits** when it is missing and `NODE_ENV=production`. Keep it stable across deploys. |
 
-Everything else has a working default. The handful worth knowing when
-deploying:
+Everything else has a working default. The ones worth knowing when deploying:
 
 | Variable | Default | Why it matters |
 |---|---|---|
-| `NODE_ENV` | `development` | `production` enables Secure cookies and production-mode static serving. |
-| `CSRF_ENFORCE` | enforcing | `"0"` downgrades CSRF failures to warnings. Escape hatch only. |
-| `CAPACITOR_ENABLED` | off | Set when this server backs the mobile app — switches the session cookie to `SameSite=None`. |
-| `ENABLE_SCHEDULERS` | `true` | Set `false` in CI and test environments. |
-| `PG_POOL_MAX` | `10` | Main connection pool ceiling. Session store has its own, `PG_SESSION_POOL_MAX` (default `3`). |
-| `PGSSLMODE` | unset | `"disable"` turns off TLS to the database. |
-| `BUILD_VERSION` | derived | Shown in the UI header; falls back to `RENDER_GIT_COMMIT`, then `"dev"`. |
+| `NODE_ENV` | `development` | `production` enables Secure cookies and production static serving. |
+| `CSRF_ENFORCE` | enforcing | `"0"` downgrades CSRF failures to warnings. In production the server refuses to start with it unless `CSRF_ALLOW_WARN_ONLY_IN_PRODUCTION=1` is also set. |
+| `CAPACITOR_ENABLED` | off | Set when this server backs the mobile apps: the session cookie becomes `SameSite=None`. |
+| `ENABLE_SCHEDULERS` | on | Set `false` in CI and test environments. |
+| `PG_POOL_MAX` | `10` | Main connection pool ceiling. The session store has its own pool, `PG_SESSION_POOL_MAX` (default `3`). |
+| `PGSSLMODE` | unset | `"disable"` turns off TLS to the database; otherwise TLS is used except for a local Replit database. |
+| `BUILD_VERSION` | derived | Build label sent to clients; falls back to the first 8 characters of `RENDER_GIT_COMMIT`, then `"dev"`. |
+| `SKIP_DEPLOY_MIGRATIONS` | unset | `1` skips the migration step in `npm start`. The startup schema check still runs. |
 
-**AI features** are optional and independent — the chatbot and AI import stay
-disabled unless `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `XAI_API_KEY` is set.
+**AI features** are optional. The chatbot and AI import stay disabled unless
+`OPENAI_API_KEY`, `GEMINI_API_KEY` or `XAI_API_KEY` is set.
 
 **Emergency master-password login** needs all three of `MASTER_PASSWORD`,
-`MASTER_PASSWORD_ENABLED=true`, and a future `MASTER_PASSWORD_EXPIRES_AT`.
-Setting the password alone does nothing. It cannot impersonate Admin or
-Developer accounts, and every use is logged as a security event. See the
-Security section of `.env.example` before enabling it.
+`MASTER_PASSWORD_ENABLED=true` and a future `MASTER_PASSWORD_EXPIRES_AT`.
+Setting the password alone does nothing. Read the Security section of
+`.env.example` before enabling it.
 
 **WhatsApp** needs no environment variables. Its instance ID and API token are
-stored per-company in the `whatsapp_settings` table and managed from the app's
+stored per company in the `whatsapp_settings` table and managed from the
 settings UI (`server/services/whatsappService.ts`).
 
----
+## Render
 
-## Render Deployment Notes
+`render.yaml` is the source of truth for the Render service and database: plan,
+build and start commands, health check (`/api/health/ready`), Node version,
+memory limits, pool settings and `autoDeployTrigger: checksPass`. Notable
+settings it pins:
 
-The app is designed to run on [Render](https://render.com). Key points:
+- `PG_POOL_MAX=8`, `PG_POOL_MIN=0`, `PG_SESSION_POOL_MAX=2` and a short idle
+  timeout, sized for the `basic-256mb` database;
+- `NODE_OPTIONS=--max-old-space-size=320` with `MEMORY_SOFT_RSS_MB=384` and
+  `MEMORY_HARD_RSS_MB=448` for the 512 MB `starter` service;
+- `CAPACITOR_ENABLED=true`, because the Android and iOS apps call this server
+  from their own origin;
+- `DATABASE_URL` from the attached database and a generated `SESSION_SECRET`.
 
-- Use `DATABASE_URL` env var (Render provides it automatically for PostgreSQL add-ons).
-- Set `SESSION_SECRET` to a strong random string in Render's environment settings.
-- Set `NODE_ENV=production`.
-- Pool size: the default of `PG_POOL_MAX=10` means two zero-downtime instances use up to 22 connections total (10×2 + session store connections). Render's free PostgreSQL tier allows 97 connections — well within limit. Raise `PG_POOL_MAX` if more concurrency is needed and the DB plan allows it.
-- SSL is auto-enabled for non-Replit, non-`PGSSLMODE=disable` connections. Render's internal PostgreSQL may need `PGSSLMODE=disable` if SSL certificates are not required (Needs verification).
-- `BUILD_VERSION` is auto-populated from `RENDER_GIT_COMMIT` if not set explicitly.
+During a rolling deploy the new instance starts before the old one drains.
+Sessions live in PostgreSQL, so they survive the switch as long as
+`SESSION_SECRET` is unchanged.
 
-**Zero-downtime deploy**: Render's rolling deploy starts a new instance before draining the old one. The PostgreSQL session store handles sessions across instances. Ensure `SESSION_SECRET` is stable across deploys.
+## CI
 
----
+Pull requests run `.github/workflows/pr-checks.yml` (repository audits,
+type-check, lint and format, build, backend tests in eight database shards,
+frontend tests, UI and i18n checks) and `.github/workflows/security.yml`. Test
+jobs use a PostgreSQL 18 service container with `CSRF_ENFORCE=0` and
+`ENABLE_SCHEDULERS=false`. After merge, `.github/workflows/main-certification.yml`
+certifies the exact `main` SHA.
 
-## GitHub Actions CI
+The checks that must pass before merging are listed in
+`config/pr-protection-policy.json` and explained in
+`.github/RELEASE_GOVERNANCE.md`.
 
-Workflow file: `.github/workflows/pr-checks.yml`
+## Database migrations
 
-Triggers on `push` and `pull_request` to `main`.
-
-Steps:
-1. Harden the runner and download the exact triggering repository archive.
-2. `actions/setup-node@v7` with Node 24.22.2 and npm cache.
-3. `npm ci --no-audit --bin-links=true` from `package-lock.json`.
-4. Run environment, type-escape, documentation, write-route, write-evidence,
-   toolchain, and script-inventory contracts.
-5. Run TypeScript, the production build, ESLint plus its warning ratchet, and
-   the changed-file Prettier gate.
-6. Build the disposable PostgreSQL schema with `npm run db:migrate`, verify it
-   with `npm run db:verify`, boot `dist/index.js` through the production preload
-   and wait for `/api/health/db`.
-7. Run backend and frontend coverage suites, the API smoke sweep, and the
-   coverage ratchet.
-
-CI provisions a PostgreSQL 16 service container and sets `DATABASE_URL`,
-`SESSION_SECRET`, `CSRF_ENFORCE=0`, and `ENABLE_SCHEDULERS=false`. The test
-suites need a database built by the migrations (step 6).
-
-A separate `.github/workflows/security.yml` runs the dependency audit gate
-(`npm run verify:dependency-audit`) and TruffleHog secret scanning on every
-push and PR, plus a weekly scheduled sweep across all dependencies.
-
-**Note**: `npm run check` has a 4 GiB heap budget in the canonical CI environment
-and is a blocking gate. A local resource limit does not waive the exact-main
-certification requirement.
-
----
-
-## Database Migrations
-
-The schema is owned by numbered SQL migrations in `migrations/` and applied
-**explicitly before** a release starts:
+The schema is owned by the numbered SQL files in `migrations/`. Production
+applies them through `npm start` (see [Production start](#production-start)). To
+review or apply them by hand:
 
 ```bash
-npm run db:migrate:status          # read-only review of pending migrations
+npm run db:migrate:status          # read-only: pending migrations
 MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
-npm run db:verify                  # read-only: history + catalog + tenant probes
+npm run db:verify                  # read-only: history, catalog and tenant probes
 ```
 
-The server never changes the schema. At startup it verifies the database
-read-only and exits if migrations are pending or objects are missing, so Render
-keeps the previous instance serving. A database created by the former startup
-DDL is adopted once with `npm run db:adopt` (plan, dry run, apply).
+Once a migration has been applied anywhere, never edit it, not even a comment.
+The runner records each file's SHA-256 and refuses to continue on a mismatch
+(`Checksum mismatch for applied migration …`,
+`server/schema/migrationRegistry.mjs`), so `npm start` stops before the server
+starts. Add a new migration instead.
 
-To add a column or table: write a new `migrations/NNNN_description.sql`, update
-`shared/schema/` types, regenerate `migrations/manifest/*.tsv` with
-`npm run db:manifest` on an empty disposable database, and let the "Database
-Migrations" workflow verify it. Full guide: [database-migrations.md](../engineering/database-migrations.md).
+To change the schema, add a new `migrations/NNNN_description.sql`, update
+`shared/schema/`, and regenerate `migrations/manifest/*.tsv` with
+`npm run db:manifest` against an empty disposable database. `drizzle-kit push`
+is not used. Full guide:
+[database-migrations.md](../engineering/database-migrations.md).
