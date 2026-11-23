@@ -350,4 +350,13 @@ export const backendMessagesPhase7TranslationsPart12: readonly Phase7BackendMess
   { en: "Push provider HTTP ${code}", ar: "خطأ HTTP {0} في خدمة الإشعارات", fr: "Erreur HTTP {0} du fournisseur push" },
   { en: "Web Push is not configured", ar: "لم يتم إعداد إشعارات الويب", fr: "Les notifications Web Push ne sont pas configurées" },
   { en: "Device already registered to another account", ar: "الجهاز مسجل في حساب آخر", fr: "Cet appareil est déjà enregistré dans un autre compte" },
+  { en: "Invalid browser push subscription", ar: "اشتراك إشعارات المتصفح غير صالح", fr: "Abonnement push du navigateur invalide" },
+  { en: "Invalid push subscription", ar: "اشتراك إشعارات غير صالح", fr: "Abonnement push invalide" },
+  { en: "Web Push VAPID configuration is incomplete", ar: "إعداد مفاتيح VAPID للإشعارات غير مكتمل", fr: "La configuration VAPID pour Web Push est incomplète" },
+  { en: "Invalid VAPID private key", ar: "مفتاح VAPID الخاص غير صالح", fr: "Clé privée VAPID invalide" },
+  { en: "Push payload exceeds record size", ar: "تجاوز حجم رسالة الإشعار الحد المسموح", fr: "La taille de la notification dépasse la limite autorisée" },
+  { en: "Delivery error", ar: "خطأ في تسليم الإشعار", fr: "Erreur de livraison de la notification" },
+  { en: "Invalid request", ar: "طلب غير صالح", fr: "Requête invalide" },
+  { en: "Unauthorized", ar: "غير مصرح", fr: "Non autorisé" },
+  { en: "Dakzo Systems", ar: "داكزو سيستمز", fr: "Dakzo Systems" },
 ];
