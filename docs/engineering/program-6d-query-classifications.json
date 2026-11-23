@@ -6698,6 +6698,111 @@
       "status": "transaction-order-dependency",
       "rationale": "Loop body performs a database operation that depends on the outcome of a previous iteration: costing chain, write-read dependency, sequential idempotency check, or ordered processing for accounting/inventory/migration correctness. Parallelising or batching would break transaction ordering or produce incorrect cumulative results.",
       "orderingDependency": "Each iteration reads or writes state that subsequent iterations depend on; sequential execution is required to preserve costing, balance, and idempotency semantics."
+    },
+    {
+      "id": "P6D-aa451c1313d1",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Sorted pairwise migration company advisory locks serialize conflicting cross-company migration transactions and prevent deadlock.",
+      "orderingDependency": "The function sorts source/destination company IDs before locking each via pg_advisory_xact_lock; each lock must be acquired on the SAME transaction in deterministic order, not batched into concurrent independent connections."
+    },
+    {
+      "id": "P6D-53726270dadb",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Migration source/destination company locks are applied in ascending ID order to preserve transaction safety.",
+      "orderingDependency": "lockCompanies sorts both company IDs and acquires transaction-scoped advisory locks sequentially; parallelizing them would invalidate the explicit deadlock-prevention order."
+    },
+    {
+      "id": "P6D-b68143061a7a",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "The scanner matches the db.transaction callback itself, which only creates a per-attempt serialization boundary.",
+      "falsePositiveReason": "The flagged expression is a transaction wrapper, not an individual per-row database SELECT. The outer retry loop is controlled by a revaluation-sequence conflict and redoes the snapshot on conflicting edits."
+    },
+    {
+      "id": "P6D-4fccd3f5f680",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "The flagged database transaction callback initializes a guarded revaluation attempt rather than loading one row per source entry.",
+      "falsePositiveReason": "This is a separate transaction used for revaluation posting after a compare-and-retry check; it is not an unbounded read for each foreign-currency account."
+    },
+    {
+      "id": "P6D-aab3c01c4da3",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "FX revaluation uses a transaction-scoped advisory lock to serialize accounting-period valuation checks.",
+      "orderingDependency": "Under the same tx, code acquires pg_advisory_xact_lock then checks whether revaluationCount matches the initial sequence; moving lock or parallelizing changes could allow double-posting."
+    },
+    {
+      "id": "P6D-18b436687b2f",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "FX revaluation posting must acquire the advisory lock and then revalidate no competing journal appeared.",
+      "orderingDependency": "The code holds pg_advisory_xact_lock, rechecks sequence and manual-FX conflicts, then posts inside that same transaction; serial ordering prevents duplicated or conflicting FX journals."
+    },
+    {
+      "id": "P6D-ed18a60f4aef",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "The flagged expression creates a transaction for each intentionally isolated raw-stock recalculation request.",
+      "falsePositiveReason": "db.transaction is not an N+1 query over rows; the input is a list of explicit container IDs, each requiring its own rollback boundary and result classification."
+    },
+    {
+      "id": "P6D-0bc7c45e1399",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "The flagged expression creates an independent write transaction for each explicitly requested source correction.",
+      "falsePositiveReason": "db.transaction here is a transaction boundary, not repeated read of another table per fetched database row."
+    },
+    {
+      "id": "P6D-1192f1439892",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Container raw-stock recalculation acquires an advisory lock before FOR UPDATE of the same container.",
+      "orderingDependency": "The transaction locks each explicitly requested container ID with namespace 9001 and then selects its row FOR UPDATE, avoiding simultaneous costly or inconsistent recalculation."
+    },
+    {
+      "id": "P6D-ca6660515907",
+      "reviewedAt": "2026-11-23",
+      "status": "transaction-order-dependency",
+      "rationale": "Zero-cost source correction locks each selected source before reading and modifying raw-stock state.",
+      "orderingDependency": "Per-source transaction must first acquire ZERO_COST_SOURCE_LOCK_NAMESPACE advisory lock and then FOR UPDATE on factory_mix_batch_sources; parallelization could reorder dependent corrections."
+    },
+    {
+      "id": "P6D-e8d4bb609a1c",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "Database warm-up is a bounded health probe with at most three retries, not a per-entity query loop.",
+      "falsePositiveReason": "warmupDb contains for(let attempt=1;attempt<=3;attempt++), queries SELECT 1 and returns on first success; repeated probes are bounded startup resilience behavior."
+    },
+    {
+      "id": "P6D-82a18c3edca2",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "Company deletion rewires foreign-key relations by schema-derived constraints, not one query per user row.",
+      "falsePositiveReason": "The loop iterates over foreignKey metadata and issues one guarded UPDATE per referenced table/constraint where child columns are nullable; do not batch across constraints without preserving FK ordering."
+    },
+    {
+      "id": "P6D-f6027b563329",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "Company deletion checks one table per FK metadata edge for blockers outside the company's deletion scope.",
+      "falsePositiveReason": "The loop walks schema foreign-key definitions and tests existence of any cross-company dependent row with LIMIT 1; its iteration count is governed by schema, not company row count."
+    },
+    {
+      "id": "P6D-fd6978675a9e",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "Company deletion determines which schema tables actually contain rows before ordering destructive operations.",
+      "falsePositiveReason": "findTablesWithRows iterates table names from derived deletion conditions, then performs a single LIMIT 1 probe per table; it does not fetch an item list and query once per item."
+    },
+    {
+      "id": "P6D-509adb3a4fef",
+      "reviewedAt": "2026-11-23",
+      "status": "false-positive",
+      "rationale": "findCompanyHistory checks a fixed list of named history tables to fail closed before a company deletion.",
+      "falsePositiveReason": "The loop iterates COMPANY_HISTORY_CHECKS (static schema metadata) and checks only tables with company_id; each LIMIT 1 existence check covers a distinct integrity category, not one user row."
     }
   ]
 }
