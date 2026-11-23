@@ -39,7 +39,7 @@ import { customerService } from "../customers/customerService";
 import { getCustomerAuditActor } from "../customers/customerRequestContext";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { registerRetailSalesHistoryExport } from "./retailSalesHistoryExport";
-import { normalizeRetailReceiptNumber, parseRetailSaleSearchDate } from "./retailSaleSearchParsing";
+import { normalizeRetailReceiptNumber, parseRetailSaleSearchDate, retailSaleSearchSchema } from "./retailSaleSearchParsing";
 export { normalizeRetailReceiptNumber } from "./retailSaleSearchParsing";
 
 const customerCreateInput = {
@@ -55,17 +55,6 @@ const saleCustomerInput = {
   query: emptyQuery,
   body: z.strictObject({ customerId: z.coerce.number().int().positive().nullable() }),
 } satisfies RequestSchemas;
-
-const saleSearchSchema = z.object({
-  receipt: z.string().trim().max(40).optional(),
-  customerId: z.coerce.number().int().positive().optional(),
-  barcode: z.string().trim().max(191).optional(),
-  search: z.string().trim().max(191).optional(),
-  dateFrom: z.string().trim().max(40).optional(),
-  dateTo: z.string().trim().max(40).optional(),
-  locationId: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
-});
 
 export function registerRetailCustomerRoutes(app: Express): void {
   registerRetailSalesHistoryExport(app);
@@ -295,7 +284,7 @@ export function registerRetailCustomerRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const query = saleSearchSchema.parse({
+      const query = retailSaleSearchSchema.parse({
         receipt: req.query.receipt,
         customerId: req.query.customerId,
         barcode: req.query.barcode,
