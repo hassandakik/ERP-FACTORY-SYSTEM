@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
-const load = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const load = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const routes = load("server/routes/notificationRoutes.ts");
 const service = load("server/lib/notificationService.ts");
 const schema = load("shared/schema/erp/alerts-notifications.ts");
@@ -40,7 +40,7 @@ it("migration removes global recipient rule uniqueness and installs per-company 
 });
 
 it("existing five event names remain supported", () => {
-  for (const event of ["LOADING_STARTED","LOADING_FINALIZED","INVOICE_PENDING","INVOICE_FINALIZED","INTERCOMPANY_REQUEST"]) {
+  for (const event of ["LOADING_STARTED", "LOADING_FINALIZED", "INVOICE_PENDING", "INVOICE_FINALIZED", "INTERCOMPANY_REQUEST"]) {
     expect(service).toMatch(new RegExp(event));
   }
 });
