@@ -1,6 +1,6 @@
 /** Complete, company-scoped Retail sale-history export. Never export a capped search result. */
 import type { Express } from "express";
-import { and, desc, eq, exists, gte, lt, lte, or } from "drizzle-orm";
+import { and, desc, eq, exists, gte, lt, lte, or, type SQL } from "drizzle-orm";
 import {
   retailBrands, retailPosSaleItems, retailPosSales, retailProductVariants, retailProducts,
 } from "@shared/schema";
@@ -68,8 +68,19 @@ export function registerRetailSalesHistoryExport(app: Express): void {
       const rows: Array<Record<string, unknown>> = [];
       let beforeId: number | null = null;
       for (;;) {
-        const pageConditions = beforeId === null ? conditions : [...conditions, lt(retailPosSales.id, beforeId)];
-        const batch = await db.select({
+        const pageConditions: SQL[] = beforeId === null ? conditions : [...conditions, lt(retailPosSales.id, beforeId)];
+        const batch: Array<{
+          id: number;
+          createdAt: Date;
+          locationId: number;
+          customerName: string;
+          status: string;
+          listSubtotal: string;
+          discountTotal: string;
+          subtotal: string;
+          taxAmount: string;
+          totalAmount: string;
+        }> = await db.select({
           id: retailPosSales.id,
           createdAt: retailPosSales.createdAt,
           locationId: retailPosSales.locationId,
