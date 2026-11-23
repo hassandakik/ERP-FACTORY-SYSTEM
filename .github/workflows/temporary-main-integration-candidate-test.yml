@@ -49,6 +49,18 @@ jobs:
           grep 'error TS' /tmp/main-merge-repaired-tsc-output.txt | head -250 || true
           echo "=== END ERRORS ==="
           test "$(grep -c 'error TS' /tmp/main-merge-repaired-tsc-output.txt || true)" = "0"
+      - name: Remove one confirmed unused select-component import
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("client/src/pages/factory/FactoryEmployeeWithdrawalsTab.tsx")
+          s = p.read_text()
+          stmt = 'import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";\n'
+          assert s.count(stmt) == 1, "Expected exact unused import not found"
+          p.write_text(s.replace(stmt, "", 1))
+          print("Removed unused Select import only")
+          PY
       - name: Audits
         run: npm run audit:write-routes && npm run audit:write-evidence
       - name: Build
