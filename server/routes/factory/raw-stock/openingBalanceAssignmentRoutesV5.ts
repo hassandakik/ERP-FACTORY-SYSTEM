@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { HttpError } from "../../../lib/httpError";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import Decimal from "decimal.js";
@@ -45,13 +46,11 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
         const rawStockResult = await client.query<{
           id: number;
           container_id: number;
-          cost_per_kg_usd: string | null;
           used_kg: string;
           supplier_id: number | null;
         }>(
           `SELECT frs.id,
                   frs.container_id,
-                  frs.cost_per_kg_usd,
                   frs.used_kg,
                   fc.supplier_id
            FROM factory_raw_stock frs
@@ -72,6 +71,20 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
             message: "Opening-balance raw stock was not found, is deleted, or belongs to another company",
           });
         }
+        // Every raw-material mix source needs a supplier that owns the consumed
+        // kg (the factory_mix_source_inventory_supplier_trg trigger enforces it,
+        // see migrations/0001_baseline_schema.sql). Both opening-balance writers
+        // always link a supplier; a container without one is legacy data and
+        // must be given its supplier before its stock can be assigned.
+        const supplierId = rawStock.supplier_id;
+        if (supplierId == null) {
+          await client.query("ROLLBACK");
+          return res.status(409).json({
+            code: "OPENING_BALANCE_SUPPLIER_REQUIRED",
+            message:
+              "This opening-balance container has no supplier. Link its supplier before assigning its stock to bales.",
+          });
+        }
 
         const baleResult = await client.query<{
           id: number;
@@ -89,63 +102,39 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
           [companyId, baleIds]
         );
         if (baleResult.rows.length !== baleIds.length) {
-          throw Object.assign(
-            new Error("One or more bales no longer exist, are deleted, or belong to another company"),
-            { statusCode: 409 }
-          );
+          throw new HttpError(409, "One or more bales no longer exist, are deleted, or belong to another company");
         }
         for (const bale of baleResult.rows) {
           if (bale.mix_batch_id != null || bale.status !== "IN_STOCK") {
-            throw Object.assign(
-              new Error(`Bale ${bale.id} is no longer an unlinked IN_STOCK bale`),
-              { statusCode: 409 }
-            );
+            throw new HttpError(409, `Bale ${bale.id} is no longer an unlinked IN_STOCK bale`);
           }
         }
 
-        let costPerKgUsd: Decimal;
-        if (rawStock.supplier_id != null) {
-          const supplierResult = await client.query<{
-            current_raw_material_cost_per_kg_usd: string | null;
-          }>(
-            `SELECT current_raw_material_cost_per_kg_usd
-             FROM factory_suppliers
-             WHERE id = $1 AND company_id = $2
-             FOR UPDATE`,
-            [rawStock.supplier_id, companyId]
+        const supplierResult = await client.query<{
+          current_raw_material_cost_per_kg_usd: string | null;
+        }>(
+          `SELECT current_raw_material_cost_per_kg_usd
+           FROM factory_suppliers
+           WHERE id = $1 AND company_id = $2
+           FOR UPDATE`,
+          [supplierId, companyId]
+        );
+        const storedRate = supplierResult.rows[0]?.current_raw_material_cost_per_kg_usd;
+        if (storedRate == null || new Decimal(storedRate).lt(0)) {
+          throw new HttpError(
+            409,
+            "Supplier has no valid persisted authoritative USD raw-material rate. " +
+              "Assignment was not applied because consumption must never create or change that rate."
           );
-          const storedRate = supplierResult.rows[0]?.current_raw_material_cost_per_kg_usd;
-          if (storedRate == null || new Decimal(storedRate).lt(0)) {
-            throw Object.assign(
-              new Error(
-                "Supplier has no valid persisted authoritative USD raw-material rate. "
-                + "Assignment was not applied because consumption must never create or change that rate."
-              ),
-              { statusCode: 409 }
-            );
-          }
-          costPerKgUsd = new Decimal(storedRate);
-        } else {
-          if (rawStock.cost_per_kg_usd == null) {
-            throw Object.assign(
-              new Error(
-                "Opening-balance direct source has no stored USD cost. Resolve its FX/cost before assigning bales."
-              ),
-              { statusCode: 409 }
-            );
-          }
-          costPerKgUsd = new Decimal(rawStock.cost_per_kg_usd);
-          if (costPerKgUsd.lt(0)) {
-            throw Object.assign(new Error("Opening-balance source has an invalid direct USD cost"), { statusCode: 409 });
-          }
         }
+        const costPerKgUsd = new Decimal(storedRate);
 
         const totalKg = baleResult.rows.reduce(
           (sum, bale) => sum.plus(new Decimal(bale.weight_kg || 0)),
           new Decimal(0)
         );
         if (totalKg.lte(0)) {
-          throw Object.assign(new Error("Selected bales have no positive weight"), { statusCode: 400 });
+          throw new HttpError(400, "Selected bales have no positive weight");
         }
         const totalCost = totalKg.times(costPerKgUsd);
         const batchCode = `OB-ASSIGN-${rawStockId}-${Date.now()}`;
@@ -154,14 +143,18 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
           `INSERT INTO factory_mix_batches
              (company_id, batch_code, batch_number, name, total_weight_kg, used_kg,
               cost_per_kg, total_cost, status, updated_at)
-           VALUES ($1, $2, $2, 'OB Stock Assignment', $3, $3, $4, $5, 'COMPLETED', NOW())
+           VALUES ($1, $2, $6, 'OB Stock Assignment', $3, $3, $4, $5, 'COMPLETED', NOW())
            RETURNING id`,
+          // batch_code (varchar) and batch_number (text) get the same value as
+          // separate parameters: one parameter bound to both columns cannot be
+          // given a single type, so PostgreSQL refused every assignment.
           [
             companyId,
             batchCode,
             totalKg.toDecimalPlaces(3).toFixed(3),
             costPerKgUsd.toDecimalPlaces(6).toFixed(6),
             totalCost.toDecimalPlaces(6).toFixed(6),
+            batchCode,
           ]
         );
         const mixBatchId = batchResult.rows[0]?.id;
@@ -175,8 +168,8 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
           [
             mixBatchId,
             rawStock.container_id,
-            rawStock.supplier_id,
-            rawStock.supplier_id == null ? "CONTAINER_DIRECT" : "SUPPLIER_LOCKED_RATE",
+            supplierId,
+            "SUPPLIER_LOCKED_RATE",
             totalKg.toDecimalPlaces(3).toFixed(3),
             costPerKgUsd.toDecimalPlaces(6).toFixed(6),
             totalCost.toDecimalPlaces(6).toFixed(6),
@@ -205,10 +198,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
             ]
           );
           if (update.rowCount !== 1) {
-            throw Object.assign(
-              new Error(`Bale ${bale.id} changed during assignment`),
-              { statusCode: 409 }
-            );
+            throw new HttpError(409, `Bale ${bale.id} changed during assignment`);
           }
         }
 
@@ -219,15 +209,10 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
              AND company_id = $3
              AND container_id = $4
              AND deleted_at IS NULL`,
-          [
-            totalKg.toDecimalPlaces(3).toFixed(3),
-            rawStockId,
-            companyId,
-            rawStock.container_id,
-          ]
+          [totalKg.toDecimalPlaces(3).toFixed(3), rawStockId, companyId, rawStock.container_id]
         );
         if (rawStockUpdate.rowCount !== 1) {
-          throw Object.assign(new Error("Raw-stock row changed during assignment"), { statusCode: 409 });
+          throw new HttpError(409, "Raw-stock row changed during assignment");
         }
 
         await client.query(
@@ -247,7 +232,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
               baleIds,
               totalKg: totalKg.toDecimalPlaces(3).toFixed(3),
               costPerKgUsd: costPerKgUsd.toDecimalPlaces(6).toFixed(6),
-              supplierId: rawStock.supplier_id,
+              supplierId,
               supplierRateChanged: false,
             }),
           ]

@@ -66,7 +66,9 @@ export async function updateCreditNoteTx(
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)));
   if (!voucher) throw new CreditNoteRefusal(404, { message: "Credit note not found" });
   // Without lines the edit used to fail midway (500); it is refused up front.
-  if (!Array.isArray(items)) throw new CreditNoteRefusal(400, { message: "At least one item is required" });
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new CreditNoteRefusal(400, { message: "At least one item is required" });
+  }
 
   // A historic Kwacha refund keeps the rate originally recorded on this
   // note. Editing its date/currency would require a reversal and rebook.
