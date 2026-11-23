@@ -152,7 +152,7 @@ embeds source text containing import statements inside template literals.
 
 GitHub Actions runs on every push / PR to `main`:
 
-- **CI** (`.github/workflows/ci.yml`): env-doc check → static ratchets
+- **CI** (`.github/workflows/pr-checks.yml`): env-doc check → static ratchets
   (type escapes, doc index, write-route coverage, toolchain coherence, script
   inventory) → type-check → build → lint → format → DB schema push →
   startup-migration smoke test → backend & frontend tests with coverage

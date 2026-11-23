@@ -9,7 +9,7 @@
  * ready"}` off that flag alone, so a startup with fifteen failed migrations was
  * indistinguishable from a clean one.
  *
- * That mattered because `.github/workflows/ci.yml` gates the entire backend
+ * That mattered because `.github/workflows/pr-checks.yml` gates the entire backend
  * suite on that endpoint (`if: steps.runtime_migrations.outcome == 'success'`),
  * and the step succeeds as soon as the endpoint answers. A broken migration
  * therefore passed CI silently — the tests ran against whatever schema

@@ -68,7 +68,7 @@ describe("login rate limit configuration", () => {
 
   it("raises the budget for the browser smoke runner in UI Quality", async () => {
     const { readFile } = await import("node:fs/promises");
-    const workflow = await readFile(".github/workflows/ui-quality.yml", "utf8");
+    const workflow = await readFile(".github/workflows/pr-checks.yml", "utf8");
 
     // The suites sign in far more often than the production budget allows, and
     // the two API_RATE_LIMIT_* overrides already there do not cover this

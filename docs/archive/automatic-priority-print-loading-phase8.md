@@ -78,7 +78,7 @@
 
 - Phases 1–7 individually documented in `docs/automatic-priority-print-loading-phase{1..7}.md`.
 - Relevant project test instructions: `docs/testing.md`.
-- GitHub workflows: `.github/workflows/ci.yml`, `ui-quality.yml`, `security.yml`, `codeql.yml`, etc.
+- GitHub workflows: `.github/workflows/ci.yml` (since 2026-11-23: `.github/workflows/pr-checks.yml`), `ui-quality.yml` (since 2026-11-23: `.github/workflows/pr-checks.yml`), `security.yml`, `codeql.yml` (since 2026-11-23: `.github/workflows/security.yml`), etc.
 - Branch: `feat/automatic-priority-print-loading`. Exactly one draft PR should collect all changes.
 
 **Do not remove `[skip ci]` during this handoff until Claude is ready to certify.**

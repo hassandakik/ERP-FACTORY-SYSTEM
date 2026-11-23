@@ -98,7 +98,7 @@ The app is designed to run on [Render](https://render.com). Key points:
 
 ## GitHub Actions CI
 
-Workflow file: `.github/workflows/ci.yml`
+Workflow file: `.github/workflows/pr-checks.yml`
 
 Triggers on `push` and `pull_request` to `main`.
 

@@ -1,19 +1,130 @@
-name: Resilience Rehearsal
+# Consolidated workflow. Each job below carries a `----- formerly ... -----`
+# marker naming the workflow file it came from. Job ids and job names (the
+# status-check contexts) are unchanged. Each job's `if:` restates the triggers,
+# branches, schedules and path filters of its former workflow, so it runs under
+# exactly the conditions it ran under before. Former workflow-level
+# permissions/env are now set on each job; the workflow itself grants nothing.
+
+name: Nightly
 
 on:
+  pull_request:
+    branches:
+      - main
   schedule:
+    - cron: "17 2 * * *"
     - cron: "17 3 * * 0"
   workflow_dispatch:
+    inputs:
+      only:
+        description: Run only the jobs that came from this former workflow
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - mutation-testing
+          - resilience-rehearsal
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: resilience-rehearsal-${{ github.ref }}
-  cancel-in-progress: true
+  group: nightly-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  paths:
+    name: Detect changed paths
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      mutation-testing-pr: ${{ steps.filter.outputs.mutation-testing-pr }}
+    steps:
+      - name: Checkout path filter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-path-filter.mjs
+          sparse-checkout-cone-mode: false
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7
+        with:
+          node-version: 24.22.2
+      - name: Evaluate former workflow path filters (fails open)
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+          PATH_FILTERS: |
+            [mutation-testing-pr]
+            server/lib/money.ts
+            server/lib/inventoryMath.ts
+            server/lib/closedPeriodError.ts
+            server/services/accounting/currencyAmounts.ts
+            server/services/accounting/currencyAmountsCore.ts
+            shared/posCfaMoney.ts
+            shared/posZmwMoney.ts
+            client/src/lib/accountingRequestIdentity.ts
+            config/mutation-testing.json
+            stryker.config.mjs
+            vitest.config.mutation.ts
+            scripts/check-mutation-floors.mjs
+            tests/**
+            server/lib/*.test.ts
+            .github/workflows/nightly.yml
+        run: node scripts/ci-path-filter.mjs
+
+  # ----- formerly .github/workflows/mutation-testing.yml (Mutation Testing) -----
+
+  mutation-testing:
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'pull_request' && (github.base_ref == 'main') && needs.paths.outputs.mutation-testing-pr != 'false')
+      || (github.event_name == 'schedule' && (github.event.schedule == '17 2 * * *'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'mutation-testing')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run Stryker
+        run: npm run test:mutation
+      - name: Check the per-file mutation score floors
+        run: npm run test:mutation:floors
+      - name: Upload the mutation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mutation-report
+          path: artifacts/mutation
+          if-no-files-found: warn
+          retention-days: 14
+
+  # ----- formerly .github/workflows/resilience-rehearsal.yml (Resilience Rehearsal) -----
+
   backup-restore-rehearsal:
+    if: |-
+      ((github.event_name == 'schedule' && (github.event.schedule == '17 3 * * 0'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'resilience-rehearsal')))
+    permissions:
+      contents: read
+
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     services:

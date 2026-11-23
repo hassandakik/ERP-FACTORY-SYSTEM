@@ -1,17 +1,35 @@
+# Consolidated workflow. Each job below carries a `----- formerly ... -----`
+# marker naming the workflow file it came from. Job ids and job names (the
+# status-check contexts) are unchanged. Each job's `if:` restates the triggers,
+# branches, schedules and path filters of its former workflow, so it runs under
+# exactly the conditions it ran under before. Former workflow-level
+# permissions/env are now set on each job; the workflow itself grants nothing.
+#
+# The complete release matrix stays MANUAL-ONLY at file level: this file must
+# never gain push/pull_request/schedule triggers (scripts/verify-phase9-current-
+# main-release.mjs and the script-inventory audit enforce it).
+
 name: Release Verification
 
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: release-verification-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+
+  # ----- formerly .github/workflows/release-verification.yml (Release Verification) -----
+
   verify:
+    if: |-
+      github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+
     runs-on: ubuntu-latest
     # Even without the duplicated coverage pass this job is long: a 13-minute
     # browser smoke plus a ~70-minute backend --complete, before the smoke
@@ -86,7 +104,7 @@ jobs:
         continue-on-error: true
         run: |
           node node_modules/prettier/bin/prettier.cjs --check \
-            .github/workflows/release-verification.yml \
+            .github/workflows/release.yml \
             config/i18n-phase9-final-release.json \
             docs/archive/translation/phase-8-current-main-reconciliation.md \
             docs/archive/translation/phase-9-current-main-release.md \

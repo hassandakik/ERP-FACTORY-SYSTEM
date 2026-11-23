@@ -1,9 +1,29 @@
-name: AI Repair Intake
+# Consolidated workflow. Each job below carries a `----- formerly ... -----`
+# marker naming the workflow file it came from. Job ids and job names (the
+# status-check contexts) are unchanged. Each job's `if:` restates the triggers,
+# branches, schedules and path filters of its former workflow, so it runs under
+# exactly the conditions it ran under before. Former workflow-level
+# permissions/env are now set on each job; the workflow itself grants nothing.
+#
+# The AI repair intake never checks out or executes code from the triggering
+# run; it only reads run metadata and files an issue. Dependabot read-only
+# validation is isolated from the token that enables auto-merge; branch
+# protection still controls approvals and all required checks.
+
+name: Bots
 
 # This intake never checks out or executes code from the triggering run; it only reads run metadata and files an issue.
 on: # zizmor: ignore[dangerous-triggers]
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
   workflow_run:
-    workflows: [CI, CodeQL, Semgrep, Security]
+    # Only push-to-main runs are acted on. Of the former list [CI, CodeQL, Semgrep,
+    # Security], only CodeQL ever ran on push; CodeQL now runs inside Security.
+    workflows: [Security]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -22,21 +42,98 @@ on: # zizmor: ignore[dangerous-triggers]
         type: string
 
 # Issue writes are granted per job rather than to the whole workflow.
+
 permissions: {}
 
 concurrency:
-  group: ai-repair-intake-${{ github.event_name }}-${{ github.event.workflow_run.name || github.run_id }}
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('dependabot-automerge-{0}', github.event.pull_request.number) || format('ai-repair-intake-{0}-{1}', github.event_name, github.event.workflow_run.name || github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+
+  # ----- formerly .github/workflows/dependabot-automerge.yml (Maintenance - Dependabot Auto Merge) -----
+
+  inspect:
+    name: Verify Dependabot update with read-only token
+    if: |-
+      github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize' || github.event.action == 'ready_for_review')
+      && (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.draft == false)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      trusted: ${{ steps.head.outputs.is_dependabot }}
+      update_type: ${{ steps.metadata.outputs.update-type }}
+    steps:
+      - name: Detect Dependabot-authored head
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          author="$(gh api "repos/${REPO}/commits/${HEAD_SHA}" --jq '.author.login // ""')"
+          if [[ "$author" == 'dependabot[bot]' ]]; then
+            echo 'is_dependabot=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'is_dependabot=false' >> "$GITHUB_OUTPUT"
+            echo "Head ${HEAD_SHA} is maintainer-authored; leaving auto-merge disabled."
+          fi
+
+      - name: Fetch Dependabot metadata without write permissions
+        if: steps.head.outputs.is_dependabot == 'true'
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ github.token }}
+
+  enable-automerge:
+    name: Queue authorized patch/minor update
+    needs: inspect
+    if: |-
+      github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize' || github.event.action == 'ready_for_review')
+      && (needs.inspect.outputs.trusted == 'true' && (needs.inspect.outputs.update_type == 'version-update:semver-patch' || needs.inspect.outputs.update_type == 'version-update:semver-minor'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      # These are needed only for gh pr merge --auto; no third-party code runs here.
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Reverify unchanged Dependabot PR head then enable auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+          current_sha="$(jq -r '.head.sha' <<<"$pr_json")"
+          author="$(jq -r '.user.login' <<<"$pr_json")"
+          head_repo="$(jq -r '.head.repo.full_name // ""' <<<"$pr_json")"
+          base="$(jq -r '.base.ref' <<<"$pr_json")"
+          draft="$(jq -r '.draft' <<<"$pr_json")"
+          [[ "$current_sha" == "$EXPECTED_HEAD_SHA" && "$author" == 'dependabot[bot]' &&
+             "$head_repo" == "$GITHUB_REPOSITORY" && "$base" == main && "$draft" == false ]] || {
+            echo "::notice::PR head or trust state changed since read-only inspection; refusing auto-merge."
+            exit 0
+          }
+          gh pr merge --auto --merge "$PR_URL"
+
+  # ----- formerly .github/workflows/ai-repair-intake.yml (AI Repair Intake) -----
+
   reconcile-main-workflow:
     name: Reconcile repair issue for main workflow
-    if: >-
-      github.event_name == 'workflow_run' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      (github.event.workflow_run.conclusion == 'failure' ||
-       github.event.workflow_run.conclusion == 'success')
+    if: |-
+      ((github.event_name == 'workflow_run')
+      || (github.event_name == 'workflow_dispatch'))
+      && (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.conclusion == 'failure' ||  github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -143,7 +240,10 @@ jobs:
 
   manual-evidence-intake:
     name: Create repair issue from supplied evidence
-    if: github.event_name == 'workflow_dispatch'
+    if: |-
+      ((github.event_name == 'workflow_run')
+      || (github.event_name == 'workflow_dispatch'))
+      && (github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

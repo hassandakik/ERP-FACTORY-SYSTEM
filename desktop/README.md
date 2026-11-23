@@ -42,7 +42,7 @@ npm run build:unsigned
 
 ## Step-by-step: build via GitHub Actions (recommended)
 
-The workflow at `.github/workflows/build-windows.yml` builds on `windows-latest`.
+The workflow at `.github/workflows/native-builds.yml` builds on `windows-latest`.
 
 ### Trigger option A — push a tag
 
@@ -156,7 +156,7 @@ desktop/
 
 .github/
 └── workflows/
-    └── build-windows.yml      — GitHub Actions workflow (Windows runner, produces MSIX)
+    └── native-builds.yml      — GitHub Actions workflow (Windows runner, produces MSIX)
 ```
 
 No files in the existing web app (`client/`, `server/`, `shared/`) were changed.

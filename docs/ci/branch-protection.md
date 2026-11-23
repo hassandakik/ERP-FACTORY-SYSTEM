@@ -6,6 +6,80 @@ Audit baseline: `cefa631f157559ceca6d604818a9a003d63dc338`.
 
 Wave 1 is an inventory and ownership exercise only. It does **not** weaken, delete, rename, or change the trigger of any check. Later consolidation waves must preserve equivalent or stronger coverage before retiring a workflow or required status context.
 
+## Workflow consolidation (2026-11-23)
+
+The 52 workflow files were consolidated into 18. **No status-check name changed**, so the branch ruleset needs no edit. Workflow file names in the Wave 1 inventory tables further down are the pre-consolidation names; use this table to find where each job now lives.
+
+How a moved job keeps its exact former behaviour:
+
+- Its job id and its `name:` (the status-check context) are unchanged. Where an id collided, the old id was kept as `name:`.
+- Its `if:` restates the former workflow's triggers: event, branch or tag, base branch, cron string (`github.event.schedule`), and `workflow_dispatch`. The former `if:` is appended verbatim.
+- Former workflow-level `paths:` filters run in a `Detect changed paths` job (`scripts/ci-path-filter.mjs`). It **fails open**: whenever the changed files cannot be determined exactly, every job runs.
+- Former workflow-level `permissions` and `env` are set on each job. Every consolidated workflow itself declares `permissions: {}`.
+- Manual runs take an `only` input that selects the jobs of one former workflow.
+
+Files deliberately **not** merged:
+
+- `nightly-training-audit.yml` and `publish-training-video.yml`: `training/gateway/api/upload-url.js` authorizes uploads by the OIDC `workflow_ref` of these exact paths. `training-videos.yml` and `nightly-system-regression.yml` are reusable workflows called by the nightly audit.
+- `ci-repair-bot.yml`, `backup-restore-verification.yml`, `remote-support-rollout-e2e.yml` and `pullfrog.yml` are **disabled in GitHub**. That state belongs to the workflow, not the YAML, so merging any of them into an active file would silently re-enable it.
+- `release.yml` holds only the manual release matrix. It must stay free of automatic triggers at file level.
+- `main-certification.yml` is the post-merge certification; the CircleCI bridge looks it up by name.
+
+| Old workflow file | New file | Jobs (check name) |
+|---|---|---|
+| `ci.yml` | `pr-checks.yml` | `Detect Changes`, `Repository Audits`, `Type-check`, `Lint / Format`, `Build`, `Backend / Database Tests (${{ matrix.shard }}/8)`, `Backend Coverage Thresholds`, `Frontend Tests`, `Check / Build / Lint / Test` **(required)** |
+| `ui-quality.yml` | `pr-checks.yml` | `Detect UI quality changes` (id `changes`→`ui-changes`), `Classified untranslated-text audit` **(required)**, `RTL / Accessibility`, `Mobile Responsiveness` |
+| `actions-quality.yml` | `pr-checks.yml` | `actionlint` **(required)**, `zizmor` **(required)** |
+| `protection-policy.yml` | `pr-checks.yml` | `Protection policy contract` |
+| `code-file-line-policy.yml` | `pr-checks.yml` | `Source file line policy` |
+| `loc-size-audit.yml` | `pr-checks.yml` | `Count tracked source file lines` |
+| `database-migration-tests.yml` | `pr-checks.yml` | `Migrations (fresh install, adoption, no-DDL boot)` |
+| `security.yml` | `security.yml` | `Dependency audit` **(required)**, `Dependency Review`, `Secret scan` **(required)**, `Focused security readiness` **(required)** |
+| `codeql.yml` | `security.yml` | `Analyze JavaScript / TypeScript` **(required)** |
+| `semgrep.yml` | `security.yml` | `Semgrep CE new-findings gate` **(required)**, `Semgrep CE full repository audit` |
+| `security-fuzz.yml` | `security.yml` | `Fuzz security input boundaries` |
+| `scorecards.yml` | `security.yml` | `Scorecards analysis` |
+| `browser-e2e.yml` | `e2e.yml` | `transactional-browser-e2e` |
+| `business-journeys.yml` | `e2e.yml` | `business-journeys` |
+| `realtime-verification.yml` | `e2e.yml` | `realtime-browser-verification` |
+| `performance-database-safety.yml` | `e2e.yml` | `query-safety` |
+| `desktop-shell.yml` | `native-builds.yml` | `Launch the real Electron shell` |
+| `mobile-shell.yml` | `native-builds.yml` | `Run the native bundle at the WebView origin` |
+| `build-windows.yml` | `native-builds.yml` | `build-msix` |
+| `gradle-wrapper-integrity.yml` | `native-builds.yml` | `Verify official Gradle wrapper and distribution` |
+| `offline-phase5-acceptance.yml` | `phase-contracts.yml` | `acceptance-unit` |
+| `offline-phase5-check.yml` | `phase-contracts.yml` | `encrypted-snapshots`, `repository-typecheck`, `frontend-regression`, `production-build` |
+| `offline-phase6-contract.yml` | `phase-contracts.yml` | `Non-destructive release-gate tests` |
+| `offline-phase7-contract.yml` | `phase-contracts.yml` | `writer-fence-contract` |
+| `offline-phase8-contract.yml` | `phase-contracts.yml` | `phase8-contract` |
+| `offline-phase9-contract.yml` | `phase-contracts.yml` | `phase9-contract` |
+| `stock-transfer-order-wa-certification.yml` | `phase-contracts.yml` | `Typecheck, build and focused revision tests`, `Disposable PostgreSQL 18 schema integration` |
+| `intercompany-phase5-isolated.yml` | `phase-contracts.yml` | `phase5-isolated` |
+| `factory-blue-theme-phase5.yml` | `phase-contracts.yml` | `Theme contracts and 36-case responsive matrix` |
+| `mutation-testing.yml` | `nightly.yml` | `mutation-testing` |
+| `resilience-rehearsal.yml` | `nightly.yml` | `backup-restore-rehearsal` |
+| `production-canary.yml` | `repo-maintenance.yml` | `Verify production health` |
+| `repository-janitor.yml` | `repo-maintenance.yml` | `Delete only confirmed merged branch refs`, `Read-only stale-branch audit` |
+| `architecture-drift.yml` | `repo-maintenance.yml` | `Detect dependency and repository drift` |
+| `dependency-toolchain-health.yml` | `repo-maintenance.yml` | `Production dependency / toolchain health`, `Full dependency audit including dev tooling` |
+| `release-governance.yml` | `repo-maintenance.yml` | `Protect main and release path` **(post-merge)** |
+| `release-verification.yml` | `release.yml` | `verify` |
+| `dependabot-automerge.yml` | `bots.yml` | `Verify Dependabot update with read-only token`, `Queue authorized patch/minor update` |
+| `ai-repair-intake.yml` | `bots.yml` | `Reconcile repair issue for main workflow`, `Create repair issue from supplied evidence` |
+| `ci-repair-sweep.yml` | `ci-repair-bot.yml` | `Sweep trusted open PRs…` inlined as job `continue-sweep` (`Re-sweep for remaining red PRs`) |
+| `main-certification.yml` | `main-certification.yml` (unchanged) | — |
+| `nightly-training-audit.yml` | `nightly-training-audit.yml` (unchanged) | — |
+| `publish-training-video.yml` | `publish-training-video.yml` (unchanged) | — |
+| `training-videos.yml` | `training-videos.yml` (unchanged) | — |
+| `nightly-system-regression.yml` | `nightly-system-regression.yml` (unchanged) | — |
+| `backup-restore-verification.yml` | `backup-restore-verification.yml` (unchanged) | — |
+| `remote-support-rollout-e2e.yml` | `remote-support-rollout-e2e.yml` (unchanged) | — |
+| `pullfrog.yml` | `pullfrog.yml` (unchanged) | — |
+| `ci-repair-bot.yml` | `ci-repair-bot.yml` (unchanged; absorbs ci-repair-sweep) | — |
+| `edge-phase3-validate-once.yml` | **deleted** | only trigger was a push to a deleted branch |
+| `universal-excel-phase10-database.yml` | **deleted** | only trigger was a push to a deleted branch |
+| `universal-excel-phase10-i18n.yml` | **deleted** | only trigger was a push to a deleted branch |
+
 ## Live main ruleset
 
 The active repository ruleset is `Phase 1 - Protect main and Release Governance`. It targets `refs/heads/main` and currently enforces:

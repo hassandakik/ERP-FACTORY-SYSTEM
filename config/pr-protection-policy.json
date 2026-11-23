@@ -26,14 +26,14 @@
     "ci/circleci: security-readiness"
   ],
   "producers": {
-    "Check / Build / Lint / Test": ".github/workflows/ci.yml",
+    "Check / Build / Lint / Test": ".github/workflows/pr-checks.yml",
     "Secret scan": ".github/workflows/security.yml",
     "Dependency audit": ".github/workflows/security.yml",
     "Focused security readiness": ".github/workflows/security.yml",
-    "Analyze JavaScript / TypeScript": ".github/workflows/codeql.yml",
-    "Semgrep CE new-findings gate": ".github/workflows/semgrep.yml",
-    "actionlint": ".github/workflows/actions-quality.yml",
-    "zizmor": ".github/workflows/actions-quality.yml",
-    "Classified untranslated-text audit": ".github/workflows/ui-quality.yml"
+    "Analyze JavaScript / TypeScript": ".github/workflows/security.yml",
+    "Semgrep CE new-findings gate": ".github/workflows/security.yml",
+    "actionlint": ".github/workflows/pr-checks.yml",
+    "zizmor": ".github/workflows/pr-checks.yml",
+    "Classified untranslated-text audit": ".github/workflows/pr-checks.yml"
   }
 }

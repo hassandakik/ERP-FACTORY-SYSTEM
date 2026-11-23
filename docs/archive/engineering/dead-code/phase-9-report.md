@@ -7,7 +7,7 @@
 Every file in `scripts/`, `build/` and the repository root was searched for references in
 `package.json` scripts, `.github/workflows`, `render.yaml`, other scripts, tests, configs and
 operational docs. Every `package.json` script target and every `node scripts/...` call in the
-workflows was checked to exist (all do; `build-windows.yml` runs `scripts/generate-icons.js`
+workflows was checked to exist (all do; `build-windows.yml` (since 2026-11-23: `.github/workflows/native-builds.yml`) runs `scripts/generate-icons.js`
 inside `desktop/`).
 
 ## Removed (8)
