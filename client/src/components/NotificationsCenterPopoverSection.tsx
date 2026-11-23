@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Bell, CheckCheck, ExternalLink, Loader2 } from "lucide-react";
 import { TABS, useNotificationsCenterState } from "./useNotificationsCenterState";
 import { NotificationsCenterPopoverSectionContent } from "./NotificationsCenterPopoverSectionContent";
+import { PushNotificationControl } from "./PushNotificationControl";
 
 export function NotificationsCenterPopoverSection({
   activeTab,
@@ -131,6 +132,8 @@ export function NotificationsCenterPopoverSection({
             )}
           </div>
         </div>
+
+        <PushNotificationControl />
 
         {/* Tab bar */}
         <div className="erp-mobile-scroll-tabs pb-1">
