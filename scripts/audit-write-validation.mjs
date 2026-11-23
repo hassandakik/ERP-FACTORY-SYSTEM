@@ -109,7 +109,7 @@ function main() {
     console.error(
       `\n${result.unvalidated} write route(s) without validateRequest. Every POST, PUT, PATCH and ` +
         `DELETE route must mount validateRequest({ body, params, query }) from ` +
-        `server/lib/validateRequest.ts after its guards; see docs/write-route-validation.md. ` +
+        `server/lib/validateRequest.ts after its guards; see docs/security/write-route-validation.md. ` +
         `Run with --list to see them.`
     );
     process.exit(1);

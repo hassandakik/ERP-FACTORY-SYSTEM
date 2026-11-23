@@ -7,13 +7,15 @@ import {
   releaseAccountingRequestIdentity,
   shouldReleaseAccountingRequestIdentity,
 } from "../client/src/lib/accountingRequestIdentity";
-import voucherReview from "../config/voucher-write-evidence-review.json";
-import writeEvidenceBaseline from "../config/write-evidence-baseline.json";
+import ratchetsDocument from "../config/ratchets.json";
 import { auditWriteEvidence } from "../scripts/audit-write-evidence.mjs";
 import {
   isPhase4OperationalVoucherRequest,
   resolvePhase4OperationalVoucherCompanyId,
 } from "../server/services/accounting/operationalVoucherRequestBoundary";
+
+const voucherReview = ratchetsDocument.ratchets["voucher-write-evidence-review"];
+const writeEvidenceBaseline = ratchetsDocument.ratchets["write-evidence-baseline"];
 
 const PHASE4_WRITERS = [
   "server/routes/employees/salaryAdvanceRoutes.ts",

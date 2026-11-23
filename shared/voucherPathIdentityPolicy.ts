@@ -12,7 +12,7 @@ export function isVoucherRequestPayload(value: unknown): value is VoucherRequest
 
 /**
  * Phase 5 is intentionally family-scoped. These are the remaining operational
- * voucher-producing families from config/voucher-write-evidence-review.json.
+ * voucher-producing families from config/ratchets.json (voucher-write-evidence-review).
  * Sibling mutations inside a protected family may receive the same retry guard;
  * that is safe and prevents a future accounting branch from silently escaping.
  */

@@ -9,7 +9,7 @@ Branch: `refactor/remove-any-and-obsolete-env-flags`
 3. `scripts/verify-clean-maintenance-types.mjs`: invokes the established AST-based type-escape counter for nine maintenance files cleared in Phase 2; rejects any new explicit `any`, `as any`, or suppression in them, and fails closed if files go missing. It does **not** claim a zero baseline for all test files.
 4. `tests/type-env-regression.node.test.mjs`: seven `node:test` fixtures verify duplicate, retired, cross-file, narrative comment, type escape, clean type, and missing-file behavior.
 5. `package.json`: exposes `verify:clean-maintenance-types` and `test:type-env-policy`.
-6. `.github/workflows/ci.yml`: repository audit job now runs both new commands alongside `verify:env-docs` and the preexisting `audit:type-escapes` check on pull requests.
+6. `.github/workflows/ci.yml` (since 2026-11-23: `.github/workflows/pr-checks.yml`): repository audit job now runs both new commands alongside `verify:env-docs` and the preexisting `audit:type-escapes` check on pull requests.
 
 ## Protection boundaries
 

@@ -1,4 +1,5 @@
-// Request schemas for ./loadingDispatchRoutes.ts (kept apart for the source-size cap).
+// Request schemas for ./loadingDispatchRoutes.ts and its registerFactoryLoadingDispatchRoutesStep1/2
+// siblings (kept apart for the source-size cap).
 import { z } from "zod";
 import { emptyQuery, idParams, positiveIntParam, type RequestSchemas } from "../../../lib/validateRequest";
 

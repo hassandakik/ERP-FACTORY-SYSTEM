@@ -1,0 +1,20 @@
+// Extracted from ./registerFactoryStockEntryRoutesPart1.ts
+import type { Request, Response } from "express";
+import { isFactorySessionLocation } from "../../helpers/companyOwnership";
+
+export async function handlePostFactoryStockEntryStep1(req: Request, res: Response) {
+  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+
+  const { items, erpLocationId, mixBatchId, entryDate } = req.body;
+  if (!items || !Array.isArray(items) || items.length === 0) {
+    return { done: true as const, value: res.status(400).json({ message: "items array is required" }) };
+  }
+  if (!erpLocationId) {
+    return { done: true as const, value: res.status(400).json({ message: "Location is required" }) };
+  }
+  if (!(await isFactorySessionLocation(req.session, erpLocationId))) {
+    return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
+  }
+  return { done: false as const, companyId, items, erpLocationId, mixBatchId, entryDate };
+}

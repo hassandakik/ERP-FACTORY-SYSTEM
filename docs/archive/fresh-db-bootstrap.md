@@ -20,7 +20,7 @@ the runtime migration set, not merely out of order.
 
 Two facts combine:
 
-1. **`drizzle-kit push` is intentionally disabled.** Per `docs/deployment.md`,
+1. **`drizzle-kit push` is intentionally disabled.** Per `docs/operations/deployment.md`,
    runtime schema is driven solely by the idempotent SQL array in
    `server/startup-schema/` (extracted from `server/index.ts`); `drizzle-kit
    push` is documented as "blocked by schema drift" and must not be run.

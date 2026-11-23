@@ -20,7 +20,7 @@ describe("documentation state index", () => {
       .map((result) => `${result.doc} claims ${result.claimed} for ${result.id}; actual ${result.actual}`);
 
     // This is the one kind of doc rot a script can actually catch, and it is
-    // the kind that recurs here: docs/god-file-split-program.md tracked a
+    // the kind that recurs here: docs/engineering/god-file-split-program.md tracked a
     // backlog number in prose and drifted to roughly double the real figure in
     // two different places.
     expect(mismatches, `Documented figures out of date:\n${mismatches.join("\n")}`).toEqual([]);

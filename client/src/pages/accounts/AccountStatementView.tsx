@@ -9,6 +9,7 @@ import { FxAgentEurStatement } from "./FxAgentEurStatement";
 import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { drCrClass } from "@/lib/formatNumber";
 import "./propertiesLedger.css";
+import "./propertiesLedgerPart2.css";
 import {
   AccountStatementOpeningBalanceKpi,
   OpeningBalanceAmount,

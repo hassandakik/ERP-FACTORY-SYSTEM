@@ -12,7 +12,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const GITHUB_CI = ".github/workflows/ci.yml";
+const GITHUB_CI = ".github/workflows/pr-checks.yml";
 const MAIN_CERTIFICATION = ".github/workflows/main-certification.yml";
 const CIRCLECI = ".circleci/config.yml";
 const SHADOW_CIRCLECI = ".github/workflows/circleci-parity.yml";

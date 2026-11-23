@@ -23,7 +23,7 @@ import { toMoney } from "../../../lib/money";
  * It runs inside the caller's transaction and returns the raw-stock row the
  * response needs, which is the one value the branch produced for its caller.
  *
- * config/report-characterization.json pins the endpoint's output across the move.
+ * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
 /** The transaction handle drizzle hands to a `db.transaction` callback. */
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

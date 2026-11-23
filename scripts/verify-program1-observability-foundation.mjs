@@ -17,7 +17,7 @@ const requiredFiles = [
   "client/src/lib/clientObservability.ts",
   "client/src/components/ObservabilityErrorBoundary.tsx",
   "docs/archive/program-1-observability-roadmap.md",
-  "docs/program-1-incident-response-runbook.md",
+  "docs/operations/program-1-incident-response-runbook.md",
 ];
 for (const file of requiredFiles) if (!fs.existsSync(file)) throw new Error(`Program 1 missing required file: ${file}`);
 const read = (file) => fs.readFileSync(file, "utf8");
@@ -31,7 +31,7 @@ const alertRuntime = read("server/lib/operationalAlertRuntime.ts");
 const requestLogger = read("server/middleware/requestLogger.ts");
 const intake = read("server/middleware/clientObservability.ts");
 const roadmap = read("docs/archive/program-1-observability-roadmap.md");
-const runbook = read("docs/program-1-incident-response-runbook.md");
+const runbook = read("docs/operations/program-1-incident-response-runbook.md");
 const checks = [
   [logger.includes("SENSITIVE_KEY_PATTERN") && logger.includes("JSON.stringify(entry)"), "logger must remain structured and redacted"],
   [trace.includes("AsyncLocalStorage") && trace.includes("normaliseRouteTemplate"), "trace context must remain concurrency safe and normalized"],

@@ -49,12 +49,12 @@ export interface NetProfitData {
  * query uses, and all of it runs in a single Promise.all so the probe costs no
  * sequential latency. Splitting it further would serialise the batch.
  *
- * config/report-characterization.json pins the endpoint's output across the move.
+ * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
 export async function loadNetProfitData(
   companyId: number,
   toDate: string | null | undefined,
-  liveBusinessDate?: string | null,
+  liveBusinessDate?: string | null
 ): Promise<NetProfitData> {
   // Program 6D optimization: replace the large per-row entry materialisations
   // with grouped-SQL queries. Wave 10: customers, suppliers and employees come
@@ -269,7 +269,10 @@ export async function loadNetProfitData(
       });
       profitAndLossBalances.set(Number(row.ledger_account_id), {
         debit: toMoney(row.total_debit).minus(toMoney(row.close_debit)).minus(toMoney(row.future_pnl_debit)).toNumber(),
-        credit: toMoney(row.total_credit).minus(toMoney(row.close_credit)).minus(toMoney(row.future_pnl_credit)).toNumber(),
+        credit: toMoney(row.total_credit)
+          .minus(toMoney(row.close_credit))
+          .minus(toMoney(row.future_pnl_credit))
+          .toNumber(),
       });
     }
   }

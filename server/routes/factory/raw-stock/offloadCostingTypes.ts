@@ -15,7 +15,7 @@ import { factoryContainerCommissions } from "@shared/schema";
  * charge whose rate the helper could not resolve) return a typed failure rather
  * than writing the response, so the route keeps sole ownership of `res`.
  *
- * config/report-characterization.json pins the endpoint's output across the move.
+ * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
 /** The commission block as the offload request sends it. */
 export interface OffloadCommissionInput {

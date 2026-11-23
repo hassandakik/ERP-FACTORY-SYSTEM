@@ -1,0 +1,455 @@
+# Consolidated workflow. Each job below carries a `----- formerly ... -----`
+# marker naming the workflow file it came from. Job ids and job names (the
+# status-check contexts) are unchanged. Each job's `if:` restates the triggers,
+# branches, schedules and path filters of its former workflow, so it runs under
+# exactly the conditions it ran under before. Former workflow-level
+# permissions/env are now set on each job; the workflow itself grants nothing.
+#
+# A manual run must name ONE former workflow (no "all"), so dispatching the
+# read-only production canary can never also start the branch janitor.
+#
+# Release Governance ("Protect main and release path") is post-merge and
+# scheduled only: this file must never gain a pull_request trigger
+# (scripts/verify-pr-protection-policy.mjs enforces it).
+
+name: Repository Maintenance
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "*/15 * * * *"
+    - cron: "43 4 * * *"
+    - cron: "29 2 * * 3"
+    - cron: "17 4 * * 1"
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Run only the jobs that came from this former workflow
+        required: true
+        default: production-canary
+        type: choice
+        options:
+          - production-canary
+          - repository-janitor
+          - architecture-drift
+          - dependency-toolchain-health
+          - release-governance
+
+permissions: {}
+
+concurrency:
+  group: repo-maintenance-${{ github.event_name }}-${{ github.event.schedule || inputs.only || '' }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event.schedule == '*/15 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.only == 'production-canary') }}
+
+jobs:
+  paths:
+    name: Detect changed paths
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      dependency-toolchain-health-push: ${{ steps.filter.outputs.dependency-toolchain-health-push }}
+    steps:
+      - name: Checkout path filter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-path-filter.mjs
+          sparse-checkout-cone-mode: false
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7
+        with:
+          node-version: 24.22.2
+      - name: Evaluate former workflow path filters (fails open)
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+          PATH_FILTERS: |
+            [dependency-toolchain-health-push]
+            package.json
+            package-lock.json
+            .node-version
+            .nvmrc
+            .replit
+            render.yaml
+            .circleci/config.yml
+            .github/dependabot.yml
+            .github/workflows/**
+            scripts/audit-toolchain-coherence.mjs
+            scripts/verify-dependency-audit.mjs
+            scripts/verify-lockfile-registry.mjs
+            scripts/verify-workspace-lockfile-hygiene.mjs
+        run: node scripts/ci-path-filter.mjs
+
+  # ----- formerly .github/workflows/production-canary.yml (Maintenance - Production Canary) -----
+
+  canary:
+    name: Verify production health
+    if: |-
+      ((github.event_name == 'schedule' && (github.event.schedule == '*/15 * * * *'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'production-canary'))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      PRODUCTION_HEALTH_URL: ${{ secrets.PRODUCTION_HEALTH_URL }}
+    steps:
+      - name: Keep canary inert until endpoint is configured
+        if: env.PRODUCTION_HEALTH_URL == ''
+        run: echo "PRODUCTION_HEALTH_URL is not configured; canary remains inert until the secret is added."
+
+      - name: Check production health endpoint
+        if: env.PRODUCTION_HEALTH_URL != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$RUNNER_TEMP/health-response.txt"
+          code=$(curl --silent --show-error --location \
+            --connect-timeout 10 --max-time 30 \
+            --retry 2 --retry-delay 2 --retry-all-errors \
+            --output "$response" --write-out '%{http_code}' \
+            "$PRODUCTION_HEALTH_URL")
+          if [[ ! "$code" =~ ^2[0-9][0-9]$ ]]; then
+            echo "Production health check returned HTTP $code"
+            sed -n '1,40p' "$response" || true
+            exit 1
+          fi
+          echo "Production health endpoint returned HTTP $code"
+
+  # ----- formerly .github/workflows/repository-janitor.yml (Maintenance - Repository Janitor) -----
+
+  cleanup:
+    name: Delete only confirmed merged branch refs
+    if: |-
+      ((github.event_name == 'schedule' && (github.event.schedule == '43 4 * * *'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'repository-janitor'))
+    runs-on: ubuntu-26.04
+    # The single mutation job needs write only to delete exact verified branch refs.
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Delete branches only when merged head still matches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$REPO/pulls?state=closed&per_page=100" \
+            --jq '.[] | select(.merged_at != null) | select(.head.repo.full_name == .base.repo.full_name) | [.head.ref,.head.sha] | @tsv' \
+            | sort -u \
+            | while IFS=$'\t' read -r branch merged_head_sha; do
+                [ -z "$branch" ] && continue
+                [ "$branch" = "$DEFAULT_BRANCH" ] && continue
+                if gh api "repos/$REPO/branches/$branch" >/dev/null 2>&1; then
+                  open_count=$(gh api "repos/$REPO/pulls?state=open&head=$REPO_OWNER:$branch&per_page=1" --jq 'length')
+                  [ "$open_count" != "0" ] && continue
+                  current_sha=$(gh api "repos/$REPO/git/ref/heads/$branch" --jq '.object.sha')
+                  if [ "$current_sha" = "$merged_head_sha" ]; then
+                    echo "Deleting merged branch whose head is unchanged: $branch ($current_sha)"
+                    gh api -X DELETE "repos/$REPO/git/refs/heads/$branch"
+                  else
+                    echo "Keeping reused/advanced branch: $branch (current $current_sha, merged head $merged_head_sha)"
+                  fi
+                fi
+              done
+
+  report:
+    name: Read-only stale-branch audit
+    if: |-
+      ((github.event_name == 'schedule' && (github.event.schedule == '43 4 * * *'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'repository-janitor'))
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Report stale unmerged branches without deleting them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d '60 days ago' +%s)
+          stale_file="$RUNNER_TEMP/stale-branches.txt"
+          : > "$stale_file"
+          gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' | while IFS= read -r branch; do
+            [ "$branch" = "$DEFAULT_BRANCH" ] && continue
+            open_count=$(gh api "repos/$REPO/pulls?state=open&head=$REPO_OWNER:$branch&per_page=1" --jq 'length')
+            [ "$open_count" != "0" ] && continue
+            commit_date=$(gh api "repos/$REPO/commits/$branch" --jq '.commit.committer.date')
+            commit_epoch=$(date -u -d "$commit_date" +%s)
+            if [ "$commit_epoch" -lt "$cutoff" ]; then
+              printf '%s | last commit %s\n' "$branch" "$commit_date" >> "$stale_file"
+            fi
+          done
+          if [ -s "$stale_file" ]; then
+            echo "Stale unmerged branches (manual review only):"
+            cat "$stale_file"
+          else
+            echo "No stale unmerged branches found."
+          fi
+
+  # ----- formerly .github/workflows/architecture-drift.yml (Maintenance - Architecture Drift) -----
+
+  drift:
+    name: Detect dependency and repository drift
+    if: |-
+      ((github.event_name == 'schedule' && (github.event.schedule == '29 2 * * 3'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'architecture-drift'))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --bin-links=true
+
+      - name: Verify repository dependency policy
+        run: |
+          npm run verify:lockfile
+          npm run verify:dependency-audit
+          npm run audit:toolchain
+
+      - name: Detect outdated dependencies
+        shell: bash
+        run: |
+          set +e
+          npm outdated
+          status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "npm outdated exit status $status is informational for scheduled drift reporting."
+
+      - name: Verify migration registry
+        run: npm run db:migrate:plan
+
+  # ----- formerly .github/workflows/dependency-toolchain-health.yml (Dependency and Toolchain Health) -----
+
+  production-health:
+    name: Production dependency / toolchain health
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'push' && (github.ref == 'refs/heads/main') && needs.paths.outputs.dependency-toolchain-health-push != 'false')
+      || (github.event_name == 'schedule' && (github.event.schedule == '17 4 * * 1'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'dependency-toolchain-health'))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+
+      - name: Install exact lockfile
+        env:
+          SKIP_GIT_HOOKS: "1"
+        run: npm ci --no-audit --bin-links=true
+
+      - name: Verify lockfile registry policy
+        run: npm run verify:lockfile
+
+      - name: Verify workspace and lockfile hygiene
+        run: node scripts/verify-workspace-lockfile-hygiene.mjs
+
+      - name: Verify toolchain coherence
+        run: npm run audit:toolchain
+
+      - name: Block high or critical production advisories
+        run: npm run verify:dependency-audit
+
+  full-tooling-audit:
+    name: Full dependency audit including dev tooling
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'push' && (github.ref == 'refs/heads/main') && needs.paths.outputs.dependency-toolchain-health-push != 'false')
+      || (github.event_name == 'schedule' && (github.event.schedule == '17 4 * * 1'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'dependency-toolchain-health'))
+      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+
+      - name: Install exact lockfile
+        env:
+          SKIP_GIT_HOOKS: "1"
+        run: npm ci --no-audit --bin-links=true
+
+      - name: Verify workspace and lockfile hygiene
+        run: node scripts/verify-workspace-lockfile-hygiene.mjs
+
+      - name: Block high or critical advisories in all dependencies
+        run: node scripts/verify-dependency-audit.mjs --include-dev
+
+  # ----- formerly .github/workflows/release-governance.yml (Release Governance) -----
+
+  governance:
+    name: Protect main and release path
+    if: |-
+      ((github.event_name == 'push' && (github.ref == 'refs/heads/main'))
+      || (github.event_name == 'schedule' && (github.event.schedule == '17 5 * * *'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'release-governance'))
+    permissions:
+      contents: read
+      pull-requests: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPOSITORY: ${{ github.repository }}
+      EVENT_NAME: ${{ github.event_name }}
+      HEAD_SHA: ${{ github.sha }}
+    steps:
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+
+      - name: Verify live main governance
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const repo = process.env.REPOSITORY;
+          const token = process.env.GH_TOKEN;
+          const eventName = process.env.EVENT_NAME;
+          const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+          const headers = {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${token}`,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "etshadierp-release-governance",
+          };
+
+          async function github(path) {
+            const response = await fetch(`https://api.github.com/repos/${repo}${path}`, { headers });
+            if (!response.ok) {
+              const body = await response.text();
+              throw new Error(`GitHub API ${response.status} for ${path}: ${body}`);
+            }
+            return response.json();
+          }
+
+          const main = await github("/branches/main");
+          const rules = await github("/rules/branches/main?per_page=100");
+          if (!Array.isArray(rules)) {
+            throw new Error("GitHub did not return the active rules that apply to main.");
+          }
+
+          if (main.protected !== true) {
+            throw new Error(
+              "main is not protected. Create an active ruleset targeting main before this repository can be release-governed.",
+            );
+          }
+
+          const ruleTypes = new Set(rules.map((rule) => rule.type));
+          const mandatoryRuleTypes = ["pull_request", "non_fast_forward", "deletion"];
+          const missingRuleTypes = mandatoryRuleTypes.filter((type) => !ruleTypes.has(type));
+          if (missingRuleTypes.length > 0) {
+            throw new Error(`main ruleset is missing required rule(s): ${missingRuleTypes.join(", ")}`);
+          }
+
+          const statusRules = rules.filter((rule) => rule.type === "required_status_checks");
+          if (statusRules.length > 0) {
+            const configuredContexts = statusRules.flatMap((rule) =>
+              Array.isArray(rule.parameters?.required_status_checks)
+                ? rule.parameters.required_status_checks.map((check) => check.context)
+                : [],
+            );
+            console.log(
+              `Main currently has ${configuredContexts.length} required status context(s); status checks are no longer part of the release-governance contract because automatic validation runs after merge on main.`,
+            );
+          }
+
+          if (eventName === "push") {
+            if (event.forced === true) {
+              throw new Error("Force pushes to main are forbidden by the release-governance contract.");
+            }
+
+            const pushedSha = event.after || process.env.HEAD_SHA;
+            if (!pushedSha || /^0+$/.test(pushedSha)) {
+              throw new Error("main deletion or an empty main push is forbidden.");
+            }
+
+            const pulls = await github(`/commits/${pushedSha}/pulls`);
+            const associatedMergedMainPr = pulls.some((pr) => pr.merged_at && pr.base?.ref === "main");
+            if (!associatedMergedMainPr) {
+              throw new Error(
+                "The new main SHA is not associated with a merged pull request targeting main. Direct pushes are forbidden.",
+              );
+            }
+          }
+
+          console.log(
+            `Release governance passed for ${eventName}; main=${main.commit.sha}; protectedRules=${mandatoryRuleTypes.join(",")}`,
+          );
+          NODE

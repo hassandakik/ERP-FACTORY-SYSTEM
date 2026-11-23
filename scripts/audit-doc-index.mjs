@@ -103,19 +103,26 @@ async function resolveFigureSource(source) {
   }
 
   if (source.kind === "auditSummary") {
-    const modules = {
-      "god-files": "./audit-god-file-boundaries.mjs",
-      "type-escapes": "./audit-type-escapes.mjs",
+    const audits = {
+      "god-files": ["./audit-god-file-boundaries.mjs", "auditGodFileBoundaries"],
+      "type-escapes": ["./audit-type-escapes.mjs", "auditTypeEscapes"],
     };
-    const specifier = modules[source.audit];
-    if (!specifier) throw new Error(`Unknown audit "${source.audit}"`);
+    const entry = audits[source.audit];
+    if (!entry) throw new Error(`Unknown audit "${source.audit}"`);
 
+    const [specifier, exportName] = entry;
     const module = await import(specifier);
-    const runner = source.audit === "god-files" ? module.auditGodFileBoundaries : module.auditTypeEscapes;
-    const summary = runner().summary;
+    const summary = module[exportName]().summary;
     const value = resolveJsonPath(summary, source.field);
     if (value === undefined) throw new Error(`Audit "${source.audit}" has no summary field ${source.field}`);
     return { value, description: `npm run audit:${source.audit} → summary.${source.field}` };
+  }
+
+  // A figure held at zero by an absolute rule (a former ratchet that reached
+  // zero). The rule itself fails on a violation; this keeps the doc saying 0.
+  if (source.kind === "zeroRule") {
+    if (!String(source.rule ?? "").trim()) throw new Error("A zeroRule figure must name the rule that holds it at zero");
+    return { value: 0, description: source.rule };
   }
 
   throw new Error(`Unknown figure source kind "${source.kind}"`);

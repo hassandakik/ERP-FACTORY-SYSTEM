@@ -1,17 +1,9 @@
-import fs from "node:fs";
-import path from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { auditWriteRouteCoverage } from "../scripts/audit-write-route-coverage.mjs";
 
-const config = JSON.parse(fs.readFileSync(path.join(process.cwd(), "config/write-route-coverage.json"), "utf8")) as {
-  uncoveredSensitiveCeiling: number;
-  guardOnlySensitiveCeiling: number;
-};
-
-describe("write-route coverage ratchet", () => {
-  it("never lets the untested write surface grow", () => {
+describe("write-route coverage", () => {
+  it("has no sensitive write route without a test", () => {
     const report = auditWriteRouteCoverage();
 
     // The smoke sweep excludes mutating endpoints on purpose, so this is the
@@ -20,26 +12,26 @@ describe("write-route coverage ratchet", () => {
     expect(
       report.summary.uncoveredSensitive,
       `${report.summary.uncoveredSensitive} write routes touching money or stock tables have no test ` +
-        `referencing them; the ceiling is ${config.uncoveredSensitiveCeiling}. Run ` +
+        `referencing them; this must be zero. Run ` +
         `\`npm run audit:write-routes -- --list\` to see them.`
-    ).toBeLessThanOrEqual(config.uncoveredSensitiveCeiling);
+    ).toBe(0);
     expect(report.failures, report.failures.join("\n")).toEqual([]);
   });
 
-  it("never lets the guard-only write surface grow", () => {
+  it("has no sensitive write route covered only by the guard sweep", () => {
     const report = auditWriteRouteCoverage();
 
     // The guard sweep took uncoveredSensitive to zero in one change, which is
     // the right thing for the property it asserts — no sensitive write route
-    // answers an unauthenticated caller — but it would make the ceiling above
+    // answers an unauthenticated caller — but it would make the check above
     // meaningless on its own. This is the number Phase F actually works
     // against: routes the sweep names and no other test does.
     expect(
       report.summary.guardOnlySensitive,
       `${report.summary.guardOnlySensitive} write routes touching money or stock are covered only by the guard ` +
-        `sweep; the ceiling is ${config.guardOnlySensitiveCeiling}. Run ` +
+        `sweep; this must be zero. Run ` +
         `\`npm run audit:write-routes -- --list\` to see them.`
-    ).toBeLessThanOrEqual(config.guardOnlySensitiveCeiling);
+    ).toBe(0);
   });
 
   it("still resolves most routes to the file that registers them", () => {

@@ -19,7 +19,7 @@ The rollout stage is independent from the lower-level runtime flags. Runtime har
 
 ## Configuration
 
-Production boot values are documented in `docs/remote-support.env.example`:
+Production boot values are documented in `docs/operations/remote-support.env.example`:
 
 - `REMOTE_SUPPORT_ROLLOUT_STAGE` selects `disabled`, `internal`, `canary`, or `general`. Set it explicitly to `disabled` for a fail-closed staged rollout.
 - `REMOTE_SUPPORT_CANARY_COMPANY_IDS` is a comma-separated list of positive company IDs permitted during the canary stage.

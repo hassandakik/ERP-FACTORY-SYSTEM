@@ -47,7 +47,7 @@ requireMarkers("docs/operations/database-backup-rollback-recovery.md", [
 // Disaster-recovery rehearsal remains a specialist workflow. Main Certification
 // owns merged-application correctness; the resilience workflow owns disposable
 // dump/restore evidence until its schedule is consolidated separately.
-requireMarkers(".github/workflows/resilience-rehearsal.yml", [
+requireMarkers(".github/workflows/nightly.yml", [
   "pg_dump",
   "verify-database-backup.mjs",
   "Restore into fresh disposable database",
@@ -228,7 +228,7 @@ requireMarkers("scripts/verify-performance-wave5-certification.mjs", [
   "certify:performance-wave5",
 ]);
 
-requireMarkers("docs/performance-wave5-production-certification.md", [
+requireMarkers("docs/archive/performance/performance-wave5-production-certification.md", [
   "PR #1599",
   "PR #1600",
   "PR #1601",

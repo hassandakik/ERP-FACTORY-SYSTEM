@@ -15,6 +15,7 @@ import { AttendanceAdminApprovalDialog } from "./factoryattendance/components/At
 import { attendanceToday } from "./factoryattendance/attendanceEditPolicy";
 import "./factoryTrackingModern.css";
 import "./factoryAttendanceRefresh.css";
+import "./factoryAttendanceRefreshPart2.css";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFactoryAttendanceState } from "./useFactoryAttendanceStatePart2";
 import { FactoryAttendanceCardSection } from "./FactoryAttendanceCardSection";

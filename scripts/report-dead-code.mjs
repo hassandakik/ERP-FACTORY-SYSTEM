@@ -235,5 +235,5 @@ if (process.argv.includes("--json")) {
     report.unusedExports.map((e) => `${e.file}: ${e.name}`)
   );
   console.log(`\nExports used only inside their own module: ${report.exportsUsedOnlyLocally}`);
-  console.log("\nThese are leads. See docs/dead-code-prevention.md before removing anything.");
+  console.log("\nThese are leads. See docs/engineering/dead-code-prevention.md before removing anything.");
 }

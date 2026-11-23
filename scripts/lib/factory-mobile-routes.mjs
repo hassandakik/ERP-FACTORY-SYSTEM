@@ -3,7 +3,7 @@
  * Kept apart so the route inventory can grow without growing the runner.
  */
 
-/** Canonical Factory destinations (docs/factory-navigation-registry.md) and key workflows. */
+/** Canonical Factory destinations (docs/navigation/factory-navigation-registry.md) and key workflows. */
 export const STATIC_ROUTES = [
   // Production / inventory
   "/factory/production-report",

@@ -1,204 +1,38 @@
 // Extracted from ./OfflinePrepPanel.tsx to keep that module under the source-size cap.
-import { getErrorDetails } from "@shared/errorUtils";
-import { useCallback, useEffect, useState } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Download,
-  Loader2,
-  Package,
-  RefreshCw,
-  Shield,
-  WifiOff,
-  XCircle,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, Clock, Download, Loader2, RefreshCw, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useToast } from "@/hooks/use-toast";
-import { useConnectivity } from "@/contexts/ConnectivityContext";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
-import { buildPacks, type OfflineReadiness, type PrepProgress } from "@/lib/offlinePrep";
-import {
-  getOfflineReadGrant,
-  getVerifiedOfflineReadScope,
-  isVerifiedOfflineReadVaultUnlocked,
-  lockVerifiedOfflineReadVault,
-  unlockVerifiedOfflineReadVault,
-} from "@/lib/offline/offlineReadCache";
-import { getScopedOfflineReadiness, runScopedOfflinePrep } from "@/lib/offline/scopedOfflinePrep";
+import { lockVerifiedOfflineReadVault } from "@/lib/offline/offlineReadCache";
 import { OfflineWriteStatusPanel } from "@/components/OfflineWriteStatusPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
-import { PACK_ICONS, formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
+import { formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
+import { OfflinePrepPanelContentSection1 } from "./OfflinePrepPanelContentSection1";
+import { OfflinePrepPanelContentSection2 } from "./OfflinePrepPanelContentSection2";
+import { useOfflinePrepPanelContentPart1 } from "./useOfflinePrepPanelContentPart1";
 
 export function OfflinePrepPanelContent() {
-  const { isOnline } = useConnectivity();
-  const language = useOptionalApplicationLanguage();
-  const t = language?.t ?? ((key: keyof typeof applicationEnglishTranslations) => applicationEnglishTranslations[key]);
-  const { toast } = useToast();
-  const { selectedCompany } = useCompany();
-  const companyId: number = selectedCompany?.id ?? 0;
-  const packs = buildPacks();
-
-  const [readiness, setReadiness] = useState<OfflineReadiness | null>(null);
-  const [progress, setProgress] = useState<PrepProgress | null>(null);
-  const [running, setRunning] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [vaultPassphrase, setVaultPassphrase] = useState("");
-  const [protectedSnapshot, setProtectedSnapshot] = useState(false);
-  const [vaultUnlocked, setVaultUnlocked] = useState(false);
-
-  useEffect(() => {
-    setVaultPassphrase("");
-    setVaultUnlocked(false);
-    setProtectedSnapshot(false);
-  }, [companyId]);
-
-  const loadReadiness = useCallback(async () => {
-    const actor = getVerifiedOfflineReadScope();
-    if (!actor || actor.companyId !== companyId) {
-      setReadiness(null);
-      setProtectedSnapshot(false);
-      setVaultUnlocked(false);
-      return;
-    }
-    const [r, grant] = await Promise.all([getScopedOfflineReadiness(actor), getOfflineReadGrant(actor)]);
-    setReadiness(r);
-    setProtectedSnapshot(grant?.protection === "erp-offline-aes-gcm-v1");
-    setVaultUnlocked(isVerifiedOfflineReadVaultUnlocked(actor));
-  }, [companyId]);
-
-  useEffect(() => {
-    void loadReadiness();
-    window.addEventListener("erp:offline-read-scope-verified", loadReadiness);
-    return () => window.removeEventListener("erp:offline-read-scope-verified", loadReadiness);
-  }, [loadReadiness]);
-
-  const handlePrepare = async () => {
-    if (vaultPassphrase.length < 12) {
-      toast({
-        title: t("offlineVault.passphraseRequiredTitle"),
-        description: t("offlineVault.passphraseRequiredDetail"),
-        variant: "destructive",
-      });
-      return;
-    }
-    if (!isOnline) {
-      toast({
-        title: "You're offline",
-        description: "Connect to the internet first to prepare offline data.",
-        variant: "destructive",
-      });
-      return;
-    }
-    setRunning(true);
-    setDetailsOpen(true);
-    setProgress({
-      phase: "sw",
-      currentLabel: "Initialising…",
-      totalDatasets: 0,
-      completedDatasets: 0,
-      failedDatasets: 0,
-      percent: 0,
-      results: [],
-      errors: [],
-    });
-
-    try {
-      const outcome = await runScopedOfflinePrep(
-        companyId,
-        (p) => setProgress({ ...p }),
-        selectedCompany?.companyType ?? "properties",
-        vaultPassphrase
-      );
-      await loadReadiness();
-      if (outcome.phase === "done") {
-        toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
-      } else {
-        toast({
-          title: t("offlineReads.incompleteTitle"),
-          description: t("offlineReads.incompleteDetail"),
-          variant: "destructive",
-        });
-      }
-    } catch (e) {
-      toast({
-        title: "Preparation failed",
-        description: getErrorDetails(e).optionalMessage || "Unknown error",
-        variant: "destructive",
-      });
-    } finally {
-      setVaultPassphrase("");
-      setRunning(false);
-    }
-  };
-
-  const handleUnlock = async () => {
-    const unlocked = await unlockVerifiedOfflineReadVault(vaultPassphrase);
-    setVaultPassphrase("");
-    setVaultUnlocked(unlocked);
-    toast({
-      title: unlocked ? "Offline snapshots unlocked" : "Unlock failed",
-      description: unlocked
-        ? "Prepared data is available only while your verified session remains active."
-        : "Check your passphrase and your verified session. No saved data was changed.",
-      variant: unlocked ? "default" : "destructive",
-    });
-  };
-
-  // Summarise readiness
-  const statusBadge = () => {
-    if (running)
-      return (
-        <Badge variant="outline" className="gap-1">
-          <Loader2 className="h-3 w-3 animate-spin" />
-          Preparing…
-        </Badge>
-      );
-    if (!readiness || readiness.preparedAt === null)
-      return (
-        <Badge variant="outline" className="gap-1 text-muted-foreground">
-          <WifiOff className="h-3 w-3" />
-          Not prepared
-        </Badge>
-      );
-    if (readiness.ready && protectedSnapshot && !vaultUnlocked)
-      return (
-        <Badge variant="outline" className="gap-1">
-          <Shield className="h-3 w-3" />
-          Prepared · Locked
-        </Badge>
-      );
-    if (readiness.ready)
-      return (
-        <Badge className="gap-1 bg-green-600 dark:bg-green-700 text-white">
-          <CheckCircle2 className="h-3 w-3" />
-          {t("offlineReads.readyLabel")}
-        </Badge>
-      );
-    if (readiness.partial)
-      return (
-        <Badge className="gap-1 bg-amber-500 dark:bg-amber-600 text-white">
-          <AlertCircle className="h-3 w-3" />
-          Partially Ready
-        </Badge>
-      );
-    return (
-      <Badge variant="destructive" className="gap-1">
-        <XCircle className="h-3 w-3" />
-        Not Ready
-      </Badge>
-    );
-  };
+  const step1Result = useOfflinePrepPanelContentPart1();
+  const {
+    isOnline,
+    t,
+    packs,
+    readiness,
+    progress,
+    running,
+    detailsOpen,
+    setDetailsOpen,
+    vaultPassphrase,
+    setVaultPassphrase,
+    protectedSnapshot,
+    vaultUnlocked,
+    setVaultUnlocked,
+    handlePrepare,
+    handleUnlock,
+    statusBadge,
+  } = step1Result;
 
   return (
     <div className="space-y-4">
@@ -229,34 +63,7 @@ export function OfflinePrepPanelContent() {
 
       {/* Pack status grid (show after first prep) */}
       {readiness && readiness.preparedAt && Object.keys(readiness.packSummary).length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {packs.map((pack) => {
-            const summary = readiness.packSummary[pack.id];
-            const Icon = PACK_ICONS[pack.id] ?? Package;
-            const ok = !!summary && summary.count >= 0;
-            return (
-              <Card key={pack.id} className="bg-muted/30">
-                <CardContent className="p-3 flex flex-col gap-1">
-                  <div className="flex items-center gap-1.5">
-                    <Icon
-                      className={`h-3.5 w-3.5 ${ok ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
-                    />
-                    <span className="text-xs font-medium">{pack.label.split(" (")[0]}</span>
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {ok ? (
-                      <span className="text-green-700 dark:text-green-400 font-medium">
-                        {summary.count.toLocaleString()} records
-                      </span>
-                    ) : (
-                      <span className="text-destructive">No data</span>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+        <OfflinePrepPanelContentSection1 packs={packs} readiness={readiness} />
       )}
 
       {/* Encrypted snapshot vault: never store the passphrase or bypass live auth. */}
@@ -371,46 +178,12 @@ export function OfflinePrepPanelContent() {
 
           {/* Dataset detail list */}
           {progress.results.length > 0 && (
-            <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
-              <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="text-xs gap-1 h-7 px-2">
-                  {detailsOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                  {detailsOpen ? "Hide" : "Show"} dataset details
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="mt-2 space-y-1 max-h-60 overflow-y-auto pr-1">
-                  {packs.map((pack) => {
-                    const packResults = progress.results.filter((r) => r.packId === pack.id);
-                    if (packResults.length === 0) return null;
-                    const Icon = PACK_ICONS[pack.id] ?? Package;
-                    return (
-                      <div key={pack.id}>
-                        <div className="flex items-center gap-1 text-xs font-semibold text-muted-foreground mt-2 mb-1">
-                          <Icon className="h-3 w-3" />
-                          {pack.label}
-                        </div>
-                        {packResults.map((r) => (
-                          <div key={r.datasetId} className="flex items-center justify-between text-xs py-0.5 pl-4">
-                            <div className="flex items-center gap-1.5">
-                              {r.success ? (
-                                <CheckCircle2 className="h-3 w-3 text-green-600 dark:text-green-400 shrink-0" />
-                              ) : (
-                                <XCircle className="h-3 w-3 text-destructive shrink-0" />
-                              )}
-                              <span className={r.success ? "text-foreground" : "text-muted-foreground"}>{r.label}</span>
-                            </div>
-                            <span className="text-muted-foreground tabular-nums">
-                              {r.success ? `${r.count.toLocaleString()} records` : (r.error ?? "failed")}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
+            <OfflinePrepPanelContentSection2
+              detailsOpen={detailsOpen}
+              setDetailsOpen={setDetailsOpen}
+              packs={packs}
+              progress={progress}
+            />
           )}
 
           {/* Errors */}

@@ -19,7 +19,7 @@ import { factoryBales, customerProformaLines, customerOrders, customerOrderBales
 import { eq, and, or, sql, inArray } from "drizzle-orm";
 import { resultRows, firstRow } from "../../../../lib/queryResult";
 import { toMoney } from "../../../../lib/money";
-import { bulkImportStep } from "./bulkImportStep";
+import { handlePostFactoryCustomerOrdersIdBalesBulkImportStep1 } from "./handlePostFactoryCustomerOrdersIdBalesBulkImportStep1";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
 
@@ -30,11 +30,10 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
     validateRequest(bulkImportInput),
     async (req: Request, res: Response) => {
       try {
-        const bbi1 = await bulkImportStep({ req, res });
-        if (bbi1.done) return bbi1.value;
+        const step1Result = await handlePostFactoryCustomerOrdersIdBalesBulkImportStep1(req, res);
+        if (step1Result.done) return step1Result.value;
         const {
-          hasRefNumbers,
-          refNumbersRaw,
+          bbi1,
           order,
           companyId,
           orderId,
@@ -43,201 +42,9 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
           ignoreProforma,
           parsedLocationId,
           scannerName,
-          notFoundRefs,
           items,
           notFound,
-        } = bbi1;
-
-        // ── REF-NUMBER / REF-CODE MODE ──────────────────────────────────────────
-        if (hasRefNumbers) {
-          const refNumbers = refNumbersRaw as string[];
-          for (const rawRef of refNumbers) {
-            const refNum = String(rawRef).trim();
-            if (!refNum) continue;
-
-            // Per-refNum tx: lock the bale with SELECT FOR UPDATE, then insert
-            // the join row + flip status atomically. Two concurrent bulk-imports
-            // referencing the same physical bale will block at the lock; only
-            // one will see status='IN_STOCK', the other will skip.
-            const refResult = await db.transaction(async (tx) => {
-              // Proforma lock first, then the order row, then the bale row —
-              // the ordering every capacity-changing writer follows, so an import
-              // racing a scan or a finalization waits rather than measuring
-              // capacity mid-write.
-              if (order.proformaIdUsed) {
-                await acquireProformaCapacityTransactionLock(tx, {
-                  companyId,
-                  proformaId: order.proformaIdUsed,
-                });
-              }
-
-              const [currentOrder] = await tx
-                .select({ status: customerOrders.status, deletedAt: customerOrders.deletedAt })
-                .from(customerOrders)
-                .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
-                .for("update");
-              if (
-                !currentOrder ||
-                currentOrder.deletedAt ||
-                !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)
-              ) {
-                return { kind: "notFound" as const };
-              }
-
-              // Try referenceNumber first, then fall back to baleCode
-              let [bale] = await tx
-                .select()
-                .from(factoryBales)
-                .where(
-                  and(
-                    eq(factoryBales.companyId, companyId),
-                    eq(factoryBales.referenceNumber, refNum),
-                    eq(factoryBales.status, "IN_STOCK")
-                  )
-                )
-                .for("update");
-
-              if (!bale) {
-                [bale] = await tx
-                  .select()
-                  .from(factoryBales)
-                  .where(
-                    and(
-                      eq(factoryBales.companyId, companyId),
-                      eq(factoryBales.baleCode, refNum),
-                      eq(factoryBales.status, "IN_STOCK")
-                    )
-                  )
-                  .for("update");
-              }
-
-              if (!bale) return { kind: "notFound" as const };
-              if (alreadyAddedBaleIds.has(bale.id)) return { kind: "skipDuplicate" as const };
-
-              const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
-              const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
-              if (order.proformaIdUsed && !ignoreProforma) {
-                const capacity = await getProformaCapacitySnapshot(tx, {
-                  companyId,
-                  proformaId: order.proformaIdUsed,
-                  currentOrderId: orderId,
-                });
-                if (
-                  !capacity ||
-                  !evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading").allowed
-                ) {
-                  return { kind: "notFound" as const };
-                }
-              }
-
-              // Universal cross-order duplicate check: block if this bale is already in any other
-              // active (non-CANCELLED) order regardless of V5/non-V5 type.
-              const bulkCrossOrderCheck = await tx.execute(
-                sql`SELECT cob.order_id FROM customer_order_bales cob
-                  JOIN customer_orders co ON co.id = cob.order_id
-                  WHERE cob.bale_id = ${bale.id}
-                    AND co.status != 'CANCELLED'
-                    AND co.company_id = ${companyId}
-                    AND co.deleted_at IS NULL
-                    AND cob.order_id != ${orderId}
-                  LIMIT 1`
-              );
-              const bulkCrossOrderRow = firstRow(bulkCrossOrderCheck);
-              if (bulkCrossOrderRow) return { kind: "notFound" as const };
-
-              let priceUsed = "0";
-              if (order.proformaIdUsed) {
-                const [pl] = await tx
-                  .select()
-                  .from(customerProformaLines)
-                  .where(
-                    and(
-                      eq(customerProformaLines.proformaId, order.proformaIdUsed),
-                      sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
-                    )
-                  );
-                if (pl) {
-                  const pMode = pl.pricingMode ?? "per_bale";
-                  const pkgRate = toMoney(pl.pricePerKg);
-                  if (pMode === "per_kg" && pkgRate.gt(0)) {
-                    // Exact: 3 kg at 1.115/kg is 3.345, which the float product rounded to 3.34.
-                    priceUsed = toMoney(bale.weightKg).times(pkgRate).toFixed(2);
-                  } else {
-                    priceUsed = pl.pricePerBale;
-                  }
-                }
-              }
-              let hasContainerPrice = false;
-              if (order.proformaIdUsed && effectiveArticleCode) {
-                const extra = resultRows<{ price: string }>(
-                  await tx.execute(sql`
-                SELECT price_per_bale::text AS price
-                FROM customer_order_extra_expected_lines
-                WHERE company_id = ${companyId} AND order_id = ${orderId}
-                  AND UPPER(TRIM(article_code)) = UPPER(TRIM(${effectiveArticleCode}))
-                LIMIT 1
-              `)
-                )[0];
-                // Container-local agreed price wins over the reusable proforma.
-                if (extra) {
-                  priceUsed = extra.price;
-                  hasContainerPrice = true;
-                }
-              }
-              if (priceUsed === "0" && !hasContainerPrice && bale.productId) {
-                const product = allProducts.find((p) => p.id === bale.productId);
-                if (product?.sellingPrice) priceUsed = product.sellingPrice;
-              }
-
-              const baleProductForName1 = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
-
-              await tx.insert(customerOrderBales).values({
-                orderId,
-                baleId: bale.id,
-                baleReference: bale.referenceNumber,
-                locationId: bale.erpLocationId ?? parsedLocationId,
-                weight: bale.weightKg,
-                articleCode: effectiveArticleCode || bale.articleCode,
-                baleName: baleProductForName1?.name || bale.productName || effectiveArticleCode || bale.baleCode,
-                priceUsed,
-                scannedBy: scannerName,
-              });
-
-              // V5 guard: proformaIdUsed IS NOT NULL
-              // V5 bales remain IN_STOCK during loading — only legacy V2/V3 orders set RESERVED_FOR_ORDER.
-              if (!order.proformaIdUsed) {
-                await tx
-                  .update(factoryBales)
-                  .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-                  .where(eq(factoryBales.id, bale.id));
-              }
-
-              return { kind: "added" as const, baleId: bale.id };
-            });
-
-            if (refResult.kind === "notFound") {
-              notFoundRefs.push(refNum);
-              continue;
-            }
-            if (refResult.kind === "skipDuplicate") continue;
-            alreadyAddedBaleIds.add(refResult.baleId);
-            bbi1.totalAdded++;
-          }
-
-          await recalculateOrderTotals(db, orderId);
-          const updatedBales = await db
-            .select()
-            .from(customerOrderBales)
-            .where(eq(customerOrderBales.orderId, orderId));
-          const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
-          return res.json({
-            added: bbi1.totalAdded,
-            notFound: [],
-            notFoundRefs,
-            order: updatedOrder,
-            bales: updatedBales,
-          });
-        }
+        } = step1Result;
 
         // ── V5 cross-order block set (ARTICLE mode) ─────────────────────────────
         // V5 guard: proformaIdUsed IS NOT NULL

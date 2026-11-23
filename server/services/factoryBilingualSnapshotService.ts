@@ -1,15 +1,18 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
-
-export interface FactoryBilingualSnapshotTarget {
-  table: string;
-  arabicColumn: string;
-  englishColumn: string;
-  companyExpression: string;
-  productIdExpression: string;
-  articleCodeExpression: string;
-  finalizedExpression?: string;
-}
+import {
+  targetScopeGuardStep1,
+  positiveScopeId,
+  type FactoryBilingualSnapshotScope,
+  type FactoryBilingualSnapshotTarget,
+} from "./targetScopeGuardStep1";
+import {
+  FACTORY_BILINGUAL_SNAPSHOT_TARGETS,
+  assertIdentifier,
+  referencedTables,
+} from "./factoryBilingualSnapshotServiceHelpers";
+export { FACTORY_BILINGUAL_SNAPSHOT_TARGETS } from "./factoryBilingualSnapshotServiceHelpers";
+export type { FactoryBilingualSnapshotScope, FactoryBilingualSnapshotTarget } from "./targetScopeGuardStep1";
 
 export interface FactoryBilingualSnapshotPlanRow {
   table: string;
@@ -24,181 +27,6 @@ export interface FactoryBilingualSnapshotPlan {
   companyId: number;
   totals: { missing: number; resolvable: number; orphaned: number; finalized: number };
   targets: FactoryBilingualSnapshotPlanRow[];
-}
-
-export interface FactoryBilingualSnapshotScope {
-  orderId?: number;
-  /** Exact customer_order_bales row changed by a compact bale scan. */
-  orderBaleId?: number;
-  /** Exact customer_order_lines row recalculated by a compact bale scan. */
-  orderLineId?: number;
-  proformaId?: number;
-  baleId?: number;
-  posSaleId?: number;
-  v3LoadId?: number;
-  invoiceLoadingId?: number;
-  dispatchBatchId?: number;
-  recodeSessionId?: number;
-}
-
-const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
-const SQL_RELATION_REFERENCE = /\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)\b/gi;
-
-const target = (
-  value: Omit<FactoryBilingualSnapshotTarget, "productIdExpression" | "articleCodeExpression"> &
-    Partial<Pick<FactoryBilingualSnapshotTarget, "productIdExpression" | "articleCodeExpression">>
-): FactoryBilingualSnapshotTarget => ({
-  productIdExpression: "NULL",
-  articleCodeExpression: "NULL",
-  ...value,
-});
-
-/**
- * Code-owned target configuration. The *Expression fields are SQL fragments
- * written here by developers (never derived from requests or stored data); the
- * array and every entry are frozen so nothing can swap a fragment at runtime.
- */
-export const FACTORY_BILINGUAL_SNAPSHOT_TARGETS: readonly Readonly<FactoryBilingualSnapshotTarget>[] = Object.freeze(
-  [
-    target({
-      table: "factory_bales",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "t.company_id",
-      productIdExpression: "t.product_id",
-      articleCodeExpression: "t.article_code",
-      finalizedExpression: "t.finalized_at IS NOT NULL OR t.status IN ('FINALIZED','SOLD','DISPATCHED')",
-    }),
-    target({
-      table: "customer_proforma_lines",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "(SELECT p.company_id FROM customer_proformas p WHERE p.id=t.proforma_id)",
-      articleCodeExpression: "t.article_code",
-      finalizedExpression: "false",
-    }),
-    target({
-      table: "customer_order_lines",
-      arabicColumn: "bale_name_ar",
-      englishColumn: "bale_name",
-      companyExpression: "(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)",
-      articleCodeExpression: "t.article_code",
-      finalizedExpression:
-        "EXISTS (SELECT 1 FROM customer_orders o WHERE o.id=t.order_id AND o.status IN ('FINALIZED','INVOICED','COMPLETED','CANCELLED'))",
-    }),
-    target({
-      table: "customer_order_bales",
-      arabicColumn: "bale_name_ar",
-      englishColumn: "bale_name",
-      companyExpression: "(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
-      articleCodeExpression:
-        "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
-      finalizedExpression:
-        "EXISTS (SELECT 1 FROM customer_orders o WHERE o.id=t.order_id AND o.status IN ('FINALIZED','INVOICED','COMPLETED','CANCELLED'))",
-    }),
-    target({
-      table: "customer_order_bales_history",
-      arabicColumn: "bale_name_ar",
-      englishColumn: "bale_name",
-      companyExpression: "(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
-      articleCodeExpression:
-        "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
-      finalizedExpression: "true",
-    }),
-    target({
-      table: "customer_order_expected_lines",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "t.company_id",
-      articleCodeExpression: "t.article_code",
-      finalizedExpression:
-        "EXISTS (SELECT 1 FROM customer_orders o WHERE o.id=t.order_id AND o.status IN ('FINALIZED','INVOICED','COMPLETED','CANCELLED'))",
-    }),
-    target({
-      table: "factory_pos_sale_items",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "(SELECT s.company_id FROM factory_pos_sales s WHERE s.id=t.sale_id)",
-      productIdExpression: "t.product_id",
-      articleCodeExpression: "t.article_code",
-      finalizedExpression: "true",
-    }),
-    target({
-      table: "customer_order_bale_removals",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
-      articleCodeExpression:
-        "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
-      finalizedExpression: "true",
-    }),
-    target({
-      table: "factory_v3_load_bales",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "(SELECT l.company_id FROM factory_v3_loads l WHERE l.id=t.load_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
-      articleCodeExpression:
-        "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
-      finalizedExpression: "false",
-    }),
-    target({
-      table: "factory_invoice_loading_bales",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "(SELECT l.company_id FROM factory_invoice_loadings l WHERE l.id=t.loading_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
-      articleCodeExpression:
-        "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
-      finalizedExpression: "false",
-    }),
-    target({
-      table: "customer_dispatch_bale_scans",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "(SELECT d.company_id FROM customer_dispatch_batches d WHERE d.id=t.batch_id)",
-      productIdExpression: "(SELECT b.product_id FROM factory_bales b WHERE b.id=t.bale_id)",
-      articleCodeExpression:
-        "COALESCE(t.article_code,(SELECT b.article_code FROM factory_bales b WHERE b.id=t.bale_id))",
-      finalizedExpression: "false",
-    }),
-    target({
-      table: "bale_recode_items",
-      arabicColumn: "product_name_ar",
-      englishColumn: "product_name",
-      companyExpression: "(SELECT s.company_id FROM bale_recode_sessions s WHERE s.id=t.session_id)",
-      productIdExpression: "t.product_id",
-      articleCodeExpression: "t.article_code",
-      finalizedExpression: "true",
-    }),
-  ].map((item) => Object.freeze(item))
-);
-
-function assertIdentifier(value: string): string {
-  if (!IDENTIFIER.test(value)) throw new Error(`Unsafe SQL identifier: ${value}`);
-  return value;
-}
-
-function referencedTables(item: FactoryBilingualSnapshotTarget): string[] {
-  const relations = new Set<string>([item.table, "factory_bale_products", "factory_categories"]);
-  const expressions = [
-    item.companyExpression,
-    item.productIdExpression,
-    item.articleCodeExpression,
-    item.finalizedExpression ?? "",
-  ];
-
-  for (const expression of expressions) {
-    SQL_RELATION_REFERENCE.lastIndex = 0;
-    for (let match = SQL_RELATION_REFERENCE.exec(expression); match; match = SQL_RELATION_REFERENCE.exec(expression)) {
-      relations.add(assertIdentifier(match[1]));
-    }
-  }
-
-  return [...relations];
 }
 
 type SnapshotSchemaAvailability = Map<string, Set<string>>;
@@ -300,10 +128,6 @@ function requirePositiveId(value: number, label: string): number {
   return value;
 }
 
-function positiveScopeId(value: number | undefined): number | null {
-  return Number.isSafeInteger(value) && Number(value) > 0 ? Number(value) : null;
-}
-
 function hasTargetScope(scope: FactoryBilingualSnapshotScope | undefined): boolean {
   if (!scope) return false;
   return Object.values(scope).some((value) => positiveScopeId(value) !== null);
@@ -313,59 +137,7 @@ function targetScopeGuard(
   item: FactoryBilingualSnapshotTarget,
   scope: FactoryBilingualSnapshotScope | undefined
 ): SQL | null {
-  if (!scope) return sql`true`;
-
-  // A single successful bale scan changes exactly one order-bale row and
-  // one recalculated order-line row. Prefer those exact ids over the generic
-  // order scope so the synchronous response middleware does not re-scan every
-  // linked order snapshot after each physical scan.
-  const orderBaleId = positiveScopeId(scope.orderBaleId);
-  if (orderBaleId && item.table === "customer_order_bales") return sql`t.id=${orderBaleId}`;
-
-  const orderLineId = positiveScopeId(scope.orderLineId);
-  if (orderLineId && item.table === "customer_order_lines") return sql`t.id=${orderLineId}`;
-
-  // When exact scan ids are present, all unrelated order snapshot targets must
-  // be skipped. The scope is intentionally narrow: history/removal/expected
-  // rows are not changed by adding one bale to a loading.
-  if (orderBaleId || orderLineId) return null;
-
-  const orderId = positiveScopeId(scope.orderId);
-  if (
-    orderId &&
-    [
-      "customer_order_lines",
-      "customer_order_bales",
-      "customer_order_bales_history",
-      "customer_order_expected_lines",
-      "customer_order_bale_removals",
-    ].includes(item.table)
-  ) {
-    return sql`t.order_id=${orderId}`;
-  }
-
-  const proformaId = positiveScopeId(scope.proformaId);
-  if (proformaId && item.table === "customer_proforma_lines") return sql`t.proforma_id=${proformaId}`;
-
-  const baleId = positiveScopeId(scope.baleId);
-  if (baleId && item.table === "factory_bales") return sql`t.id=${baleId}`;
-
-  const posSaleId = positiveScopeId(scope.posSaleId);
-  if (posSaleId && item.table === "factory_pos_sale_items") return sql`t.sale_id=${posSaleId}`;
-
-  const v3LoadId = positiveScopeId(scope.v3LoadId);
-  if (v3LoadId && item.table === "factory_v3_load_bales") return sql`t.load_id=${v3LoadId}`;
-
-  const invoiceLoadingId = positiveScopeId(scope.invoiceLoadingId);
-  if (invoiceLoadingId && item.table === "factory_invoice_loading_bales") return sql`t.loading_id=${invoiceLoadingId}`;
-
-  const dispatchBatchId = positiveScopeId(scope.dispatchBatchId);
-  if (dispatchBatchId && item.table === "customer_dispatch_bale_scans") return sql`t.batch_id=${dispatchBatchId}`;
-
-  const recodeSessionId = positiveScopeId(scope.recodeSessionId);
-  if (recodeSessionId && item.table === "bale_recode_items") return sql`t.session_id=${recodeSessionId}`;
-
-  return null;
+  return targetScopeGuardStep1(scope, item);
 }
 
 export async function buildFactoryBilingualSnapshotPlan(

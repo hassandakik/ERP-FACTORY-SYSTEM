@@ -1,6 +1,6 @@
 /**
  * Saving a rate only saves the rate (accounting audit wave 9,
- * docs/accounting-audit-2026-10.md): main's exact-cents FX revaluation posting
+ * docs/archive/accounting/accounting-audit-2026-10.md): main's exact-cents FX revaluation posting
  * was superseded by removing the automatic FX-REVAL journal from
  * POST /api/exchange-rates altogether, so a rate change on Cash balances of
  * 100.00 and 33.33 posts nothing. Revaluation is report-time only.

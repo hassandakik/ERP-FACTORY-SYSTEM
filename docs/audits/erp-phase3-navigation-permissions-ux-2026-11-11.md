@@ -1,6 +1,6 @@
 # ERP Phase 3 — Unified navigation, permissions and UX audit
 
-**Date:** 2026-11-11. **Scope:** ERP (including ERP POS and supplier-partner-linked functionality). No independent Factory or Properties work. Main baseline examined: `8d6a9822c98f8a24bd948eb46fb8ae4ac3f093b1`. This Phase 3 belongs to the user's current five-phase ERP program, not the older `docs/erp-90-phases-3-6.md` numbering.
+**Date:** 2026-11-11. **Scope:** ERP (including ERP POS and supplier-partner-linked functionality). No independent Factory or Properties work. Main baseline examined: `8d6a9822c98f8a24bd948eb46fb8ae4ac3f093b1`. This Phase 3 belongs to the user's current five-phase ERP program, not the older `docs/archive/erp-90/erp-90-phases-3-6.md` numbering.
 
 ## Verified source architecture
 

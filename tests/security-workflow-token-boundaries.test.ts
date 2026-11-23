@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 function workflow(name: string): string {
@@ -59,20 +59,17 @@ describe("GitHub token permission boundaries", () => {
     expect(publisher).toContain("needs: certify");
   });
 
-  it("does not grant branch-mutation permission to the obsolete edge validator", () => {
-    const source = workflow("edge-phase3-validate-once");
-    expect(source).toContain("contents: read");
-    expect(source).not.toContain("contents: write");
-    expect(source).toContain("persist-credentials: false");
-    expect(source).not.toContain("git push origin");
+  it("keeps the obsolete one-time edge validator removed", () => {
+    // It only ever ran on a feature branch that no longer exists; its tests run in the CI lanes.
+    expect(existsSync(new URL("../.github/workflows/edge-phase3-validate-once.yml", import.meta.url))).toBe(false);
   });
 
   it("isolates branch deletion and Dependabot merge from read-only jobs", () => {
-    const janitor = workflow("repository-janitor");
+    const janitor = workflow("repo-maintenance");
     expect(job(janitor, "report")).not.toContain("contents: write");
     expect(job(janitor, "cleanup")).toContain("contents: write");
     expect(job(janitor, "cleanup")).toContain("current_sha");
-    const dependabot = workflow("dependabot-automerge");
+    const dependabot = workflow("bots");
     expect(job(dependabot, "inspect")).not.toContain("contents: write");
     expect(job(dependabot, "inspect")).toContain("dependabot/fetch-metadata");
     expect(job(dependabot, "enable-automerge")).toContain("pull-requests: write");
@@ -83,11 +80,13 @@ describe("GitHub token permission boundaries", () => {
     const repair = workflow("ci-repair-bot");
     expect(job(repair, "retry-failed")).toContain("actions: write");
     expect(job(repair, "retry-failed")).not.toContain("contents: read");
-    const sweep = job(workflow("ci-repair-sweep"), "sweep");
+    const sweep = job(repair, "continue-sweep");
     expect(sweep).toContain("actions: write");
     expect(sweep).not.toContain("contents: write");
-    const scorecard = workflow("scorecards");
-    expect(scorecard).toContain("permissions: {}");
+    const scorecard = workflow("security");
+    expect(scorecard).toContain("\npermissions: {}\n");
+    // Scorecard publishing rejects the workflow if any other job holds id-token: write.
+    expect(scorecard.match(/^\s+id-token: write\s*$/gm)).toHaveLength(1);
     expect(job(scorecard, "analysis")).toContain("security-events: write");
     expect(job(scorecard, "analysis")).toContain("id-token: write");
     expect(job(scorecard, "analysis")).toContain("contents: read");

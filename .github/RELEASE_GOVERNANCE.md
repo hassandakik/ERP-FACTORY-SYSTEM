@@ -4,7 +4,7 @@ This document is the authoritative repository policy for protecting `main` and f
 
 ## Main branch policy
 
-`main` must be targeted by an **active GitHub branch ruleset** with no routine bypass path. The ruleset is used instead of an undocumented manual convention because `.github/workflows/release-governance.yml` can read the active rules that apply to `main` and prove the repository remains governed.
+`main` must be targeted by an **active GitHub branch ruleset** with no routine bypass path. The ruleset is used instead of an undocumented manual convention because `.github/workflows/repo-maintenance.yml` can read the active rules that apply to `main` and prove the repository remains governed.
 
 Required rules:
 
@@ -45,7 +45,7 @@ Other permanent workflows that are conditional by path or event—such as RTL an
 
 ## Permanent governance audit
 
-`.github/workflows/release-governance.yml` independently verifies the repository-level contract:
+`.github/workflows/repo-maintenance.yml` independently verifies the repository-level contract:
 
 - `main` reports as protected through the GitHub API;
 - active rules on `main` include `pull_request`, `required_status_checks`, `non_fast_forward`, and `deletion`;
@@ -64,7 +64,7 @@ A green PR is necessary but is not the final application-certification authority
 
 `.github/workflows/main-certification.yml` is the single post-merge application certification. It verifies the exact merged SHA, installs dependencies, runs static/build contracts, provisions disposable PostgreSQL, executes startup migrations, verifies backend and frontend regression/coverage, performs the API smoke sweep, and checks the server bundle, production-readiness, observability/stabilization, bandwidth, and mobile-routing contracts.
 
-Normal `.github/workflows/ci.yml` protects the pull request and does not automatically rerun its complete heavy suite on a `main` push. Security, release verification, and resilience workflows remain separate specialist authorities for guarantees Main Certification does not duplicate.
+Normal `.github/workflows/pr-checks.yml` protects the pull request and does not automatically rerun its complete heavy suite on a `main` push. Security, release verification, and resilience workflows remain separate specialist authorities for guarantees Main Certification does not duplicate.
 
 Render is configured to deploy from `main` only after checks pass. Therefore a release is valid only when both conditions are true:
 

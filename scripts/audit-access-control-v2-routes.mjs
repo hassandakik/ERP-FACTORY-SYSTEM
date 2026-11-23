@@ -19,7 +19,7 @@ const manifest = JSON.parse(
   readFileSync(resolve(root, "config/route-manifest.json"), "utf8")
 );
 const review = JSON.parse(
-  readFileSync(resolve(root, "config/access-control-v2-route-review.json"), "utf8")
+  readFileSync(resolve(root, "shared/access-control-v2-route-review.json"), "utf8")
 );
 
 if (manifest.formatVersion !== 1 || review.formatVersion !== 1) {

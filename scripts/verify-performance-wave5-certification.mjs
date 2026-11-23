@@ -37,7 +37,7 @@ for (const writeMethod of ['method: "POST"', 'method: "PUT"', 'method: "PATCH"',
   }
 }
 
-requireMarkers("docs/performance-wave5-production-certification.md", [
+requireMarkers("docs/archive/performance/performance-wave5-production-certification.md", [
   "PR #1599",
   "PR #1600",
   "PR #1601",
@@ -47,7 +47,7 @@ requireMarkers("docs/performance-wave5-production-certification.md", [
   "Admin or Developer",
 ]);
 
-requireMarkers("docs/production-deployment-checklist.md", [
+requireMarkers("docs/operations/production-deployment-checklist.md", [
   "certify:performance-wave5",
   "performance-wave5/report.json",
 ]);
@@ -57,7 +57,7 @@ requireMarkers(".github/workflows/main-certification.yml", [
 ]);
 
 requireMarkers("config/doc-index.json", [
-  '"docs/performance-wave5-production-certification.md": "reference"',
+  '"docs/archive/performance/performance-wave5-production-certification.md": "record"',
 ]);
 
 const packageJson = JSON.parse(read("package.json") || "{}");

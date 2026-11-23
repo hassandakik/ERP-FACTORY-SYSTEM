@@ -34,7 +34,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
  */
 const ERP_PREFIX = "chartest";
 const FACTORY_PREFIX = "charfact";
-const PIN_PATH = path.join(process.cwd(), "config/report-characterization.json");
+const PIN_PATH = path.join(process.cwd(), "tests/snapshots/report-characterization.json");
 const shouldUpdate = process.env.UPDATE_REPORT_CHARACTERIZATION === "1";
 const REQUEST_TIMEOUT_MS = 30000;
 

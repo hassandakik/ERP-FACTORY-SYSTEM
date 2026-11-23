@@ -13,7 +13,7 @@ const root = process.cwd();
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "config/route-manifest.json"), "utf8")) as {
   routes: string[];
 };
-const review = JSON.parse(fs.readFileSync(path.join(root, "config/access-control-v2-route-review.json"), "utf8")) as {
+const review = JSON.parse(fs.readFileSync(path.join(root, "shared/access-control-v2-route-review.json"), "utf8")) as {
   routes: Record<string, { status: string; resource: string; action: string }>;
 };
 

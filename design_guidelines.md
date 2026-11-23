@@ -226,7 +226,7 @@
 ## Shared UI component contract (Phase 1, October 2026)
 
 The source of truth for shared component behavior and recommended imports is
-[`docs/shared-ui-phase-1.md`](docs/shared-ui-phase-1.md).
+[`docs/archive/shared-ui/shared-ui-phase-1.md`](docs/archive/shared-ui/shared-ui-phase-1.md).
 
 - Use the canonical `PageShell` with `layout="workspace"` for new pages.
   Keep `PageShell layout="padded"` and `CoreErpPage` for older page
@@ -254,7 +254,7 @@ Use the `pill` or `underline` variant based on content hierarchy. Both
 variants display consistently on phone and desktop, have scrollable strips on
 small screens, and support keyboard navigation and accessible tab panels.
 Do not reimplement tab button colors, selected states or keyboard behavior.
-See [`docs/shared-ui-phase-2.md`](docs/shared-ui-phase-2.md) for the contract.
+See [`docs/archive/shared-ui/shared-ui-phase-2.md`](docs/archive/shared-ui/shared-ui-phase-2.md) for the contract.
 
 ## Shared list components (Phase 3, October 2026)
 
@@ -264,7 +264,7 @@ operational list designs where those features are relevant. Keep calculations,
 authorization, and authoritative filters in their owning modules. Standard
 phone record lists use `mobileLayout="cards"`; financial ledgers and
 column-dependent matrices remain scrollable tables. For detailed usage, see
-[`docs/shared-ui-phase-3.md`](docs/shared-ui-phase-3.md).
+[`docs/archive/shared-ui/shared-ui-phase-3.md`](docs/archive/shared-ui/shared-ui-phase-3.md).
 
 ## Canonical Forms and Financial Display (Phase 4)
 
@@ -274,7 +274,7 @@ Use the existing `FormField` / `FormControl` validation contract,
 Explicit-currency amounts use `MoneyAmount` or
 `formatMoneyDisplay`, *never* implicit FX conversion. Await async
 confirmations and guard posting actions against repeat submissions.
-The full reference is [`docs/shared-ui-phase-4.md`](docs/shared-ui-phase-4.md).
+The full reference is [`docs/archive/shared-ui/shared-ui-phase-4.md`](docs/archive/shared-ui/shared-ui-phase-4.md).
 
 ## Phase 5 reusable presentation contracts
 
@@ -285,7 +285,7 @@ only where replacing the native input would alter barcode focus or cashier
 keyboard selection behavior. Use `StatusBadge` for known semantic statuses,
 `PageState` for common loading/error/empty UX, and `ConfirmDialog` with
 an awaited promise for consequential deletion. See
-[`docs/shared-ui-phase-5.md`](docs/shared-ui-phase-5.md).
+[`docs/archive/shared-ui/shared-ui-phase-5.md`](docs/archive/shared-ui/shared-ui-phase-5.md).
 
 ## Phase 6 focus, keyboard and accessibility guidelines
 
@@ -296,7 +296,7 @@ options. Do not collapse failed fetches into empty states or close a pending
 mutation dialog before the action resolves. Mobile card tables should not
 add redundant scroll-region tab stops, while wider data grids retain their
 keyboard scroll affordance. The implementation and exceptions are described
-in [`docs/shared-ui-phase-6.md`](docs/shared-ui-phase-6.md).
+in [`docs/archive/shared-ui/shared-ui-phase-6.md`](docs/archive/shared-ui/shared-ui-phase-6.md).
 
 ## Phase 7 architecture consolidation
 
@@ -307,4 +307,4 @@ function and request-init forwarding. Use `legacyPaginatedListFetch.ts`
 only for endpoints whose public legacy contract is a flattened JSON array,
 and `use-debounce.ts` for new hooks (keep the `useDebouncedValue` name as
 a compatibility import). No untraced dynamic or side-effect file removals.
-See `docs/shared-ui-phase-7.md`.
+See `docs/archive/shared-ui/shared-ui-phase-7.md`.
