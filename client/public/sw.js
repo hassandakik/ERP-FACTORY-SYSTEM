@@ -314,7 +314,7 @@ self.addEventListener("notificationclick", (event) => {
       existing.postMessage({ type: "DAKZO_PUSH_OPEN", notificationId: id, companyId });
       return;
     }
-    const url = id ? "/?dakzoNotification=" + id : "/";
+    const url = id ? "/?dakzoNotification=" + id + (companyId ? "&dakzoCompany=" + companyId : "") : "/";
     await self.clients.openWindow(url);
   })());
 });
