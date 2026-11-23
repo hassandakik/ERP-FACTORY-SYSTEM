@@ -1,281 +1,108 @@
 // Extracted from ./usePosPriceListModel.ts: queries and price edits for usePosPriceListModel.
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useToast } from "@/hooks/use-toast";
-import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
-import type { Location, MasterPriceListResponse, POSPriceListProps, PriceListItem, PriceListRow } from "./types";
-import { ALL_LOCATIONS_ID } from "./utils";
-import { PRIVILEGED_ROLES } from "./usePosPriceListModel";
+import type { POSPriceListProps, PriceListRow } from "./types";
+import { usePosPriceListDataModelPart1 } from "./usePosPriceListDataModelPart1";
+import { usePosPriceListDataModelPart2 } from "./usePosPriceListDataModelPart2";
+import { usePosPriceListDataModelPart3 } from "./usePosPriceListDataModelPart3";
 
 export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListProps["posUser"] }) {
-  const { formatAmount } = useCurrencyContext();
-  const { toast } = useToast();
-  const recordChanges = useExistingRecordChangeAccess();
-  const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
-  const [groupFilter, setGroupFilter] = useState<string>("all");
-  const [salesPeriod, setSalesPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("all_time"));
-  const [editingItem, setEditingItem] = useState<{ stockItemId: number; locationId: number; value: string } | null>(
-    null
-  );
-  const [showUnpriced, setShowUnpriced] = useState(false);
-  const [hideZeroQty, setHideZeroQty] = useState(false);
-  const [showZeroQty, setShowZeroQty] = useState(false);
-  const [hiddenUnpricedGroups, setHiddenUnpricedGroups] = useState<Set<string>>(new Set());
-  const [hiddenLocations, setHiddenLocations] = useState<Set<number>>(new Set());
-  const inputRef = useRef<HTMLInputElement>(null);
-  const editingItemRef = useRef(editingItem);
-  useEffect(() => {
-    editingItemRef.current = editingItem;
-  }, [editingItem]);
-  useEffect(() => {
-    if (editingItem) {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    }
-  }, [editingItem]);
-  const lastSavedRef = useRef<{ stockItemId: number; locationId: number } | null>(null);
-  const skipBlurSaveRef = useRef(false);
-  // A navigation blur may be ignored once, but a later manual blur must still save.
-  useEffect(() => {
-    skipBlurSaveRef.current = false;
-  }, [editingItem?.stockItemId, editingItem?.locationId]);
-
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isPrivileged = PRIVILEGED_ROLES.includes(currentUser?.role || "");
-  const posViewOnly = Boolean((posUser as { posViewOnly?: boolean } | undefined)?.posViewOnly);
-  const canEdit = !posViewOnly;
-  const canEditPrices = canEdit && recordChanges.allowed;
-
-  const { data: posAssignedLocations = [], isLoading: posLocationsLoading } = useQuery<Location[]>({
-    queryKey: ["/api/my-locations"],
-    enabled: !!posUser,
-  });
-
-  const { data: allLocations = [], isLoading: allLocationsLoading } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
-    enabled: !posUser,
-  });
-
-  const locations = posUser ? posAssignedLocations : allLocations;
-  const locationsLoading = posUser ? posLocationsLoading : allLocationsLoading;
-
-  useEffect(() => {
-    if (locations.length === 1 && selectedLocationId === null) {
-      setSelectedLocationId(locations[0].id);
-    }
-  }, [locations, selectedLocationId]);
-
-  const isAllMode = selectedLocationId === ALL_LOCATIONS_ID;
-
-  // ── Single-location price list ──────────────────────────────────────────────
+  const step1Result = usePosPriceListDataModelPart1();
   const {
-    data: priceList = [],
-    isLoading: priceListLoading,
-    isError: priceListError,
-    error: priceListErrorObj,
-  } = useQuery<PriceListItem[]>({
-    queryKey: ["/api/pos/price-list", selectedLocationId, salesPeriod.fromDate, salesPeriod.toDate],
-    queryFn: async () => {
-      const params = new URLSearchParams({ locationId: String(selectedLocationId) });
-      if (salesPeriod.fromDate) params.set("fromDate", salesPeriod.fromDate);
-      if (salesPeriod.toDate) params.set("toDate", salesPeriod.toDate);
-      const res = await fetch(`/api/pos/price-list?${params.toString()}`, {
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({ message: "Unknown error" }));
-        throw new Error(body.message || "Failed to load price list");
-      }
-      return res.json();
-    },
-    enabled: !!selectedLocationId && !isAllMode,
-  });
-
-  // ── All-masters price list ──────────────────────────────────────────────────
-  const {
-    data: mastersData,
-    isLoading: mastersLoading,
-    isError: mastersError,
-    error: mastersErrorObj,
-  } = useQuery<MasterPriceListResponse>({
-    queryKey: ["/api/pos/price-list-by-masters"],
-    queryFn: async () => {
-      const res = await fetch("/api/pos/price-list-by-masters", { credentials: "include" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({ message: "Unknown error" }));
-        throw new Error(body.message || "Failed to load price list");
-      }
-      return res.json();
-    },
-    enabled: isAllMode,
-  });
-
-  const masters = useMemo(() => mastersData?.masters ?? [], [mastersData?.masters]);
-  const masterItems = useMemo(() => mastersData?.items ?? [], [mastersData?.items]);
-
-  // ── Merged state ────────────────────────────────────────────────────────────
-  const isLoading = isAllMode ? mastersLoading : priceListLoading;
-  const isError = isAllMode ? mastersError : priceListError;
-  const error = isAllMode ? mastersErrorObj : priceListErrorObj;
-
-  const visibleMasters = useMemo(() => {
-    if (!isAllMode) return masters;
-    return masters.filter((m) => !hiddenLocations.has(m.id));
-  }, [isAllMode, masters, hiddenLocations]);
-
-  const locationPricedList = useMemo<PriceListRow[]>(() => {
-    if (isAllMode) return masterItems;
-    if (!posUser || canEditPrices) return priceList;
-    return priceList.filter((item) => {
-      // Keep the usual POS view limited to stocked items with a custom price.
-      if (item.hasCustomPrice && item.sellingPrice !== null && parseFloat(item.quantity) > 0) {
-        return true;
-      }
-      // "Show 0 Qty" also exposes priced items with no stock at this location.
-      // The base-price fallback is valid here; unpriced items remain hidden.
-      return showZeroQty && Number(item.quantity) === 0 && item.sellingPrice !== null && Number(item.sellingPrice) > 0;
-    });
-  }, [priceList, masterItems, posUser, isAllMode, showZeroQty, canEditPrices]);
-
-  const stockGroups = useMemo(() => {
-    const groups = new Set<string>();
-    locationPricedList.forEach((item) => {
-      if (item.stockGroupName) groups.add(item.stockGroupName);
-    });
-    return Array.from(groups).sort();
-  }, [locationPricedList]);
-
-  const isItemUnpriced = useCallback(
-    (item: PriceListRow): boolean => {
-      if (isAllMode) {
-        const hasBase = item.baseSellingPrice && parseFloat(item.baseSellingPrice) > 0;
-        if (hasBase) return false; // base price covers all locations
-        const masterPrices = "masterPrices" in item ? item.masterPrices : undefined;
-        const allMasterPrices = masterPrices ? Object.values(masterPrices) : [];
-        if (allMasterPrices.length === 0) return true;
-        const allHavePrice = allMasterPrices.every((p) => p && parseFloat(p) > 0);
-        return !allHavePrice; // unpriced until every location has a price
-      }
-      const sellingPrice = "sellingPrice" in item ? item.sellingPrice : undefined;
-      return !sellingPrice || parseFloat(sellingPrice) === 0;
-    },
-    [isAllMode]
-  );
-
-  const unpricedCount = useMemo(
-    () => locationPricedList.filter(isItemUnpriced).length,
-    [locationPricedList, isItemUnpriced]
-  );
-
-  // Groups that have at least one unpriced item, with their counts — used for the chip picker
-  const unpricedByGroup = useMemo<{ name: string; count: number }[]>(() => {
-    if (!showUnpriced) return [];
-    const map = new Map<string, number>();
-    for (const item of locationPricedList) {
-      if (!isItemUnpriced(item)) continue;
-      const g = item.stockGroupName || "(No Group)";
-      map.set(g, (map.get(g) || 0) + 1);
-    }
-    return Array.from(map.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [showUnpriced, locationPricedList, isItemUnpriced]);
-
-  const itemQty = useCallback(
-    (item: PriceListRow): number => {
-      const rawQty = isAllMode ? item.totalQuantity : item.quantity;
-      const parsed = Number(rawQty ?? 0);
-      return Number.isFinite(parsed) ? parsed : 0;
-    },
-    [isAllMode]
-  );
-
-  const zeroQtyCount = useMemo(() => {
-    if (posUser && !isAllMode && !canEditPrices) {
-      // Count the additional zero-stock, priced rows even before they are shown.
-      return priceList.filter(
-        (item) => Number(item.quantity) === 0 && item.sellingPrice !== null && Number(item.sellingPrice) > 0
-      ).length;
-    }
-    return locationPricedList.filter((item) => itemQty(item) === 0).length;
-  }, [itemQty, locationPricedList, priceList, posUser, isAllMode, canEditPrices]);
-
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return locationPricedList.filter((item) => {
-      const matchesSearch =
-        !q ||
-        item.name.toLowerCase().includes(q) ||
-        (item.code && item.code.toLowerCase().includes(q)) ||
-        (item.stockGroupName && item.stockGroupName.toLowerCase().includes(q));
-      const matchesGroup = showUnpriced
-        ? !hiddenUnpricedGroups.has(item.stockGroupName || "(No Group)")
-        : groupFilter === "all" || item.stockGroupName === groupFilter;
-      const matchesUnpriced = !showUnpriced || isItemUnpriced(item);
-      const matchesQty = !hideZeroQty || itemQty(item) !== 0;
-      return matchesSearch && matchesGroup && matchesUnpriced && matchesQty;
-    });
-  }, [
+    formatAmount,
+    toast,
+    recordChanges,
+    selectedLocationId,
+    setSelectedLocationId,
     search,
-    locationPricedList,
-    showUnpriced,
-    hiddenUnpricedGroups,
+    setSearch,
     groupFilter,
-    isItemUnpriced,
+    setGroupFilter,
+    salesPeriod,
+    setSalesPeriod,
+    editingItem,
+    setEditingItem,
+    showUnpriced,
+    setShowUnpriced,
     hideZeroQty,
-    itemQty,
-  ]);
+    setHideZeroQty,
+    showZeroQty,
+    setShowZeroQty,
+    hiddenUnpricedGroups,
+    setHiddenUnpricedGroups,
+    hiddenLocations,
+    setHiddenLocations,
+    inputRef,
+    editingItemRef,
+  } = step1Result;
+  const step2Result = usePosPriceListDataModelPart2(
+    { editingItem, recordChanges, selectedLocationId, setSelectedLocationId, salesPeriod },
+    posUser
+  );
+  const {
+    lastSavedRef,
+    skipBlurSaveRef,
+    currentUser,
+    isPrivileged,
+    canEdit,
+    canEditPrices,
+    locations,
+    locationsLoading,
+    isAllMode,
+    priceList,
+    priceListLoading,
+    priceListError,
+    priceListErrorObj,
+    mastersData,
+    mastersLoading,
+    mastersError,
+    mastersErrorObj,
+  } = step2Result;
 
-  const selectedLocation = locations.find((l) => l.id === selectedLocationId);
-
-  const updatePriceMutation = useMutation({
-    mutationFn: async ({
-      stockItemId,
-      locationId,
-      sellingPrice,
-    }: {
-      stockItemId: number;
-      locationId: number;
-      sellingPrice: string;
-    }) => {
-      if (!canEditPrices) throw new Error(recordChanges.reason ?? "Price editing is disabled.");
-      const res = await apiRequest("POST", `/api/stock-items/${stockItemId}/location-prices`, {
-        locationId,
-        sellingPrice,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({ message: "Failed to update price" }));
-        throw new Error(body.message || "Failed to update price");
-      }
-      return res.json();
+  const step3Result = usePosPriceListDataModelPart3(
+    {
+      mastersData,
+      isAllMode,
+      mastersLoading,
+      priceListLoading,
+      mastersError,
+      priceListError,
+      mastersErrorObj,
+      priceListErrorObj,
+      canEditPrices,
+      priceList,
+      locations,
+      lastSavedRef,
+      hiddenLocations,
+      showZeroQty,
+      showUnpriced,
+      search,
+      hiddenUnpricedGroups,
+      groupFilter,
+      hideZeroQty,
+      selectedLocationId,
+      recordChanges,
+      toast,
+      editingItemRef,
+      setEditingItem,
     },
-    onSuccess: () => {
-      if (isAllMode) {
-        queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
-      } else {
-        queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", selectedLocationId] });
-      }
-      toast({ title: "Price updated" });
-      const current = editingItemRef.current;
-      const lastSaved = lastSavedRef.current;
-      if (
-        current &&
-        lastSaved &&
-        current.stockItemId === lastSaved.stockItemId &&
-        current.locationId === lastSaved.locationId
-      ) {
-        setEditingItem(null);
-      }
-      lastSavedRef.current = null;
-    },
-    onError: (err: Error) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
-  });
+    posUser
+  );
+  const {
+    masters,
+    masterItems,
+    isLoading,
+    isError,
+    error,
+    visibleMasters,
+    locationPricedList,
+    stockGroups,
+    isItemUnpriced,
+    unpricedCount,
+    unpricedByGroup,
+    zeroQtyCount,
+    filteredItems,
+    selectedLocation,
+    updatePriceMutation,
+  } = step3Result;
 
   const startEdit = (stockItemId: number, locationId: number, currentPrice: string | null | undefined) => {
     if (!canEditPrices) return;

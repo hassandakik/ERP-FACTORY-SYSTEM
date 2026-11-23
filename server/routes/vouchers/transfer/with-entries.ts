@@ -1,7 +1,4 @@
-import {
-  assertLockedZmwVoucherEdit,
-  assertResolvedZmwVoucherEntriesTx,
-} from "../../../services/accounting/zambiaVoucherRatePolicy";
+import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambiaVoucherRatePolicy";
 /**
  * voucherTransferRoutes: VoucherWithEntries endpoints.
  *
@@ -13,7 +10,6 @@ import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
-import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
 import {
   assertVoucherEditableTx,
   recordVoucherEditAuditTx,
@@ -21,15 +17,10 @@ import {
 } from "../../../services/accounting/voucherCorrection";
 import { rebalanceVoucherRoundingTx } from "../../../services/accounting/engineRounding";
 import { syncFactoryChargeVoucherEditTx } from "./factoryChargeVoucherSync";
-import {
-  assertNotIntercompanyTransferLeg,
-  sendIntercompanyTransferLegRefusal,
-} from "../../../services/accounting/intercompanyTransferLegGuard";
 import { normalizeVoucherEntryAmounts } from "../../../services/accounting/currencyAmounts";
 import { vouchers, voucherEntries } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { factoryDaybookEntries as fde } from "@shared/schema";
-import { moveSalesVoucherInventoryLocation } from "./salesLocationInventoryEvidence";
 import { syncContainerChargeVoucherEditTx } from "../../../services/containers/offload-lifecycle/charge-voucher-sync";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { MoneyDecimal, sumMoney, toMoney, type MoneyInput } from "../../../lib/money";
@@ -40,15 +31,11 @@ import {
   replacementErrorStatus,
   type ReplacementEntryInput,
   type ReplacementEntryTargets,
-  voucherTypeRequiresBalance,
 } from "../../../services/accounting/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
-import { stockVoucherTypeRefusal } from "../../../services/accounting/stockVoucherTypes";
-import {
-  assertSaleRedateAllowed,
-  redateSaleCogsTx,
-  SaleDateCrossesCutoverError,
-} from "../../../services/accounting/perpetualInventory/saleCogs";
+import { redateSaleCogsTx } from "../../../services/accounting/perpetualInventory/saleCogs";
+import { handlePutVouchersIdWithEntriesStep1 } from "./handlePutVouchersIdWithEntriesStep1";
+import { handlePutVouchersIdWithEntriesStep2 } from "./handlePutVouchersIdWithEntriesStep2";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */
 type VoucherUpdate = PgUpdateSetSource<typeof vouchers>;
@@ -57,81 +44,9 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
   // Update a voucher with all entries (completely replace entries)
   app.put("/api/vouchers/:id/with-entries", requireAuth, async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid voucher ID" });
-      }
-
-      const { voucher, entries } = req.body;
-
-      if (!voucher || !entries || !Array.isArray(entries) || entries.length === 0) {
-        return res.status(400).json({ message: "Voucher and entries are required" });
-      }
-
-      const existingVoucher = await storage.getVoucherById(id);
-      if (!existingVoucher) return res.status(404).json({ message: "Voucher not found" });
-      const blockedVoucherReason = voucherMutationBlockReason(existingVoucher);
-      if (blockedVoucherReason) {
-        return res.status(403).json({ message: blockedVoucherReason });
-      }
-      if (existingVoucher.companyId !== req.session.currentCompanyId) {
-        return res.status(403).json({ message: "Access denied: Voucher belongs to a different company" });
-      }
-      // No edit may silently change an already-posted Kwacha voucher's
-      // original currency, accounting date, or historical rate.
-      assertLockedZmwVoucherEdit(existingVoucher, voucher);
-      if (existingVoucher.currency === "ZMW") {
-        await db.transaction(async (tx) => {
-          const originalLines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, id));
-          await assertResolvedZmwVoucherEntriesTx(tx, existingVoucher.companyId, originalLines);
-        });
-      }
-      // Phase 19 C (MC-2): an intercompany transfer leg is not edited here (409);
-      // the transfer is deleted (both legs) and recorded again. This editor used
-      // to rescale the other company's voucher after commit, outside a
-      // transaction, debit/credit only, with any failure hidden.
-      try {
-        await assertNotIntercompanyTransferLeg(id);
-      } catch (legError: unknown) {
-        if (sendIntercompanyTransferLegRefusal(res, legError)) return;
-        throw legError;
-      }
-
-      const userRole = req.session.currentRole;
-      if (!userRole) return res.status(403).json({ message: "User role not found" });
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
-        if (userRole === "Manager") {
-          const existingDate = new Date(existingVoucher.voucherDate);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          existingDate.setHours(0, 0, 0, 0);
-          if (existingDate.getTime() !== today.getTime()) {
-            return res.status(403).json({ message: "Managers can only edit today's vouchers" });
-          }
-        } else {
-          return res.status(403).json({ message: "Insufficient permissions to edit vouchers" });
-        }
-      }
-
-      // A balanced-type voucher (Journal, Payment, Sales, ...) cannot be re-typed to
-      // a one-sided stock type ("Transfer", "Mixed", ...) that is exempt from the
-      // balance rule: that let an edit save unbalanced lines on what was a Journal
-      // (wave 9 ledger safety). Changes within the same class keep working, and a
-      // change to a balanced type is validated with the balanced rule below.
-      const nextVoucherType = voucher.voucherType ?? existingVoucher.voucherType;
-      // Wave 12: stock adjustment vouchers are edited only through PUT /api/stock-adjustments/:id,
-      // and no voucher may be re-typed to or from a stock adjustment type here.
-      const stockTypeRefusal = stockVoucherTypeRefusal(existingVoucher.voucherType, nextVoucherType);
-      if (stockTypeRefusal) return res.status(stockTypeRefusal.status).json(stockTypeRefusal.body);
-      if (
-        nextVoucherType !== existingVoucher.voucherType &&
-        voucherTypeRequiresBalance(existingVoucher.voucherType) &&
-        !voucherTypeRequiresBalance(nextVoucherType)
-      ) {
-        return res.status(400).json({
-          message: "A balanced voucher cannot be changed to a voucher type that is exempt from balancing",
-        });
-      }
+      const step1Result = await handlePutVouchersIdWithEntriesStep1(req, res);
+      if (step1Result.done) return step1Result.value;
+      const { id, voucher, entries, existingVoucher, nextVoucherType } = step1Result;
 
       // Exact validation of the replacement set: every line posts to exactly one
       // account, amounts are well-formed, and active balanced vouchers balance.
@@ -159,45 +74,9 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
           : MoneyDecimal.max(totalDebits, totalCredits).toFixed(2);
 
       let updatedVoucher!: typeof vouchers.$inferSelect;
-      const createdEntries: (typeof voucherEntries.$inferSelect)[] = [];
-
-      const oldLocationId = existingVoucher.locationId;
-      const newLocationId = voucher.locationId !== undefined ? voucher.locationId : oldLocationId;
-      const locationChanged = oldLocationId !== newLocationId;
-
-      // Phase 22 (B): the correction policy refuses first (closed period, reversed
-      // voucher), before the location move below commits on its own.
-      await db.transaction((tx) =>
-        assertVoucherEditableTx(tx, id, {
-          companyId: existingVoucher.companyId,
-          newVoucherDate: voucher.voucherDate ?? null,
-        })
-      );
-
-      // Wave 15 (M5): refused before anything moves (the location move below commits on its own).
-      try {
-        await assertSaleRedateAllowed(db, {
-          companyId: existingVoucher.companyId,
-          saleVoucherId: id,
-          voucherType: existingVoucher.voucherType,
-          oldDate: existingVoucher.voucherDate,
-          newDate: voucher.voucherDate,
-        });
-      } catch (redateError: unknown) {
-        if (!(redateError instanceof SaleDateCrossesCutoverError)) throw redateError;
-        return res
-          .status(409)
-          .json({ code: redateError.code, message: redateError.message, effectiveFrom: redateError.effectiveFrom });
-      }
-
-      if (existingVoucher.voucherType === "Sales" && locationChanged && oldLocationId && newLocationId) {
-        await db.transaction(async (tx) => {
-          await moveSalesVoucherInventoryLocation(tx, existingVoucher, oldLocationId, newLocationId, {
-            username: req.session.username,
-            reason: `Move sales voucher ${existingVoucher.voucherNumber} from location ${oldLocationId} to ${newLocationId}`,
-          });
-        });
-      }
+      const step2Result = await handlePutVouchersIdWithEntriesStep2({ existingVoucher, voucher, id }, res, req);
+      if (step2Result.done) return step2Result.value;
+      const { createdEntries } = step2Result;
 
       // Header, lines and the factory daybook mirror change together or not at
       // all. This used to run as separate autocommit writes with a best-effort

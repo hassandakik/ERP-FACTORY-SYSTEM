@@ -2,14 +2,16 @@
 import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ChevronRight, Trash2, MapPin, Building2, UserRound, CalendarDays, Pencil } from "lucide-react";
+import { ChevronRight, Trash2, Building2, CalendarDays } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { format } from "date-fns";
-import type { Unit } from "./property-rental/types";
 import { fmtMoneyCurrency } from "./property-rental/utils";
 import { NoteCell } from "./property-rental/components/NoteCell";
 import type { PropertyRentalPageState } from "./usePropertyRentalPageState";
+import { PropertyRentalUnitsTableSection1 } from "./PropertyRentalUnitsTableSection1";
+import { PropertyRentalUnitsTableSection2 } from "./PropertyRentalUnitsTableSection2";
+import { PropertyRentalUnitsTableSection3 } from "./PropertyRentalUnitsTableSection3";
+import { PropertyRentalUnitsTableSection4 } from "./PropertyRentalUnitsTableSection4";
 
 export function PropertyRentalUnitsTable({
   m,
@@ -61,37 +63,13 @@ export function PropertyRentalUnitsTable({
                     : "w-full text-sm"
               }
             >
-              <thead
-                className={
-                  isPropertiesRental
-                    ? "properties-rentals-table-head sticky top-0 z-30"
-                    : "bg-muted border-b sticky top-0 z-30"
-                }
-              >
-                <tr>
-                  <th className="px-3 py-2 w-8" onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      checked={contractedUnits.length > 0 && selectedContractIds.size === contractedUnits.length}
-                      onCheckedChange={toggleSelectAll}
-                      data-testid={`checkbox-${testIdPrefix}-select-all`}
-                      aria-label="Select all"
-                    />
-                  </th>
-                  <th className="text-left px-3 py-2 font-semibold">Unit</th>
-                  <th className="text-left px-3 py-2 font-semibold">Dimensions</th>
-                  <th className="text-left px-3 py-2 font-semibold">Tenant</th>
-                  <th className="text-left px-3 py-2 font-semibold">Note</th>
-                  <th className="text-right px-3 py-2 font-semibold">Monthly Rent</th>
-                  <th className="text-right px-3 py-2 font-semibold">Guarantee</th>
-                  <th className="text-right px-3 py-2 font-semibold">
-                    {isPropertiesRental ? "Tenant Balance" : "Outstanding"}
-                  </th>
-                  <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Scheduled</th>
-                  <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Next Billing</th>
-                  <th className="text-left px-3 py-2 font-semibold">Start</th>
-                  <th className="px-2 py-2"></th>
-                </tr>
-              </thead>
+              <PropertyRentalUnitsTableSection1
+                isPropertiesRental={isPropertiesRental}
+                contractedUnits={contractedUnits}
+                selectedContractIds={selectedContractIds}
+                toggleSelectAll={toggleSelectAll}
+                testIdPrefix={testIdPrefix}
+              />
               <tbody>
                 {grouped.map(([group, groupUnits], gIdx) => {
                   const GROUP_PALETTE = [
@@ -111,65 +89,18 @@ export function PropertyRentalUnitsTable({
                   const unitNumColor = p.headerBg;
                   return (
                     <Fragment key={group}>
-                      <tr
+                      <PropertyRentalUnitsTableSection2
                         key={`grp-${group}`}
-                        className={
-                          isFactoryShopTable
-                            ? "factory-rentals-location-row"
-                            : isPropertiesRental
-                              ? "properties-rentals-group-row"
-                              : "border-t"
-                        }
-                      >
-                        <td
-                          colSpan={12}
-                          className={
-                            isFactoryShopTable
-                              ? "factory-rentals-location-cell"
-                              : isPropertiesRental
-                                ? "properties-rentals-group-cell px-4 py-3 text-xs font-bold uppercase tracking-wider"
-                                : "px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-center"
-                          }
-                          style={
-                            isFactoryShopTable || isPropertiesRental
-                              ? undefined
-                              : { backgroundColor: p.headerBg, color: p.headerText }
-                          }
-                        >
-                          {isFactoryShopTable ? (
-                            <div
-                              className="factory-rentals-location-bar"
-                              style={{ background: `linear-gradient(110deg, ${p.headerBg}, ${p.headerBg}df)` }}
-                            >
-                              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              <span>{group}</span>
-                              <span className="factory-rentals-location-count">
-                                {groupUnits.length} {groupUnits.length === 1 ? "unit" : "units"}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="inline-flex items-center gap-2">
-                              {isPropertiesRental && <Building2 className="h-4 w-4" aria-hidden="true" />}
-                              <span>{group}</span>
-                              {isPropertiesRental && editableUnitInGroup(groupUnits) && (
-                                <button
-                                  type="button"
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openRenameGroup(group, groupUnits);
-                                  }}
-                                  title={`Rename ${group}`}
-                                  aria-label={`Rename location group ${group}`}
-                                  data-testid={`button-${testIdPrefix}-rename-group-${gIdx}`}
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                </button>
-                              )}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
+                        isFactoryShopTable={isFactoryShopTable}
+                        isPropertiesRental={isPropertiesRental}
+                        p={p}
+                        group={group}
+                        groupUnits={groupUnits}
+                        editableUnitInGroup={editableUnitInGroup}
+                        openRenameGroup={openRenameGroup}
+                        testIdPrefix={testIdPrefix}
+                        gIdx={gIdx}
+                      />
                       {groupUnits.map((u, uIdx) => (
                         <tr
                           key={u.id}
@@ -248,39 +179,7 @@ export function PropertyRentalUnitsTable({
                               <span>—</span>
                             )}
                           </td>
-                          <td className="px-3 py-2">
-                            {u.contract ? (
-                              <span className="font-medium flex items-center gap-1.5 flex-wrap">
-                                {isFactoryShopTable && (
-                                  <UserRound
-                                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                {u.contract.tenantName}
-                                {u.contract.isInternal && (
-                                  <Badge className="text-xs bg-violet-600 text-white">Internal</Badge>
-                                )}
-                                {u.isInternalLeaseProjection && (
-                                  <Badge className="text-xs bg-violet-600 text-white">
-                                    {u.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}
-                                  </Badge>
-                                )}
-                                {u.isShared && !u.isInternalLeaseProjection && (
-                                  <Badge
-                                    className="text-xs bg-sky-600 text-white"
-                                    title={u.ownerCompanyName ? `From: ${u.ownerCompanyName}` : undefined}
-                                  >
-                                    Shared
-                                  </Badge>
-                                )}
-                              </span>
-                            ) : (
-                              <Badge variant="secondary" className="text-xs">
-                                Vacant
-                              </Badge>
-                            )}
-                          </td>
+                          <PropertyRentalUnitsTableSection3 u={u} isFactoryShopTable={isFactoryShopTable} />
                           <td className="px-3 py-2">
                             {u.contract ? (
                               u.isInternalLeaseProjection ? (
@@ -297,40 +196,11 @@ export function PropertyRentalUnitsTable({
                               {u.contract ? fmtMoneyCurrency(u.contract.rentalAmount, u.contract.currency) : "—"}
                             </span>
                           </td>
-                          <td
-                            className={`px-3 py-2 text-right tabular-nums font-semibold ${
-                              u.contract && Number(u.contract.guaranteeAmount) > 0
-                                ? u.contract.guaranteePostedToStatement
-                                  ? isPropertiesRental
-                                    ? "text-red-600 dark:text-red-400"
-                                    : "text-green-600 dark:text-green-400"
-                                  : isPropertiesRental
-                                    ? "text-amber-600 dark:text-amber-400"
-                                    : "text-red-600 dark:text-red-400"
-                                : "text-muted-foreground"
-                            }`}
-                          >
-                            <span
-                              className={
-                                isFactoryShopTable
-                                  ? "factory-rentals-money-pill"
-                                  : isPropertiesRental
-                                    ? "properties-rentals-money-pill"
-                                    : undefined
-                              }
-                            >
-                              {u.contract
-                                ? fmtMoneyCurrency(
-                                    (
-                                      u as unknown as Unit & {
-                                        guaranteeRemaining: string | number | null | undefined;
-                                      }
-                                    ).guaranteeRemaining ?? u.contract.guaranteeAmount,
-                                    u.contract.currency
-                                  )
-                                : "—"}
-                            </span>
-                          </td>
+                          <PropertyRentalUnitsTableSection4
+                            u={u}
+                            isPropertiesRental={isPropertiesRental}
+                            isFactoryShopTable={isFactoryShopTable}
+                          />
                           <td
                             className={`px-3 py-2 text-right tabular-nums font-semibold ${(u.outstanding ?? 0) > 0 ? (isPropertiesRental ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400") : (u.prepaidCredit ?? 0) > 0 ? (isPropertiesRental ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400") : "text-muted-foreground"}`}
                           >

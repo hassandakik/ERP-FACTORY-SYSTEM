@@ -1,0 +1,203 @@
+/* Extracted from ./production-overview-premium.css */
+.factory-production-premium .production-premium-metrics > .w-px {
+  display: none;
+}
+.factory-production-premium .production-premium-metrics > div:not(.w-px) > span:first-child {
+  color: var(--op-muted);
+  font-size: 0.69rem;
+  letter-spacing: 0.045em;
+}
+.factory-production-premium .production-premium-metrics [data-testid^="text-"] {
+  font-size: clamp(1rem, 1.5vw, 1.32rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding: 0;
+  background: transparent;
+}
+.factory-production-premium [data-testid="card-summary-bar"] .production-premium-weights {
+  border-top: 1px solid var(--op-border);
+  padding-top: 10px;
+  margin-top: 3px;
+  gap: 12px;
+}
+/* Weight breakdown mirrors the primary KPI row: small labels, large numeric values. */
+.factory-production-premium .production-premium-weights > div {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.factory-production-premium .production-premium-weights > div > span:first-child {
+  color: var(--op-muted);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.factory-production-premium .production-premium-weights > div > span[data-testid^="text-weight-"] {
+  font-size: clamp(1rem, 1.5vw, 1.32rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.factory-production-premium .production-premium-weights > span {
+  font-size: 1.08rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+.factory-production-premium .production-premium-payroll {
+  min-width: 0;
+}
+.factory-production-premium .production-premium-payroll > p {
+  color: hsl(var(--factory-hue) 100% 76%);
+  font-size: 0.73rem;
+  margin-bottom: 6px;
+  letter-spacing: 0.07em;
+}
+.factory-production-premium .production-premium-payroll .payroll-cards-grid > * {
+  min-width: 0;
+}
+.factory-production-premium [data-testid="card-worker-expected-salary"],
+.factory-production-premium [data-testid="card-worker-remaining"],
+.factory-production-premium [data-testid="card-total-payroll"],
+.factory-production-premium [data-testid="card-employee-expected-salary"] {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  height: 100%;
+  border-radius: 13px;
+  border: 1px solid var(--op-border);
+  background: linear-gradient(125deg, var(--op-surface), var(--op-surface-2));
+  box-shadow: var(--op-glow);
+}
+.dark .factory-production-premium [data-testid="card-worker-expected-salary"] {
+  background: linear-gradient(135deg, hsl(var(--factory-hue) 67% 19%), hsl(var(--factory-hue) 68% 12%));
+  border-color: hsl(var(--factory-hue) 96% 56% / 0.48);
+}
+.dark .factory-production-premium [data-testid="card-worker-remaining"] {
+  background: linear-gradient(135deg, #3b290e, #221d18);
+  border-color: rgba(249, 160, 8, 0.47);
+}
+.dark .factory-production-premium [data-testid="card-total-payroll"] {
+  background: linear-gradient(135deg, hsl(var(--factory-hue) 53% 22%), hsl(var(--factory-hue) 39% 15%));
+  border-color: hsl(var(--factory-hue) 100% 67% / 0.4);
+}
+.dark .factory-production-premium [data-testid="card-employee-expected-salary"] {
+  background: linear-gradient(135deg, #073b38, hsl(var(--factory-hue) 59% 11%));
+  border-color: rgba(15, 198, 174, 0.4);
+}
+.factory-production-premium .production-premium-payroll [data-testid^="text-"] {
+  font-size: 1.3rem;
+  letter-spacing: -0.03em;
+}
+.factory-production-premium .production-premium-payroll p.text-xs {
+  line-height: 1.5;
+}
+.factory-production-premium .production-premium-kpis {
+  gap: 12px;
+}
+.factory-production-premium .production-premium-kpis > [data-testid] {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  border-radius: 13px;
+  box-shadow: var(--op-glow);
+  padding-bottom: 7px;
+}
+.factory-production-premium .production-premium-kpis > [data-testid] > div:first-child {
+  padding: 16px 15px 8px;
+}
+.factory-production-premium .production-premium-kpis > [data-testid] > div:nth-child(2) {
+  padding: 4px 15px 14px;
+}
+.dark .factory-production-premium [data-testid="card-original-batches"] {
+  background: linear-gradient(145deg, #34200e, #23170f);
+  border-color: rgba(226, 147, 13, 0.57);
+}
+.dark .factory-production-premium [data-testid="card-bales-produced"] {
+  background: linear-gradient(145deg, hsl(var(--factory-hue) 77% 19%), hsl(var(--factory-hue) 69% 13%));
+  border-color: hsl(var(--factory-hue) 100% 58% / 0.57);
+}
+.dark .factory-production-premium [data-testid="card-wipers-garbage"] {
+  background: linear-gradient(145deg, #35121e, #25131c);
+  border-color: rgba(236, 57, 91, 0.51);
+}
+.dark .factory-production-premium [data-testid="card-balance-on-table"] {
+  background: linear-gradient(145deg, hsl(var(--factory-hue) 52% 17%), hsl(var(--factory-hue) 39% 14%));
+  border-color: hsl(var(--factory-hue) 81% 61% / 0.52);
+}
+.factory-production-premium .production-premium-kpis [data-testid] .text-xs {
+  letter-spacing: 0.017em;
+}
+.factory-production-premium .production-premium-kpis [data-testid] [class*="text-3xl"] {
+  font-size: 1.75rem;
+}
+.factory-production-premium .production-premium-kpis [data-testid="card-balance-on-table"] {
+  overflow-wrap: anywhere;
+}
+.factory-production-premium [data-testid="card-category-breakdown"],
+.factory-production-premium [data-testid="card-mix-breakdown"] {
+  background: var(--op-surface);
+  border: 1px solid var(--op-border);
+  border-radius: 12px;
+  box-shadow: var(--op-glow);
+  overflow: hidden;
+}
+.dark .factory-production-premium [data-testid="card-category-breakdown"],
+.dark .factory-production-premium [data-testid="card-mix-breakdown"] {
+  background: linear-gradient(140deg, hsl(var(--factory-hue) 51% 13%), hsl(var(--factory-hue) 56% 11%));
+}
+.factory-production-premium [data-testid="card-category-breakdown"] [data-slot="card-header"],
+.factory-production-premium [data-testid="card-mix-breakdown"] [data-slot="card-header"] {
+  padding: 13px 18px;
+}
+.factory-production-premium [data-testid="card-category-breakdown"] table,
+.factory-production-premium [data-testid="card-mix-breakdown"] table {
+  font-variant-numeric: tabular-nums;
+}
+.factory-production-premium table tr {
+  border-color: var(--op-border);
+}
+.factory-production-premium table tbody tr:hover {
+  background: hsl(var(--factory-hue) 88% 56% / 0.08);
+}
+@media (max-width: 1250px) {
+  .factory-production-premium .production-premium-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .factory-production-premium .production-premium-topbar {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 1050px) {
+  .factory-production-premium .production-premium-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .factory-production-premium .production-premium-controls {
+    width: 100%;
+  }
+  .factory-production-premium [data-testid="select-preset"] {
+    width: 130px;
+  }
+  .factory-production-premium .production-premium-chart-grid > * {
+    padding: 12px;
+  }
+  .factory-production-premium [data-responsive-chart-panel] > .grid,
+  .factory-production-premium [data-responsive-chart-panel] > .mt-3.grid {
+    gap: 8px;
+  }
+  .factory-production-premium .production-premium-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .factory-production-premium .production-premium-metrics > div:not(.w-px) {
+    padding: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .factory-production-premium [data-testid="production-valuation-toggle"] button {
+    transition: none;
+  }
+}

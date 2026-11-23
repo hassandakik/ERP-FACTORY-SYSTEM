@@ -1,0 +1,205 @@
+// Extracted from ./itemMarketAnalysisExport.ts
+import type { MarketRow, ProfitDirectionFilter } from "./itemMarketAnalysisParts";
+
+export type MarketStatus = MarketRow["marketStatus"];
+
+export interface GroupedMarketExportRow {
+  itemKey: string;
+  code: string;
+  name: string;
+  stockGroupName: string | null;
+  companyRows: MarketRow[];
+  importCount: number;
+  importedQty: number;
+  purchaseValue: number | null;
+  weightedPurchaseCost: number | null;
+  purchaseValueWithOffloading: number | null;
+  weightedPurchaseCostWithOffloading: number | null;
+  purchaseCurrencies: string[];
+  soldQty: number;
+  revenue: number;
+  historicalCost: number;
+  profit: number;
+  avgSellingPrice: number;
+  profitPerUnit: number;
+  marginPct: number;
+  marketStatus: MarketStatus;
+}
+
+export interface SalePriceExportRow {
+  companyId: number;
+  stockItemId: number;
+  activityType: "sale" | "return";
+  unitPrice: number;
+  quantity: number;
+  revenue: number;
+  profit: number;
+  transactionCount: number;
+}
+
+export interface ItemMarketExportOptions {
+  groups: GroupedMarketExportRow[];
+  rows: MarketRow[];
+  companySummaries: Array<{
+    companyId: number;
+    companyCode: string;
+    companyName: string;
+    itemCount: number;
+    importedQty: number;
+    soldQty: number;
+    revenue: number;
+    profit: number;
+    marginPct: number;
+  }>;
+  summary: {
+    itemCount: number;
+    importedQty: number;
+    soldQty: number;
+    revenue: number;
+    profit: number;
+    marginPct: number;
+  };
+  salePriceRows: SalePriceExportRow[];
+  startDate?: string;
+  endDate?: string;
+  search: string;
+  stockGroups: string[];
+  companyNames: string[];
+  profitDirection: ProfitDirectionFilter;
+  includeOffloadingCost: boolean;
+  generatedAt?: string;
+}
+
+export type ExcelValue = number | string | null;
+
+type Column = { header: string; key: string; width: number; numFmt?: string };
+
+const numberFormat = "#,##0.00;[Red](#,##0.00);–";
+
+const quantityFormat = "#,##0.###;[Red](#,##0.###);–";
+
+const percentFormat = '0.00"%"';
+
+export async function exportItemMarketAnalysisExcelStep1(options: ItemMarketExportOptions) {
+  // Load the large Excel library only when the user clicks Export.
+  const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "Business OS";
+  workbook.subject = "Filtered Item Market Analysis";
+  workbook.created = new Date();
+
+  const navy = "17324D";
+  const cyan = "D9F0F4";
+  const pale = "F4F7FA";
+  const moneyFields = new Set([
+    "purchaseValue",
+    "purchaseAverage",
+    "purchaseWithOffloading",
+    "averageWithOffloading",
+    "historicalCost",
+    "avgSell",
+    "revenue",
+    "profit",
+    "profitPerUnit",
+    "unitPrice",
+  ]);
+  const pctFields = new Set(["marginPct"]);
+
+  function addDataSheet(name: string, columns: Column[], values: Record<string, ExcelValue>[]) {
+    const sheet = workbook.addWorksheet(name, {
+      views: [{ state: "frozen", ySplit: 1, xSplit: 2 }],
+    });
+    sheet.columns = columns;
+    const header = sheet.getRow(1);
+    header.height = 30;
+    header.font = { name: "Aptos", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+    header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + navy } };
+    header.alignment = { vertical: "middle", wrapText: true };
+
+    values.forEach((entry, i) => {
+      const row = sheet.addRow(entry);
+      row.height = 20;
+      if (i % 2 === 1) {
+        row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + pale } };
+      }
+      for (let column = 1; column <= columns.length; column++) {
+        const cell = row.getCell(column);
+        const key = columns[column - 1].key;
+        cell.alignment = { vertical: "middle" };
+        if (typeof cell.value === "number") {
+          cell.numFmt =
+            columns[column - 1].numFmt ??
+            (pctFields.has(key) ? percentFormat : moneyFields.has(key) ? numberFormat : quantityFormat);
+        }
+        if (key === "profit" && typeof cell.value === "number") {
+          cell.font = { color: { argb: cell.value < 0 ? "FFB4232B" : "FF167A55" }, bold: true };
+        }
+      }
+    });
+    sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } };
+    sheet.getRow(1).eachCell((cell) => {
+      cell.border = { bottom: { style: "medium", color: { argb: "FF" + cyan } } };
+    });
+    return sheet;
+  }
+
+  const overview = workbook.addWorksheet("Overview", {
+    views: [{ state: "frozen", ySplit: 3 }],
+  });
+  overview.columns = [{ width: 27 }, { width: 54 }, { width: 22 }, { width: 22 }];
+  overview.mergeCells("A1:D2");
+  const title = overview.getCell("A1");
+  title.value = "ITEM MARKET ANALYSIS";
+  title.font = { name: "Aptos Display", size: 18, bold: true, color: { argb: "FFFFFFFF" } };
+  title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + navy } };
+  title.alignment = { vertical: "middle", indent: 1 };
+  overview.getRow(1).height = 27;
+  overview.getRow(2).height = 18;
+
+  const metadata: Array<[string, string | number]> = [
+    ["From date", options.startDate || "All time"],
+    ["To date", options.endDate || "All time"],
+    ["Companies", options.companyNames.join(", ")],
+    ["Stock groups", options.stockGroups.length ? options.stockGroups.join(", ") : "All"],
+    ["Search", options.search || "None"],
+    ["Profit filter", options.profitDirection === "all" ? "All" : options.profitDirection],
+    ["Purchase cost view", options.includeOffloadingCost ? "Cost + offloading" : "Cost only"],
+    ["Report generated (UTC)", options.generatedAt || ""],
+    ["Workbook exported (UTC)", new Date().toISOString()],
+    ["Visible item codes", options.summary.itemCount],
+    ["Company-item records", options.rows.length],
+  ];
+  metadata.forEach(([key, value], i) => {
+    const line = i + 4;
+    overview.getCell(line, 1).value = key;
+    overview.getCell(line, 1).font = { bold: true };
+    overview.getCell(line, 2).value = value;
+    if (i % 2) {
+      overview.getRow(line).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + pale } };
+    }
+  });
+  const metricStart = 17;
+  overview.getCell(metricStart, 1).value = "FILTERED TOTALS";
+  overview.getCell(metricStart, 1).font = { bold: true, color: { argb: "FF" + navy }, size: 13 };
+  const metrics: Array<[string, number]> = [
+    ["Items", options.summary.itemCount],
+    ["Imported Qty", options.summary.importedQty],
+    ["Sold Qty", options.summary.soldQty],
+    ["Revenue (USD)", options.summary.revenue],
+    ["Historical Profit (USD)", options.summary.profit],
+    ["Margin (%)", options.summary.marginPct],
+  ];
+  metrics.forEach(([name, value], i) => {
+    overview.getCell(metricStart + 1 + i, 1).value = name;
+    const cell = overview.getCell(metricStart + 1 + i, 2);
+    cell.value = value;
+    cell.numFmt = i === 5 ? percentFormat : i >= 3 ? numberFormat : quantityFormat;
+    cell.font = { bold: true };
+  });
+  overview.getCell(26, 1).value =
+    "Source: historic report results under authorized company and location access. Purchase figures are native currency; mixed currencies are not summed. Revenue, cost of sales, and historical profit use report values.";
+  overview.mergeCells("A26:D27");
+  overview.getCell("A26").alignment = { wrapText: true, vertical: "top" };
+  overview.getCell("A26").font = { italic: true, color: { argb: "FF555F6B" }, size: 10 };
+  return { writeFile, workbook, addDataSheet };
+}

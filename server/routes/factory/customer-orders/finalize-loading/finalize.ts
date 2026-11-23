@@ -12,37 +12,16 @@ import { dispatchNotification } from "../../../../lib/notificationService";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry, recalculateOrderTotals } from "../../_helpers";
-import {
-  factoryBales,
-  customerOrders,
-  customerOrderLines,
-  customerOrderBales,
-  customerOrderCharges,
-  customerInvoiceSequences,
-  customerBalances,
-  customers,
-  voucherEntries,
-  locations,
-  factoryDaybookEntries,
-  vouchers,
-} from "@shared/schema";
-import { eq, and, sql, inArray, isNull } from "drizzle-orm";
-import { firstRow } from "../../../../lib/queryResult";
+import { writeDaybookEntry } from "../../_helpers";
+import { factoryBales, customerOrders, customerOrderBales, locations, factoryDaybookEntries } from "@shared/schema";
+import { eq, and, sql, inArray } from "drizzle-orm";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/factoryInvoiceDocumentService";
-import {
-  FactoryInvoiceRateRefusalError,
-  syncFactoryInvoiceTx,
-  customerLedgerAccountTx,
-} from "../../../../services/accounting/perpetualInventory/factoryInvoice";
+import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { toMoney } from "../../../../lib/money";
-import { hasAnyPhysicalDispatchTx } from "../../../../services/factory/dispatchTripFinancialGuards";
-import {
-  sendVoucherCorrectionRefusal,
-  editPostedFactoryVoucherTx,
-} from "../../../../services/factory/factoryVoucherCorrection";
+import { sendVoucherCorrectionRefusal } from "../../../../services/factory/factoryVoucherCorrection";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
-import { finalizedChargeVoucherNumber, postOrderChargeVoucherTx, preChargeVoucherNumber } from "../orderChargeLedger";
+import { handlePostFactoryCustomerOrdersIdFinalizeStep1 } from "./handlePostFactoryCustomerOrdersIdFinalizeStep1";
+import { handlePostFactoryCustomerOrdersIdFinalizeStep2 } from "./handlePostFactoryCustomerOrdersIdFinalizeStep2";
 
 export function registerOrderFinalizeRoutes(app: Express) {
   app.post("/api/factory/customer-orders/:id/finalize", requireAuth, async (req: Request, res: Response) => {
@@ -55,246 +34,16 @@ export function registerOrderFinalizeRoutes(app: Express) {
       if (orderId === null) return res.status(400).json({ message: "Invalid id" });
 
       const result = await db.transaction(async (tx) => {
-        // The order row is locked before its status is read. Finalizing consumes an
-        // invoice number, writes the customer's SALE receivable, flips every bale to
-        // SOLD and posts the charge vouchers, so two simultaneous finalizations of
-        // one loading would each do all of it: two invoices, the receivable booked
-        // twice, and two voucher sets for the same charges. Blocking here makes the
-        // second transaction re-read the committed row and fail the status guard
-        // below instead of repeating the effects.
-        const [order] = await tx
-          .select()
-          .from(customerOrders)
-          .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
-          .for("update");
-        if (!order) throw new Error("Order not found");
-        // The legacy finalize path writes a full SALE/INVOICE cache row and
-        // the full invoice journal. On dispatch-managed orders it would bypass
-        // trip reconciliation and debit receivables a second time.
-        if (await hasAnyPhysicalDispatchTx(tx, companyId, orderId)) {
-          throw new Error("DISPATCH_CONSOLIDATION_REQUIRED: This loading has dispatch trips. Finalize all trip financials and use the consolidated invoice workflow.");
-        }
-        if (!["DRAFT", "VERIFIED"].includes(order.status))
-          throw new Error("Only DRAFT or VERIFIED orders can be finalized");
+        const step1Result = await handlePostFactoryCustomerOrdersIdFinalizeStep1(tx, orderId, companyId, req);
+        const { order, invoiceNumber, today } = step1Result;
 
-        const bales = await tx.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-        if (bales.length === 0) throw new Error("Order has no bales");
-
-        // Validate every linked bale with one set-based read instead of one query
-        // per bale. Preserve the existing rule: only missing/DELETED bales block
-        // finalization; other statuses are accepted here.
-        const baleIds: number[] = [
-          ...new Set<number>(
-            bales
-              .map((b: { baleId: number | null }) => Number(b.baleId))
-              .filter((id: number) => Number.isSafeInteger(id) && id > 0)
-          ),
-        ];
-        const factoryBaleRows =
-          baleIds.length > 0
-            ? await tx
-                .select({ id: factoryBales.id, status: factoryBales.status })
-                .from(factoryBales)
-                .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)))
-            : [];
-        const factoryBaleById = new Map<number, { id: number; status: string | null }>(
-          factoryBaleRows.map((b: { id: number; status: string | null }) => [
-            Number(b.id),
-            { id: Number(b.id), status: b.status ?? null },
-          ])
-        );
-
-        for (const b of bales) {
-          const factoryBale = factoryBaleById.get(Number(b.baleId));
-          if (!factoryBale || factoryBale.status === "DELETED") {
-            throw new Error(`Bale ${b.baleReference} is no longer available`);
-          }
-        }
-
-        const seqRows = await tx.execute(
-          sql`SELECT * FROM customer_invoice_sequences WHERE company_id = ${companyId} FOR UPDATE`
-        );
-        // The raw row is snake_case; the insert fallback returns the camelCase column.
-        let seqRow = firstRow<{ next_number: number }>(seqRows) as
-          { next_number: number; nextNumber?: number } | undefined;
-        if (!seqRow) {
-          const [inserted] = await tx.insert(customerInvoiceSequences).values({ companyId, nextNumber: 1 }).returning();
-          seqRow = { next_number: inserted.nextNumber, nextNumber: inserted.nextNumber };
-        }
-        const invoiceNum = seqRow.nextNumber || seqRow.next_number;
-        await tx
-          .update(customerInvoiceSequences)
-          .set({ nextNumber: invoiceNum + 1 })
-          .where(eq(customerInvoiceSequences.companyId, companyId));
-        const invoiceNumber = `INV-${String(invoiceNum).padStart(6, "0")}`;
-
-        // One set-based status write replaces the previous per-bale UPDATE loop.
-        if (baleIds.length > 0) {
-          await tx
-            .update(factoryBales)
-            .set({ status: "SOLD", updatedAt: new Date() })
-            .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
-        }
-
-        await recalculateOrderTotals(tx, orderId);
-
-        const [recalcOrder] = await tx.select().from(customerOrders).where(eq(customerOrders.id, orderId));
-
-        const finalizedAt = new Date();
-
-        await tx
-          .update(customerOrders)
-          .set({
-            invoiceNumber,
-            status: "FINALIZED",
-            // A loading order reaches this endpoint as VERIFIED, but
-            // finalize-loading has already recorded LOADING as its workflow
-            // origin. Direct draft invoices record DRAFT here.
-            previousStatus: order.previousStatus === "LOADING" ? "LOADING" : "DRAFT",
-            finalizedAt,
-            updatedAt: finalizedAt,
-          })
-          .where(eq(customerOrders.id, orderId));
-
-        const grandTotal = toMoney(recalcOrder.grandTotal).toFixed();
-        // Use the client's current date (finalization date) as the statement date,
-        // not the orderDate (which is the loading/shipment date).
-        const today = getClientDate(req);
-
-        await tx.insert(customerBalances).values({
+        return await handlePostFactoryCustomerOrdersIdFinalizeStep2(
+          { order, invoiceNumber, today },
+          tx,
+          orderId,
           companyId,
-          customerId: order.customerId,
-          transactionDate: today,
-          transactionType: "SALE",
-          debitAmount: grandTotal,
-          creditAmount: "0",
-          balance: grandTotal,
-          referenceType: "INVOICE",
-          referenceId: order.id,
-          description: `Invoice ${invoiceNumber}`,
-          currency: "USD",
-        });
-
-        // Create journal entries for charges that have a ledgerAccountId.
-        // If a PRE-voucher was already created when the charge was added in PENDING/VERIFIED
-        // state, rename it to the invoice-based number and update its description.
-        // Otherwise create a new voucher. This prevents double-counting.
-        const chargesForJournal = await tx
-          .select()
-          .from(customerOrderCharges)
-          .where(
-            and(eq(customerOrderCharges.orderId, orderId), sql`${customerOrderCharges.ledgerAccountId} IS NOT NULL`)
-          );
-
-        if (chargesForJournal.length > 0) {
-          // New charge vouchers no longer post before finalization. Make sure
-          // the customer's ledger exists here even if no pre-voucher prepared it.
-          const customerLedgerId = await customerLedgerAccountTx(tx, companyId, order.customerId);
-          for (const charge of chargesForJournal) {
-              const chargeAmountDecimal = toMoney(charge.amount);
-              if (chargeAmountDecimal.lte(0)) continue;
-
-              // Phase 22 (C): deterministic per charge (was Date.now()).
-              const invoiceVoucherNumber = finalizedChargeVoucherNumber(invoiceNumber, charge.id);
-              const chargeDesc = order.containerNumber
-                ? `${charge.name} for offloaded container - ${order.containerNumber}`
-                : `${charge.name} - ${invoiceNumber}`;
-
-              // Check for a PRE-voucher created when the charge was saved in pending/verified state
-              const preVoucherNumber = preChargeVoucherNumber(orderId, charge.id);
-              const [preVoucher] = await tx
-                .select({ id: vouchers.id })
-                .from(vouchers)
-                .where(
-                  and(
-                    eq(vouchers.companyId, companyId),
-                    eq(vouchers.voucherNumber, preVoucherNumber),
-                    isNull(vouchers.deletedAt)
-                  )
-                );
-
-              if (preVoucher) {
-                // Rename the PRE-voucher — same entries already exist, just update the
-                // reference and date. Phase 22 (C), G4: an audited edit of a posted
-                // voucher, refused (409) when it lies in a closed period.
-                await editPostedFactoryVoucherTx(
-                  tx,
-                  {
-                    companyId,
-                    voucherIds: [preVoucher.id],
-                    reason: "factory-order-finalize-charge-rename",
-                    newVoucherDate: today,
-                    actor: { userId: req.session.userId, username: req.session.username },
-                  },
-                  async () => {
-                    await tx
-                      .update(vouchers)
-                      .set({ voucherNumber: invoiceVoucherNumber, voucherDate: today, description: chargeDesc })
-                      .where(eq(vouchers.id, preVoucher.id));
-                    await tx
-                      .update(voucherEntries)
-                      .set({ narration: chargeDesc })
-                      .where(eq(voucherEntries.voucherId, preVoucher.id));
-                  }
-                );
-                // Phase 6: ensure the charge.voucherId FK points at the renamed voucher
-                // (it should already, from the PRE-create stamp, but stay defensive for legacy data)
-                await tx
-                  .update(customerOrderCharges)
-                  .set({ voucherId: preVoucher.id })
-                  .where(eq(customerOrderCharges.id, charge.id));
-              } else {
-                // No PRE-voucher — charge was added before this feature or on a DRAFT order.
-                // Dr Customer Account (charge billed to customer) / Cr Charge Account,
-                // through the engine with the charge's posting identity.
-                await postOrderChargeVoucherTx(tx, {
-                  companyId,
-                  chargeId: charge.id,
-                  voucherNumber: invoiceVoucherNumber,
-                  voucherDate: today,
-                  description: chargeDesc,
-                  customerId: order.customerId,
-                  customerLedgerAccountId: customerLedgerId,
-                  chargeLedgerAccountId: charge.ledgerAccountId!,
-                  amount: chargeAmountDecimal,
-                });
-              }
-          }
-        }
-
-        // Perpetual inventory (wave 8.4): the invoice journal follows the order.
-        await syncFactoryInvoiceTx(tx, companyId, orderId);
-
-        const [finalOrder] = await tx
-          .select({
-            id: customerOrders.id,
-            companyId: customerOrders.companyId,
-            customerId: customerOrders.customerId,
-            invoiceNumber: customerOrders.invoiceNumber,
-            orderDate: customerOrders.orderDate,
-            proformaIdUsed: customerOrders.proformaIdUsed,
-            status: customerOrders.status,
-            subtotalBales: customerOrders.subtotalBales,
-            freightAmount: customerOrders.freightAmount,
-            otherChargesTotal: customerOrders.otherChargesTotal,
-            grandTotal: customerOrders.grandTotal,
-            totalQtyBales: customerOrders.totalQtyBales,
-            createdAt: customerOrders.createdAt,
-            updatedAt: customerOrders.updatedAt,
-            customerName: customers.legalName,
-          })
-          .from(customerOrders)
-          .leftJoin(customers, eq(customerOrders.customerId, customers.id))
-          .where(eq(customerOrders.id, orderId));
-
-        const finalLines = await tx.select().from(customerOrderLines).where(eq(customerOrderLines.orderId, orderId));
-        const finalBales = await tx.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-        const finalCharges = await tx
-          .select()
-          .from(customerOrderCharges)
-          .where(eq(customerOrderCharges.orderId, orderId));
-
-        return { ...finalOrder, lines: finalLines, bales: finalBales, charges: finalCharges };
+          req
+        );
       });
 
       // Freeze the exact commercial document immediately after finalization.

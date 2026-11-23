@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ErrorState } from "@/components/ui/page-state";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { BarChart3, Package, Scale, Boxes, TrendingUp, Calendar } from "lucide-react";
+import { BarChart3, Package, Boxes } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -12,45 +12,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
 import type { FactoryMixBatch } from "@shared/schema";
-
-interface RawStockRow {
-  id: number;
-  containerNumber: string;
-  receivedKg: string;
-  usedKg: string;
-  remainingKg: string;
-  costPerKg: string;
-}
-
-function getToday(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
-function getWeekStart(): Date {
-  const today = getToday();
-  const day = today.getDay();
-  const diff = day === 0 ? 6 : day - 1;
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - diff);
-  return monday;
-}
-
-function getMonthStart(): Date {
-  const today = getToday();
-  return new Date(today.getFullYear(), today.getMonth(), 1);
-}
-
-interface ProductionBaleRow {
-  bale: { createdAt: string; weightKg: string | null };
-}
-
-function filterBalesByDate(bales: ProductionBaleRow[], startDate: Date) {
-  return bales.filter((row) => {
-    const created = new Date(row.bale.createdAt);
-    return created >= startDate;
-  });
-}
+import { ProductionSummarySection1 } from "./ProductionSummarySection1";
+import { ProductionSummarySection2 } from "./ProductionSummarySection2";
+import { ProductionSummarySection3 } from "./ProductionSummarySection3";
+import {
+  getToday,
+  getWeekStart,
+  getMonthStart,
+  filterBalesByDate,
+  type RawStockRow,
+  type ProductionBaleRow,
+} from "./ProductionSummaryHelpers";
 
 export default function ProductionSummary() {
   const { selectedCompany } = useCompany();
@@ -197,132 +169,21 @@ export default function ProductionSummary() {
         </PageHeader>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Bales Produced</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold font-mono" data-testid="text-total-bales">
-              {formatNumber(totalBalesCount)}
-            </p>
-          </CardContent>
-        </Card>
+      <ProductionSummarySection1
+        totalBalesCount={totalBalesCount}
+        totalWeightProduced={totalWeightProduced}
+        activeBatchCount={activeBatchCount}
+        rawStockAvailable={rawStockAvailable}
+      />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Weight Produced</CardTitle>
-            <Scale className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold font-mono" data-testid="text-total-weight">
-              {formatNumber(totalWeightProduced)} kg
-            </p>
-          </CardContent>
-        </Card>
+      <ProductionSummarySection2 todayCount={todayCount} todayWeight={todayWeight} />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Active Batches</CardTitle>
-            <Boxes className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold font-mono" data-testid="text-active-batches">
-              {activeBatchCount}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Raw Stock Available</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold font-mono" data-testid="text-raw-stock-available">
-              {formatNumber(rawStockAvailable)} kg
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-base">Today's Production</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {todayCount > 0 ? (
-            <div className="flex items-center gap-6 flex-wrap" data-testid="section-today-production">
-              <div>
-                <p className="text-sm text-muted-foreground">Bales</p>
-                <p className="text-xl font-bold font-mono" data-testid="text-today-bales">
-                  {formatNumber(todayCount)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Weight</p>
-                <p className="text-xl font-bold font-mono" data-testid="text-today-weight">
-                  {formatNumber(todayWeight)} kg
-                </p>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground" data-testid="text-no-production-today">
-              No production today
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">This Week</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-6 flex-wrap" data-testid="section-week-production">
-              <div>
-                <p className="text-sm text-muted-foreground">Bales</p>
-                <p className="text-xl font-bold font-mono" data-testid="text-week-bales">
-                  {formatNumber(weekCount)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Weight</p>
-                <p className="text-xl font-bold font-mono" data-testid="text-week-weight">
-                  {formatNumber(weekWeight)} kg
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">This Month</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-6 flex-wrap" data-testid="section-month-production">
-              <div>
-                <p className="text-sm text-muted-foreground">Bales</p>
-                <p className="text-xl font-bold font-mono" data-testid="text-month-bales">
-                  {formatNumber(monthCount)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Weight</p>
-                <p className="text-xl font-bold font-mono" data-testid="text-month-weight">
-                  {formatNumber(monthWeight)} kg
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <ProductionSummarySection3
+        weekCount={weekCount}
+        weekWeight={weekWeight}
+        monthCount={monthCount}
+        monthWeight={monthWeight}
+      />
 
       <Card>
         <CardHeader>

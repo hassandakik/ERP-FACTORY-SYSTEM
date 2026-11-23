@@ -1,0 +1,108 @@
+// Extracted from ./POSDialogs.tsx
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/export/ReportExportMenu";
+import { Send } from "lucide-react";
+import type { Location, PosStockPrintRow } from "./posTypes";
+
+export function POSDialogsSection2({
+  showStockPrompt,
+  setShowStockPrompt,
+  activeLocation,
+  stockInventoryLoading,
+  stockInventory,
+  canSendWhatsApp,
+  handleSendWhatsAppReport,
+  sendingWhatsApp,
+  handleStockPrint,
+}: {
+  showStockPrompt: boolean;
+  setShowStockPrompt: (open: boolean) => void;
+  activeLocation: Location | null;
+  stockInventoryLoading: boolean;
+  stockInventory: PosStockPrintRow[];
+  canSendWhatsApp: boolean;
+  handleSendWhatsAppReport: () => void;
+  sendingWhatsApp: boolean;
+  handleStockPrint: () => void;
+}) {
+  return (
+    <AlertDialog open={showStockPrompt} onOpenChange={setShowStockPrompt}>
+      <AlertDialogContent className="max-w-xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Location Stock Report</AlertDialogTitle>
+          <AlertDialogDescription>
+            View and share current stock levels for {activeLocation?.name}.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <div className="max-h-[300px] overflow-y-auto my-4 border rounded-md">
+          {stockInventoryLoading ? (
+            <div className="p-8 text-center text-muted-foreground">Loading inventory...</div>
+          ) : (
+            <table className="w-full text-sm border-collapse">
+              <thead className="sticky top-0 bg-muted">
+                <tr className="border-b">
+                  <th className="text-left p-2 font-medium">Item</th>
+                  <th className="text-right p-2 font-medium">Stock</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stockInventory.map((item, idx) => (
+                  <tr key={idx} className="border-b last:border-0 hover:bg-muted/30">
+                    <td className="p-2">
+                      <div className="font-medium">{item.stockItemName}</div>
+                      <div className="text-xs text-muted-foreground font-mono">{item.stockItemCode}</div>
+                    </td>
+                    <td className={`p-2 text-right font-mono ${item.stock <= 0 ? "text-destructive" : ""}`}>
+                      {item.stock}
+                    </td>
+                  </tr>
+                ))}
+                {stockInventory.length === 0 && (
+                  <tr>
+                    <td colSpan={2} className="p-8 text-center text-muted-foreground">
+                      No inventory items found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <AlertDialogFooter>
+          <Button variant="outline" onClick={() => setShowStockPrompt(false)} data-testid="button-close-stock-report">
+            Close
+          </Button>
+          {canSendWhatsApp && (
+            <Button
+              variant="outline"
+              onClick={handleSendWhatsAppReport}
+              disabled={sendingWhatsApp || !activeLocation?.whatsappGroupChatId}
+              className="gap-2"
+              data-testid="button-share-stock-wa"
+            >
+              <Send className="h-4 w-4" />
+              Share on WhatsApp
+            </Button>
+          )}
+          <ExportButton
+            kind="print"
+            variant="default"
+            onClick={handleStockPrint}
+            disabled={stockInventoryLoading}
+            data-testid="button-print-stock-report"
+          />
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
