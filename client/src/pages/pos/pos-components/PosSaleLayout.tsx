@@ -3,6 +3,7 @@ import { NotebookPen } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import "@/styles/pos-workspace-premium.css";
+import "@/styles/pos-workspace-premiumPart2.css";
 
 /**
  * Shared frame for the two sale screens (ERP POS and Retail POS).

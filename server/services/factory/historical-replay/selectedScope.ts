@@ -6,17 +6,13 @@ import {
   type HistoricalReplayPreviewResult,
   type ReplayQueryExecutor,
   type ReplayScopeInternal,
-  type ReplaySummary,
   type ReplayWriteScope,
 } from "./types";
-import {
-  buildBatchConsumptionEvents,
-  computeCanonicalCosts,
-  loadContainerUniverse,
-  previewHistoricalCostReplayWithExecutor,
-} from "./read-model";
-import { buildSelectedSupplierCorrectionPlan } from "./closure";
-import { toMoney } from "../../../lib/money";
+import { buildHistoricalReplayScopeInternalStep1, sortNumbers } from "./buildHistoricalReplayScopeInternalStep1";
+import { buildHistoricalReplayScopeInternalStep2 } from "./buildHistoricalReplayScopeInternalStep2";
+import { buildHistoricalReplayScopeInternalStep3 } from "./buildHistoricalReplayScopeInternalStep3";
+import { buildHistoricalReplayScopeInternalStep4 } from "./buildHistoricalReplayScopeInternalStep4";
+import { buildHistoricalReplayScopeInternalStep5 } from "./buildHistoricalReplayScopeInternalStep5";
 export { captureReplaySnapshot } from "./scope";
 
 export function buildNotFinalizedClause(includeFinalizedBales: boolean): string {
@@ -25,10 +21,6 @@ export function buildNotFinalizedClause(includeFinalizedBales: boolean): string 
           AND dispatch_batch_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM customer_order_bales WHERE bale_id = fb.id)
           AND NOT EXISTS (SELECT 1 FROM factory_invoice_loading_bales WHERE bale_id = fb.id)`;
-}
-
-function sortNumbers(values: number[]): number[] {
-  return [...new Set(values)].sort((left, right) => left - right);
 }
 
 export function normalizeReplayWriteScope(scope: ReplayWriteScope): ReplayWriteScope {
@@ -130,56 +122,6 @@ export function computeReplayFingerprint(
   return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
-function emptySummary(): ReplaySummary {
-  return {
-    totalReceivedContainers: 0,
-    containersScanned: 0,
-    omittedContainers: 0,
-    canonicalContainerMismatches: 0,
-    suppliersScanned: 0,
-    safeSuppliers: 0,
-    manualReviewSuppliers: 0,
-    supplierPricedSourcesScanned: 0,
-    sourceMismatches: 0,
-    batchesToUpdate: 0,
-    completedBatchesToUpdate: 0,
-    balesToUpdate: 0,
-    finalizedBalesToUpdate: 0,
-    unresolvedFx: 0,
-    missingDates: 0,
-    quantityTimelineMismatches: 0,
-    ambiguousEventOrdering: 0,
-    scanCoverageError: false,
-  };
-}
-
-function emptyScope(): ReplayScopeInternal {
-  return {
-    supplierIds: [],
-    containerIdsToUpdate: [],
-    rawStockIdsToUpdate: [],
-    sourceIdsToUpdate: [],
-    batchIdsToUpdate: [],
-    availableBaleIdsToUpdate: [],
-    finalizedBaleIdsToUpdate: [],
-    blockedBatches: [],
-    _safeSupplierRows: [],
-    _sourceInfos: [],
-    _sourceCorrections: new Map(),
-    _batchCorrections: [],
-    _canonicalRateByContainer: new Map(),
-    _canonicalTotalUsdByContainer: new Map(),
-    _rawStockIdToContainer: new Map(),
-    _fullPreview: {
-      summary: emptySummary(),
-      supplierRows: [],
-      containerRows: [],
-      sourceRows: [],
-      batchRows: [],
-    },
-  };
-}
-
 export async function buildHistoricalReplayScope(params: {
   companyId: number;
   selectedSupplierIds: Set<number>;
@@ -199,130 +141,44 @@ export async function buildHistoricalReplayScopeInternal(params: {
   executor: ReplayQueryExecutor;
   lockRows?: boolean;
 }): Promise<ReplayScopeInternal> {
-  const {
-    companyId,
-    selectedSupplierIds,
-    includeCompletedBatches,
-    includeFinalizedBales,
+  const step1Result = await buildHistoricalReplayScopeInternalStep1(params);
+  if (step1Result.done) return step1Result.value;
+  const { companyId, selectedSupplierIds, includeCompletedBatches, includeFinalizedBales, executor, lockRows } =
+    step1Result;
+
+  const step2Result = await buildHistoricalReplayScopeInternalStep2({ executor, companyId, selectedSupplierIds });
+  if (step2Result.done) return step2Result.value;
+  const { fullPreview, safeSupplierRows, safeSupplierIds, sourceInfos, batchInfoMap, expectedRates } = step2Result;
+
+  const step3Result = await buildHistoricalReplayScopeInternalStep3({
     executor,
-    lockRows = false,
-  } = params;
-  const requestedSupplierIds = sortNumbers([...selectedSupplierIds]);
-  if (requestedSupplierIds.length === 0) return emptyScope();
-
-  if (lockRows) {
-    await executor.query(
-      `SELECT id FROM factory_suppliers
-       WHERE id = ANY($1) AND company_id = $2
-       FOR UPDATE`,
-      [requestedSupplierIds, companyId]
-    );
-    await executor.query(
-      `SELECT id FROM factory_containers
-       WHERE supplier_id = ANY($1)
-         AND company_id = $2
-         AND deleted_at IS NULL
-       FOR UPDATE`,
-      [requestedSupplierIds, companyId]
-    );
-    await executor.query(
-      `SELECT frs.id
-       FROM factory_raw_stock frs
-       JOIN factory_containers fc ON fc.id = frs.container_id
-       WHERE frs.company_id = $1
-         AND fc.supplier_id = ANY($2)
-         AND frs.deleted_at IS NULL
-       FOR UPDATE OF frs`,
-      [companyId, requestedSupplierIds]
-    );
-  }
-
-  const fullPreview = await previewHistoricalCostReplayWithExecutor(executor, companyId);
-  const safeSupplierRows = fullPreview.supplierRows.filter(
-    (supplier) => supplier.safeToRepair && selectedSupplierIds.has(supplier.supplierId)
-  );
-  const safeSupplierIds = new Set(safeSupplierRows.map((supplier) => supplier.supplierId));
-  if (safeSupplierIds.size === 0) return { ...emptyScope(), _fullPreview: fullPreview };
-
-  const { sourceInfos, batchInfoMap } = await buildBatchConsumptionEvents(executor, companyId, safeSupplierIds);
-  const previewSourceById = new Map(fullPreview.sourceRows.map((source) => [source.sourceId, source]));
-  const expectedRates = new Map<string, number>();
-  for (const source of sourceInfos) {
-    if (source.pricingBasis !== "SUPPLIER_LOCKED_RATE" || source.supplierId == null) continue;
-    const previewSource = previewSourceById.get(source.sourceId);
-    expectedRates.set(
-      `${source.supplierId}:${source.batchId}`,
-      previewSource?.expectedHistoricalCostPerKg ?? source.storedCostPerKg
-    );
-  }
-
-  const universe = await loadContainerUniverse(executor, companyId);
-  const canonicals = await computeCanonicalCosts(executor, companyId, universe);
-  const canonicalRateByContainer = new Map<number, number>();
-  const canonicalTotalUsdByContainer = new Map<number, number>();
-  for (const canonical of canonicals) {
-    if (canonical.fxUnresolved) continue;
-    canonicalRateByContainer.set(canonical.universe.container.id, canonical.canonicalCostPerKgUsd);
-    canonicalTotalUsdByContainer.set(canonical.universe.container.id, canonical.canonicalTotalUsd);
-  }
-
-  const plan = buildSelectedSupplierCorrectionPlan({
+    companyId,
+    includeCompletedBatches,
     batchInfoMap,
     sourceInfos,
-    selectedSupplierIds: safeSupplierIds,
-    expectedRateAtBatch: expectedRates,
-    canonicalRateByContainer,
+    safeSupplierIds,
+    expectedRates,
   });
+  const { canonicals, canonicalRateByContainer, canonicalTotalUsdByContainer, plan, eligibleClosureBatchIds } =
+    step3Result;
 
-  const eligibleClosureBatchIds = new Set<number>();
-  for (const batchId of plan.closureBatchIds) {
-    const batch = batchInfoMap.get(batchId);
-    if (!batch) continue;
-    if (!includeCompletedBatches && ["COMPLETED", "CLOSED"].includes(batch.status)) continue;
-    eligibleClosureBatchIds.add(batchId);
-  }
-
-  const batchCorrections = plan.changedBatchCorrections.filter((correction) =>
-    eligibleClosureBatchIds.has(correction.batchId)
-  );
-  const batchIdsToUpdate = batchCorrections.map((correction) => correction.batchId);
-  const sourceCorrections = new Map(
-    [...plan.sourceCorrections].filter(([, correction]) => eligibleClosureBatchIds.has(correction.batchId))
-  );
-  const sourceIdsToUpdate = [...sourceCorrections.keys()];
-
-  const containerIdsToUpdate = canonicals
-    .filter((canonical) => {
-      const supplierId = canonical.universe.container.supplierId;
-      if (canonical.fxUnresolved || supplierId == null || !safeSupplierIds.has(supplierId)) return false;
-      return (
-        Math.abs(canonical.canonicalCostPerKgUsd - canonical.storedCostPerKgUsd) > 0.000001 ||
-        Math.abs(canonical.canonicalTotalUsd - canonical.storedTotalUsd) > 0.01
-      );
-    })
-    .map((canonical) => canonical.universe.container.id);
-
-  const rawStockIdToContainer = new Map<number, number>();
-  if (containerIdsToUpdate.length > 0) {
-    const rawStockResult = await executor.query<{
-      id: number;
-      container_id: number;
-      cost_per_kg_usd: string | null;
-    }>(
-      `SELECT id, container_id, cost_per_kg_usd
-       FROM factory_raw_stock
-       WHERE company_id = $1
-         AND container_id = ANY($2)
-         AND deleted_at IS NULL`,
-      [companyId, containerIdsToUpdate]
-    );
-    for (const row of rawStockResult.rows) {
-      const expected = canonicalRateByContainer.get(row.container_id);
-      if (expected == null) continue;
-      const stored = toMoney(row.cost_per_kg_usd).toNumber();
-      if (Math.abs(expected - stored) > 0.000001) rawStockIdToContainer.set(row.id, row.container_id);
-    }
-  }
+  const step4Result = await buildHistoricalReplayScopeInternalStep4({
+    plan,
+    eligibleClosureBatchIds,
+    canonicals,
+    canonicalRateByContainer,
+    safeSupplierIds,
+    executor,
+    companyId,
+  });
+  const {
+    batchCorrections,
+    batchIdsToUpdate,
+    sourceCorrections,
+    sourceIdsToUpdate,
+    containerIdsToUpdate,
+    rawStockIdToContainer,
+  } = step4Result;
 
   const availableBaleIdsToUpdate: number[] = [];
   const finalizedBaleIdsToUpdate: number[] = [];
@@ -347,79 +203,30 @@ export async function buildHistoricalReplayScopeInternal(params: {
     }
   }
 
-  if (lockRows) {
-    if (containerIdsToUpdate.length > 0) {
-      await executor.query(
-        `SELECT id FROM factory_containers
-         WHERE id = ANY($1) AND company_id = $2
-         FOR UPDATE`,
-        [containerIdsToUpdate, companyId]
-      );
-    }
-    if (rawStockIdToContainer.size > 0) {
-      await executor.query(
-        `SELECT id FROM factory_raw_stock
-         WHERE id = ANY($1) AND company_id = $2
-         FOR UPDATE`,
-        [[...rawStockIdToContainer.keys()], companyId]
-      );
-    }
-    const closureIds = [...eligibleClosureBatchIds];
-    if (closureIds.length > 0) {
-      await executor.query(
-        `SELECT id FROM factory_mix_batches
-         WHERE id = ANY($1) AND company_id = $2
-         FOR UPDATE`,
-        [closureIds, companyId]
-      );
-    }
-    if (sourceIdsToUpdate.length > 0) {
-      await executor.query(
-        `SELECT mbs.id
-         FROM factory_mix_batch_sources mbs
-         JOIN factory_mix_batches mb ON mb.id = mbs.mix_batch_id
-         WHERE mbs.id = ANY($1) AND mb.company_id = $2
-         FOR UPDATE OF mbs`,
-        [sourceIdsToUpdate, companyId]
-      );
-    }
-    const baleIdsToLock = includeFinalizedBales
-      ? [...availableBaleIdsToUpdate, ...finalizedBaleIdsToUpdate]
-      : availableBaleIdsToUpdate;
-    if (baleIdsToLock.length > 0) {
-      await executor.query(
-        `SELECT id FROM factory_bales
-         WHERE id = ANY($1) AND company_id = $2
-         FOR UPDATE`,
-        [baleIdsToLock, companyId]
-      );
-    }
-  }
-
-  return {
-    supplierIds: sortNumbers([...safeSupplierIds]),
-    containerIdsToUpdate: sortNumbers(containerIdsToUpdate),
-    rawStockIdsToUpdate: sortNumbers([...rawStockIdToContainer.keys()]),
-    sourceIdsToUpdate: sortNumbers(sourceIdsToUpdate),
-    batchIdsToUpdate: sortNumbers(batchIdsToUpdate),
-    availableBaleIdsToUpdate: sortNumbers(availableBaleIdsToUpdate),
-    finalizedBaleIdsToUpdate: sortNumbers(finalizedBaleIdsToUpdate),
-    blockedBatches: plan.blockedBatches
-      .filter((batch) => plan.closureBatchIds.has(batch.batchId))
-      .map((batch) => ({
-        batchId: batch.batchId,
-        batchCode: batch.batchCode,
-        reasons: batch.reasons,
-      })),
-    _safeSupplierRows: safeSupplierRows,
-    _sourceInfos: sourceInfos.filter((source) => plan.closureBatchIds.has(source.batchId)),
-    _sourceCorrections: sourceCorrections,
-    _batchCorrections: batchCorrections,
-    _canonicalRateByContainer: canonicalRateByContainer,
-    _canonicalTotalUsdByContainer: canonicalTotalUsdByContainer,
-    _rawStockIdToContainer: rawStockIdToContainer,
-    _fullPreview: fullPreview,
-  };
+  return await buildHistoricalReplayScopeInternalStep5(
+    {
+      lockRows,
+      executor,
+      companyId,
+      includeFinalizedBales,
+      containerIdsToUpdate,
+      rawStockIdToContainer,
+      sourceIdsToUpdate,
+      batchIdsToUpdate,
+      sourceCorrections,
+      batchCorrections,
+      eligibleClosureBatchIds,
+      plan,
+      canonicalRateByContainer,
+      canonicalTotalUsdByContainer,
+      safeSupplierIds,
+      safeSupplierRows,
+      sourceInfos,
+      fullPreview,
+    },
+    availableBaleIdsToUpdate,
+    finalizedBaleIdsToUpdate
+  );
 }
 
 export async function computeReplayWriteScope(

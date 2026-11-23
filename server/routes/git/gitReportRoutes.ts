@@ -13,10 +13,8 @@ import {
   fetchActiveContainers,
   loadCompanyNames,
   enrichContainers,
-  applyGitFilters,
-  buildSummary,
 } from "../../lib/gitHelpers";
-import type { GitFilterQuery, EnrichedContainer } from "../../lib/gitHelpers";
+import type { EnrichedContainer } from "../../lib/gitHelpers";
 import {
   applyGitTableFilters,
   buildGitFacets,
@@ -31,7 +29,9 @@ import {
   GitContinuousSnapshotError,
   readGitContinuousSnapshot,
 } from "./gitContinuousSnapshots";
-import { buildAgentsForCompany } from "./_helpers";
+import { registerGitReportRoutesStep1 } from "./registerGitReportRoutesStep1";
+import { registerGitReportRoutesStep2 } from "./registerGitReportRoutesStep2";
+import { registerGitReportRoutesStep3 } from "./registerGitReportRoutesStep3";
 
 function continuousChunkSize(req: Request): number {
   const parsed = Number.parseInt(String(req.query.limit ?? req.query.pageSize ?? "50"), 10);
@@ -52,74 +52,7 @@ function continuousQueryIdentity(req: Request): Array<[string, string | string[]
 }
 
 export function registerGitReportRoutes(app: Express) {
-  /**
-   * GET /api/git/agent-duty-summary
-   *
-   * Returns per-agent FIFO balance allocation for the Agent/Duty report.
-   *
-   * Access:
-   *   Admin / Owner / Developer / ERP Tester / View Only → explicitly assigned companies only
-   *   Owner              → only companies in user_company_roles
-   *   Manager / POS / Normal User → 403
-   *
-   * Query params:
-   *   companyId=<n>       single explicitly assigned company
-   *   allCompanies=true   all accessible companies, grouped response
-   *   (none)              falls back to session company — backward-compatible
-   *
-   * Response shapes:
-   *   mode "single": { asOf, mode, companyId, companyName, agents: [...] }
-   *   mode "all":    { asOf, mode, companies: [{ companyId, companyName, agents }] }
-   *
-   * Read-only. No vouchers, containers, or accounting records are modified.
-   */
-  app.get(
-    "/api/git/agent-duty-summary",
-    requireAuth,
-    requireRole("Admin", "Owner", "ERP Tester", "View Only", "Create Only"),
-    async (req, res) => {
-      try {
-        const userId = String((req.user as { id: unknown }).id);
-        const role = String(req.session?.currentRole ?? (req.user as { role: unknown }).role ?? "");
-        const sessionCompanyId: number | undefined = req.session?.currentCompanyId;
-        const scope = await resolveGitCompanyScope(
-          userId,
-          role,
-          req.query as Record<string, string | string[] | undefined>,
-          sessionCompanyId
-        );
-        if ("error" in scope) {
-          return res.status(scope.status).json({ message: scope.error, code: scope.code });
-        }
-
-        const asOf = new Date().toISOString();
-        if (scope.mode === "all") {
-          const nameMap = await loadCompanyNames(scope.companyIds);
-          const sections = await Promise.all(
-            scope.companyIds.map(async (companyId) => ({
-              companyId,
-              companyName: nameMap[companyId] ?? `Company ${companyId}`,
-              agents: await buildAgentsForCompany(companyId),
-            }))
-          );
-          sections.sort((left, right) => left.companyId - right.companyId);
-          return res.json({ asOf, mode: "all", companies: sections });
-        }
-
-        const nameMap = await loadCompanyNames([scope.companyId]);
-        return res.json({
-          asOf,
-          mode: "single",
-          companyId: scope.companyId,
-          companyName: nameMap[scope.companyId] ?? `Company ${scope.companyId}`,
-          agents: await buildAgentsForCompany(scope.companyId),
-        });
-      } catch (err) {
-        logger.error("[gitRoutes] agent-duty-summary error:", { error: err });
-        return res.status(500).json({ message: "Internal server error", code: "GIT_REPORT_FAILED" });
-      }
-    }
-  );
+  registerGitReportRoutesStep1(app);
 
   // ─── Shared inner helper ────────────────────────────────────────────────────
   // Resolves scope, fetches+enriches active containers, applies query filters,
@@ -270,171 +203,9 @@ export function registerGitReportRoutes(app: Express) {
     }
   }
 
-  /**
-   * GET /api/git/containers
-   *
-   * All active containers (OTW / Sea / At Port / Left Dar / At Border /
-   * In Transit / Arrived) with computed fields attached.
-   *
-   * Access: Admin / Owner / Developer / ERP Tester / View Only, restricted to explicit company memberships
-   * Query:  companyId, allCompanies, status, transporter, agent, location,
-   *         search/q, docsReady, delayed, overdue
-   *
-   * Response (single):
-   *   { asOf, mode:"single", companyId, companyName, total, containers:[...] }
-   * Response (all):
-   *   { asOf, mode:"all", total, containers:[...] }
-   *
-   * Each container includes:
-   *   all original DB fields + companyName + maxOffloadDate + daysDelayed
-   *   + docsReadyNotSent + isOverdue
-   *
-   * Read-only. No mutations.
-   */
-  app.get(
-    "/api/git/containers",
-    requireAuth,
-    requireRole("Admin", "Owner", "ERP Tester", "View Only", "Create Only"),
-    (req, res) => handleGitListing(req, res)
-  );
+  registerGitReportRoutesStep2(app, handleGitListing);
 
-  app.get(
-    "/api/git/containers/:id",
-    requireAuth,
-    requireRole("Admin", "Owner", "ERP Tester", "View Only", "Create Only"),
-    async (req, res, next) => {
-      // Pass through literal sub-paths (e.g. import-template.xlsx) to later handlers.
-      if (!/^-?\d+$/.test(req.params.id)) return next();
-      try {
-        const containerId = Number.parseInt(req.params.id, 10);
-        if (!Number.isSafeInteger(containerId) || containerId === 0) {
-          return res.status(400).json({ message: "Invalid container ID" });
-        }
-        const userId: string = (req.user as { id: string }).id;
-        const role = String(req.session?.currentRole ?? (req.user as { role: unknown }).role ?? "");
-        const sessionCompanyId: number | undefined = req.session?.currentCompanyId;
-        const scope = await resolveGitCompanyScope(
-          userId,
-          role,
-          req.query as Record<string, string | undefined>,
-          sessionCompanyId
-        );
-        if ("error" in scope) return res.status(scope.status).json({ message: scope.error, code: scope.code });
-        const companyIds = scope.mode === "all" ? scope.companyIds : [scope.companyId];
-        const [rows, scopeNameMap] = await Promise.all([
-          fetchActiveContainers(companyIds, { includeOffloaded: true, containerId }),
-          loadCompanyNames(companyIds),
-        ]);
-        // A linked container retains its parent's companyId even when requested
-        // through a destination company; preserve the parent name in the detail.
-        const ownerIds = [...new Set(rows.map((row) => row.companyId))].filter(
-          (id) => Number.isInteger(id) && !(id in scopeNameMap)
-        );
-        const ownerNameMap = ownerIds.length > 0 ? await loadCompanyNames(ownerIds) : {};
-        const nameMap = { ...scopeNameMap, ...ownerNameMap };
-        const container = enrichContainers(rows, nameMap)[0];
-        if (!container) return res.status(404).json({ message: "Container not found" });
-        res.setHeader("Cache-Control", "private, max-age=15, stale-while-revalidate=15");
-        return res.json(container);
-      } catch (err) {
-        logger.error("[gitRoutes] container detail error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
-      }
-    }
-  );
-
-  /**
-   * GET /api/git/summary
-   *
-   * Aggregate counts over active containers (same scope + filter logic as
-   * /api/git/containers, but returns stats instead of raw rows).
-   *
-   * Response (single):
-   *   { asOf, mode:"single", companyId, companyName, summary:{...} }
-   * Response (all):
-   *   { asOf, mode:"all", summary:{...}, byCompany:[{companyId,companyName,summary}] }
-   *
-   * summary fields: total, byStatus, delayed, overdue, docsReadyNotSent,
-   *                 withTruck, withoutTruck
-   *
-   * Read-only. No mutations.
-   */
-  app.get(
-    "/api/git/summary",
-    requireAuth,
-    requireRole("Admin", "Owner", "ERP Tester", "View Only", "Create Only"),
-    async (req, res) => {
-      try {
-        const userId: string = (req.user as { id: string }).id;
-        const role = String(req.session?.currentRole ?? (req.user as { role: unknown }).role ?? "");
-        const sessionCompanyId: number | undefined = req.session?.currentCompanyId;
-
-        const scope = await resolveGitCompanyScope(
-          userId,
-          role,
-          req.query as Record<string, string | undefined>,
-          sessionCompanyId
-        );
-        if ("error" in scope) {
-          return res.status(scope.status).json({ message: scope.error, code: scope.code });
-        }
-
-        const companyIds = scope.mode === "all" ? scope.companyIds : [scope.companyId];
-
-        const [raw, nameMap] = await Promise.all([fetchActiveContainers(companyIds), loadCompanyNames(companyIds)]);
-
-        const enriched = enrichContainers(raw, nameMap);
-        const filtered = applyGitFilters(enriched, req.query as GitFilterQuery);
-        const asOf = new Date().toISOString();
-
-        if (scope.mode === "all") {
-          // Overall + per-company breakdown
-          const overall = buildSummary(filtered);
-
-          const byCompany = companyIds.map((cid) => ({
-            companyId: cid,
-            companyName: nameMap[cid] ?? `Company ${cid}`,
-            summary: buildSummary(filtered.filter((r) => r.companyId === cid)),
-          }));
-
-          return res.json({
-            asOf,
-            mode: "all",
-            summary: overall,
-            byCompany,
-          });
-        }
-
-        const companyName = nameMap[scope.companyId] ?? `Company ${scope.companyId}`;
-        return res.json({
-          asOf,
-          mode: "single",
-          companyId: scope.companyId,
-          companyName,
-          summary: buildSummary(filtered),
-        });
-      } catch (err) {
-        logger.error("[gitRoutes] summary error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
-      }
-    }
-  );
-
-  /**
-   * GET /api/git/at-port
-   *
-   * Active containers whose status is exactly "At Port".
-   * All query params from /api/git/containers are supported on top of the
-   * pre-filter (e.g. ?agent=NAHLI further narrows within At Port containers).
-   *
-   * Read-only. No mutations.
-   */
-  app.get(
-    "/api/git/at-port",
-    requireAuth,
-    requireRole("Admin", "Owner", "ERP Tester", "View Only", "Create Only"),
-    (req, res) => handleGitListing(req, res, (rows) => rows.filter((r) => r.status === "At Port"))
-  );
+  registerGitReportRoutesStep3(app, handleGitListing);
 
   /**
    * GET /api/git/truck-location

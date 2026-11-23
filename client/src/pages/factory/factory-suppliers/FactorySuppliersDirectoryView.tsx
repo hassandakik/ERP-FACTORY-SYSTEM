@@ -1,35 +1,9 @@
 // Extracted from ./FactorySuppliersDirectory.tsx to keep that module under the source-size cap.
 import { useState } from "react";
-import {
-  ArrowRightLeft,
-  Boxes,
-  Calendar,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  GitBranch,
-  Layers,
-  MoreVertical,
-  Package,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  UsersRound,
-  Wallet,
-  Weight,
-} from "lucide-react";
+import { Boxes, Package, Plus, Search, UsersRound, Wallet } from "lucide-react";
 import { PageState } from "@/components/ui/page-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { FactorySuppliersDialogBundle } from "./FactorySuppliersDialogBundle";
@@ -37,6 +11,8 @@ import type { SupplierFilter } from "./useFactorySuppliersModel";
 import { Metric, type SuppliersModel } from "./FactorySuppliersDirectoryMetric";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { SuppliersDirectoryExport } from "./SuppliersDirectoryExport";
+import { FactorySuppliersDirectorySection1 } from "./FactorySuppliersDirectorySection1";
+import { FactorySuppliersDirectorySection2 } from "./FactorySuppliersDirectorySection2";
 
 export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) {
   // Search only narrows displayed rows; balances remain based on all suppliers.
@@ -226,61 +202,13 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                 }
                 aria-hidden="true"
               />
-              <div className="flex min-w-0 flex-1 items-center gap-3 pl-1.5">
-                <div
-                  className={
-                    isBroker
-                      ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-sm font-bold text-white shadow-sm"
-                      : "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 text-sm font-bold text-white shadow-sm"
-                  }
-                  aria-hidden="true"
-                >
-                  {supplier.name
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((part) => part.charAt(0))
-                    .join("")
-                    .toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-900 dark:text-white">
-                    <span className="break-words">{supplier.name}</span>
-                    {isBroker && (
-                      <Badge
-                        variant="secondary"
-                        className="border border-slate-200 bg-slate-100 text-slate-700 dark:border-[hsl(var(--factory-hue)_30%_39%)] dark:bg-[hsl(var(--factory-hue)_38%_25%)] dark:text-slate-100"
-                      >
-                        Broker
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 sm:text-sm dark:text-slate-300">
-                    <span className="flex items-center gap-1">
-                      <Package className="h-3.5 w-3.5" aria-hidden="true" />
-                      {supplier.totalContainers} containers
-                    </span>
-                    {otwCount > 0 && (
-                      <Badge
-                        variant="outline"
-                        className="border-amber-500/70 bg-amber-50 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
-                      >
-                        {otwCount} OTW
-                      </Badge>
-                    )}
-                    {kgNumber > 0 && (
-                      <span className="flex items-center gap-1">
-                        <Weight className="h-3.5 w-3.5" aria-hidden="true" />
-                        {model.formatKg(supplier.totalKg)}
-                      </span>
-                    )}
-                    <span className="flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                      Last: {supplier.lastContainerDate ? model.formatDate(supplier.lastContainerDate) : "—"}
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <FactorySuppliersDirectorySection1
+                isBroker={isBroker}
+                supplier={supplier}
+                otwCount={otwCount}
+                kgNumber={kgNumber}
+                model={model}
+              />
 
               <div
                 className="min-w-0 space-y-1 text-left lg:max-w-[300px] lg:flex-[0_1_280px] lg:text-right"
@@ -314,164 +242,14 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                   </div>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-1 self-start lg:self-auto">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-lg border-blue-200 bg-blue-50 font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-600/60 dark:bg-blue-600/20 dark:text-blue-100 dark:hover:bg-blue-600/30"
-                  onClick={openSupplier}
-                  data-testid={`btn-view-supplier-${supplier.id}`}
-                >
-                  <Eye className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  View
-                </Button>
-                {(model.canChangeExistingRecords || model.canCreateSupplier || model.canRecordFxTransfer) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="rounded-lg"
-                        data-testid={`btn-menu-supplier-${supplier.id}`}
-                      >
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {model.canChangeExistingRecords && (
-                        <DropdownMenuItem
-                          onClick={() => {
-                            model.setEditingSupplier(supplier);
-                            model.setFormData({
-                              name: supplier.name,
-                              contactPerson: supplier.contactPerson || "",
-                              phone: supplier.phone || "",
-                              email: supplier.email || "",
-                              address: supplier.address || "",
-                              notes: supplier.notes || "",
-                              parentId: supplier.parentId,
-                            });
-                            model.setFormRole(supplier.parentId ? "linked" : isBroker ? "broker" : "standalone");
-                          }}
-                        >
-                          <Pencil className="h-4 w-4 mr-2" />
-                          Edit
-                        </DropdownMenuItem>
-                      )}
-                      {model.canChangeExistingRecords && !isBroker && !supplier.parentId && (
-                        <DropdownMenuItem
-                          onClick={() =>
-                            model.wrapAdminAction(
-                              () => model.makeBrokerMutation.mutate({ id: supplier.id, isBroker: true }),
-                              "Make Broker"
-                            )
-                          }
-                          data-testid={`btn-make-broker-${supplier.id}`}
-                        >
-                          <GitBranch className="h-4 w-4 mr-2" />
-                          Make Broker
-                        </DropdownMenuItem>
-                      )}
-                      {model.canCreateSupplier && isBroker && (
-                        <DropdownMenuItem
-                          onClick={() => {
-                            model.setCreateSubAccountParentId(supplier.id);
-                            model.resetForm(supplier.id);
-                            model.setCreateOpen(true);
-                          }}
-                          data-testid={`btn-add-linked-${supplier.id}`}
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Add Linked Supplier
-                        </DropdownMenuItem>
-                      )}
-                      {model.canRecordFxTransfer &&
-                        nonUsdBalances
-                          .filter((balance) => balance.balance > 0.005)
-                          .map((balance) => (
-                            <DropdownMenuItem
-                              key={balance.currencyCode}
-                              onClick={() => openFx(balance.currencyCode, balance.balance)}
-                            >
-                              <ArrowRightLeft className="h-4 w-4 mr-2 text-blue-500" />
-                              FX Settlement ({balance.currencyCode})
-                            </DropdownMenuItem>
-                          ))}
-                      {model.canChangeExistingRecords && isBroker && (
-                        <DropdownMenuItem
-                          data-testid={`btn-bulk-fx-${supplier.id}`}
-                          onClick={() => {
-                            model.setBulkFxBrokerId(supplier.id);
-                            model.setBulkFxBrokerName(supplier.name);
-                            model.setBulkFxForm({
-                              fromCurrencyCode: nonUsdBalances.length > 0 ? nonUsdBalances[0].currencyCode : "EUR",
-                              totalAmount: "",
-                              fxRateToUsd: "",
-                              date: model.today,
-                              notes: "",
-                              order: "oldest",
-                            });
-                            model.setBulkFxPreview(null);
-                            model.setBulkFxOpen(true);
-                          }}
-                        >
-                          <Layers className="h-4 w-4 mr-2 text-blue-500" />
-                          Bulk FX Settlement
-                        </DropdownMenuItem>
-                      )}
-                      {model.canChangeExistingRecords && (
-                        <>
-                          {supplier.isActive ? (
-                            <DropdownMenuItem
-                              className="text-destructive"
-                              onClick={() =>
-                                model.wrapAdminAction(
-                                  () => model.deactivateMutation.mutate(supplier.id),
-                                  "Deactivate Supplier"
-                                )
-                              }
-                            >
-                              <EyeOff className="h-4 w-4 mr-2" />
-                              Deactivate
-                            </DropdownMenuItem>
-                          ) : (
-                            <DropdownMenuItem
-                              onClick={() =>
-                                model.wrapAdminAction(
-                                  () => model.reactivateMutation.mutate(supplier.id),
-                                  "Reactivate Supplier"
-                                )
-                              }
-                            >
-                              <Eye className="h-4 w-4 mr-2" />
-                              Reactivate
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() =>
-                              model.setPendingDelete(() => () => model.permanentDeleteMutation.mutate(supplier.id))
-                            }
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete Permanently
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-lg"
-                  aria-label={`Open ${supplier.name}`}
-                  onClick={openSupplier}
-                >
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                </Button>
-              </div>
+              <FactorySuppliersDirectorySection2
+                openSupplier={openSupplier}
+                supplier={supplier}
+                model={model}
+                isBroker={isBroker}
+                nonUsdBalances={nonUsdBalances}
+                openFx={openFx}
+              />
             </div>
           );
         })}
