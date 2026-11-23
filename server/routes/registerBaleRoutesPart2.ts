@@ -21,6 +21,9 @@ import { registerProductionRawStockRoutes } from "./productionRawStockRoutes";
 import { registerBaleLookupRoutes } from "./baleLookupRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { allLedgerAccountsOwned } from "./helpers/companyOwnership";
+import { requestedSessionCompanyId } from "./helpers/requestedSessionCompanyId";
+import { resolveActiveCompanyId } from "./helpers/resolveActiveCompanyId";
 
 // The reprint screens send { baleId } as a number; the handler Number()-s it
 // and keeps its own positive-integer check.
@@ -30,7 +33,7 @@ const reprintInput = {
 } satisfies RequestSchemas;
 
 // The handler still runs insertCompanySettingsSchema after resolving companyId
-// (parseInt of the body value, else the session company).
+// (the session company; another or non-canonical id is answered 404).
 const upsertCompanySettingsInput = {
   query: emptyQuery,
   body: insertCompanySettingsSchema
@@ -130,11 +133,12 @@ export function registerBaleRoutesPart2(app: Express) {
   // Company Settings API Routes
   app.get("/api/company-settings", requireAuth, async (req, res) => {
     try {
-      const { companyId: queryCompanyId } = req.query;
-      const companyId = queryCompanyId ? parseInt(queryCompanyId as string) : req.session.currentCompanyId;
-      if (!companyId) {
+      if (!resolveActiveCompanyId(req)) {
         return res.status(400).json({ message: "No company selected" });
       }
+      // Settings Companies still sends ?companyId=; only the session company is served.
+      const companyId = requestedSessionCompanyId(req, req.query.companyId);
+      if (!companyId) return res.status(404).json({ message: "Company not found" });
 
       const settings = await cache(`company_settings:${companyId}`, 30_000, () =>
         storage.getCompanySettings(companyId).then((s) => s || { companyId })
@@ -148,12 +152,17 @@ export function registerBaleRoutesPart2(app: Express) {
 
   app.post("/api/company-settings", requireAuth, validateRequest(upsertCompanySettingsInput), async (req, res) => {
     try {
-      const { companyId: bodyCompanyId } = req.body;
-      const companyId = bodyCompanyId ? parseInt(bodyCompanyId as string) : req.session.currentCompanyId;
-      if (!companyId) {
+      if (!resolveActiveCompanyId(req)) {
         return res.status(400).json({ message: "No company selected" });
       }
+      // The settings screens send companyId; only the session company is written.
+      const companyId = requestedSessionCompanyId(req, req.body.companyId);
+      if (!companyId) return res.status(404).json({ message: "Company not found" });
       const data = insertCompanySettingsSchema.parse({ ...req.body, companyId });
+      const accountIds = [data.parentCreditAccountId, data.spPosPayableAccountId, data.spPosProfitAccountId];
+      if (!(await allLedgerAccountsOwned(companyId, accountIds))) {
+        return res.status(404).json({ message: "Ledger account not found" });
+      }
 
       const settings = await storage.upsertCompanySettings(data);
       cache.del(`company_settings:${companyId}`);

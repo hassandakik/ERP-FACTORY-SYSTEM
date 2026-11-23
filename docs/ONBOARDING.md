@@ -17,7 +17,7 @@ next. End-user guides (logging in, first transaction) are in
 
 ## 2. Run it locally
 
-You need Node.js **24.22.2** (`.node-version` and `.nvmrc`) and PostgreSQL 16
+You need Node.js **24.22.2** (`.node-version` and `.nvmrc`) and PostgreSQL 18
 (the version CI uses).
 
 ```bash

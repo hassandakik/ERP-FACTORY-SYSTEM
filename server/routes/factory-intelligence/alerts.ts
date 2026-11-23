@@ -21,11 +21,13 @@ import {
   containerDocumentTypes,
 } from "@shared/schema";
 import { plusMoney, toMoney } from "../../lib/money";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
-// client/src/pages/factory/FactoryAlerts.tsx posts with no body. The handlers
-// still read an optional body companyId ahead of the session company.
+// client/src/pages/factory/FactoryAlerts.tsx posts with no body. An optional
+// body companyId is still accepted (the global company-scope stage refuses one
+// other than the session's) but never used: the session company owns the alert.
 const alertWriteBody = z.union([
   z.undefined(),
   z.strictObject({ companyId: z.union([z.number(), z.string()]).nullable().optional() }),
@@ -64,7 +66,7 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
     validateRequest(markAlertReadInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseInt(req.params.id);
@@ -89,7 +91,7 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
     validateRequest(generateAlertsInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         let newAlertCount = 0;

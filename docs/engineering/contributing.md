@@ -1,87 +1,47 @@
 # Contributing
 
-## Project Structure
+Setting up, running the app and the step-by-step for common changes (schema,
+API route, page, doc) are in [ONBOARDING.md](../ONBOARDING.md). Where each
+module lives is in [MODULE-MAP.md](../MODULE-MAP.md). This page holds the
+conventions that apply to every change.
 
-```
-├── client/src/
-│   ├── pages/          # Full page components (one file per page)
-│   ├── components/     # Shared and feature components
-│   ├── hooks/          # Custom React hooks
-│   └── lib/            # Utilities and query client setup
-├── server/
-│   ├── routes.ts       # All API route handlers
-│   ├── storage.ts      # Database access layer (IStorage interface)
-│   └── index.ts        # Server entry point + DB migrations
-├── shared/
-│   └── schema.ts       # Drizzle ORM schema + Zod insert types (shared between client & server)
-└── docs/               # Documentation
-```
+## Code conventions
 
----
+- **TypeScript everywhere.** No plain JS in `client/`, `server/` or `shared/`.
+- **No `any` and no compiler suppressions.** `npm run audit:type-escapes`
+  fails on a single one; there is no baseline to raise.
+- **Shared types come from `@shared/schema`.** Import from there in both client
+  and server, never from an individual file under `shared/schema/`.
+- **Schema changes are migrations.** Add a numbered file in `migrations/` and
+  update `shared/schema/`. The server never changes the schema, and an applied
+  migration is never edited. See
+  [database-migrations.md](database-migrations.md).
+- **Every route has an access rule** in `config/route-access-manifest.json`.
+  See [manifest-driven-access-consolidation.md](../security/manifest-driven-access-consolidation.md).
+- **Stock moves only through `adjustInventory()`** in `server/inventoryHelper.ts`.
+- **Factory routes** use the `/api/factory/` prefix and live in
+  `server/routes/factory/` and `server/routes/factoryRoutes.ts`.
+- **Command palette entries are partly hard-coded** in
+  `client/src/components/CommandPalette.tsx`. Add new pages there by hand.
+- Put `data-testid` attributes on interactive and meaningful display elements.
+- Follow [dead-code-prevention.md](dead-code-prevention.md): delete code you
+  stop using instead of renaming or commenting it out.
 
-## Adding a New Feature
+## Before you push
 
-### 1. Update the schema (if needed)
-Edit `shared/schema.ts`. Add columns to existing tables or define new tables. The server auto-migrates on startup.
+Run the checks in [development-checklist.md](development-checklist.md). The
+fast ones are the static audits, `npm run check`, `npm run lint` and the
+changed-file format check.
 
-### 2. Update the storage layer
-Add the necessary CRUD methods to the `IStorage` interface and `MemStorage` / DB implementation in `server/storage.ts`.
+### Git hook (type-check gate)
 
-### 3. Add API routes
-Add route handlers in `server/routes.ts`. Keep routes thin — validation with Zod, then delegate to storage.
+`npm install` and `npm ci` run the `prepare` script
+(`scripts/setup-git-hooks.mjs`), which points git at the committed hooks in
+`scripts/git-hooks/`. The **pre-push** hook runs `npm run check` and blocks the
+push if the type-check fails.
 
-### 4. Build the frontend
-Add pages to `client/src/pages/` and register them in `client/src/App.tsx`. Use TanStack Query for data fetching, `react-hook-form` + Zod for forms, and shadcn/ui components for UI.
-
-### 5. Update the sidebar
-- ERP: update `client/src/components/AppSidebar.tsx`
-- Factory: update `client/src/components/FactorySidebar.tsx`
-- Command palette: update `client/src/components/CommandPalette.tsx` (hardcoded — keep in sync manually)
-
----
-
-## Code Conventions
-
-- **TypeScript everywhere** — no plain JS files.
-- **No `any` types** unless truly unavoidable.
-- **Shared types** live in `shared/schema.ts` — import from there in both client and server.
-- **Factory routes** use `/api/factory/` prefix and are defined in `server/factoryRoutes.ts`.
-- **No direct DB calls in routes** — always go through the storage interface.
-- Use `data-testid` attributes on all interactive and meaningful display elements.
-
----
-
-## Running Locally
+Bypass it once, for a work-in-progress branch that is not `main`:
 
 ```bash
-npm install
-npm run dev
+SKIP_TSC_CHECK=1 git push
 ```
-
-The server starts on port 5000 and serves both the API and the Vite frontend.
-
----
-
-## Git Hooks (type-check gate)
-
-`npm install` runs a `prepare` step (`scripts/setup-git-hooks.mjs`) that points
-git at the committed hooks in `scripts/git-hooks/`. The **pre-push** hook runs
-`npm run check` (`tsc --noEmit`) and blocks the push if the type-check fails,
-keeping the 0-error baseline enforced locally even when CI cannot run.
-
-Bypass once for a WIP branch (avoid on `main`):
-
-```bash
-SKIP_TSC_CHECK=1 git push …
-```
-
----
-
-## Environment Variables
-
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `SESSION_SECRET` | Secret key for session signing |
-
-Copy from `.env.example` if present, or set these in your environment before starting.

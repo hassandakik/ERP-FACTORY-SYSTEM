@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6278,
+    "scannedFiles": 6283,
     "perRoot": {
       "server": 3516,
       "shared": 202,
       "scripts": 286,
       "migrations": 113,
-      "tests": 2158
+      "tests": 2163
     },
     "totalSites": 1296,
     "byCategory": {
@@ -2621,9 +2621,9 @@
     },
     {
       "findingId": "RSQL-0109",
-      "id": "3ab7daea23e39b12b503",
-      "path": "server/edge/phase9FactoryRequestApplyHelpers.ts",
-      "line": 25,
+      "id": "0cddd8cefcaffaa77511",
+      "path": "server/edge/phase9FactoryRequestApply.ts",
+      "line": 74,
       "category": "query-text",
       "sink": "client.query",
       "context": "roleRow",
@@ -9925,7 +9925,7 @@
       "findingId": "RSQL-0452",
       "id": "081db60aabee16e7ad52",
       "path": "server/routes/whatsappRoutes.ts",
-      "line": 126,
+      "line": 131,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerWhatsAppRoutesPart3",
@@ -20051,7 +20051,7 @@
       "findingId": "RSQL-0939",
       "id": "1237e069a55997993593",
       "path": "tests/db-guards-offline-sync-evidence.test.ts",
-      "line": 152,
+      "line": 154,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -20080,7 +20080,7 @@
       "findingId": "RSQL-0940",
       "id": "3cb9cfadd1de6c677ca7",
       "path": "tests/db-guards-offline-sync-evidence.test.ts",
-      "line": 163,
+      "line": 165,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -20109,7 +20109,7 @@
       "findingId": "RSQL-0941",
       "id": "ff22168c4f6bdfb02f89",
       "path": "tests/db-guards-offline-sync-evidence.test.ts",
-      "line": 175,
+      "line": 177,
       "category": "query-text",
       "sink": "client.query",
       "context": "<module>",
