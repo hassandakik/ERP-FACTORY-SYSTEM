@@ -78,5 +78,32 @@ export const reportsExportsPhase6TranslationsPart1: readonly Phase6ReportsExport
     ar: "انتهت صلاحية أرشيف التصدير أو تم تنزيله بالفعل",
     fr: "L’archive d’exportation a expiré ou a déjà été téléchargée",
   },
-  { en: "Export archive is unavailable", ar: "أرشيف التصدير غير متاح", fr: "L’archive d’exportation est indisponible" },
+  { en: "Export archive is unavailable", ar: "أرشيف التصدير غير متاح", fr: "L’archive d’exportation est indisponible" },  // Unification Phases 1–5: receipts and report/export feedback in all supported languages.
+  { en: "Negative only", ar: "السالب فقط", fr: "Valeurs négatives uniquement" },
+  {
+    en: "Allow pop-ups to open the receipt PDF.",
+    ar: "اسمح بالنوافذ المنبثقة لفتح إيصال PDF.",
+    fr: "Autorisez les fenêtres contextuelles pour ouvrir le reçu PDF.",
+  },
+  {
+    en: "The complete filtered sales history was downloaded.",
+    ar: "تم تنزيل سجل المبيعات الكامل وفقًا للفلاتر المحددة.",
+    fr: "L’historique complet des ventes filtrées a été téléchargé.",
+  },
+  {
+    en: "Invalid retail sale export date range",
+    ar: "نطاق تاريخ تصدير مبيعات التجزئة غير صالح",
+    fr: "Période de dates invalide pour l’export des ventes de détail",
+  },
+  { en: "Invalid receipt number", ar: "رقم الإيصال غير صالح", fr: "Numéro de reçu invalide" },
+  {
+    en: "More than 10,000 sales match. Narrow the dates or filters before exporting; no partial file was created.",
+    ar: "يوجد أكثر من 10,000 عملية بيع مطابقة. قلّص نطاق التواريخ أو الفلاتر قبل التصدير؛ لم يتم إنشاء ملف جزئي.",
+    fr: "Plus de 10 000 ventes correspondent. Réduisez la période ou les filtres avant l’export ; aucun fichier partiel n’a été créé.",
+  },
+  { en: "Date (UTC)", ar: "التاريخ (UTC)", fr: "Date (UTC)" },
+  { en: "Location ID", ar: "معرّف الموقع", fr: "Identifiant de l’emplacement" },
+  { en: "List subtotal", ar: "المجموع الفرعي قبل الخصومات", fr: "Sous-total avant remises" },
+  { en: "Total paid", ar: "إجمالي المبلغ المدفوع", fr: "Total payé" },
+
 ];
