@@ -1,7 +1,14 @@
 import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "./logger";
-import { notifications, notificationRules, notificationPushDeliveries, notificationPushSubscriptions, users, userCompanyRoles } from "@shared/schema";
+import {
+  notifications,
+  notificationRules,
+  notificationPushDeliveries,
+  notificationPushSubscriptions,
+  users,
+  userCompanyRoles,
+} from "@shared/schema";
 import { eq, and, gte, inArray, sql } from "drizzle-orm";
 import { processPendingWebPush } from "../services/notificationPushDelivery";
 import { isWebPushConfigured } from "../services/webPushTransport";
@@ -33,7 +40,13 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
     const rules = await db
       .select({ recipientUserId: notificationRules.recipientUserId })
       .from(notificationRules)
-      .where(and(eq(notificationRules.eventType, opts.eventType), eq(notificationRules.companyId, opts.companyId), eq(notificationRules.isEnabled, true)));
+      .where(
+        and(
+          eq(notificationRules.eventType, opts.eventType),
+          eq(notificationRules.companyId, opts.companyId),
+          eq(notificationRules.isEnabled, true)
+        )
+      );
 
     if (!Number.isSafeInteger(opts.companyId) || opts.companyId <= 0) {
       logger.error("[NotificationService] Refusing notification without valid company scope");
@@ -66,57 +79,91 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
       // Advisory transaction lock serializes concurrent deliveries for one
       // recipient + event + entity; the unique key also protects explicit retries.
       const insertedId = await db.transaction(async (tx): Promise<number | null> => {
-        const identity = [opts.companyId, recipientUserId, opts.eventType,
-          opts.entityType ?? "", opts.entityId ?? "", stableKey ?? ""].join(":");
+        const identity = [
+          opts.companyId,
+          recipientUserId,
+          opts.eventType,
+          opts.entityType ?? "",
+          opts.entityId ?? "",
+          stableKey ?? "",
+        ].join(":");
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${identity}, 0))`);
         if (stableKey) {
-          const delivered = await tx.select({ id: notifications.id }).from(notifications)
-            .where(and(eq(notifications.companyId, opts.companyId),
-              eq(notifications.recipientUserId, recipientUserId),
-              eq(notifications.idempotencyKey, stableKey))).limit(1);
+          const delivered = await tx
+            .select({ id: notifications.id })
+            .from(notifications)
+            .where(
+              and(
+                eq(notifications.companyId, opts.companyId),
+                eq(notifications.recipientUserId, recipientUserId),
+                eq(notifications.idempotencyKey, stableKey)
+              )
+            )
+            .limit(1);
           if (delivered.length) return null;
         } else if (opts.entityType && opts.entityId != null) {
-          const recent = await tx.select({ id: notifications.id }).from(notifications)
-            .where(and(eq(notifications.companyId, opts.companyId),
-              eq(notifications.recipientUserId, recipientUserId),
-              eq(notifications.eventType, opts.eventType),
-              eq(notifications.entityType, opts.entityType),
-              eq(notifications.entityId, opts.entityId),
-              gte(notifications.createdAt, fiveMinutesAgo))).limit(1);
+          const recent = await tx
+            .select({ id: notifications.id })
+            .from(notifications)
+            .where(
+              and(
+                eq(notifications.companyId, opts.companyId),
+                eq(notifications.recipientUserId, recipientUserId),
+                eq(notifications.eventType, opts.eventType),
+                eq(notifications.entityType, opts.entityType),
+                eq(notifications.entityId, opts.entityId),
+                gte(notifications.createdAt, fiveMinutesAgo)
+              )
+            )
+            .limit(1);
           if (recent.length) return null;
         }
-        const [inserted] = await tx.insert(notifications).values({
-          recipientUserId,
-          eventType: opts.eventType,
-          idempotencyKey: stableKey,
-          title: opts.title,
-          message: opts.message,
-          entityType: opts.entityType ?? null,
-          entityId: opts.entityId ?? null,
-          triggeredByUserId: opts.triggeredByUserId ?? null,
-          companyId: opts.companyId,
-          isRead: false,
-        }).onConflictDoNothing().returning({ id: notifications.id });
+        const [inserted] = await tx
+          .insert(notifications)
+          .values({
+            recipientUserId,
+            eventType: opts.eventType,
+            idempotencyKey: stableKey,
+            title: opts.title,
+            message: opts.message,
+            entityType: opts.entityType ?? null,
+            entityId: opts.entityId ?? null,
+            triggeredByUserId: opts.triggeredByUserId ?? null,
+            companyId: opts.companyId,
+            isRead: false,
+          })
+          .onConflictDoNothing()
+          .returning({ id: notifications.id });
         // Transactional outbox: a committed inbox row can never lose its
         // initial delivery jobs because the server crashes before enqueue.
         if (inserted && isWebPushConfigured()) {
-          const devices = await tx.select({ id: notificationPushSubscriptions.id })
+          const devices = await tx
+            .select({ id: notificationPushSubscriptions.id })
             .from(notificationPushSubscriptions)
-            .where(and(eq(notificationPushSubscriptions.userId, recipientUserId),
-              sql`${notificationPushSubscriptions.disabledAt} IS NULL`));
+            .where(
+              and(
+                eq(notificationPushSubscriptions.userId, recipientUserId),
+                sql`${notificationPushSubscriptions.disabledAt} IS NULL`
+              )
+            );
           if (devices.length) {
-            await tx.insert(notificationPushDeliveries)
-              .values(devices.map((device) => ({
-                notificationId: inserted.id,
-                subscriptionId: device.id,
-              }))).onConflictDoNothing();
+            await tx
+              .insert(notificationPushDeliveries)
+              .values(
+                devices.map((device) => ({
+                  notificationId: inserted.id,
+                  subscriptionId: device.id,
+                }))
+              )
+              .onConflictDoNothing();
           }
         }
         return inserted?.id ?? null;
       });
       if (insertedId != null && isWebPushConfigured()) {
         void processPendingWebPush().catch((error: unknown) =>
-          logger.error("[NotificationService] Web Push wake failed", { error: getErrorMessage(error) }));
+          logger.error("[NotificationService] Web Push wake failed", { error: getErrorMessage(error) })
+        );
       }
     }
   } catch (err: unknown) {

@@ -19,9 +19,13 @@ afterEach(() => {
 
 describe("Phase 2 Web Push transport", () => {
   it("rejects non-browser endpoints to avoid server-side request forgery", () => {
-    for (const endpoint of ["http://127.0.0.1/push", "https://localhost/push",
-      "https://169.254.169.254/latest", "https://evil.example.org/push",
-      "https://web.push.apple.com.evil.example.org/push"]) {
+    for (const endpoint of [
+      "http://127.0.0.1/push",
+      "https://localhost/push",
+      "https://169.254.169.254/latest",
+      "https://evil.example.org/push",
+      "https://web.push.apple.com.evil.example.org/push",
+    ]) {
       expect(isValidPushEndpoint(endpoint)).toBe(false);
     }
     expect(isValidPushEndpoint("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);
@@ -32,8 +36,11 @@ describe("Phase 2 Web Push transport", () => {
     const receiver = createECDH("prime256v1");
     receiver.generateKeys();
     const endpoint = "https://fcm.googleapis.com/fcm/send/test";
-    const valid = { endpoint, p256dh: receiver.getPublicKey().toString("base64url"),
-      auth: Buffer.alloc(16, 1).toString("base64url") };
+    const valid = {
+      endpoint,
+      p256dh: receiver.getPublicKey().toString("base64url"),
+      auth: Buffer.alloc(16, 1).toString("base64url"),
+    };
     expect(validateBrowserSubscription(valid)).toBe(true);
     expect(validateBrowserSubscription({ ...valid, auth: "invalid" })).toBe(false);
   });
@@ -48,11 +55,14 @@ describe("Phase 2 Web Push transport", () => {
     receiver.generateKeys();
     const mock = vi.fn(async () => ({ status: 201 }));
     vi.stubGlobal("fetch", mock);
-    const status = await sendBrowserPush({
-      endpoint: "https://fcm.googleapis.com/fcm/send/test",
-      p256dh: receiver.getPublicKey().toString("base64url"),
-      auth: Buffer.alloc(16, 3).toString("base64url"),
-    }, { notificationId: 7, companyId: 9, title: "Order updated" });
+    const status = await sendBrowserPush(
+      {
+        endpoint: "https://fcm.googleapis.com/fcm/send/test",
+        p256dh: receiver.getPublicKey().toString("base64url"),
+        auth: Buffer.alloc(16, 3).toString("base64url"),
+      },
+      { notificationId: 7, companyId: 9, title: "Order updated" }
+    );
     expect(status).toBe(201);
     const args = mock.mock.calls[0] as unknown as [string, RequestInit];
     expect(args[0]).toBe("https://fcm.googleapis.com/fcm/send/test");

@@ -185,7 +185,13 @@ export function registerNotificationRoutes(app: Express) {
         await db
           .update(notifications)
           .set({ isRead: true, readAt: new Date() })
-          .where(and(eq(notifications.id, id), eq(notifications.recipientUserId, userId), eq(notifications.companyId, companyId)));
+          .where(
+            and(
+              eq(notifications.id, id),
+              eq(notifications.recipientUserId, userId),
+              eq(notifications.companyId, companyId)
+            )
+          );
         res.json({ ok: true });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
@@ -229,7 +235,9 @@ export function registerNotificationRoutes(app: Express) {
         }
         const companyId = req.session?.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "Select a company first" });
-        const rules = await db.select().from(notificationRules)
+        const rules = await db
+          .select()
+          .from(notificationRules)
           .where(eq(notificationRules.companyId, companyId))
           .orderBy(notificationRules.eventType);
         res.json(rules);
@@ -266,12 +274,20 @@ export function registerNotificationRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid recipient" });
         }
         // Never use a global user list for a company-specific event.
-        const eligible = uniqueRecipients.length === 0 ? [] : await db
-          .select({ userId: userCompanyRoles.userId })
-          .from(userCompanyRoles)
-          .innerJoin(users, eq(users.id, userCompanyRoles.userId))
-          .where(and(eq(userCompanyRoles.companyId, companyId),
-            eq(users.active, true), inArray(userCompanyRoles.userId, uniqueRecipients)));
+        const eligible =
+          uniqueRecipients.length === 0
+            ? []
+            : await db
+                .select({ userId: userCompanyRoles.userId })
+                .from(userCompanyRoles)
+                .innerJoin(users, eq(users.id, userCompanyRoles.userId))
+                .where(
+                  and(
+                    eq(userCompanyRoles.companyId, companyId),
+                    eq(users.active, true),
+                    inArray(userCompanyRoles.userId, uniqueRecipients)
+                  )
+                );
         const valid = new Set(eligible.map((r) => r.userId));
         if (uniqueRecipients.some((id) => !valid.has(id))) {
           return res.status(400).json({ message: "Recipient is not an active member of this company" });
@@ -280,17 +296,23 @@ export function registerNotificationRoutes(app: Express) {
         // rules unchanged. Same-company concurrent replacements are serialized.
         const updated = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${companyId + ":" + eventType}, 0))`);
-          await tx.delete(notificationRules).where(and(
-            eq(notificationRules.companyId, companyId),
-            eq(notificationRules.eventType, eventType)));
+          await tx
+            .delete(notificationRules)
+            .where(and(eq(notificationRules.companyId, companyId), eq(notificationRules.eventType, eventType)));
           if (uniqueRecipients.length > 0) {
-            await tx.insert(notificationRules).values(uniqueRecipients.map((recipientUserId) => ({
-              companyId, eventType, recipientUserId, isEnabled: true,
-            })));
+            await tx.insert(notificationRules).values(
+              uniqueRecipients.map((recipientUserId) => ({
+                companyId,
+                eventType,
+                recipientUserId,
+                isEnabled: true,
+              }))
+            );
           }
-          return tx.select().from(notificationRules).where(and(
-            eq(notificationRules.companyId, companyId),
-            eq(notificationRules.eventType, eventType)));
+          return tx
+            .select()
+            .from(notificationRules)
+            .where(and(eq(notificationRules.companyId, companyId), eq(notificationRules.eventType, eventType)));
         });
         res.json(updated);
       } catch (err: unknown) {
@@ -315,8 +337,13 @@ export function registerNotificationRoutes(app: Express) {
           .selectDistinct({ id: users.id, username: users.username })
           .from(users)
           .innerJoin(userCompanyRoles, eq(users.id, userCompanyRoles.userId))
-          .where(and(eq(users.active, true), eq(userCompanyRoles.companyId, companyId),
-            sql`${users.id} NOT IN (SELECT DISTINCT user_id FROM user_company_roles WHERE role = 'Developer')`))
+          .where(
+            and(
+              eq(users.active, true),
+              eq(userCompanyRoles.companyId, companyId),
+              sql`${users.id} NOT IN (SELECT DISTINCT user_id FROM user_company_roles WHERE role = 'Developer')`
+            )
+          )
           .orderBy(users.username);
         res.json(allUsers);
       } catch (err: unknown) {

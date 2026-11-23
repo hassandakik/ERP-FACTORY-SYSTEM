@@ -24,8 +24,7 @@ export function isWebPushConfigured(): boolean {
   const key = webPushPublicKey();
   const secret = process.env.WEB_PUSH_VAPID_PRIVATE_KEY;
   const subject = process.env.WEB_PUSH_VAPID_SUBJECT;
-  return !!key && !!secret && decode(secret).length === 32 &&
-    !!subject && /^(mailto:|https:\/\/)/.test(subject);
+  return !!key && !!secret && decode(secret).length === 32 && !!subject && /^(mailto:|https:\/\/)/.test(subject);
 }
 
 export function isValidPushEndpoint(endpoint: string): boolean {
@@ -34,16 +33,23 @@ export function isValidPushEndpoint(endpoint: string): boolean {
     // Browser push endpoints must be HTTPS. Do not allow SSRF to local networks.
     if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
     const host = parsed.hostname.toLowerCase();
-    if (!host || host === "localhost" || host.endsWith(".local") ||
-      /^(?:127\.|10\.|192\.168\.|169\.254\.|0\.|::1$|\[::1\]$)/.test(host)) return false;
+    if (
+      !host ||
+      host === "localhost" ||
+      host.endsWith(".local") ||
+      /^(?:127\.|10\.|192\.168\.|169\.254\.|0\.|::1$|\[::1\]$)/.test(host)
+    )
+      return false;
     // Standard browser push services; an explicit allowlist avoids arbitrary
     // outbound requests from a user-submitted URL (including DNS rebinding).
-    return host === "fcm.googleapis.com" ||
+    return (
+      host === "fcm.googleapis.com" ||
       host === "updates.push.services.mozilla.com" ||
       host === "web.push.apple.com" ||
       host.endsWith(".push.apple.com") ||
       host === "notify.windows.com" ||
-      host.endsWith(".notify.windows.com");
+      host.endsWith(".notify.windows.com")
+    );
   } catch {
     return false;
   }
@@ -70,7 +76,9 @@ function seal(payload: string, receiverPublicKey: string, receiverAuth: string):
   const authInfo = Buffer.concat([text("WebPush: info\u0000"), receiver, publicKey]);
   const ikm = Buffer.from(hkdfSync("sha256", sharedSecret, auth, authInfo, 32));
   const salt = randomBytes(16);
-  const contentEncryptionKey = Buffer.from(hkdfSync("sha256", ikm, salt, text("Content-Encoding: aes128gcm\u0000"), 16));
+  const contentEncryptionKey = Buffer.from(
+    hkdfSync("sha256", ikm, salt, text("Content-Encoding: aes128gcm\u0000"), 16)
+  );
   const nonce = Buffer.from(hkdfSync("sha256", ikm, salt, text("Content-Encoding: nonce\u0000"), 12));
   // 0x02 indicates the final record in the aes128gcm encoding.
   const plaintext = Buffer.concat([text(payload), Buffer.from([2])]);
@@ -92,15 +100,24 @@ function vapidJwt(endpoint: string): string {
   const privateKey = decode(privateKeyString);
   if (privateKey.length !== 32) throw new Error("Invalid VAPID private key");
   const keyObject = createPrivateKey({
-    key: { kty: "EC", crv: "P-256", x: encode(key.subarray(1, 33)),
-      y: encode(key.subarray(33, 65)), d: encode(privateKey) },
+    key: {
+      kty: "EC",
+      crv: "P-256",
+      x: encode(key.subarray(1, 33)),
+      y: encode(key.subarray(33, 65)),
+      d: encode(privateKey),
+    },
     format: "jwk",
   });
   const url = new URL(endpoint);
   const header = Buffer.from(JSON.stringify({ typ: "JWT", alg: "ES256" })).toString("base64url");
-  const claims = Buffer.from(JSON.stringify({
-    aud: url.origin, exp: Math.floor(Date.now() / 1000) + 3600, sub: subject,
-  })).toString("base64url");
+  const claims = Buffer.from(
+    JSON.stringify({
+      aud: url.origin,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+      sub: subject,
+    })
+  ).toString("base64url");
   const unsigned = `${header}.${claims}`;
   const signer = createSign("SHA256");
   signer.update(unsigned);
@@ -109,19 +126,30 @@ function vapidJwt(endpoint: string): string {
   return `${unsigned}.${signature}`;
 }
 
-export async function sendBrowserPush(sub: BrowserPushSubscription, payload: {
-  notificationId: number; companyId: number; title: string;
-}): Promise<number> {
+export async function sendBrowserPush(
+  sub: BrowserPushSubscription,
+  payload: {
+    notificationId: number;
+    companyId: number;
+    title: string;
+  }
+): Promise<number> {
   if (!validateBrowserSubscription(sub)) throw new Error("Invalid push subscription");
   const publicKey = webPushPublicKey();
   if (!publicKey) throw new Error("Web Push is not configured");
   // Push contents are intentionally privacy-safe; full details remain behind
   // authenticated, company-scoped inbox APIs after opening the app.
-  const body = seal(JSON.stringify({
-    title: "Dakzo Systems", body: payload.title.slice(0, 100),
-    tag: `dakzo-${payload.notificationId}`, notificationId: payload.notificationId,
-    companyId: payload.companyId,
-  }), sub.p256dh, sub.auth);
+  const body = seal(
+    JSON.stringify({
+      title: "Dakzo Systems",
+      body: payload.title.slice(0, 100),
+      tag: `dakzo-${payload.notificationId}`,
+      notificationId: payload.notificationId,
+      companyId: payload.companyId,
+    }),
+    sub.p256dh,
+    sub.auth
+  );
   if (body.length > 4096) throw new Error("Push payload exceeds record size");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
@@ -131,11 +159,11 @@ export async function sendBrowserPush(sub: BrowserPushSubscription, payload: {
       redirect: "error",
       signal: controller.signal,
       headers: {
-        "TTL": "86400",
-        "Urgency": "normal",
+        TTL: "86400",
+        Urgency: "normal",
         "Content-Type": "application/octet-stream",
         "Content-Encoding": "aes128gcm",
-        "Authorization": `vapid t=${vapidJwt(sub.endpoint)}, k=${publicKey}`,
+        Authorization: `vapid t=${vapidJwt(sub.endpoint)}, k=${publicKey}`,
       },
       body: new Uint8Array(body).buffer,
     });

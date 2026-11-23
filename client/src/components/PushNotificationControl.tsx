@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BellRing, BellOff, Loader2 } from "lucide-react";
 
-interface PushConfig { enabled: boolean; publicKey: string | null }
+interface PushConfig {
+  enabled: boolean;
+  publicKey: string | null;
+}
 
 function decodeVapidKey(encoded: string): ArrayBuffer {
   const normalized = encoded.replace(/-/g, "+").replace(/_/g, "/");
@@ -11,8 +14,13 @@ function decodeVapidKey(encoded: string): ArrayBuffer {
 }
 
 function canUseWebPush(): boolean {
-  return typeof window !== "undefined" && "Notification" in window &&
-    "serviceWorker" in navigator && "PushManager" in window && window.isSecureContext;
+  return (
+    typeof window !== "undefined" &&
+    "Notification" in window &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    window.isSecureContext
+  );
 }
 
 export function PushNotificationControl() {
@@ -26,7 +34,8 @@ export function PushNotificationControl() {
     const check = async () => {
       try {
         const response = await fetch("/api/notifications/push/config", {
-          credentials: "include", cache: "no-store",
+          credentials: "include",
+          cache: "no-store",
         });
         if (!response.ok) return;
         const data = (await response.json()) as PushConfig;
@@ -48,7 +57,9 @@ export function PushNotificationControl() {
       }
     };
     void check();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const enable = async () => {
@@ -75,13 +86,14 @@ export function PushNotificationControl() {
         throw new Error("The browser did not return a valid subscription");
       }
       const response = await fetch("/api/notifications/push/subscribe", {
-        method: "POST", credentials: "include",
+        method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ endpoint: raw.endpoint, keys: raw.keys }),
       });
       if (!response.ok) throw new Error("Could not register this device");
       setSubscribed(true);
-      setDeviceCount((count) => count === null ? 1 : Math.max(count, 1));
+      setDeviceCount((count) => (count === null ? 1 : Math.max(count, 1)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not enable notifications");
     } finally {
@@ -98,7 +110,8 @@ export function PushNotificationControl() {
       const subscription = await registration?.pushManager.getSubscription();
       if (subscription) {
         const response = await fetch("/api/notifications/push/unsubscribe", {
-          method: "POST", credentials: "include",
+          method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: subscription.endpoint }),
         });
@@ -106,7 +119,7 @@ export function PushNotificationControl() {
         await subscription.unsubscribe();
       }
       setSubscribed(false);
-      setDeviceCount((count) => count === null ? null : Math.max(0, count - 1));
+      setDeviceCount((count) => (count === null ? null : Math.max(0, count - 1)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not disable notifications");
     } finally {
@@ -119,7 +132,8 @@ export function PushNotificationControl() {
     setError(null);
     try {
       const response = await fetch("/api/notifications/push/disable-all", {
-        method: "POST", credentials: "include",
+        method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
@@ -142,28 +156,44 @@ export function PushNotificationControl() {
     <div className="border-b px-4 py-2 space-y-1" data-testid="push-device-controls">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">Phone and desktop push</span>
-        <Button size="sm" variant="outline" className="h-7 gap-1 text-xs"
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 gap-1 text-xs"
           disabled={busy || !supported}
-          onClick={() => void (subscribed ? disable() : enable())}>
-          {busy ? <Loader2 className="h-3 w-3 animate-spin" /> :
-            subscribed ? <BellOff className="h-3 w-3" /> : <BellRing className="h-3 w-3" />}
+          onClick={() => void (subscribed ? disable() : enable())}
+        >
+          {busy ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : subscribed ? (
+            <BellOff className="h-3 w-3" />
+          ) : (
+            <BellRing className="h-3 w-3" />
+          )}
           {subscribed ? "Disable" : "Enable"}
         </Button>
       </div>
-      {deviceCount !== null && deviceCount > 0 &&
+      {deviceCount !== null && deviceCount > 0 && (
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">{deviceCount} registered device(s)</span>
-          <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy}
-            onClick={() => void disableAll()}>Disable all devices</Button>
-        </div>}
-      {!supported && <p className="text-xs text-muted-foreground">
-        Web Push is not available in this browser or context.
-      </p>}
-      {supported && /iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone &&
+          <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy} onClick={() => void disableAll()}>
+            Disable all devices
+          </Button>
+        </div>
+      )}
+      {!supported && (
+        <p className="text-xs text-muted-foreground">Web Push is not available in this browser or context.</p>
+      )}
+      {supported && /iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone && (
         <p className="text-xs text-muted-foreground">
           On iPhone or iPad, add Dakzo Systems to your Home Screen before enabling push.
-        </p>}
-      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -76,7 +76,10 @@ export function useNotificationsCenterState() {
   useEffect(() => {
     const showPushInbox = (eventCompanyId: number | null) => {
       if (eventCompanyId && companyId !== eventCompanyId) {
-        toast({ title: "Notification from another company", description: "Switch to that company to view its notifications." });
+        toast({
+          title: "Notification from another company",
+          description: "Switch to that company to view its notifications.",
+        });
         return;
       }
       setActiveTab("all");

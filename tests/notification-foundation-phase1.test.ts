@@ -15,7 +15,9 @@ it("notification rules are scoped by active company on reads, writes and deliver
 });
 
 it("notification read actions cannot mutate records belonging to other companies", () => {
-  expect(routes).toMatch(/eq\(notifications\.id, id\), eq\(notifications\.recipientUserId, userId\), eq\(notifications\.companyId, companyId\)/);
+  expect(routes).toMatch(
+    /eq\(notifications\.id, id\), eq\(notifications\.recipientUserId, userId\), eq\(notifications\.companyId, companyId\)/
+  );
   expect(routes).toMatch(/if \(!userId \|\| !companyId\)/);
 });
 
@@ -40,7 +42,13 @@ it("migration removes global recipient rule uniqueness and installs per-company 
 });
 
 it("existing five event names remain supported", () => {
-  for (const event of ["LOADING_STARTED", "LOADING_FINALIZED", "INVOICE_PENDING", "INVOICE_FINALIZED", "INTERCOMPANY_REQUEST"]) {
+  for (const event of [
+    "LOADING_STARTED",
+    "LOADING_FINALIZED",
+    "INVOICE_PENDING",
+    "INVOICE_FINALIZED",
+    "INTERCOMPANY_REQUEST",
+  ]) {
     expect(service).toMatch(new RegExp(event));
   }
 });
