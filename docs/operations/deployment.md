@@ -95,10 +95,16 @@ settings UI (`server/services/whatsappService.ts`).
 
 ## Render
 
-`render.yaml` is the source of truth for the Render service and database: plan,
-build and start commands, health check (`/api/health/ready`), Node version,
-memory limits, pool settings and `autoDeployTrigger: checksPass`. Notable
-settings it pins:
+The live production service and database (read from the Render API on
+2026-11-23) are listed in [RUNBOOK.md](../RUNBOOK.md#what-runs-in-production):
+service `HMD SYSTEM` (`standard` plan), build command `npm ci && node build.mjs`,
+health check `/api/health/ready`, auto-deploy on every `main` commit, and
+database `database` (PostgreSQL 18, `basic_1gb`).
+
+**`render.yaml` is not what is deployed.** It describes a Blueprint with a
+different service and database name, plan, build command and
+`autoDeployTrigger: checksPass`. Until the owner reconciles it, read it as a
+proposal. The settings it proposes:
 
 - `PG_POOL_MAX=8`, `PG_POOL_MIN=0`, `PG_SESSION_POOL_MAX=2` and a short idle
   timeout, sized for the `basic-256mb` database;
