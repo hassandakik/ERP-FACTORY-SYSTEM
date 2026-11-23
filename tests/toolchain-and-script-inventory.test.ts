@@ -1,15 +1,7 @@
-import path from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { auditToolchainCoherence } from "../scripts/audit-toolchain-coherence.mjs";
-import { auditScriptInventory } from "../scripts/audit-script-inventory.mjs";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
-
-const inventoryConfig = JSON.parse(readModuleFamily(path.join(process.cwd(), "config/script-inventory.json"))) as {
-  orphanCeiling: number;
-  knownFailing: Record<string, string>;
-};
+import { auditScriptInventory, ENVIRONMENT_DEPENDENT } from "../scripts/audit-script-inventory.mjs";
 
 describe("toolchain coherence", () => {
   it("states one Node version everywhere", () => {
@@ -36,35 +28,31 @@ describe("script inventory", () => {
     const report = auditScriptInventory();
 
     // A script wired into CI that cannot pass is either broken or lying, and
-    // either way CI is not checking what its name claims. Gates already broken
-    // when this audit was written are listed in knownFailing with a reason.
+    // either way CI is not checking what its name claims. There is no
+    // known-failing exception list: a wired gate passes or the audit fails.
     expect(report.failures, report.failures.join("\n")).toEqual([]);
   });
 
-  it("never lets the orphan count grow", () => {
+  it("has no orphaned verify/audit script", () => {
     const report = auditScriptInventory({ run: false });
 
     expect(
-      report.summary.orphan,
-      `${report.summary.orphan} verify/audit scripts are invoked by nothing; ceiling is ${inventoryConfig.orphanCeiling}.`
-    ).toBeLessThanOrEqual(inventoryConfig.orphanCeiling);
+      report.scripts.filter((entry) => entry.bucket === "orphan").map((entry) => entry.script),
+      "verify/audit scripts invoked or exposed by nothing"
+    ).toEqual([]);
   });
 
   it("still classifies most scripts as wired or chained", () => {
     const report = auditScriptInventory({ run: false });
 
     // If the invoker scan broke, everything would look orphaned and the
-    // ceiling would be the only thing failing — this says so directly.
+    // orphan check would be the only thing failing — this says so directly.
     expect(report.summary.wired + report.summary.chained).toBeGreaterThan(report.summary.orphan);
   });
 
-  it("keeps the known-failing list shrinking, never growing", () => {
-    // Five gates were already red when this was written. The list is a
-    // ratchet: a script that starts passing has to come off it, which the
-    // audit enforces, and nothing new may be added without a reason.
-    expect(Object.keys(inventoryConfig.knownFailing).length).toBeLessThanOrEqual(5);
-    for (const reason of Object.values(inventoryConfig.knownFailing)) {
-      expect(reason.length, "every known-failing entry needs a stated reason").toBeGreaterThan(20);
+  it("gives every environment-dependent exemption a reason", () => {
+    for (const [script, reason] of Object.entries(ENVIRONMENT_DEPENDENT)) {
+      expect(String(reason).length, `${script} needs a stated reason`).toBeGreaterThan(20);
     }
   });
 });

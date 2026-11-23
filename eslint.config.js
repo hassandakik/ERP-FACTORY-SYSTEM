@@ -6,6 +6,11 @@ import configPrettier from "eslint-config-prettier";
 
 export default tseslint.config(
   {
+    // Warnings are not a separate tier here: every rule is an error, and an
+    // eslint-disable comment that suppresses nothing is an error too.
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+  },
+  {
     ignores: [
       "node_modules/**",
       "dist/**",
@@ -32,12 +37,17 @@ export default tseslint.config(
       // eslint-plugin-react-hooks releases add React Compiler rules to the
       // recommended preset; enabling those is a separate source-migration lane.
       "react-hooks/rules-of-hooks": "error",
-      "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/exhaustive-deps": "error",
 
       // ── Enabled tightening (formerly disabled) ─────────────────────────────
       // These are cheap to satisfy and were switched back on after the existing
       // violations were removed. Each is a hard error so new ones fail lint.
-      "@typescript-eslint/ban-ts-comment": "error",
+      // Every compiler-suppression directive is forbidden, including
+      // @ts-expect-error with a description (the preset default allows that).
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true, "ts-check": false },
+      ],
       "@typescript-eslint/no-wrapper-object-types": "error",
       "@typescript-eslint/no-empty-interface": "error",
       "@typescript-eslint/no-empty-object-type": "error",
@@ -54,13 +64,11 @@ export default tseslint.config(
         },
       ],
 
+      // Type escapes are forbidden outright; scripts/audit-type-escapes.mjs
+      // holds the same rule over files ESLint ignores.
+      "@typescript-eslint/no-explicit-any": "error",
+
       // ── Deliberately disabled, with a reason per rule ──────────────────────
-      // Type escapes have their own zero-tolerance gate in
-      // config/type-escape-boundaries.json. Keeping this ESLint rule enabled
-      // would double-count the same backlog. The lint ratchet (warnings must
-      // stay at zero) is enforced by scripts/run-lint.mjs against
-      // config/lint-warning-ratchet.json.
-      "@typescript-eslint/no-explicit-any": "off",
       // unused-imports/no-unused-vars below replaces the base rule to avoid duplicate reports.
       "@typescript-eslint/no-unused-vars": "off",
       // `no-undef` does not understand TypeScript types and interfaces; the
@@ -83,12 +91,12 @@ export default tseslint.config(
 
       "unused-imports/no-unused-imports": "error",
       "unused-imports/no-unused-vars": [
-        "warn",
+        "error",
         {
           args: "after-used",
           // Unused parameters and caught errors may be marked with a leading
           // underscore. Local variables may not: a `_` prefix used to hide dead
-          // code instead of deleting it (see docs/dead-code-prevention.md).
+          // code instead of deleting it (see docs/engineering/dead-code-prevention.md).
           // Keys omitted from a rest object stay allowed via ignoreRestSiblings.
           argsIgnorePattern: "^_",
           caughtErrorsIgnorePattern: "^_",
@@ -97,15 +105,15 @@ export default tseslint.config(
       ],
       "@typescript-eslint/no-namespace": ["error", { allowDeclarations: true }],
       "@typescript-eslint/no-unused-expressions": ["error", { allowShortCircuit: true, allowTernary: true }],
-      "no-case-declarations": "warn",
-      "no-empty": "warn",
-      "no-useless-escape": "warn",
-      "prefer-const": "warn",
-      "no-var": "warn",
-      "preserve-caught-error": "warn",
-      "no-useless-assignment": "warn",
-      "no-control-regex": "warn",
-      "no-extra-boolean-cast": "warn",
+      "no-case-declarations": "error",
+      "no-empty": "error",
+      "no-useless-escape": "error",
+      "prefer-const": "error",
+      "no-var": "error",
+      "preserve-caught-error": "error",
+      "no-useless-assignment": "error",
+      "no-control-regex": "error",
+      "no-extra-boolean-cast": "error",
     },
   },
   configPrettier

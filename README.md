@@ -35,7 +35,7 @@ cp .env.example .env
 # then edit .env and set DATABASE_URL and SESSION_SECRET
 
 # 3. Build the schema in an EMPTY database from the numbered migrations
-#    (see docs/database-migrations.md); the server never creates tables itself.
+#    (see docs/engineering/database-migrations.md); the server never creates tables itself.
 MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
 
 # 4. Start the dev server (client + API on http://localhost:5000)
@@ -47,7 +47,7 @@ by `npm run db:migrate` (explicit confirmation required). Server startup verifie
 the schema read-only and refuses to start on a mismatch; it never creates or
 alters tables. Existing databases created by the old startup DDL are adopted
 once with `npm run db:adopt`. `drizzle-kit push` is not used anywhere. See
-[docs/database-migrations.md](docs/database-migrations.md).
+[docs/engineering/database-migrations.md](docs/engineering/database-migrations.md).
 
 ### Environment variables
 
@@ -77,7 +77,7 @@ documenting it.
 | `npm run format` | Prettier write |
 | `npm test` | Backend + frontend test suites (Vitest) |
 | `npm run test:backend` / `npm run test:frontend` | Run one suite |
-| `npm run db:migrate` / `db:migrate:status` / `db:verify` | Apply / inspect / verify schema migrations (see docs/database-migrations.md) |
+| `npm run db:migrate` / `db:migrate:status` / `db:verify` | Apply / inspect / verify schema migrations (see docs/engineering/database-migrations.md) |
 | `npm run db:adopt` | Read-only adoption plan for an existing database without migration history |
 | `npm run verify:env-docs` | Check `.env.example` covers every env var the server reads |
 | `npm run verify:dependency-audit` | Fail on unreviewed high/critical production vulnerabilities |
@@ -107,7 +107,7 @@ shared/            Code shared between client and server
   schema/          Drizzle database schema — source of truth for DB + types
 migrations/        SQL migrations
 tests/             Vitest suites (backend + tests/ui frontend)
-docs/              Architecture, flows, and audit documentation
+docs/              Documentation (start at docs/README.md)
 ```
 
 ## Dependency classification
@@ -152,7 +152,7 @@ embeds source text containing import statements inside template literals.
 
 GitHub Actions runs on every push / PR to `main`:
 
-- **CI** (`.github/workflows/ci.yml`): env-doc check → static ratchets
+- **CI** (`.github/workflows/pr-checks.yml`): env-doc check → static ratchets
   (type escapes, doc index, write-route coverage, toolchain coherence, script
   inventory) → type-check → build → lint → format → DB schema push →
   startup-migration smoke test → backend & frontend tests with coverage
@@ -172,12 +172,16 @@ GitHub Actions runs on every push / PR to `main`:
   vulnerability in production dependencies unless it carries a written,
   dated exception in `scripts/verify-dependency-audit.mjs`.
 
-## More documentation
+## Documentation
 
-`docs/README.md` is the index. Everything in `docs/` describes how the system
-behaves now — architecture, accounting and inventory flows, deployment,
-security, and operations runbooks. Finished work (phase write-ups, completion
-records, dated audits) lives in `docs/archive/` and is history rather than
-reference; the split is enforced by `npm run audit:doc-index`.
+| Doc | Read it to |
+|-----|------------|
+| [Architecture](docs/ARCHITECTURE.md) | Understand how client, server, schema and migrations fit together |
+| [Onboarding](docs/ONBOARDING.md) | Get a development environment running and learn the PR checks |
+| [Module map](docs/MODULE-MAP.md) | Find where a business module's pages, routes, services and schema live |
+| [Runbook](docs/RUNBOOK.md) | Deploy, verify, roll back and respond to incidents in production |
+| [Documentation index](docs/README.md) | Browse every current document by topic subfolder |
 
-Start with `docs/architecture.md` and `docs/onboarding.md`.
+Finished work (phase write-ups, completion records, dated audits) lives in
+`docs/archive/` and is history, not reference; `npm run audit:doc-index`
+enforces the split.

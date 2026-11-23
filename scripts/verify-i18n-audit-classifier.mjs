@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const auditScript = path.join(repositoryRoot, "scripts", "audit-i18n.mjs");
+const auditScript = path.join(repositoryRoot, "scripts", "audit-i18n-phase14.mjs");
 const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-audit-classifier-"));
 
 try {
@@ -54,6 +54,8 @@ export function Example() {
     process.execPath,
     [
       auditScript,
+      "--policy",
+      "config/i18n-audit-policy.json",
       "--no-enforce",
       "--json-out",
       "artifacts/report.json",

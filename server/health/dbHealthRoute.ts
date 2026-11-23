@@ -15,7 +15,7 @@ import { getStartupMigrationReport } from "../startupMigrationReport";
  *
  * What is new is the `migrations` block. Before it, a startup with eleven
  * failed migrations returned exactly `{"status":"ok","message":"Database
- * ready"}` — identical to a clean one — and .github/workflows/ci.yml gates the
+ * ready"}` — identical to a clean one — and .github/workflows/pr-checks.yml gates the
  * entire backend suite on that step, so a broken migration reached the tests
  * and they ran against a partly applied schema.
  * scripts/verify-startup-migrations.mjs is what turns this report into a gate.

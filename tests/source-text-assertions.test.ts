@@ -17,14 +17,12 @@
  *
  *     UPDATE_SOURCE_TEXT_BASELINE=1 npm run test:backend -- source-text-assertions
  */
-import fs from "node:fs";
-import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 // @ts-expect-error - plain ESM audit script shared with the npm audit task.
 import { auditSourceTextAssertions } from "../scripts/audit-source-text-assertions.mjs";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
+import { readRatchet, writeRatchet } from "../scripts/lib/ratchets.mjs";
 
 interface Baseline {
   maxSourceCoupledTests: number;
@@ -57,12 +55,12 @@ interface AuditReport {
   };
 }
 
-const BASELINE_PATH = path.join(process.cwd(), "config/source-text-assertion-baseline.json");
-const ALLOWANCES_PATH = path.join(process.cwd(), "config/ci-ratchet-allowances.json");
+const BASELINE_SECTION = "source-text-assertion-baseline";
+const ALLOWANCES_SECTION = "ci-ratchet-allowances";
 const report = auditSourceTextAssertions() as AuditReport;
 
 if (process.env.UPDATE_SOURCE_TEXT_BASELINE === "1") {
-  const existing = JSON.parse(readModuleFamily(BASELINE_PATH)) as Record<string, unknown>;
+  const existing = readRatchet(BASELINE_SECTION) as Record<string, unknown>;
   const regenerated = {
     ...existing,
     maxSourceCoupledTests: report.summary.sourceCoupledTests,
@@ -80,11 +78,11 @@ if (process.env.UPDATE_SOURCE_TEXT_BASELINE === "1") {
       .map((file) => ({ path: file.path, lines: file.lines, pinnedBy: file.pinnedBy })),
     pinnedPathsNoLongerPresent: report.pinnedFiles.filter((file) => file.lines === 0).map((file) => file.path),
   };
-  fs.writeFileSync(BASELINE_PATH, `${JSON.stringify(regenerated, null, 2)}\n`, "utf8");
+  writeRatchet(BASELINE_SECTION, regenerated);
 }
 
-const baseline = JSON.parse(readModuleFamily(BASELINE_PATH)) as Baseline;
-const allowances = JSON.parse(readModuleFamily(ALLOWANCES_PATH)) as RatchetAllowances;
+const baseline = readRatchet(BASELINE_SECTION) as Baseline;
+const allowances = readRatchet(ALLOWANCES_SECTION) as RatchetAllowances;
 const sourceTextDelta = allowances.sourceTextAssertionDelta;
 
 describe("source-text assertion ratchet", () => {
@@ -106,7 +104,7 @@ describe("source-text assertion ratchet", () => {
       added,
       "New tests assert on source text. These break when code moves, which is a poor fit for a " +
         "codebase mid-split - prefer a behavioural assertion. If the coupling is deliberate, " +
-        `record it in config/ci-ratchet-allowances.json:\n${added.join("\n")}`
+        `record it in the ci-ratchet-allowances section of config/ratchets.json:\n${added.join("\n")}`
     ).toEqual([]);
   });
 

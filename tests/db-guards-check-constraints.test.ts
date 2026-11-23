@@ -4,7 +4,7 @@
  * Two kinds of test live here.
  *
  * The inventory pins every check constraint on a table it knows, with its exact
- * definition, against config/database-check-constraints.json. Dropping or
+ * definition, against tests/snapshots/database-check-constraints.json. Dropping or
  * loosening one fails with its name, and so does quietly adding one alongside
  * an existing table's rules; constraints that are NOT VALID (old rows were never
  * checked) are listed separately so the list can only shrink. Tables the
@@ -33,7 +33,7 @@ interface Inventory {
   notValidated: string[];
 }
 
-const INVENTORY_PATH = path.join(process.cwd(), "config/database-check-constraints.json");
+const INVENTORY_PATH = path.join(process.cwd(), "tests/snapshots/database-check-constraints.json");
 /** Created by the offline-sync DBA installer, not by the application; covered by the offline-sync suite. */
 const EXCLUDED_TABLE = /^factory_edge_/;
 

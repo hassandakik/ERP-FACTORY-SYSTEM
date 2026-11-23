@@ -23,14 +23,16 @@ function appWithFactorySession() {
 }
 
 describe("Ground Scan physical verification", () => {
-  beforeEach(() => query.mockReset());
+  // A block body: a function returned from beforeEach is run as its teardown,
+  // and mockReset() returns the mock itself.
+  beforeEach(() => {
+    query.mockReset();
+  });
 
   it("accepts a valid factory reference even when its product is in the non-bale priority category", async () => {
     query.mockImplementation(async (sql: string) => {
-      if (sql.includes("FROM locations"))
-        return { rowCount: 1, rows: [{ id: 19 }] };
-      if (sql.includes("SELECT id FROM factory_ground_scan_items"))
-        return { rowCount: 0, rows: [] };
+      if (sql.includes("FROM locations")) return { rowCount: 1, rows: [{ id: 19 }] };
+      if (sql.includes("SELECT id FROM factory_ground_scan_items")) return { rowCount: 0, rows: [] };
       if (sql.includes("INSERT INTO factory_ground_scan_items"))
         return { rowCount: 1, rows: [{ id: 1, reference_number: "REF308630" }] };
       throw new Error(`Unexpected query: ${sql}`);
@@ -62,10 +64,12 @@ describe("Ground Scan physical verification", () => {
 
   it("accepts the same reference in legacy bulk uploads without classifying it as a production bale", async () => {
     query.mockResolvedValue({ rowCount: 1, rows: [{ id: 19 }] });
-    const res = await request(appWithFactorySession()).post("/api/factory/ground-scan-items/bulk").send({
-      locationId: "19",
-      items: [{ refCode: "ref308630", articleCode: "HMD12011", weightKg: 40 }],
-    });
+    const res = await request(appWithFactorySession())
+      .post("/api/factory/ground-scan-items/bulk")
+      .send({
+        locationId: "19",
+        items: [{ refCode: "ref308630", articleCode: "HMD12011", weightKg: 40 }],
+      });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ inserted: 1, skipped: 0 });
     expect(query).toHaveBeenCalledTimes(2);

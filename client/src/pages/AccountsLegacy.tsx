@@ -7,10 +7,7 @@
  * under ./accountslegacy. The account table, statement view and the existing
  * AccountDialogs bundle are unchanged.
  */
-import { SearchField } from "@/components/ui/search-field";
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, FileSearch, Layers, Plus, Wallet } from "lucide-react";
+import { ChevronDown, Layers, Plus, Wallet } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,192 +15,35 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/PageHeader";
-import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import { ErrorState } from "@/components/ui/page-state";
 import { AccountDialogs } from "./accounts/AccountDialogs";
-import { AccountTable } from "./accounts/AccountTable";
-import { useAccountDisplayOrder } from "@/hooks/useAccountDisplayOrder";
-import { AccountStatementView } from "./accounts/AccountStatementView";
-import { ZambiaCashCurrencyTransfer } from "./accounts/ZambiaCashCurrencyTransfer";
-import type { Account, FxAgentAccountBalance } from "./accounts/accountTypes";
-import { useAccountsLegacyModel } from "./accountslegacy/useAccountsLegacyModel";
-import { AccountSearchResults } from "./accountslegacy/AccountSearchResults";
-import { FindVoucherTab } from "./accountslegacy/FindVoucherTab";
 import { EditAccountDialog } from "./accountslegacy/EditAccountDialog";
 import { AccountsConfirmDialogs } from "./accountslegacy/AccountsConfirmDialogs";
-import {
-  presentIntercompanyAccount,
-  showInIntercompanyAccountsOverview,
-} from "./accountslegacy/intercompanyAccountPresentation";
-import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { FactoryMyAccess } from "@shared/apiTypes";
-import {
-  projectGoldenCoastFreshStartAccounts,
-  projectGoldenCoastFreshStartStatement,
-  useGoldenCoastFreshStartPresentation,
-} from "./accountslegacy/goldenCoastFreshStartPresentation";
+import { useAccountsState } from "./useAccountsState";
+import { AccountsTabs } from "./AccountsTabs";
 
 export default function Accounts() {
-  const model = useAccountsLegacyModel();
-  // View Only and Create Only cannot edit or reorder existing accounts.
-  const { allowed: canChangeExistingRecords } = useExistingRecordChangeAccess();
-  const { selectedAccount, selectedAccountIsLedger } = model;
-  const accountOrder = useAccountDisplayOrder();
-  const displayLayout = accountOrder.layout;
-  const isPhone = useErpPhoneLayout();
-  // An open statement owns the phone screen: its own header carries Back and the statement actions.
-  const phoneStatementOpen = isPhone && !!selectedAccount;
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: ["/api/factory/my-access"],
-    staleTime: 5 * 60000,
-    enabled: model.appMode === "factory",
-  });
-  const hiddenTabs = model.appMode === "factory" ? (myAccess?.hiddenCostFields ?? []) : [];
-  const showViewAccounts = !hiddenTabs.includes("hide_tab_accounts_view");
-  const showFindVoucher = !hiddenTabs.includes("hide_tab_accounts_find_voucher");
-  const visibleAccountTabs = [showViewAccounts ? "view" : null, showFindVoucher ? "find" : null].filter(
-    (value): value is "view" | "find" => value !== null
-  );
-  const [requestedAccountTab, setRequestedAccountTab] = useState<"view" | "find">("view");
-  const activeAccountTab = visibleAccountTabs.includes(requestedAccountTab)
-    ? requestedAccountTab
-    : visibleAccountTabs[0];
-
-  useEffect(() => {
-    if (activeAccountTab && requestedAccountTab !== activeAccountTab) {
-      setRequestedAccountTab(activeAccountTab);
-    }
-  }, [activeAccountTab, requestedAccountTab]);
-
-  // Native FX funds are a presentation layer on top of historical USD vouchers.
-  // Never replace the book balance used by account groups or statement maths.
-  const { data: fxAgentData } = useQuery<{
-    wallets: Array<{ wallet: { ledgerAccountId: number } } & FxAgentAccountBalance>;
-  }>({
-    queryKey: ["/api/factory/fx-agent-wallets", model.selectedCompany?.id, model.periodFilter.toDate || null],
-    enabled: model.appMode === "factory" && !!model.selectedCompany?.id && showViewAccounts,
-    staleTime: 30_000,
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (model.periodFilter.toDate) params.set("asOf", model.periodFilter.toDate);
-      const response = await fetch("/api/factory/fx-agent-wallets?" + params.toString(), {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("FX wallet balances could not be loaded");
-      return response.json();
-    },
-  });
-  const walletByLedgerId = new Map(
-    (fxAgentData?.wallets ?? []).map((snapshot) => [snapshot.wallet.ledgerAccountId, snapshot])
-  );
-  const withFxWallet = (account: Account): Account => {
-    if (model.appMode !== "factory" || account.type !== "ledger") return account;
-    const fxWallet = walletByLedgerId.get(account.accountId);
-    return fxWallet ? { ...account, fxWallet } : account;
-  };
-
-  const freshStartAccount = model.allAccounts.find(
-    (account) => account.subType === "gc_partner_capital" && account.active !== false
-  );
-  const freshStartPresentation = useGoldenCoastFreshStartPresentation({
-    accountId: freshStartAccount?.accountId,
-    subType: freshStartAccount?.subType,
-    toDate: model.periodFilter.toDate || null,
-  });
-
-  // Golden Coast Net Position owns the Fresh Start residual presentation. The
-  // stored equity opening remains untouched in the ledger; this page only
-  // projects the list and statement so every visible Fresh Start balance agrees
-  // with the Net Position figure for the same as-of date.
-  const presentedFilteredAccounts = projectGoldenCoastFreshStartAccounts(
-    model.filteredAccounts,
-    freshStartPresentation
-  );
-  // Insurance creates one technical ledger per member ("Insurance - <name>").
-  // Those ledgers are required for posting/history, but they are implementation
-  // details and should not clutter the Factory Accounts list or account search.
-  // Keep the aggregate insurance expense/accounting ledgers visible.
-  const visibleFilteredAccounts =
-    model.appMode === "factory"
-      ? presentedFilteredAccounts
-          .filter((account) => !account.name.trim().toLocaleLowerCase().startsWith("insurance - "))
-          .map(withFxWallet)
-      : presentedFilteredAccounts
-          .filter((account) => showInIntercompanyAccountsOverview(account, model.appMode))
-          .map((account) => presentIntercompanyAccount(account, model.appMode));
-  const selectedFreshStartPresentation =
-    selectedAccount?.subType === "gc_partner_capital" && selectedAccount.accountId === freshStartAccount?.accountId
-      ? freshStartPresentation
-      : null;
-  const presentedSelectedAccount = selectedAccount
-    ? withFxWallet(projectGoldenCoastFreshStartAccounts([selectedAccount], selectedFreshStartPresentation)[0])
-    : null;
-  const presentedStatement = projectGoldenCoastFreshStartStatement({
-    openingBalance: model.broughtForwardBalance,
-    closingBalance: model.closingBalance,
-    vouchersWithBalance: model.vouchersWithBalance,
-    presentation: selectedFreshStartPresentation,
-  });
-  const presentedSearchModel = { ...model, filteredAccounts: visibleFilteredAccounts };
-
-  // Counts only, sourced from the existing as-of account list. Do not
-  // modify posted balances, group structures or account queries.
-  const overviewAccounts = projectGoldenCoastFreshStartAccounts(model.allAccounts, freshStartPresentation).filter(
-    (account) =>
-      account.type !== "displayGroup" &&
-      account.subType !== "Group" &&
-      (model.appMode !== "factory" || !account.name.trim().toLocaleLowerCase().startsWith("insurance - ")) &&
-      showInIntercompanyAccountsOverview(account, model.appMode)
-  );
-  const totalAccounts = overviewAccounts.length;
-  const accountsWithBalance = overviewAccounts.filter(
-    (account) => Math.abs(Number(account.balance) || 0) > 0.001
-  ).length;
-
-  const closeSelectedAccount = () => {
-    model.setSelectedAccount(null);
-
-    // Accounts can be opened through a deep-link such as
-    // ?accountId=123&accountType=ledger. If those parameters remain in the URL,
-    // useAccountsLegacyModel immediately auto-selects the same account again after
-    // the X button clears local state. Remove the statement-specific parameters at
-    // the same time so closing actually returns to the account list.
-    const params = new URLSearchParams(window.location.search);
-    params.delete("accountId");
-    params.delete("accountType");
-    params.delete("startDate");
-    params.delete("endDate");
-    const nextSearch = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      nextSearch ? `${window.location.pathname}?${nextSearch}` : window.location.pathname
-    );
-  };
-
-  const unifiedAccountingLinks = [
-    { testId: "button-open-items", label: "Open Items", path: "open-items" },
-    { testId: "button-cash-bank-reconciliation", label: "Cash & Bank Reconciliation", path: "cash-bank" },
-    { testId: "button-monetary-fx", label: "Multi-Currency Accounting", path: "monetary-fx" },
-    ...(model.modePrefix !== "/properties"
-      ? [
-          {
-            testId: "button-factory-production-accounting",
-            label: "Factory Production Accounting",
-            path: model.modePrefix === "/factory" ? "production" : "factory-production",
-          },
-        ]
-      : []),
-    { testId: "button-unified-rental-accounting", label: "Rental Accounting", path: "rentals" },
-    { testId: "button-group-consolidation", label: "Intercompany & Consolidation", path: "consolidation" },
-    { testId: "button-historical-accounting", label: "Historical Accounting", path: "history" },
-    { testId: "button-professional-financial-statements", label: "Financial Statements", path: "statements" },
-    { testId: "button-fiscal-review", label: "Fiscal Closing & Audit", path: "fiscal-review" },
-    { testId: "button-unified-accounting-dashboard", label: "Unified Accounting Dashboard", path: "dashboard" },
-    { testId: "button-unified-accounting-rollout", label: "Unified Accounting Rollout", path: "rollout" },
-  ];
+  const {
+    model,
+    canChangeExistingRecords,
+    selectedAccount,
+    selectedAccountIsLedger,
+    accountOrder,
+    displayLayout,
+    phoneStatementOpen,
+    showViewAccounts,
+    showFindVoucher,
+    setRequestedAccountTab,
+    activeAccountTab,
+    visibleFilteredAccounts,
+    presentedSelectedAccount,
+    presentedStatement,
+    presentedSearchModel,
+    totalAccounts,
+    accountsWithBalance,
+    closeSelectedAccount,
+    unifiedAccountingLinks,
+  } = useAccountsState();
 
   return (
     <div className="relative space-y-6 pb-6" data-testid="accounts-overview">
@@ -334,123 +174,24 @@ export default function Accounts() {
       )}
 
       {activeAccountTab ? (
-        <Tabs
-          value={activeAccountTab}
-          onValueChange={(value) => setRequestedAccountTab(value as "view" | "find")}
-          className="space-y-5"
-        >
-          <div className={phoneStatementOpen ? "hidden" : "erp-mobile-scroll-tabs pb-1"}>
-            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Accounts sections">
-              {showViewAccounts && (
-                <TabsTrigger value="view">
-                  <Layers className="h-4 w-4" /> View Accounts
-                </TabsTrigger>
-              )}
-              {showFindVoucher && (
-                <TabsTrigger value="find">
-                  <FileSearch className="h-4 w-4" /> Find Voucher
-                </TabsTrigger>
-              )}
-            </TabsList>
-          </div>
-
-          {showViewAccounts && (
-            <TabsContent value="view" className="space-y-4">
-              {!selectedAccount ? (
-                <div className="space-y-4">
-                  <ZambiaCashCurrencyTransfer />
-                  {/* Search — command-palette style */}
-                  <SearchField
-                    value={model.searchTerm}
-                    onValueChange={model.setSearchTerm}
-                    placeholder="Search accounts by name or code…"
-                    className="h-12 rounded-2xl border-slate-200 bg-white/90 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-slate-700/80 dark:bg-[#111e31] dark:focus-visible:border-blue-500"
-                    data-testid="input-accounts-search"
-                    clearTestId="button-accounts-search-clear"
-                  />
-
-                  {model.accountsLoading ? (
-                    <div className="flex items-center justify-center py-16 text-muted-foreground text-sm">
-                      Loading accounts…
-                    </div>
-                  ) : model.accountsError ? (
-                    <ErrorState
-                      title="Could not load accounts"
-                      description={
-                        model.accountsQueryError instanceof Error
-                          ? model.accountsQueryError.message
-                          : "Accounts could not be loaded."
-                      }
-                      actionLabel="Try again"
-                      onAction={() => void model.refetchAccounts()}
-                      data-testid="accounts-error"
-                    />
-                  ) : model.searchTerm && !displayLayout?.nodes?.length ? (
-                    <AccountSearchResults model={presentedSearchModel} />
-                  ) : (
-                    /* The grouped account table also powers search, showing group headings. */
-                    <AccountTable
-                      filteredAccounts={visibleFilteredAccounts}
-                      expandedParents={model.expandedParents}
-                      toggleParent={model.toggleParent}
-                      handleAccountChange={model.handleAccountChange}
-                      hideBalances={model.hideBalances}
-                      formatAmount={(amt) => model.formatAmountForAccount(amt, undefined)}
-                      onEdit={canChangeExistingRecords ? model.openEditAccountDialog : undefined}
-                      displayLayout={displayLayout}
-                      searchActive={!!model.searchTerm}
-                      canArrange={canChangeExistingRecords && accountOrder.canArrange}
-                      arranging={accountOrder.arranging}
-                      onArrangeChange={accountOrder.setArranging}
-                      onSwap={accountOrder.swap}
-                      onMove={accountOrder.move}
-                      isSavingOrder={accountOrder.isSaving}
-                    />
-                  )}
-                </div>
-              ) : (
-                <>
-                  <AccountStatementView
-                    selectedAccount={presentedSelectedAccount ?? selectedAccount}
-                    onClose={closeSelectedAccount}
-                    periodFilter={model.periodFilter}
-                    setPeriodFilter={model.setPeriodFilter}
-                    vouchersWithBalance={presentedStatement.vouchersWithBalance}
-                    statementCustomerId={model.statementCustomerId}
-                    closingBalance={presentedStatement.closingBalance}
-                    openingBalance={presentedStatement.openingBalance}
-                    transactionsLoading={model.transactionsLoading}
-                    transactionError={(model.transactionsQueryError as Error | null)?.message ?? null}
-                    selectedVoucherIds={model.selectedVoucherIds}
-                    toggleSelectAll={model.toggleSelectAll}
-                    setShowBulkDeleteConfirm={model.setShowBulkDeleteConfirm}
-                    showDeletedVouchers={model.showDeletedVouchers}
-                    setShowDeletedVouchers={model.setShowDeletedVouchers}
-                    formatAmount={(amt) => model.formatAmountForAccount(amt, selectedAccount?.type)}
-                    hideBalances={model.hideBalances}
-                    printRef={model.printRef}
-                    appMode={model.appMode}
-                    formatDisplayDate={model.formatDisplayDate}
-                    toggleVoucherSelection={model.toggleVoucherSelection}
-                    handleOpenVoucher={model.handleOpenVoucher}
-                    waRule={selectedAccountIsLedger ? (model.waRule ?? null) : null}
-                    openWaRuleDialog={selectedAccountIsLedger ? model.openWaRuleDialog : () => {}}
-                    sendWaStatementMutation={model.sendWaStatementMutation}
-                    isBrokerSupplier={false}
-                    factoryStatementLoading={false}
-                    brokerStatementLoading={false}
-                  />
-                </>
-              )}
-            </TabsContent>
-          )}
-
-          {showFindVoucher && (
-            <TabsContent value="find">
-              <FindVoucherTab model={model} />
-            </TabsContent>
-          )}
-        </Tabs>
+        <AccountsTabs
+          accountOrder={accountOrder}
+          activeAccountTab={activeAccountTab}
+          canChangeExistingRecords={canChangeExistingRecords}
+          closeSelectedAccount={closeSelectedAccount}
+          displayLayout={displayLayout}
+          model={model}
+          phoneStatementOpen={phoneStatementOpen}
+          presentedSearchModel={presentedSearchModel}
+          presentedSelectedAccount={presentedSelectedAccount}
+          presentedStatement={presentedStatement}
+          selectedAccount={selectedAccount}
+          selectedAccountIsLedger={selectedAccountIsLedger}
+          setRequestedAccountTab={setRequestedAccountTab}
+          showFindVoucher={showFindVoucher}
+          showViewAccounts={showViewAccounts}
+          visibleFilteredAccounts={visibleFilteredAccounts}
+        />
       ) : (
         <div className="rounded-md border p-6 text-sm text-muted-foreground">
           No Accounts tabs are available for this user.

@@ -6,7 +6,7 @@
  * offline sync apply handlers). Assigning it to a person is a separate, explicit
  * release decision: it stays off until an operator sets
  * PERMISSIONS_V2_CREATE_ONLY_ASSIGNMENT=enabled after the release gates in
- * config/permissions-v2-release-readiness.json are verified.
+ * server/services/security/permissions-v2-release-readiness.json are verified.
  *
  * Turning the switch off again never widens anyone's access: people who already
  * hold the role keep the same fail-closed restrictions; only new assignments

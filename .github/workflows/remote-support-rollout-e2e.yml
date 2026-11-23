@@ -14,12 +14,13 @@ on:
       - "server/routes/screenFeedRoutes.ts"
       - "server/routes/screenFeedTransportHardening.ts"
       - "shared/remoteSupportTransport.ts"
-      - "scripts/verify-remote-support-invariants.mjs"
+      - "scripts/verify-remote-support-phase17-invariants.mjs"
       - "scripts/verify-remote-support-rollout-metrics.mjs"
       - "tests/e2e/remote-support-watch.spec.mjs"
       - "tests/ui/remote-support-fast-viewer.test.ts"
       - "docs/archive/remote-support-phase-*.md"
-      - "docs/remote-support-phase-17-transport-resilience.md"
+      - "docs/archive/remote-support/**"
+      - "docs/operations/remote-support-phase-17-transport-resilience.md"
   schedule:
     - cron: "37 2 * * *"
   workflow_dispatch:
@@ -61,7 +62,7 @@ jobs:
           node-version: "24.22.2"
 
       - name: Verify Phase 17 transport and policy invariants
-        run: node scripts/verify-remote-support-invariants.mjs
+        run: node scripts/verify-remote-support-phase17-invariants.mjs
 
   remote-support-canary:
     name: Live staging canary

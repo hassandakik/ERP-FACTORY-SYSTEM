@@ -1,8 +1,9 @@
 /**
  * Ground Scan routes (server/routes/factory/factoryGroundScanRoutes.ts) over
  * HTTP in one rolled-back factory company per test: single scans with and
- * without a location, the missing-reference, non-bale-product and duplicate
- * refusals, bulk scans (empty, blank, excluded, alias fields, duplicate, and
+ * without a location, the missing-reference and duplicate refusals, non-bale
+ * priority products accepted for physical verification, bulk scans (empty,
+ * blank, alias fields, duplicate, and
  * unlocated duplicates within a request and against stored rows), the
  * live status read, the scoped deletes including another company's scan id, and
  * the refusal of another company's (or an invalid) location id on scans, reads
@@ -42,13 +43,10 @@ async function seed(w: FactoryWorld) {
 }
 
 describe("ground scan single and bulk scans", () => {
-  it("scans with and without a location and refuses missing, excluded and duplicate references", () =>
+  it("scans with and without a location, accepts non-bale products and refuses missing and duplicate references", () =>
     withFactoryWorld(async (w) => {
       const { excludedRef, liveRef } = await seed(w);
       expect((await w.agent.post(BASE).send({})).status).toBe(400);
-      const excluded = await w.agent.post(BASE).send({ referenceNumber: excludedRef.toLowerCase() });
-      expect(excluded.status).toBe(422);
-
       const unlocated = await w.agent.post(BASE).send({ referenceNumber: ` ${liveRef.toLowerCase()} ` });
       expect(unlocated.status).toBe(201);
       expect(unlocated.body).toMatchObject({
@@ -85,9 +83,17 @@ describe("ground scan single and bulk scans", () => {
       expect(locatedRead.body).toHaveLength(1);
       expect(locatedRead.body[0]).toMatchObject({ reference_number: "LABEL-ONLY", status: "IN_STOCK" });
       expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(2);
+
+      // Non-bale priority products are physically verified too (ca3faf7a), so
+      // their references scan like any other bale.
+      const nonBale = await w.agent
+        .post(BASE)
+        .send({ referenceNumber: excludedRef.toLowerCase(), locationId: String(w.locationId) });
+      expect(nonBale.status).toBe(201);
+      expect(nonBale.body).toMatchObject({ reference_number: excludedRef, location_id: w.locationId });
     }));
 
-  it("bulk-inserts with alias fields and skips empty, blank and excluded items", () =>
+  it("bulk-inserts with alias fields and non-bale products, and skips empty and blank items", () =>
     withFactoryWorld(async (w) => {
       const { excludedRef } = await seed(w);
       expect((await w.agent.post(`${BASE}/bulk`).send({ items: [] })).body).toEqual({ inserted: 0, skipped: 0 });
@@ -118,11 +124,16 @@ describe("ground scan single and bulk scans", () => {
           { refCode: "B-1" },
         ],
       });
-      expect(res.body).toEqual({ inserted: 2, skipped: 4 });
-      expect(await scans(w)).toEqual([
-        { reference_number: "B-1", location_id: w.locationId },
-        { reference_number: "B-2", location_id: w.locationId },
-      ]);
+      expect(res.body).toEqual({ inserted: 3, skipped: 3 });
+      const byRef = (a: { reference_number: string }, b: { reference_number: string }) =>
+        a.reference_number < b.reference_number ? -1 : 1;
+      expect((await scans(w)).sort(byRef)).toEqual(
+        [
+          { reference_number: "B-1", location_id: w.locationId },
+          { reference_number: "B-2", location_id: w.locationId },
+          { reference_number: excludedRef, location_id: w.locationId },
+        ].sort(byRef)
+      );
       const [b2] = await w.q(
         `SELECT article_code, product_name, weight_kg::text AS weight, scanned_at::text AS at
            FROM factory_ground_scan_items WHERE company_id = $1 AND reference_number = 'B-2'`,

@@ -1,7 +1,7 @@
 # Migrations-only schema cutover — engineering record (2026-11-16)
 
 Record of how the migration-only architecture in
-[../database-migrations.md](../database-migrations.md) was built and verified.
+[../database-migrations.md](../engineering/database-migrations.md) was built and verified.
 Branch `refactor/migrations-only-schema-truth`, PR #3243.
 
 ## Inputs

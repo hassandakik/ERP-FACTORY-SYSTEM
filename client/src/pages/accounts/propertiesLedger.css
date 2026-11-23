@@ -6,14 +6,14 @@
 .account-ledger-modern {
   --ledger-ink: #eff2ff;
   --ledger-muted: #a1aaca;
-  --ledger-border: rgba(148, 160, 209, .18);
+  --ledger-border: rgba(148, 160, 209, 0.18);
   position: relative;
   isolation: isolate;
   padding: clamp(12px, 1.6vw, 24px);
-  border: 1px solid rgba(132, 115, 218, .2);
+  border: 1px solid rgba(132, 115, 218, 0.2);
   border-radius: 22px;
   background:
-    radial-gradient(ellipse 58% 260px at 74% -30px, rgba(115, 57, 212, .26), transparent 70%),
+    radial-gradient(ellipse 58% 260px at 74% -30px, rgba(115, 57, 212, 0.26), transparent 70%),
     linear-gradient(135deg, #12172a 0%, #0f1423 65%, #11152a 100%);
   color: var(--ledger-ink);
 }
@@ -22,19 +22,30 @@
   flex-direction: column;
   gap: 12px;
 }
-.account-ledger-modern .account-ledger-desktop-header > .account-ledger-breadcrumb { order: 0; }
-.account-ledger-modern .account-ledger-desktop-header > .account-ledger-heading-row { order: 1; }
-.account-ledger-modern .account-ledger-desktop-header > .account-ledger-account-bar { order: 2; }
+.account-ledger-modern .account-ledger-desktop-header > .account-ledger-breadcrumb {
+  order: 0;
+}
+.account-ledger-modern .account-ledger-desktop-header > .account-ledger-heading-row {
+  order: 1;
+}
+.account-ledger-modern .account-ledger-desktop-header > .account-ledger-account-bar {
+  order: 2;
+}
 .account-ledger-modern .account-ledger-breadcrumb {
   display: flex;
   align-items: center;
-  gap: .55rem;
+  gap: 0.55rem;
   color: #aeb6d6;
   font-size: 12px;
   font-weight: 500;
 }
-.account-ledger-modern .account-ledger-breadcrumb svg { color: #7e87a9; }
-.account-ledger-modern .account-ledger-breadcrumb strong { color: #f0f2ff; font-weight: 600; }
+.account-ledger-modern .account-ledger-breadcrumb svg {
+  color: #7e87a9;
+}
+.account-ledger-modern .account-ledger-breadcrumb strong {
+  color: #f0f2ff;
+  font-weight: 600;
+}
 .account-ledger-modern .account-ledger-heading-row {
   display: flex;
   flex-wrap: wrap;
@@ -57,15 +68,17 @@
   place-items: center;
   border-radius: 15px;
   background: linear-gradient(140deg, #354fa1, #6650c2 78%, #8864de);
-  border: 1px solid rgba(207, 195, 255, .23);
-  box-shadow: inset 0 1px rgba(255,255,255,.2), 0 10px 26px rgba(56, 34, 126, .27);
+  border: 1px solid rgba(207, 195, 255, 0.23);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.2),
+    0 10px 26px rgba(56, 34, 126, 0.27);
   color: white;
 }
 .account-ledger-modern .account-ledger-heading-title h3 {
   color: #f7f7ff;
   font-size: clamp(17px, 1.45vw, 22px);
   font-weight: 700;
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -73,7 +86,7 @@
   color: #aba7d5;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 3px;
 }
@@ -86,7 +99,7 @@
   padding: 8px 12px;
   border: 1px solid var(--ledger-border);
   border-radius: 12px;
-  background: rgba(15, 20, 39, .58);
+  background: rgba(15, 20, 39, 0.58);
   color: #d6dcf2;
 }
 .account-ledger-modern .account-ledger-account-bar .text-muted-foreground {
@@ -96,19 +109,19 @@
   border-radius: 9px;
 }
 .account-ledger-modern .account-ledger-account-bar button:hover {
-  background: rgba(117, 92, 206, .22);
+  background: rgba(117, 92, 206, 0.22);
   color: #f8f7ff;
 }
 .account-ledger-modern .account-ledger-heading-row button,
 .account-ledger-modern .account-ledger-heading-row [role="combobox"] {
-  border-color: rgba(151, 155, 202, .26);
-  background: rgba(27, 33, 55, .86);
+  border-color: rgba(151, 155, 202, 0.26);
+  background: rgba(27, 33, 55, 0.86);
   color: #f4f2ff;
   border-radius: 11px;
 }
 .account-ledger-modern .account-ledger-heading-row button:hover,
 .account-ledger-modern .account-ledger-heading-row [role="combobox"]:hover {
-  background: rgba(79, 65, 143, .45);
+  background: rgba(79, 65, 143, 0.45);
 }
 .account-ledger-modern .account-ledger-metrics {
   display: grid;
@@ -124,26 +137,30 @@
   gap: 12px;
   padding: 16px 17px;
   border-radius: 15px;
-  border: 1px solid rgba(129, 148, 218, .3);
-  background: linear-gradient(115deg, rgba(29, 51, 96, .72), rgba(26, 36, 66, .9));
-  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 9px 21px rgba(0,0,0,.12);
+  border: 1px solid rgba(129, 148, 218, 0.3);
+  background: linear-gradient(115deg, rgba(29, 51, 96, 0.72), rgba(26, 36, 66, 0.9));
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.06),
+    0 9px 21px rgba(0, 0, 0, 0.12);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(2) {
-  border-color: rgba(196, 151, 90, .37);
-  background: linear-gradient(120deg, rgba(89, 65, 54, .7), rgba(39, 34, 60, .9));
+  border-color: rgba(196, 151, 90, 0.37);
+  background: linear-gradient(120deg, rgba(89, 65, 54, 0.7), rgba(39, 34, 60, 0.9));
 }
 .account-ledger-modern .account-ledger-stat:nth-child(3) {
-  border-color: rgba(133, 105, 204, .35);
-  background: linear-gradient(120deg, rgba(60, 42, 107, .67), rgba(31, 30, 65, .92));
+  border-color: rgba(133, 105, 204, 0.35);
+  background: linear-gradient(120deg, rgba(60, 42, 107, 0.67), rgba(31, 30, 65, 0.92));
 }
 .account-ledger-modern .account-ledger-stat:nth-child(4) {
-  border-color: rgba(77, 156, 161, .34);
-  background: linear-gradient(120deg, rgba(22, 65, 72, .64), rgba(28, 40, 59, .9));
+  border-color: rgba(77, 156, 161, 0.34);
+  background: linear-gradient(120deg, rgba(22, 65, 72, 0.64), rgba(28, 40, 59, 0.9));
 }
 .account-ledger-modern .account-ledger-stat:nth-child(5) {
-  border-color: rgba(153, 94, 232, .65);
-  background: linear-gradient(120deg, rgba(70, 38, 116, .74), rgba(37, 30, 75, .93));
-  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 0 24px rgba(121, 68, 202, .13);
+  border-color: rgba(153, 94, 232, 0.65);
+  background: linear-gradient(120deg, rgba(70, 38, 116, 0.74), rgba(37, 30, 75, 0.93));
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.08),
+    0 0 24px rgba(121, 68, 202, 0.13);
 }
 .account-ledger-modern .account-ledger-stat > svg {
   width: 43px;
@@ -152,19 +169,23 @@
   padding: 11px;
   border-radius: 12px;
   color: #aaafff;
-  background: rgba(88, 111, 223, .25);
+  background: rgba(88, 111, 223, 0.25);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(2) > svg {
-  color: #f2cb88; background: rgba(183, 121, 60, .23);
+  color: #f2cb88;
+  background: rgba(183, 121, 60, 0.23);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(3) > svg {
-  color: #bdabff; background: rgba(124, 86, 224, .25);
+  color: #bdabff;
+  background: rgba(124, 86, 224, 0.25);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(4) > svg {
-  color: #72dfda; background: rgba(37, 166, 165, .19);
+  color: #72dfda;
+  background: rgba(37, 166, 165, 0.19);
 }
 .account-ledger-modern .account-ledger-stat:nth-child(5) > svg {
-  color: #d6b5ff; background: rgba(143, 90, 240, .24);
+  color: #d6b5ff;
+  background: rgba(143, 90, 240, 0.24);
 }
 .account-ledger-modern .account-ledger-stat p:first-child {
   color: #b8c0dc;
@@ -178,14 +199,14 @@
   font-weight: 730;
   line-height: 1.3;
   white-space: nowrap;
-  letter-spacing: -.018em;
+  letter-spacing: -0.018em;
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] {
   max-height: 70vh;
   border-radius: 15px;
-  border-color: rgba(133, 111, 208, .35);
+  border-color: rgba(133, 111, 208, 0.35);
   background: #111728;
-  box-shadow: 0 12px 26px rgba(0,0,0,.18);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
   scrollbar-color: #5c577e #171a2a;
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] thead tr {
@@ -194,25 +215,34 @@
 .account-ledger-modern [data-testid="account-statement-scroll-region"] thead th {
   color: #d9daf7;
   font-size: 11px;
-  letter-spacing: .085em;
+  letter-spacing: 0.085em;
   font-weight: 700;
-  border-bottom: 1px solid rgba(139, 115, 211, .25);
+  border-bottom: 1px solid rgba(139, 115, 211, 0.25);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-voucher-"],
-.account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-historical-reference-"] {
+.account-ledger-modern
+  [data-testid="account-statement-scroll-region"]
+  tbody
+  tr[data-testid^="row-historical-reference-"] {
   background: #111728;
-  border-color: rgba(110, 122, 162, .17);
+  border-color: rgba(110, 122, 162, 0.17);
   transition: background 150ms ease;
 }
-.account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-voucher-"]:nth-child(odd),
-.account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-historical-reference-"]:nth-child(odd) {
+.account-ledger-modern
+  [data-testid="account-statement-scroll-region"]
+  tbody
+  tr[data-testid^="row-voucher-"]:nth-child(odd),
+.account-ledger-modern
+  [data-testid="account-statement-scroll-region"]
+  tbody
+  tr[data-testid^="row-historical-reference-"]:nth-child(odd) {
   background: #171d31;
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-voucher-"]:hover {
   background: #242244;
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td {
-  border-color: rgba(128, 139, 176, .14);
+  border-color: rgba(128, 139, 176, 0.14);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td .text-foreground,
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td.font-semibold {
@@ -227,12 +257,12 @@
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid="row-opening-balance"] {
   background: linear-gradient(95deg, #292544, #232d49);
-  border-bottom: 1px solid rgba(158, 132, 224, .46);
+  border-bottom: 1px solid rgba(158, 132, 224, 0.46);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:not([data-testid]) {
   background: #1b2036;
   color: #e5e7fc;
-  border-color: rgba(130, 117, 194, .2);
+  border-color: rgba(130, 117, 194, 0.2);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child {
   background: linear-gradient(90deg, #29234e, #34305e) !important;
@@ -240,7 +270,7 @@
   font-weight: 700;
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child td {
-  border-top: 1px solid rgba(153, 119, 238, .35);
+  border-top: 1px solid rgba(153, 119, 238, 0.35);
 }
 .account-ledger-modern [data-testid="account-statement-scroll-region"] [role="checkbox"] {
   border-color: #9780ea;
@@ -250,220 +280,7 @@
   outline-offset: 3px;
 }
 @media (max-width: 1500px) {
-  .account-ledger-modern .account-ledger-metrics { grid-template-columns: repeat(3, minmax(0,1fr)); }
-}
-@media (max-width: 1180px) {
-  .account-ledger-modern .account-ledger-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
-}
-@media (max-width: 767px) {
-  .account-ledger-modern { padding: 12px; border-radius: 16px; }
-  .account-ledger-modern .account-ledger-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .account-ledger-modern [data-testid="account-statement-phone-header"] > div:first-child {
-    background: rgba(30, 34, 60, .84);
-    border-color: rgba(137, 120, 212, .36);
-    border-radius: 14px;
-  }
-  .account-ledger-modern [data-testid="account-statement-cards"] > div {
-    border-color: rgba(139, 116, 211, .35);
-  }
-}
-@media (max-width: 420px) {
-  .account-ledger-modern .account-ledger-metrics { grid-template-columns: 1fr; }
-}
-
-@media screen {
-/*
- * Light theme for account statements in every company mode. The app toggles `.dark` on <html>,
- * so this tracks the existing theme control without a second switch.
- * Dark-mode rules above remain unchanged; ERP and Factory stay unaffected.
- */
-html:not(.dark) .account-ledger-modern {
-  --ledger-ink: #17223b;
-  --ledger-muted: #66758d;
-  --ledger-border: #dde4f1;
-  border-color: #dce3f1;
-  background:
-    radial-gradient(ellipse 58% 260px at 74% -30px, rgba(155, 124, 235, .13), transparent 70%),
-    linear-gradient(135deg, #ffffff 0%, #f9fbff 65%, #f8f7ff 100%);
-  color: var(--ledger-ink);
-  box-shadow: 0 10px 32px rgba(30, 47, 83, .06);
-}
-html:not(.dark) .account-ledger-modern .account-ledger-breadcrumb {
-  color: #64748b;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-breadcrumb svg {
-  color: #8894aa;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-breadcrumb strong {
-  color: #25314a;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-heading-title h3 {
-  color: #17213a;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-subtitle {
-  color: #7065a5;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-account-bar {
-  border-color: var(--ledger-border);
-  background: rgba(255, 255, 255, .89);
-  color: #28354f;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-account-bar .text-muted-foreground {
-  color: var(--ledger-muted);
-}
-html:not(.dark) .account-ledger-modern .account-ledger-account-bar button:hover {
-  background: #eef0fc;
-  color: #433b8e;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-heading-row button,
-html:not(.dark) .account-ledger-modern .account-ledger-heading-row [role="combobox"] {
-  border-color: #dce3ef;
-  background: #fff;
-  color: #27334f;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-heading-row button:hover,
-html:not(.dark) .account-ledger-modern .account-ledger-heading-row [role="combobox"]:hover {
-  background: #f0f2fb;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-heading-row button:focus-visible,
-html:not(.dark) .account-ledger-modern .account-ledger-heading-row [role="combobox"]:focus-visible,
-html:not(.dark) .account-ledger-modern .account-ledger-account-bar button:focus-visible {
-  outline: 2px solid #6858bd;
-  outline-offset: 2px;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat {
-  border-color: #d8e3f8;
-  background: linear-gradient(115deg, #edf4ff, #f7faff);
-  box-shadow: inset 0 1px rgba(255, 255, 255, .92), 0 7px 18px rgba(42, 67, 118, .045);
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(2) {
-  border-color: #ebdac1;
-  background: linear-gradient(120deg, #fff5e8, #fffaf2);
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(3) {
-  border-color: #e0d6f8;
-  background: linear-gradient(120deg, #f1ebfd, #f8f5fe);
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(4) {
-  border-color: #cce8e4;
-  background: linear-gradient(120deg, #e8f7f5, #f5fcfb);
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(5) {
-  border-color: #d5bff5;
-  background: linear-gradient(120deg, #eee5fc, #f7f0ff);
-  box-shadow: inset 0 1px rgba(255, 255, 255, .9), 0 8px 20px rgba(99, 71, 161, .08);
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat > svg {
-  color: #3556b5;
-  background: #dbe7ff;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(2) > svg {
-  color: #9c641f;
-  background: #fbe8c7;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(3) > svg {
-  color: #7850c4;
-  background: #e5d9fb;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(4) > svg {
-  color: #167e82;
-  background: #d5f0ed;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(5) > svg {
-  color: #844ac0;
-  background: #e6d7f7;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat p:first-child {
-  color: #52627d;
-}
-html:not(.dark) .account-ledger-modern .account-ledger-stat p:nth-child(2) {
-  color: #19243d;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] {
-  border-color: #dbe1ee;
-  background: #ffffff;
-  box-shadow: 0 10px 26px rgba(40, 55, 88, .065);
-  scrollbar-color: #b7c0d5 #eef2fa;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] thead tr {
-  background: linear-gradient(100deg, #f0ecfa, #f3f0fb 65%, #f0edfa) !important;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] thead th {
-  color: #46516d;
-  border-bottom-color: #dedaf1;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-voucher-"],
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-historical-reference-"] {
-  background: #ffffff;
-  border-color: #e7ecf5;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-voucher-"]:nth-child(odd),
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-historical-reference-"]:nth-child(odd) {
-  background: #f7f9fd;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid^="row-voucher-"]:hover {
-  background: #edf0fd;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td {
-  border-color: #e6eaf3;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr[data-testid="row-opening-balance"] {
-  background: linear-gradient(95deg, #f5f0ff, #f0f5ff);
-  border-bottom-color: #d7c9f5;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td .text-foreground,
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td.font-semibold {
-  color: #1b2942;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td .text-muted-foreground,
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td.text-muted-foreground {
-  color: #687790;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:not([data-testid]) {
-  background: #f1f4fa;
-  color: #34405b;
-  border-color: #e3e7f0;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child {
-  background: linear-gradient(90deg, #e9e2f8, #efebfb) !important;
-  color: #292046;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child td {
-  border-top-color: #d9ccf2;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] [role="checkbox"] {
-  border-color: #7867bd;
-}
-html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] [role="checkbox"]:focus-visible {
-  outline-color: #6858bd;
-}
-@media (max-width: 767px) {
-  html:not(.dark) .account-ledger-modern [data-testid="account-statement-phone-header"] > div:first-child {
-    background: #fff;
-    border-color: #dce3f1;
-  }
-  html:not(.dark) .account-ledger-modern [data-testid="account-statement-cards"] > div {
-    border-color: #dce3f1;
-  }
-}
-
-}
-
-@media print {
-  .account-ledger-modern { background: white !important; color: black !important; border: 0; padding: 0; }
-  .account-ledger-modern .account-ledger-breadcrumb,
-  .account-ledger-modern .account-ledger-account-bar { display: none !important; }
-  .account-ledger-modern [data-testid="row-opening-balance"] { display: table-row; }
-  .account-ledger-modern [data-testid="account-statement-scroll-region"] { box-shadow: none; border-color: #999; }
-  .account-ledger-modern [data-testid="account-statement-scroll-region"] thead tr,
-  .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr { background: white !important; color: black !important; }
-  .account-ledger-modern [data-testid="account-statement-scroll-region"] td,
-  .account-ledger-modern [data-testid="account-statement-scroll-region"] th { color: black !important; }
-  .account-ledger-modern .account-ledger-heading-title h3,
-  .account-ledger-modern .account-ledger-stat p:first-child,
-  .account-ledger-modern .account-ledger-stat p:nth-child(2) { color: black !important; }
-  .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child {
-    background: white !important;
-    color: black !important;
+  .account-ledger-modern .account-ledger-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -2,8 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { readRatchet } from "./lib/ratchets.mjs";
+
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const configPath = path.join(projectRoot, "config/god-file-boundaries.json");
 
 function readText(relativePath) {
   return fs.readFileSync(path.join(projectRoot, relativePath), "utf8");
@@ -40,7 +41,7 @@ function collectSourceFiles(root, scanConfig, output) {
 }
 
 export function auditGodFileBoundaries() {
-  const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+  const config = readRatchet("god-file-boundaries");
   const failures = [];
   const warnings = [];
   const files = [];
@@ -104,7 +105,7 @@ export function auditGodFileBoundaries() {
         failures.push(
           isGrandfathered
             ? `${relativePath} has ${lines} lines; its frozen baseline is ${cap}. Oversized files may shrink but never grow - split it instead of extending it.`
-            : `${relativePath} has ${lines} lines; the repository maximum is ${cap}. Split it, or record a baseline entry in config/god-file-boundaries.json if the size is genuinely unavoidable.`
+            : `${relativePath} has ${lines} lines; the repository maximum is ${cap}. Split it, or record a baseline entry in the god-file-boundaries section of config/ratchets.json if the size is genuinely unavoidable.`
         );
       } else if (isGrandfathered) {
         severity = "grandfathered";

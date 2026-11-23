@@ -16,12 +16,16 @@
  */
 import { randomUUID } from "node:crypto";
 import type { Request, RequestHandler, Response } from "express";
+import type { PoolClient } from "pg";
 import { BROWSER_OPERATION_KINDS } from "../browserSync/browserOperationKinds";
 import { logger } from "../../lib/logger";
-import { PHASE9_STOCK_ITEM_CREATE_KIND } from "../../edge/stockItemLifecycleEnvelope.mjs";
-import { PHASE9_PAYMENT_KIND } from "../../edge/paymentEnvelope.mjs";
-import { PHASE9_STOCK_TRANSFER_KIND } from "../../edge/stockEnvelope.mjs";
+import { PHASE9_STOCK_ITEM_CREATE_KIND } from "../../edge/phase9StockItemLifecycleEnvelope.mjs";
+import { PHASE9_PAYMENT_KIND } from "../../edge/phase9PaymentEnvelope.mjs";
+import { PHASE9_STOCK_TRANSFER_KIND } from "../../edge/phase9StockEnvelope.mjs";
 import { pcLocalMode } from "./pcLocalMode";
+import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/phase9FactoryRequestEnvelope.mjs";
+import { matchFactoryOfflineRoute } from "../factoryReplay/factoryOfflineRoutes";
+import { captureFactoryRequest } from "./factoryRequestCapture";
 
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Same rule as scripts/pc-sync/local/syncAgent.mjs (PC_SYNC_BLOCK_AFTER_HOURS). */
@@ -148,7 +152,14 @@ async function withRetries(work: () => Promise<unknown>, attempts = 3): Promise<
   }
 }
 
-async function captureEntry(req: Request, res: Response, next: () => void, kind: string | null, connect: Connect) {
+async function captureEntry(
+  req: Request,
+  res: Response,
+  next: () => void,
+  kind: string | null,
+  connect: Connect,
+  connectTransaction?: () => Promise<PoolClient>
+) {
   const userId = req.session?.userId == null ? "" : String(req.session.userId);
   const companyId = Number(req.session?.currentCompanyId);
   // Not signed in or no company: the route itself answers; nothing is recorded.
@@ -180,6 +191,15 @@ async function captureEntry(req: Request, res: Response, next: () => void, kind:
     if (!state.rows[0]?.copy_complete || ageHours >= PC_LOCAL_BLOCK_AFTER_HOURS) {
       await done();
       return refuse(res, "OFFLINE_PC_LOCAL_SYNC_TOO_OLD");
+    }
+    if (kind === PHASE9_FACTORY_REQUEST_KIND) {
+      // Phase E: the request runs on one local transaction with its entry.
+      const match = matchFactoryOfflineRoute(req.method, req.originalUrl.split("?")[0]);
+      if (!match) {
+        await done();
+        return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
+      }
+      return captureFactoryRequest(req, res, next, match, done, connectTransaction);
     }
     if (kind === null) {
       // Only Payment / Receipt edits and deletes, POS sale edits and
@@ -277,7 +297,9 @@ async function captureEntry(req: Request, res: Response, next: () => void, kind:
 
 export function makePcLocalReadOnlyGuard(
   env: NodeJS.ProcessEnv = process.env,
-  connect: Connect = defaultConnect
+  connect: Connect = defaultConnect,
+  /** Phase E: the connection a factory request runs on (default: the server's pool). */
+  connectTransaction?: () => Promise<PoolClient>
 ): RequestHandler {
   return (req, res, next) => {
     const mode = pcLocalMode(env);
@@ -299,10 +321,12 @@ export function makePcLocalReadOnlyGuard(
       kind = accepted;
     } else if (PC_LOCAL_EVIDENCE_ROUTES.some((pattern) => pattern.test(route))) {
       kind = null;
+    } else if (matchFactoryOfflineRoute(method, path)) {
+      kind = PHASE9_FACTORY_REQUEST_KIND;
     } else {
       return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
     }
-    captureEntry(req, res, next, kind, connect).catch((error: unknown) => {
+    captureEntry(req, res, next, kind, connect, connectTransaction).catch((error: unknown) => {
       logger.error("[pc-local] could not record an offline entry", { error: String(error) });
       if (!res.headersSent) res.status(503).json({ code: "OFFLINE_PC_LOCAL_CAPTURE_FAILED" });
     });

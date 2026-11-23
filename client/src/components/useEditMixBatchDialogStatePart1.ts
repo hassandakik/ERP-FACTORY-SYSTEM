@@ -1,0 +1,201 @@
+// Extracted from ./useEditMixBatchDialogState.ts
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useToast } from "@/hooks/use-toast";
+import type { FactoryMixBatch } from "@shared/schema";
+import {
+  type EditMixBatchDialogProps,
+  type SourceEditReview,
+  type SourceSelection,
+  type SourceType,
+  type StoredMixBatchSource,
+  type SupplierRawStock,
+} from "./editMixBatchSources";
+
+export function useEditMixBatchDialogStatePart1(
+  readOnlyProp: Exclude<EditMixBatchDialogProps["readOnly"], undefined>,
+  open: EditMixBatchDialogProps["open"],
+  batch: EditMixBatchDialogProps["batch"]
+) {
+  const { toast } = useToast();
+  // Read-only company roles always get the view-only form of this dialog.
+  const recordChanges = useExistingRecordChangeAccess();
+  const readOnly = readOnlyProp || !recordChanges.allowed;
+  const [selectedSources, setSelectedSources] = useState<SourceSelection[]>([]);
+  const [addSourceType, setAddSourceType] = useState<SourceType>("supplier");
+  const [selectedSourceId, setSelectedSourceId] = useState<string>("");
+  const [weightInput, setWeightInput] = useState<string>("");
+  const [batchName, setBatchName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [batchDate, setBatchDate] = useState<string>("");
+  const [initialized, setInitialized] = useState(false);
+  const [sourceTouched, setSourceTouched] = useState(false);
+  const [sourceEditReason, setSourceEditReason] = useState("");
+  const [sourceReview, setSourceReview] = useState<SourceEditReview | null>(null);
+
+  const { data: supplierStock } = useQuery<SupplierRawStock[]>({
+    queryKey: ["/api/factory/raw-stock"],
+    enabled: open && !readOnly,
+  });
+
+  const { data: existingBatches } = useQuery<FactoryMixBatch[]>({
+    queryKey: ["/api/factory/mix-batches"],
+    enabled: open && !readOnly,
+  });
+
+  // Fetch current sources for this batch
+  const {
+    data: currentSources,
+    isLoading: sourcesLoading,
+    isError: sourcesError,
+  } = useQuery<StoredMixBatchSource[]>({
+    queryKey: ["/api/factory/mix-batches", batch?.id, "sources"],
+    queryFn: async () => {
+      const response = await fetch(`/api/factory/mix-batches/${batch!.id}/sources`, { credentials: "include" });
+      if (!response.ok) throw new Error("Unable to load mix batch sources");
+      return response.json();
+    },
+    enabled: open && !!batch,
+  });
+
+  // Pre-load fields when batch + sources are ready
+  useEffect(() => {
+    if (readOnly || !open || !batch || !currentSources || !supplierStock || initialized) return;
+
+    setBatchName(batch.name || "");
+    setNotes(batch.notes || "");
+    setBatchDate(batch.batchDate || new Date().toLocaleDateString("en-CA"));
+
+    // Aggregate supplier sources by supplierId
+    const supplierMap = new Map<
+      number,
+      { weightKg: number; costPerKg: number; totalCost: number; label: string; availableKg: number }
+    >();
+    const batchSourceList: SourceSelection[] = [];
+
+    for (const src of currentSources) {
+      if (src.sourceBatchId) {
+        // A batch can have multiple records from the same upstream mix after
+        // top-ups. Merge these so the reviewed payload has one ID per source.
+        const srcBatch = existingBatches?.find((b) => b.id === src.sourceBatchId);
+        const remaining = srcBatch ? parseFloat(srcBatch.totalWeightKg) - parseFloat(srcBatch.usedKg) : 0;
+        const weight = parseFloat(src.weightKg);
+        const currentCost =
+          batch.status === "COMPLETED" || batch.status === "CLOSED"
+            ? parseFloat(src.costPerKg)
+            : srcBatch
+              ? parseFloat(srcBatch.costPerKg || "0")
+              : parseFloat(src.costPerKg);
+        const existing = batchSourceList.find((item) => item.sourceId === src.sourceBatchId);
+        if (existing) {
+          existing.weightKg += weight;
+          existing.totalCost = existing.weightKg * currentCost;
+          existing.costPerKg = currentCost;
+          existing.availableKg = remaining + existing.weightKg;
+        } else {
+          batchSourceList.push({
+            type: "batch",
+            sourceId: src.sourceBatchId,
+            label: src.sourceBatchCode || `Batch #${src.sourceBatchId}`,
+            weightKg: weight,
+            costPerKg: currentCost,
+            totalCost: weight * currentCost,
+            availableKg: remaining + weight,
+          });
+        }
+      } else if (src.supplierId) {
+        // Supplier source (may span multiple containers — aggregate by supplierId).
+        // Completed batches display their original source USD snapshots. Only
+        // editable batches use the latest locked supplier rate as a preview.
+        // Never silently present current supplier prices as saved batch values.
+        const existing = supplierMap.get(src.supplierId);
+        const stockRow = supplierStock.find((s) => s.supplierId === src.supplierId);
+        // Available = current remaining + what was consumed (returns on edit)
+        const currentRemaining = stockRow ? parseFloat(stockRow.remainingKg) : 0;
+        const currentRate = stockRow ? parseFloat(stockRow.costPerKgUsd || stockRow.costPerKg || "0") : 0;
+        const srcWeight = parseFloat(src.weightKg);
+        const isCompleted = batch.status === "COMPLETED" || batch.status === "CLOSED";
+        const savedUsd = Number(src.totalCost) || 0;
+        if (existing) {
+          existing.weightKg += srcWeight;
+          existing.totalCost = isCompleted ? existing.totalCost + savedUsd : existing.weightKg * currentRate;
+          existing.costPerKg = isCompleted
+            ? existing.weightKg > 0
+              ? existing.totalCost / existing.weightKg
+              : 0
+            : currentRate;
+          existing.availableKg = currentRemaining + existing.weightKg;
+        } else {
+          supplierMap.set(src.supplierId, {
+            weightKg: srcWeight,
+            costPerKg: isCompleted && srcWeight > 0 ? savedUsd / srcWeight : currentRate,
+            totalCost: isCompleted ? savedUsd : srcWeight * currentRate,
+            label: src.supplierName || `Supplier #${src.supplierId}`,
+            availableKg: currentRemaining + srcWeight,
+          });
+        }
+      }
+    }
+
+    const supplierSources: SourceSelection[] = Array.from(supplierMap.entries()).map(([supplierId, val]) => ({
+      type: "supplier",
+      sourceId: supplierId,
+      label: val.label,
+      weightKg: val.weightKg,
+      costPerKg: val.costPerKg,
+      totalCost: val.totalCost,
+      availableKg: val.availableKg,
+    }));
+
+    setSelectedSources([...supplierSources, ...batchSourceList]);
+    setInitialized(true);
+  }, [open, batch, currentSources, supplierStock, existingBatches, initialized, readOnly]);
+
+  // Reset when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setSelectedSources([]);
+      setSelectedSourceId("");
+      setWeightInput("");
+      setBatchName("");
+      setNotes("");
+      setBatchDate("");
+      setInitialized(false);
+      setAddSourceType("supplier");
+      setSourceTouched(false);
+      setSourceEditReason("");
+      setSourceReview(null);
+    }
+  }, [open]);
+  return {
+    toast,
+    recordChanges,
+    readOnly,
+    selectedSources,
+    setSelectedSources,
+    addSourceType,
+    setAddSourceType,
+    selectedSourceId,
+    setSelectedSourceId,
+    weightInput,
+    setWeightInput,
+    batchName,
+    setBatchName,
+    notes,
+    setNotes,
+    batchDate,
+    setBatchDate,
+    sourceTouched,
+    setSourceTouched,
+    sourceEditReason,
+    setSourceEditReason,
+    sourceReview,
+    setSourceReview,
+    supplierStock,
+    existingBatches,
+    currentSources,
+    sourcesLoading,
+    sourcesError,
+  };
+}
