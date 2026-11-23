@@ -2,11 +2,11 @@ import { and, eq, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "../db";
 import { logger } from "../lib/logger";
 import { notifications, notificationPushDeliveries, notificationPushSubscriptions, userCompanyRoles, users } from "@shared/schema";
-import { sendBrowserPush, webPushPublicKey } from "./webPushTransport";
+import { sendBrowserPush, isWebPushConfigured } from "./webPushTransport";
 
 /** Delivery jobs are inserted after the in-app notification is committed. */
 export async function enqueueWebPushForNotification(notificationId: number, recipientUserId: string): Promise<void> {
-  if (!webPushPublicKey()) return; // Explicitly disabled until VAPID is provisioned.
+  if (!isWebPushConfigured()) return; // Explicitly disabled until VAPID is provisioned.
   const subscriptions = await db.select({ id: notificationPushSubscriptions.id })
     .from(notificationPushSubscriptions)
     .where(and(eq(notificationPushSubscriptions.userId, recipientUserId),
@@ -22,7 +22,7 @@ export async function enqueueWebPushForNotification(notificationId: number, reci
 
 let running = false;
 export async function processPendingWebPush(): Promise<void> {
-  if (running || !webPushPublicKey()) return;
+  if (running || !isWebPushConfigured()) return;
   running = true;
   try {
     // Avoid holding a database lock during external HTTP calls.
@@ -108,7 +108,7 @@ export async function processPendingWebPush(): Promise<void> {
 /** Start exactly once; only the existing notification flow calls this. */
 let retryTimer: ReturnType<typeof setInterval> | undefined;
 export function startWebPushRetryWorker(): void {
-  if (retryTimer || !webPushPublicKey()) return;
+  if (retryTimer || !isWebPushConfigured()) return;
   void processPendingWebPush().catch((error: unknown) =>
     logger.error("[WebPush] startup retry failed", { message: String(error) }));
   retryTimer = setInterval(() => void processPendingWebPush().catch((error: unknown) =>
