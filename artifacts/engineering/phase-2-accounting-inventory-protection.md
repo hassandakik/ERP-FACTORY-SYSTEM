@@ -54,3 +54,15 @@ Changes are tests only; no business rules changed.
 The initial added zero-sided fixture was corrected to actually exercise the engine's zero-debit/zero-credit validation path. The expected error-code expression for declared totals was simplified. Both edits are **test-only**.
 
 At the time of this update, latest-commit CI was still pending or queued; previous green checks on older commits do **not** certify the new tests. The dedicated Phase 2 unit workflow has been committed, but its result is not yet verified. Database-backed suites require a disposable PostgreSQL instance with the correct migrations and must not be pointed at production. **Phase 2 completion is blocked until the relevant jobs actually pass.**
+
+## Latest-SHA evidence update — 2026-11-23 21:29 Beirut time
+
+**Observed head:** `990b9e36dffb3f9641c949522970a979347293cf`. Draft PR #3418 remains unmerged. No production database or application behavior changes were made by this review.
+
+- **PASS:** Phase 2 Behavior Protection run [45234233815](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45234233815), exact head `990b9e36dffb3f9641c949522970a979347293cf`. The `central-posting-unit` job succeeded, including dependency installation and `npx --no-install vitest run tests/central-posting-engine.test.ts`. This proves the new negative validation and mocked replay tests passed.
+- **PASS:** Phase 1 Baseline run 45234233354, Phase 3 run 45234233211, Phase 4 run 45234233570, Phase 6 gate-test run 45234233131, E2E run 45234233153, Security run 45234233128, Nightly run 45234233260, Phase Contracts run 45234233181, Native Builds run 45234233540 on this SHA.
+- **NOT YET VERIFIED:** PR Checks run 45234233340 was still in progress.
+- **SEPARATE FAILURE:** Phase 5 Database Safety run 45234233511 failed on this SHA; it is not a Phase 2 unit failure, but blocks full PR/release certification.
+- **MISSING REQUIRED EVIDENCE:** `tests/central-posting-idempotency.test.ts`, `tests/accounting-cancel-reverse-phase8.test.ts`, `tests/canonical-stock-movement-concurrency.test.ts`, and `tests/factory-dispatch-trip-posting-db.test.ts` were reviewed as implemented PostgreSQL integration suites, but the dedicated Phase 2 workflow currently runs **only** the central posting unit test. No successful disposable-PostgreSQL run of all four suites at this exact SHA was established. Their source uses real database transactions, setup/cleanup, and in one case rollback-only fixtures. Do not execute them against a production database or infer green from source inspection.
+
+**Decision: Phase 2 unit coverage contract PASSED, full Phase 2 behavior-protection certification BLOCKED** pending an isolated migrated database and successful four-suite integration execution. No speculative changes to accounting/stock logic or test expectations were made merely to force a green result. Keep the PR draft.
