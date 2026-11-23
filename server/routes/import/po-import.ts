@@ -9,6 +9,7 @@ import {
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -217,6 +218,10 @@ export function registerPoImportRoutes(app: Express) {
         await completeFactoryTripPoReceipt(currentCompanyId, factoryTripReceiptId, container.id, importLog.id);
       }
 
+      notifyErpCommitted(
+        "ERP_PURCHASE_ORDER_IMPORTED", currentCompanyId, "container", container.id,
+        req.session.userId, container.containerNumber, "ERP purchase order imported"
+      );
       res.json({
         success: true,
         containerId: container.id,
