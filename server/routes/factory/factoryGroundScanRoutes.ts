@@ -128,12 +128,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         const { locationId, referenceNumber, articleCode, productName, weightKg, status, isInLoadingOrder } = req.body;
         if (!referenceNumber) return res.status(400).json({ message: "referenceNumber required" });
         const ref = String(referenceNumber).trim().toUpperCase();
-        const excluded = await pool.query(
-          "SELECT 1 FROM factory_bales fb JOIN factory_settings fs ON fs.company_id=fb.company_id WHERE fb.company_id=$1 AND fb.reference_number=$2 AND COALESCE(fs.extra_settings->'nonBalePriorityProductIds','[]'::jsonb) @> jsonb_build_array(fb.product_id) LIMIT 1",
-          [companyId, ref]
-        );
-        if (excluded.rowCount)
-          return res.status(422).json({ message: "Non-bale products are excluded from Ground Scan" });
+        // Physical verification accepts priority non-bale references; Daily Scan applies production exclusions separately.
         const location = await resolveScanLocation(companyId, locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
         const { locVal } = location;
@@ -203,14 +198,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
             continue;
           }
           try {
-            const excluded = await pool.query(
-              "SELECT 1 FROM factory_bales fb JOIN factory_settings fs ON fs.company_id=fb.company_id WHERE fb.company_id=$1 AND fb.reference_number=$2 AND COALESCE(fs.extra_settings->'nonBalePriorityProductIds','[]'::jsonb) @> jsonb_build_array(fb.product_id) LIMIT 1",
-              [companyId, ref]
-            );
-            if (excluded.rowCount) {
-              skipped++;
-              continue;
-            }
+            // Physical verification must also accept priority non-bale references.
             if (locVal === null) {
               if (seenUnlocated.has(ref)) {
                 skipped++;

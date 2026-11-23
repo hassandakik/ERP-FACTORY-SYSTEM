@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6038,
+    "scannedFiles": 6047,
     "perRoot": {
-      "server": 3305,
+      "server": 3307,
       "shared": 191,
-      "scripts": 281,
+      "scripts": 282,
       "migrations": 112,
-      "tests": 2146
+      "tests": 2152
     },
     "totalSites": 1280,
     "byCategory": {
@@ -16018,7 +16018,7 @@
       "findingId": "RSQL-0749",
       "id": "fe9c8e14656fd378c7de",
       "path": "server/services/retail/retailFinancialQueries.ts",
-      "line": 175,
+      "line": 180,
       "category": "query-text",
       "sink": "pool.query",
       "context": "getRetailFinancialReconciliation",
@@ -20469,7 +20469,7 @@
       "findingId": "RSQL-0955",
       "id": "5eef22f3ba5768853a84",
       "path": "tests/db/migration-runner.node.test.mjs",
-      "line": 642,
+      "line": 647,
       "category": "query-text",
       "sink": "c.query",
       "context": "<module>",
@@ -26302,7 +26302,7 @@
       "findingId": "RSQL-1226",
       "id": "72e5ac9ec1643604d3bc",
       "path": "tests/voucher-account-group-picker.database.test.ts",
-      "line": 62,
+      "line": 114,
       "category": "indirect-query-text",
       "sink": "db.execute",
       "context": "one",

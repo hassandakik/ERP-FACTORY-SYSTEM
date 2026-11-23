@@ -1,7 +1,11 @@
 // Extracted from ./ProductionTargetBonusPaymentsPanel.tsx to keep that module under the source-size cap.
-import { Banknote, CheckCircle2, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Banknote, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,64 +16,156 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
+import { localDateStr } from "../factoryProductionTargetsModel";
 import { ProductionTargetWeeklyBonusPaymentsPanel } from "./ProductionTargetWeeklyBonusPaymentsPanel";
-import { fmtAmount } from "./ProductionTargetBonusPaymentsPanelTypes";
-import { ProductionTargetBonusPaymentsPanelSection1 } from "./ProductionTargetBonusPaymentsPanelSection1";
-import { ProductionTargetBonusPaymentsPanelSection2 } from "./ProductionTargetBonusPaymentsPanelSection2";
-import { useProductionTargetBonusPaymentsPanelPart1 } from "./useProductionTargetBonusPaymentsPanelPart1";
-import { useProductionTargetBonusPaymentsPanelPart2 } from "./useProductionTargetBonusPaymentsPanelPart2";
+import {
+  api,
+  fmtAmount,
+  type AccountResponse,
+  type PaymentRow,
+  type PaymentSummary,
+  type PostResult,
+} from "./ProductionTargetBonusPaymentsPanelTypes";
 
 /** Separate financial confirmation from the Phase 4 approve/reject workflow. */
 export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDate: string }) {
-  const step1Result = useProductionTargetBonusPaymentsPanelPart1(initialDate);
-  const {
-    toast,
-    start,
-    setStart,
-    end,
-    setEnd,
-    selected,
-    setSelected,
-    accountId,
-    setAccountId,
-    paymentDate,
-    setPaymentDate,
-    reviewOpen,
-    setReviewOpen,
-    reverseRow,
-    setReverseRow,
-    reversalDate,
-    setReversalDate,
-    reversalReason,
-    setReversalReason,
-    datesValid,
-    canViewPayments,
-    data,
-    error,
-    isLoading,
-    accountResponse,
-    accountsError,
-  } = step1Result;
+  const { toast } = useToast();
+  const [start, setStart] = useState(initialDate);
+  const [end, setEnd] = useState(initialDate);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [accountId, setAccountId] = useState("");
+  const [paymentDate, setPaymentDate] = useState(() => localDateStr(new Date()));
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reverseRow, setReverseRow] = useState<PaymentRow | null>(null);
+  const [reversalDate, setReversalDate] = useState(() => localDateStr(new Date()));
+  const [reversalReason, setReversalReason] = useState("");
 
-  const step2Result = useProductionTargetBonusPaymentsPanelPart2({
-    data,
-    selected,
-    accountResponse,
-    accountId,
-    paymentDate,
-    isLoading,
-    toast,
-    setSelected,
-    setReviewOpen,
-    reverseRow,
-    reversalDate,
-    reversalReason,
-    setReverseRow,
-    setReversalReason,
+  useEffect(() => {
+    setStart(initialDate);
+    setEnd(initialDate);
+    setSelected([]);
+  }, [initialDate]);
+
+  const datesValid = Boolean(start && end && start <= end) && (Date.parse(end) - Date.parse(start)) / 86400000 <= 366;
+  // Share the Phase 4 cached authorization response. Non-Admin users never
+  // fetch payment accounts/history or see financial payment controls.
+  const { data: reviewAccess } = useQuery<{ canDecide: boolean }>({
+    // The approval endpoint permits 32 days only. Authorization is invariant
+    // by date; use the selected daily date so payment history can cover a year.
+    queryKey: ["/api/factory/staff-tracking/production-bonuses", initialDate, initialDate],
+    enabled: true,
+    queryFn: () =>
+      api(
+        "GET",
+        "/api/factory/staff-tracking/production-bonuses?" +
+          new URLSearchParams({ start: initialDate, end: initialDate }).toString()
+      ),
   });
-  const { rows, payable, chosen, total, allChosen, cashAccounts, canPost, postMutation, reverseMutation } = step2Result;
+  const canViewPayments = reviewAccess?.canDecide === true;
+  const key = ["/api/factory/staff-tracking/production-bonuses/payments", start, end];
+  const { data, error, isLoading } = useQuery<PaymentSummary>({
+    queryKey: key,
+    enabled: datesValid && canViewPayments,
+    queryFn: () =>
+      api(
+        "GET",
+        `/api/factory/staff-tracking/production-bonuses/payments?` + new URLSearchParams({ start, end }).toString()
+      ),
+  });
+  const { data: accountResponse, error: accountsError } = useQuery<AccountResponse>({
+    queryKey: ["/api/factory/staff-tracking/production-bonuses/payment-accounts"],
+    enabled: canViewPayments,
+    queryFn: () => api("GET", "/api/factory/staff-tracking/production-bonuses/payment-accounts"),
+  });
+
+  const rows = useMemo(() => data?.payments ?? [], [data]);
+  const payable = rows.filter(
+    (row) => row.decisionStatus === "approved" && !row.paymentStatus && Number(row.approvedAmount) > 0
+  );
+  const chosen = useMemo(
+    () =>
+      rows.filter(
+        (row) =>
+          selected.includes(row.reviewId) &&
+          row.decisionStatus === "approved" &&
+          !row.paymentStatus &&
+          Number(row.approvedAmount) > 0
+      ),
+    [rows, selected]
+  );
+  const total = chosen.reduce((sum, row) => sum + Number(row.approvedAmount), 0);
+  const allChosen = payable.length > 0 && payable.every((row) => selected.includes(row.reviewId));
+  const cashAccounts = (accountResponse?.accounts ?? []).filter(
+    (account) => !account.openingCurrency || account.openingCurrency.toUpperCase() === "USD"
+  );
+  const canPost = chosen.length > 0 && !!accountId && !!paymentDate && !isLoading;
+
+  const postMutation = useMutation({
+    mutationFn: () =>
+      api<PostResult>("POST", "/api/factory/staff-tracking/production-bonuses/pay", {
+        confirm: true,
+        paymentDate,
+        currency: "USD",
+        cashAccountId: Number(accountId),
+        selections: chosen.map((row) => ({
+          date: row.date,
+          workerId: row.workerId,
+          expectedAmount: String(row.approvedAmount),
+        })),
+      }),
+    onSuccess: (result) => {
+      toast({
+        title: "Production bonus payment posted",
+        description: `${result.posted} payments posted; ${result.replayed} safe retries. Check Factory Daybook and accounting.`,
+      });
+      setSelected([]);
+      setReviewOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
+    },
+    onError: (error: Error) => {
+      setReviewOpen(false);
+      toast({ title: "Payment not posted", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const reverseMutation = useMutation({
+    mutationFn: () =>
+      api("POST", `/api/factory/staff-tracking/production-bonuses/payments/${reverseRow!.paymentId}/reverse`, {
+        confirm: true,
+        reversalDate,
+        reason: reversalReason,
+      }),
+    onSuccess: () => {
+      toast({
+        title: "Production bonus payment reversed",
+        description: "The original payment remains in audit history.",
+      });
+      setReverseRow(null);
+      setReversalReason("");
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
+    },
+    onError: (error: Error) =>
+      toast({
+        title: "Reversal not posted",
+        description: error.message,
+        variant: "destructive",
+      }),
+  });
 
   if (!canViewPayments) return null;
 
@@ -126,18 +222,13 @@ export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDat
             </label>
             <label className="min-w-[220px] flex-1 space-y-1 text-xs text-muted-foreground">
               Pay from Cash / Bank (USD)
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger aria-label="Pay bonus from account">
-                  <SelectValue placeholder="Select paying account" />
-                </SelectTrigger>
-                <SelectContent>
-                  {cashAccounts.map((account) => (
-                    <SelectItem key={account.id} value={String(account.id)}>
-                      {account.name} ({account.code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <UnifiedAccountPicker
+                options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
+                value={accountId}
+                onChange={setAccountId}
+                placeholder="Select paying account"
+                ariaLabel="Pay bonus from account"
+              />
             </label>
           </div>
           {!datesValid && (
@@ -172,16 +263,115 @@ export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDat
               <CheckCircle2 className="mr-2 h-4 w-4" /> Review and Post
             </Button>
           </div>
-          <ProductionTargetBonusPaymentsPanelSection1
-            isLoading={isLoading}
-            rows={rows}
-            selected={selected}
-            setSelected={setSelected}
-            setReviewOpen={setReviewOpen}
-            setReverseRow={setReverseRow}
-            setReversalDate={setReversalDate}
-            setReversalReason={setReversalReason}
-          />
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">Select</TableHead>
+                  <TableHead>Date / Worker</TableHead>
+                  <TableHead className="text-right">Approved</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Payment / Account</TableHead>
+                  <TableHead className="text-right">Correction</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-8 text-center">
+                      Loading approved bonuses...
+                    </TableCell>
+                  </TableRow>
+                ) : rows.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                      No reviewed bonuses in this date range.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  rows.map((row) => {
+                    const unpaid =
+                      row.decisionStatus === "approved" && !row.paymentStatus && Number(row.approvedAmount) > 0;
+                    return (
+                      <TableRow key={row.reviewId}>
+                        <TableCell>
+                          <Checkbox
+                            aria-label={`Select payment for ${row.workerName} on ${row.date}`}
+                            disabled={!unpaid}
+                            checked={selected.includes(row.reviewId)}
+                            onCheckedChange={(checked) =>
+                              setSelected((previous) =>
+                                checked
+                                  ? Array.from(new Set([...previous, row.reviewId]))
+                                  : previous.filter((id) => id !== row.reviewId)
+                              )
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium">{row.workerName}</div>
+                          <div className="text-xs text-muted-foreground">{row.date}</div>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          {fmtAmount(row.approvedAmount)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={row.paymentStatus === "POSTED" ? "default" : "secondary"}>
+                            {row.paymentStatus === "POSTED"
+                              ? "Paid"
+                              : row.paymentStatus === "REVERSED"
+                                ? "Reversed — locked"
+                                : row.decisionStatus === "rejected"
+                                  ? "Rejected"
+                                  : "Unpaid"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {row.paymentDate ? (
+                            <div>
+                              {row.paymentDate} · {row.cashAccountName}
+                            </div>
+                          ) : (
+                            "Not yet posted"
+                          )}
+                          {row.voucherId && <div>Voucher #{row.voucherId}</div>}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {unpaid && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              data-testid={`pay-daily-production-bonus-${row.reviewId}`}
+                              onClick={() => {
+                                setSelected([row.reviewId]);
+                                setReviewOpen(true);
+                              }}
+                            >
+                              <Banknote className="mr-1 h-3.5 w-3.5" /> Pay
+                            </Button>
+                          )}
+                          {row.paymentStatus === "POSTED" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              type="button"
+                              onClick={() => {
+                                setReverseRow(row);
+                                setReversalDate(localDateStr(new Date()));
+                                setReversalReason("");
+                              }}
+                            >
+                              <RotateCcw className="mr-1 h-3.5 w-3.5" /> Reverse
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
           <p className="text-xs text-muted-foreground">
             A paid or reversed worker/date can never be posted again automatically. Reversals create their own audit
             voucher. Approval and payment are separate steps.
@@ -223,18 +413,13 @@ export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDat
             </div>
             <label className="space-y-1 text-sm">
               Pay from Cash / Bank (USD)
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger aria-label="Confirm daily bonus paying account">
-                  <SelectValue placeholder="Choose paying account" />
-                </SelectTrigger>
-                <SelectContent>
-                  {cashAccounts.map((account) => (
-                    <SelectItem key={account.id} value={String(account.id)}>
-                      {account.name} ({account.code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <UnifiedAccountPicker
+                options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
+                value={accountId}
+                onChange={setAccountId}
+                placeholder={"Choose paying account"}
+                ariaLabel={"Confirm daily bonus paying account"}
+              />
             </label>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={postMutation.isPending}>Cancel</AlertDialogCancel>
@@ -252,15 +437,50 @@ export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDat
           </AlertDialogContent>
         </AlertDialog>
 
-        <ProductionTargetBonusPaymentsPanelSection2
-          reverseRow={reverseRow}
-          setReverseRow={setReverseRow}
-          reversalDate={reversalDate}
-          setReversalDate={setReversalDate}
-          reversalReason={reversalReason}
-          setReversalReason={setReversalReason}
-          reverseMutation={reverseMutation}
-        />
+        <Dialog
+          open={reverseRow != null}
+          onOpenChange={(open) => {
+            if (!open) setReverseRow(null);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Reverse posted bonus</DialogTitle>
+              <DialogDescription>
+                This creates a reversing Receipt voucher; the original payment stays in history. The same bonus cannot
+                be paid a second time automatically.
+              </DialogDescription>
+            </DialogHeader>
+            <p className="text-sm">
+              {reverseRow?.workerName} · {reverseRow?.date} · {fmtAmount(reverseRow?.approvedAmount ?? "0")}
+            </p>
+            <label className="space-y-1 text-sm">
+              Reversal date
+              <Input type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+            </label>
+            <label className="space-y-1 text-sm">
+              Reason (required)
+              <Input
+                value={reversalReason}
+                onChange={(event) => setReversalReason(event.target.value)}
+                maxLength={400}
+                placeholder="Explain why this payment is being reversed"
+              />
+            </label>
+            <DialogFooter>
+              <Button variant="outline" disabled={reverseMutation.isPending} onClick={() => setReverseRow(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={reverseMutation.isPending || !reversalReason.trim() || !reversalDate}
+                onClick={() => reverseMutation.mutate()}
+              >
+                {reverseMutation.isPending ? "Reversing..." : "Confirm Reversal"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </Card>
       <ProductionTargetWeeklyBonusPaymentsPanel initialDate={initialDate} />
     </>

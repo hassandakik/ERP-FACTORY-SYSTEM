@@ -1,3 +1,7 @@
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { db } from "../../db";
+import { ledgerAccounts } from "@shared/schema";
+import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import {
   buildCompanyTransferPostingRequest,
   createDatabasePostingDependencies,
@@ -163,7 +167,8 @@ export const simpleCompanyTransferService = {
   },
 
   listCompanyAccounts(companyId: number) {
-    return transferRepository.listLedgerAccounts(companyId, true);
+    // Posting choices include inactive legacy leaf accounts, never group headings.
+    return db.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt), ledgerPostingLeafCondition(companyId))).orderBy(asc(ledgerAccounts.code));
   },
 
   async create(userId: string, input: unknown, actor?: PostingActor) {

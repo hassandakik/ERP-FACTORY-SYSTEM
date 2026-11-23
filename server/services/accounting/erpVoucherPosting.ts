@@ -26,6 +26,7 @@ import { PostingValidationError, postBalancedVoucherTx } from "./centralPostingE
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import { createDatabasePostingDependencies } from "./databasePostingDependencies";
 import { isHadiDuplicateLinkedRentExpenseJournal } from "../rental/hadiRentLedgerPolicy";
+import { assertPostingLedgerLeavesTx } from "./postableLedgerAccountPolicy";
 import { allocateVoucherNumberTx } from "./voucherNumbering";
 import {
   TARGET_FIELDS,
@@ -235,6 +236,10 @@ export async function postManualVoucherTx(
       })),
     });
   }
+  // Even optional vouchers must never save group ledger accounts for future posting.
+  await assertPostingLedgerLeavesTx(tx, input.companyId, input.entries.flatMap((entry) =>
+    entry.ledgerAccountId == null ? [] : [Number(entry.ledgerAccountId)]
+  ));
   const [voucher] = await tx
     .insert(vouchers)
     .values({
