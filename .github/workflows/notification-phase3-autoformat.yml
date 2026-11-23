@@ -34,6 +34,20 @@ jobs:
             server/routes/containers/containerFreightWriteRoutes.ts \
             server/routes/containers/purchaseOrderDeleteRoute.ts \
             server/routes/import/po-import.ts \
+            server/routes/vouchers/centralPaymentReceiptCreateRoute.ts \
+            server/routes/vouchers/updateActiveJournal.ts \
+            server/routes/vouchers/voucherJournalRoutes.ts \
+            server/routes/vouchers/centralJournalLifecycleRoute.ts \
+            server/routes/vouchers/centralPaymentReceiptDeleteRoute.ts \
+            server/routes/vouchers/centralPaymentReceiptLifecycleRoute.ts \
+            server/routes/voucher-entries/delete.ts \
+            server/services/scheduler/erpOverdueNotifications.ts \
+            server/services/scheduler/scheduled-jobs.ts \
+            server/services/accounting/scheduledConvergenceReconciliation.ts \
+            server/routes/exchangeRateRoutes.ts \
+            server/routes/import/intercompany-phase4.ts \
+            client/src/i18n/sharedUiPhase3Translations.part5.ts \
+            client/src/i18n/backendMessagesPhase7Translations.part11.ts \
             server/routes/chatbotPoImportRoutes.ts \
             server/routes/notificationRoutes.ts \
             client/src/pages/NotificationSettings.tsx \
@@ -59,6 +73,20 @@ jobs:
             server/routes/containers/containerFreightWriteRoutes.ts \
             server/routes/containers/purchaseOrderDeleteRoute.ts \
             server/routes/import/po-import.ts \
+            server/routes/vouchers/centralPaymentReceiptCreateRoute.ts \
+            server/routes/vouchers/updateActiveJournal.ts \
+            server/routes/vouchers/voucherJournalRoutes.ts \
+            server/routes/vouchers/centralJournalLifecycleRoute.ts \
+            server/routes/vouchers/centralPaymentReceiptDeleteRoute.ts \
+            server/routes/vouchers/centralPaymentReceiptLifecycleRoute.ts \
+            server/routes/voucher-entries/delete.ts \
+            server/services/scheduler/erpOverdueNotifications.ts \
+            server/services/scheduler/scheduled-jobs.ts \
+            server/services/accounting/scheduledConvergenceReconciliation.ts \
+            server/routes/exchangeRateRoutes.ts \
+            server/routes/import/intercompany-phase4.ts \
+            client/src/i18n/sharedUiPhase3Translations.part5.ts \
+            client/src/i18n/backendMessagesPhase7Translations.part11.ts \
             server/routes/chatbotPoImportRoutes.ts \
             server/routes/notificationRoutes.ts \
             client/src/pages/NotificationSettings.tsx \
