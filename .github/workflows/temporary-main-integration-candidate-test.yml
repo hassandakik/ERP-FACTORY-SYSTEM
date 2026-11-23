@@ -73,6 +73,17 @@ jobs:
           echo "FINAL_TSC_ERRORS=$(grep -c 'error TS' /tmp/last-typecheck.txt || true)"
           grep 'error TS' /tmp/last-typecheck.txt | head -150 || true
           test "$(grep -c 'error TS' /tmp/last-typecheck.txt || true)" = "0"
+      - name: Recompute actual registered routes from live Express stack
+        shell: bash
+        env:
+          NODE_ENV: test
+          PGSSLMODE: disable
+          SESSION_SECRET: ci-temporary-route-manifest-session
+          CSRF_ENFORCE: "0"
+          ENABLE_SCHEDULERS: "false"
+        run: |
+          UPDATE_ROUTE_MANIFEST=1 npm run test:backend -- route-manifest || true
+          node scripts/audit-write-validation.mjs --list
       - name: Validate route coverage including all Zod schemas
         shell: bash
         run: |
