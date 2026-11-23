@@ -13,6 +13,7 @@
 // the feed, which brings back the cloud's version of every delivered entry.
 
 import { createHash } from "node:crypto";
+import { phase9PcRecordReferences } from "../../../server/edge/phase9PcRecordMap.mjs";
 import { PcSyncAgentError, syncOnce } from "./syncAgent.mjs";
 import {
   PC_LOCAL_ENTRY_LOCK,
@@ -33,7 +34,21 @@ const CAPTURE_STALE_MINUTES = 10;
  * decisions, nothing to store).
  */
 export function deliveryDeviceId(pcDeviceId, userId, companyId) {
-  const h = createHash("sha256").update(`${pcDeviceId}|${userId}|${companyId}`).digest("hex");
+  return uuidFromHash(`${pcDeviceId}|${userId}|${companyId}`);
+}
+
+/**
+ * The key the cloud files this PC's own customers and ledgers under, one per
+ * company: the same for everyone who uses this PC, so an entry one person
+ * makes can name a customer another person created here (the PC's local ids
+ * are shared by all its users).
+ */
+export function pcRecordKey(pcDeviceId, companyId) {
+  return uuidFromHash(`pc-record-map|${pcDeviceId}|${companyId}`);
+}
+
+function uuidFromHash(text) {
+  const h = createHash("sha256").update(text).digest("hex");
   const variant = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
@@ -85,11 +100,19 @@ export async function outboxSummary(local) {
   return rows.map((r) => ({ status: r.status, userId: r.user_id, count: r.n }));
 }
 
-async function mark(local, id, status, { code = null, overridable = false, receipt = null } = {}) {
+async function mark(local, id, status, { code = null, overridable = false, receipt = null, detail = null } = {}) {
   await local.query(
-    `UPDATE pc_local.outbox SET status = $2, code = $3, overridable = $4, receipt = $5::jsonb, updated_at = now()
+    `UPDATE pc_local.outbox
+        SET status = $2, code = $3, overridable = $4, receipt = $5::jsonb, detail = $6::jsonb, updated_at = now()
       WHERE id = $1`,
-    [id, status, code, overridable, receipt == null ? null : JSON.stringify(receipt)]
+    [
+      id,
+      status,
+      code,
+      overridable,
+      receipt == null ? null : JSON.stringify(receipt),
+      detail == null ? null : JSON.stringify(detail),
+    ]
   );
 }
 
@@ -133,6 +156,7 @@ export async function deliverOutbox(local, cloud, { maxOperations = 200 } = {}) 
     }
     const res = await cloud.post("/api/offline/pc-sync/operations", {
       deviceId,
+      pcKey: pcRecordKey(state.device_id, op.company_id),
       operationId: op.operation_id,
       kind: op.kind,
       localRef: op.local_ref,
@@ -144,7 +168,11 @@ export async function deliverOutbox(local, cloud, { maxOperations = 200 } = {}) 
       await mark(local, op.id, "applied", { receipt: res.body });
       result.applied += 1;
     } else if (res.status === 409) {
-      await mark(local, op.id, "conflict", { code, overridable: res.body?.overridable === true });
+      await mark(local, op.id, "conflict", {
+        code,
+        overridable: res.body?.overridable === true,
+        detail: res.body?.detail ?? null,
+      });
       result.conflicts += 1;
     } else if (res.status === 202) {
       await mark(local, op.id, "waiting", { code });
@@ -207,13 +235,64 @@ export async function decideUnconfirmed(local, operationId, decision) {
   if (rowCount !== 1) throw new PcSyncAgentError("PC_SYNC_ENTRY_NOT_UNCONFIRMED");
 }
 
+const CUSTOMER_CREATE_KIND = "customer.create.v1";
+const SUPPLIER_CREATE_KIND = "supplier.create.v1";
+const LEDGER_ACCOUNT_CREATE_KIND = "ledger_account.create.v1";
+/** The creates a held duplicate may be approved as an existing record for, and their duplicate code. */
+const MERGEABLE = Object.freeze({
+  [CUSTOMER_CREATE_KIND]: "PHASE9_CUSTOMER_POSSIBLE_DUPLICATE",
+  [SUPPLIER_CREATE_KIND]: "PHASE9_SUPPLIER_POSSIBLE_DUPLICATE",
+  // Every account a PC creates is held for review; it may be approved as an existing one.
+  [LEDGER_ACCOUNT_CREATE_KIND]: "PHASE9_LEDGER_ACCOUNT_REVIEW",
+});
+const DEPENDENT_STATUSES = ["unconfirmed", "pending", "waiting", "conflict"];
+
+const DISCARDED_CODES = Object.freeze({
+  [CUSTOMER_CREATE_KIND]: "PC_SYNC_NAMES_DISCARDED_CUSTOMER",
+  [SUPPLIER_CREATE_KIND]: "PC_SYNC_NAMES_DISCARDED_SUPPLIER",
+  [LEDGER_ACCOUNT_CREATE_KIND]: "PC_SYNC_NAMES_DISCARDED_ACCOUNT",
+});
+
+/** The PC records a discarded create would have made: "customer:<id>", "ledger_account:<id>", "supplier:<id>". */
+function createdRecords(envelope) {
+  if (envelope.kind === SUPPLIER_CREATE_KIND) return new Set([`supplier:${envelope.localSupplierId}`]);
+  if (envelope.kind === LEDGER_ACCOUNT_CREATE_KIND) return new Set([`ledger_account:${envelope.localLedgerAccountId}`]);
+  const gone = new Set([`customer:${envelope.localCustomerId}`]);
+  if (envelope.localLedgerAccountId) gone.add(`ledger_account:${envelope.localLedgerAccountId}`);
+  return gone;
+}
+
+/** Refuses every outstanding entry naming a record of a discarded customer or supplier create. */
+async function refuseDependents(local, op) {
+  const gone = createdRecords(op.envelope);
+  const code = DISCARDED_CODES[op.envelope.kind];
+  const { rows } = await local.query(
+    "SELECT id, input, envelope FROM pc_local.outbox WHERE status = ANY($1::text[]) AND id <> $2 ORDER BY id",
+    [DEPENDENT_STATUSES, op.id]
+  );
+  let refused = 0;
+  for (const row of rows) {
+    const named = phase9PcRecordReferences(row.envelope ?? row.input);
+    if (![...named].some((key) => gone.has(key))) continue;
+    await mark(local, row.id, "refused", { code });
+    refused += 1;
+  }
+  return refused;
+}
+
 /**
  * A held entry decided on this PC. "approve" sends it again with the conflict
  * code as the override (the cloud applies it only when the signed-in person is
  * an Admin or Developer); "discard" records it as rejected on the cloud.
+ * A customer held as a possible duplicate can instead be approved as the
+ * existing cloud customer `mergeInto`: the cloud then files the PC's customer
+ * (and its ledger) as that one and creates nothing.
  */
-export async function resolveConflict(local, cloud, operationId, decision) {
+export async function resolveConflict(local, cloud, operationId, decision, { mergeInto = null } = {}) {
   if (decision !== "approve" && decision !== "discard") throw new PcSyncAgentError("PC_SYNC_DECISION_INVALID");
+  if (mergeInto !== null && (decision !== "approve" || !Number.isSafeInteger(mergeInto) || mergeInto < 1)) {
+    throw new PcSyncAgentError("PC_SYNC_DECISION_INVALID");
+  }
   const state = await readLocalState(local);
   const { rows } = await local.query(
     `SELECT id, operation_id, kind, input, envelope, local_ref, captured_at, company_id, code, overridable, user_id
@@ -223,6 +302,16 @@ export async function resolveConflict(local, cloud, operationId, decision) {
   const op = rows[0];
   if (!op) throw new PcSyncAgentError("PC_SYNC_CONFLICT_NOT_FOUND");
   if (decision === "approve" && !op.overridable) throw new PcSyncAgentError("PC_SYNC_CONFLICT_NOT_OVERRIDABLE");
+  if (mergeInto !== null && (!Object.hasOwn(MERGEABLE, op.envelope?.kind ?? "") || op.code !== MERGEABLE[op.envelope.kind])) {
+    throw new PcSyncAgentError("PC_SYNC_MERGE_NOT_ALLOWED");
+  }
+  if (decision === "discard" && Object.hasOwn(MERGEABLE, op.envelope?.kind ?? "")) {
+    // A customer the cloud never created: the entries that name it (or its
+    // ledger) can never apply, so they are refused with it instead of waiting
+    // forever and holding up every later entry.
+    await mark(local, op.id, "refused", { code: "DISCARDED" });
+    return { discarded: true, dependentsRefused: await refuseDependents(local, op) };
+  }
   if (decision === "discard" && op.envelope) {
     // An edit or delete the cloud refused: nothing later depends on it, so it
     // is dropped here; the cloud never applied it.
@@ -238,7 +327,13 @@ export async function resolveConflict(local, cloud, operationId, decision) {
     localRef: op.local_ref,
     capturedAt: new Date(op.captured_at).toISOString(),
     ...entryBody(op),
-    ...(decision === "approve" ? { override: op.code } : {}),
+    ...(decision === "approve"
+      ? {
+          pcKey: pcRecordKey(state.device_id, op.company_id),
+          override: op.code,
+          ...(mergeInto !== null ? { mergeInto } : {}),
+        }
+      : {}),
   };
   const path =
     decision === "approve" ? "/api/offline/pc-sync/operations" : "/api/offline/browser-sync/operations/discard";

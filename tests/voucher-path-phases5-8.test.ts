@@ -26,6 +26,7 @@ import {
 const PHASE5_WRITERS = [
   "server/routes/containers/offload/create.ts",
   "server/routes/creditNoteRoutes.ts",
+  "server/services/inventory/creditNoteCreate.ts",
   "server/routes/factory/containers/create.ts",
   "server/routes/factory/containers/delete.ts",
   "server/routes/factory/containers/other-charges.ts",
@@ -49,7 +50,6 @@ const PHASE5_WRITERS = [
 ] as const;
 
 const PHASE6_DETERMINISTIC_WRITERS = [
-  "server/routes/admin/adminPoFixRoutes.ts",
   "server/routes/creditSalesImportRoutes.ts",
   "server/routes/exchangeRateRoutes.ts",
   "server/routes/posImportRoutes.ts",

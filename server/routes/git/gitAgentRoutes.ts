@@ -11,6 +11,7 @@ import { requireAuth } from "../../auth";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../lib/queryResult";
 import { parseMoneyInput, toMoney } from "../../lib/money";
+import { sqlArray } from "../../lib/sqlArray";
 import type { GitAgentAdjustmentRow, GitAgentAdjustment } from "./gitAgentRoutesTypes";
 
 export function registerGitAgentRoutes(app: Express) {
@@ -183,6 +184,17 @@ export function registerGitAgentRoutes(app: Express) {
       const agentName = req.params.agentName;
       const containerIds: number[] = (req.body.containerIds ?? []).map(Number).filter((n: number) => !isNaN(n));
       const userId = (req as { user: { id: unknown } }).user?.id ?? null;
+      // Only this company's containers may be designated.
+      if (containerIds.length > 0) {
+        const owned = await db.execute(
+          sql`SELECT id FROM containers WHERE company_id = ${companyId} AND id = ANY(${sqlArray(containerIds)})`
+        );
+        const ownedIds = new Set(resultRows<{ id: number }>(owned).map((r) => Number(r.id)));
+        const missing = containerIds.filter((cid) => !ownedIds.has(cid));
+        if (missing.length > 0) {
+          return res.status(404).json({ message: `Container(s) not found: ${missing.join(", ")}.` });
+        }
+      }
       // Enforce uniqueness: no container can be prepaid for two agents at once for same company.
       // We simply replace the list for this agent atomically.
       await db.execute(
@@ -217,10 +229,10 @@ export function registerGitAgentRoutes(app: Express) {
         return res.status(400).json({ message: "Old and new containers must be different." });
       }
 
-      // Look up container details
+      // Look up container details (this company's containers only)
       const cResult = await db.execute(
         sql`SELECT id, container_number, duty_fee FROM containers
-            WHERE id IN (${oldContainerId}, ${newContainerId})`
+            WHERE company_id = ${companyId} AND id IN (${oldContainerId}, ${newContainerId})`
       );
       const rows = resultRows<{ id: number; container_number: string; duty_fee: string | null }>(cResult);
       const oldC = rows.find((r) => r.id === oldContainerId || r.id === Number(oldContainerId));
@@ -240,17 +252,24 @@ export function registerGitAgentRoutes(app: Express) {
         });
       }
 
+      // Both duty fees must be real amounts: a missing one would make the
+      // mismatch check below compare NaN (never "different") and log NaN.
+      const oldAmount = parseMoneyInput(oldC.duty_fee ?? "")?.toNumber() ?? NaN;
+      const newAmount = parseMoneyInput(newC.duty_fee ?? "")?.toNumber() ?? NaN;
+      if (!Number.isFinite(oldAmount)) {
+        return res.status(400).json({ message: `Container ${oldC.container_number} has no valid duty fee.` });
+      }
+      if (!Number.isFinite(newAmount)) {
+        return res.status(400).json({ message: `Container ${newC.container_number} has no valid duty fee.` });
+      }
+
       // Warn on mismatched duty amounts
-      const amountsDiffer =
-        Math.abs(
-          (parseMoneyInput(oldC.duty_fee ?? "")?.toNumber() ?? NaN) -
-            (parseMoneyInput(newC.duty_fee ?? "")?.toNumber() ?? NaN)
-        ) > 0.01;
+      const amountsDiffer = Math.abs(oldAmount - newAmount) > 0.01;
       if (amountsDiffer && !confirmDifferentAmount) {
         return res.status(409).json({
           message: "Duty amounts differ between the two containers.",
-          oldAmount: parseMoneyInput(oldC.duty_fee ?? "")?.toNumber() ?? NaN,
-          newAmount: parseMoneyInput(newC.duty_fee ?? "")?.toNumber() ?? NaN,
+          oldAmount,
+          newAmount,
           requiresConfirmation: true,
         });
       }
@@ -275,7 +294,7 @@ export function registerGitAgentRoutes(app: Express) {
               (${companyId}, ${agentName}, 'replace',
                ${Number(oldContainerId)}, ${Number(newContainerId)},
                ${oldC.container_number}, ${newC.container_number},
-               ${parseMoneyInput(newC.duty_fee ?? "")?.toNumber() ?? NaN}, ${userId})`
+               ${newAmount}, ${userId})`
       );
 
       res.json({

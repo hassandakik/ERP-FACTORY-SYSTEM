@@ -36,3 +36,24 @@ export declare class Phase9JournalRefusal extends Error {
 }
 
 export declare function phase9JournalEnvelope(evidence: Phase9JournalEvidence): Phase9JournalPayload;
+
+export declare const PHASE9_JOURNAL_EDIT_KIND: "voucher.journal-edit.v1";
+export declare const PHASE9_JOURNAL_CHANGED_CONFLICT: "PHASE9_JOURNAL_CHANGED";
+
+export type Phase9JournalVoucherRef =
+  { origin: "lan"; localVoucherId: number } | { origin: "cloud"; voucherId: number };
+
+export type Phase9JournalEditEvidence = {
+  requestId: string;
+  companyId: number;
+  actorUserId: string;
+  actorUsername: string;
+  localVoucherId: number;
+  voucherRef: Phase9JournalVoucherRef;
+  beforeSha256: string;
+  journal: Phase9JournalInputs;
+};
+
+export type Phase9JournalEditPayload = Phase9JournalEditEvidence & { kind: typeof PHASE9_JOURNAL_EDIT_KIND };
+
+export declare function phase9JournalEditEnvelope(evidence: Phase9JournalEditEvidence): Phase9JournalEditPayload;
