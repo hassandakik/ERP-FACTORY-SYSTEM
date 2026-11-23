@@ -10,6 +10,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { usePOSDaybookState } from "./usePOSDaybookState";
 import { formatPosVoucherAmount } from "./posdaybook/zmwDisplay";
 import { openPosReceiptPdf } from "./utils/openPosReceiptPdf";
+import { useToast } from "@/hooks/use-toast";
 
 export function POSDaybookDaybookResultsSection({
   currentUser,
@@ -55,6 +56,7 @@ export function POSDaybookDaybookResultsSection({
   | "visibleVouchers"
   | "whatsappMutation"
 >) {
+  const { toast } = useToast();
   return (
     <DaybookResults
       count={searchedVouchers.length}
@@ -156,7 +158,11 @@ export function POSDaybookDaybookResultsSection({
                             variant="ghost"
                             size="icon"
                             className="h-9 w-9 rounded-lg"
-                            onClick={() => openPosReceiptPdf(voucher.id)}
+                            onClick={() => {
+                              if (!openPosReceiptPdf(voucher.id)) {
+                                toast({ title: "Pop-up blocked", description: "Allow pop-ups to open the receipt PDF.", variant: "destructive" });
+                              }
+                            }}
                             title="Print receipt"
                             aria-label={`Print receipt ${voucher.voucherNumber}`}
                           >
