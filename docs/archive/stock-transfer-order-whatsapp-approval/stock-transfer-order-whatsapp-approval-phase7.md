@@ -3,7 +3,7 @@
 ## Current status
 - Same branch as Phases 1–6: `feature/stock-transfer-order-wa-approval-phase1-20261111`
 - Draft review PR: https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/pull/3156
-- Certification workflow: `.github/workflows/stock-transfer-order-wa-certification.yml`
+- Certification workflow: `.github/workflows/stock-transfer-order-wa-certification.yml` (since 2026-11-23: `.github/workflows/phase-contracts.yml`)
 - Default-deny production activation: **off** unless `STO_WA_PRODUCTION_ACTIVATED=true` is explicitly configured.
 - No production migrations, Render deployments, configuration changes, or real WhatsApp sends are performed by the tests.
 - At the start of Phase 7 the branch was 22 commits behind `main`; reconcile conflicts before merging.

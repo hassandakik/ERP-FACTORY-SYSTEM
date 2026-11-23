@@ -485,7 +485,7 @@
         {
           "expression": "entry.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:63-66 sequenceSql(entry): identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "d.type",
@@ -519,7 +519,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / format_type(s.seqtypid, NULL) (schemaCatalog.mjs:78) of a committed migration's sequence, i.e. smallint/integer/bigint / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / format_type(s.seqtypid, NULL) (schemaCatalog.mjs:78) of a committed migration's sequence, i.e. smallint/integer/bigint / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -539,7 +539,7 @@
         {
           "expression": "lastPart(entry.identity)",
           "source": "scripts/db/lib/schemaDdl.mjs:71-73 policySql(entry), last part via splitIdentifier (:21-47): identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "d.table",
@@ -548,7 +548,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / format('%I.%I', n.nspname, c.relname) in the policy catalog query (schemaCatalog.mjs:172) captured into the committed manifest",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / format('%I.%I', n.nspname, c.relname) in the policy catalog query (schemaCatalog.mjs:172) captured into the committed manifest",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -573,11 +573,11 @@
         {
           "expression": "name",
           "source": "scripts/db/lib/schemaDdl.mjs:82 name = lastPart(entry.identity) of the same trigger entry",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "format('%I.%I', n.nspname, c.relname) in the trigger catalog query (schemaCatalog.mjs:165) captured into the committed manifest / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "format('%I.%I', n.nspname, c.relname) in the trigger catalog query (schemaCatalog.mjs:165) captured into the committed manifest / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -602,11 +602,11 @@
         {
           "expression": "name",
           "source": "scripts/db/lib/schemaDdl.mjs:82 name = lastPart(entry.identity) of the same trigger entry",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "format('%I.%I', n.nspname, c.relname) in the trigger catalog query (schemaCatalog.mjs:165) captured into the committed manifest / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "format('%I.%I', n.nspname, c.relname) in the trigger catalog query (schemaCatalog.mjs:165) captured into the committed manifest / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -631,11 +631,11 @@
         {
           "expression": "name",
           "source": "scripts/db/lib/schemaDdl.mjs:82 name = lastPart(entry.identity) of the same trigger entry",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "format('%I.%I', n.nspname, c.relname) in the trigger catalog query (schemaCatalog.mjs:165) captured into the committed manifest / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "format('%I.%I', n.nspname, c.relname) in the trigger catalog query (schemaCatalog.mjs:165) captured into the committed manifest / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -660,11 +660,11 @@
         {
           "expression": "name",
           "source": "scripts/db/lib/schemaDdl.mjs:82 name = lastPart(entry.identity) of the same trigger entry",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "format('%I.%I', n.nspname, c.relname) in the trigger catalog query (schemaCatalog.mjs:165) captured into the committed manifest / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "format('%I.%I', n.nspname, c.relname) in the trigger catalog query (schemaCatalog.mjs:165) captured into the committed manifest / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -684,11 +684,11 @@
         {
           "expression": "entry.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:95-98 rlsSql(entry), table entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -708,11 +708,11 @@
         {
           "expression": "entry.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:95-98 rlsSql(entry), table entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -756,12 +756,12 @@
         {
           "expression": "tableOf(entry.identity)",
           "source": "scripts/db/lib/schemaDdl.mjs:116 constraintSql(entry), first two parts via splitIdentifier (:21-46): identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "lastPart(entry.identity)",
           "source": "scripts/db/lib/schemaDdl.mjs:116 constraintSql(entry), constraint name: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "entry.def.def",
@@ -770,7 +770,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / pg_get_constraintdef(con.oid, true) (schemaCatalog.mjs:123) of a committed migration's constraint, stored in the version-controlled manifest; live-database definitions are never emitted",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / pg_get_constraintdef(con.oid, true) (schemaCatalog.mjs:123) of a committed migration's constraint, stored in the version-controlled manifest; live-database definitions are never emitted",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -843,7 +843,7 @@
         {
           "expression": "s.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:171 sequence entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "s.def.ownedBy",
@@ -852,7 +852,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / format('%I.%I.%I', tn.nspname, tc.relname, a.attname) in the sequence catalog query (schemaCatalog.mjs:81) captured into the committed manifest",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / format('%I.%I.%I', tn.nspname, tc.relname, a.attname) in the sequence catalog query (schemaCatalog.mjs:81) captured into the committed manifest",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -872,7 +872,7 @@
         {
           "expression": "tableOf(c.identity)",
           "source": "scripts/db/lib/schemaDdl.mjs:267-269 planAdoption, missing column entry of an existing table: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "columnSql(c)",
@@ -881,7 +881,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / Column name is the %I-quoted last identity part; type/default/collation/generated are format_type()/pg_get_expr()/quote_ident() catalog renderings of committed migrations; identity is mapped from a fixed 'a'/'d' code to literal keywords",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / Column name is the %I-quoted last identity part; type/default/collation/generated are format_type()/pg_get_expr()/quote_ident() catalog renderings of committed migrations; identity is mapped from a fixed 'a'/'d' code to literal keywords",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -901,12 +901,12 @@
         {
           "expression": "table",
           "source": "scripts/db/lib/schemaDdl.mjs:278 table = tableOf(expected.identity) of a changed column entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "col",
           "source": "scripts/db/lib/schemaDdl.mjs:279 col = lastPart(expected.identity) of the same entry",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "e.type",
@@ -915,7 +915,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / format_type(a.atttypid, a.atttypmod) (schemaCatalog.mjs:105) from the committed manifest; the statement is only emitted when isLosslessTypeChange(a.type, e.type) (:213-236, :285) allows it",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / format_type(a.atttypid, a.atttypmod) (schemaCatalog.mjs:105) from the committed manifest; the statement is only emitted when isLosslessTypeChange(a.type, e.type) (:213-236, :285) allows it",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -935,16 +935,16 @@
         {
           "expression": "table",
           "source": "scripts/db/lib/schemaDdl.mjs:278 table = tableOf(expected.identity) of a changed column entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "col",
           "source": "scripts/db/lib/schemaDdl.mjs:279 col = lastPart(expected.identity) of the same entry",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -964,12 +964,12 @@
         {
           "expression": "table",
           "source": "scripts/db/lib/schemaDdl.mjs:278 table = tableOf(expected.identity) of a changed column entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "col",
           "source": "scripts/db/lib/schemaDdl.mjs:279 col = lastPart(expected.identity) of the same entry",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "e.default",
@@ -978,7 +978,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / pg_get_expr(d.adbin, d.adrelid) (schemaCatalog.mjs:106) of a default defined by a committed migration, stored in the version-controlled manifest",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / pg_get_expr(d.adbin, d.adrelid) (schemaCatalog.mjs:106) of a default defined by a committed migration, stored in the version-controlled manifest",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -998,16 +998,16 @@
         {
           "expression": "table",
           "source": "scripts/db/lib/schemaDdl.mjs:278 table = tableOf(expected.identity) of a changed column entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "col",
           "source": "scripts/db/lib/schemaDdl.mjs:279 col = lastPart(expected.identity) of the same entry",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -1027,7 +1027,7 @@
         {
           "expression": "lastPart(expected.identity)",
           "source": "scripts/db/lib/schemaDdl.mjs:329 planAdoption, changed policy entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "expected.def.table",
@@ -1036,7 +1036,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / format('%I.%I', n.nspname, c.relname) (schemaCatalog.mjs:172) captured into the committed manifest",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / format('%I.%I', n.nspname, c.relname) (schemaCatalog.mjs:172) captured into the committed manifest",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -1056,11 +1056,11 @@
         {
           "expression": "expected.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:340 planAdoption, changed table entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -1080,11 +1080,11 @@
         {
           "expression": "expected.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:341 planAdoption, changed table entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -1104,7 +1104,7 @@
         {
           "expression": "expected.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:354 planAdoption, changed sequence entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "e.type",
@@ -1113,7 +1113,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / format_type(s.seqtypid, NULL) (schemaCatalog.mjs:78) from the committed manifest; emitted only after isLosslessTypeChange (:350)",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / format_type(s.seqtypid, NULL) (schemaCatalog.mjs:78) from the committed manifest; emitted only after isLosslessTypeChange (:350)",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -1133,7 +1133,7 @@
         {
           "expression": "expected.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:357 planAdoption, changed sequence entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "e.increment",
@@ -1157,7 +1157,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest / Sequence parameters rendered as seqstart/seqincrement/seqmin/seqmax/seqcache::text integers by schemaCatalog.mjs:78-80 into the committed manifest",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -1177,7 +1177,7 @@
         {
           "expression": "expected.identity",
           "source": "scripts/db/lib/schemaDdl.mjs:361 planAdoption, changed sequence entry: identity of a manifest entry from the committed manifest migrations/manifest/0001_baseline_schema.tsv, read by readManifest (server/schema/migrationRegistry.mjs:129) in scripts/db/migrate.mjs:260 and passed as the EXPECTED side of compareSnapshots (server/schema/schemaCatalog.mjs:376-388)",
-          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts"
+          "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts"
         },
         {
           "expression": "e.ownedBy ?? \"NONE\"",
@@ -1186,7 +1186,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (database-migration-tests.yml:94-102) fails if the committed manifest drifts / format('%I.%I.%I', ...) owning column (schemaCatalog.mjs:81) from the committed manifest, or the keyword literal \"NONE\"",
+      "validation": "Rendered by format('%I.%I...')/quote_ident in the catalog queries (server/schema/schemaCatalog.mjs:56-185) when the manifest was generated from an empty disposable database built only from committed migrations; CI (pr-checks.yml:1593-1601, job migrations) fails if the committed manifest drifts / format('%I.%I.%I', ...) owning column (schemaCatalog.mjs:81) from the committed manifest, or the keyword literal \"NONE\"",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",

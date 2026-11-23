@@ -126,7 +126,7 @@ mismatch (see [database-migrations.md](database-migrations.md)). CI builds the
 test database with the runner, checks the committed manifest, audits runtime
 code for DDL (`npm run audit:runtime-ddl`) and boots the built server under a
 PostgreSQL event trigger to prove it executes no DDL
-(`.github/workflows/database-migration-tests.yml`).
+(`.github/workflows/pr-checks.yml`).
 
 ---
 

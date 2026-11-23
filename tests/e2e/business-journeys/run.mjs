@@ -17,7 +17,7 @@
  *      balanced, every live voucher balances on its own and no stock is
  *      negative.
  *
- * Run by .github/workflows/business-journeys.yml after prepare.mjs.
+ * Run by .github/workflows/e2e.yml after prepare.mjs.
  */
 import fs from "node:fs/promises";
 import path from "node:path";

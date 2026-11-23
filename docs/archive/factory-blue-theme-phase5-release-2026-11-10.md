@@ -15,7 +15,7 @@ The Phase 3 implementation record explicitly defines Phase 5 as **final program 
 | Production frontend/server build | `npm run build` | Passed (Phase 4 sandbox) |
 | Full Factory responsive React UI | `tests/e2e/factory-theme-responsive-phase4.mjs` | 36/36 passed using synthetic data, 390/768/1440 light/dark |
 | Live Factory dark-mode navigation | Authenticated browser smoke visits | Six representative Factory areas inspected at desktop viewport |
-| GitHub CI enforcement | `.github/workflows/factory-blue-theme-phase5.yml` | Workflow added on `main` at commit `66f45257fffe00c848792d1e64e87aaadf71826f`; **first GitHub Actions result not yet retrieved** |
+| GitHub CI enforcement | `.github/workflows/factory-blue-theme-phase5.yml` (since 2026-11-23: `.github/workflows/phase-contracts.yml`) | Workflow added on `main` at commit `66f45257fffe00c848792d1e64e87aaadf71826f`; **first GitHub Actions result not yet retrieved** |
 | GitHub commit Vercel status | Commit `66f4525` | `success` from Vercel status context; **not a Render release** |
 | Render deployment of newest `main` | Pending exact workspace/service confirmation | **Not deployed by this Phase 5 pass** |
 | Exact-width authenticated production visual test | TinyFish mobile emulation unsupported | **Separate open gate** |

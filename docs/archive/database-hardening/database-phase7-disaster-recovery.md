@@ -4,7 +4,7 @@
 
 The repository **already** has:
 - `scripts/verify-database-backup.mjs` (file age, format and SHA-256 check);
-- `.github/workflows/resilience-rehearsal.yml` (scheduled disposable PostgreSQL backup/restore, fingerprint parity and recovery duration);
+- `.github/workflows/nightly.yml` (scheduled disposable PostgreSQL backup/restore, fingerprint parity and recovery duration);
 - `.github/workflows/backup-restore-verification.yml` (scheduled backup from the configured production **read-only** role, isolated restore and count checks);
 - `docs/operations/database-backup-rollback-recovery.md` (recovery runbook).
 

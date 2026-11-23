@@ -31,7 +31,7 @@ Eight PNG screenshots and a machine-readable `report.json` are generated under `
 
 ### Authenticated Factory page visual QA in disposable CI
 
-Added `scripts/verify-factory-blue-theme-auth-browser.mjs` to the already-existing `.github/workflows/ui-quality.yml` **Mobile Responsiveness** job. It uses the established disposable PostgreSQL test fixture and temporary login supplied by CI. The script performs read-only navigation (apart from switching the active CI test company) and captures real application pages at three viewport widths in both modes.
+Added `scripts/verify-factory-blue-theme-auth-browser.mjs` to the already-existing `.github/workflows/ui-quality.yml` (since 2026-11-23: `.github/workflows/pr-checks.yml`) **Mobile Responsiveness** job. It uses the established disposable PostgreSQL test fixture and temporary login supplied by CI. The script performs read-only navigation (apart from switching the active CI test company) and captures real application pages at three viewport widths in both modes.
 
 | CI page group | Path |
 | --- | --- |
