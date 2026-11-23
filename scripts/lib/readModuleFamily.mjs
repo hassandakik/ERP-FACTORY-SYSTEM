@@ -1,7 +1,8 @@
 // Source-contract helper for modules split under the 300/500 source-size policy.
 //
 // When an oversized module is decomposed, focused sibling modules start with a
-// marker comment: `// Extracted from ./<original file>`. Static contract checks
+// marker comment: `// Extracted from ./<original file>` (a stylesheet uses
+// `/* Extracted from ./<original file> */`). Static contract checks
 // that assert a safeguard exists "in the service" must keep finding it after the
 // split, so they read the original module together with every sibling extracted
 // from it (recursively). For an unsplit module this returns the file unchanged.
@@ -9,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".jsx"]);
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".jsx", ".css"]);
 const MARKER_WINDOW = 600;
 
 const headCache = new Map();
@@ -49,7 +50,7 @@ function directoryIndex(dir) {
   for (const name of entries.sort()) {
     if (!SOURCE_EXTENSIONS.has(path.extname(name))) continue;
     const candidate = path.join(dir, name);
-    const match = /Extracted from \.\/([\w.@-]+\.(?:ts|tsx|js|mjs|jsx))\b/.exec(headOf(candidate));
+    const match = /Extracted from \.\/([\w.@-]+\.(?:ts|tsx|js|mjs|jsx|css))\b/.exec(headOf(candidate));
     if (!match) continue;
     if (!index.has(match[1])) index.set(match[1], []);
     index.get(match[1]).push(candidate);
@@ -85,7 +86,7 @@ export function readModuleFamily(fileOrUrl) {
     .join("\n");
 }
 
-const ORIGIN_PATTERN = /Extracted from \.\/([\w.@-]+\.(?:ts|tsx|js|mjs|jsx))\b/;
+const ORIGIN_PATTERN = /Extracted from \.\/([\w.@-]+\.(?:ts|tsx|js|mjs|jsx|css))\b/;
 
 /**
  * Original module a file was extracted from (one hop), or null for a module

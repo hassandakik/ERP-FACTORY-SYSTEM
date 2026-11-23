@@ -1,0 +1,159 @@
+/* Extracted from ./index.css */
+
+@utility hover-elevate-2 {
+  &:not(.no-default-hover-elevate) {
+    position: relative;
+    z-index: 0;
+  }
+
+  &:not(.no-default-hover-elevate)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    /*border-radius: inherit;   match rounded corners */
+    border-radius: inherit;
+    z-index: 999;
+    /* sits in front of content */
+  }
+
+  &:hover:not(.no-default-hover-elevate)::after {
+    background-color: var(--elevate-2);
+  }
+  & .border:not(.no-hover-interaction-elevate)::after {
+    inset: -1px;
+  }
+}
+
+@utility active-elevate-2 {
+  &:not(.no-default-active-elevate) {
+    position: relative;
+    z-index: 0;
+  }
+
+  &:not(.no-default-active-elevate)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    /*border-radius: inherit;   match rounded corners */
+    border-radius: inherit;
+    z-index: 999;
+    /* sits in front of content */
+  }
+
+  &:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-2);
+  }
+  & .border:not(.no-active-interaction-elevate)::after {
+    inset: -1px;
+  }
+}
+
+@utility table-responsive {
+  /* Mobile-responsive table wrapper - makes tables horizontally scrollable
+     Safe to use on bordered Cards: no negative margins so the wrapper never
+     escapes its parent's horizontal padding. */
+  @apply w-full overflow-x-auto;
+}
+
+@utility touch-target {
+  /* Touch-friendly tap targets */
+  @apply min-h-[44px] min-w-[44px];
+}
+
+@utility mobile-stack {
+  /* Stack children vertically on mobile, horizontal on larger screens */
+  @apply flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4;
+}
+
+@utility card-grid {
+  /* Responsive card grid - 1 col mobile, 2 cols tablet, 3+ cols desktop */
+  @apply grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4;
+}
+
+@utility kpi-grid {
+  /* KPI card grid for dashboards */
+  @apply grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4;
+}
+
+@utility mobile-hide {
+  /* Hide on mobile, show on larger screens */
+  @apply hidden sm:block;
+}
+
+@utility mobile-only {
+  /* Show on mobile, hide on larger screens */
+  @apply block sm:hidden;
+}
+
+@utility text-responsive-lg {
+  /* Responsive text sizing */
+  @apply text-xl sm:text-2xl lg:text-3xl;
+}
+
+@utility text-responsive-md {
+  @apply text-base sm:text-lg lg:text-xl;
+}
+
+@utility text-responsive-sm {
+  @apply text-sm sm:text-base;
+}
+
+@utility skeleton-shimmer {
+  /* ── Premium polish utilities ─────────────────────────────────────────── */
+
+  /* Skeleton shimmer — replaces the plain animate-pulse for loading states */
+  @apply relative overflow-hidden bg-muted/60 rounded-md;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.04), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+}
+
+@utility empty-state {
+  /* Empty-state container — used by tables/lists when there is no data */
+  @apply flex flex-col items-center justify-center text-center py-12 px-6 gap-3;
+}
+
+@utility empty-state-icon {
+  @apply flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground;
+}
+
+@utility empty-state-title {
+  @apply text-base font-semibold text-foreground;
+}
+
+@utility empty-state-desc {
+  @apply text-sm text-muted-foreground max-w-sm;
+}
+
+@utility section-label {
+  /* Section header — used above grouped content blocks */
+  @apply text-[11px] font-semibold uppercase tracking-wider text-muted-foreground;
+}
+
+@utility status-success {
+  /* Status pill swatches — designed to compose with Badge variant="outline" */
+  @apply text-[hsl(var(--success-soft-foreground))] bg-[hsl(var(--success-soft))] border-[hsl(var(--success)/0.25)];
+}
+
+@utility status-warning {
+  @apply text-[hsl(var(--warning-soft-foreground))] bg-[hsl(var(--warning-soft))] border-[hsl(var(--warning)/0.25)];
+}
+
+@utility status-info {
+  @apply text-[hsl(var(--info-soft-foreground))]    bg-[hsl(var(--info-soft))]    border-[hsl(var(--info)/0.25)];
+}
+
+@utility status-danger {
+  @apply text-[hsl(var(--destructive-soft-foreground))] bg-[hsl(var(--destructive-soft))] border-[hsl(var(--destructive)/0.25)];
+}
+
+@utility status-muted {
+  @apply text-muted-foreground bg-muted/60 border-[hsl(var(--border))];
+}
