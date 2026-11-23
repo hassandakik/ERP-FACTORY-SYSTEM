@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** Shared Retail sale search/export interpretation; no DB access or posting logic. */
 
 /** Accept 123, #123 and R-000123; reject arbitrary barcodes and unsafe integers. */
@@ -17,3 +19,19 @@ export function parseRetailSaleSearchDate(value: string | undefined, endOfDay: b
   );
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
+
+/** The same filters power interactive search and complete-history CSV export. */
+export const retailSaleFilterSchema = z.object({
+  receipt: z.string().trim().max(40).optional(),
+  customerId: z.coerce.number().int().positive().optional(),
+  barcode: z.string().trim().max(191).optional(),
+  search: z.string().trim().max(191).optional(),
+  dateFrom: z.string().trim().max(40).optional(),
+  dateTo: z.string().trim().max(40).optional(),
+  locationId: z.coerce.number().int().positive().optional(),
+});
+
+/** Only the interactive search accepts a row cap. Export paginates independently. */
+export const retailSaleSearchSchema = retailSaleFilterSchema.extend({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
