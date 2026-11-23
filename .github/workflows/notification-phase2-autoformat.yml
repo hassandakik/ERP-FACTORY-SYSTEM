@@ -16,9 +16,9 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
       - name: Format notification changes only
         run: |
           node node_modules/prettier/bin/prettier.cjs --write \
