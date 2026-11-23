@@ -63,6 +63,14 @@ export function getNavPath(item: NotificationItem, isFactory: boolean): string |
     return `${isFactory ? "/factory/tickets" : "/tickets"}?ticketId=${item.entityId}`;
   }
   switch (item.eventType) {
+    case "ERP_VOUCHER_UPDATED":
+    case "ERP_VOUCHER_DELETED":
+    case "ERP_PAYMENT_POSTED":
+    case "ERP_RECEIPT_POSTED":
+    case "ERP_INVOICE_OVERDUE":
+    case "ERP_RECONCILIATION_ISSUE":
+    case "ERP_FX_REVALUATION_POSTED":
+    case "ERP_INTERCOMPANY_PAYMENT_POSTED":
     case "ERP_VOUCHER_CREATED":
     case "ERP_VOUCHER_POSTED":
     case "ERP_CREDIT_NOTE_CREATED":
