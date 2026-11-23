@@ -40,6 +40,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
     if (rules.length === 0) return;
 
     const recipientIds = [...new Set(rules.map((r) => r.recipientUserId))];
+    const stableKey = opts.idempotencyKey ? `${opts.eventType}:${opts.idempotencyKey}` : null;
 
     // Only deliver to users that exist AND have active=true
     const activeUsers = await db
@@ -64,13 +65,13 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
       // recipient + event + entity; the unique key also protects explicit retries.
       await db.transaction(async (tx) => {
         const identity = [opts.companyId, recipientUserId, opts.eventType,
-          opts.entityType ?? "", opts.entityId ?? "", opts.idempotencyKey ?? ""].join(":");
+          opts.entityType ?? "", opts.entityId ?? "", stableKey ?? ""].join(":");
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${identity}, 0))`);
-        if (opts.idempotencyKey) {
+        if (stableKey) {
           const delivered = await tx.select({ id: notifications.id }).from(notifications)
             .where(and(eq(notifications.companyId, opts.companyId),
               eq(notifications.recipientUserId, recipientUserId),
-              eq(notifications.idempotencyKey, opts.idempotencyKey))).limit(1);
+              eq(notifications.idempotencyKey, stableKey))).limit(1);
           if (delivered.length) return;
         } else if (opts.entityType && opts.entityId != null) {
           const recent = await tx.select({ id: notifications.id }).from(notifications)
@@ -85,7 +86,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<void>
         await tx.insert(notifications).values({
           recipientUserId,
           eventType: opts.eventType,
-          idempotencyKey: opts.idempotencyKey ?? null,
+          idempotencyKey: stableKey,
           title: opts.title,
           message: opts.message,
           entityType: opts.entityType ?? null,
