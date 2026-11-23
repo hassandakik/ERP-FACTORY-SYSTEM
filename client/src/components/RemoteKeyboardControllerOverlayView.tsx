@@ -1,7 +1,7 @@
 // Extracted from ./RemoteKeyboardControllerOverlay.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { translateRemoteSupportPhase5Text } from "@/i18n/remoteSupportPhase5Translations";
+import { translateRemoteSupportPhase5Text } from "@/i18n/remoteSupportMouseTranslations";
 import {
   RemoteControlRealtimeError,
   requestRemoteControlRealtime,
