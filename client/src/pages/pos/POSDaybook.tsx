@@ -183,7 +183,6 @@ export default function POSDaybook() {
         recordChanges={recordChanges}
         selectedVoucher={selectedVoucher}
         setOptionalVoucher={setOptionalVoucher}
-        setPrintVoucherId={setPrintVoucherId}
         setSelectedVoucher={setSelectedVoucher}
         voucherDetails={voucherDetails}
         whatsappMutation={whatsappMutation}
