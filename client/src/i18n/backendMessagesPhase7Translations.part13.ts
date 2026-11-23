@@ -496,4 +496,5 @@ export const backendMessagesPhase7TranslationsPart13: readonly Phase7BackendMess
   { en: "Device already registered to another account", ar: "الجهاز مسجل بالفعل لحساب آخر", fr: "L’appareil est déjà enregistré sur un autre compte" },
   { en: "Invalid browser push subscription", ar: "اشتراك إشعارات المتصفح غير صالح", fr: "Abonnement push du navigateur invalide" },
   { en: "Web Push is not configured", ar: "لم يتم إعداد إشعارات الويب", fr: "Les notifications Web Push ne sont pas configurées" },
+  { en: "Dakzo Systems", ar: "داكزو سيستمز", fr: "Dakzo Systems" },
 ];
