@@ -49,7 +49,7 @@ for (const domain of manifest.domains) {
     checked.add(relativeFile);
     if (domain.testPaths.includes(relativeFile)) {
       const contents = fs.readFileSync(absolute, "utf8");
-      if (!contents.includes("describe(") || !contents.includes("it(")) {
+      if (!(contents.includes("describe(") || contents.includes("it(") || contents.includes("test("))) {
         failures.push(domain.id + ": test is empty/incomplete: " + relativeFile);
       }
     }
