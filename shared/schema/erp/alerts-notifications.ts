@@ -158,3 +158,37 @@ export const notificationRules = pgTable("notification_rules", {
   companyEventIdx: index("notification_rules_company_event_idx").on(t.companyId, t.eventType),
 }));
 export type NotificationRule = typeof notificationRules.$inferSelect;
+
+/** Each browser installation owns a separate, revocable Web Push subscription. */
+export const notificationPushSubscriptions = pgTable("notification_push_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id", { length: 100 }).notNull(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  lastSuccessAt: timestamp("last_success_at"),
+  disabledAt: timestamp("disabled_at"),
+}, (t) => ({
+  userIdx: index("notification_push_subscriptions_user_idx").on(t.userId),
+}));
+export type NotificationPushSubscription = typeof notificationPushSubscriptions.$inferSelect;
+
+/** Durable retry queue for one notification/device; unique to prevent duplicate jobs. */
+export const notificationPushDeliveries = pgTable("notification_push_deliveries", {
+  id: serial("id").primaryKey(),
+  notificationId: integer("notification_id").notNull(),
+  subscriptionId: integer("subscription_id").notNull(),
+  status: text("status").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at").notNull().defaultNow(),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  deliveredAt: timestamp("delivered_at"),
+}, (t) => ({
+  notificationSubscriptionUnique: uniqueIndex("notification_push_deliveries_event_device_uidx")
+    .on(t.notificationId, t.subscriptionId),
+  pendingIdx: index("notification_push_deliveries_pending_idx").on(t.status, t.nextAttemptAt),
+}));
