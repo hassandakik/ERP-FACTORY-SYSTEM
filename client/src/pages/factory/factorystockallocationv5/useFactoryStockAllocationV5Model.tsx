@@ -190,6 +190,13 @@ export function useFactoryStockAllocationV5Model() {
     }
     if (!hs.showGarbageWipers) exportRows = exportRows.filter((row) => !isGarbageOrWipers(row));
     if (hs.showNegativeOnly) exportRows = exportRows.filter((row) => row.freeToPromise < 0);
+    // Export the same category and text matches as the visible allocation table.
+    if (hs.categoryFilter.length > 0) {
+      exportRows = exportRows.filter((row) => hs.categoryFilter.includes(row.categoryName ?? ""));
+    }
+    if (hs.searchQuery.trim()) {
+      exportRows = exportRows.filter((row) => searchAny(hs.searchQuery, row.productName, row.articleCode));
+    }
 
     const filtered = exportRows.filter((r) => {
       if (r.freeToPromise > 0) return hs.exportIncludePositive;
@@ -229,6 +236,8 @@ export function useFactoryStockAllocationV5Model() {
           { label: "Include negative", value: String(hs.exportIncludeNegative) },
           { label: "Include zero", value: String(hs.exportIncludeZero) },
           { label: "Include garbage/wipers", value: String(hs.showGarbageWipers) },
+          { label: "Categories", value: hs.categoryFilter.length ? hs.categoryFilter.join(", ") : "All" },
+          { label: "Negative only", value: String(hs.showNegativeOnly) },
         ],
         sheets: [
           {
