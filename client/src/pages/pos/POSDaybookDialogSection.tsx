@@ -28,7 +28,6 @@ export function POSDaybookDialogSection({
   recordChanges,
   selectedVoucher,
   setOptionalVoucher,
-  setPrintVoucherId,
   setSelectedVoucher,
   voucherDetails,
   whatsappMutation,
@@ -44,7 +43,6 @@ export function POSDaybookDialogSection({
   | "recordChanges"
   | "selectedVoucher"
   | "setOptionalVoucher"
-  | "setPrintVoucherId"
   | "setSelectedVoucher"
   | "voucherDetails"
   | "whatsappMutation"
