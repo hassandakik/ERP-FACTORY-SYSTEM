@@ -25,6 +25,14 @@ Status: **Partially implemented; not certified.** Do not represent CI, browser t
 - Updated the assigned-location Daybook test and added dedicated PDF opener tests. The endpoint's financial visibility and tenant guards are not modified by this UI refactor.
 - **Important:** matching paths in source does not establish pixel-for-pixel parity, full permission certification or successful print on real devices. Those remain release gates.
 
+## Follow-up: Retail sales history export
+
+- Added authenticated `GET /api/pos/retail/sales/export.csv` registered with existing Retail POS routes. This filters sales by tenant, submitted receipt, customer, barcode/item, date range and location. The barcode/item match uses a correlated EXISTS filter, avoiding the existing search endpoint's 500-sale candidate cap.
+- Export scans matching sale IDs in 250-record batches and refuses results above 10,000 with HTTP 413, rather than quietly producing a partial CSV. It exports the saved sale totals (no recomputation or cost fields) via the shared CSV formatter that guards spreadsheet formulas.
+- Retail Sales History now has a CSV export action that uses the shared download/filename helpers and the submitted search filters; customer-only history never exports unsubmitted filter edits.
+- The export hook was extracted into `client/src/pages/retail/useRetailSalesHistoryExport.ts` to keep the page below the 300-line warning limit.
+- Added a source-contract test; live database count/matching correctness under concurrent writes has **not** yet been verified.
+
 ## Mandatory release evidence still outstanding
 
 - Workbook round-trip render comparison, formatted cell style and totals, large row counts, formula/safe-cell behavior and all current filters.
