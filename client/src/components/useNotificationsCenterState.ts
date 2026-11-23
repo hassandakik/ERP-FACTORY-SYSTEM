@@ -1,6 +1,6 @@
 // Extracted from ./NotificationsCenter.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -72,6 +72,30 @@ export function useNotificationsCenterState() {
   const companyId = selectedCompany?.id;
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("all");
+
+  useEffect(() => {
+    const showPushInbox = (eventCompanyId: number | null) => {
+      if (eventCompanyId && companyId !== eventCompanyId) {
+        toast({ title: "Notification from another company", description: "Switch to that company to view its notifications." });
+        return;
+      }
+      setActiveTab("all");
+      setOpen(true);
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/notifications", companyId) });
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== "DAKZO_PUSH_OPEN") return;
+      showPushInbox(typeof event.data.companyId === "number" ? event.data.companyId : null);
+    };
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    const query = new URL(window.location.href);
+    if (query.searchParams.has("dakzoNotification")) {
+      query.searchParams.delete("dakzoNotification");
+      window.history.replaceState(window.history.state, "", query.pathname + query.search + query.hash);
+      showPushInbox(null);
+    }
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, [companyId, queryClient, toast]);
 
   // Intercompany approve/dismiss state
   const [approveReq, setApproveReq] = useState<ICRequest | null>(null);
