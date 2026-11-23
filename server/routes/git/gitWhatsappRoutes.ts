@@ -11,11 +11,13 @@ import { requireAuth, requireRole } from "../../auth";
 import multer from "multer";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
+import { requestedSessionCompanyId } from "../helpers/requestedSessionCompanyId";
 
 const INVALID_IMAGE_PAYLOAD = "Invalid image payload. Only JPEG and PNG data URLs are accepted.";
 
 const transferWaSettingsInput = {
-  // The handler parses the id itself (parseInt + isNaN).
+  // The handler holds the id to the session company (requestedSessionCompanyId).
   params: z.strictObject({ companyId: stringParam }),
   query: emptyQuery,
   body: z.strictObject({ groupChatId: z.string().optional() }),
@@ -65,7 +67,13 @@ export function registerGitWhatsappRoutes(app: Express) {
   app.get("/api/git/transfer-wa-settings", requireAuth, async (req: Request, res: Response) => {
     try {
       const { getAllCompanyTransferWaSettings, getWaSettings } = await import("../../services/whatsappService");
-      const [companies, main] = await Promise.all([getAllCompanyTransferWaSettings(), getWaSettings()]);
+      const [allCompanies, main, accessible] = await Promise.all([
+        getAllCompanyTransferWaSettings(),
+        getWaSettings(),
+        getAccessibleCompanyIds(String(req.session.userId ?? "")),
+      ]);
+      // Only companies the caller may open are listed.
+      const companies = allCompanies.filter((company) => accessible.has(Number(company.companyId)));
       res.json({
         companies,
         hasCredentials: !!(main?.instanceId && main?.apiToken),
@@ -83,8 +91,10 @@ export function registerGitWhatsappRoutes(app: Express) {
     validateRequest(transferWaSettingsInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = parseInt(req.params.companyId, 10);
-        if (isNaN(companyId)) return res.status(400).json({ message: "Invalid companyId" });
+        // Only the session company's group is written; another company's id,
+        // or a non-canonical alias of the session company's, reads as missing.
+        const companyId = requestedSessionCompanyId(req, req.params.companyId, { required: true });
+        if (companyId === null) return res.status(404).json({ message: "Company not found" });
         const { groupChatId = "" } = req.body;
         const { setCompanyTransferWaGroupChatId } = await import("../../services/whatsappService");
         await setCompanyTransferWaGroupChatId(companyId, String(groupChatId));

@@ -144,6 +144,11 @@ describe("PO supplier reconciliation dry run", () => {
          VALUES ($1::varchar, $1::text, 'factory', 'USD', $2) RETURNING id`,
         [`${w.tag}CH`, w.companyId]
       );
+      // A parent selection covers only the children the caller can access.
+      await w.q(`INSERT INTO user_company_roles (user_id, company_id, role) VALUES ($1, $2, 'Admin')`, [
+        w.userId,
+        child,
+      ]);
       const sub = await po(w, {
         itemsTotal: "80",
         credits: ["80"],

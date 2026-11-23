@@ -23,7 +23,7 @@ export function registerPayrollPreviewRoutesPart1(app: Express) {
     validateRequest(payrollPreviewExcelInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId: number = req.body.companyId || getFactoryCompanyId(req);
+        const companyId = getFactoryCompanyId(req);
         const { periodStart, periodEnd, rows } = req.body as {
           periodStart: string;
           periodEnd: string;

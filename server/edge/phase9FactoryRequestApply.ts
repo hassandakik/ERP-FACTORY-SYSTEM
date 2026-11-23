@@ -65,6 +65,8 @@ interface Result {
   businessDate: string;
 }
 
+const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester"]);
+
 const ROLE_COLUMNS = `r.role, r.assigned_location_id, r.pos_station, r.cash_account_id, r.can_sell_negative_stock,
   r.pos_view_only, r.daybook_edit_days, r.can_access_customers, r.can_delete_records`;
 
@@ -78,10 +80,6 @@ async function roleRow(client: Queryable, userId: string, companyId: number) {
   return found.rows[0] as Record<string, unknown> | undefined;
 }
 
-// Same refusal set as every other Phase 9 apply handler: these roles may not
-// write business data, so their offline events are refused before any read.
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-
 /** CURRENT cloud access to the company (and the factory company) the request was made in. */
 async function authorize(client: Queryable, event: Phase9FactoryRequestEvent): Promise<void> {
   for (const companyId of new Set([event.companyId, event.payload.factoryCompanyId ?? event.companyId])) {
@@ -89,11 +87,11 @@ async function authorize(client: Queryable, event: Phase9FactoryRequestEvent): P
     if (!row || row.active !== true) {
       throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId, companyId });
     }
-    // The actor must be permitted in EVERY company the request touches.
-    if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
+    // Like every other offline apply handler: a read-only or Create Only actor's
+    // offline request is refused before any business data is read.
+    if (row.pos_view_only === true || READ_ONLY_ROLES.has(String(row.role))) {
       throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
         actorUserId: event.actorUserId,
-        companyId,
         role: String(row.role),
       });
     }
