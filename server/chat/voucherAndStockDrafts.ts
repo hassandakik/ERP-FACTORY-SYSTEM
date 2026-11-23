@@ -1,3 +1,4 @@
+import { loadChatDraftAccountBalances, loadChatDraftStockQuantities } from "./draftBalanceBatchReads";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -77,19 +78,13 @@ If the intent is unclear or amounts/accounts are too ambiguous to resolve, respo
         if (parsed && parsed.type && parsed.entries && parsed.entries.length >= 2) {
           // Enrich entries with balanceBefore by fetching current account balances
           try {
+            const balanceByAccount = await loadChatDraftAccountBalances(
+              companyId,
+              parsed.entries.map((entry: { accountId?: number }) => entry.accountId)
+            );
             for (const entry of parsed.entries) {
               if (entry.accountId) {
-                const balResult = await db.execute(sql`
-                    SELECT
-                      COALESCE(SUM(CAST(ve.debit_amount AS numeric)), 0) -
-                      COALESCE(SUM(CAST(ve.credit_amount AS numeric)), 0) AS net
-                    FROM voucher_entries ve
-                    JOIN vouchers v ON v.id = ve.voucher_id
-                      AND v.deleted_at IS NULL AND v.optional = false
-                      AND v.company_id = ${companyId}
-                    WHERE ve.ledger_account_id = ${entry.accountId}
-                  `);
-                entry.balanceBefore = toMoney((balResult.rows[0] as { net: string })?.net).toNumber();
+                entry.balanceBefore = balanceByAccount.get(Number(entry.accountId)) ?? 0;
               }
             }
           } catch (_) {
@@ -176,16 +171,14 @@ If intent is unclear, respond with exactly: null`;
           // Enrich items with currentStock and projectedStock
           try {
             if (parsedAdj.locationId) {
+              const stockByItem = await loadChatDraftStockQuantities(
+                companyId,
+                parsedAdj.locationId,
+                parsedAdj.items.map((item: { stockItemId?: number }) => item.stockItemId)
+              );
               for (const item of parsedAdj.items) {
                 if (item.stockItemId) {
-                  const invResult = await db.execute(sql`
-                      SELECT COALESCE(SUM(CAST(quantity AS numeric)), 0) AS qty
-                      FROM inventory
-                      WHERE stock_item_id = ${item.stockItemId}
-                        AND location_id = ${parsedAdj.locationId}
-                        AND company_id = ${companyId}
-                    `);
-                  const currentStock = toMoney((invResult.rows[0] as { qty: string })?.qty).toNumber();
+                  const currentStock = stockByItem.get(Number(item.stockItemId)) ?? 0;
                   item.currentStock = toMoney(currentStock.toFixed(3)).toNumber();
                   const delta = item.type === "PRODUCE" ? item.quantity : -item.quantity;
                   item.projectedStock = toMoney((currentStock + delta).toFixed(3)).toNumber();
