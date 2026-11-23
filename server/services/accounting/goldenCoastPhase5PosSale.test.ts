@@ -11,7 +11,7 @@ import {
   planGoldenCoastPhase5Sale,
   type GoldenCoastFifoLot,
   type GoldenCoastPhase5RoleAccounts,
-} from "./goldenCoastPosSale";
+} from "./goldenCoastPhase5PosSale";
 
 const COMPANY_ID = 7;
 const LOCATION_ID = 3;

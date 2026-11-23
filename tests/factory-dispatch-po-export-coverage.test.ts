@@ -67,12 +67,14 @@ describe("trip PO export guards", () => {
       const fingerprint = { expectedSourceFingerprint: setup.sourceFingerprint, expectedRevision: setup.revision };
 
       const asArray = await w.agent.post(`${base}/preview`).send([1]);
-      expect(asArray.body.code).toBe("PO_REQUEST_INVALID");
-      expect((await w.agent.post(`${base}/preview`).send({ ...fingerprint })).body.code).toBe("PO_CHOICE_INVALID");
+      expect(asArray.body.code).toBe("REQUEST_VALIDATION_FAILED");
+      expect((await w.agent.post(`${base}/preview`).send({ ...fingerprint })).body.code).toBe(
+        "REQUEST_VALIDATION_FAILED"
+      );
       const arrCharges = await w.agent
         .post(`${base}/preview`)
         .send({ ...fingerprint, choice: { supplierCode: "S", rates: [], charges: [] } });
-      expect(arrCharges.body.code).toBe("PO_CHOICE_INVALID");
+      expect(arrCharges.body.code).toBe("REQUEST_VALIDATION_FAILED");
       const stale = await w.agent
         .post(`${base}/preview`)
         .send({ expectedSourceFingerprint: "0".repeat(64), expectedRevision: setup.revision, choice: choice() });
@@ -99,8 +101,10 @@ describe("trip PO export download", () => {
       const { dispatchId, base, setup } = await posted(w);
       const download = (body: object) => w.agent.post(`${base}/download`).send(body);
       const reviewed = { confirmRatesReviewed: true, confirmChargesReviewed: true };
-      expect((await download({ confirmRatesReviewed: true })).body.code).toBe("PO_OPERATOR_REVIEW_REQUIRED");
-      expect((await download({ ...reviewed, expectedSourceFingerprint: "x" })).body.code).toBe("PO_PREVIEW_REQUIRED");
+      expect((await download({ confirmRatesReviewed: true })).body.code).toBe("REQUEST_VALIDATION_FAILED");
+      expect((await download({ ...reviewed, expectedSourceFingerprint: "x" })).body.code).toBe(
+        "REQUEST_VALIDATION_FAILED"
+      );
       const stale = await download({
         ...reviewed,
         expectedSourceFingerprint: "a".repeat(64),

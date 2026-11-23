@@ -17,7 +17,7 @@ import {
   setupGoldenCoastPhase5Fixture,
   teardownGoldenCoastPhase5Fixture,
   type GoldenCoastPhase5Fixture,
-} from "./helpers/goldenCoastFixture";
+} from "./helpers/goldenCoastPhase5Fixture";
 
 type Manifest = { routes: string[] };
 type Fingerprint = {

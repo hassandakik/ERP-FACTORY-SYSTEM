@@ -6,7 +6,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { gcSalesCashPayableBalance } from "../../services/accounting/goldenCoastSalesCashPayable";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
-import { isGoldenCoastCompany } from "./spGoldenCoastCutoverFifoRoutes";
+import { isGoldenCoastCompany } from "./spGoldenCoastPhase4CutoverFifoRoutes";
 import { requireSpCompany } from "./spHelpers";
 import {
   assertHadiCompanyAuthorized,
@@ -14,7 +14,7 @@ import {
   resolvePhase7Accounts,
   type GoldenCoastPhase7CompanyPair,
   type ResolvedPhase7Accounts,
-} from "./spGoldenCoastHadiTransferRoutesResolveCompanyPair";
+} from "./spGoldenCoastPhase7HadiTransferRoutesResolveCompanyPair";
 import { gcSalesCashSignedBalance, listCashAccounts, outstandingPhase7HadiCollections } from "./findReplayedTransfer";
 
 export async function handleReadiness(req: Request, res: Response): Promise<void> {

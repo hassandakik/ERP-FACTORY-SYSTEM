@@ -77,10 +77,14 @@ describe("order reconciliation: remove unshipped bales", () => {
         "RECONCILIATION_PREVIEW_REQUIRED"
       );
       expect((await remove(w, orderId, { ...good, reason: "short" })).body.code).toBe("RECONCILIATION_REASON_REQUIRED");
-      for (const bad of [{ confirm: false }, { orderBaleIds: [] }, { orderBaleIds: "1" }]) {
+      for (const [bad, code] of [
+        [{ confirm: false }, "RECONCILIATION_SELECTION_INVALID"],
+        [{ orderBaleIds: [] }, "RECONCILIATION_SELECTION_INVALID"],
+        [{ orderBaleIds: "1" }, "REQUEST_VALIDATION_FAILED"],
+      ] as Array<[Record<string, unknown>, string]>) {
         const res = await remove(w, orderId, { ...good, ...bad });
         expect(res.status).toBe(400);
-        expect(res.body.code).toBe("RECONCILIATION_SELECTION_INVALID");
+        expect(res.body.code).toBe(code);
       }
       const dup = await remove(w, orderId, { ...good, orderBaleIds: [unshipped.orderBaleId, unshipped.orderBaleId] });
       expect(dup.body.message).toMatch(/Duplicate or invalid/);

@@ -97,7 +97,8 @@ describe("ground scan single and bulk scans", () => {
     withFactoryWorld(async (w) => {
       const { excludedRef } = await seed(w);
       expect((await w.agent.post(`${BASE}/bulk`).send({ items: [] })).body).toEqual({ inserted: 0, skipped: 0 });
-      expect((await w.agent.post(`${BASE}/bulk`).send({ items: "x" })).body).toEqual({ inserted: 0, skipped: 0 });
+      const malformed = await w.agent.post(`${BASE}/bulk`).send({ items: "x" });
+      expect([malformed.status, malformed.body.code]).toEqual([400, "REQUEST_VALIDATION_FAILED"]);
       const res = await w.agent.post(`${BASE}/bulk`).send({
         locationId: String(w.locationId),
         items: [

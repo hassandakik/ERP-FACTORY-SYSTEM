@@ -56,10 +56,7 @@ beforeEach(() => {
 describe("create and read", () => {
   it("refuses an invalid body and a duplicate explicit code", async () => {
     const invalid = await admin.post("/api/locations").send({ name: "" });
-    expect([invalid.status, invalid.body.message]).toEqual([
-      400,
-      "Invalid location information. Please check the name and try again.",
-    ]);
+    expect([invalid.status, invalid.body.message]).toEqual([400, "Invalid request data"]);
     const { rows } = await pool.query("SELECT code FROM locations WHERE id=$1", [ctx.locationId]);
     const dup = await admin.post("/api/locations").send({ name: "Dup", code: rows[0].code });
     expect(dup.status).toBe(409);

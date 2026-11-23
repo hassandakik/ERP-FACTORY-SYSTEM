@@ -200,10 +200,13 @@ describe("PATCH /api/credit-notes/:id: edits", () => {
   it("refuses a missing or empty items list with 400 before any change, also for a Kwacha note", async () => {
     await withFactoryWorld(async (w) => {
       const { id, cash } = await note(w, "Credit Note");
-      for (const items of [undefined, [], "x"]) {
+      for (const items of [undefined, []]) {
         const res = await edit(w, id, { voucherDate: "2026-06-10", cashAccountId: cash, items });
         expect([res.status, res.body.message]).toEqual([400, "At least one item is required"]);
       }
+      // A non-list is refused by the request schema.
+      const notList = await edit(w, id, { voucherDate: "2026-06-10", cashAccountId: cash, items: "x" });
+      expect(notList.status).toBe(400);
       expect(await header(w, id)).toEqual({ d: "2026-06-10", t: "40.00" });
       const zmw = await w.one(
         `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, currency, exchange_rate)

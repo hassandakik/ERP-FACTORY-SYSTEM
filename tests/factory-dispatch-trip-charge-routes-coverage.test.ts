@@ -102,7 +102,7 @@ describe("trip charge creation", () => {
       const prints = await fingerprints(w, orderId, dispatchId);
       const post = (body: unknown) => w.agent.post(`${url}/financial-charges`).send(body as object);
       const cases: Array<[unknown, number, string]> = [
-        [[1, 2], 400, "INVALID_BODY"],
+        [[1, 2], 400, "REQUEST_VALIDATION_FAILED"],
         [
           { ...prints, charge: { name: "", kind: "BILLABLE", amount: "1", ledgerAccountId: revenue } },
           400,

@@ -13,6 +13,8 @@ import { storage } from "../../storage";
 import { logAudit } from "../_helpers";
 // pg returns DATE columns as local-midnight Dates; this formats them as YYYY-MM-DD without a timezone shift.
 import { statementDateKey } from "../../lib/accountStatementExportSafety";
+import { validateRequest } from "../../lib/validateRequest";
+import { retryLocationStockDeliveryInput } from "./locationWriteSchemas";
 import {
   LOCATION_WHATSAPP_PERMISSION,
   retryIdempotencyKey,
@@ -213,6 +215,7 @@ export function registerLocationWhatsappDeliveryRoutes(app: Express) {
     requireExportAccess(LOCATION_WHATSAPP_PERMISSION),
     loadRetryDelivery,
     requireRetryCostAccess,
+    validateRequest(retryLocationStockDeliveryInput),
     async (req, res) => {
       const original = req._locationStockRetryDelivery!;
       try {

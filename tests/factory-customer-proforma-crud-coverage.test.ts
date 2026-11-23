@@ -185,7 +185,7 @@ describe("writes", () => {
       const { proformaId } = await seed(w);
       const res = await w.agent
         .put(`${BASE}/${proformaId}`)
-        .send({ name: "  Alpha 2 ", isActive: "yes", destination: "Mali 53" });
+        .send({ name: "  Alpha 2 ", isActive: false, destination: "Mali 53" });
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ name: "Alpha 2", isActive: false, destination: "MALI" });
       const same = await w.agent.put(`${BASE}/${proformaId}`).send({ name: "Alpha 2" });

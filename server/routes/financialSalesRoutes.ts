@@ -15,9 +15,22 @@ import { requireAuth, checkPOSLocation } from "../auth";
 import { ledgerAccounts, salesItems, stockItems, voucherEntries, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
 import { registerFinancialSalesRoutesPart1 } from "./registerFinancialSalesRoutesPart1";
+import { z } from "zod";
+import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+
+// The handler keeps its own required-field and date checks and messages.
+const closeFiscalPeriodInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    periodStartDate: z.string().optional(),
+    periodEndDate: z.string().optional(),
+    retainedEarningsAccountId: z.union([z.number(), z.string()]).nullable().optional(),
+    notes: z.string().nullable().optional(),
+  }),
+} satisfies RequestSchemas;
 
 export function registerFinancialSalesRoutes(app: Express) {
-  app.post("/api/fiscal-period/close", requireAuth, async (req, res) => {
+  app.post("/api/fiscal-period/close", requireAuth, validateRequest(closeFiscalPeriodInput), async (req, res) => {
     try {
       // Check role authorization - use currentRole from session
       const userRole = req.session.currentRole;

@@ -7,6 +7,8 @@ import { requireAuth, requirePasswordConfirmation } from "../../../auth";
 import { privilegedMutationRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import { companies, factoryUserPageAccess, factoryUserProfiles, userCompanyRoles, users } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
+import { validateRequest } from "../../../lib/validateRequest";
+import * as schema from "./factoryUsersWriteSchemas";
 import { revokeUserCompanySessions } from "../../../services/security/credentialVersionService";
 import {
   normalizeFactoryHiddenFields,
@@ -96,6 +98,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
     requireAuth,
     privilegedMutationRateLimit,
     requirePasswordConfirmation,
+    validateRequest(schema.removeFactoryUserInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;

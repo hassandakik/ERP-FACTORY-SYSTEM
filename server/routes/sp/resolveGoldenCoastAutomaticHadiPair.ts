@@ -9,7 +9,7 @@ import {
   type GoldenCoastPhase7PostingRole,
   type GoldenCoastPhase7TransferInput,
   planGoldenCoastPhase7Transfer,
-} from "../../services/accounting/goldenCoastHadiTransfer";
+} from "../../services/accounting/goldenCoastPhase7HadiTransfer";
 
 export type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

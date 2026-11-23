@@ -14,7 +14,7 @@ import {
   teardownGoldenCoastNormalPosFixture,
   voucherEntriesFor,
   type GoldenCoastNormalPosFixture,
-} from "./helpers/goldenCoastFixture";
+} from "./helpers/goldenCoastPhase5Fixture";
 
 const TEST_PREFIX = "gcnormalpos";
 const SALE_DATE = "2026-09-05";

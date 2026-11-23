@@ -58,7 +58,7 @@ describe("loading dispatch trips: create", () => {
         expect(res.status).toBe(400);
       }
       expect((await w.agent.post(base(orderId)).send({ tripNumber: "2147483648" })).body.message).toMatch(/between/);
-      expect((await w.agent.post(base(orderId)).send({ notes: 5 })).body.message).toMatch(/notes must be text/);
+      expect((await w.agent.post(base(orderId)).send({ notes: 5 })).body.message).toBe("Invalid request data");
       expect((await w.agent.post(base(orderId)).send({ notes: "x".repeat(3001) })).body.message).toMatch(/at most/);
       const count = await w.q(`SELECT COUNT(*)::int AS n FROM factory_loading_dispatches WHERE order_id = $1`, [
         orderId,

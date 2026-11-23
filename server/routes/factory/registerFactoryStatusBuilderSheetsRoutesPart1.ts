@@ -1,5 +1,5 @@
 // Extracted from ./factoryStatusBuilderSheetsRoutes.ts
-import { parseId, parseOptionalId } from "../../lib/parseId";
+import { parseOptionalId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import type { Express, Request } from "express";
@@ -8,6 +8,8 @@ import { requireAuth } from "../../auth";
 import { isRecord } from "@shared/typeGuards";
 import { statusBuilderSheets } from "@shared/schema";
 import { eq, and, asc } from "drizzle-orm";
+import { validateRequest, validatedInput } from "../../lib/validateRequest";
+import { createSheetInput, updateSheetInput } from "./factoryStatusBuilderSheetsRoutesSchemas";
 
 export type SRow = { id?: string; label: string; cells: unknown[] };
 
@@ -112,7 +114,7 @@ export function registerFactoryStatusBuilderSheetsRoutesPart1(app: Express) {
   });
 
   // ── Create a new blank sheet ───────────────────────────────────────────────
-  app.post("/api/factory/status-builder/sheets", requireAuth, async (req, res) => {
+  app.post("/api/factory/status-builder/sheets", requireAuth, validateRequest(createSheetInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId!;
       const { name } = req.body;
@@ -144,54 +146,57 @@ export function registerFactoryStatusBuilderSheetsRoutesPart1(app: Express) {
   });
 
   // ── Update a sheet ─────────────────────────────────────────────────────────
-  app.put("/api/factory/status-builder/sheets/:id", requireAuth, async (req: Request, res) => {
-    try {
-      const companyId = req.session.currentCompanyId!;
-      const id = parseId(req.params.id);
-      if (id === null) return res.status(400).json({ message: "Invalid id" });
-      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+  app.put(
+    "/api/factory/status-builder/sheets/:id",
+    requireAuth,
+    validateRequest(updateSheetInput),
+    async (req: Request, res) => {
+      try {
+        const companyId = req.session.currentCompanyId!;
+        const input = validatedInput(req, updateSheetInput);
+        const { id } = input.params;
+        const { name, columns, rows } = input.body;
 
-      const { name, columns, rows } = req.body;
+        const [existing] = await db
+          .select()
+          .from(statusBuilderSheets)
+          .where(and(eq(statusBuilderSheets.id, id), eq(statusBuilderSheets.companyId, companyId)));
+        if (!existing) return res.status(404).json({ message: "Sheet not found" });
 
-      const [existing] = await db
-        .select()
-        .from(statusBuilderSheets)
-        .where(and(eq(statusBuilderSheets.id, id), eq(statusBuilderSheets.companyId, companyId)));
-      if (!existing) return res.status(404).json({ message: "Sheet not found" });
+        const updateData: Partial<typeof statusBuilderSheets.$inferInsert> = {
+          updatedAt: new Date(),
+        };
+        if (name !== undefined) updateData.name = name;
+        if (columns !== undefined) updateData.columns = columns;
+        if (rows !== undefined) updateData.rows = rows;
 
-      const updateData: Partial<typeof statusBuilderSheets.$inferInsert> = {
-        updatedAt: new Date(),
-      };
-      if (name !== undefined) updateData.name = name;
-      if (columns !== undefined) updateData.columns = columns;
-      if (rows !== undefined) updateData.rows = rows;
+        const [updated] = await db
+          .update(statusBuilderSheets)
+          .set(updateData)
+          .where(and(eq(statusBuilderSheets.id, id), eq(statusBuilderSheets.companyId, companyId)))
+          .returning();
 
-      const [updated] = await db
-        .update(statusBuilderSheets)
-        .set(updateData)
-        .where(and(eq(statusBuilderSheets.id, id), eq(statusBuilderSheets.companyId, companyId)))
-        .returning();
+        if (!updated) return res.status(404).json({ message: "Sheet not found" });
 
-      if (!updated) return res.status(404).json({ message: "Sheet not found" });
+        if (rows !== undefined) {
+          logStatusBuilderChanges(
+            companyId,
+            id,
+            updated.name,
+            (existing.rows as SRow[]) ?? [],
+            Array.isArray(existing.columns) ? (existing.columns as unknown[]) : [],
+            rows as SRow[],
+            (columns ?? existing.columns) as unknown[],
+            req.user?.username
+          ).catch((e) => logger.error("[StatusBuilder] history log failed:", { error: e.message }));
+        }
 
-      if (rows !== undefined) {
-        logStatusBuilderChanges(
-          companyId,
-          id,
-          updated.name,
-          (existing.rows as SRow[]) ?? [],
-          Array.isArray(existing.columns) ? (existing.columns as unknown[]) : [],
-          rows as SRow[],
-          columns ?? existing.columns,
-          req.user?.username
-        ).catch((e) => logger.error("[StatusBuilder] history log failed:", { error: e.message }));
+        res.json(updated);
+      } catch (err: unknown) {
+        res.status(500).json({ message: getErrorMessage(err) });
       }
-
-      res.json(updated);
-    } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
     }
-  });
+  );
 
   // ── Change history log ─────────────────────────────────────────────────────
   app.get("/api/factory/status-builder/log", requireAuth, async (req: Request, res) => {

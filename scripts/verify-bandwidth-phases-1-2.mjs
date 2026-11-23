@@ -25,8 +25,8 @@ const labelAssetPlugin = read("build/viteLabelAssetExtractionPlugin.ts");
 const viteConfig = read("vite.config.ts");
 const bandwidthDebug = read("server/middleware/bandwidthDebug.ts");
 const operationalEvents = read("server/lib/operationalEvents.ts");
-const hotspotGuard = read("client/src/lib/bandwidthHotspotGuard.ts");
-const payloadGuard = read("client/src/lib/bandwidthPayloadGuard.ts");
+const hotspotGuard = read("client/src/lib/bandwidthPhase1HotspotGuard.ts");
+const payloadGuard = read("client/src/lib/bandwidthPhase2PayloadGuard.ts");
 const accountingGuard = read("client/src/lib/accountingRequestFetchGuard.ts");
 const apiBridge = read("server/runtime/apiPagination.mjs");
 const inventoryRoutes = [
@@ -103,12 +103,12 @@ requireText(
 
 requireText(
   accountingGuard,
-  'import "./bandwidthHotspotGuard";',
+  'import "./bandwidthPhase1HotspotGuard";',
   "The Phase 1 hotspot guard must be installed before accounting fetch protection."
 );
 requireText(
   accountingGuard,
-  'import "./bandwidthPayloadGuard";',
+  'import "./bandwidthPhase2PayloadGuard";',
   "The Phase 2 payload guard must be installed before accounting fetch protection."
 );
 requireText(hotspotGuard, "/api\\/containers\\/otw-items", "OTW container items must be request-contained.");

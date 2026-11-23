@@ -7,9 +7,11 @@ import { db, pool } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, checkPOSLocation } from "../../auth";
 import { logAudit } from "../_helpers";
-import { locations, insertLocationSchema } from "@shared/schema";
+import { locations } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { parseMoneyInput } from "../../lib/money";
+import { validateRequest, validatedInput } from "../../lib/validateRequest";
+import * as schema from "./locationWriteSchemas";
 
 export type LocationWhatsAppSettings = {
   whatsappGroupChatId: string | null;
@@ -57,16 +59,14 @@ export function withLocationWhatsAppSettings(location: Record<string, unknown>, 
 }
 
 export function registerLocationCrudRoutesPart1(app: Express) {
-  app.post("/api/locations", requireAuth, async (req, res) => {
+  app.post("/api/locations", requireAuth, validateRequest(schema.createLocationInput), async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
         return res.status(400).json({ message: "No company selected" });
       }
 
-      const parsed = insertLocationSchema.parse({
-        ...req.body,
-        companyId: req.session.currentCompanyId,
-      });
+      const { body } = validatedInput(req, schema.createLocationInput);
+      const parsed = { ...body, companyId: req.session.currentCompanyId };
 
       // `locations.code` is globally unique, but a tenant-scoped connection
       // must not read another company's locations to find a free code.
@@ -135,9 +135,6 @@ export function registerLocationCrudRoutesPart1(app: Express) {
         companyId: req.session.currentCompanyId,
         pgCode,
       });
-      if (details.name === "ZodError") {
-        return res.status(400).json({ message: "Invalid location information. Please check the name and try again." });
-      }
       if (pgCode === "23505") {
         return res.status(409).json({ message: "That location code is already in use. Try again." });
       }
@@ -184,7 +181,7 @@ export function registerLocationCrudRoutesPart1(app: Express) {
   // Rename (update) location. WhatsApp destination changes intentionally use the
   // dedicated permission-protected endpoint below so this generic route cannot
   // be used to bypass the location WhatsApp management permission.
-  app.patch("/api/locations/:locationId", requireAuth, async (req, res) => {
+  app.patch("/api/locations/:locationId", requireAuth, validateRequest(schema.patchLocationInput), async (req, res) => {
     try {
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });

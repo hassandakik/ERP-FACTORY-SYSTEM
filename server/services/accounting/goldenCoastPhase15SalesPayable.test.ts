@@ -6,7 +6,7 @@ import {
   goldenCoastPhase15IdempotencyKey,
   goldenCoastPhase15SalesPayableDigest,
   type GoldenCoastPhase15SalesPayableInput,
-} from "./goldenCoastSalesPayable";
+} from "./goldenCoastPhase15SalesPayable";
 
 function sale(overrides: Partial<GoldenCoastPhase15SalesPayableInput> = {}): GoldenCoastPhase15SalesPayableInput {
   return {

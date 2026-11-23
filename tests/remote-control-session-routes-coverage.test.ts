@@ -240,9 +240,9 @@ describe("mouse commands and results", () => {
     const blocked = await request(controller())
       .post(`/api/screen-feed/control/sessions/${session.id}/commands`)
       .send({ type: { evil: true } });
-    expect(blocked.status).toBe(403);
-    expect(blocked.body.code).toBe("SENSITIVE_REMOTE_ACTION_BLOCKED");
-    expect(audit.events).toEqual(["command_blocked"]);
+    expect(blocked.status).toBe(400);
+    expect(blocked.body.code).toBe("REQUEST_VALIDATION_FAILED");
+    expect(audit.events).toEqual([]);
   });
 
   it("streams commands to the target tab and results to the controller", async () => {

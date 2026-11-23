@@ -169,8 +169,9 @@ describe("keyboard commands", () => {
     expect(blocked.status).toBe(403);
     expect(blocked.body.code).toBe("SENSITIVE_REMOTE_ACTION_BLOCKED");
     const invalid = await request(controller()).post(path(session.id, "keyboard-commands")).send({ type: 5 });
-    expect(invalid.status).toBe(403);
-    expect(audit.events).toEqual(["command_blocked", "command_blocked"]);
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.code).toBe("REQUEST_VALIDATION_FAILED");
+    expect(audit.events).toEqual(["command_blocked"]);
   });
 
   it("refuses without authorization or a listening tab, then publishes text and keys", async () => {

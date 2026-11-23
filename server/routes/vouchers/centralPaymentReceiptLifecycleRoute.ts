@@ -30,7 +30,7 @@ import {
   updateIntercompanyPaymentReceiptAccounts,
   type CentralPaymentReceiptBody,
 } from "./buildLegacyPaymentReceiptEditTarget";
-import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
+import { phase9PaymentFollowUpCaptureActive } from "../../edge/phase9PaymentOutbox";
 export { buildLegacyPaymentReceiptEditTarget } from "./buildLegacyPaymentReceiptEditTarget";
 
 async function updateActivePaymentReceipt(req: Request, res: Response, next: NextFunction): Promise<void> {

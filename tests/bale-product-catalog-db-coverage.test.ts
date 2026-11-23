@@ -147,9 +147,14 @@ describe("bale product categories", () => {
         .patch(`/api/bale-product-categories/${own}`)
         .send({ isActive: false, companyId: other });
       expect(moved.status).toBe(403);
+      // Columns the form never edits are refused by the request schema.
+      const junk = await w.agent
+        .patch(`/api/bale-product-categories/${own}`)
+        .send({ isActive: false, id: own + 1000, createdAt: "2000-01-01" });
+      expect(junk.status).toBe(400);
       const res = await w.agent
         .patch(`/api/bale-product-categories/${own}`)
-        .send({ isActive: false, companyId: w.companyId, id: own + 1000, createdAt: "2000-01-01" });
+        .send({ isActive: false, companyId: w.companyId });
       expect(res.status).toBe(200);
       const [row] = await w.q(
         `SELECT id, company_id, name, is_active, created_at > '2001-01-01' AS recent FROM bale_product_categories

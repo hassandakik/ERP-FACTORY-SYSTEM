@@ -7,6 +7,13 @@ import { requireAuth } from "../../auth";
 import { resolveRequestCompanyId } from "../../services/security/requestCompanyScope";
 import { statusReportTemplates, statusMetrics, statusReportRuns, statusMetricValues } from "@shared/schema";
 import { eq, and, asc } from "drizzle-orm";
+import { validateRequest, validatedInput } from "../../lib/validateRequest";
+import {
+  createMetricInput,
+  deleteMetricInput,
+  updateMetricInput,
+  updateTemplateInput,
+} from "./factoryStatusBuilderRoutesSchemas";
 
 // Templates and runs carry a company; metrics and values hang off them. Every
 // route below resolves its target through these so an id from another
@@ -26,24 +33,28 @@ async function ownMetric(metricId: number, companyId: number) {
 
 export function registerFactoryStatusBuilderRoutesPart1(app: Express) {
   // ── PATCH /api/factory/status-builder/templates/:id ───────────────────────
-  app.patch("/api/factory/status-builder/templates/:id", requireAuth, async (req, res) => {
-    try {
-      const id = parseId(req.params.id);
-      if (id === null) return res.status(400).json({ message: "Invalid id" });
-      const companyId = resolveRequestCompanyId(req);
-      if (!companyId) return res.status(400).json({ error: "companyId required" });
-      if (!(await ownTemplate(id, companyId))) return res.status(404).json({ error: "Template not found" });
-      const { name } = req.body;
-      const [updated] = await db
-        .update(statusReportTemplates)
-        .set({ name, updatedAt: new Date() })
-        .where(eq(statusReportTemplates.id, id))
-        .returning();
-      res.json(updated);
-    } catch (err: unknown) {
-      res.status(500).json({ error: getErrorMessage(err) });
+  app.patch(
+    "/api/factory/status-builder/templates/:id",
+    requireAuth,
+    validateRequest(updateTemplateInput),
+    async (req, res) => {
+      try {
+        const { id } = validatedInput(req, updateTemplateInput).params;
+        const companyId = resolveRequestCompanyId(req);
+        if (!companyId) return res.status(400).json({ error: "companyId required" });
+        if (!(await ownTemplate(id, companyId))) return res.status(404).json({ error: "Template not found" });
+        const { name } = validatedInput(req, updateTemplateInput).body;
+        const [updated] = await db
+          .update(statusReportTemplates)
+          .set({ name, updatedAt: new Date() })
+          .where(eq(statusReportTemplates.id, id))
+          .returning();
+        res.json(updated);
+      } catch (err: unknown) {
+        res.status(500).json({ error: getErrorMessage(err) });
+      }
     }
-  });
+  );
 
   // ── GET /api/factory/status-builder/templates/:id/metrics ─────────────────
   app.get("/api/factory/status-builder/templates/:id/metrics", requireAuth, async (req, res) => {
@@ -65,18 +76,11 @@ export function registerFactoryStatusBuilderRoutesPart1(app: Express) {
   });
 
   // ── POST /api/factory/status-builder/metrics ──────────────────────────────
-  app.post("/api/factory/status-builder/metrics", requireAuth, async (req, res) => {
+  app.post("/api/factory/status-builder/metrics", requireAuth, validateRequest(createMetricInput), async (req, res) => {
     try {
+      // The schema requires an integer templateId and a non-blank name (both NOT NULL).
       const { templateId, name, beforeSourceType, sourceType, sourceField, operation, filtersJson, sortOrder } =
-        req.body;
-      // template_id and name are both NOT NULL and neither was validated, so a
-      // body without them failed the insert as a 500 instead of a 400.
-      if (!Number.isInteger(templateId)) {
-        return res.status(400).json({ error: "Invalid request data", field: "templateId" });
-      }
-      if (typeof name !== "string" || name.trim() === "") {
-        return res.status(400).json({ error: "name is required" });
-      }
+        validatedInput(req, createMetricInput).body;
       const companyId = resolveRequestCompanyId(req);
       if (!companyId) return res.status(400).json({ error: "companyId required" });
       if (!(await ownTemplate(templateId, companyId))) return res.status(404).json({ error: "Template not found" });
@@ -100,52 +104,61 @@ export function registerFactoryStatusBuilderRoutesPart1(app: Express) {
   });
 
   // ── PATCH /api/factory/status-builder/metrics/:id ─────────────────────────
-  app.patch("/api/factory/status-builder/metrics/:id", requireAuth, async (req, res) => {
-    try {
-      const id = parseId(req.params.id);
-      if (id === null) return res.status(400).json({ message: "Invalid id" });
-      const { name, beforeSourceType, sourceType, sourceField, operation, filtersJson, sortOrder } = req.body;
-      // A body carrying none of these fields left every value undefined, so the
-      // update reached drizzle as .set({}) — "No values to set", a 500.
-      const updates = {
-        ...(name !== undefined && { name }),
-        ...(beforeSourceType !== undefined && { beforeSourceType }),
-        ...(sourceType !== undefined && { sourceType }),
-        ...(sourceField !== undefined && { sourceField }),
-        ...(operation !== undefined && { operation }),
-        ...(filtersJson !== undefined && { filtersJson }),
-        ...(sortOrder !== undefined && { sortOrder }),
-      };
-      if (Object.keys(updates).length === 0) {
-        return res.status(400).json({ message: "No fields to update" });
+  app.patch(
+    "/api/factory/status-builder/metrics/:id",
+    requireAuth,
+    validateRequest(updateMetricInput),
+    async (req, res) => {
+      try {
+        const { params, body } = validatedInput(req, updateMetricInput);
+        const id = params.id;
+        const { name, beforeSourceType, sourceType, sourceField, operation, filtersJson, sortOrder } = body;
+        // A body carrying none of these fields left every value undefined, so the
+        // update reached drizzle as .set({}) — "No values to set", a 500.
+        const updates = {
+          ...(name !== undefined && { name }),
+          ...(beforeSourceType !== undefined && { beforeSourceType }),
+          ...(sourceType !== undefined && { sourceType }),
+          ...(sourceField !== undefined && { sourceField }),
+          ...(operation !== undefined && { operation }),
+          ...(filtersJson !== undefined && { filtersJson }),
+          ...(sortOrder !== undefined && { sortOrder }),
+        };
+        if (Object.keys(updates).length === 0) {
+          return res.status(400).json({ message: "No fields to update" });
+        }
+        const companyId = resolveRequestCompanyId(req);
+        if (!companyId) return res.status(400).json({ error: "companyId required" });
+        if (!(await ownMetric(id, companyId))) return res.status(404).json({ message: "Not found" });
+        const [updated] = await db.update(statusMetrics).set(updates).where(eq(statusMetrics.id, id)).returning();
+        if (!updated) return res.status(404).json({ message: "Not found" });
+        res.json(updated);
+      } catch (err: unknown) {
+        res.status(500).json({ error: getErrorMessage(err) });
       }
-      const companyId = resolveRequestCompanyId(req);
-      if (!companyId) return res.status(400).json({ error: "companyId required" });
-      if (!(await ownMetric(id, companyId))) return res.status(404).json({ message: "Not found" });
-      const [updated] = await db.update(statusMetrics).set(updates).where(eq(statusMetrics.id, id)).returning();
-      if (!updated) return res.status(404).json({ message: "Not found" });
-      res.json(updated);
-    } catch (err: unknown) {
-      res.status(500).json({ error: getErrorMessage(err) });
     }
-  });
+  );
 
   // ── DELETE /api/factory/status-builder/metrics/:id ────────────────────────
-  app.delete("/api/factory/status-builder/metrics/:id", requireAuth, async (req, res) => {
-    try {
-      const id = parseId(req.params.id);
-      if (id === null) return res.status(400).json({ message: "Invalid id" });
-      const companyId = resolveRequestCompanyId(req);
-      if (!companyId) return res.status(400).json({ error: "companyId required" });
-      if (!(await ownMetric(id, companyId))) return res.status(404).json({ message: "Not found" });
-      // Remove any stored values for this metric before deleting
-      await db.delete(statusMetricValues).where(eq(statusMetricValues.metricId, id));
-      await db.delete(statusMetrics).where(eq(statusMetrics.id, id));
-      res.json({ success: true });
-    } catch (err: unknown) {
-      res.status(500).json({ error: getErrorMessage(err) });
+  app.delete(
+    "/api/factory/status-builder/metrics/:id",
+    requireAuth,
+    validateRequest(deleteMetricInput),
+    async (req, res) => {
+      try {
+        const { id } = validatedInput(req, deleteMetricInput).params;
+        const companyId = resolveRequestCompanyId(req);
+        if (!companyId) return res.status(400).json({ error: "companyId required" });
+        if (!(await ownMetric(id, companyId))) return res.status(404).json({ message: "Not found" });
+        // Remove any stored values for this metric before deleting
+        await db.delete(statusMetricValues).where(eq(statusMetricValues.metricId, id));
+        await db.delete(statusMetrics).where(eq(statusMetrics.id, id));
+        res.json({ success: true });
+      } catch (err: unknown) {
+        res.status(500).json({ error: getErrorMessage(err) });
+      }
     }
-  });
+  );
 
   // ── GET /api/factory/status-builder/run?templateId=X&date=YYYY-MM-DD ──────
   // Returns (or creates) the run for a template+date, plus all metric values.

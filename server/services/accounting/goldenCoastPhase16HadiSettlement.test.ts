@@ -3,7 +3,7 @@ import {
   buildGoldenCoastPhase15SalesPayablePosting,
   goldenCoastPhase15SalesPayableDigest,
   type GoldenCoastPhase15SalesPayableInput,
-} from "./goldenCoastSalesPayable";
+} from "./goldenCoastPhase15SalesPayable";
 import {
   buildGoldenCoastFreshStartHadiPaymentPostings,
   goldenCoastFreshStartHadiPaymentDigest,
