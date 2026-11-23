@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { sqlArray } from "../../lib/sqlArray";
-import { getSuspenseReview, loadStockItemMap, pn } from "./spMigrationCommon";
+import { getSuspenseReview, loadStockItemMap, pn } from "./spMigrationPhase2Common";
 import { resultRows, firstRow } from "../../lib/queryResult";
 
 const REQUIRED_SP_SUBTYPES = [

@@ -15,8 +15,8 @@ import {
   postPaymentReceiptVoucherTx,
   writePaymentReceiptDaybookEntry,
 } from "../../services/accounting/paymentReceiptVoucherPosting";
-import { isPhase9LanPrimary } from "../../edge/posOutbox";
-import { capturePhase9PaymentTx, paymentReceiptEvidence } from "../../edge/paymentOutbox";
+import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
+import { capturePhase9PaymentTx, paymentReceiptEvidence } from "../../edge/phase9PaymentOutbox";
 
 export function registerVoucherPaymentRoutesPart1(app: Express) {
   app.post("/api/vouchers/payment-receipt", requireAuth, requireNonPOS, async (req, res) => {

@@ -19,7 +19,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/bandwidthHotspotGuard", () => ({}));
+vi.mock("@/lib/bandwidthPhase1HotspotGuard", () => ({}));
 
 type Call = { url: string; init?: RequestInit };
 
@@ -276,10 +276,10 @@ describe("supplierPurchaseOrderPaginationClient", () => {
   });
 });
 
-describe("bandwidthPayloadGuard", () => {
+describe("bandwidthPhase2PayloadGuard", () => {
   async function install() {
     const calls = installRecorder(() => jsonResponse([]));
-    await import("@/lib/bandwidthPayloadGuard");
+    await import("@/lib/bandwidthPhase2PayloadGuard");
     return calls;
   }
 

@@ -15,21 +15,21 @@ import Decimal from "decimal.js";
 import {
   buildGoldenCoastPhase6SpecialLocationDeductionPosting,
   planGoldenCoastPhase6SpecialLocationDeduction,
-} from "./goldenCoastSpecialLocationDeduction";
-import type { GoldenCoastPhase5SalePlan } from "./goldenCoastPosSale";
+} from "./goldenCoastPhase6SpecialLocationDeduction";
+import type { GoldenCoastPhase5SalePlan } from "./goldenCoastPhase5PosSale";
 import {
   buildGoldenCoastPhase7TransferPostings,
   goldenCoastPhase7TransferDigest,
   parseGoldenCoastPhase7TransferInput,
   planGoldenCoastPhase7Transfer,
-} from "./goldenCoastHadiTransfer";
+} from "./goldenCoastPhase7HadiTransfer";
 import {
   GoldenCoastPhase10SettlementError,
   buildGoldenCoastPhase10SettlementPosting,
   goldenCoastPhase10SettlementDigest,
   parseGoldenCoastPhase10SettlementInput,
   planGoldenCoastPhase10Settlement,
-} from "./goldenCoastSalesCashSettlement";
+} from "./goldenCoastPhase10SalesCashSettlement";
 import { gcSalesCashPayableBalance, gcSalesCashSettleablePayable } from "./goldenCoastSalesCashPayable";
 
 const COMPANY_ID = 7;

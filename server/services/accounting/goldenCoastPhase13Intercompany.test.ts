@@ -6,7 +6,7 @@ import {
   planGoldenCoastPhase13IntercompanyAccount,
   summarizeGoldenCoastPhase13IntercompanyAccount,
   type GoldenCoastPhase13LedgerRow,
-} from "./goldenCoastIntercompany";
+} from "./goldenCoastPhase13Intercompany";
 
 const defs = goldenCoastPhase13IntercompanyDefinitions({
   goldenCoastCompanyName: "Golden Coast",

@@ -5,7 +5,7 @@ import type { DbTransaction } from "../db";
 import { buildPermissionMap, canAccess } from "../lib/permissionHelpers";
 import { storage } from "../storage";
 import { saveStockTransferLifecycleTx } from "../services/stockTransferLifecycle";
-import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
 import {
   PHASE9_STOCK_TRANSFER_CHANGED_CONFLICT,
   phase9TransferSnapshot,
@@ -15,8 +15,8 @@ import {
   type Phase9StockTransferRevisionReviewEvidence,
   type Phase9TransferRef,
   type Phase9TransferSnapshot,
-} from "./stockTransferWorkflowEnvelope.mjs";
-import { throwIfClosedPeriod } from "./closedPeriod";
+} from "./phase9StockTransferWorkflowEnvelope.mjs";
+import { throwIfClosedPeriod } from "./phase9ClosedPeriod";
 
 export type Queryable = Pick<PoolClient, "query">;
 

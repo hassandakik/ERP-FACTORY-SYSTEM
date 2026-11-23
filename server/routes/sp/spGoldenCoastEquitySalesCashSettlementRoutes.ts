@@ -20,7 +20,7 @@ import {
   type GoldenCoastEquitySalesCashAccounts,
   type GoldenCoastEquitySalesCashInput,
 } from "../../services/accounting/goldenCoastEquitySalesCashSettlement";
-import { isGoldenCoastCompany, type DbLike } from "./spGoldenCoastCutoverFifoRoutes";
+import { isGoldenCoastCompany, type DbLike } from "./spGoldenCoastPhase4CutoverFifoRoutes";
 import { requireSpCompany } from "./spHelpers";
 import {
   GoldenCoastEquitySalesCashRouteError,

@@ -14,7 +14,7 @@ import {
   GOLDEN_COAST_PHASE1_LEDGER_SUBTYPES,
   GoldenCoastPhase1InputError,
   buildGoldenCoastPhase1Preview,
-} from "../services/accounting/goldenCoastPosting";
+} from "../services/accounting/goldenCoastPhase1Posting";
 import { respondGoldenCoastPhase1Retired } from "./goldenCoastLegacyPostingRetirement";
 
 /*

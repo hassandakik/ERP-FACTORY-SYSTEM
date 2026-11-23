@@ -2,11 +2,11 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readModuleFamily } from "../../../scripts/lib/readModuleFamily.mjs";
 
-const routeSource = readModuleFamily(new URL("./spGoldenCoastPosSaleDeductionsRoutes.ts", import.meta.url));
-const autoHadiSource = readModuleFamily(new URL("./goldenCoastAutoHadi.ts", import.meta.url));
+const routeSource = readModuleFamily(new URL("./spGoldenCoastPhase6PosSaleRoutes.ts", import.meta.url));
+const autoHadiSource = readModuleFamily(new URL("./goldenCoastPhase6AutoHadi.ts", import.meta.url));
 const spIndexSource = readModuleFamily(new URL("./index.ts", import.meta.url));
 const phase6ServiceSource = readModuleFamily(
-  new URL("../../services/accounting/goldenCoastSpecialLocationDeduction.ts", import.meta.url)
+  new URL("../../services/accounting/goldenCoastPhase6SpecialLocationDeduction.ts", import.meta.url)
 );
 
 describe("Golden Coast Phase 6 POS sale route", () => {

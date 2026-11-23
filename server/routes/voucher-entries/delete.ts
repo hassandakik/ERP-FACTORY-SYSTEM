@@ -6,9 +6,9 @@ import {
   paymentFollowUpActor,
   phase9PaymentSnapshotTx,
   phase9PaymentVoucherRefTx,
-} from "../../edge/paymentOutbox";
+} from "../../edge/phase9PaymentOutbox";
 import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
-import { isPhase9LanPrimary } from "../../edge/posOutbox";
+import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
 import { capturePosSaleCancelOfflineTx } from "../../services/pos/posSaleCancelOfflineCapture";
 import { getClientDate } from "../../lib/dateUtils";
 /**

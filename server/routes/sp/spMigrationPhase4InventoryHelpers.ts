@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { sqlArray } from "../../lib/sqlArray";
 import { db } from "../../db";
-import { type VerificationIssue } from "./spMigrationPolicy";
+import { type VerificationIssue } from "./spMigrationPhase4Policy";
 import { resultRows } from "../../lib/queryResult";
 
 export type InventoryPlanEntry = {

@@ -19,7 +19,7 @@ import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { deleteCustomerTx } from "../routes/customers/customerService";
 import { deleteSupplierTx } from "../routes/suppliers/supplierService";
-import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
 import {
   PHASE9_CUSTOMER_DELETE_CHANGED_CONFLICT,
   PHASE9_SUPPLIER_DELETE_CHANGED_CONFLICT,

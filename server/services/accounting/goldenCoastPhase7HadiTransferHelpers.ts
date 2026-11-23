@@ -13,7 +13,7 @@ import {
   type GoldenCoastPhase7PostingRole,
   type GoldenCoastPhase7RoleAccounts,
   type GoldenCoastPhase7TransferInput,
-} from "./parseGoldenCoastTransferInput";
+} from "./parseGoldenCoastPhase7TransferInput";
 
 export function goldenCoastPhase7TransferDigest(input: {
   transfer: GoldenCoastPhase7TransferInput;

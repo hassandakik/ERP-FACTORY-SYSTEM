@@ -1,4 +1,4 @@
-// Extracted from ./spGoldenCoastContainerOffloadRoutes.ts to keep that module under the source-size cap.
+// Extracted from ./spGoldenCoastPhase8ContainerOffloadRoutes.ts to keep that module under the source-size cap.
 import type { Request, Response } from "express";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { spContainerLines, spContainers } from "@shared/schema";
@@ -10,7 +10,7 @@ import {
   buildGoldenCoastPhase8FundingPosting,
   parseGoldenCoastPhase8ContainerInput,
   planGoldenCoastPhase8Funding,
-} from "../../services/accounting/goldenCoastContainerOffload";
+} from "../../services/accounting/goldenCoastPhase8ContainerOffload";
 import { requireSpCompany } from "./spHelpers";
 import {
   actorFromRequest,
@@ -19,14 +19,14 @@ import {
   PHASE8_MAX_LINES,
   postingDependencies,
   respondKnownError,
-} from "./spGoldenCoastRouteSupport";
+} from "./spGoldenCoastPhase8RouteSupport";
 import {
   assertPhase8Ready,
   resolveRoleAccounts,
   validateFundingAccount,
   validateStockItems,
   validateSupplier,
-} from "./spGoldenCoastContainerOffloadRoutesValidateFundingAccount";
+} from "./spGoldenCoastPhase8ContainerOffloadRoutesValidateFundingAccount";
 
 export async function handleCreateContainer(req: Request, res: Response): Promise<void> {
   let companyId: number | null = null;

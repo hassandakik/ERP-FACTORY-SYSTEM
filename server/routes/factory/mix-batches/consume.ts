@@ -19,7 +19,7 @@ import {
   MixLifecycleRefusal,
   requireMixLifecycleUsage,
   validateMixLifecycleUsageRequest,
-} from "../../../services/factory/mixLifecycle";
+} from "../../../services/factory/mixLifecyclePhase6";
 
 export function registerFactoryMixBatchConsumeRoutes(app: Express) {
   app.post("/api/factory/mix-batches/consume", requireAuth, async (req: Request, res: Response) => {
