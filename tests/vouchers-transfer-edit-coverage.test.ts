@@ -23,7 +23,12 @@ registerVoucherTransferOnlyRoutes({
   },
 } as never);
 
-async function direct(w: FactoryWorld, id: number | string, body: Record<string, unknown>) {
+async function direct(
+  w: FactoryWorld,
+  id: number | string,
+  body: Record<string, unknown>,
+  companyId: number | null = w.companyId
+) {
   let status = 200;
   let payload: any;
   const res = {
@@ -36,7 +41,7 @@ async function direct(w: FactoryWorld, id: number | string, body: Record<string,
       return res;
     },
   };
-  const session = { currentCompanyId: w.companyId, currentRole: "Admin", userId: w.userId, username: w.username };
+  const session = { currentCompanyId: companyId, currentRole: "Admin", userId: w.userId, username: w.username };
   await legacyHandler!({ params: { id: String(id) }, body, session } as unknown as Request, res as unknown as Response);
   return { status, body: payload };
 }
@@ -90,6 +95,28 @@ describe("last transfer handler invoked directly", () => {
       expect((await direct(w, 2147483000, body)).status).toBe(404);
       const journal = await voucher(w, "Journal");
       expect((await direct(w, journal, body)).status).toBe(400);
+    });
+  });
+
+  it("answers another company's voucher exactly like a missing one", async () => {
+    await withFactoryWorld(async (w) => {
+      const { id, body } = await transferVoucher(w);
+      const other = await w.one(
+        `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
+        [`${w.tag}OC`]
+      );
+      // A Journal and a Stock Transfer of the other company both get the plain 404,
+      // so the reply reveals neither that they exist nor their type.
+      const foreignJournal = await w.one(`UPDATE vouchers SET company_id = $1 WHERE id = $2 RETURNING id`, [
+        other,
+        await voucher(w, "Journal"),
+      ]);
+      await w.q(`UPDATE vouchers SET company_id = $1 WHERE id = $2`, [other, id]);
+      for (const target of [foreignJournal, id]) {
+        expect(await direct(w, target, body)).toEqual({ status: 404, body: { message: "Voucher not found" } });
+      }
+      const noCompany = await direct(w, foreignJournal, body, null);
+      expect(noCompany).toEqual({ status: 400, body: { message: "No company selected" } });
     });
   });
 

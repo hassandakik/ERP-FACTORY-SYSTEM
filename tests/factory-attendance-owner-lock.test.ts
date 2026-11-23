@@ -13,10 +13,12 @@ vi.mock("../server/routes/helpers/passwordHelpers", () => ({
 
 import { factoryAttendanceToday, requireAttendanceEditApproval } from "../server/routes/factory/attendanceEditPolicy";
 
+/**
+ * An earlier date that is never a Sunday: Owners may edit historical Sunday
+ * attendance without approval, so "yesterday" on a Monday would not be locked.
+ */
 function pastAttendanceDate(): string {
   const [year, month, day] = factoryAttendanceToday().split("-").map(Number);
-  // Owners may edit historical Sunday records directly, so these cases need an
-  // earlier day that is not a Sunday (otherwise they fail every Monday).
   const date = new Date(Date.UTC(year, month - 1, day - 1));
   if (date.getUTCDay() === 0) date.setUTCDate(date.getUTCDate() - 1);
   return date.toISOString().slice(0, 10);
