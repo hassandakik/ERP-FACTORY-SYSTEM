@@ -1,4 +1,5 @@
 import express from "express";
+import { setReplayApp } from "./offline/factoryReplay/injectRequest";
 
 /**
  * Creates the Express application with routing that matches paths exactly as
@@ -15,5 +16,8 @@ import express from "express";
 export function createHttpApp(): express.Express {
   const app = express();
   app.set("case sensitive routing", true);
+  // Full offline mode (Phase E): factory requests made on a PC are replayed
+  // through this app (server/edge/phase9FactoryRequestApply.ts).
+  setReplayApp(app);
   return app;
 }
