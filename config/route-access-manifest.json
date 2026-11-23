@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2469,
+  "routeCount": 2474,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /api/admin/operational-monitoring#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":"none"},
@@ -2440,6 +2440,11 @@
     {"id":"GET /api/vouchers/:id/intercompany-status#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_accounting"],"policies":["shared-factory-access","company-resource"]},
     {"id":"POST /api/intercompany-requests/:id/approve#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"POST /api/intercompany-requests/:id/dismiss#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
+    {"id":"GET /api/notifications/push/config#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
+    {"id":"GET /api/notifications/push/devices#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
+    {"id":"POST /api/notifications/push/subscribe#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
+    {"id":"POST /api/notifications/push/unsubscribe#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
+    {"id":"POST /api/notifications/push/disable-all#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"GET /api/notifications#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"GET /api/notifications/unread-count#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"POST /api/notifications/:id/read#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
