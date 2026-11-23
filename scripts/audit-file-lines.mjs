@@ -16,8 +16,9 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import { readRatchet } from "./lib/ratchets.mjs";
+
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const configFile = path.join(projectRoot, "config/code-line-policy.json");
 
 export function countPhysicalLines(content) {
   if (!content) return 0;
@@ -87,7 +88,7 @@ function contentAtRef(ref, file) {
 }
 
 function main() {
-  const policy = JSON.parse(fs.readFileSync(configFile, "utf8"));
+  const policy = readRatchet("code-line-policy");
   if (policy.warningAbove !== 300 || policy.hardCapAbove !== 500) {
     throw new Error("Phase 1 policy thresholds are frozen at 300/500; changing them needs a reviewed policy update.");
   }

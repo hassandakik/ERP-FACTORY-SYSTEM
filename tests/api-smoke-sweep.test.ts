@@ -16,7 +16,7 @@
  *     immediately instead of in production.
  *
  * Endpoints that legitimately fail without richer seed data are recorded in
- * `config/api-smoke-baseline.json`. That list is a ratchet: entries may be
+ * the `api-smoke-baseline` section of `config/ratchets.json`. That list is a ratchet: entries may be
  * removed as endpoints are fixed or seeding improves, but adding to it means
  * accepting a known-broken endpoint and requires review.
  */
@@ -26,14 +26,15 @@ import path from "node:path";
 import request from "supertest";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 
+import { readRatchet, writeRatchet } from "../scripts/lib/ratchets.mjs";
 import * as authStorage from "../server/storage/auth";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import type { SerializedRouteManifest } from "./helpers/routeManifest";
 
 const TEST_PREFIX = "sweeptest";
 const MANIFEST_PATH = path.join(process.cwd(), "config/route-manifest.json");
-const BASELINE_PATH = path.join(process.cwd(), "config/api-smoke-baseline.json");
-const SHAPES_PATH = path.join(process.cwd(), "config/api-smoke-shapes.json");
+const BASELINE_SECTION = "api-smoke-baseline";
+const SHAPES_PATH = path.join(process.cwd(), "tests/snapshots/api-smoke-shapes.json");
 const shouldUpdateBaseline = process.env.UPDATE_API_SMOKE_BASELINE === "1";
 const shouldUpdateShapes = process.env.UPDATE_API_SMOKE_SHAPES === "1";
 
@@ -95,7 +96,7 @@ interface ShapeBaseline {
    *
    * This list is *not* a ratchet and must not be treated as one — whether a
    * route 5xxes here is environment-dependent in exactly the way
-   * `config/api-smoke-baseline.json` already documents. Recording a 500's shape
+   * the `api-smoke-baseline` ratchet already documents. Recording a 500's shape
    * would freeze one machine's missing table into a contract every other
    * machine then fails against, so those routes are simply left unpinned. The
    * 5xx assertion above is what covers them.
@@ -209,7 +210,7 @@ beforeAll(async () => {
         "endpoint. Regenerate with UPDATE_API_SMOKE_BASELINE=1.",
       knownFailing: failures.map((failure) => failure.route).sort(),
     };
-    fs.writeFileSync(BASELINE_PATH, `${JSON.stringify(baseline, null, 2)}\n`, "utf8");
+    writeRatchet(BASELINE_SECTION, baseline);
   }
 
   if (shouldUpdateShapes) {
@@ -296,7 +297,7 @@ describe("API smoke sweep", () => {
   });
 
   it("returns no unexpected 5xx across swept GET endpoints", () => {
-    const baseline = JSON.parse(fs.readFileSync(BASELINE_PATH, "utf8")) as {
+    const baseline = readRatchet(BASELINE_SECTION) as {
       knownFailing: string[];
     };
     const known = new Set(baseline.knownFailing);
@@ -317,9 +318,7 @@ describe("API smoke sweep", () => {
   it("keeps every swept endpoint's status and response structure", () => {
     const shapes = loadShapes();
     const unstable = new Set(shapes.unstable);
-    const knownFailing = new Set(
-      (JSON.parse(fs.readFileSync(BASELINE_PATH, "utf8")) as { knownFailing: string[] }).knownFailing
-    );
+    const knownFailing = new Set((readRatchet(BASELINE_SECTION) as { knownFailing: string[] }).knownFailing);
 
     const drifted = Object.entries(shapes.routes)
       .filter(([routePath]) => !unstable.has(routePath) && observed[routePath])
@@ -358,7 +357,7 @@ describe("API smoke sweep", () => {
   });
 
   it("reports baseline entries that now pass", () => {
-    const baseline = JSON.parse(fs.readFileSync(BASELINE_PATH, "utf8")) as {
+    const baseline = readRatchet(BASELINE_SECTION) as {
       knownFailing: string[];
     };
     const stillFailing = new Set(failures.map((failure) => failure.route));
@@ -374,7 +373,7 @@ describe("API smoke sweep", () => {
     if (stale.length > 0) {
       console.warn(
         `[api-smoke-sweep] ${stale.length} baselined endpoint(s) now pass and can be removed ` +
-          `from config/api-smoke-baseline.json:\n  ${stale.join("\n  ")}`
+          `from the api-smoke-baseline section of config/ratchets.json:\n  ${stale.join("\n  ")}`
       );
     }
 

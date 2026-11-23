@@ -2,7 +2,7 @@
  * Permissions Control Center V2 — operator switches for the role/user matrix.
  *
  * Two independent switches, both off unless an operator sets them after the
- * release gates in config/permissions-v2-release-readiness.json are verified
+ * release gates in server/services/security/permissions-v2-release-readiness.json are verified
  * and the owner approves:
  *
  * - PERMISSIONS_V2_COMPANY_ACTIVATION=enabled lets a company administrator move

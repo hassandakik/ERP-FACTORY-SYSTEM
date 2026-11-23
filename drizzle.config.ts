@@ -10,7 +10,7 @@ if (!process.env.DATABASE_URL) {
 // are still created by runtime startup DDL (server/startup-schema, the
 // ensure* services and the preload bridges) and are not declared here; without
 // this filter `drizzle-kit push` treats them as obsolete and drops them, data
-// included. scripts/audit-runtime-only-tables.mjs tracks that gap.
+// included. tests/runtime-only-tables-ratchet.test.ts tracks that gap.
 const declaredTables = Object.values(schema)
   .filter((value): value is PgTable => value instanceof PgTable)
   .map((table) => getTableConfig(table).name);

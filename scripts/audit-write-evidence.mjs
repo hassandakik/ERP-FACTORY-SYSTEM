@@ -13,11 +13,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readRatchet, writeRatchet } from "./lib/ratchets.mjs";
 import { isExtractedModule, readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const baselinePath = path.join(projectRoot, "config/write-evidence-baseline.json");
-const voucherReviewPath = path.join(projectRoot, "config/voucher-write-evidence-review.json");
 
 const EXCLUDED_PREFIXES = ["server/startup-schema/", "server/db.ts", "server/migrations/"];
 
@@ -136,7 +135,7 @@ function sourceFiles(directory, collected = []) {
 }
 
 function reviewedDirectVoucherCreators() {
-  const review = JSON.parse(fs.readFileSync(voucherReviewPath, "utf8"));
+  const review = readRatchet("voucher-write-evidence-review");
   const approved = new Set();
   for (const sectionName of ["reviewed", "completed"]) {
     const section = review?.[sectionName] ?? {};
@@ -201,7 +200,7 @@ export function auditWriteEvidence() {
 }
 
 function readBaseline() {
-  return JSON.parse(fs.readFileSync(baselinePath, "utf8"));
+  return readRatchet("write-evidence-baseline");
 }
 
 export function compareBacklog(label, measured, pinned) {
@@ -252,7 +251,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         files: result.voucherWritesWithoutRequestIdentity,
       },
     };
-    fs.writeFileSync(baselinePath, `${JSON.stringify(updated, null, 2)}\n`);
+    writeRatchet("write-evidence-baseline", updated);
     console.log(
       `Re-pinned: ${result.unjournalledStockWrites.length} unjournalled stock writes, ` +
         `${result.voucherWritesWithoutRequestIdentity.length} voucher writes without request identity.`

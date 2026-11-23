@@ -109,4 +109,4 @@ Treat a sudden rise in denials, any cross-company attempt from a staff account, 
 
 ## Release handoff
 
-The gate registry is `config/permissions-v2-release-readiness.json`. Every gate needs independently verifiable evidence; staging gates need staging evidence; production needs separate explicit owner approval. A green CI run alone never verifies a gate.
+The gate registry is `server/services/security/permissions-v2-release-readiness.json`. Every gate needs independently verifiable evidence; staging gates need staging evidence; production needs separate explicit owner approval. A green CI run alone never verifies a gate.

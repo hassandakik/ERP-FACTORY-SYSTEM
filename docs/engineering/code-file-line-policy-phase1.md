@@ -14,7 +14,7 @@ Eligible extensions: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.mts`, `.cjs`, `.css
 Application roots: `client/src/`, `server/`, `shared/`, `desktop/`, `build/`.
 Non-application files such as tests, translations, scripts/tooling, schema/migrations, generated outputs and other repository material are measured or otherwise classified but not hard-blocked under this Phase 1 policy. They retain their separate existing safety contracts.
 Generated exceptions apply only to files with `.generated.` or inside `generated/` or `__generated__/` directories. Deliberately broad exceptions for live ERP application pages are not permitted.
-Architecture constraints in `config/god-file-boundaries.json` still apply independently, including stricter limits for selected composition roots.
+Architecture constraints in `config/ratchets.json` (`god-file-boundaries`) still apply independently, including stricter limits for selected composition roots.
 
 ## Frozen audit baseline
 The original audit was obtained from main on 13 November 2026 (historical reference). The enforcement baseline is instead the 14 November 2026 main commit immediately preceding this phase, to avoid retroactively failing unrelated changes already on main:

@@ -21,7 +21,7 @@
    endpoints through `server/routes/adminRoutes.ts`.
 5. `tests/access-control-v2-phase2-store.test.ts` pins revision conflicts,
    protected role behavior, transaction/audit consistency, and company membership.
-6. `config/ci-ratchet-allowances.json` describes seven exact intentional
+6. `config/ratchets.json` (`ci-ratchet-allowances`) describes seven exact intentional
    new API route registrations; the original route manifest remains the
    old baseline and is not rewritten to hide unrelated route changes.
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { readRatchet } from "./lib/ratchets.mjs";
 import { moduleFamilyRoot } from "./lib/readModuleFamily.mjs";
 
 const root = process.cwd();
 const serverRoot = path.join(root, "server");
-const reviewConfigPath = path.join(root, "config", "company-scope-review.json");
 const failOnFindings = process.argv.includes("--fail-on-findings");
 const json = process.argv.includes("--json");
-const reviewConfig = JSON.parse(fs.readFileSync(reviewConfigPath, "utf8"));
+const reviewConfig = readRatchet("company-scope-review");
 const reviewedFiles = new Map(reviewConfig.reviews.map((review) => [review.path, review]));
 // A module split under the source-size policy keeps its review: findings in an
 // extracted sibling are reviewed when the original (family root) module is.

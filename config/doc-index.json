@@ -50,12 +50,11 @@
       ]
     },
     {
-      "id": "typeEscapeCeiling",
-      "description": "Repository-wide type-escape ceiling; may only fall.",
+      "id": "typeEscapeTotal",
+      "description": "Repository-wide type escapes; forbidden, so this is always zero.",
       "source": {
-        "kind": "jsonValue",
-        "file": "config/type-escape-boundaries.json",
-        "path": "totals.typeEscapeCeiling"
+        "kind": "zeroRule",
+        "rule": "scripts/audit-type-escapes.mjs and ESLint no-explicit-any forbid type escapes"
       },
       "claims": [
         {
@@ -65,12 +64,11 @@
       ]
     },
     {
-      "id": "lintWarningCeiling",
-      "description": "Repository-wide ESLint warning ceiling enforced by npm run lint; may only fall.",
+      "id": "lintWarnings",
+      "description": "ESLint warnings; npm run lint fails on any warning, so this is always zero.",
       "source": {
-        "kind": "jsonValue",
-        "file": "config/lint-warning-ratchet.json",
-        "path": "totals.warningCeiling"
+        "kind": "zeroRule",
+        "rule": "scripts/run-lint.mjs fails on any ESLint warning"
       },
       "claims": [
         {
@@ -113,9 +111,8 @@
       "id": "uncoveredSensitiveWriteRoutes",
       "description": "Write routes touching the ledger or stock ledger with no test referencing them at all.",
       "source": {
-        "kind": "jsonValue",
-        "file": "config/write-route-coverage.json",
-        "path": "uncoveredSensitiveCeiling"
+        "kind": "zeroRule",
+        "rule": "scripts/audit-write-route-coverage.mjs fails on any untested sensitive write route"
       },
       "claims": [
         {
@@ -128,9 +125,8 @@
       "id": "guardOnlySensitiveWriteRoutes",
       "description": "Write routes touching the ledger or stock ledger covered only by the guard sweep, which proves they reject an unauthenticated caller and nothing more.",
       "source": {
-        "kind": "jsonValue",
-        "file": "config/write-route-coverage.json",
-        "path": "guardOnlySensitiveCeiling"
+        "kind": "zeroRule",
+        "rule": "scripts/audit-write-route-coverage.mjs fails on any guard-only sensitive write route"
       },
       "claims": [
         {

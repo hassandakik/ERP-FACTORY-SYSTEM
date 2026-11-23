@@ -22,7 +22,7 @@ Requirements:
 
 - Report every literal client route and whether it has a reachable reviewed remote-control surface, including the source evidence used for that determination.
 - Do not use a global percentage threshold: some routes are intentionally all-sensitive or redirect-only.
-- Add an exact reviewed unreachable-route allowance to `config/ci-ratchet-allowances.json`.
+- Add an exact reviewed unreachable-route allowance to `config/ratchets.json` (`ci-ratchet-allowances`).
 - CI fails when a newly introduced route is unreachable without an explicit reviewed allowance.
 - When an allowed route gains reachability, the stale allowance must be removable/ratchetable rather than silently becoming permanent debt.
 - Keep the existing generated action registry exactness checks intact.

@@ -4,7 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const releasePath = process.env.PHASE9_I18N_RELEASE_BASELINE || "config/i18n-phase9-final-release.json";
+import { readRatchet } from "./lib/ratchets.mjs";
+
+const releasePath = process.env.PHASE9_I18N_RELEASE_BASELINE;
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "phase9-i18n-"));
 const reportPath = path.join(temporaryDirectory, "report.json");
 
@@ -19,7 +21,9 @@ try {
   if (audit.stderr) process.stderr.write(audit.stderr);
   if (audit.status !== 0) process.exit(audit.status ?? 1);
 
-  const approved = JSON.parse(fs.readFileSync(releasePath, "utf8"));
+  const approved = releasePath
+    ? JSON.parse(fs.readFileSync(releasePath, "utf8"))
+    : readRatchet("i18n-phase9-final-release");
   const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
   const errors = [];
 

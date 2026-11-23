@@ -31,7 +31,7 @@
  *                          followed by {n.toFixed(2)}. Found through the TypeScript AST.
  *                          Fix: formatUsd / formatMoneyDisplay from @/lib/moneyDisplay.
  *
- * config/ui-unification-ratchet.json holds the exact per-file count of each
+ * The ui-unification-ratchet section of config/ratchets.json holds the exact per-file count of each
  * check. The gate fails when a file's count rises above its baseline or a file
  * that is not in the baseline gains a hit. When a count falls, it asks for the
  * baseline to be lowered (that is how the ratchet tightens) and still passes.
@@ -50,8 +50,11 @@ import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 
+import { readRatchet, writeRatchet } from "./lib/ratchets.mjs";
+
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_CONFIG = "config/ui-unification-ratchet.json";
+const RATCHET_SECTION = "ui-unification-ratchet";
+const DEFAULT_CONFIG_LABEL = `config/ratchets.json (${RATCHET_SECTION})`;
 
 export const CHECKS = {
   "native-confirm": {
@@ -321,13 +324,15 @@ export function measureUiUnification({ root = projectRoot, config }) {
 }
 
 export function auditUiUnificationRatchet({ root = projectRoot, configPath } = {}) {
-  const resolvedConfig = configPath ? path.resolve(configPath) : path.join(root, DEFAULT_CONFIG);
-  const config = JSON.parse(fs.readFileSync(resolvedConfig, "utf8"));
+  // Fixtures pass their own standalone config file; the repository's baseline
+  // lives in its section of config/ratchets.json.
+  const resolvedConfig = configPath ? path.resolve(configPath) : null;
+  const config = resolvedConfig ? JSON.parse(fs.readFileSync(resolvedConfig, "utf8")) : readRatchet(RATCHET_SECTION);
   const { files, measured } = measureUiUnification({ root, config });
   const failures = [];
   const advisories = [];
   const totals = {};
-  const relativeConfig = toPosix(path.relative(root, resolvedConfig));
+  const relativeConfig = resolvedConfig ? toPosix(path.relative(root, resolvedConfig)) : DEFAULT_CONFIG_LABEL;
   const configLabel = relativeConfig.startsWith("..") ? resolvedConfig : relativeConfig;
 
   for (const id of CHECK_IDS) {
@@ -368,14 +373,15 @@ export function auditUiUnificationRatchet({ root = projectRoot, configPath } = {
 }
 
 function writeBaseline(report) {
-  const config = JSON.parse(fs.readFileSync(report.configPath, "utf8"));
+  const config = report.configPath ? JSON.parse(fs.readFileSync(report.configPath, "utf8")) : readRatchet(RATCHET_SECTION);
   config.baseline = Object.fromEntries(
     CHECK_IDS.map((id) => [
       id,
       Object.fromEntries(Object.entries(report.measured[id]).sort(([left], [right]) => left.localeCompare(right))),
     ])
   );
-  fs.writeFileSync(report.configPath, `${JSON.stringify(config, null, 2)}\n`);
+  if (report.configPath) fs.writeFileSync(report.configPath, `${JSON.stringify(config, null, 2)}\n`);
+  else writeRatchet(RATCHET_SECTION, config);
 }
 
 function argValue(flag) {
@@ -415,7 +421,7 @@ if (isMain) {
       console.error(`  How to fix: ${CHECKS[id].fix}`);
     }
     console.error(
-      "\nBaselines in config/ui-unification-ratchet.json may only fall. Move the new code onto the shared piece\n" +
+      "\nBaselines in the ui-unification-ratchet section of config/ratchets.json may only fall. Move the new code onto the shared piece\n" +
         "instead of raising a count (see docs/ui-unification/plan.md)."
     );
     process.exitCode = 1;

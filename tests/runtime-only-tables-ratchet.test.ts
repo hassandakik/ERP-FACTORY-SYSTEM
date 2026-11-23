@@ -7,18 +7,16 @@
  * drizzle-kit, which is why drizzle.config.ts filters push to declared tables.
  * This test keeps the gap from growing: a new undeclared table must be declared
  * in shared/schema instead, and a table that gets declared (or is no longer
- * created) must leave config/runtime-only-tables.json.
+ * created) must leave the runtime-only-tables section of config/ratchets.json.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, it, expect } from "vitest";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 
+import { readRatchet } from "../scripts/lib/ratchets.mjs";
 import * as schema from "../shared/schema";
 import { schemaManifest } from "./helpers/schemaManifest";
 
-const root = process.cwd();
-const baseline = JSON.parse(fs.readFileSync(path.join(root, "config/runtime-only-tables.json"), "utf8")) as {
+const baseline = readRatchet("runtime-only-tables") as {
   tables: string[];
 };
 
@@ -47,7 +45,7 @@ describe("runtime-only tables", () => {
     const resolved = baseline.tables.filter((name) => !runtimeOnly.includes(name));
     expect(
       resolved,
-      `These tables are now declared in shared/schema (or no longer created by migrations); remove them from config/runtime-only-tables.json: ${resolved.join(", ")}`
+      `These tables are now declared in shared/schema (or no longer created by migrations); remove them from the runtime-only-tables section of config/ratchets.json: ${resolved.join(", ")}`
     ).toEqual([]);
   });
 });

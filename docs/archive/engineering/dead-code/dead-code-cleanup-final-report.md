@@ -120,11 +120,11 @@ deleted files were updated.
   `operationalAlertRuntime.ts`, `salesReportBandwidthClient.ts`, `AuditLogUtils.tsx`,
   `syncSalesItemCosts.ts`, the i18n audit-compatibility constant.
 - Test-only accounting, costing and audit services listed in `phase-6-report.md`.
-- `config/voucher-write-evidence-review.json`, `scripts/audit-write-evidence.mjs` and
+- `config/ratchets.json` (`voucher-write-evidence-review`), `scripts/audit-write-evidence.mjs` and
   `tests/voucher-path-phases5-8.test.ts` still name `server/routes/containers/offload/create.ts`
   (deleted in the first Phase 3 session). They are a mutually pinned historical review with a
   fixed count of 22; the audit only reads existing files, so the entry is inert. Rewriting the
-  review was left to its owner. `config/backend-coverage-gap-baseline.json` and `.agents/memory`
+  review was left to its owner. The backend coverage-gap snapshot (since removed from `config/`) and `.agents/memory`
   notes also mention files deleted earlier; both are historical snapshots.
 
 ## 12. Known risks and items needing a decision
@@ -281,7 +281,7 @@ also adds tests and translations for main's new change-customer route.
 - `a1f08d895` — build-plugin transform targets restored (above).
 - The owner-decision commit that follows it applies the table above.
 - `fe6662055`, `8e2d90103` (merge of `origin/main@0599a9bab`), `1e6bb2ed9`, `0a5d708d2`, `e0366b058`, `f4c3b730d` (merge of `origin/main@b1e633768`), `c38ee7fdb` — validation-run fixes (above).
-- `7265326db` — merge of `origin/main`; stale `config/company-scope-review.json` entry for the
+- `7265326db` — merge of `origin/main`; stale `config/ratchets.json` (`company-scope-review`) entry for the
   stock registrar deleted in the first Phase 3 session removed (that audit fails on stale rows).
 
 ## 15. Branch and commits

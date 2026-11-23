@@ -27,8 +27,8 @@ audit fails instead of allowing the reference to drift.
 | Routes with a declared access rule | 2,463 of 2,463 | `npm run verify:route-access-coverage` |
 | God-file backlog | 0 files, 0 excess lines | `npm run audit:god-files` |
 
-The schema layer remains the type source of truth. New code is not allowed to
-increase the type-escape ceiling, and sensitive write routes are not allowed to
+The schema layer remains the type source of truth. New code may not add a type
+escape at all, and sensitive write routes are not allowed to
 fall back to anonymous-auth coverage only.
 
 ---
@@ -68,52 +68,36 @@ npm run audit:doc-index
 
 ---
 
-## Phase 1 — type-safety ratchet
+## Phase 1 — type safety
 
-The type-safety foundation is complete and the long-term drawdown remains an
-ownership rule: code that is touched should improve or preserve its local escape
-count; untouched code cannot get worse.
+The type-safety drawdown is finished: the per-file type-escape ratchet reached
+zero and was replaced by an absolute rule. There is no baseline file and no
+ceiling to raise.
 
-`@typescript-eslint/no-explicit-any` is visible during development, while the
-exact enforcement comes from `config/type-escape-boundaries.json`. Drizzle raw
-result casts were reduced through typed helpers such as `resultRows()` and
-`firstRow()` so raw SQL row shapes are declared next to the query rather than
-forced through `any`.
+- **ESLint** reports `@typescript-eslint/no-explicit-any` (every `any` in a type
+  position, `as any` included) and `@typescript-eslint/ban-ts-comment` (every
+  `@ts-ignore`, `@ts-expect-error` and `@ts-nocheck`) as errors.
+- **`npm run audit:type-escapes`** (`scripts/audit-type-escapes.mjs`, also
+  `tests/no-type-escapes.test.ts`) counts the same escapes from the TypeScript
+  AST and fails on one. It covers files ESLint ignores (`server/vite.ts`).
 
-The rule for future work is simple: **do not raise a frozen type-escape baseline
-to make unrelated churn fit**. If formatting or file-size gates block a cleanup,
-fix the structural blocker instead of creating headroom that can refill.
+Drizzle raw result casts were removed through typed helpers such as
+`resultRows()` and `firstRow()`, so raw SQL row shapes are declared next to the
+query rather than forced through `any`. If a type is genuinely unknowable, use
+`unknown` and narrow it.
 
-### Lint warning ratchet
+### Lint: zero warnings, zero errors
 
-The ESLint cap was the last gate in this repository whose threshold was not
-measured. It lived in the `lint` script as `--max-warnings 12358`, a number
-nobody could trace: the tree was actually at 12,304, so 54 warnings could be
-added before anything failed, and a cap that has never been re-measured only
-ever describes the day it was typed.
+The ESLint cap used to be typed into the `lint` script as `--max-warnings 12358`,
+then became a measured per-rule ratchet. That ratchet reached zero in every rule
+and was removed, so lint is now absolute:
 
-The ceiling now lives in `config/lint-warning-ratchet.json`, alongside the
-coverage floors and type-escape baselines. `scripts/run-lint.mjs` reads it, so
-`npm run lint` has no number of its own, and the ratchet is a two-part gate:
-
-- **`totals.warningCeiling`** is the repository total, now 0 and permanent.
-  `totals.errorCeiling` is also 0 and permanent — errors are not part of the
-  drawdown.
-- **`perRule`** freezes each rule at its own count, checked by
-  `npm run audit:lint-ratchet`. Before the warning cleanup, 8,815 of 9,441
-  warnings were `no-explicit-any`; a total-only gate would have allowed those
-  removals to pay for new `react-hooks/exhaustive-deps` warnings. Per-rule
-  ceilings prevented that trade. The object is now empty because every warning
-  rule is at zero.
-
-`scan.step` is 500. It remains as historical ratchet metadata, but with the
-warning ceiling at zero every new warning fails immediately.
-
-`no-explicit-any` is gated by `config/type-escape-boundaries.json`, which freezes
-the backlog per file and is strictly stronger than a repository-wide ESLint
-count. The lint rule allowances are now empty because every enabled lint rule
-is clean; a warning from any rule is therefore both above the total ceiling and
-missing an authorised per-rule ceiling.
+- every rule in `eslint.config.js` is at error level, and an `eslint-disable`
+  comment that suppresses nothing is an error too;
+- `npm run lint` (`scripts/run-lint.mjs`) fails on any error **and** on any
+  warning, in case a preset or plugin emits one;
+- `npm run audit:lint-ratchet` re-checks the report `npm run lint` wrote
+  (`artifacts/lint/eslint-report.json`) without a second lint run.
 
 ---
 
@@ -137,7 +121,7 @@ Phase 2 is complete at the ratchet level.
 ### Read-surface contract sweep
 
 The API smoke sweep does more than check liveness. Stable read endpoints have a
-pinned status/shape contract in `config/api-smoke-shapes.json`, so an endpoint
+pinned status/shape contract in `tests/snapshots/api-smoke-shapes.json`, so an endpoint
 that silently starts refusing access or drops response structure is detected.
 
 ```bash
@@ -151,11 +135,12 @@ whose owner files write money or stock-ledger tables such as `vouchers`,
 `voucher_entries`, `inventory`, `sales_items`, `factory_raw_stock`,
 `factory_bales`, and `ledger_accounts`.
 
-There are two zero ceilings in `config/write-route-coverage.json`:
+Two counts are held at zero outright (the ceilings that used to hold them reached
+zero, so the baseline file was removed):
 
-- **uncoveredSensitiveCeiling = 0** — every sensitive write must be covered by a
+- **uncovered sensitive writes = 0** — every sensitive write must be covered by a
   test surface;
-- **guardOnlySensitiveCeiling = 0** — authentication-only coverage is not enough.
+- **guard-only sensitive writes = 0** — authentication-only coverage is not enough.
 
 The unauthenticated guard sweep remains important because it proves every
 sensitive write rejects anonymous callers. It no longer receives credit as the
@@ -324,11 +309,10 @@ alias as proof that a script is a CI gate. Every `verify-*.mjs` and
 - **orphan** — neither invoked nor intentionally exposed.
 
 Automatic wired scripts are executed by the inventory audit unless they have a
-reviewed build/database/network dependency in `config/script-inventory.json`.
-A `knownFailing` entry may describe a manual release check, but it cannot be
-used to suppress a failing automatic CI gate. Stale exception rows and empty
-exception reasons fail the audit, and the orphan count remains a falling
-ceiling.
+reviewed build/database/network dependency in `ENVIRONMENT_DEPENDENT` inside
+`scripts/audit-script-inventory.mjs`; a stale or unexplained entry fails the
+audit. There is no known-failing exception list and no orphan allowance: both
+reached zero, so an orphaned script or a failing wired gate fails outright.
 
 The existing untranslated-text release debt remains classified as a **manual
 release finding**, not an automatically-green gate. Final verification must fix
@@ -336,7 +320,7 @@ that debt or leave the release blocked; increasing translation caps is not a
 valid repair.
 
 `tests/script-inventory-contract.test.ts` pins the automatic/manual distinction,
-the orphan ceiling, and the rule that the known translation debt stays out of
+zero orphans, and the rule that the known translation debt stays out of
 automatic CI while unresolved.
 
 ```bash
@@ -376,13 +360,12 @@ so the improvement cannot silently refill later.
 
 Targets include:
 
-- lower type-escape ceilings as domains are cleaned;
-- lower the lint warning ceiling a 500-warning step at a time, and the matching
-  `perRule` entry with it, whenever `npm run audit:lint-ratchet` reports the
-  step earned;
+
 - raise coverage floors to track measured coverage with margin;
 - lower god-file soft limits/backlog as files are split;
-- keep sensitive-write uncovered and guard-only ceilings permanently at zero.
+- keep sensitive-write uncovered and guard-only counts at zero (now a hard rule);
+- when a ratchet in `config/ratchets.json` reaches zero, delete its section and
+  replace it with a plain rule (an ESLint error or a test asserting zero).
 
 ---
 

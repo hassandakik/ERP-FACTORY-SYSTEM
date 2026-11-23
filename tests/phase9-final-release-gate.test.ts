@@ -1,13 +1,15 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { readRatchet } from "../scripts/lib/ratchets.mjs";
+
 function read(path: string) {
   return fs.readFileSync(path, "utf8");
 }
 
 describe("Phase 9 final verification and release contract", () => {
   it("enforces a reviewed current-main untranslated-text ratchet", () => {
-    const approved = JSON.parse(read("config/i18n-phase9-final-release.json"));
+    const approved = readRatchet("i18n-phase9-final-release");
     const verifier = read("scripts/verify-phase9-final-i18n-baseline.mjs");
 
     expect(approved.schemaVersion).toBe(2);

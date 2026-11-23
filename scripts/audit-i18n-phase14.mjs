@@ -6,6 +6,7 @@ import {
   enforceBaseline,
   renderMarkdown,
 } from "./i18n-audit-lib.mjs";
+import { readRatchet } from "./lib/ratchets.mjs";
 
 const DETECTOR_VERSION = 9;
 const compatibilityTranslationFiles = [
@@ -336,15 +337,23 @@ function rebuildReport(report, compatibilityCoveredValues) {
   };
 }
 
-const policyPath = argumentValue("--policy") ?? "config/i18n-audit-policy.json";
-const baselinePath = argumentValue("--baseline") ?? "config/i18n-phase14-baseline.json";
+// The policy and the reviewed baseline are the i18n-audit-policy and
+// i18n-phase14-baseline sections of config/ratchets.json; --policy and
+// --baseline point the audit at standalone files instead (fixtures).
+const policyPath = argumentValue("--policy");
+const baselinePath = argumentValue("--baseline");
+const baselineLabel = baselinePath ?? "config/ratchets.json (i18n-phase14-baseline)";
 const jsonOutput = argumentValue("--json-out");
 const markdownOutput = argumentValue("--markdown-out");
 const suggestedBaselineOutput = argumentValue("--suggested-baseline-out");
 const noEnforce = process.argv.includes("--no-enforce");
 
-const policy = JSON.parse(fs.readFileSync(policyPath, "utf8"));
-const baseline = fs.existsSync(baselinePath) ? JSON.parse(fs.readFileSync(baselinePath, "utf8")) : null;
+const policy = policyPath ? JSON.parse(fs.readFileSync(policyPath, "utf8")) : readRatchet("i18n-audit-policy");
+const baseline = baselinePath
+  ? fs.existsSync(baselinePath)
+    ? JSON.parse(fs.readFileSync(baselinePath, "utf8"))
+    : null
+  : readRatchet("i18n-phase14-baseline");
 const compatibilityCoveredValues = loadCompatibilityCoveredValues();
 const report = rebuildReport(buildReport(policy), compatibilityCoveredValues);
 
@@ -363,7 +372,7 @@ for (const [module, counts] of Object.entries(report.modules)) {
 
 if (!noEnforce) {
   if (!baseline) {
-    console.error(`Missing reviewed baseline: ${baselinePath}`);
+    console.error(`Missing reviewed baseline: ${baselineLabel}`);
     process.exit(1);
   }
   const errors = enforceBaseline(report, baseline);

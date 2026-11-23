@@ -244,7 +244,7 @@ jobs:
       - name: Verify environment documentation
         if: always() && steps.install.outcome == 'success'
         run: npm run verify:env-docs
-      - name: Type-escape ratchet
+      - name: No type escapes
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:type-escapes
       - name: Cleaned maintenance scripts type gate
@@ -256,7 +256,7 @@ jobs:
       - name: Documentation state index
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:doc-index
-      - name: Write-route coverage ratchet
+      - name: Write-route coverage (zero untested sensitive routes)
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:write-routes
       - name: Write-evidence ratchet
@@ -397,7 +397,7 @@ jobs:
           path: lint-errors-ci.txt
           if-no-files-found: error
           retention-days: 7
-      - name: Lint warning ratchet
+      - name: Lint report has zero warnings and errors
         if: always() && steps.lint.conclusion != 'skipped'
         run: npm run audit:lint-ratchet
       - name: Format changed source files
@@ -926,13 +926,13 @@ jobs:
               esac
 
               case "$file" in
-                client/*|shared/applicationLanguageContract.ts|scripts/audit-i18n-*.mjs|scripts/verify-program7d-accessibility-responsive.mjs|scripts/verify-i18n-audit-classifier.mjs|tests/phase8-rtl-responsive-accessibility.test.ts|tests/phase14-i18n-release-gate.test.ts|config/i18n-*.json|vitest.config.i18n-contracts.ts|package.json|package-lock.json|.github/workflows/pr-checks.yml)
+                client/*|shared/applicationLanguageContract.ts|scripts/audit-i18n-*.mjs|scripts/verify-program7d-accessibility-responsive.mjs|scripts/verify-i18n-audit-classifier.mjs|tests/phase8-rtl-responsive-accessibility.test.ts|tests/phase14-i18n-release-gate.test.ts|config/ratchets.json|scripts/lib/ratchets.mjs|vitest.config.i18n-contracts.ts|package.json|package-lock.json|.github/workflows/pr-checks.yml)
                   rtl=true
                   ;;
               esac
 
               case "$file" in
-                client/*|server/*|shared/*|scripts/audit-i18n-*.mjs|scripts/verify-i18n-audit-classifier.mjs|tests/phase14-i18n-release-gate.test.ts|config/i18n-*.json|docs/archive/translation/*|.github/workflows/pr-checks.yml)
+                client/*|server/*|shared/*|scripts/audit-i18n-*.mjs|scripts/verify-i18n-audit-classifier.mjs|tests/phase14-i18n-release-gate.test.ts|config/ratchets.json|scripts/lib/ratchets.mjs|docs/archive/translation/*|.github/workflows/pr-checks.yml)
                   i18n=true
                   ;;
               esac

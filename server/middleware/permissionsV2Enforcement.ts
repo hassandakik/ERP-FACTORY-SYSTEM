@@ -6,7 +6,7 @@
  * behaves exactly as before.
  *
  * When the switch is on, a business write whose route has a reviewed
- * business-action mapping (config/access-control-v2-route-review.json) is
+ * business-action mapping (shared/access-control-v2-route-review.json) is
  * checked against the person's effective permissions. Only a company whose V2
  * policy mode is "active" is affected, and V2 is restrict-only: it can refuse
  * a request the legacy system would allow, never allow one the legacy system

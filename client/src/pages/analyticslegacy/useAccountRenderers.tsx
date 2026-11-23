@@ -19,7 +19,7 @@ import {
  * Extracted so the page is a layout shell and each section panel is its own
  * file. Panels take this hook's return as one prop typed via ReturnType, which
  * avoids both a hand-maintained props interface that drifts and the
- * `props: any` shortcut that would raise the type-escape ceiling.
+ * `props: any` shortcut that the no-type-escapes rule forbids.
  */
 
 /**
@@ -125,7 +125,9 @@ export function useAccountRenderers(deps: {
                 onClick={() => goToStatement(child.id, undefined, "ledger")}
               >
                 <TableCell className="pl-8 text-sm text-muted-foreground hover:underline">{child.name}</TableCell>
-                <TableCell className={`text-right font-mono text-sm ${drCrClass(Number(child.balance) < 0 ? "Cr" : "Dr")}`}>
+                <TableCell
+                  className={`text-right font-mono text-sm ${drCrClass(Number(child.balance) < 0 ? "Cr" : "Dr")}`}
+                >
                   {formatSignedSmartCurrency(Number(child.balance))}
                 </TableCell>
               </TableRow>
@@ -167,9 +169,16 @@ export function useAccountRenderers(deps: {
           <TableRow
             data-testid={`row-account-${account.id}`}
             className="hover-elevate cursor-pointer font-medium"
-            onClick={() => hasChildren ? toggleAccount(account.accountId) : goToStatement(account.accountId, account.customerId, account.type)}
+            onClick={() =>
+              hasChildren
+                ? toggleAccount(account.accountId)
+                : goToStatement(account.accountId, account.customerId, account.type)
+            }
           >
-            <TableCell className={depth > 0 ? "pl-8" : "font-medium"} style={depth > 1 ? { paddingLeft: `${(depth + 1) * 1.25}rem` } : undefined}>
+            <TableCell
+              className={depth > 0 ? "pl-8" : "font-medium"}
+              style={depth > 1 ? { paddingLeft: `${(depth + 1) * 1.25}rem` } : undefined}
+            >
               <div className="flex items-center gap-2">
                 {hasChildren && (
                   <span className="text-muted-foreground">
@@ -231,7 +240,9 @@ export function useAccountRenderers(deps: {
                 onClick={() => goToStatement(account.accountId, account.customerId, account.type)}
               >
                 <TableCell className="hover:underline">{account.name}</TableCell>
-                <TableCell className={`text-right font-mono ${drCrClass(debitSignedBalance(account) < 0 ? "Cr" : "Dr")}`}>
+                <TableCell
+                  className={`text-right font-mono ${drCrClass(debitSignedBalance(account) < 0 ? "Cr" : "Dr")}`}
+                >
                   {formatSignedSmartCurrency(debitSignedBalance(account))}
                 </TableCell>
               </TableRow>

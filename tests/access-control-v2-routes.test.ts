@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import routeManifest from "../config/route-manifest.json";
-import routeReview from "../config/access-control-v2-route-review.json";
+import routeReview from "../shared/access-control-v2-route-review.json";
 import { candidateAccessControlAction, candidateAccessControlRouteCount } from "../shared/accessControlV2RouteReview";
 import {
   ACCESS_CONTROL_ACTIONS,

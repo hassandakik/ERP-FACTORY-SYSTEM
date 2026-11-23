@@ -38,8 +38,8 @@ npm run test:frontend
 If the format check fails, format the named files and re-run the same changed-file
 check. The canonical CI and CircleCI gates use this changed-file scope.
 
-Lint errors are blocking. Warnings are also ratcheted by total and by rule; they
-may decrease but may not exceed `config/lint-warning-ratchet.json`.
+Lint errors and lint warnings are both blocking: every rule is at error level and
+`npm run lint` fails on any warning. There is no allowance to raise.
 
 ---
 
