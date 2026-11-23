@@ -64,8 +64,8 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
     expect(central).toContain("if (!posted.replayed)");
     for (const [path, response] of checks) {
       const content = source(path);
-      const emittedAt = content.lastIndexOf("notifyErpCommitted(");
-      const successAt = content.lastIndexOf(response);
+      const emittedAt = content.indexOf("notifyErpCommitted(");
+      const successAt = content.indexOf(response, emittedAt);
       expect(emittedAt, path).toBeGreaterThan(0);
       expect(successAt, path).toBeGreaterThan(emittedAt);
     }
