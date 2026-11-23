@@ -1,3 +1,4 @@
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 /** Phase 4 endpoints: no payment or credit action works outside the signed-in company pair. */
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -138,7 +139,15 @@ export function registerIntercompanyPhase4Routes(app: Express) {
     validateRequest(confirmPaymentInput),
     async (req, res) => {
       try {
-        return res.status(201).json(await confirmMirroredPayment(confirm.parse(req.body), actor(req)));
+        const payment = await confirmMirroredPayment(confirm.parse(req.body), actor(req));
+        if (!payment.replayed) {
+          notifyErpCommitted(
+            "ERP_INTERCOMPANY_PAYMENT_POSTED", req.session.currentCompanyId,
+            "intercompany_payment", payment.paymentId, req.session.userId,
+            String(payment.paymentId), "Intercompany payment confirmed"
+          );
+        }
+        return res.status(201).json(payment);
       } catch (error) {
         return fail(res, error);
       }
