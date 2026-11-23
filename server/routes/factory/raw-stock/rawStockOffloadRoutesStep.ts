@@ -7,85 +7,47 @@ import {
   CONTAINER_MANUAL_FX_INVALID,
   parseContainerManualFxRate,
 } from "../../../services/factory/containerManualFxRate";
-import { factoryContainers, factoryRawStock, factoryContainerCommissions, factorySuppliers } from "@shared/schema";
+import { factoryRawStock, factoryContainerCommissions } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { computeOffloadCosting } from "./offloadCosting";
 import { parseMoneyInput } from "../../../lib/money";
-import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
 import { requestNumber } from "./rawStockOffloadRoutesHelpers";
 import type { Request, Response } from "express";
+import { rawStockOffloadRoutesStepStep1 } from "./rawStockOffloadRoutesStepStep1";
 
 export async function rawStockOffloadRoutesStep({ req, res }: { req: Request; res: Response }) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-
+  const step1Result = await rawStockOffloadRoutesStepStep1(req, res);
+  if (step1Result.done) return step1Result.value;
   const {
+    companyId,
     containerId,
     receivedKg,
     costPerKg,
     commission,
-    currencyCode: reqCurrencyCode,
-    fxRateToUsd: reqFxRate,
-    freight: reqFreight,
-    freightAccountId: reqFreightAccountId,
-    freightSupplierId: reqFreightSupplierId,
-    freightCurrencyCode: reqFreightCurrencyCode,
-    freightFxRate: reqFreightFxRate,
-    otherCharges: reqOtherCharges,
-    otherChargesAccountId: reqOtherChargesAccountId,
-    otherChargesSupplierId: reqOtherChargesSupplierId,
-    otherChargesCurrencyCode: reqOtherChargesCurrencyCode,
-    otherChargesFxRate: reqOtherChargesFxRate,
-    dutyAmount: reqDutyAmount,
-    dutyAccountId: reqDutyAccountId,
-    dutyStatus: reqDutyStatus,
-    dutyNotes: reqDutyNotes,
-    additionalCharges: reqAdditionalCharges,
-    offloadDate: reqOffloadDate,
-    mixBatchAllocations: reqMixBatchAllocations,
-    destination: reqDestination,
-    idempotencyKey,
-  } = req.body;
-  if (!containerId)
-    return { done: true as const, value: res.status(400).json({ message: "Container ID is required" }) };
-  // Charge and commission accounts are body ids the path-based company scope never sees.
-  const chargeAccountIds = [
+    reqCurrencyCode,
+    reqFxRate,
+    reqFreight,
     reqFreightAccountId,
+    reqFreightSupplierId,
+    reqFreightCurrencyCode,
+    reqFreightFxRate,
+    reqOtherCharges,
     reqOtherChargesAccountId,
+    reqOtherChargesSupplierId,
+    reqOtherChargesCurrencyCode,
+    reqOtherChargesFxRate,
+    reqDutyAmount,
     reqDutyAccountId,
-    commission?.ledgerAccountId,
-    ...(Array.isArray(reqAdditionalCharges) ? reqAdditionalCharges : []).map(
-      (charge: { ledgerAccountId?: unknown }) => charge?.ledgerAccountId
-    ),
-  ];
-  if (!(await allLedgerAccountsOwned(companyId, chargeAccountIds))) {
-    return { done: true as const, value: res.status(400).json({ message: "Account not found" }) };
-  }
-
-  // Validate receivedKg upfront — required for both first and subsequent receipts.
-  // An explicit positive finite value is mandatory; the old `receivedKg || declaredKg`
-  // fallback silently accepted a missing receivedKg and treated it as a full offload.
-  const receivedKgInput = parseMoneyInput(receivedKg);
-  if (!receivedKg || !receivedKgInput || receivedKgInput.lessThanOrEqualTo(0)) {
-    return {
-      done: true as const,
-      value: res.status(400).json({ message: "receivedKg must be a positive finite number" }),
-    };
-  }
-
-  const [container] = await db
-    .select()
-    .from(factoryContainers)
-    .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)));
-
-  if (!container) return { done: true as const, value: res.status(404).json({ message: "Container not found" }) };
-
-  const [materialSupplier] = container.supplierId
-    ? await db
-        .select({ name: factorySuppliers.name })
-        .from(factorySuppliers)
-        .where(and(eq(factorySuppliers.id, container.supplierId), eq(factorySuppliers.companyId, companyId)))
-    : [];
+    reqDutyStatus,
+    reqDutyNotes,
+    reqAdditionalCharges,
+    reqOffloadDate,
+    reqMixBatchAllocations,
+    reqDestination,
+    idempotencyKey,
+    container,
+    materialSupplier,
+  } = step1Result;
   const supplierNarrationSuffix = materialSupplier?.name?.trim() ? ` - ${materialSupplier.name.trim()}` : "";
 
   const [existingRawStock] = await db

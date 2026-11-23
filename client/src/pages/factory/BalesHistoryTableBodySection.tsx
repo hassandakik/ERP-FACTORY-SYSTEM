@@ -1,7 +1,6 @@
 // Extracted from ./BalesHistory.tsx to keep that module under the source-size cap.
-import { Check, ChevronDown, ChevronRight, Pencil, Printer, RefreshCw, Trash2, Undo2, X } from "lucide-react";
+import { Check, Pencil, Printer, RefreshCw, Trash2, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -9,6 +8,7 @@ import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatLabelNum } from "@/lib/labelHtml";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useBalesHistoryState } from "./useBalesHistoryState";
+import { BalesHistoryTableBodySectionSection1 } from "./BalesHistoryTableBodySectionSection1";
 
 export function BalesHistoryTableBodySection({
   canChangeExistingRecords,
@@ -72,56 +72,17 @@ export function BalesHistoryTableBodySection({
 
           return [
             // ── Group summary row ──
-            <TableRow key={`group-${group.key}`} className="cursor-pointer" data-testid={`row-group-${group.key}`}>
-              <TableCell>
-                <Checkbox
-                  checked={allGroupSelected}
-                  data-state={someGroupSelected && !allGroupSelected ? "indeterminate" : undefined}
-                  onCheckedChange={() => {
-                    setSelectedIds((prev) => {
-                      const next = new Set(prev);
-                      if (allGroupSelected) group.rows.forEach((r) => next.delete(r.bale.id));
-                      else group.rows.forEach((r) => next.add(r.bale.id));
-                      return next;
-                    });
-                  }}
-                  data-testid={`checkbox-group-${group.key}`}
-                />
-              </TableCell>
-              <TableCell className="text-xs text-muted-foreground font-mono">
-                <Badge variant="outline" className="text-xs font-mono">
-                  {group.rows.length} bale{group.rows.length !== 1 ? "s" : ""}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <button
-                  className="flex items-center gap-1.5 text-left font-medium hover:underline"
-                  onClick={() => toggleGroup(group.key)}
-                  data-testid={`button-toggle-group-${group.key}`}
-                >
-                  {isExpanded ? (
-                    <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                  )}
-                  {mhd.nameFor(group.articleCode, group.productName)}
-                </button>
-              </TableCell>
-              <TableCell className="text-xs text-muted-foreground">{group.articleCode}</TableCell>
-              <TableCell className="text-right font-semibold">{group.totalQty}</TableCell>
-              <TableCell className="text-right font-mono font-semibold">
-                {formatLabelNum(group.totalWeightKg)}
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-wrap gap-1">
-                  {uniqueStatuses.map((s) => (
-                    <StatusBadge key={s} status={s} label={s.replace(/_/g, " ")} showIcon={false} className="text-xs" />
-                  ))}
-                </div>
-              </TableCell>
-              <TableCell />
-              <TableCell />
-            </TableRow>,
+            <BalesHistoryTableBodySectionSection1
+              key={`group-${group.key}`}
+              group={group}
+              allGroupSelected={allGroupSelected}
+              someGroupSelected={someGroupSelected}
+              setSelectedIds={setSelectedIds}
+              toggleGroup={toggleGroup}
+              isExpanded={isExpanded}
+              mhd={mhd}
+              uniqueStatuses={uniqueStatuses}
+            />,
 
             // ── Expanded individual bale rows ──
             ...(isExpanded

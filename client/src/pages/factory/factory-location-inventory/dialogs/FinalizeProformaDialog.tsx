@@ -5,15 +5,15 @@
  * discovered from compiler errors rather than guessed.
  */
 import type { useFactoryLocationInventory } from "../../FactoryLocationInventoryModel";
-import { SearchField } from "@/components/ui/search-field";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileText, X, Plus, Check } from "lucide-react";
+import { FileText, X, Check } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
+import { FinalizeProformaDialogSection1 } from "./FinalizeProformaDialogSection1";
 
 export function FinalizeProformaDialog({
   bulkCreateMutation,
@@ -127,77 +127,18 @@ export function FinalizeProformaDialog({
                 Invoicing.
               </p>
             )}
-            <div>
-              <label className="text-sm font-medium mb-1 block">Customer</label>
-              {showCreateCustomer ? (
-                <div className="flex items-center gap-2">
-                  <Input
-                    placeholder="Customer name..."
-                    value={newCustomerName}
-                    onChange={(e) => setNewCustomerName(e.target.value)}
-                    className="flex-1"
-                    data-testid="input-new-customer-name"
-                  />
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      if (newCustomerName.trim()) createCustomerMutation.mutate({ legalName: newCustomerName.trim() });
-                    }}
-                    disabled={!newCustomerName.trim() || createCustomerMutation.isPending}
-                    data-testid="button-save-new-customer"
-                  >
-                    <Check className="h-4 w-4 mr-1" /> Save
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setShowCreateCustomer(false);
-                      setNewCustomerName("");
-                    }}
-                    data-testid="button-cancel-new-customer"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <SearchField
-                      placeholder="Search customers..."
-                      value={customerSearch}
-                      onValueChange={setCustomerSearch}
-                      wrapperClassName="flex-1"
-                      data-testid="input-search-customers"
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowCreateCustomer(true)}
-                      data-testid="button-create-customer"
-                    >
-                      <Plus className="h-4 w-4 mr-1" /> New
-                    </Button>
-                  </div>
-                  <div className="max-h-32 overflow-y-auto border rounded-md">
-                    {filteredCustomers.length === 0 ? (
-                      <div className="text-center text-muted-foreground text-sm py-3">No customers found</div>
-                    ) : (
-                      filteredCustomers.map((c) => (
-                        <div
-                          key={c.id}
-                          className={`px-3 py-2 cursor-pointer text-sm hover-elevate ${selectedCustomerId === String(c.id) ? "bg-primary/10 font-medium" : ""}`}
-                          onClick={() => setSelectedCustomerId(String(c.id))}
-                          data-testid={`row-customer-${c.id}`}
-                        >
-                          {c.legalName}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            <FinalizeProformaDialogSection1
+              showCreateCustomer={showCreateCustomer}
+              newCustomerName={newCustomerName}
+              setNewCustomerName={setNewCustomerName}
+              createCustomerMutation={createCustomerMutation}
+              setShowCreateCustomer={setShowCreateCustomer}
+              customerSearch={customerSearch}
+              setCustomerSearch={setCustomerSearch}
+              filteredCustomers={filteredCustomers}
+              selectedCustomerId={selectedCustomerId}
+              setSelectedCustomerId={setSelectedCustomerId}
+            />
 
             <div>
               <label className="text-sm font-medium mb-2 block">

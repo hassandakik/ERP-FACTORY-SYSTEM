@@ -5,7 +5,6 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
@@ -13,151 +12,14 @@ import { requireAuth } from "../../../auth";
 import { sqlArray } from "../../../lib/sqlArray";
 import { checkFactoryAdmin } from "../_helpers";
 import { factoryBaleProducts } from "@shared/schema";
-import { eq, and, or, sql, inArray, ilike } from "drizzle-orm";
+import { eq, and, sql, inArray } from "drizzle-orm";
 import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
-import {
-  bulkRenameApplyInput,
-  bulkRenamePreviewInput,
-  bulkToggleActiveInput,
-  bulkUpdatePricesInput,
-  deleteFactoryByIdInput,
-  mergeProductsInput,
-} from "./factoryProductRouteSchemas";
+import { bulkUpdatePricesInput, mergeProductsInput } from "./factoryProductRouteSchemas";
+import { registerFactoryProductBulkRoutesStep1 } from "./registerFactoryProductBulkRoutesStep1";
 
 export function registerFactoryProductBulkRoutes(app: Express) {
-  app.delete(
-    "/api/factory/bale-products/:id",
-    requireAuth,
-    validateRequest(deleteFactoryByIdInput),
-    async (req: Request, res: Response) => {
-      try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const id = parseId(req.params.id);
-
-        if (id === null) return res.status(400).json({ message: "Invalid id" });
-        const [updated] = await db
-          .update(factoryBaleProducts)
-          .set({ active: false, deletedAt: new Date(), updatedAt: new Date() })
-          .where(and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId)))
-          .returning();
-
-        if (!updated) return res.status(404).json({ message: "Product not found" });
-        res.json(updated);
-      } catch (error: unknown) {
-        logger.error("Error deleting factory bale product:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
-
-  app.post(
-    "/api/factory/bale-products/bulk-toggle-active",
-    requireAuth,
-    validateRequest(bulkToggleActiveInput),
-    async (req: Request, res: Response) => {
-      try {
-        // Owners may hide/restore catalogue products without an admin override.
-        // Other bulk product mutations remain admin-only.
-        if (req.session.currentRole !== "Owner" && !checkFactoryAdmin(req, res)) return;
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const { ids, active } = req.body;
-        if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ message: "ids array required" });
-        if (typeof active !== "boolean") return res.status(400).json({ message: "active boolean required" });
-
-        await db
-          .update(factoryBaleProducts)
-          .set({ active, updatedAt: new Date() })
-          .where(and(eq(factoryBaleProducts.companyId, companyId), inArray(factoryBaleProducts.id, ids)));
-
-        res.json({ updated: ids.length });
-      } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
-
-  app.post(
-    "/api/factory/bale-products/bulk-rename-preview",
-    requireAuth,
-    validateRequest(bulkRenamePreviewInput),
-    async (req: Request, res: Response) => {
-      try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const { codePrefix, find, replace } = req.body;
-        if (!codePrefix || find === undefined || find === "" || replace === undefined) {
-          return res.status(400).json({ message: "codePrefix, find (non-empty), and replace are required" });
-        }
-
-        const products = await db
-          .select()
-          .from(factoryBaleProducts)
-          .where(
-            and(
-              eq(factoryBaleProducts.companyId, companyId),
-              or(
-                ilike(factoryBaleProducts.code, `${codePrefix}%`),
-                ilike(factoryBaleProducts.articleCode, `${codePrefix}%`)
-              )
-            )
-          )
-          .orderBy(factoryBaleProducts.id);
-
-        const matches = products
-          .filter((p) => p.name.includes(find))
-          .map((p) => ({
-            id: p.id,
-            code: p.articleCode,
-            currentName: p.name,
-            newName: p.name.replaceAll(find, replace),
-          }));
-
-        res.json({ total: products.length, matches });
-      } catch (error: unknown) {
-        logger.error("Error previewing bulk rename:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
-
-  app.post(
-    "/api/factory/bale-products/bulk-rename-apply",
-    requireAuth,
-    validateRequest(bulkRenameApplyInput),
-    async (req: Request, res: Response) => {
-      try {
-        if (!checkFactoryAdmin(req, res)) return;
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const { items } = req.body;
-        if (!Array.isArray(items) || items.length === 0) {
-          return res.status(400).json({ message: "No items to rename" });
-        }
-
-        let updated = 0;
-        for (const item of items) {
-          const [result] = await db
-            .update(factoryBaleProducts)
-            .set({ name: item.newName, updatedAt: new Date() })
-            .where(and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId)))
-            .returning();
-          if (result) updated++;
-        }
-
-        res.json({ updated });
-      } catch (error: unknown) {
-        logger.error("Error applying bulk rename:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
+  registerFactoryProductBulkRoutesStep1(app);
 
   // POST /api/factory/bale-products/merge — merge source products into target
   app.post(

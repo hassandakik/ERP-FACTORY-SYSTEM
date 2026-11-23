@@ -1,17 +1,20 @@
-import { Clock, FileDown, FileSpreadsheet, RotateCcw, Trash2 } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import {
   FxAgentEurStatementAlertDialogSection,
   FxAgentEurStatementDialogSection,
   eur,
   fxEurStatementUrl,
-  useFxAgentEurStatementState,
 } from "./fxEurStatementUrl";
+import { FxAgentEurStatementSection1 } from "./FxAgentEurStatementSection1";
+import { useFxAgentEurStatementPart1 } from "./useFxAgentEurStatementPart1";
+import { FxAgentEurStatementSection2 } from "./FxAgentEurStatementSection2";
+import { FxAgentEurStatementSection3 } from "./FxAgentEurStatementSection3";
 export { fxEurStatementUrl } from "./fxEurStatementUrl";
 
 /** Native EUR operations only; historical USD GL is shown in the other tab. */
@@ -20,6 +23,7 @@ export function FxAgentEurStatement(props: {
   periodFilter: PeriodFilterValue;
   hideBalances: boolean;
 }) {
+  const step1Result = useFxAgentEurStatementPart1(props);
   const {
     allSelected,
     confirmDelete,
@@ -44,7 +48,7 @@ export function FxAgentEurStatement(props: {
     showDeleted,
     toggle,
     walletId,
-  } = useFxAgentEurStatementState(props);
+  } = step1Result;
 
   if (isPending) return <Skeleton className="h-44 w-full" />;
   if (error)
@@ -61,57 +65,16 @@ export function FxAgentEurStatement(props: {
 
   return (
     <section className="space-y-3" data-testid="fx-agent-eur-statement">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h4 className="font-semibold text-sm">EUR Transactions</h4>
-          <p className="text-xs text-muted-foreground">
-            Native EUR conversions and payments. Historical USD vouchers stay in the USD tab.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs text-muted-foreground">
-            {data.fromDate || data.activatedOn} — {data.toDate}
-          </span>
-          {selectedPayments.length > 0 && (
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={deleteMutation.isPending}
-              onClick={() => setConfirmDelete(true)}
-              data-testid="fx-agent-eur-delete-selected"
-            >
-              <Trash2 className="w-4 h-4 mr-1" /> Delete Selected ({selectedPayments.length})
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant={showDeleted ? "secondary" : "outline"}
-            onClick={() => {
-              setShowDeleted((v) => !v);
-              setSelectedIds(new Set());
-            }}
-            data-testid="fx-agent-eur-show-deleted"
-          >
-            <Clock className="w-4 h-4 mr-1" /> {showDeleted ? "Hide Deleted" : "Show Deleted"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => window.open(exportUrl(".pdf"), "_blank")}
-            data-testid="fx-agent-export-eur-pdf"
-          >
-            <FileDown className="w-4 h-4 mr-1" /> EUR PDF
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => window.open(exportUrl(".xlsx"), "_blank")}
-            data-testid="fx-agent-export-eur-excel"
-          >
-            <FileSpreadsheet className="w-4 h-4 mr-1" /> EUR Excel
-          </Button>
-        </div>
-      </div>
+      <FxAgentEurStatementSection1
+        data={data}
+        selectedPayments={selectedPayments}
+        deleteMutation={deleteMutation}
+        setConfirmDelete={setConfirmDelete}
+        showDeleted={showDeleted}
+        setShowDeleted={setShowDeleted}
+        setSelectedIds={setSelectedIds}
+        exportUrl={exportUrl}
+      />
 
       {!hideBalances && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="fx-agent-eur-summary">
@@ -140,43 +103,15 @@ export function FxAgentEurStatement(props: {
         data-testid="fx-agent-eur-scroll-region"
       >
         <Table>
-          <TableHeader className="sticky top-0 z-10 bg-background">
-            <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-[40px]">
-                {recordChanges.allowed && (
-                  <Checkbox
-                    aria-label="Select all EUR payments"
-                    checked={allSelected}
-                    disabled={selectable.length === 0}
-                    onCheckedChange={() =>
-                      setSelectedIds(allSelected ? new Set() : new Set(selectable.map((op) => op.id)))
-                    }
-                    data-testid="fx-agent-eur-select-all"
-                  />
-                )}
-              </TableHead>
-              <TableHead className="w-[110px] text-xs uppercase">Date</TableHead>
-              <TableHead className="text-xs uppercase">Particulars</TableHead>
-              <TableHead className="text-xs uppercase">Notes</TableHead>
-              {!hideBalances && <TableHead className="text-right text-xs uppercase">Debit</TableHead>}
-              {!hideBalances && <TableHead className="text-right text-xs uppercase">Credit</TableHead>}
-              {!hideBalances && <TableHead className="text-right text-xs uppercase">Balance</TableHead>}
-            </TableRow>
-          </TableHeader>
+          <FxAgentEurStatementSection2
+            recordChanges={recordChanges}
+            allSelected={allSelected}
+            selectable={selectable}
+            setSelectedIds={setSelectedIds}
+            hideBalances={hideBalances}
+          />
           <TableBody>
-            <TableRow className="bg-accent/20" data-testid="fx-agent-eur-opening">
-              <TableCell />
-              <TableCell colSpan={3} className="font-semibold text-sm">
-                Opening Balance
-              </TableCell>
-              {!hideBalances && (
-                <>
-                  <TableCell />
-                  <TableCell />
-                  <TableCell className="text-right font-mono font-semibold">{format(data.openingEur)}</TableCell>
-                </>
-              )}
-            </TableRow>
+            <FxAgentEurStatementSection3 hideBalances={hideBalances} format={format} data={data} />
             {operations.map((op) => {
               const canDelete =
                 recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;

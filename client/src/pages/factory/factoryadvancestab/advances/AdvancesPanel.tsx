@@ -1,5 +1,3 @@
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { Banknote, Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +7,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { fmt } from "../utils";
 import { BulkAdvanceDialog } from "../dialogs/BulkAdvanceDialog";
 import { RecordAdvanceDialog } from "../dialogs/RecordAdvanceDialog";
@@ -24,6 +21,8 @@ import type { useAdvancesModel } from "./useAdvancesModel";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 import { AdvancesPanelSection } from "./AdvancesPanelSection";
 import { AdvancesPanelSection2 } from "./AdvancesPanelSection2";
+import { AdvancesPanelSection1 } from "./AdvancesPanelSection1";
+import { AdvancesPanelSection3 } from "./AdvancesPanelSection3";
 
 export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel> }) {
   const {
@@ -105,42 +104,7 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
   return (
     <div className="space-y-5">
       {/* Stats pills */}
-      <div className="flex flex-wrap gap-3">
-        {isLoading ? (
-          <>
-            <Skeleton className="h-10 w-40 rounded-lg" />
-            <Skeleton className="h-10 w-44 rounded-lg" />
-            <Skeleton className="h-10 w-32 rounded-lg" />
-          </>
-        ) : (
-          <>
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-              <Banknote className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Total Given</span>
-              <span className="font-semibold font-mono" data-testid="text-advances-total-given">
-                {fmt(stats.totalGiven)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-              <Banknote className="h-4 w-4 text-amber-500" />
-              <span className="text-muted-foreground">Outstanding</span>
-              <span
-                className="font-semibold font-mono text-amber-600 dark:text-amber-400"
-                data-testid="text-advances-outstanding"
-              >
-                {fmt(stats.totalOutstanding)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-              <Users className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Active</span>
-              <span className="font-semibold" data-testid="text-advances-active-count">
-                {stats.outstandingCount}
-              </span>
-            </div>
-          </>
-        )}
-      </div>
+      <AdvancesPanelSection1 isLoading={isLoading} stats={stats} />
 
       {/* Filter + actions row */}
       <AdvancesPanelSection2
@@ -163,39 +127,15 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
 
       {/* Bulk action bar — visible when rows are selected */}
       {selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/60 px-4 py-3">
-          <span className="text-sm font-medium">
-            {selectedIds.size} advance{selectedIds.size !== 1 ? "s" : ""} selected
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setSelectedIds(new Set())}
-            data-testid="button-clear-selection"
-          >
-            Clear
-          </Button>
-          {canChangeExistingRecords && (
-            <div className="flex items-center gap-2 ml-auto flex-wrap">
-              <UnifiedAccountPicker
-                options={(cashAccounts || []).map((a) => ({ value: String(a.id), name: a.name }))}
-                value={bulkCashAccountId}
-                onChange={setBulkCashAccountId}
-                placeholder={"Select cash account…"}
-                testId={"select-bulk-cash-account"}
-                className="w-52"
-              />
-              <Button
-                onClick={() => bulkUpdateCashAccountMutation.mutate()}
-                disabled={!bulkCashAccountId || bulkUpdateCashAccountMutation.isPending}
-                data-testid="button-bulk-update-cash-account"
-              >
-                {bulkUpdateCashAccountMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Update Cash Account
-              </Button>
-            </div>
-          )}
-        </div>
+        <AdvancesPanelSection3
+          selectedIds={selectedIds}
+          setSelectedIds={setSelectedIds}
+          canChangeExistingRecords={canChangeExistingRecords}
+          cashAccounts={cashAccounts}
+          bulkCashAccountId={bulkCashAccountId}
+          setBulkCashAccountId={setBulkCashAccountId}
+          bulkUpdateCashAccountMutation={bulkUpdateCashAccountMutation}
+        />
       )}
 
       {/* Table */}

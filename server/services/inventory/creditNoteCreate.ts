@@ -22,7 +22,7 @@ import {
 import { assertZmwImportPrices, resolveLockedZmwPosCurrency } from "../pos/posZmwRatePolicy";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
 import { logAudit } from "../../routes/_helpers";
-import { applyNoteLineInventoryTx, type NoteType, postNoteRevaluationTx } from "./creditNoteInventory";
+import { applyNoteLineInventoryTx, postNoteRevaluationTx } from "./creditNoteInventory";
 import { postStockMovementTx } from "./stockMovementIntegrityService";
 import { allocateVoucherNumberTx } from "../accounting/voucherNumbering";
 import {
@@ -30,29 +30,8 @@ import {
   getOrCreateSalesReturnsAccount,
   normEntryAmounts,
 } from "../../routes/getOrCreateSalesReturnsAccount";
-
-type Amount = string | number;
-/** One line of a note as the route receives it (a JSON body, checked below). */
-export type CreditNoteLineBody = {
-  stockItemId: number;
-  locationId: number;
-  quantity: Amount;
-  refundRate: Amount;
-  rate?: Amount;
-  inventoryCost: Amount;
-  originalCurrencyRate?: number | null;
-};
-/** A note as the route receives it (POST and PATCH /api/credit-notes). */
-export type CreditNoteBody = {
-  noteType?: NoteType;
-  voucherDate?: string;
-  cashAccountId?: number;
-  cashAccountType?: string;
-  description?: string | null;
-  items?: CreditNoteLineBody[];
-  currency?: string | null;
-  exchangeRate?: Amount | null;
-};
+import type { CreditNoteBody } from "./creditNoteCreateTypes";
+export type { CreditNoteLineBody, CreditNoteBody } from "./creditNoteCreateTypes";
 
 export async function createCreditNoteTx(
   tx: DbTransaction,

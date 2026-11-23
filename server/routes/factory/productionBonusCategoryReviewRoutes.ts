@@ -5,30 +5,16 @@ import { requireAuth } from "../../auth";
 import { requireFactoryTabAccess } from "../../lib/factoryAccessControl";
 import { logger } from "../../lib/logger";
 import { resultRows } from "../../lib/queryResult";
-import { z } from "zod";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest } from "../../lib/validateRequest";
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
-import { isProductionWorkday, mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
+import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import { previewProductionBonusCategories } from "../../services/factory/productionBonusCategoryCalculator";
 import {
   categoryReviewSnapshotPayload,
   categoryReviewSnapshotToken,
 } from "../../services/factory/categoryBonusReviewSnapshot";
+import { decideInput, parseRequest } from "./productionBonusCategoryReviewRoutesHelpers";
 
-// parseRequest keeps its own checks and message; this fixes the shape the
-// category preview panel sends.
-const decideInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    date: z.string().optional(),
-    workerId: z.number().optional(),
-    decision: z.string().optional(),
-    expectedAmount: z.string().optional(),
-    reviewToken: z.string().optional(),
-    confirm: z.boolean().optional(),
-    note: z.string().optional(),
-  }),
-} satisfies RequestSchemas;
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const canReview = (req: Request): boolean =>
   ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
@@ -64,44 +50,6 @@ type StoredReview = {
   note: string | null;
   date: string;
 };
-
-function parseRequest(body: unknown): {
-  date: string;
-  workerId: number;
-  decision: "approved" | "rejected";
-  expectedAmount: string;
-  reviewToken: string;
-  note: string;
-} | null {
-  if (!body || typeof body !== "object") return null;
-  const input = body as Record<string, unknown>;
-  const workerId = input.workerId;
-  if (
-    input.confirm !== true ||
-    !isBonusCategoryDate(input.date) ||
-    !isProductionWorkday(input.date) ||
-    typeof workerId !== "number" ||
-    !Number.isSafeInteger(workerId) ||
-    workerId <= 0 ||
-    (input.decision !== "approved" && input.decision !== "rejected") ||
-    typeof input.expectedAmount !== "string" ||
-    !/^(?:0|[1-9]\d{0,11})\.\d{2}$/.test(input.expectedAmount) ||
-    typeof input.reviewToken !== "string" ||
-    !/^[a-f0-9]{64}$/.test(input.reviewToken) ||
-    (input.note !== undefined && typeof input.note !== "string")
-  )
-    return null;
-  const note = typeof input.note === "string" ? input.note.trim() : "";
-  if (note.length > 500) return null;
-  return {
-    date: input.date,
-    workerId,
-    decision: input.decision,
-    expectedAmount: input.expectedAmount,
-    reviewToken: input.reviewToken,
-    note,
-  };
-}
 
 export function registerProductionBonusCategoryReviewRoutes(app: Express): void {
   app.get(

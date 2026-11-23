@@ -24,18 +24,8 @@ import {
   sendWorkbook,
   sendRouteError,
 } from "./factoryArabicTranslationRoutesHelpers";
-import { z } from "zod";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-
-// Multipart form fields (client/src/components/FactoryArabicTranslationActions.tsx createFormData).
-const workbookPreviewInput = {
-  query: emptyQuery,
-  body: z.union([z.undefined(), z.strictObject({ mode: z.string().optional() })]),
-} satisfies RequestSchemas;
-const workbookApplyInput = {
-  query: emptyQuery,
-  body: z.union([z.undefined(), z.strictObject({ mode: z.string().optional(), previewToken: z.string().optional() })]),
-} satisfies RequestSchemas;
+import { validateRequest } from "../../lib/validateRequest";
+import { workbookPreviewInput, workbookApplyInput } from "./factoryArabicTranslationRoutesParts";
 
 export function registerFactoryArabicTranslationRoutes(app: Express) {
   app.get(

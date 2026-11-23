@@ -7,19 +7,11 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Separator } from "@/components/ui/separator";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { XCircle, Upload, Eye, Trash2, Check, X, Paperclip, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ShippingDocument } from "../types";
 import { LIST_KEY } from "../utils";
+import { DocumentsModalSection1 } from "./DocumentsModalSection1";
 
 export function DocumentsModal({
   open,
@@ -152,186 +144,27 @@ export function DocumentsModal({
   }
 
   return (
-    <Dialog
+    <DocumentsModalSection1
       open={open}
-      onOpenChange={(v) => {
-        if (!v) onClose();
-      }}
-    >
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Paperclip className="h-4 w-4" />
-            Documents
-            <span className="font-mono text-sm text-muted-foreground font-normal">{invoiceNumber}</span>
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          {isLoading ? (
-            <LoadingState title="Loading documents…" className="py-8" />
-          ) : isError && docs.length === 0 ? (
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-8" />
-          ) : docs.length === 0 ? (
-            <EmptyState
-              icon={XCircle}
-              iconClassName="text-red-400"
-              title="No documents uploaded yet"
-              className="py-8"
-            />
-          ) : (
-            <div className="border rounded-md overflow-hidden">
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs">Name</TableHead>
-                    <TableHead className="text-xs">Type</TableHead>
-                    <TableHead className="text-xs">Size</TableHead>
-                    <TableHead className="text-xs">Uploaded by</TableHead>
-                    <TableHead className="w-20" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {docs.map((doc) =>
-                    doc.isGhost ? (
-                      <TableRow key={doc.id} data-testid={`row-doc-${doc.id}`} className="bg-destructive/5">
-                        <TableCell colSpan={4} className="py-2">
-                          <p className="text-xs font-medium text-destructive">Broken record</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            No file is attached to this record. Delete it and re-upload.
-                          </p>
-                        </TableCell>
-                        <TableCell className="py-2">
-                          {recordChanges.allowed && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              disabled={deleteMutation.isPending}
-                              onClick={() => deleteMutation.mutate(doc.id)}
-                              data-testid={`button-remove-doc-${doc.id}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      <TableRow key={doc.id} data-testid={`row-doc-${doc.id}`}>
-                        <TableCell
-                          className="text-sm font-medium max-w-[130px] truncate"
-                          title={doc.displayName || doc.originalName}
-                        >
-                          {doc.displayName || doc.originalName || "—"}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs">
-                            {(doc.fileType || "FILE").split("/").pop()?.toUpperCase() || "FILE"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                          {fmtSize(doc.fileSize)}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{doc.uploadedBy || "—"}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => handleViewDoc(doc)}
-                              data-testid={`button-view-doc-${doc.id}`}
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </Button>
-                            {recordChanges.allowed && (
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                disabled={deleteMutation.isPending}
-                                onClick={() => deleteMutation.mutate(doc.id)}
-                                data-testid={`button-remove-doc-${doc.id}`}
-                              >
-                                <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-
-          {recordChanges.allowed && <Separator />}
-
-          {recordChanges.allowed && (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Upload Document</p>
-              <p className="text-xs text-muted-foreground">Max 25 MB per file.</p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                onChange={handleFileSelect}
-                data-testid="input-file-upload"
-              />
-              {pendingFile ? (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground border rounded-md px-2 py-1.5">
-                    <Paperclip className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{pendingFile.name}</span>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Display Name</Label>
-                    <Input
-                      value={newDocName}
-                      onChange={(e) => setNewDocName(e.target.value)}
-                      placeholder="e.g. Packing List"
-                      className="h-8 text-sm"
-                      data-testid="input-doc-name"
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      onClick={handleUpload}
-                      disabled={uploadMutation.isPending}
-                      data-testid="button-confirm-upload"
-                    >
-                      {uploadMutation.isPending ? (
-                        <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-                      ) : (
-                        <Check className="h-3.5 w-3.5 mr-1" />
-                      )}
-                      Upload Document
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setPendingFile(null)}>
-                      <X className="h-3.5 w-3.5 mr-1" /> Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  data-testid="button-upload-doc"
-                >
-                  <Upload className="h-3.5 w-3.5 mr-1" /> Choose File
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Close
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      onClose={onClose}
+      invoiceNumber={invoiceNumber}
+      isLoading={isLoading}
+      isError={isError}
+      docs={docs}
+      refetch={refetch}
+      recordChanges={recordChanges}
+      deleteMutation={deleteMutation}
+      fmtSize={fmtSize}
+      handleViewDoc={handleViewDoc}
+      fileInputRef={fileInputRef}
+      handleFileSelect={handleFileSelect}
+      pendingFile={pendingFile}
+      newDocName={newDocName}
+      setNewDocName={setNewDocName}
+      handleUpload={handleUpload}
+      uploadMutation={uploadMutation}
+      setPendingFile={setPendingFile}
+    />
   );
 }
 

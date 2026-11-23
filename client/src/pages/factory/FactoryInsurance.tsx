@@ -1,11 +1,9 @@
-import { Plus, Trash2, DollarSign, Loader2, Receipt, FileSpreadsheet } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { MONTHS, YEARS } from "./factoryinsurance/utils";
 import { MemberFormDialog } from "./factoryinsurance/components/MemberFormDialog";
 import { MemberStatementDrawer } from "./factoryinsurance/components/MemberStatementDrawer";
 import { InsuranceImportDialog } from "./factoryinsurance/components/InsuranceImportDialog";
@@ -14,6 +12,8 @@ import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { FactoryInsuranceCardSection } from "./FactoryInsuranceCardSection";
 import { FactoryInsuranceDialogSection, FactoryInsuranceSection } from "./FactoryInsuranceDialogSection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { FactoryInsuranceSection1 } from "./FactoryInsuranceSection1";
+import { FactoryInsuranceSection2 } from "./FactoryInsuranceSection2";
 
 export default function FactoryInsurance() {
   const {
@@ -83,60 +83,15 @@ export default function FactoryInsurance() {
   return (
     <div className="space-y-5 px-3 pb-6 pt-3 sm:px-6 sm:pt-5">
       {/* Payroll hub "Insurance" tab: the hub PageHeader titles the page; keep the actions only. */}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {recordChanges.allowed && canClearInsurance && (
-          <Button
-            variant="destructive"
-            className="rounded-xl border border-red-400/30 bg-red-600 text-white shadow-sm shadow-red-700/15 hover:bg-red-700"
-            onClick={() => setShowClearDialog(true)}
-            data-testid="button-clear-all-insurance"
-          >
-            <Trash2 className="h-4 w-4 mr-1" />
-            Clear All
-          </Button>
-        )}
-        {recordChanges.allowed && (
-          <>
-            <Button
-              variant="outline"
-              className="rounded-xl border-slate-300/80 bg-white/75 text-slate-800 shadow-sm hover:bg-blue-50 dark:border-slate-600/80 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:bg-blue-950/80"
-              onClick={() => setShowImportDialog(true)}
-              data-testid="button-import-insurance"
-            >
-              <FileSpreadsheet className="h-4 w-4 mr-1" />
-              Import Excel
-            </Button>
-            <Button
-              variant="outline"
-              className="rounded-xl border-slate-300/80 bg-white/75 text-slate-800 shadow-sm hover:bg-blue-50 dark:border-slate-600/80 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:bg-blue-950/80"
-              onClick={() => setShowExtraCharges(true)}
-              data-testid="button-extra-charges"
-            >
-              <Receipt className="h-4 w-4 mr-1" />
-              Add Extra Charges
-            </Button>
-            <Button
-              className="rounded-xl bg-gradient-to-r from-blue-700 to-blue-500 text-white shadow-md shadow-blue-700/20 hover:from-blue-800 hover:to-blue-600"
-              onClick={() => setShowGenDialog(true)}
-              data-testid="button-generate-entries"
-            >
-              <DollarSign className="h-4 w-4 mr-1" />
-              Generate Entries
-            </Button>
-          </>
-        )}
-        {recordChanges.canCreate("POST", "/api/insurance/members") && (
-          <Button
-            variant="outline"
-            className="rounded-xl border-blue-300 bg-blue-50 text-blue-900 shadow-sm hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-100 dark:hover:bg-blue-500/25"
-            onClick={() => setShowAddDialog(true)}
-            data-testid="button-add-member"
-          >
-            <Plus className="h-4 w-4 mr-1" />
-            Add Member
-          </Button>
-        )}
-      </div>
+      <FactoryInsuranceSection1
+        recordChanges={recordChanges}
+        canClearInsurance={canClearInsurance}
+        setShowClearDialog={setShowClearDialog}
+        setShowImportDialog={setShowImportDialog}
+        setShowExtraCharges={setShowExtraCharges}
+        setShowGenDialog={setShowGenDialog}
+        setShowAddDialog={setShowAddDialog}
+      />
 
       {/* Stats */}
       <FactoryInsuranceSection
@@ -277,64 +232,15 @@ export default function FactoryInsurance() {
       />
 
       {/* Generate Entries Dialog */}
-      <Dialog open={showGenDialog} onOpenChange={(v) => !v && setShowGenDialog(false)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Generate Insurance Entries</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Posts a journal voucher for all active members: Dr Insurance Expense / Cr each member's personal account.
-              Members whose start date falls within the month are prorated.
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Month</Label>
-                <Select value={String(genMonth)} onValueChange={(v) => setGenMonth(parseInt(v))}>
-                  <SelectTrigger data-testid="select-gen-month">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MONTHS.map((m, i) => (
-                      <SelectItem key={i + 1} value={String(i + 1)}>
-                        {m}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label>Year</Label>
-                <Select value={String(genYear)} onValueChange={(v) => setGenYear(parseInt(v))}>
-                  <SelectTrigger data-testid="select-gen-year">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {YEARS.map((y) => (
-                      <SelectItem key={y} value={String(y)}>
-                        {y}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowGenDialog(false)} data-testid="button-cancel-gen">
-              Cancel
-            </Button>
-            <Button
-              onClick={() => generateMutation.mutate()}
-              disabled={generateMutation.isPending}
-              data-testid="button-confirm-gen"
-            >
-              {generateMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-              Generate
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FactoryInsuranceSection2
+        showGenDialog={showGenDialog}
+        setShowGenDialog={setShowGenDialog}
+        genMonth={genMonth}
+        setGenMonth={setGenMonth}
+        genYear={genYear}
+        setGenYear={setGenYear}
+        generateMutation={generateMutation}
+      />
     </div>
   );
 }

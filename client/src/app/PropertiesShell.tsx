@@ -21,6 +21,7 @@ import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
 import { canUseAdminSearch, type ShellUser } from "./shellUser";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import "@/styles/properties-unified-theme.css";
+import "@/styles/properties-unified-themePart2.css";
 
 interface PropertiesShellProps {
   user: ShellUser;

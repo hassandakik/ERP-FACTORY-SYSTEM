@@ -4,6 +4,8 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { locations } from "./common";
 import { ledgerAccounts } from "./accounting";
+import { userCompanyRoles, roleFeaturePermissions, insertRoleFeaturePermissionSchema } from "./usersHelpers";
+export { userCompanyRoles, roleFeaturePermissions, insertRoleFeaturePermissionSchema } from "./usersHelpers";
 
 export const users = pgTable("users", {
   id: varchar("id")
@@ -42,28 +44,6 @@ export const insertUserSchema = createInsertSchema(users)
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
-
-export const userCompanyRoles = pgTable(
-  "user_company_roles",
-  {
-    id: serial("id").primaryKey(),
-    userId: varchar("user_id").notNull(),
-    companyId: integer("company_id").notNull(),
-    role: text("role").notNull(),
-    assignedLocationId: integer("assigned_location_id").references(() => locations.id, { onDelete: "restrict" }),
-    cashAccountId: integer("cash_account_id").references(() => ledgerAccounts.id, { onDelete: "restrict" }),
-    posStation: integer("pos_station"),
-    canSellNegativeStock: boolean("can_sell_negative_stock").notNull().default(false),
-    posViewOnly: boolean("pos_view_only").notNull().default(false),
-    daybookEditDays: integer("daybook_edit_days").notNull().default(0),
-    canAccessCustomers: boolean("can_access_customers").notNull().default(false),
-    canDeleteRecords: boolean("can_delete_records").notNull().default(false),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  },
-  (t) => ({
-    companyIdx: index("user_company_roles_company_idx").on(t.companyId),
-  })
-);
 
 export const insertUserCompanyRoleSchema = createInsertSchema(userCompanyRoles)
   .omit({
@@ -287,45 +267,6 @@ export const insertDirectMessageSchema = createInsertSchema(directMessages)
 
 export type InsertDirectMessage = z.infer<typeof insertDirectMessageSchema>;
 export type DirectMessage = typeof directMessages.$inferSelect;
-
-export const roleFeaturePermissions = pgTable(
-  "role_feature_permissions",
-  {
-    id: serial("id").primaryKey(),
-    companyId: integer("company_id").notNull(),
-    role: text("role").notNull(),
-    featureKey: text("feature_key").notNull(),
-    enabled: boolean("enabled").notNull().default(true),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  },
-  (t) => ({
-    uniqueCompanyRoleFeature: uniqueIndex("role_feature_permissions_unique").on(t.companyId, t.role, t.featureKey),
-  })
-);
-
-export const insertRoleFeaturePermissionSchema = createInsertSchema(roleFeaturePermissions)
-  .omit({
-    id: true,
-    createdAt: true,
-    updatedAt: true,
-  })
-  .extend({
-    companyId: z.number().min(1, "Company is required"),
-    role: z.enum([
-      "Developer",
-      "Admin",
-      "Owner",
-      "Manager",
-      "POS",
-      "Normal User",
-      "View Only",
-      "ERP Tester",
-      "Create Only",
-    ]),
-    featureKey: z.string().min(1, "Feature key is required"),
-    enabled: z.boolean().default(true),
-  });
 
 export type InsertRoleFeaturePermission = z.infer<typeof insertRoleFeaturePermissionSchema>;
 export type RoleFeaturePermission = typeof roleFeaturePermissions.$inferSelect;

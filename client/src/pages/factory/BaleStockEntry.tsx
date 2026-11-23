@@ -15,6 +15,7 @@ import { translateFactoryStaffTrackingText } from "@/i18n/factoryStaffTrackingTr
 import "./factoryTrackingModern.css";
 import "./factoryTrackingModernPart2.css";
 import "./baleStockEntryRefresh.css";
+import "./baleStockEntryRefreshPart2.css";
 import "./baleStockEntryModern.css";
 import "./baleStockEntryModernPart2.css";
 import "./stockEntryApprovedDesign.css";

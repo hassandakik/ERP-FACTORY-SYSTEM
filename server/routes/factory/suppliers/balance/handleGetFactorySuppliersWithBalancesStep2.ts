@@ -11,6 +11,8 @@ import {
   receivedValue,
   type MoneyBucket,
 } from "./handleGetFactorySuppliersWithBalancesStep1";
+import { computeStatsStep1 } from "./computeStatsStep1";
+import { computeStatsStep2 } from "./computeStatsStep2";
 
 export function handleGetFactorySuppliersWithBalancesStep2({
   allFxTransfers,
@@ -34,46 +36,10 @@ export function handleGetFactorySuppliersWithBalancesStep2({
 >) {
   // Helper to compute stats for a single supplier record
   const computeStats = (s: typeof factorySuppliers.$inferSelect, includeOtw: boolean = false) => {
-    const supplierContainers = containers.filter((c) => c.supplierId === s.id);
-    const payableContainers = supplierContainers.filter(
-      (c) => isPayableContainer(c) || (includeOtw && (c.status === "PENDING" || c.status === "IN_TRANSIT"))
-    );
-    const totalContainers = supplierContainers.length;
-    const totalKg = sumMoney(supplierContainers.map((c) => c.actualReceivedKg || c.totalKg));
-    // Commission accumulates under the supplier, EXCEPT:
-    // if this supplier is linked to a broker (has parentId), USD commission flows to the broker.
-    const commissionValue = payableContainers.reduce((sum, c) => {
-      const commAmt = toMoney(c.commissionAmount);
-      if (commAmt.lte(0)) return sum;
-      const commCurr = c.commissionCurrencyCode || c.currencyCode || "USD";
-      // Linked supplier: USD commission is absorbed by the parent broker — skip here
-      if (s.parentId && commCurr === "USD") return sum;
-      const commFx = resolveDisplayFx(
-        commCurr,
-        configuredFxRates[commCurr],
-        commCurr === (c.currencyCode || "USD") ? c.fxRateToUsd : undefined,
-        commCurr === (c.currencyCode || "USD") ? c.fxRateConfirmed : undefined
-      );
-      return sum.plus(commCurr === "USD" ? commAmt : commAmt.times(commFx));
-    }, ZERO);
-    const pendingConts = supplierContainers.filter((c) => c.status === "PENDING" || c.status === "IN_TRANSIT");
-    const pendingContainers = pendingConts.length;
-    const otwByCurrency: Record<string, number> = {};
-    for (const c of pendingConts) {
-      const cc = (c.currencyCode || "USD").toUpperCase();
-      otwByCurrency[cc] = (otwByCurrency[cc] || 0) + 1;
-    }
-    const receivedContainers = supplierContainers.filter(
-      (c) => c.status === "RECEIVED" || c.status === "PARTIALLY_RECEIVED" || c.status === "OFFLOADED"
-    ).length;
-    const lastContainerDate =
-      supplierContainers.length > 0
-        ? supplierContainers.reduce((latest: string | null, c) => {
-            const d = c.arrivalDate || c.createdAt.toISOString();
-            if (!latest) return d;
-            return new Date(d) > new Date(latest) ? d : latest;
-          }, null)
-        : null;
+    const step1Result = computeStatsStep1(containers, s, includeOtw, configuredFxRates);
+    const { supplierContainers, payableContainers, totalContainers, totalKg, commissionValue } = step1Result;
+    const step2Result = computeStatsStep2({ supplierContainers });
+    const { pendingContainers, otwByCurrency, receivedContainers, lastContainerDate } = step2Result;
     const supplierPayments = allPayments.filter((p) => p.supplierId === s.id);
     const totalPaid = sumMoney(supplierPayments.map((p) => p.amountUsd));
     // Per-currency balances (original currency, not converted).

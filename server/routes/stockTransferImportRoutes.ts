@@ -32,46 +32,8 @@ import {
 } from "./registerStockTransferImportRoutesPart1";
 import { registerStockTransferImportRoutesPart2 } from "./registerStockTransferImportRoutesPart2";
 import { registerStockTransferImportRoutesPart3 } from "./registerStockTransferImportRoutesPart3";
-import { z } from "zod";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-
-const idLike = z.union([z.number(), z.string()]).nullable().optional();
-/**
- * Sent by client/src/pages/vouchers/stock-transfer-form/useStockTransferFormModelPart4.ts, which posts back the
- * validate-multi-source items (stockTransferImportTypes.ts ValidatedStockTransferItem); not used: the server
- * re-derives names, stock and rates.
- */
-const echoedValidationField = z.unknown().optional();
-const importMultiSourceInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    destinationLocationId: idLike,
-    transferDate: z.string().nullable().optional(),
-    notes: z.string().nullable().optional(),
-    items: z
-      .array(
-        z.strictObject({
-          stockItemId: idLike,
-          sourceLocationId: idLike,
-          quantity: z.union([z.number(), z.string()]).nullable().optional(),
-          // A row the validation step flagged; the handler refuses the import.
-          error: z.unknown().optional(),
-          rowNum: echoedValidationField,
-          barcode: echoedValidationField,
-          sourceLocation: echoedValidationField,
-          stockItemName: echoedValidationField,
-          stockItemUom: echoedValidationField,
-          currentStock: echoedValidationField,
-          remainingStock: echoedValidationField,
-          averageRate: echoedValidationField,
-          rate: echoedValidationField,
-          warning: echoedValidationField,
-        })
-      )
-      .nullable()
-      .optional(),
-  }),
-} satisfies RequestSchemas;
+import { validateRequest } from "../lib/validateRequest";
+import { importMultiSourceInput } from "./stockTransferImportRoutesHelpers";
 
 export function registerStockTransferImportRoutes(app: Express) {
   registerStockTransferImportRoutesPart1(app);

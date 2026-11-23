@@ -10,10 +10,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Layers } from "lucide-react";
 import type { SupplierDialogsProps } from "./SupplierDialogsTypes";
+import { SupplierDialogsSection1 } from "./SupplierDialogsSection1";
 
 export function SupplierDialogs({
   createOpen,
@@ -223,109 +222,12 @@ export function SupplierDialogs({
               </DialogFooter>
             </div>
           ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label>Currency</Label>
-                  <Input
-                    value={bulkFxForm.fromCurrencyCode}
-                    onChange={(e) =>
-                      setBulkFxForm(
-                        (f: {
-                          fromCurrencyCode: string;
-                          totalAmount: string;
-                          fxRateToUsd: string;
-                          date: string;
-                          notes: string;
-                          order: "oldest" | "newest";
-                        }) => ({ ...f, fromCurrencyCode: e.target.value.toUpperCase() })
-                      )
-                    }
-                    maxLength={10}
-                    placeholder="EUR"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label>Total Amount</Label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={bulkFxForm.totalAmount}
-                    onChange={(e) =>
-                      setBulkFxForm(
-                        (f: {
-                          fromCurrencyCode: string;
-                          totalAmount: string;
-                          fxRateToUsd: string;
-                          date: string;
-                          notes: string;
-                          order: "oldest" | "newest";
-                        }) => ({ ...f, totalAmount: e.target.value })
-                      )
-                    }
-                    placeholder="e.g. 50000"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label>1 {bulkFxForm.fromCurrencyCode || "CCY"} = X USD (rate)</Label>
-                  <Input
-                    type="number"
-                    step="0.0001"
-                    value={bulkFxForm.fxRateToUsd}
-                    onChange={(e) =>
-                      setBulkFxForm(
-                        (f: {
-                          fromCurrencyCode: string;
-                          totalAmount: string;
-                          fxRateToUsd: string;
-                          date: string;
-                          notes: string;
-                          order: "oldest" | "newest";
-                        }) => ({ ...f, fxRateToUsd: e.target.value })
-                      )
-                    }
-                    placeholder="e.g. 1.08"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label>Entry Date</Label>
-                  <Input
-                    type="date"
-                    value={bulkFxForm.date}
-                    onChange={(e) =>
-                      setBulkFxForm(
-                        (f: {
-                          fromCurrencyCode: string;
-                          totalAmount: string;
-                          fxRateToUsd: string;
-                          date: string;
-                          notes: string;
-                          order: "oldest" | "newest";
-                        }) => ({ ...f, date: e.target.value })
-                      )
-                    }
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setBulkFxOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={() => bulkFxPreviewMutation.mutate(undefined)}
-                  disabled={
-                    bulkFxPreviewMutation.isPending ||
-                    !bulkFxForm.fromCurrencyCode ||
-                    !bulkFxForm.totalAmount ||
-                    !bulkFxForm.fxRateToUsd
-                  }
-                >
-                  {bulkFxPreviewMutation.isPending ? "Loading preview..." : "Preview Settlement"}
-                </Button>
-              </DialogFooter>
-            </div>
+            <SupplierDialogsSection1
+              bulkFxForm={bulkFxForm}
+              setBulkFxForm={setBulkFxForm}
+              setBulkFxOpen={setBulkFxOpen}
+              bulkFxPreviewMutation={bulkFxPreviewMutation}
+            />
           )}
         </DialogContent>
       </Dialog>

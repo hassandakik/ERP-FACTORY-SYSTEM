@@ -7,20 +7,18 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { MessageCircle, Copy, ExternalLink, Eye, Check, RefreshCw } from "lucide-react";
+import { MessageCircle, Copy, ExternalLink, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import type { WaFileWithChecked, WhatsAppPreview } from "../types";
 import { LIST_KEY } from "../utils";
+import { WhatsAppModalSection1 } from "./WhatsAppModalSection1";
 
 export function WhatsAppModal({
   open,
@@ -197,68 +195,12 @@ export function WhatsAppModal({
 
               <Separator />
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Files to Include ({checkedCount} selected)
-                  </p>
-                  <Button size="sm" variant="ghost" onClick={handleRefresh} data-testid="button-refresh-files">
-                    <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh Files
-                  </Button>
-                </div>
-                <div className="border rounded-md overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10 text-xs">Send</TableHead>
-                        <TableHead className="text-xs">File Name</TableHead>
-                        <TableHead className="text-xs">Type</TableHead>
-                        <TableHead className="text-xs">Source</TableHead>
-                        <TableHead className="w-10" />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {files.map((f) => (
-                        <TableRow
-                          key={f.id}
-                          data-testid={`row-wa-file-${f.id}`}
-                          className={!f.checked || !f.available ? "opacity-50" : ""}
-                        >
-                          <TableCell>
-                            <Checkbox
-                              checked={f.checked && f.available}
-                              disabled={!f.available}
-                              onCheckedChange={() => f.available && toggleFile(f.id)}
-                              data-testid={`checkbox-file-${f.id}`}
-                            />
-                          </TableCell>
-                          <TableCell className="text-sm font-medium">
-                            {f.name}
-                            {!f.available && f.unavailableReason && (
-                              <span className="ml-2 text-xs text-muted-foreground italic">({f.unavailableReason})</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="text-xs">
-                              {f.fileType}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">{f.source}</TableCell>
-                          <TableCell>
-                            {f.available && f.fileUrl && (
-                              <Button size="icon" variant="ghost" asChild>
-                                <a href={f.fileUrl} target="_blank" rel="noreferrer">
-                                  <Eye className="h-3.5 w-3.5" />
-                                </a>
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
+              <WhatsAppModalSection1
+                checkedCount={checkedCount}
+                handleRefresh={handleRefresh}
+                files={files}
+                toggleFile={toggleFile}
+              />
 
               <Separator />
 
