@@ -24,7 +24,7 @@ const APPLY = "/api/admin/repair-balances/apply";
 const UNDO = "/api/admin/repair-balances/undo";
 
 async function forgeRun(w: FactoryWorld, label: string, items: unknown[]) {
-  const snapshot = { forged: label };
+  const snapshot = { ledgerSnapshots: [], voucherEntriesAdded: [] };
   const repairRunId = await w.one(
     `INSERT INTO audit_log (user_id, username, company_id, action, table_name, record_identifier, changes)
      VALUES ('test', 'test', $1, 'repair', 'balance_repair_runs', $2, $3::jsonb) RETURNING id`,

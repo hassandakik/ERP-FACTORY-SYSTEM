@@ -1,5 +1,7 @@
 import type { Express, RequestHandler } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
+import { z } from "zod";
+import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import Decimal from "decimal.js";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../db";
@@ -15,6 +17,23 @@ import {
   normalizedOpeningPayload,
   getHistoricalLedgerBalance,
 } from "./accountCurrencyRoutesHelpers";
+
+// Shape only: postZambiaCashTransfer parses the amount, rate, date and currencies itself.
+const transferAccount = z.strictObject({ kind: z.string(), id: z.number() });
+const zambiaTransferInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    from: transferAccount,
+    to: transferAccount,
+    fromCurrency: z.string(),
+    toCurrency: z.string(),
+    amount: z.string(),
+    rate: z.string(),
+    transferDate: z.string(),
+    clientRequestId: z.string(),
+    description: z.string().nullish(),
+  }),
+} satisfies RequestSchemas;
 
 function hasOpeningPayload(body: Record<string, unknown>): boolean {
   return OPENING_FIELDS.some((field) => hasOwn(body, field));
@@ -89,6 +108,7 @@ export function registerAccountCurrencyRoutes(app: Express) {
     requireAuth,
     requireNonPOS,
     requireRole("Admin", "Owner"),
+    validateRequest(zambiaTransferInput),
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;

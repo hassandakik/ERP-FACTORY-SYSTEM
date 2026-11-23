@@ -20,14 +20,19 @@ import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { StockDocumentIdempotencyError } from "../../services/inventory/stockDocumentIdempotency";
 import { registerStockTransferCreateRoutesStep1 } from "./registerStockTransferCreateRoutesStep1";
+import { validateRequest } from "../../lib/validateRequest";
+import { createStockTransferInput } from "./createSchemas";
 import {
   registerStockTransferCreateRoutesStep2,
   resolvePosTransferRecipientLocationId,
 } from "./registerStockTransferCreateRoutesStep2";
 
+// Built once; mounted after requireAuth on both create paths.
+const validateCreate = validateRequest(createStockTransferInput);
+
 export function registerStockTransferCreateRoutes(app: Express) {
   // Stock Transfers - POST endpoint (supports both creating new and using existing voucher)
-  app.post(["/api/stock-transfers", "/api/stock-transfer-orders"], requireAuth, async (req, res) => {
+  app.post(["/api/stock-transfers", "/api/stock-transfer-orders"], requireAuth, validateCreate, async (req, res) => {
     const _t = Date.now();
     const _uid = req.session.userId;
     const _cid = req.session.currentCompanyId;

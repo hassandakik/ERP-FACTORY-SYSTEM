@@ -1,11 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { LoadingState } from "@/components/ui/page-state";
-import { FACTORY_MOBILE_ACTION_BAR_CLEARANCE, FactoryMobileActionBar } from "@/components/ui/factory-mobile";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Check, AlertTriangle, CheckCircle, Package, Wrench, RefreshCw } from "lucide-react";
+import { FACTORY_MOBILE_ACTION_BAR_CLEARANCE } from "@/components/ui/factory-mobile";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fmtNum } from "./factorypendinginvoiceverify/utils";
 import { FactoryPendingInvoiceVerifyDialog1 } from "./factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDialog1";
 import { FactoryPendingInvoiceVerifyDialog2 } from "./factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDialog2";
 import { FactoryPendingInvoiceVerifyDialog3 } from "./factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDialog3";
@@ -23,6 +19,9 @@ import {
   FactoryPendingInvoiceVerifyCardSection2,
   FactoryPendingInvoiceVerifySection,
 } from "./FactoryPendingInvoiceVerifyCardSection";
+import { FactoryPendingInvoiceVerifySection1 } from "./FactoryPendingInvoiceVerifySection1";
+import { FactoryPendingInvoiceVerifySection2 } from "./FactoryPendingInvoiceVerifySection2";
+import { FactoryPendingInvoiceVerifySection3 } from "./FactoryPendingInvoiceVerifySection3";
 
 export default function FactoryPendingInvoiceVerify() {
   const {
@@ -136,35 +135,11 @@ export default function FactoryPendingInvoiceVerify() {
 
       {/* Fallback notice — shown only to Developer role when bale records are missing but order lines cover the data */}
       {!verificationLoading && verification?.dataSource === "order_lines" && currentUser?.role === "Developer" && (
-        <div
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-4"
-          data-testid="panel-order-lines-fallback"
-        >
-          <div className="flex items-start gap-3">
-            <Package className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                Bale counts sourced from order summary
-              </p>
-              <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">
-                Individual bale scan records are unavailable, but per-article totals are intact. All counts and weights
-                shown are accurate. If you need individual bale-level detail, use <strong>Recover Bales</strong>.
-              </p>
-            </div>
-          </div>
-          {isAdminOrOwner && canChange && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowRecoverDialog(true)}
-              className="border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-200"
-              data-testid="button-recover-bales-from-notice"
-            >
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Recover Bales
-            </Button>
-          )}
-        </div>
+        <FactoryPendingInvoiceVerifySection1
+          isAdminOrOwner={isAdminOrOwner}
+          canChange={canChange}
+          setShowRecoverDialog={setShowRecoverDialog}
+        />
       )}
 
       {/* Recovery banner — shown when the order has 0 linked bales, no fallback, and the user is admin */}
@@ -251,47 +226,20 @@ export default function FactoryPendingInvoiceVerify() {
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-2"></div>
-
-        {/* Phones pin the verification actions above the home indicator; sm+ keeps the inline row. */}
-        <FactoryMobileActionBar
-          className={`sm:items-center sm:gap-2 ${(isPending || isVerified) && canChange ? "" : "hidden sm:flex"}`}
-          data-testid="verify-mobile-actions"
-        >
-          {isPending && canChange && (
-            <Button
-              onClick={() => setShowApproveDialog(true)}
-              disabled={verifyMutation.isPending}
-              data-testid="button-approve-verify"
-            >
-              <Check className="mr-2 h-4 w-4" />
-              Approve & Verify
-            </Button>
-          )}
-          {isVerified && isDeveloper && canChange && orderDetail?.invoiceNumber && (
-            <Button
-              variant="outline"
-              onClick={() => setShowFixBalesDialog(true)}
-              disabled={forceSyncMutation.isPending}
-              data-testid="button-fix-bale-status"
-            >
-              <Wrench className="mr-2 h-4 w-4" />
-              Fix Bale Statuses
-            </Button>
-          )}
-          {isVerified && canChange && (
-            <Button
-              onClick={fetchFinalizePreview}
-              disabled={finalizeMutation.isPending || previewLoading}
-              data-testid="button-finalize-invoice"
-            >
-              <CheckCircle className="mr-2 h-4 w-4" />
-              Finalize Invoice
-            </Button>
-          )}
-        </FactoryMobileActionBar>
-      </div>
+      <FactoryPendingInvoiceVerifySection2
+        isPending={isPending}
+        isVerified={isVerified}
+        canChange={canChange}
+        setShowApproveDialog={setShowApproveDialog}
+        verifyMutation={verifyMutation}
+        isDeveloper={isDeveloper}
+        orderDetail={orderDetail}
+        setShowFixBalesDialog={setShowFixBalesDialog}
+        forceSyncMutation={forceSyncMutation}
+        fetchFinalizePreview={fetchFinalizePreview}
+        finalizeMutation={finalizeMutation}
+        previewLoading={previewLoading}
+      />
 
       <FactoryPendingInvoiceVerifyDialog1 model={model} />
 
@@ -313,58 +261,14 @@ export default function FactoryPendingInvoiceVerify() {
           (activeProformaId ? `Proforma #${activeProformaId}` : null);
         const proformaLines = viewedMasterProforma?.lines ?? [];
         return (
-          <Dialog open={showViewProformaDialog} onOpenChange={setShowViewProformaDialog}>
-            <DialogContent className="max-w-lg" data-testid="dialog-view-proforma">
-              <DialogHeader>
-                <DialogTitle>{activeProformaName ? `Proforma: ${activeProformaName}` : "Linked Proforma"}</DialogTitle>
-              </DialogHeader>
-              {!activeProformaId ? (
-                <p className="text-sm text-muted-foreground italic" data-testid="text-no-proforma-linked">
-                  No proforma is linked to this order.
-                </p>
-              ) : !viewedMasterProforma ? (
-                <LoadingState title="Loading original proforma..." />
-              ) : proformaLines.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic" data-testid="text-proforma-no-lines">
-                  This proforma has no lines.
-                </p>
-              ) : (
-                <div className="overflow-auto max-h-[60vh]">
-                  <Table mobileLayout="cards" data-testid="table-view-proforma">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Article</TableHead>
-                        <TableHead>Product</TableHead>
-                        <TableHead className="text-right">Expected Qty</TableHead>
-                        <TableHead className="text-right">Price / Bale</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {proformaLines.map((line, idx) => (
-                        <TableRow key={idx} data-testid={`row-view-proforma-${line.articleCode}`}>
-                          <TableCell className="font-mono text-sm">{line.articleCode}</TableCell>
-                          <TableCell className="text-sm">{line.productName}</TableCell>
-                          <TableCell className="text-right text-sm">{line.quantity}</TableCell>
-                          <TableCell className="text-right text-sm font-medium">
-                            ${fmtNum(parseFloat(line.pricePerBale) || 0)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-              <div className="flex justify-end">
-                <Button
-                  variant="outline"
-                  onClick={() => setShowViewProformaDialog(false)}
-                  data-testid="button-close-view-proforma"
-                >
-                  Close
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <FactoryPendingInvoiceVerifySection3
+            showViewProformaDialog={showViewProformaDialog}
+            setShowViewProformaDialog={setShowViewProformaDialog}
+            activeProformaName={activeProformaName}
+            activeProformaId={activeProformaId}
+            viewedMasterProforma={viewedMasterProforma}
+            proformaLines={proformaLines}
+          />
         );
       })()}
 

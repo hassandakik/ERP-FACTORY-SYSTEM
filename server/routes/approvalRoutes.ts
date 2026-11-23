@@ -2,9 +2,11 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { db } from "../db";
 import { requireAuth } from "../auth";
+import { validateRequest } from "../lib/validateRequest";
 import { approvalRequests } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { logAudit } from "./_helpers";
+import { createApprovalInput, reviewApprovalInput, approvalActionInput } from "./approvalRoutesHelpers";
 
 export function registerApprovalRoutes(app: Express) {
   // ── List all requests for company (Admin / Developer / Owner only) ──────────
@@ -51,7 +53,7 @@ export function registerApprovalRoutes(app: Express) {
   });
 
   // ── Create a new approval request ──────────────────────────────────────────
-  app.post("/api/approvals", requireAuth, async (req, res) => {
+  app.post("/api/approvals", requireAuth, validateRequest(createApprovalInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -101,7 +103,7 @@ export function registerApprovalRoutes(app: Express) {
   });
 
   // ── Approve a pending request (Admin / Developer, not own request) ──────────
-  app.post("/api/approvals/:id/approve", requireAuth, async (req, res) => {
+  app.post("/api/approvals/:id/approve", requireAuth, validateRequest(reviewApprovalInput), async (req, res) => {
     try {
       const role = req.session.currentRole ?? "";
       if (!["Admin", "Developer"].includes(role)) {
@@ -157,7 +159,7 @@ export function registerApprovalRoutes(app: Express) {
   });
 
   // ── Reject a pending request (Admin / Developer, not own request) ───────────
-  app.post("/api/approvals/:id/reject", requireAuth, async (req, res) => {
+  app.post("/api/approvals/:id/reject", requireAuth, validateRequest(reviewApprovalInput), async (req, res) => {
     try {
       const role = req.session.currentRole ?? "";
       if (!["Admin", "Developer"].includes(role)) {
@@ -213,7 +215,7 @@ export function registerApprovalRoutes(app: Express) {
   });
 
   // ── Mark an approved request as executed ────────────────────────────────────
-  app.post("/api/approvals/:id/execute", requireAuth, async (req, res) => {
+  app.post("/api/approvals/:id/execute", requireAuth, validateRequest(approvalActionInput), async (req, res) => {
     try {
       const role = req.session.currentRole ?? "";
       if (!["Admin", "Developer"].includes(role)) {
@@ -261,7 +263,7 @@ export function registerApprovalRoutes(app: Express) {
   });
 
   // ── Cancel own pending request ──────────────────────────────────────────────
-  app.delete("/api/approvals/:id", requireAuth, async (req, res) => {
+  app.delete("/api/approvals/:id", requireAuth, validateRequest(approvalActionInput), async (req, res) => {
     try {
       const userId = req.session.userId!;
       const companyId = req.session.currentCompanyId;

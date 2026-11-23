@@ -281,7 +281,9 @@ runner suite redefines a CHECK from source SQL before adopting.
    `DATABASE_URL=postgresql://…/scratch npm run db:manifest`. Commit both `.tsv` files.
 5. Test locally against an empty database (`db:migrate`, `db:verify`) and
    against a restore of production (`db:migrate`, then smoke tests).
-6. CI ("Database Migrations" workflow) re-runs all of this.
+6. CI re-runs all of this in the *Migrations (fresh install, adoption, no-DDL
+   boot)* job of `.github/workflows/pr-checks.yml`, on every PR and every push
+   to `main`.
 
 ## Deployment
 

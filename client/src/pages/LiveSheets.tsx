@@ -1,12 +1,10 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/PageHeader";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -24,22 +22,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { z } from "zod";
-import { ExternalLink, Plus, Pencil, Trash2, Sheet } from "lucide-react";
+import { Plus, Sheet } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { AuthMe } from "@shared/apiTypes";
-
-interface LiveSpreadsheet {
-  id: number;
-  name: string;
-  url: string;
-  description: string | null;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+import { LiveSheetsSection1, type LiveSpreadsheet } from "./LiveSheetsSection1";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -255,66 +244,7 @@ export default function LiveSheets() {
           className="py-12"
         />
       ) : (
-        <div className="space-y-3">
-          {sheets.map((sheet) => (
-            <Card key={sheet.id} data-testid={`card-sheet-${sheet.id}`}>
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold truncate" data-testid={`text-sheet-name-${sheet.id}`}>
-                        {sheet.name}
-                      </span>
-                      {isAdmin && !sheet.isActive && (
-                        <Badge variant="secondary" className="text-xs">
-                          Inactive
-                        </Badge>
-                      )}
-                    </div>
-                    {sheet.description && (
-                      <p className="text-sm text-muted-foreground" data-testid={`text-sheet-desc-${sheet.id}`}>
-                        {sheet.description}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {isAdmin && (
-                      <>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => openEdit(sheet)}
-                          data-testid={`button-edit-sheet-${sheet.id}`}
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => setDeleteTarget(sheet)}
-                          data-testid={`button-delete-sheet-${sheet.id}`}
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </>
-                    )}
-                    <a
-                      href={sheet.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-testid={`link-open-sheet-${sheet.id}`}
-                    >
-                      <Button size="sm" className="gap-2">
-                        <ExternalLink className="w-4 h-4" />
-                        Open
-                      </Button>
-                    </a>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <LiveSheetsSection1 sheets={sheets} isAdmin={isAdmin} openEdit={openEdit} setDeleteTarget={setDeleteTarget} />
       )}
 
       <SheetFormDialog open={dialogOpen} onClose={closeDialog} existing={editTarget} isAdmin={isAdmin} />

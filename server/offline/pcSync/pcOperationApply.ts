@@ -12,10 +12,10 @@
  */
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
-import { PHASE9_POS_SALE_EDIT_KIND } from "../../edge/posSaleEnvelope.mjs";
+import { PHASE9_POS_SALE_EDIT_KIND } from "../../edge/phase9PosSaleEnvelope.mjs";
 import { pcPosSaleEditRefusal } from "./pcPosEditPolicy";
-import { PHASE9_POS_NEGATIVE_CONFLICT } from "../../edge/posSaleEnvelope.mjs";
-import { PHASE9_STOCK_NEGATIVE_CONFLICT } from "../../edge/stockEnvelope.mjs";
+import { PHASE9_POS_NEGATIVE_CONFLICT } from "../../edge/phase9PosSaleEnvelope.mjs";
+import { PHASE9_STOCK_NEGATIVE_CONFLICT } from "../../edge/phase9StockEnvelope.mjs";
 import {
   applyBrowserOperation,
   type BrowserApplyResult,

@@ -11,7 +11,7 @@ import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { toMoney } from "../../lib/money";
 import { capturePcLocalEnvelopeTx, isPcLocalId, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
-import { phase9VoucherSnapshotTx } from "../../edge/paymentSnapshot";
+import { phase9VoucherSnapshotTx } from "../../edge/phase9PaymentSnapshot";
 import { phase9JournalEditEnvelope, type Phase9JournalEntry } from "../../edge/phase9JournalEnvelope.mjs";
 
 const notSupported = () => new HttpError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");

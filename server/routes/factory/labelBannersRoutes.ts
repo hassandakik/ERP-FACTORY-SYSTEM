@@ -14,51 +14,35 @@ import type { Express, Request, Response, RequestHandler } from "express";
  *  - labelHtml.ts never needs changing — it derives the URL from the slug.
  */
 
-import multer from "multer";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { labelDesignColors } from "../../../shared/schema";
 import { eq, asc } from "drizzle-orm";
 import { requireRole } from "../../auth";
+import { z } from "zod";
+import {
+  emptyBody,
+  emptyQuery,
+  stringParam,
+  validateRequest,
+  validatedInput,
+  type RequestSchemas,
+} from "../../lib/validateRequest";
+import { labelImageUpload, createColorInput, uploadBannerInput, slugify, rowInfo } from "./labelBannersRoutesHelpers";
 
 // label_design_colors has no company column: banner colours are shared by every
 // company, so only Admin and Developer may create, edit or delete them or
 // replace their images. Reads stay open to every signed-in user.
 const requireBannerEditor = () => requireRole("Admin", "Developer");
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) cb(null, true);
-    else cb(new Error("Only JPG, PNG or WEBP images are allowed"));
-  },
-});
-
-function slugify(label: string): string {
-  const dashed = label
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-");
-  // Trim edge dashes by index rather than with /^-+|-+$/, which backtracks
-  // polynomially on long user-supplied runs of separators.
-  let start = 0;
-  let end = dashed.length;
-  while (start < end && dashed[start] === "-") start++;
-  while (end > start && dashed[end - 1] === "-") end--;
-  return dashed.slice(start, end).slice(0, 40);
-}
-
-function rowInfo(row: { imageData: string | null; imageUpdatedAt: Date | null }): {
-  hasCustom: boolean;
-  lastModified: number | null;
-} {
-  return {
-    hasCustom: !!row.imageData,
-    lastModified: row.imageUpdatedAt ? row.imageUpdatedAt.getTime() : null,
-  };
-}
+const slugParams = z.strictObject({ slug: stringParam });
+const updateColorInput = {
+  params: slugParams,
+  query: emptyQuery,
+  body: z.strictObject({ label: z.string().optional(), colorHex: z.string().optional() }),
+} satisfies RequestSchemas;
+const deleteSlugInput = { params: slugParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHandler) {
   // ── Serve custom banner image from DB when present, else fall through ────────
@@ -124,11 +108,14 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
   });
 
   // ── POST /api/factory/label-design-colors — create new color (+ image) ─────
-  app.post("/api/factory/label-design-colors", requireAuth, requireBannerEditor(), (req: Request, res: Response) => {
-    upload.single("image")(req, res, async (err) => {
-      if (err) return res.status(400).json({ message: err.message });
-
-      const { label, colorHex, slug: slugOverride } = req.body;
+  app.post(
+    "/api/factory/label-design-colors",
+    requireAuth,
+    requireBannerEditor(),
+    labelImageUpload,
+    validateRequest(createColorInput),
+    async (req: Request, res: Response) => {
+      const { label, colorHex, slug: slugOverride } = validatedInput(req, createColorInput).body;
       if (!label || !colorHex) {
         return res.status(400).json({ message: "label and colorHex are required" });
       }
@@ -176,17 +163,19 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
       } catch (e: unknown) {
         res.status(500).json({ message: getErrorMessage(e) });
       }
-    });
-  });
+    }
+  );
 
   // ── PATCH /api/factory/label-design-colors/:slug — update label and/or hex ─
   app.patch(
     "/api/factory/label-design-colors/:slug",
     requireAuth,
     requireBannerEditor(),
+    validateRequest(updateColorInput),
     async (req: Request, res: Response) => {
-      const { slug } = req.params;
-      const { label, colorHex } = req.body;
+      const { params, body } = validatedInput(req, updateColorInput);
+      const { slug } = params;
+      const { label, colorHex } = body;
       if (!label && !colorHex) return res.status(400).json({ message: "Nothing to update" });
 
       try {
@@ -212,8 +201,9 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     "/api/factory/label-design-colors/:slug",
     requireAuth,
     requireBannerEditor(),
+    validateRequest(deleteSlugInput),
     async (req: Request, res: Response) => {
-      const { slug } = req.params;
+      const { slug } = validatedInput(req, deleteSlugInput).params;
       try {
         const [row] = await db.select().from(labelDesignColors).where(eq(labelDesignColors.slug, slug));
         if (!row) return res.status(404).json({ message: "Color not found" });
@@ -228,12 +218,14 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
   );
 
   // ── POST /api/factory/label-banners/:slug — upload/replace banner image ────
-  app.post("/api/factory/label-banners/:slug", requireAuth, requireBannerEditor(), (req: Request, res: Response) => {
-    const { slug } = req.params;
-    if (!/^[a-z0-9-]+$/.test(slug)) return res.status(400).json({ message: "Invalid slug" });
-
-    upload.single("image")(req, res, async (err) => {
-      if (err) return res.status(400).json({ message: err.message });
+  app.post(
+    "/api/factory/label-banners/:slug",
+    requireAuth,
+    requireBannerEditor(),
+    labelImageUpload,
+    validateRequest(uploadBannerInput),
+    async (req: Request, res: Response) => {
+      const { slug } = validatedInput(req, uploadBannerInput).params;
       if (!req.file) return res.status(400).json({ message: "No image uploaded" });
 
       try {
@@ -253,16 +245,17 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
       } catch (e: unknown) {
         res.status(500).json({ message: getErrorMessage(e) });
       }
-    });
-  });
+    }
+  );
 
   // ── DELETE /api/factory/label-banners/:slug — revert to default image ──────
   app.delete(
     "/api/factory/label-banners/:slug",
     requireAuth,
     requireBannerEditor(),
+    validateRequest(deleteSlugInput),
     async (req: Request, res: Response) => {
-      const { slug } = req.params;
+      const { slug } = validatedInput(req, deleteSlugInput).params;
       try {
         await db
           .update(labelDesignColors)

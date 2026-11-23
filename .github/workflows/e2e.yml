@@ -496,7 +496,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # ----- formerly .github/workflows/e2e.yml (Performance & Database Safety) -----
+  # ----- formerly .github/workflows/performance-database-safety.yml (Performance & Database Safety) -----
 
   query-safety:
     needs: paths

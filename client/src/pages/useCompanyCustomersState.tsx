@@ -1,33 +1,13 @@
 // Extracted from ./Customers.tsx to keep that module under the source-size cap.
 import { searchIncludes } from "@shared/searchNormalization";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
-import { customersApi } from "@/api/customersApi";
-import { fetchRetailCustomerHistory } from "./pos/retailPosApi";
-import type { RetailCustomerHistory } from "./pos/retailTypes";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useEffect, useState } from "react";
-import {
-  ErpFormActions,
-  ErpPendingButton,
-  useErpRecordChangeAccess as useExistingRecordChangeAccess,
-} from "@/erp-core";
-import { erpCompanyDataKey, invalidateErpDataFamilies } from "@/erp-core/erpData";
-import { type Customer, insertCustomerSchema } from "@shared/schema";
-import { useForm } from "react-hook-form";
+import { ErpFormActions, ErpPendingButton } from "@/erp-core";
+import { type Customer } from "@shared/schema";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { zodResolver } from "@/lib/form-resolver";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { z } from "zod";
-import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
-
-const formSchema = insertCustomerSchema.extend({
-  legalName: z.string().min(1, "Legal name is required"),
-});
+import { useCompanyCustomersStatePart1, formSchema } from "./useCompanyCustomersStatePart1";
 
 export const typeBadgeClass: Record<string, string> = {
   Payment: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
@@ -40,126 +20,37 @@ export const typeBadgeClass: Record<string, string> = {
 };
 
 export function useCompanyCustomersState() {
-  const { toast } = useToast();
-  const { selectedCompany } = useCompany();
-  const { formatHistoricalBaseAmount } = useCurrencyContext();
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
-  const recordChanges = useExistingRecordChangeAccess();
+  const step1Result = useCompanyCustomersStatePart1();
   const {
-    filters: { searchQuery, hideZero },
+    selectedCompany,
+    formatHistoricalBaseAmount,
+    isCreateOpen,
+    setIsCreateOpen,
+    isEditOpen,
+    setIsEditOpen,
+    editingCustomer,
+    setEditingCustomer,
+    recordChanges,
+    searchQuery,
+    hideZero,
     setFilter,
     resetFilters,
     hasActiveFilters,
-  } = usePaginatedFilterState<{ searchQuery: string; hideZero: boolean }>({
-    // Retail customers are often first created with zero balance at checkout;
-    // show them in Parties immediately, while preserving the optional Hide Zero control.
-    createInitialFilters: () => ({ searchQuery: "", hideZero: selectedCompany?.companyType !== "retail" }),
-    storageKey: selectedCompany?.id
-      ? `${selectedCompany.companyType === "retail" ? "erp-retail-customers-filters-v1" : "erp-customers-filters-v1"}:${selectedCompany.id}`
-      : undefined,
-  });
-  const [statementCustomer, setStatementCustomer] = useState<
-    (Customer & { balance: number; balanceSide: string }) | null
-  >(null);
-
-  const statementUrl = `/api/customers/${statementCustomer?.id ?? "no-customer"}/transactions`;
-  const { data: ledgerTxns = [], isLoading: txnsLoading } = useQuery({
-    queryKey: erpCompanyDataKey(statementUrl, selectedCompany?.id),
-    queryFn: () => fetch(statementUrl).then((r) => r.json()),
-    enabled: selectedCompany?.id != null && statementCustomer?.id != null,
-  });
-
-  // Paid retail sales do not generate customer receivables, but they are
-  // still linked purchases. Show them separately from the account ledger.
-  const {
-    data: retailHistory,
-    isLoading: retailHistoryLoading,
-    isError: retailHistoryError,
-  } = useQuery<RetailCustomerHistory>({
-    queryKey: ["retail-accounting-customer-history", selectedCompany?.id, statementCustomer?.id],
-    queryFn: () => fetchRetailCustomerHistory(statementCustomer!.id, 100),
-    enabled: selectedCompany?.companyType === "retail" && Boolean(statementCustomer?.id),
-    staleTime: 15_000,
-  });
-  const {
-    data: customers = [],
+    statementCustomer,
+    setStatementCustomer,
+    ledgerTxns,
+    txnsLoading,
+    retailHistory,
+    retailHistoryLoading,
+    retailHistoryError,
+    customers,
     isLoading,
-    isError: customersError,
-    refetch: refetchCustomers,
-  } = useQuery<(Customer & { balance: number; balanceSide: string })[]>({
-    queryKey: erpCompanyDataKey("/api/customers/stats", selectedCompany?.id),
-    enabled: !!selectedCompany?.id,
-  });
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      companyId: selectedCompany?.id || 0,
-      legalName: "",
-      phone: "",
-      openingBalance: "0",
-      openingBalanceSide: "Dr",
-    },
-  });
-
-  useEffect(() => {
-    if (selectedCompany?.id) {
-      form.reset({
-        companyId: selectedCompany.id,
-        legalName: "",
-        phone: "",
-        openingBalance: "0",
-        openingBalanceSide: "Dr",
-      });
-    }
-  }, [selectedCompany?.id, form]);
-
-  const createMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof formSchema>) => {
-      return await customersApi.create(data);
-    },
-    onSuccess: () => {
-      toast({ title: "Created", description: "Customer created successfully" });
-      void invalidateErpDataFamilies(queryClient, ["/api/customers", "/api/accounts/all", "/api/ledger-accounts"]);
-      setIsCreateOpen(false);
-      form.reset({
-        companyId: selectedCompany?.id || 0,
-        legalName: "",
-        phone: "",
-        openingBalance: "0",
-        openingBalanceSide: "Dr",
-      });
-    },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof formSchema> & { id: number }) => {
-      return await customersApi.update(data.id, data);
-    },
-    onSuccess: () => {
-      toast({ title: "Updated", description: "Customer updated successfully" });
-      void invalidateErpDataFamilies(queryClient, ["/api/customers", "/api/accounts/all", "/api/ledger-accounts"]);
-      setIsEditOpen(false);
-      setEditingCustomer(null);
-      form.reset({
-        companyId: selectedCompany?.id || 0,
-        legalName: "",
-        phone: "",
-        openingBalance: "0",
-        openingBalanceSide: "Dr",
-      });
-    },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
-  });
+    customersError,
+    refetchCustomers,
+    form,
+    createMutation,
+    updateMutation,
+  } = step1Result;
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
     if (editingCustomer) {

@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Lock, Pencil, Loader2, Shuffle, Trash2, Unlock, X } from "lucide-react";
+import { Check, Lock, Pencil, Loader2, Shuffle, Trash2, Unlock, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,7 +8,6 @@ import { ContainerPlannerBaleAssignment } from "./ContainerPlannerBaleAssignment
 import { ContainerPlannerCustomerAllocation } from "./ContainerPlannerCustomerAllocation";
 import { ContainerPlannerShipments } from "./ContainerPlannerShipments";
 import { ContainerPlannerOptimizer } from "./ContainerPlannerOptimizer";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCount as formatQty } from "@/lib/formatNumber";
 import { type Props } from "./ContainerPlannerSavedPlansTypes";
 import { useContainerPlannerSavedPlansState } from "./useContainerPlannerSavedPlansState";
@@ -16,6 +15,8 @@ import {
   ContainerPlannerSavedPlansSection,
   ContainerPlannerSavedPlansSection2,
 } from "./ContainerPlannerSavedPlansSection";
+import { ContainerPlannerSavedPlansSection1 } from "./ContainerPlannerSavedPlansSection1";
+import { ContainerPlannerSavedPlansSection3 } from "./ContainerPlannerSavedPlansSection3";
 
 export function ContainerPlannerSavedPlans(props: Props) {
   const {
@@ -230,165 +231,26 @@ export function ContainerPlannerSavedPlans(props: Props) {
               </div>
 
               {moveSource && (
-                <div
-                  className="rounded-lg border border-primary/30 bg-primary/5 p-3"
-                  data-testid="container-plan-move-panel"
-                >
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs text-muted-foreground">Move product</p>
-                      <p className="truncate text-sm font-semibold">
-                        {moveSource.productName} · {moveSource.containerName}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Up to {formatQty(moveSource.maxQty)} bales available.
-                      </p>
-                    </div>
-                    <div className="w-full lg:w-28">
-                      <label className="mb-1 block text-xs text-muted-foreground">Quantity</label>
-                      <Input
-                        value={moveQty}
-                        onChange={(event) => setMoveQty(event.target.value)}
-                        inputMode="numeric"
-                        className="h-9"
-                        data-testid="input-container-plan-move-qty"
-                      />
-                    </div>
-                    <div className="w-full lg:w-56">
-                      <label className="mb-1 block text-xs text-muted-foreground">Destination</label>
-                      <Select
-                        value={moveDestinationId || "__none__"}
-                        onValueChange={(v) => setMoveDestinationId(v === "__none__" ? "" : v)}
-                      >
-                        <SelectTrigger
-                          className="h-9 w-full text-sm"
-                          data-testid="select-container-plan-move-destination"
-                          aria-label="Destination"
-                        >
-                          <SelectValue placeholder="Choose destination" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {unlockedDestinations.length === 0 ? (
-                            <SelectItem value="__none__">No unlocked destination has space</SelectItem>
-                          ) : (
-                            unlockedDestinations.map((container) => (
-                              <SelectItem key={container.id} value={String(container.id)}>
-                                {container.name} · {formatQty(container.capacityBales - container.totalBales)} free
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Button
-                      size="sm"
-                      disabled={
-                        moveMutation.isPending ||
-                        !moveDestinationId ||
-                        !Number.isSafeInteger(Number(moveQty)) ||
-                        Number(moveQty) < 1 ||
-                        Number(moveQty) > moveSource.maxQty
-                      }
-                      onClick={() =>
-                        moveMutation.mutate({
-                          planId: detail.id,
-                          source: moveSource,
-                          destinationId: Number(moveDestinationId),
-                          quantity: Number(moveQty),
-                        })
-                      }
-                      data-testid="button-container-plan-move-submit"
-                    >
-                      {moveMutation.isPending ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <ArrowRight className="mr-2 h-4 w-4" />
-                      )}
-                      Move
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setMoveSource(null)}>
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
+                <ContainerPlannerSavedPlansSection1
+                  moveSource={moveSource}
+                  moveQty={moveQty}
+                  setMoveQty={setMoveQty}
+                  moveDestinationId={moveDestinationId}
+                  setMoveDestinationId={setMoveDestinationId}
+                  unlockedDestinations={unlockedDestinations}
+                  moveMutation={moveMutation}
+                  detail={detail}
+                  setMoveSource={setMoveSource}
+                />
               )}
 
-              <div className="overflow-auto rounded-lg border">
-                <table className="w-full min-w-max border-collapse text-xs" data-testid="saved-container-plan-matrix">
-                  <thead>
-                    <tr className="bg-muted">
-                      <th className="sticky left-0 z-20 min-w-[220px] border-b border-r bg-muted px-3 py-2 text-left">
-                        Product
-                      </th>
-                      {detail.containers.map((container) => (
-                        <th key={container.id} className="min-w-[100px] border-b border-r px-2 py-2 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            {container.isLocked && <Lock className="h-3 w-3 text-amber-600" />}
-                            <span>{container.name}</span>
-                          </div>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {productRows.map((product, rowIndex) => (
-                      <tr key={product.articleCode} className={rowIndex % 2 === 0 ? "bg-background" : "bg-muted/20"}>
-                        <td className="sticky left-0 z-10 border-b border-r bg-inherit px-3 py-2">
-                          <div className="font-medium">{product.productName}</div>
-                          <div className="font-mono text-[11px] text-muted-foreground">{product.articleCode}</div>
-                        </td>
-                        {detail.containers.map((container) => {
-                          const line = lineLookup.get(`${container.id}__${product.articleCode}`);
-                          const qty = line?.plannedQty ?? 0;
-                          return (
-                            <td
-                              key={container.id}
-                              className="border-b border-r px-2 py-1 text-right font-mono tabular-nums"
-                            >
-                              {qty > 0 && !container.isLocked ? (
-                                <button
-                                  type="button"
-                                  className="rounded-sm px-2 py-1 hover:bg-primary/10 hover:text-primary"
-                                  onClick={() => {
-                                    setMoveSource({
-                                      containerId: container.id,
-                                      containerName: container.name,
-                                      articleCode: product.articleCode,
-                                      productName: product.productName,
-                                      maxQty: qty,
-                                    });
-                                    setMoveQty(String(Math.min(qty, 1)));
-                                  }}
-                                  title="Move bales to another unlocked container"
-                                  data-testid={`button-move-${container.id}-${product.articleCode}`}
-                                >
-                                  {formatQty(qty)}
-                                </button>
-                              ) : qty > 0 ? (
-                                <span className={container.isLocked ? "text-amber-700 dark:text-amber-400" : undefined}>
-                                  {formatQty(qty)}
-                                </span>
-                              ) : (
-                                <span className="text-muted-foreground/40">—</span>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-muted font-semibold">
-                      <td className="sticky left-0 z-20 border-r bg-muted px-3 py-2">TOTAL</td>
-                      {detail.containers.map((container) => (
-                        <td key={container.id} className="border-r px-2 py-2 text-right font-mono tabular-nums">
-                          {formatQty(container.totalBales)}
-                        </td>
-                      ))}
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+              <ContainerPlannerSavedPlansSection3
+                detail={detail}
+                productRows={productRows}
+                lineLookup={lineLookup}
+                setMoveSource={setMoveSource}
+                setMoveQty={setMoveQty}
+              />
 
               <p className="text-[11px] text-muted-foreground">
                 Clicking a quantity in an unlocked container opens the move control. Moving bales preserves the plan's

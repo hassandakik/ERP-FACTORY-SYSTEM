@@ -4,14 +4,41 @@ import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { MAX_CONTAINER_CAPACITY, normalizeContainerCapacity } from "@shared/containerPlanner";
-import {
-  buildContainerOptimizationPlan,
-  type ContainerOptimizationPlan,
-  type OptimizerDemandRow,
-  type OptimizerStockRow,
-} from "@shared/containerOptimizer";
+import { buildContainerOptimizationPlan, type ContainerOptimizationPlan } from "@shared/containerOptimizer";
 import { loadContainerPlannerSource, type PlannerQueryable } from "./container-planner-source";
 import { loadOptimizerDemand } from "./container-plan-optimizer-helpers";
+import { z } from "zod";
+import {
+  emptyQuery,
+  stringParam,
+  validateRequest,
+  validatedInput,
+  type RequestSchemas,
+} from "../../../lib/validateRequest";
+import { toOptimizerStock, withCommittedStock } from "./container-plan-optimizer-parts";
+
+const numberOrString = z.union([z.number(), z.string()]);
+// parsePriorities skips entries without a positive customerId or finite priority.
+const customerPriorities = z
+  .array(z.strictObject({ customerId: numberOrString.optional(), priority: numberOrString.optional() }))
+  .optional();
+
+// The preview keeps its own capacity range check and message.
+const optimizePreviewInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    capacityBales: numberOrString.optional(),
+    includeGarbageWipers: z.boolean().optional(),
+    includeCommittedDemand: z.boolean().optional(),
+    customerPriorities,
+  }),
+} satisfies RequestSchemas;
+
+const optimizeApplyInput = {
+  params: z.strictObject({ planId: stringParam }),
+  query: emptyQuery,
+  body: z.union([z.undefined(), z.strictObject({ customerPriorities })]),
+} satisfies RequestSchemas;
 
 function companyIdFor(req: Request): number | null {
   const value = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -22,24 +49,6 @@ function companyIdFor(req: Request): number | null {
 function positiveInt(value: unknown): number | null {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-/**
- * Turns the Phase 2 stock picture into optimizer input, applying the same
- * garbage/wipers exclusion the planner uses.
- */
-function toOptimizerStock(
-  rows: Awaited<ReturnType<typeof loadContainerPlannerSource>>,
-  includeGarbageWipers: boolean
-): OptimizerStockRow[] {
-  return rows
-    .filter((row) => includeGarbageWipers || row.isGarbageOrWipers !== true)
-    .map((row) => ({
-      articleCode: row.articleCode,
-      productName: row.productName,
-      availableQty: Math.max(0, Math.trunc(row.freeToPromise)),
-    }))
-    .filter((row) => row.availableQty > 0);
 }
 
 function parsePriorities(value: unknown): Map<number, number> {
@@ -55,77 +64,63 @@ function parsePriorities(value: unknown): Map<number, number> {
   return priorities;
 }
 
-/**
- * Committed stock is excluded from free-to-promise, so serving open orders from
- * the same pool would double-count it. `includeCommittedDemand` adds the
- * committed quantities back so the optimizer can lay out order containers too.
- */
-function withCommittedStock(stock: OptimizerStockRow[], demand: OptimizerDemandRow[]): OptimizerStockRow[] {
-  const merged = new Map(stock.map((row) => [row.articleCode, { ...row }]));
-  for (const row of demand) {
-    const existing = merged.get(row.articleCode);
-    if (existing) {
-      existing.availableQty += row.demandQty;
-    } else {
-      merged.set(row.articleCode, {
-        articleCode: row.articleCode,
-        productName: row.productName,
-        availableQty: row.demandQty,
-      });
-    }
-  }
-  return Array.from(merged.values());
-}
-
 export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
   // Read-only recommendation from live stock and open orders.
-  app.post("/api/factory/v5/container-plans/optimize", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = companyIdFor(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/factory/v5/container-plans/optimize",
+    requireAuth,
+    validateRequest(optimizePreviewInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = companyIdFor(req);
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const capacityBales = Number(req.body?.capacityBales);
-      if (!Number.isSafeInteger(capacityBales) || capacityBales < 1 || capacityBales > MAX_CONTAINER_CAPACITY) {
-        return res.status(400).json({ message: `Capacity must be a whole number from 1 to ${MAX_CONTAINER_CAPACITY}` });
+        const capacityBales = Number(req.body?.capacityBales);
+        if (!Number.isSafeInteger(capacityBales) || capacityBales < 1 || capacityBales > MAX_CONTAINER_CAPACITY) {
+          return res
+            .status(400)
+            .json({ message: `Capacity must be a whole number from 1 to ${MAX_CONTAINER_CAPACITY}` });
+        }
+        const includeGarbageWipers = req.body?.includeGarbageWipers === true;
+        const includeCommittedDemand = req.body?.includeCommittedDemand !== false;
+
+        const client = pool as unknown as PlannerQueryable;
+        const sourceRows = await loadContainerPlannerSource(client, companyId);
+        const demand = includeCommittedDemand
+          ? await loadOptimizerDemand(client, companyId, parsePriorities(req.body?.customerPriorities))
+          : [];
+        const freeStock = toOptimizerStock(sourceRows, includeGarbageWipers);
+        const stock = includeCommittedDemand ? withCommittedStock(freeStock, demand) : freeStock;
+
+        const suggestion = buildContainerOptimizationPlan({
+          stock,
+          demand,
+          capacityBales: normalizeContainerCapacity(capacityBales),
+        });
+
+        return res.json({
+          generatedAt: new Date().toISOString(),
+          includeGarbageWipers,
+          includeCommittedDemand,
+          suggestion,
+        });
+      } catch (error: unknown) {
+        logger.error("[V5] container plan optimizer preview error", { error });
+        return res.status(500).json({ message: getErrorMessage(error) });
       }
-      const includeGarbageWipers = req.body?.includeGarbageWipers === true;
-      const includeCommittedDemand = req.body?.includeCommittedDemand !== false;
-
-      const client = pool as unknown as PlannerQueryable;
-      const sourceRows = await loadContainerPlannerSource(client, companyId);
-      const demand = includeCommittedDemand
-        ? await loadOptimizerDemand(client, companyId, parsePriorities(req.body?.customerPriorities))
-        : [];
-      const freeStock = toOptimizerStock(sourceRows, includeGarbageWipers);
-      const stock = includeCommittedDemand ? withCommittedStock(freeStock, demand) : freeStock;
-
-      const suggestion = buildContainerOptimizationPlan({
-        stock,
-        demand,
-        capacityBales: normalizeContainerCapacity(capacityBales),
-      });
-
-      return res.json({
-        generatedAt: new Date().toISOString(),
-        includeGarbageWipers,
-        includeCommittedDemand,
-        suggestion,
-      });
-    } catch (error: unknown) {
-      logger.error("[V5] container plan optimizer preview error", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 
   // Rewrite a draft plan's containers with the recommended layout.
   app.post(
     "/api/factory/v5/container-plans/:planId/optimize/apply",
     requireAuth,
+    validateRequest(optimizeApplyInput),
     async (req: Request, res: Response) => {
       const client = await pool.connect();
       try {
         const companyId = companyIdFor(req);
-        const planId = positiveInt(req.params.planId);
+        const planId = positiveInt(validatedInput(req, optimizeApplyInput).params.planId);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 

@@ -10,17 +10,20 @@ separately verified target database.
 
 ## What runs in production
 
-`render.yaml` is the source of truth for the Render service and database.
+The production service and database were read from the Render API on
+2026-11-23. **They do not match `render.yaml`**, which describes a different
+Blueprint (`erp-pos-system`, `erp-database`) and is not what is deployed; treat
+`render.yaml` as unapplied until the owner reconciles it.
 
-| Item | Value |
+| Item | Live value |
 |---|---|
-| Web service | `erp-pos-system`, Render `starter` plan (512 MB) |
-| Database | `erp-database` (PostgreSQL 16), plan `basic-256mb` |
+| Web service | `HMD SYSTEM` (`srv-d6kibgtactks739u7vl0`), Render `standard` plan, Oregon |
+| Database | `database` (`dpg-d75mfh0ule4c73ctksfg-a`), PostgreSQL 18, plan `basic_1gb`, login `erp_user` |
 | Node.js | 24.22.2 (`.node-version`) |
-| Build command | `npm ci --registry=https://registry.npmjs.org/ && npm run build` |
+| Build command | `npm ci && node build.mjs` (runs `tests/phase3-accounting-audit.test.ts` as a gate, then builds client and server) |
 | Start command | `npm start` |
 | Health check | `/api/health/ready` |
-| Auto-deploy | `autoDeployTrigger: checksPass`: only commits whose checks pass deploy |
+| Auto-deploy | **`commit`**: every push to `main` deploys as soon as it builds, whether or not CI or `Main Certification` passed |
 
 `npm start` does two things, in order:
 
@@ -40,11 +43,11 @@ separately verified target database.
 `.env.example` documents every variable the server reads; `npm run
 verify:env-docs` fails CI when it drifts. Only `DATABASE_URL` and
 `SESSION_SECRET` are required (the process exits without `SESSION_SECRET` when
-`NODE_ENV=production`). `render.yaml` also pins `NODE_ENV=production`,
-`CAPACITOR_ENABLED=true` (the mobile apps need a `SameSite=None` session
-cookie), memory limits (`NODE_OPTIONS=--max-old-space-size=320`,
-`MEMORY_SOFT_RSS_MB=384`, `MEMORY_HARD_RSS_MB=448`) and pool settings
-(`PG_POOL_MAX=8`, `PG_POOL_MIN=0`, `PG_SESSION_POOL_MAX=2`).
+`NODE_ENV=production`). The live service's variables are set in the Render
+dashboard and were not read for this runbook. `render.yaml` proposes
+`NODE_ENV=production`, `CAPACITOR_ENABLED=true` (the mobile apps need a
+`SameSite=None` session cookie), memory limits and pool settings; confirm in the
+dashboard which of these the live service actually has.
 
 Recommended logging variables are in
 [operations/render-production-logging.md](operations/render-production-logging.md).
@@ -60,10 +63,14 @@ Branch and merge rules: `.github/RELEASE_GOVERNANCE.md`.
    pending, cancelled, skipped-required or failed check, and do not rely on
    checks from an older SHA.
 2. **Wait for `Main Certification`** (`.github/workflows/main-certification.yml`)
-   to succeed on the exact merged `main` SHA. Render deploys only after checks
-   pass.
-3. **Before a release with a non-trivial migration**, take and verify a backup
-   (next section) and review the pending migrations read-only:
+   to succeed on the exact merged `main` SHA. Render does **not** wait for it:
+   the live service auto-deploys every `main` commit that builds. Until the
+   owner switches the service's auto-deploy to "after CI checks pass", a red
+   `Main Certification` on a deployed commit means production is already
+   running it: decide at once whether to roll back.
+3. **Before a release with a non-trivial migration**, note the latest Render
+   managed-backup recovery point (next section) and review the pending
+   migrations read-only:
 
    ```bash
    npm run db:migrate:status
@@ -93,11 +100,16 @@ Full procedure: [operations/database-backup-rollback-recovery.md](operations/dat
 
 - Never test a restore by overwriting production. Restore into a new, disposable
   database; check the target first with `npm run db:restore:preflight`.
-- `.github/workflows/backup-restore-verification.yml` dumps the live database
-  every week, restores it into an isolated scratch database and compares
-  row-count fingerprints of the critical tables.
-- `.github/workflows/resilience-rehearsal.yml` rehearses backup and restore on a
-  disposable database.
+- **Production backups are Render's managed backups** (decision 2026-11-23).
+  This repository cannot take a complete `pg_dump` of production: row-level
+  security needs a `BYPASSRLS` login, and Render does not make one available.
+  Restore from Render's backups into a **new** database, never over production.
+  The owner still has to record Render's recovery window for this plan and
+  time one test restore; see the backup doc.
+- `.github/workflows/backup-restore-verification.yml` (a live-backup check)
+  stays disabled for the same reason.
+- The `backup-restore-rehearsal` job in `.github/workflows/nightly.yml`
+  rehearses backup and restore on a disposable database every Sunday.
 - Keep the pre-incident database unchanged until a restored copy is verified.
 
 ## Rolling back
@@ -150,9 +162,9 @@ More symptoms and fixes: [operations/troubleshooting.md](operations/troubleshoot
 |---|---|
 | Server exits at boot mentioning `SESSION_SECRET` | Not set in production. Set a strong, stable value; it signs sessions across instances. |
 | Startup refuses: "Database schema does not match this release" | The schema gate found pending or modified migrations or no history. Run `npm run db:migrate:status` and `npm run db:verify`, then apply or adopt (see [engineering/database-migrations.md](engineering/database-migrations.md)). |
-| Requests queue and time out under load | Database pool exhausted. The pool defaults to `PG_POOL_MAX=10` (8 in `render.yaml`) with an 8-second connection timeout. Look for transactions held open across slow work before raising the limit. |
+| Requests queue and time out under load | Database pool exhausted. The pool defaults to `PG_POOL_MAX=10` (`render.yaml` proposes 8) with an 8-second connection timeout. Look for transactions held open across slow work before raising the limit. |
 | 403 on API writes from a browser | CSRF token or origin rejected; fix the client's token attachment. In production, `CSRF_ENFORCE=0` (warn-only) is refused at startup unless `CSRF_ALLOW_WARN_ONLY_IN_PRODUCTION=1` is also set, an emergency switch only. |
-| Process restarts with memory pressure | Check large responses and export buffers before raising limits; the RSS guard limits are in `render.yaml`. |
+| Process restarts with memory pressure | Check large responses and export buffers before raising limits; the RSS guard reads `MEMORY_SOFT_RSS_MB` / `MEMORY_HARD_RSS_MB` (defaults 1200 / 1500 MB in `server/runtimeMemoryGuard.mjs`). |
 
 ## Related runbooks
 

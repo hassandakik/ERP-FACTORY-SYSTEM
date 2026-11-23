@@ -4,7 +4,7 @@ import {
   buildGoldenCoastPhase8FundingPosting,
   parseGoldenCoastPhase8ContainerInput,
   planGoldenCoastPhase8Funding,
-} from "./goldenCoastContainerOffload";
+} from "./goldenCoastPhase8ContainerOffload";
 
 const phase8Accounts = {
   stockOtwAccountId: 10,

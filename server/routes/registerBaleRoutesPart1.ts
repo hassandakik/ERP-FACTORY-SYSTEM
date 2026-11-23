@@ -7,10 +7,17 @@ import { requireAuth } from "../auth";
 import { insertBaleSchema } from "@shared/schema";
 import { registerBaleProductRoutes } from "./baleProductRoutes";
 import { parseMoneyInput, toMoney } from "../lib/money";
-
-// Module-level bwip-js cache — loaded once on first barcode request, then reused.
-// This avoids the cold-start latency of re-importing the library on every request.
-type BwipJsModule = typeof import("bwip-js");
+import { validateRequest, validatedInput } from "../lib/validateRequest";
+import {
+  createBaleInput,
+  updateBaleInput,
+  deleteBaleInput,
+  importBalesInput,
+  priceImportPreviewInput,
+  priceImportApplyInput,
+  type BwipJsModule,
+} from "./registerBaleRoutesPart1Helpers";
+export { LabelPrintRequestError } from "./registerBaleRoutesPart1Helpers";
 
 let _bwipjs: BwipJsModule | null = null;
 
@@ -20,8 +27,6 @@ async function getBwipjs(): Promise<BwipJsModule> {
   }
   return _bwipjs;
 }
-
-export class LabelPrintRequestError extends Error {}
 
 export function registerBaleRoutesPart1(app: Express) {
   // Pre-warm bwip-js at server startup so the first barcode render is instant.
@@ -89,7 +94,7 @@ export function registerBaleRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/bales", requireAuth, async (req, res) => {
+  app.post("/api/bales", requireAuth, validateRequest(createBaleInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
@@ -111,14 +116,14 @@ export function registerBaleRoutesPart1(app: Express) {
     }
   });
 
-  app.patch("/api/bales/:id", requireAuth, async (req, res) => {
+  app.patch("/api/bales/:id", requireAuth, validateRequest(updateBaleInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
         return res.status(400).json({ message: "No company selected" });
       }
 
-      const id = parseInt(req.params.id, 10);
+      const id = parseInt(validatedInput(req, updateBaleInput).params.id, 10);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid bale ID" });
       const existing = await storage.getBaleById(id);
 
@@ -141,14 +146,14 @@ export function registerBaleRoutesPart1(app: Express) {
     }
   });
 
-  app.delete("/api/bales/:id", requireAuth, async (req, res) => {
+  app.delete("/api/bales/:id", requireAuth, validateRequest(deleteBaleInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
         return res.status(400).json({ message: "No company selected" });
       }
 
-      const id = parseInt(req.params.id, 10);
+      const id = parseInt(validatedInput(req, deleteBaleInput).params.id, 10);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid bale ID" });
       const existing = await storage.getBaleById(id);
 
@@ -169,7 +174,7 @@ export function registerBaleRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/bales/import", requireAuth, async (req, res) => {
+  app.post("/api/bales/import", requireAuth, validateRequest(importBalesInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
@@ -192,47 +197,52 @@ export function registerBaleRoutesPart1(app: Express) {
   });
 
   // Price import from Excel: preview + apply
-  app.post("/api/bales/price-import/preview", requireAuth, async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/bales/price-import/preview",
+    requireAuth,
+    validateRequest(priceImportPreviewInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const rows: { barcode: string; price: string }[] = req.body.rows || [];
-      if (!Array.isArray(rows) || rows.length === 0) {
-        return res.status(400).json({ message: "No rows provided" });
+        const rows: { barcode: string; price: string }[] = req.body.rows || [];
+        if (!Array.isArray(rows) || rows.length === 0) {
+          return res.status(400).json({ message: "No rows provided" });
+        }
+
+        const preview = await Promise.all(
+          rows.map(async (row) => {
+            const barcode = String(row.barcode || "").trim();
+            const newPrice = parseMoneyInput(String(row.price || ""))?.toNumber() ?? NaN;
+            if (!barcode) return { barcode, status: "invalid", currentPrice: null, newPrice: null };
+            if (isNaN(newPrice) || newPrice < 0)
+              return { barcode, status: "invalid_price", currentPrice: null, newPrice: null };
+            const bale = await storage.getBaleByBarcode(barcode, companyId);
+            if (!bale) return { barcode, status: "not_found", currentPrice: null, newPrice };
+            const currentPrice = bale.price ? toMoney(bale.price).toNumber() : null;
+            const noChange = currentPrice !== null && Math.abs(currentPrice - newPrice) < 0.001;
+            return {
+              id: bale.id,
+              barcode,
+              category: bale.category,
+              grade: bale.grade,
+              status: noChange ? "no_change" : "will_update",
+              currentPrice,
+              newPrice,
+            };
+          })
+        );
+
+        res.json({ preview });
+      } catch (error: unknown) {
+        logger.error("Error in price-import preview:", { error: error });
+        res.status(500).json({ message: getErrorMessage(error) });
       }
-
-      const preview = await Promise.all(
-        rows.map(async (row) => {
-          const barcode = String(row.barcode || "").trim();
-          const newPrice = parseMoneyInput(String(row.price || ""))?.toNumber() ?? NaN;
-          if (!barcode) return { barcode, status: "invalid", currentPrice: null, newPrice: null };
-          if (isNaN(newPrice) || newPrice < 0)
-            return { barcode, status: "invalid_price", currentPrice: null, newPrice: null };
-          const bale = await storage.getBaleByBarcode(barcode, companyId);
-          if (!bale) return { barcode, status: "not_found", currentPrice: null, newPrice };
-          const currentPrice = bale.price ? toMoney(bale.price).toNumber() : null;
-          const noChange = currentPrice !== null && Math.abs(currentPrice - newPrice) < 0.001;
-          return {
-            id: bale.id,
-            barcode,
-            category: bale.category,
-            grade: bale.grade,
-            status: noChange ? "no_change" : "will_update",
-            currentPrice,
-            newPrice,
-          };
-        })
-      );
-
-      res.json({ preview });
-    } catch (error: unknown) {
-      logger.error("Error in price-import preview:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 
-  app.post("/api/bales/price-import/apply", requireAuth, async (req, res) => {
+  app.post("/api/bales/price-import/apply", requireAuth, validateRequest(priceImportApplyInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });

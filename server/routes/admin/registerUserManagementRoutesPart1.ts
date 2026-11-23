@@ -13,6 +13,8 @@ import {
 } from "../../services/accounting/legacyEmployeeAccountMigration";
 import { ledgerAccounts, userCompanyRoles } from "@shared/schema";
 import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
+import { validateRequest } from "../../lib/validateRequest";
+import * as schema from "./userManagementWriteSchemas";
 
 export function registerUserManagementRoutesPart1(app: Express) {
   // Legacy EMP-* ledger accounts onto the employee (phase 19 A, G2): one
@@ -23,6 +25,7 @@ export function registerUserManagementRoutesPart1(app: Express) {
     "/api/admin/migrate-employee-account/:accountId",
     requireAuth,
     requireRole("Admin", "Owner"),
+    validateRequest(schema.migrateEmployeeAccountInput),
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
@@ -61,6 +64,7 @@ export function registerUserManagementRoutesPart1(app: Express) {
     "/api/admin/legacy-employee-accounts/migrate-all",
     requireAuth,
     requireRole("Admin", "Owner"),
+    validateRequest(schema.migrateAllLegacyEmployeeAccountsInput),
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
@@ -159,64 +163,70 @@ export function registerUserManagementRoutesPart1(app: Express) {
   });
 
   // Update role permissions (bulk upsert)
-  app.put("/api/settings/role-permissions", requireAuth, requireRole("Admin"), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-
-      const { permissions } = req.body;
-      if (!Array.isArray(permissions)) {
-        return res.status(400).json({ message: "permissions must be an array" });
-      }
-
-      // Add companyId to each permission
-      const permissionsWithCompany = permissions.map((p) => ({
-        ...p,
-        companyId,
-      }));
-
-      // Phase 21 (B): the upserts and one audit row per change commit together.
-      const results = await db.transaction(async (tx) => {
-        const upserted = await storage.bulkUpsertRoleFeaturePermissions(permissionsWithCompany, tx);
-        for (const p of permissions) {
-          await logAudit(
-            {
-              userId: req.user!.id,
-              username: req.session.username || "unknown",
-              companyId,
-              action: "update",
-              tableName: "role_feature_permissions",
-              recordId: null,
-              recordIdentifier: `role:${p.role} feature:${p.featureKey} enabled:${p.enabled}`,
-              changes: { enabled: { old: !p.enabled, new: p.enabled } },
-            },
-            tx
-          );
-        }
-        return upserted;
-      });
-
-      // Session invalidation: force affected users to re-login so new permissions take effect
+  app.put(
+    "/api/settings/role-permissions",
+    requireAuth,
+    requireRole("Admin"),
+    validateRequest(schema.updateRolePermissionsInput),
+    async (req, res) => {
       try {
-        const affectedRoles = [...new Set(permissions.map((p) => p.role as string))];
-        const affectedUsers = await db
-          .select({ userId: userCompanyRoles.userId })
-          .from(userCompanyRoles)
-          .where(and(eq(userCompanyRoles.companyId, companyId), inArray(userCompanyRoles.role, affectedRoles)));
-        for (const u of affectedUsers) {
-          await db.execute(sql`DELETE FROM session WHERE sess::jsonb ->> 'userId' = ${u.userId}`);
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
         }
-      } catch {
-        // Non-fatal — session table may not exist in all environments
-      }
 
-      res.json({ message: "Permissions updated successfully", permissions: results });
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+        const { permissions } = req.body;
+        if (!Array.isArray(permissions)) {
+          return res.status(400).json({ message: "permissions must be an array" });
+        }
+
+        // Add companyId to each permission
+        const permissionsWithCompany = permissions.map((p) => ({
+          ...p,
+          companyId,
+        }));
+
+        // Phase 21 (B): the upserts and one audit row per change commit together.
+        const results = await db.transaction(async (tx) => {
+          const upserted = await storage.bulkUpsertRoleFeaturePermissions(permissionsWithCompany, tx);
+          for (const p of permissions) {
+            await logAudit(
+              {
+                userId: req.user!.id,
+                username: req.session.username || "unknown",
+                companyId,
+                action: "update",
+                tableName: "role_feature_permissions",
+                recordId: null,
+                recordIdentifier: `role:${p.role} feature:${p.featureKey} enabled:${p.enabled}`,
+                changes: { enabled: { old: !p.enabled, new: p.enabled } },
+              },
+              tx
+            );
+          }
+          return upserted;
+        });
+
+        // Session invalidation: force affected users to re-login so new permissions take effect
+        try {
+          const affectedRoles = [...new Set(permissions.map((p) => p.role as string))];
+          const affectedUsers = await db
+            .select({ userId: userCompanyRoles.userId })
+            .from(userCompanyRoles)
+            .where(and(eq(userCompanyRoles.companyId, companyId), inArray(userCompanyRoles.role, affectedRoles)));
+          for (const u of affectedUsers) {
+            await db.execute(sql`DELETE FROM session WHERE sess::jsonb ->> 'userId' = ${u.userId}`);
+          }
+        } catch {
+          // Non-fatal — session table may not exist in all environments
+        }
+
+        res.json({ message: "Permissions updated successfully", permissions: results });
+      } catch (error: unknown) {
+        res.status(500).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   // Get permissions for the current user's role (used by sidebar)
   app.get("/api/my-permissions", requireAuth, async (req, res) => {

@@ -103,7 +103,8 @@ describe("PUT schedule validation", () => {
   const cases: Array<[string, Record<string, unknown>, string]> = [
     ["frequency", { frequency: "weekly" }, "Frequency must be daily or selected_days"],
     ["no days", { frequency: "selected_days", daysOfWeek: [] }, "Select at least one day for this schedule"],
-    ["days not a list", { frequency: "selected_days", daysOfWeek: "1" }, "Select at least one day for this schedule"],
+    // Wrong JSON types fail the request schema before the handler's own checks.
+    ["days not a list", { frequency: "selected_days", daysOfWeek: "1" }, "Invalid request data"],
     [
       "out-of-range days",
       { frequency: "selected_days", daysOfWeek: [7, -1] },
@@ -112,7 +113,7 @@ describe("PUT schedule validation", () => {
     ["hour", { sendTime: "24:00" }, "Invalid send time. Use HH:mm"],
     ["minute", { sendTime: "10:60" }, "Invalid send time. Use HH:mm"],
     ["format", { sendTime: "7:5" }, "Invalid send time. Use HH:mm"],
-    ["type", { sendTime: 1800 }, "Invalid send time. Use HH:mm"],
+    ["type", { sendTime: 1800 }, "Invalid request data"],
     ["timezone", { timezone: "Mars/Olympus" }, "Invalid IANA timezone"],
     ["blank timezone", { timezone: "  " }, "Invalid IANA timezone"],
     ["group id", { stockGroupId: "abc" }, "Invalid group ID"],

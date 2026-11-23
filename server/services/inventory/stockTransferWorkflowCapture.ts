@@ -2,7 +2,7 @@
  * Plan batch 3 (owner-approved 2026-11-05): evidence for changes to existing
  * stock transfers made on the factory LAN server. Each change is recorded on
  * the "stock" stream in the same transaction as the change itself
- * (server/edge/stockOutbox.ts).
+ * (server/edge/phase9StockOutbox.ts).
  *
  * A PC in entry mode records exactly as the LAN primary does (into its own
  * outbox). Elsewhere every helper here is a no-op (or runs the plain service),
@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { Request } from "express";
 import { db, type DbTransaction } from "../../db";
-import { isPhase9LanPrimary } from "../../edge/posOutbox";
+import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import {
   capturePhase9StockTransferEditTx,
@@ -22,11 +22,11 @@ import {
   phase9RevisionRefTx,
   phase9TransferRefTx,
   phase9TransferSnapshotTx,
-} from "../../edge/stockOutbox";
+} from "../../edge/phase9StockOutbox";
 import type {
   Phase9TransferEditTarget,
   Phase9TransferRevisionBody,
-} from "../../edge/stockTransferWorkflowEnvelope.mjs";
+} from "../../edge/phase9StockTransferWorkflowEnvelope.mjs";
 import { getClientDate } from "../../lib/dateUtils";
 import {
   finalizeOptionalStockTransfer,

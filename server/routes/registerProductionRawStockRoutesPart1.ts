@@ -9,6 +9,30 @@ import { requireAuth } from "../auth";
 import { productionRawStock, mixBatches, mixBatchSources } from "@shared/schema";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../lib/money";
+import { z } from "zod";
+import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+
+/** parseInt / parseMoneyInput read numbers and numeric strings. */
+const numberOrString = z.union([z.number(), z.string()]);
+
+const createMixBatchInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    // Checked against the session company by the handler.
+    companyId: numberOrString.nullable().optional(),
+    sources: z
+      .array(z.strictObject({ containerId: numberOrString, weightKg: numberOrString, costPerKg: numberOrString }))
+      .nullable()
+      .optional(),
+    batchSources: z
+      .array(z.strictObject({ sourceBatchId: numberOrString, weightKg: numberOrString }))
+      .nullable()
+      .optional(),
+    name: z.string().nullable().optional(),
+    batchCode: z.string().nullable().optional(),
+    notes: z.string().nullable().optional(),
+  }),
+} satisfies RequestSchemas;
 
 export function registerProductionRawStockRoutesPart1(app: Express) {
   app.get("/api/mix-batches/:id", requireAuth, async (req, res) => {
@@ -36,7 +60,7 @@ export function registerProductionRawStockRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/mix-batches", requireAuth, async (req, res) => {
+  app.post("/api/mix-batches", requireAuth, validateRequest(createMixBatchInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       const userId = req.session.userId;

@@ -11,8 +11,15 @@ import {
   isHistoricalReplayPrepareRequest,
   rememberHistoricalReplayPreparation,
 } from "./historicalReplayPreparedRequest";
-
-export type AppMode = "erp" | "factory" | "properties";
+import {
+  buildPostOffloadImpactConfirmation,
+  jsonResponseFrom,
+  type AppMode,
+  type PostOffloadImpactPreviewResponse,
+  type PostOffloadReconciliationResponse,
+  type RequestDelegate,
+} from "./factoryApiHelpers";
+export type { AppMode } from "./factoryApiHelpers";
 
 const FACTORY_PREFIX = "/api/factory/";
 const POST_OFFLOAD_CREATE_PATH = /^\/api\/factory\/containers\/\d+\/post-offload-charges(?:\?.*)?$/;
@@ -59,40 +66,6 @@ const ALLOWED_SHARED_PREFIXES = [
   "/api/my-erp-pages",
 ];
 
-interface PostOffloadImpactPreviewResponse {
-  confirmationToken: string;
-  preview: {
-    containerNumber: string;
-    currentContainerCostPerKgUsd: string;
-    projectedContainerCostPerKgUsd: string;
-    fullContainerValueDeltaUsd: string;
-    containerRemainingKg: string;
-    remainingFraction: string;
-    supplierLockedRateBefore: string | null;
-    supplierLockedRateProjected: string | null;
-    supplierInventoryValueDeltaUsd: string;
-    historicalReplaySafe: boolean;
-    historicalReplayBlockedReasons: string[];
-    scope: {
-      supplierOwnedSources: number;
-      affectedSourceRows: number;
-      affectedBatches: number;
-      openBatches: number;
-      completedBatches: number;
-      availableBales: number;
-      finalizedBalesExcluded: number;
-    };
-  };
-}
-
-interface PostOffloadReconciliationResponse {
-  postOffloadReconciliation?: {
-    reports?: {
-      queryKeys?: unknown;
-    };
-  };
-}
-
 // Remove stale loading-scan POSTs before factory screens mount and the offline
 // banner has a chance to replay them. These mutations are not safe to defer.
 purgeUnsafeFactoryLoadingScans();
@@ -100,55 +73,6 @@ purgeUnsafeFactoryLoadingScans();
 function isAllowedFactoryPath(url: string): boolean {
   if (url.startsWith(FACTORY_PREFIX)) return true;
   return ALLOWED_SHARED_PREFIXES.some((p) => url.startsWith(p));
-}
-
-type RequestDelegate = (method: string, url: string, data?: unknown) => Promise<Response>;
-
-function money(value: string | number | null | undefined): string {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed)
-    ? parsed.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })
-    : "0.00";
-}
-
-function buildPostOffloadImpactConfirmation(preview: PostOffloadImpactPreviewResponse["preview"]): string {
-  const remainingPercent = Math.max(0, Math.min(100, Number(preview.remainingFraction || 0) * 100));
-  const lines = [
-    `Container: ${preview.containerNumber}`,
-    `Container cost/kg: $${money(preview.currentContainerCostPerKgUsd)} → $${money(preview.projectedContainerCostPerKgUsd)}`,
-    `Full container value change: $${money(preview.fullContainerValueDeltaUsd)}`,
-    `Remaining inventory: ${money(preview.containerRemainingKg)} kg (${remainingPercent.toFixed(2)}%)`,
-    `Current inventory value change: $${money(preview.supplierInventoryValueDeltaUsd)}`,
-  ];
-
-  if (preview.supplierLockedRateBefore || preview.supplierLockedRateProjected) {
-    lines.push(
-      `Supplier locked rate: $${money(preview.supplierLockedRateBefore)} → $${money(preview.supplierLockedRateProjected)}`
-    );
-  }
-
-  lines.push(
-    "",
-    `Historical scope: ${preview.scope.supplierOwnedSources} supplier source(s), ${preview.scope.affectedBatches} batch(es), ${preview.scope.availableBales} available bale(s).`
-  );
-
-  if (preview.scope.completedBatches > 0) {
-    lines.push(`${preview.scope.completedBatches} completed batch(es) are included in the protected replay.`);
-  }
-  if (preview.scope.finalizedBalesExcluded > 0) {
-    lines.push(
-      `WARNING: ${preview.scope.finalizedBalesExcluded} sold/finalized bale(s) are excluded from automatic replay and will still require the protected admin repair flow.`
-    );
-  }
-  if (!preview.historicalReplaySafe) {
-    const reasons = preview.historicalReplayBlockedReasons.join(", ") || "historical replay safety checks failed";
-    lines.push(
-      `WARNING: Historical replay is currently blocked (${reasons}). The charge can be recorded, but historical production costs may require admin repair.`
-    );
-  }
-
-  lines.push("", "Continue and save these charges?");
-  return lines.join("\n");
 }
 
 async function attachPostOffloadImpactPreview(
@@ -223,17 +147,6 @@ async function invalidatePostOffloadReconciliationQueries(
   await Promise.all(
     queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey: [queryKey], refetchType: "active" }))
   );
-}
-
-function jsonResponseFrom(source: Response, payload: unknown): Response {
-  const headers = new Headers(source.headers);
-  headers.set("Content-Type", "application/json");
-  headers.delete("Content-Length");
-  return new Response(JSON.stringify(payload), {
-    status: source.status,
-    statusText: source.statusText,
-    headers,
-  });
 }
 
 /**

@@ -1,11 +1,13 @@
 // Extracted from ./RawStockReplayPanel.tsx
-import { RefreshCw, ShieldCheck } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import type { RawStockReplayPanelModel } from "./RawStockReplayPanelModel";
+import { RawStockReplayTabSection1 } from "./RawStockReplayTabSection1";
+import { RawStockReplayTabSection2 } from "./RawStockReplayTabSection2";
 
 export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
   const { replayPreview } = m;
@@ -128,47 +130,13 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                       .map((s) => s.supplierId);
                     const totalSelectable = safeIds.length + forceableIds.length;
                     return totalSelectable > 0 ? (
-                      <div className="flex items-center gap-2 px-3 py-1.5 border-b text-xs text-muted-foreground bg-muted/20">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 text-xs px-2"
-                          onClick={() => {
-                            m.setSelectedSupplierIds(new Set([...safeIds, ...forceableIds]));
-                            m.setPreparedReplayToken(null);
-                          }}
-                        >
-                          Select All
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 text-xs px-2"
-                          onClick={() => {
-                            m.setSelectedSupplierIds(new Set(safeIds));
-                            m.setPreparedReplayToken(null);
-                          }}
-                        >
-                          Safe Only
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 text-xs px-2"
-                          onClick={() => {
-                            m.setSelectedSupplierIds(new Set());
-                            m.setPreparedReplayToken(null);
-                          }}
-                        >
-                          Clear
-                        </Button>
-                        <span className="ml-auto font-medium">
-                          {selectedSupplierIds.size}/{totalSelectable} selected
-                          {forceableIds.some((id) => selectedSupplierIds.has(id)) && (
-                            <span className="ml-1 text-amber-600">(includes quantity-mismatch override)</span>
-                          )}
-                        </span>
-                      </div>
+                      <RawStockReplayTabSection1
+                        m={m}
+                        safeIds={safeIds}
+                        forceableIds={forceableIds}
+                        selectedSupplierIds={selectedSupplierIds}
+                        totalSelectable={totalSelectable}
+                      />
                     ) : null;
                   })()}
                   <Table mobileLayout="cards">
@@ -271,88 +239,11 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                 replayPreview.supplierRows.some(
                   (s) => !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH"
                 )) && (
-                <div className="space-y-2 pt-2">
-                  {/* includeFinalizedBales toggle */}
-                  {(replayPreview.summary.finalizedBalesToUpdate ?? 0) > 0 && (
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground border rounded-md px-3 py-2 bg-amber-50 border-amber-200">
-                      <Checkbox
-                        id="include-finalized-bales"
-                        checked={m.includeFinalizedBales}
-                        onCheckedChange={(v) => m.setIncludeFinalizedBales(Boolean(v))}
-                      />
-                      <label htmlFor="include-finalized-bales" className="cursor-pointer font-medium text-amber-800">
-                        Also update {replayPreview.summary.finalizedBalesToUpdate} finalized bale(s) (sold / dispatched
-                        / invoiced)
-                      </label>
-                    </div>
-                  )}
-                  {/* FIX 12: "Prepare" fires the dry-run mutation only.
-                      The confirm dialog is opened by the mutation's onSuccess handler
-                      after the token is stored in state — ensuring every apply uses
-                      a freshly-signed token that was reviewed before clicking Apply. */}
-                  <div className="flex items-center justify-between gap-2">
-                    {selectedSupplierIds.size === 0 && (
-                      <span className="text-xs text-amber-600">
-                        Select at least one supplier above to enable Prepare.
-                      </span>
-                    )}
-                    {selectedSupplierIds.size > 0 &&
-                      (() => {
-                        const forceableSelected = replayPreview.supplierRows.filter(
-                          (s) =>
-                            !s.safeToRepair &&
-                            s.reasons.length === 1 &&
-                            s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH" &&
-                            selectedSupplierIds.has(s.supplierId)
-                        );
-                        return forceableSelected.length > 0 ? (
-                          <span className="text-xs text-amber-600">
-                            ⚠ {forceableSelected.length} quantity-mismatch supplier(s) will be force-applied — rates are
-                            computed from an incomplete timeline.
-                          </span>
-                        ) : null;
-                      })()}
-                    <div className="ml-auto">
-                      <Button
-                        size="sm"
-                        disabled={
-                          m.replayPrepareMutation.isPending ||
-                          m.replayApplyMutation.isPending ||
-                          selectedSupplierIds.size === 0
-                        }
-                        onClick={() => {
-                          const allSelected = Array.from(selectedSupplierIds);
-                          const safeSelected = allSelected.filter((id) =>
-                            replayPreview.supplierRows.some((s) => s.supplierId === id && s.safeToRepair)
-                          );
-                          const forceSelected = allSelected.filter((id) =>
-                            replayPreview.supplierRows.some(
-                              (s) =>
-                                s.supplierId === id &&
-                                !s.safeToRepair &&
-                                s.reasons.length === 1 &&
-                                s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH"
-                            )
-                          );
-                          m.wrapAdminAction(() => {
-                            m.replayPrepareMutation.mutate({
-                              supplierIds: safeSelected,
-                              forceSupplierIds: forceSelected,
-                              includeCompletedBatches: m.includeCompletedBatches,
-                              includeFinalizedBales: m.includeFinalizedBales,
-                            });
-                          }, `Prepare historical cost replay for ${selectedSupplierIds.size} selected supplier(s) — a signed review token will be issued before any data is written.`);
-                        }}
-                        className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
-                      >
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        {m.replayPrepareMutation.isPending
-                          ? "Preparing…"
-                          : `Prepare Historical Replay (${selectedSupplierIds.size} supplier(s))`}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
+                <RawStockReplayTabSection2
+                  replayPreview={replayPreview}
+                  m={m}
+                  selectedSupplierIds={selectedSupplierIds}
+                />
               )}
 
               {replayPreview.summary.safeSuppliers === 0 &&

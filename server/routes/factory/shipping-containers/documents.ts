@@ -10,101 +10,32 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryShippingContainerRows, factoryShippingContainerDocuments } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
 import { getCompanyId, safeDownloadName, scrUpload } from "./_helpers";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
+import * as schemas from "./shippingContainerRouteSchemas";
+import { registerShippingContainerDocumentListRoute } from "./documentsPart1";
+import { registerShippingContainerGhostDocumentCleanupRoute } from "./documentsPart2";
+import { respondWithSavedShippingContainerDocument } from "./documentsSteps";
+import * as queries from "./documentsQueries";
 
 export function registerShippingContainerDocumentRoutes(app: Express) {
-  // ── GET documents for a row ───────────────────────────────────────────────────
-  app.get("/api/factory/shipping-container-rows/:id/documents", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
-
-      const [row] = await db
-        .select({ id: factoryShippingContainerRows.id })
-        .from(factoryShippingContainerRows)
-        .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
-      if (!row) return res.status(404).json({ message: "Row not found" });
-
-      const allDocs = await db
-        .select({
-          id: factoryShippingContainerDocuments.id,
-          scrId: factoryShippingContainerDocuments.scrId,
-          displayName: factoryShippingContainerDocuments.displayName,
-          fileName: factoryShippingContainerDocuments.fileName,
-          originalName: factoryShippingContainerDocuments.originalName,
-          fileUrl: factoryShippingContainerDocuments.fileUrl,
-          fileType: factoryShippingContainerDocuments.fileType,
-          fileSize: factoryShippingContainerDocuments.fileSize,
-          uploadedBy: factoryShippingContainerDocuments.uploadedBy,
-          uploadedAt: factoryShippingContainerDocuments.uploadedAt,
-          hasFileData: factoryShippingContainerDocuments.fileData,
-          // fileData full content intentionally excluded — large blob not needed for listing
-        })
-        .from(factoryShippingContainerDocuments)
-        .where(
-          and(
-            eq(factoryShippingContainerDocuments.scrId, id),
-            eq(factoryShippingContainerDocuments.companyId, companyId)
-          )
-        )
-        .orderBy(factoryShippingContainerDocuments.uploadedAt);
-
-      // Ghost detection: a doc is a ghost if it has no stored file_data.
-      // file_data is the source of truth — disk is ephemeral and cannot be relied upon.
-      // A row with file_data IS NULL was created before DB storage was added and
-      // cannot be served. Any row with blank/dash fileName or missing display name
-      // is also a ghost.
-      function detectGhost(doc: (typeof allDocs)[0], hasFileData: string | null): boolean {
-        if (!hasFileData || hasFileData.trim() === "") return true;
-        const fn = (doc.fileName ?? "").trim();
-        if (!fn || fn === "-") return true;
-        const noName =
-          (!doc.originalName || doc.originalName.trim() === "") && (!doc.displayName || doc.displayName.trim() === "");
-        if (noName) return true;
-        return false;
-      }
-
-      const docs = allDocs.map(({ hasFileData, ...doc }) => {
-        const ghost = detectGhost({ ...doc, hasFileData } as (typeof allDocs)[0], hasFileData);
-        if (ghost) {
-          return {
-            ...doc,
-            isGhost: true,
-            displayName: "Broken record",
-            originalName: "",
-            fileType: null,
-            fileSize: null,
-            uploadedBy: null,
-          };
-        }
-        return { ...doc, isGhost: false };
-      });
-
-      res.json(docs);
-    } catch (error: unknown) {
-      logger.error("Error fetching documents:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  registerShippingContainerDocumentListRoute(app);
 
   // ── POST upload document ──────────────────────────────────────────────────────
   app.post(
     "/api/factory/shipping-container-rows/:id/documents",
     requireAuth,
     scrUpload,
+    validateRequest(schemas.uploadShippingRowDocumentInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const id = parseInt(req.params.id);
-        if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+        const { id } = validatedInput(req, schemas.uploadShippingRowDocumentInput).params;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
         if (!req.file.buffer || req.file.buffer.length === 0) {
           return res.status(400).json({ message: "Uploaded file is empty" });
@@ -113,10 +44,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
           return res.status(400).json({ message: "File name is required" });
         }
 
-        const [row] = await db
-          .select({ id: factoryShippingContainerRows.id })
-          .from(factoryShippingContainerRows)
-          .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
+        const [row] = await queries.selectOwnedShippingContainerRow(companyId, id);
         if (!row) return res.status(404).json({ message: "Row not found" });
 
         const displayName: string =
@@ -141,40 +69,8 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
           logger.warn("Shipping container doc disk cache write failed (non-fatal):", { error: e });
         }
 
-        const username: string | null = req.session.username || req.session.email || req.session.name || null;
-
-        const [doc] = await db
-          .insert(factoryShippingContainerDocuments)
-          .values({
-            companyId,
-            scrId: id,
-            displayName,
-            fileName: generatedFilename,
-            originalName: req.file.originalname,
-            fileUrl,
-            fileType: req.file.mimetype,
-            fileSize: req.file.size,
-            fileData,
-            uploadedBy: username,
-          })
-          .returning({
-            id: factoryShippingContainerDocuments.id,
-            scrId: factoryShippingContainerDocuments.scrId,
-            displayName: factoryShippingContainerDocuments.displayName,
-            fileName: factoryShippingContainerDocuments.fileName,
-            originalName: factoryShippingContainerDocuments.originalName,
-            fileUrl: factoryShippingContainerDocuments.fileUrl,
-            fileType: factoryShippingContainerDocuments.fileType,
-            fileSize: factoryShippingContainerDocuments.fileSize,
-            uploadedBy: factoryShippingContainerDocuments.uploadedBy,
-            uploadedAt: factoryShippingContainerDocuments.uploadedAt,
-          });
-
-        if (!doc || !doc.id || !doc.fileName || !doc.fileUrl) {
-          return res.status(500).json({ message: "Upload failed: database did not return a valid document record" });
-        }
-
-        res.json({ ...doc, isGhost: false });
+        const saved = { companyId, id, displayName, generatedFilename, fileUrl, fileData, file: req.file };
+        return await respondWithSavedShippingContainerDocument(req, res, saved);
       } catch (error: unknown) {
         logger.error("Error uploading document:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });
@@ -186,33 +82,16 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
   app.delete(
     "/api/factory/shipping-container-rows/:id/documents/:docId",
     requireAuth,
+    validateRequest(schemas.deleteShippingRowDocumentInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const id = parseInt(req.params.id);
-        const docId = parseInt(req.params.docId);
-        if (isNaN(id) || isNaN(docId)) return res.status(400).json({ message: "Invalid id" });
+        const { id, docId } = validatedInput(req, schemas.deleteShippingRowDocumentInput).params;
 
         // Verify ownership through both tables in one query
-        const [doc] = await db
-          .select({
-            id: factoryShippingContainerDocuments.id,
-            fileName: factoryShippingContainerDocuments.fileName,
-          })
-          .from(factoryShippingContainerDocuments)
-          .innerJoin(
-            factoryShippingContainerRows,
-            eq(factoryShippingContainerDocuments.scrId, factoryShippingContainerRows.id)
-          )
-          .where(
-            and(
-              eq(factoryShippingContainerDocuments.id, docId),
-              eq(factoryShippingContainerDocuments.scrId, id),
-              eq(factoryShippingContainerRows.companyId, companyId)
-            )
-          );
+        const [doc] = await queries.selectOwnedShippingContainerDocument(companyId, id, docId);
         if (!doc) return res.status(404).json({ message: "Document not found" });
 
         await db.delete(factoryShippingContainerDocuments).where(eq(factoryShippingContainerDocuments.id, docId));
@@ -251,15 +130,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
         return res.status(400).json({ message: "Invalid filename" });
 
       // A. Query DB first — ownership must be verified before serving any file
-      const [docRow] = await db
-        .select({
-          fileData: factoryShippingContainerDocuments.fileData,
-          fileType: factoryShippingContainerDocuments.fileType,
-          originalName: factoryShippingContainerDocuments.originalName,
-          companyId: factoryShippingContainerDocuments.companyId,
-        })
-        .from(factoryShippingContainerDocuments)
-        .where(eq(factoryShippingContainerDocuments.fileName, filename));
+      const [docRow] = await queries.selectShippingContainerDocumentFile(filename);
 
       // B. No DB row → 404
       if (!docRow)
@@ -298,18 +169,15 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     "/api/factory/shipping-container-rows/:id/shipping-invoice",
     requireAuth,
     scrUpload,
+    validateRequest(schemas.uploadShippingInvoiceInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const id = parseInt(req.params.id);
-        if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+        const { id } = validatedInput(req, schemas.uploadShippingInvoiceInput).params;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-        const [row] = await db
-          .select({ id: factoryShippingContainerRows.id })
-          .from(factoryShippingContainerRows)
-          .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
+        const [row] = await queries.selectOwnedShippingContainerRow(companyId, id);
         if (!row) return res.status(404).json({ message: "Row not found" });
 
         const ext = path.extname(req.file.originalname);
@@ -350,20 +218,14 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
   app.delete(
     "/api/factory/shipping-container-rows/:id/shipping-invoice",
     requireAuth,
+    validateRequest(schemas.shippingRowNoBodyInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const id = parseInt(req.params.id);
-        if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+        const { id } = validatedInput(req, schemas.shippingRowNoBodyInput).params;
 
-        const [row] = await db
-          .select({
-            id: factoryShippingContainerRows.id,
-            fileName: factoryShippingContainerRows.shippingInvoiceFileName,
-          })
-          .from(factoryShippingContainerRows)
-          .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
+        const [row] = await queries.selectOwnedShippingInvoiceFileName(companyId, id);
         if (!row) return res.status(404).json({ message: "Row not found" });
 
         // Remove disk cache (non-fatal)
@@ -380,17 +242,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
           }
         }
 
-        await db
-          .update(factoryShippingContainerRows)
-          .set({
-            shippingInvoiceFileName: null,
-            shippingInvoiceOriginalName: null,
-            shippingInvoiceFileUrl: null,
-            shippingInvoiceFileData: null,
-            shippingInvoiceFileType: null,
-            updatedAt: new Date(),
-          })
-          .where(eq(factoryShippingContainerRows.id, id));
+        await queries.clearShippingInvoiceFile(id);
 
         res.json({ ok: true });
       } catch (error: unknown) {
@@ -416,15 +268,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
       }
 
       // A. Query DB first — ownership must be verified before serving any file
-      const [row] = await db
-        .select({
-          shippingInvoiceFileData: factoryShippingContainerRows.shippingInvoiceFileData,
-          shippingInvoiceFileType: factoryShippingContainerRows.shippingInvoiceFileType,
-          shippingInvoiceOriginalName: factoryShippingContainerRows.shippingInvoiceOriginalName,
-          companyId: factoryShippingContainerRows.companyId,
-        })
-        .from(factoryShippingContainerRows)
-        .where(eq(factoryShippingContainerRows.shippingInvoiceFileName, filename));
+      const [row] = await queries.selectShippingInvoiceFile(filename);
 
       // B. No DB row → 404
       if (!row) return res.status(404).json({ message: "File not found" });
@@ -447,26 +291,5 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     }
   });
 
-  // ── POST cleanup ghost document records ──────────────────────────────────────
-  // Admin/dev utility: removes rows with no real file content.
-  app.post("/api/factory/shipping-container-docs/cleanup-ghosts", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-      const result = await db.execute(sql`
-        DELETE FROM factory_shipping_container_documents
-        WHERE company_id = ${companyId}
-          AND (file_name IS NULL OR file_name = '' OR file_name = '-')
-          AND file_data IS NULL
-          AND (file_url IS NULL OR file_url = '' OR file_url = '-')
-      `);
-
-      const removed = result.rowCount ?? 0;
-      res.json({ success: true, removed });
-    } catch (error: unknown) {
-      logger.error("Error cleaning up ghost documents:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  registerShippingContainerGhostDocumentCleanupRoute(app);
 }

@@ -1,14 +1,6 @@
 import { ArrowLeft, UserX, UserCheck, Upload, DollarSign, Phone, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -18,15 +10,12 @@ import { GenerateMissingAccountingEntryDialog } from "../factory-worker-detail/d
 import { MarkPayrollPaidDialog } from "../factory-worker-detail/dialogs/MarkPayrollPaidDialog";
 import { DocumentPreviewDialog } from "../factory-worker-detail/dialogs/DocumentPreviewDialog";
 import { PayrollDetailDialog } from "../factory-worker-detail/dialogs/PayrollDetailDialog";
-import type { useFactoryWorkerDetailModel } from "./useFactoryWorkerDetailModel";
 import { PersonStatusBadge } from "../people/PeopleRoster";
 import { PersonInfoRow } from "../people/PersonDetailParts";
 import { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import { FactoryWorkerDetailTabs } from "./FactoryWorkerDetailTabs";
-
-export interface FactoryWorkerDetailModelProps {
-  model: ReturnType<typeof useFactoryWorkerDetailModel>;
-}
+import { FactoryWorkerDetailViewSection1, type FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailViewSection1";
+export type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailViewSection1";
 
 export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps) {
   const tabs = useFactoryWorkerDetailViewTabs(model);
@@ -284,45 +273,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
       <DocumentPreviewDialog setViewingDoc={model.setViewingDoc} viewingDoc={model.viewingDoc} />
 
       {/* Delete Document Confirmation */}
-      <Dialog
-        open={model.pendingDeleteDocId !== null}
-        onOpenChange={(open) => {
-          if (!open) model.setPendingDeleteDocId(null);
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete Document?</DialogTitle>
-            <DialogDescription>
-              This will permanently remove the uploaded document. This cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={() => model.setPendingDeleteDocId(null)}
-              disabled={model.deleteDocMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={model.deleteDocMutation.isPending}
-              onClick={() =>
-                model.wrapAdminAction(() => {
-                  if (model.pendingDeleteDocId !== null) {
-                    model.deleteDocMutation.mutate(model.pendingDeleteDocId);
-                    model.setPendingDeleteDocId(null);
-                  }
-                }, "Delete Document")
-              }
-              data-testid="button-confirm-delete-doc"
-            >
-              {model.deleteDocMutation.isPending ? "Deleting..." : "Delete Document"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FactoryWorkerDetailViewSection1 model={model} />
       {/* Payroll Detail Dialog */}
       <PayrollDetailDialog
         detailPayrollId={model.detailPayrollId}

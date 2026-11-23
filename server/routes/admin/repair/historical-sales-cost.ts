@@ -2,11 +2,11 @@ import type { Express, Request, Response } from "express";
 
 import { requireAuth, requirePasswordConfirmation, requireRole } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
+import { validateRequest } from "../../../lib/validateRequest";
 import { logger } from "../../../lib/logger";
 import { sendInventoryCutoverRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertRunBeforeCutover } from "../../../services/inventory/historicalSalesCostCutoverGuard";
 import {
-  privilegedConcurrencyLimit,
   privilegedMutationRateLimit,
   privilegedReadRateLimit,
   privilegedRequestBudget,
@@ -23,33 +23,18 @@ import {
   rollbackHistoricalSalesCostPartial,
   verifyHistoricalSalesCostPartialApply,
 } from "../../../services/inventory/historicalSalesCostPartialApply";
+import {
+  repairConcurrency,
+  actor,
+  parseCompanyIds,
+  dryRunInput,
+  applyInput,
+  partialApplyInput,
+  rollbackInput,
+} from "./historical-sales-cost-helpers";
 
 const developerOnly = requireRole("Developer");
 const repairBudget = privilegedRequestBudget({ maxBodyBytes: 16 * 1024, maxCollectionItems: 100 });
-const repairConcurrency = privilegedConcurrencyLimit({
-  scope: "historical-sales-cost-repair",
-  maxConcurrent: 1,
-});
-
-function actor(req: Request): string {
-  return String(req.session.username || req.session.userId || "developer");
-}
-
-function repairRequestError(code: string): Error {
-  const error = new Error();
-  error.message = code;
-  return error;
-}
-
-function parseCompanyIds(value: unknown): number[] | undefined {
-  if (value === undefined || value === null) return undefined;
-  if (!Array.isArray(value)) throw repairRequestError("HSCR_COMPANY_IDS_NOT_ARRAY");
-  const companyIds = [...new Set(value.map((id) => Number(id)))];
-  if (companyIds.some((id) => !Number.isInteger(id) || id <= 0)) {
-    throw repairRequestError("HSCR_COMPANY_IDS_INVALID");
-  }
-  return companyIds;
-}
 
 export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
   app.post(
@@ -59,6 +44,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
     privilegedMutationRateLimit,
     repairBudget,
     repairConcurrency,
+    validateRequest(dryRunInput),
     async (req: Request, res: Response) => {
       try {
         if (req.body?.confirmation !== "BUILD-HISTORICAL-SALES-COST-DRY-RUN") {
@@ -116,6 +102,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
     repairBudget,
     repairConcurrency,
     requirePasswordConfirmation,
+    validateRequest(applyInput),
     async (req: Request, res: Response) => {
       try {
         const runId = Number.parseInt(req.params.runId, 10);
@@ -214,6 +201,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
     repairBudget,
     repairConcurrency,
     requirePasswordConfirmation,
+    validateRequest(partialApplyInput),
     async (req: Request, res: Response) => {
       try {
         const runId = Number.parseInt(req.params.runId, 10);
@@ -258,6 +246,7 @@ export function registerHistoricalSalesCostRepairRoutes(app: Express): void {
     repairBudget,
     repairConcurrency,
     requirePasswordConfirmation,
+    validateRequest(rollbackInput),
     async (req: Request, res: Response) => {
       try {
         const runId = Number.parseInt(req.params.runId, 10);

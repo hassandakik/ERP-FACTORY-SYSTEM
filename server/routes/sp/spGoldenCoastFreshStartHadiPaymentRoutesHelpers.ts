@@ -6,7 +6,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { type GoldenCoastFreshStartHadiPaymentAccounts } from "../../services/accounting/goldenCoastFreshStartHadiPayment";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
-import { isGoldenCoastCompany } from "./spGoldenCoastCutoverFifoRoutes";
+import { isGoldenCoastCompany } from "./spGoldenCoastPhase4CutoverFifoRoutes";
 import { requireSpCompany } from "./spHelpers";
 import {
   FreshStartHadiRouteError,

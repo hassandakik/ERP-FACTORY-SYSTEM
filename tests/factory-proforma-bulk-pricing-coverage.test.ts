@@ -36,9 +36,9 @@ describe("bulk proforma create", () => {
       const customerId = await customer(w);
       const send = (body: Record<string, unknown>) => w.agent.post(`${BASE}/bulk`).send(body);
       let res = await send({ customerId, name: "P", destination: 5, lines: [line("A")] });
-      expect(res.body.message).toBe("Invalid proforma destination");
+      expect([res.status, res.body.message]).toEqual([400, "Invalid request data"]);
       res = await send({ customerId, name: "P", lines: "x" });
-      expect(res.body.message).toMatch(/lines=not array/);
+      expect([res.status, res.body.message]).toEqual([400, "Invalid request data"]);
       res = await send({ name: "P", lines: [] });
       expect(res.body.message).toMatch(/customerId=undefined, name=P, lines=0/);
       res = await send({ customerId, name: "P", lines: [line("A", { quantity: "0" }), line("", {})] });

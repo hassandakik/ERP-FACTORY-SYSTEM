@@ -1,100 +1,60 @@
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
-import { useRef, useState } from "react";
-import { FACTORY_WORKERS_HUB_TABS } from "@/factory/config/navigationPresentation";
-import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useAdminOverride } from "@/hooks/use-admin-override";
-import { useDateFormat } from "@/contexts/DateFormatContext";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation, useRoute } from "wouter";
-import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
-import { useToast } from "@/hooks/use-toast";
-import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import type { FactoryMyAccess } from "@shared/apiTypes";
-import type { FactoryBale, FactoryWorkerAdvance, FactoryWorkerDocument } from "@shared/schema";
-import type { CashAccount, PayrollRecord, WorkerStats, WorkerWithStats } from "./types";
-import type { WorkerDetailTabSettings } from "./useFactoryWorkerDetailModelTypes";
+import type { PayrollRecord, WorkerStats, WorkerWithStats } from "./types";
+import { useFactoryWorkerDetailModelPart1Part1 } from "./useFactoryWorkerDetailModelPart1Part1";
+import { useFactoryWorkerDetailModelPart1Part2 } from "./useFactoryWorkerDetailModelPart1Part2";
+import { useFactoryWorkerDetailModelPart1Part3 } from "./useFactoryWorkerDetailModelPart1Part3";
+import { useFactoryWorkerDetailModelPart1Part4 } from "./useFactoryWorkerDetailModelPart1Part4";
 
 export function useFactoryWorkerDetailModelPart1() {
-  const { selectedCompany } = useCompany();
-  const { wrapAdminAction, AdminDialog } = useAdminOverride();
-  const [, navigate] = useLocation();
-  useEscapeToParent("/factory/payroll-hub?section=workers");
-  const [, params] = useRoute("/factory/workers/:id");
-  const workerId = params?.id ? parseInt(params.id) : null;
-  const { toast } = useToast();
-  const recordChanges = useExistingRecordChangeAccess();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const docInputRef = useRef<HTMLInputElement>(null);
-  const [uploadingDoc, setUploadingDoc] = useState(false);
-  const [viewingDoc, setViewingDoc] = useState<FactoryWorkerDocument | null>(null);
-
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = currentUser?.role === "Developer";
-
-  const { data: tabSettings } = useQuery<WorkerDetailTabSettings>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
-      return r.ok ? r.json() : {};
-    },
-    staleTime: 60000,
-  });
-
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    staleTime: 5 * 60000,
-  });
-  const hiddenTabs =
-    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
-      ? myAccess.hiddenCostFields
-      : [
-          "hide_tab_workerdetail_profile",
-          "hide_tab_workerdetail_statement",
-          "hide_tab_workerdetail_advances",
-          "hide_tab_workerdetail_bales",
-          "hide_tab_workerdetail_documents",
-          FACTORY_WORKERS_HUB_TABS.attendance,
-        ];
-  const showProfile = !hiddenTabs.includes("hide_tab_workerdetail_profile");
-
-  const showStatement =
-    tabSettings?.workerDetailTabStatementEnabled !== false && !hiddenTabs.includes("hide_tab_workerdetail_statement");
-  const showAdvances =
-    tabSettings?.workerDetailTabAdvancesEnabled !== false && !hiddenTabs.includes("hide_tab_workerdetail_advances");
-  const showBales =
-    tabSettings?.workerDetailTabBalesEnabled !== false && !hiddenTabs.includes("hide_tab_workerdetail_bales");
-  const showDocuments =
-    tabSettings?.workerDetailTabDocumentsEnabled !== false && !hiddenTabs.includes("hide_tab_workerdetail_documents");
-  // Attendance history reuses the Workers hub Attendance tab's access key and setting.
-  const showAttendance =
-    tabSettings?.workersTabAttendanceEnabled !== false && !hiddenTabs.includes(FACTORY_WORKERS_HUB_TABS.attendance);
-
-  const { formatDisplayDate } = useDateFormat();
-  const formatDate = (val: string | Date | null | undefined) => {
-    if (!val) return "—";
-    try {
-      return formatDisplayDate(val instanceof Date ? val : new Date(val));
-    } catch {
-      return "—";
-    }
-  };
-
-  const [endStep, setEndStep] = useState<1 | 2>(1);
-  const [endOpen, setEndOpen] = useState(false);
-  const [endStart, setEndStart] = useState("");
-  const [endEnd, setEndEnd] = useState(new Date().toLocaleDateString("en-CA"));
-  const [endCalculating, setEndCalculating] = useState(false);
-  const [endResult, setEndResult] = useState<{
-    earned: string;
-    paid: string;
-    advances: string;
-    balance: string;
-  } | null>(null);
-  const [endCashAccountId, setEndCashAccountId] = useState("");
-  const [endSubmitting, setEndSubmitting] = useState(false);
+  const step1Result = useFactoryWorkerDetailModelPart1Part1();
+  const {
+    selectedCompany,
+    wrapAdminAction,
+    AdminDialog,
+    navigate,
+    params,
+    workerId,
+    toast,
+    recordChanges,
+    fileInputRef,
+    docInputRef,
+    uploadingDoc,
+    setUploadingDoc,
+    viewingDoc,
+    setViewingDoc,
+    currentUser,
+    isDeveloper,
+    tabSettings,
+    myAccess,
+  } = step1Result;
+  const step2Result = useFactoryWorkerDetailModelPart1Part2({ myAccess, selectedCompany, tabSettings });
+  const { hiddenTabs, showProfile, showStatement, showAdvances, showBales } = step2Result;
+  const step3Result = useFactoryWorkerDetailModelPart1Part3({ tabSettings, hiddenTabs });
+  const {
+    showDocuments,
+    showAttendance,
+    formatDisplayDate,
+    formatDate,
+    endStep,
+    setEndStep,
+    endOpen,
+    setEndOpen,
+    endStart,
+    setEndStart,
+    endEnd,
+    setEndEnd,
+    endCalculating,
+    setEndCalculating,
+    endResult,
+    setEndResult,
+    endCashAccountId,
+    setEndCashAccountId,
+    endSubmitting,
+    setEndSubmitting,
+  } = step3Result;
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -197,43 +157,13 @@ export function useFactoryWorkerDetailModelPart1() {
   const baleQueryString = [startDate && `startDate=${startDate}`, endDate && `endDate=${endDate}`]
     .filter(Boolean)
     .join("&");
-  const { data: bales, isLoading: balesLoading } = useQuery<FactoryBale[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "bales", startDate, endDate),
-    queryFn: async () => {
-      const url = `/api/factory/workers/${workerId}/bales${baleQueryString ? `?${baleQueryString}` : ""}`;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch bales");
-      return res.json();
-    },
-    enabled: !!workerId && Boolean(selectedCompany?.id),
-  });
-
-  const { data: documents, isLoading: docsLoading } = useQuery<FactoryWorkerDocument[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "documents"),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/workers/${workerId}/documents`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch documents");
-      return res.json();
-    },
-    enabled: !!workerId && Boolean(selectedCompany?.id),
-  });
-
-  const { data: workerAdvances, isLoading: advancesLoading } = useQuery<FactoryWorkerAdvance[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "advances"),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/workers/${workerId}/advances`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch advances");
-      return res.json();
-    },
-    enabled: !!workerId && Boolean(selectedCompany?.id),
-  });
-
-  const { data: cashAccounts } = useQuery<CashAccount[]>({
-    queryKey: companyQueryKey("/api/factory/cash-accounts", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
+  const step4Result = useFactoryWorkerDetailModelPart1Part4(
+    { selectedCompany, workerId },
+    startDate,
+    endDate,
+    baleQueryString
+  );
+  const { bales, balesLoading, documents, docsLoading, workerAdvances, advancesLoading, cashAccounts } = step4Result;
   return {
     AdminDialog,
     advanceAmount,

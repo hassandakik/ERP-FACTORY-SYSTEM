@@ -1,8 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
+import { moduleFamilyFiles } from "../scripts/lib/readModuleFamily.mjs";
 
-const source = readFileSync(resolve(process.cwd(), "server/routes/sp/spOffloadRoutes.ts"), "utf8");
+/**
+ * The offload handler is split into step modules under the file-size policy.
+ * These checks are about the order things happen in, so the handler is read
+ * the way it runs: each step's source is placed right after the line that
+ * calls it (a step is named after its file).
+ */
+function readHandlerInExecutionOrder(file: string): string {
+  const [original, ...steps] = moduleFamilyFiles(file);
+  let flow = readFileSync(original, "utf8");
+  for (const step of steps) {
+    const call = `${basename(step).replace(/\.ts$/, "")}(`;
+    const callAt = flow.indexOf(call);
+    if (callAt < 0) throw new Error(`${basename(step)} is never called by the offload handler`);
+    const lineEnd = flow.indexOf("\n", callAt);
+    flow = `${flow.slice(0, lineEnd + 1)}${readFileSync(step, "utf8")}\n${flow.slice(lineEnd + 1)}`;
+  }
+  return flow;
+}
+
+const source = readHandlerInExecutionOrder(resolve(process.cwd(), "server/routes/sp/spOffloadRoutes.ts"));
 
 describe("SP offload charge atomic rollback contract", () => {
   it("keeps prepaid usage and later charge validation inside the same transaction", () => {

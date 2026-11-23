@@ -76,7 +76,7 @@ describe("Factory MHD View", () => {
       );
       await product(w, "ART-Z", "Foreign", other);
 
-      expect((await save(w, "rows", 0)).body.message).toBe("Expected ordered rows and a valid revision");
+      expect((await save(w, "rows", 0)).body.message).toBe("Invalid request data");
       expect((await save(w, [], "1")).status).toBe(400);
       expect((await save(w, [{ articleCode: "  ", itemName: "" }], 0)).body.message).toMatch(
         /requires an article code/

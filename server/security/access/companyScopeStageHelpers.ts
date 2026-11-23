@@ -1,5 +1,6 @@
 // Extracted from ./companyScopeStage.ts
 import type { Request, Response } from "express";
+import { canonicalId } from "../../lib/canonicalId";
 import { and, eq, or } from "drizzle-orm";
 import { companies, userCompanyRoles } from "@shared/schema";
 import { db } from "../../db";
@@ -34,10 +35,9 @@ const SECONDARY_COMPANY_FIELDS = [
   "buyerCompanyId",
 ] as const;
 
-function positiveId(value: unknown): number | null {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
+// Canonical only: handlers read the same value again with parseInt, so an
+// alias such as "5890e-1" (Number 589, parseInt 5890) must not pass as 589.
+const positiveId = canonicalId;
 
 export function requestPathOf(req: Request): string {
   return req.originalUrl.split("?", 1)[0] || req.path;

@@ -3,18 +3,20 @@ import "./lib/requestStormGuard";
 import "./lib/forcedApiRefresh";
 import "./lib/accountingRequestFetchGuard";
 import "./lib/v5AllocationPaginationClient";
-import "./lib/operationalBandwidthFetch";
-import "./lib/bandwidthFetch";
+import "./lib/operationalPhase4BandwidthFetch";
+import "./lib/phase4BandwidthFetch";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./fonts.css";
 import "./index.css";
 import "./mobile-browser-compat.css";
 import "./factory-mobile-touch-targets.css";
-import "./mobile-touch-targets.css";
+import "./phase12-mobile-touch-targets.css";
 import "./voucher-narration-cleanup.css";
 import { installClientObservability } from "./lib/clientObservability";
 import { ObservabilityErrorBoundary } from "./components/ObservabilityErrorBoundary";
+import { showStaleAssetRecoveryMessageStep1 } from "./showStaleAssetRecoveryMessageStep1";
+import { showStaleAssetRecoveryMessageStep2 } from "./showStaleAssetRecoveryMessageStep2";
 
 const ASSET_RECOVERY_PREFIX = "assetRecovery:";
 const SCREEN_FEED_RECOVERY_PREFIX = "screenFeedAssetRecovery:";
@@ -62,49 +64,12 @@ function removeRecoveryMarkersAfterStableLoad() {
 }
 
 function showStaleAssetRecoveryMessage() {
-  if (document.getElementById("stale-asset-recovery")) return;
+  const step1Result = showStaleAssetRecoveryMessageStep1();
+  if (step1Result.done) return step1Result.value;
+  const { panel, content } = step1Result;
 
-  const panel = document.createElement("div");
-  panel.id = "stale-asset-recovery";
-  panel.setAttribute("role", "alert");
-  panel.style.position = "fixed";
-  panel.style.inset = "0";
-  panel.style.zIndex = "2147483647";
-  panel.style.display = "flex";
-  panel.style.alignItems = "center";
-  panel.style.justifyContent = "center";
-  panel.style.padding = "24px";
-  panel.style.background = "rgba(15, 23, 42, 0.96)";
-  panel.style.color = "white";
-  panel.style.fontFamily = "system-ui, sans-serif";
-  panel.style.textAlign = "center";
-
-  const content = document.createElement("div");
-  content.style.maxWidth = "460px";
-
-  const title = document.createElement("h1");
-  title.textContent = "Application update required";
-  title.style.fontSize = "22px";
-  title.style.fontWeight = "700";
-  title.style.margin = "0 0 12px";
-
-  const description = document.createElement("p");
-  description.textContent =
-    "The browser could not load the latest application files. Refresh once after checking your connection.";
-  description.style.fontSize = "16px";
-  description.style.lineHeight = "1.5";
-  description.style.margin = "0 0 20px";
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Refresh application";
-  button.style.minHeight = "44px";
-  button.style.padding = "10px 18px";
-  button.style.border = "0";
-  button.style.borderRadius = "8px";
-  button.style.fontSize = "16px";
-  button.style.fontWeight = "600";
-  button.style.cursor = "pointer";
+  const step2Result = showStaleAssetRecoveryMessageStep2();
+  const { title, description, button } = step2Result;
   button.addEventListener("click", () => {
     try {
       sessionStorage.removeItem(pathScopedKey(ASSET_RECOVERY_PREFIX));

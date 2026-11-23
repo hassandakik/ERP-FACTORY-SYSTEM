@@ -4,8 +4,8 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import { isPhase9LanPrimary } from "../../../edge/posOutbox";
-import { capturePhase9StockItemCreateTx, nextPhase9LanStockItemIdTx } from "../../../edge/stockOutbox";
+import { isPhase9LanPrimary } from "../../../edge/phase9PosOutbox";
+import { capturePhase9StockItemCreateTx, nextPhase9LanStockItemIdTx } from "../../../edge/phase9StockOutbox";
 import { stockItemCreateEvidence } from "../../../services/inventory/stockItemLifecycleCapture";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -23,6 +23,8 @@ import {
   updateStockItemFieldsTx,
 } from "../../../services/inventory/stockItemEditCapture";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
+import { validateRequest } from "../../../lib/validateRequest";
+import { updateNamesByCodeInput, createStockItemInput } from "./itemsHelpers";
 
 export function registerStockItemRoutes(app: Express) {
   // Stock Items
@@ -99,7 +101,8 @@ export function registerStockItemRoutes(app: Express) {
 
   // Bulk rename existing stock items by primary code. Intentionally name-only:
   // inventory, costs, prices, barcodes, groups, grades and categories are untouched.
-  app.post("/api/stock-items/update-names-by-code", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
+  // prettier-ignore
+  app.post("/api/stock-items/update-names-by-code", requireAuth, requireNonPOS, validateRequest(updateNamesByCodeInput), async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -206,7 +209,8 @@ export function registerStockItemRoutes(app: Express) {
 
   // Create Only may add a new stock item without opening stock (createOnlyVerifiedCreates.ts).
   const createOnlyStockItem = requireCreateOnlyVerifiedCreate("stockItems");
-  app.post("/api/stock-items", requireAuth, requireNonPOS, createOnlyStockItem, async (req, res) => {
+  // prettier-ignore
+  app.post("/api/stock-items", requireAuth, requireNonPOS, createOnlyStockItem, validateRequest(createStockItemInput), async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
         return res.status(400).json({ message: "No company selected" });

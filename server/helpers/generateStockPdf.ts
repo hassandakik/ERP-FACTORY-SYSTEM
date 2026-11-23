@@ -9,17 +9,14 @@
  */
 
 import { pool } from "../db";
-import { toMoney } from "../lib/money";
-
-// ── Geometry ──────────────────────────────────────────────────────────────────
-const X_LEFT = 40;
-const X_RIGHT = 555;
-const CONTENT_W = X_RIGHT - X_LEFT; // 515 pt
+import { generateStockPdfStep1, type StockPdfOptions } from "./generateStockPdfStep1";
+export type { StockPdfOptions } from "./generateStockPdfStep1";
+import { generateStockPdfStep2 } from "./generateStockPdfStep2";
+import { generateStockPdfStep3, X_RIGHT } from "./generateStockPdfStep3";
+import { generateStockPdfStep4, X_LEFT, CONTENT_W, CLR_WHITE, fmtQty, fmtAmt } from "./generateStockPdfStep4";
 
 // ── Brand colours ─────────────────────────────────────────────────────────────
 const CLR_BRAND = "#0f172a"; // dark navy  — header bar + group rows
-const CLR_ACCENT = "#059669"; // emerald    — grand total bar
-const CLR_WHITE = "#ffffff";
 const CLR_MUTED = "#94a3b8"; // slate-400  — subtitle / meta text
 const CLR_BODY = "#1e293b"; // slate-800  — item text
 const CLR_ROW_ALT = "#f8fafc"; // slate-50   — alternating row stripe
@@ -27,37 +24,10 @@ const CLR_ROW_NEG = "#fff0f0"; // red tint   — negative qty
 const CLR_SEP = "#b0bec8"; // slate-300+ — row divider (visible)
 const CLR_NEG_TEXT = "#c2272d"; // red        — negative qty text
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-function fmtQty(n: number): string {
-  return (n < 0 ? "-" : "") + Math.floor(Math.abs(n)).toLocaleString("en-US");
-}
-function fmtAmt(n: number): string {
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function fmtDate(d: Date): string {
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" }).replace(/ /g, "-");
-}
-
-// ── Types ─────────────────────────────────────────────────────────────────────
-interface StockRow {
-  itemName: string;
-  groupName: string;
-  uom: string;
-  qty: number;
-  rate: number;
-  totalValue: number;
-}
-
 export interface StockPdfResult {
   buffer: Buffer;
   pageCount: number;
   rowCount: number;
-}
-
-export interface StockPdfOptions {
-  includeZeroStock?: boolean;
-  includeNegativeStock?: boolean;
-  categoryId?: number | null;
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────
@@ -119,70 +89,14 @@ export async function generateStockPdf(
     params
   );
 
-  const includeZeroStock = options.includeZeroStock === true;
-  const includeNegativeStock = options.includeNegativeStock !== false;
-  const rows: StockRow[] = result.rows
-    .map((r) => ({
-      itemName: r.item_name,
-      groupName: r.group_name || "Unassigned",
-      uom: r.uom || "BL",
-      qty: toMoney(r.quantity).toNumber(),
-      rate: toMoney(r.average_rate).toNumber(),
-      totalValue: toMoney(r.total_value).toNumber(),
-    }))
-    .filter((r) => {
-      if (!includeNegativeStock && r.qty < 0) return false;
-      if (!includeZeroStock && r.qty === 0) return false;
-      return true;
-    });
+  const step1Result = generateStockPdfStep1(options, result);
+  const { rows, grouped } = step1Result;
 
-  const grouped: { groupName: string; items: StockRow[] }[] = [];
-  for (const row of rows) {
-    const last = grouped[grouped.length - 1];
-    if (last && last.groupName === row.groupName) last.items.push(row);
-    else grouped.push({ groupName: row.groupName, items: [row] });
-  }
-
-  const grandTotalQty = rows.reduce((s, r) => s + r.qty, 0);
-  const grandTotalValue = rows.reduce((s, r) => s + r.totalValue, 0);
-  const uomFirst = rows[0]?.uom || "BL";
-
-  const now = new Date();
-  const dateStr = fmtDate(now);
-  const printedStr = `${dateStr} ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
-
-  // Title lines
-  const mainTitle = locationName ?? companyName;
-  const groupNameForTitle = stockGroupId === null ? "Unassigned" : rows[0]?.groupName;
-  const subTitle =
-    stockGroupId !== undefined && groupNameForTitle ? `Godown Summary — ${groupNameForTitle}` : "Godown Summary";
-
-  // ── Column geometry ──────────────────────────────────────────────────────────
-  // Qty column split: number + UOM label
-  const COL_UOM_W = 28; // UOM label (right-most)
-  const COL_NUM_W = 58; // quantity number
-  const X_UOM = X_RIGHT; // right edge of UOM
-  const X_NUM = X_UOM - COL_UOM_W - 4; // right edge of qty number
-
-  const COL_RATE_W = includeCost ? 80 : 0;
-  const COL_VAL_W = includeCost ? 95 : 0;
-  const X_VAL = includeCost ? X_NUM - COL_NUM_W - 8 : 0;
-  const X_RATE = includeCost ? X_VAL - COL_VAL_W : 0;
-
-  // ── PDFKit setup ─────────────────────────────────────────────────────────────
-  const HEADER_BAR_H = 58; // height of the coloured top bar (covers top margin)
-  const META_H = 20; // printed / page line below bar
-  const COL_HDR_H = 22; // table column header row
-
-  const PDFDocument = (await import("pdfkit")).default;
-  const doc = new PDFDocument({ size: "A4", margin: 40, autoFirstPage: true });
-
-  const chunks: Buffer[] = [];
-  doc.on("data", (c: Buffer) => chunks.push(c));
-  const pdfReady = new Promise<Buffer>((resolve, reject) => {
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
-  });
+  const step2Result = generateStockPdfStep2({ rows }, locationName, companyName, stockGroupId);
+  const { grandTotalQty, grandTotalValue, uomFirst, dateStr, printedStr, mainTitle, subTitle, COL_UOM_W, COL_NUM_W } =
+    step2Result;
+  const step3Result = await generateStockPdfStep3({ COL_UOM_W, COL_NUM_W }, includeCost);
+  const { X_NUM, COL_RATE_W, COL_VAL_W, X_VAL, X_RATE, HEADER_BAR_H, META_H, COL_HDR_H, doc, pdfReady } = step3Result;
 
   let pageNum = 1;
   let rowIndex = 0; // used for alternating rows
@@ -358,45 +272,12 @@ export async function generateStockPdf(
     }
   }
 
-  // ── Grand Total row ───────────────────────────────────────────────────────────
-  ensureSpace(24);
-  doc.y += 3;
-  const tY = doc.y;
-  const tH = 22;
-
-  doc.save();
-  doc.rect(X_LEFT, tY, CONTENT_W, tH).fill(CLR_ACCENT);
-  doc.restore();
-
-  doc.font("Helvetica-Bold").fontSize(10).fillColor(CLR_WHITE);
-  doc.text("GRAND TOTAL", X_LEFT + 8, tY + 6, { lineBreak: false });
-
-  // Total qty number
-  doc.text(fmtQty(grandTotalQty), X_NUM - COL_NUM_W, tY + 6, { width: COL_NUM_W, align: "right", lineBreak: false });
-
-  // Total UOM — slightly muted white
-  doc.font("Helvetica").fontSize(8).fillColor("rgba(255,255,255,0.75)");
-  doc.text(uomFirst, X_NUM + 4, tY + 8, { width: COL_UOM_W, lineBreak: false });
-
-  if (includeCost) {
-    doc.font("Helvetica-Bold").fontSize(10).fillColor(CLR_WHITE);
-    doc.text(fmtAmt(grandTotalValue), X_VAL - COL_VAL_W, tY + 6, {
-      width: COL_VAL_W,
-      align: "right",
-      lineBreak: false,
-    });
-  }
-
-  // ── Footer on last page ───────────────────────────────────────────────────────
-  const footerY = pageBottom() - 14;
-  doc.font("Helvetica").fontSize(7).fillColor("#b0b8c4");
-  doc.text("HMD International Group · Confidential", X_LEFT, footerY, {
-    width: CONTENT_W,
-    align: "center",
-    lineBreak: false,
-  });
-
-  doc.end();
+  generateStockPdfStep4(
+    { doc, X_NUM, X_VAL, COL_VAL_W, grandTotalQty, COL_NUM_W, uomFirst, COL_UOM_W, grandTotalValue },
+    ensureSpace,
+    includeCost,
+    pageBottom
+  );
   const buffer = await pdfReady;
 
   return { buffer, pageCount: pageNum, rowCount: rows.length };

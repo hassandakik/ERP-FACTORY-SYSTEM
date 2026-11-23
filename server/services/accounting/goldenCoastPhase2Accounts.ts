@@ -1,0 +1,179 @@
+// ── Golden Coast Phase 2: canonical Supplier Partner balance-sheet roles ──────
+//
+// Phase 2 owns the *account setup* layer that later Golden Coast phases (POS,
+// container offload, special-location deductions, settlement and month close)
+// depend on. It deliberately contains no posting logic: everything here is a
+// pure function over plain ledger-account rows so the planner can be unit
+// tested without a database, matching the Phase 1 module style.
+//
+// Design rules:
+//  * Roles are identified by a stable `subType`, never by account name.
+//  * Existing Supplier Partner / Phase 1 roles are REUSED, not duplicated. A
+//    role may adopt a legacy `subType` so historical vouchers keep pointing at
+//    the same ledger account id.
+//  * Provisioning is idempotent and repair-only: it never deletes or rewrites
+//    historical ledger accounts or vouchers.
+//  * Opening balances (the $100,000 partner targets) are recorded here as
+//    configuration targets only. The September 1, 2026 cutover posting is a
+//    later phase.
+
+import {
+  getGoldenCoastAccountDefinition,
+  type GoldenCoastAccountRole,
+  type GoldenCoastLedgerRow,
+  type GoldenCoastProvisioningPlan,
+  type GoldenCoastSettingsKey,
+} from "./getGoldenCoastAccountDefinition";
+import { planGoldenCoastAccountProvisioningStep1 } from "./planGoldenCoastAccountProvisioningStep1";
+export {
+  GOLDEN_COAST_PHASE2_ACCOUNT_DEFS,
+  GOLDEN_COAST_PHASE2_LOOKUP_SUBTYPES,
+  GoldenCoastPhase2SetupError,
+  getGoldenCoastAccountDefinition,
+} from "./getGoldenCoastAccountDefinition";
+export type {
+  GoldenCoastAccountDefinition,
+  GoldenCoastAccountRole,
+  GoldenCoastLedgerRow,
+  GoldenCoastProvisioningPlan,
+  GoldenCoastRepair,
+  GoldenCoastRepairField,
+  GoldenCoastRoleAction,
+  GoldenCoastRolePlanItem,
+  GoldenCoastSettingsKey,
+} from "./getGoldenCoastAccountDefinition";
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+// ── Planner ──────────────────────────────────────────────────────────────────
+
+/**
+ * Computes the idempotent provisioning plan for one company. Pure: it reads
+ * ledger rows and returns the intended changes without touching the database.
+ */
+export function planGoldenCoastAccountProvisioning(input: {
+  companyId: number;
+  accounts: readonly GoldenCoastLedgerRow[];
+  /**
+   * Every live account name already used in this company, as name -> account id.
+   * `uq_ledger_accounts_company_name_active` makes (company_id, name) unique
+   * among non-deleted rows, so a rename or an insert that collides would abort
+   * the whole provisioning transaction. Supplying this lets the planner avoid
+   * the collision instead. Omitting it keeps the previous behaviour.
+   */
+  existingNames?: ReadonlyMap<string, number> | null;
+}): GoldenCoastProvisioningPlan {
+  return planGoldenCoastAccountProvisioningStep1(input);
+}
+
+// ── Status ───────────────────────────────────────────────────────────────────
+
+export type GoldenCoastRoleStatusCode = "ok" | "missing" | "needs_repair";
+
+export interface GoldenCoastRoleStatus {
+  role: GoldenCoastAccountRole;
+  subType: string;
+  expectedName: string;
+  expectedAccountType: string;
+  status: GoldenCoastRoleStatusCode;
+  accountId: number | null;
+  code: string | null;
+  name: string | null;
+  accountType: string | null;
+  isHidden: boolean | null;
+  openingBalanceTargetUsd: string | null;
+  ownershipSharePct: string | null;
+  settingsKey: GoldenCoastSettingsKey | null;
+  settingsBound: boolean | null;
+  issues: string[];
+  warnings: string[];
+}
+
+export interface GoldenCoastSetupStatus {
+  companyId: number;
+  isConfigured: boolean;
+  requiredRoleCount: number;
+  configuredRoleCount: number;
+  missingRoles: GoldenCoastAccountRole[];
+  invalidRoles: GoldenCoastAccountRole[];
+  roles: GoldenCoastRoleStatus[];
+  warnings: string[];
+  /** Company-settings columns that do not yet point at the canonical account. */
+  unboundSettingsKeys: GoldenCoastSettingsKey[];
+}
+
+export interface GoldenCoastSettingsSnapshot {
+  spPosPayableAccountId?: number | null;
+  spPosProfitAccountId?: number | null;
+}
+
+/**
+ * Reports whether every canonical Phase 2 role is provisioned correctly for the
+ * company, and exactly what is wrong when it is not.
+ */
+export function summarizeGoldenCoastAccountSetup(input: {
+  companyId: number;
+  accounts: readonly GoldenCoastLedgerRow[];
+  settings?: GoldenCoastSettingsSnapshot | null;
+  existingNames?: ReadonlyMap<string, number> | null;
+}): GoldenCoastSetupStatus {
+  const plan = planGoldenCoastAccountProvisioning({
+    companyId: input.companyId,
+    accounts: input.accounts,
+    existingNames: input.existingNames,
+  });
+  const byId = new Map(input.accounts.map((account) => [account.id, account]));
+  const settings = input.settings ?? {};
+
+  const roles: GoldenCoastRoleStatus[] = plan.items.map((item) => {
+    const account = item.accountId == null ? null : (byId.get(item.accountId) ?? null);
+    const issues = item.repairs.map((repair) => repair.reason);
+    const settingsBound =
+      item.settingsKey == null
+        ? null
+        : account != null && Number(settings[item.settingsKey] ?? 0) === Number(account.id);
+
+    if (settingsBound === false) {
+      issues.push(`Company setting ${item.settingsKey} does not point at the ${item.role} account`);
+    }
+
+    const status: GoldenCoastRoleStatusCode = account == null ? "missing" : issues.length > 0 ? "needs_repair" : "ok";
+
+    return {
+      role: item.role,
+      subType: item.subType,
+      expectedName: getGoldenCoastAccountDefinition(item.role).name,
+      expectedAccountType: getGoldenCoastAccountDefinition(item.role).accountType,
+      status,
+      accountId: account?.id ?? null,
+      code: account?.code ?? null,
+      name: account?.name ?? null,
+      accountType: account?.accountType ?? null,
+      isHidden: account?.isHidden ?? null,
+      openingBalanceTargetUsd: item.openingBalanceTargetUsd,
+      ownershipSharePct: item.ownershipSharePct,
+      settingsKey: item.settingsKey,
+      settingsBound,
+      issues,
+      warnings: item.warnings,
+    };
+  });
+
+  const missingRoles = roles.filter((role) => role.status === "missing").map((role) => role.role);
+  const invalidRoles = roles.filter((role) => role.status === "needs_repair").map((role) => role.role);
+  const unboundSettingsKeys = roles
+    .filter((role) => role.settingsKey != null && role.settingsBound === false)
+    .map((role) => role.settingsKey as GoldenCoastSettingsKey);
+
+  return {
+    companyId: plan.companyId,
+    isConfigured: missingRoles.length === 0 && invalidRoles.length === 0,
+    requiredRoleCount: roles.length,
+    configuredRoleCount: roles.filter((role) => role.status === "ok").length,
+    missingRoles,
+    invalidRoles,
+    roles,
+    warnings: plan.warnings,
+    unboundSettingsKeys,
+  };
+}

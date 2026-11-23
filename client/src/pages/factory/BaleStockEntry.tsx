@@ -13,8 +13,11 @@ import FactoryProductionTargets from "./FactoryProductionTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translateFactoryStaffTrackingText } from "@/i18n/factoryStaffTrackingTranslations";
 import "./factoryTrackingModern.css";
+import "./factoryTrackingModernPart2.css";
 import "./baleStockEntryRefresh.css";
+import "./baleStockEntryRefreshPart2.css";
 import "./baleStockEntryModern.css";
+import "./baleStockEntryModernPart2.css";
 import "./stockEntryApprovedDesign.css";
 
 import { StockEntryTab } from "./bale-stock-entry/StockEntryTab";
@@ -33,8 +36,9 @@ export default function BaleStockEntry() {
     translateFactoryStaffTrackingText(key, language);
   // Track which tabs have ever been activated so we only mount heavy components on demand.
   const requestedProductionTargets = new URLSearchParams(window.location.search).get("tab") === "production-targets";
-  const [mountedTabs, setMountedTabs] = useState<Set<string>>(() =>
-    new Set([requestedProductionTargets ? "production-targets" : "entry"]));
+  const [mountedTabs, setMountedTabs] = useState<Set<string>>(
+    () => new Set([requestedProductionTargets ? "production-targets" : "entry"])
+  );
   const [activeTab, setActiveTab] = useState(requestedProductionTargets ? "production-targets" : "entry");
 
   const handleTabChange = (tab: string) => setMountedTabs((prev) => (prev.has(tab) ? prev : new Set([...prev, tab])));
@@ -49,12 +53,20 @@ export default function BaleStockEntry() {
     staleTime: 60000,
   });
 
-  const { data: myAccess } = useQuery<FactoryMyAccess>({ queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id), enabled: Boolean(selectedCompany?.id), staleTime: 5 * 60000 });
+  const { data: myAccess } = useQuery<FactoryMyAccess>({
+    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    enabled: Boolean(selectedCompany?.id),
+    staleTime: 5 * 60000,
+  });
   const { data: session } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"], staleTime: 60000 });
-  const scopedAccess = myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true ? myAccess : undefined;
+  const scopedAccess =
+    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true ? myAccess : undefined;
   const hiddenTabs = scopedAccess?.hiddenCostFields ?? [
-    "hide_tab_stockentry_entry", "hide_tab_stockentry_history", "hide_tab_stockentry_ground_scan",
-    "hide_tab_stockentry_daily_scan", "hide_tab_stockentry_pressing_machines",
+    "hide_tab_stockentry_entry",
+    "hide_tab_stockentry_history",
+    "hide_tab_stockentry_ground_scan",
+    "hide_tab_stockentry_daily_scan",
+    "hide_tab_stockentry_pressing_machines",
     "hide_tab_stockentry_production_targets",
   ];
 
@@ -71,9 +83,15 @@ export default function BaleStockEntry() {
   // With pressing as the only granted Stock Entry section, workers should
   // enter directly into the two-button scanner instead of stock KPI/print UI.
   const role = session?.currentRole ?? session?.role;
-  const isPressingOnlyWorker = !!session && !["Admin", "Owner", "Developer"].includes(role || "") &&
-    showPressingMachines && !showEntry && !showHistory && !showGroundScan &&
-    !showDailyScan && !showProductionTargets;
+  const isPressingOnlyWorker =
+    !!session &&
+    !["Admin", "Owner", "Developer"].includes(role || "") &&
+    showPressingMachines &&
+    !showEntry &&
+    !showHistory &&
+    !showGroundScan &&
+    !showDailyScan &&
+    !showProductionTargets;
 
   const defaultTab = showEntry
     ? "entry"
@@ -85,9 +103,9 @@ export default function BaleStockEntry() {
           ? "daily-scan"
           : showPressingMachines
             ? "pressing-machines"
-          : showProductionTargets
-            ? "production-targets"
-            : "entry";
+            : showProductionTargets
+              ? "production-targets"
+              : "entry";
 
   const activeTabVisible =
     (activeTab === "entry" && showEntry) ||
@@ -131,9 +149,13 @@ export default function BaleStockEntry() {
             <ScanLine className="h-5 w-5 text-emerald-500" />
           </div>
           <div className="min-w-0">
-            <h1 className="wrap-break-word text-lg font-bold leading-tight sm:text-xl">{activeTab === "pressing-machines" ? "Pressing Machines" : "Bale Stock Entry"}</h1>
+            <h1 className="wrap-break-word text-lg font-bold leading-tight sm:text-xl">
+              {activeTab === "pressing-machines" ? "Pressing Machines" : "Bale Stock Entry"}
+            </h1>
             <p className="mt-0.5 wrap-break-word text-sm leading-snug text-muted-foreground">
-              {activeTab === "pressing-machines" ? "Scan and record bale production from pressing machines" : "Scan and record bale production"}
+              {activeTab === "pressing-machines"
+                ? "Scan and record bale production from pressing machines"
+                : "Scan and record bale production"}
             </p>
           </div>
         </div>
@@ -147,7 +169,9 @@ export default function BaleStockEntry() {
             STOCK ENTRY
           </span>
         </FactoryMobileHeaderActions>
-        <div className="bale-stock-entry-hero-art" aria-hidden="true"><Factory /></div>
+        <div className="bale-stock-entry-hero-art" aria-hidden="true">
+          <Factory />
+        </div>
       </FactoryMobileHeader>
 
       <DailyStockSummary date={summaryDate} />
@@ -161,7 +185,10 @@ export default function BaleStockEntry() {
         className="min-w-0"
       >
         <div className="erp-mobile-scroll-tabs pb-1">
-          <TabsList aria-label="Bale stock entry sections" className="bale-entry-tabs-list bale-stock-entry-tabs w-max min-w-full sm:min-w-0 sm:w-fit">
+          <TabsList
+            aria-label="Bale stock entry sections"
+            className="bale-entry-tabs-list bale-stock-entry-tabs w-max min-w-full sm:min-w-0 sm:w-fit"
+          >
             {showEntry && (
               <TabsTrigger value="entry" data-testid="tab-stock-entry" className="bale-entry-tab">
                 <ScanLine className="mr-1 h-4 w-4" />
@@ -222,7 +249,9 @@ export default function BaleStockEntry() {
         )}
         {showPressingMachines && (
           <TabsContent value="pressing-machines" className="mt-4 min-w-0">
-            {mountedTabs.has("pressing-machines") && <PressingMachineManagement active={activeTab === "pressing-machines"} />}
+            {mountedTabs.has("pressing-machines") && (
+              <PressingMachineManagement active={activeTab === "pressing-machines"} />
+            )}
           </TabsContent>
         )}
         {showProductionTargets && (

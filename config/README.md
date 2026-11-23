@@ -26,6 +26,7 @@ What does not belong here:
 | `ratchets.json` | Every active one-way ratchet, one section per rule (table below). Read and written only through `scripts/lib/ratchets.mjs`; `npm run audit:ratchets` runs them all. | When every section has reached zero and been replaced by a plain rule. |
 | `route-access-manifest.json` | The access rule for every registered Express route, enforced at runtime by `server/security/access/manifestAccessBoundary.ts` and kept complete by `tests/route-access-manifest.test.ts`. | When route access is declared at registration instead of in a manifest. |
 | `route-manifest.json` | Ordered snapshot of every registered route and middleware mount; `tests/route-manifest.test.ts` fails on any unreviewed change. | When routes are registered declaratively, so the list is generated rather than snapshotted. |
+| `write-validation-tiers.json` | Risk tiers (path prefixes) that `npm run audit:write-validation` uses to group its report; the gate itself requires `validateRequest` on every write route with no baseline. | When the write-validation audit no longer reports by risk area. |
 
 ## Sections of ratchets.json
 

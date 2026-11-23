@@ -13,7 +13,7 @@ import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createCreditNoteTx } from "../services/inventory/creditNoteCreate";
-import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
 import type { Phase9CreditNoteCreatePayload } from "./phase9CreditNoteEnvelope.mjs";
 
 type Queryable = Pick<PoolClient, "query">;

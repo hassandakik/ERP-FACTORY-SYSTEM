@@ -79,7 +79,8 @@ describe("POST /api/factory/raw-stock/:id/assign-to-bales refusals", () => {
       for (const bad of [undefined, [], [0], [1.5], [3, 3], "1"]) {
         const res = await assign(w, 1, bad);
         expect(res.status).toBe(400);
-        expect(res.body.message).toMatch(/unique positive integers/);
+        // A non-array list is refused by the request schema (validateRequest) before the handler.
+        expect(res.body.message).toMatch(/unique positive integers|Invalid request data/);
       }
     });
   });

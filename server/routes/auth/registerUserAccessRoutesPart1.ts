@@ -12,12 +12,31 @@ import {
   userPreferences,
 } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+
+// requireAuth has already refused a :companyId that is not a positive integer.
+// The handler keeps its own message for a mapping without a location or cash account.
+const replaceUserLocationCashAccountsInput = {
+  params: z.strictObject({ userId: stringParam, companyId: stringParam }),
+  query: emptyQuery,
+  body: z.strictObject({
+    mappings: z.array(
+      z.strictObject({
+        locationId: z.number(),
+        cashAccountId: z.number().nullable(),
+        posStation: z.number().nullable().optional(),
+      })
+    ),
+  }),
+} satisfies RequestSchemas;
 
 export function registerUserAccessRoutesPart1(app: Express) {
   app.put(
     "/api/user-location-cash-accounts/:userId/:companyId",
     requireAuth,
     requireRole("Admin"),
+    validateRequest(replaceUserLocationCashAccountsInput),
     async (req, res) => {
       try {
         const { userId, companyId: companyIdStr } = req.params;

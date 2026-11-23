@@ -1,7 +1,3 @@
-import { FileText, TrendingUp, TrendingDown, Scale, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccountTransactionRows } from "./AccountTransactionRows";
 import { AccountStatementCards } from "./AccountStatementCards";
@@ -10,15 +6,14 @@ import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { drCrClass } from "@/lib/formatNumber";
 import "./propertiesLedger.css";
 import "./propertiesLedgerPart2.css";
-import {
-  AccountStatementOpeningBalanceKpi,
-  OpeningBalanceAmount,
-  openingBalanceLabel,
-} from "./AccountStatementOpeningBalance";
+import { OpeningBalanceAmount, openingBalanceLabel } from "./AccountStatementOpeningBalance";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { AccountStatementViewSection } from "./AccountStatementViewSection";
 import { AccountStatementViewAccountStatementPhoneHeader } from "./AccountStatementViewAccountStatementPhoneHeader";
+import { AccountStatementViewSection1 } from "./AccountStatementViewSection1";
+import { AccountStatementViewSection2 } from "./AccountStatementViewSection2";
+import { AccountStatementViewSection3 } from "./AccountStatementViewSection3";
 
 export function AccountStatementView(props: AccountStatementViewProps) {
   const {
@@ -82,42 +77,13 @@ export function AccountStatementView(props: AccountStatementViewProps) {
 
   if (isFactorySupplierAccount) {
     return (
-      <div className="account-ledger-modern space-y-4">
-        {/* Account info bar */}
-        <div className="flex items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs text-muted-foreground shrink-0">Account</span>
-            <span className="font-semibold truncate">{selectedAccount?.name}</span>
-            {selectedAccount?.accountId && (
-              <Badge variant="outline" className="font-mono text-[11px] shrink-0">
-                #{selectedAccount.accountId}
-              </Badge>
-            )}
-          </div>
-          <Button size="icon" variant="ghost" onClick={onClose} data-testid="button-close-ledger">
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">
-              {isBrokerSupplier ? "Broker Consolidated Statement" : "Factory Supplier"}: {selectedAccount?.name}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {factoryStatementLoading || (isBrokerSupplier && brokerStatementLoading) ? (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No statement data available.</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <AccountStatementViewSection1
+        selectedAccount={selectedAccount}
+        onClose={onClose}
+        isBrokerSupplier={isBrokerSupplier}
+        factoryStatementLoading={factoryStatementLoading}
+        brokerStatementLoading={brokerStatementLoading}
+      />
     );
   }
 
@@ -187,39 +153,11 @@ export function AccountStatementView(props: AccountStatementViewProps) {
       )}
 
       {hasFxTabs && (
-        <div className="flex items-center justify-between gap-2 flex-wrap" data-testid="fx-agent-currency-tabs">
-          <div
-            className="inline-flex rounded-lg border bg-muted/30 p-1 gap-1"
-            role="tablist"
-            aria-label="FX transaction currency"
-          >
-            <Button
-              type="button"
-              size="sm"
-              role="tab"
-              aria-selected={isEurTab}
-              variant={isEurTab ? "default" : "ghost"}
-              data-testid="button-fx-eur-tab"
-              onClick={() => setFxTabChoice({ accountId: selectedAccount.accountId, tab: "eur" })}
-            >
-              EUR · Native
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              role="tab"
-              aria-selected={!isEurTab}
-              variant={!isEurTab ? "default" : "ghost"}
-              data-testid="button-fx-usd-tab"
-              onClick={() => setFxTabChoice({ accountId: selectedAccount.accountId, tab: "usd" })}
-            >
-              USD · Historical
-            </Button>
-          </div>
-          <span className="text-xs text-muted-foreground">
-            {isEurTab ? "Real EUR conversions and payments" : "Original USD accounting journal"}
-          </span>
-        </div>
+        <AccountStatementViewSection2
+          isEurTab={isEurTab}
+          setFxTabChoice={setFxTabChoice}
+          selectedAccount={selectedAccount}
+        />
       )}
 
       {/* Error state */}
@@ -267,59 +205,17 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         />
       )}
       {!isEurTab && !isPhone && !hideBalances && !transactionsLoading && !transactionError && (
-        <div className="account-ledger-metrics">
-          <div className="account-ledger-stat">
-            <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-            <div>
-              <p className="text-[11px] text-muted-foreground leading-none mb-0.5">Transactions</p>
-              <p className="text-base font-semibold leading-none tabular-nums">{transactionCount}</p>
-            </div>
-          </div>
-          <AccountStatementOpeningBalanceKpi
-            showNativeBalance={showNativeBalance}
-            openingBalance={openingBalance}
-            side={openingSide}
-            formatAmount={formatAmount}
-          />
-          <div className="account-ledger-stat">
-            <TrendingUp className="w-4 h-4 text-muted-foreground shrink-0" />
-            <div>
-              <p className="text-[11px] text-muted-foreground leading-none mb-0.5">
-                {showNativeBalance ? "Historical USD debit" : "Total Debit"}
-              </p>
-              <p className="text-base font-semibold leading-none tabular-nums">{formatAmount(totalDebit)}</p>
-            </div>
-          </div>
-          <div className="account-ledger-stat">
-            <TrendingDown className="w-4 h-4 text-muted-foreground shrink-0" />
-            <div>
-              <p className="text-[11px] text-muted-foreground leading-none mb-0.5">
-                {showNativeBalance ? "Historical USD credit" : "Total Credit"}
-              </p>
-              <p className="text-base font-semibold leading-none tabular-nums">{formatAmount(totalCredit)}</p>
-            </div>
-          </div>
-          <div className="account-ledger-stat">
-            <Scale className="w-4 h-4 text-muted-foreground shrink-0" />
-            <div>
-              <p className="text-[11px] text-muted-foreground leading-none mb-0.5">
-                {showNativeBalance ? "Historical USD closing" : "Closing Balance"}
-              </p>
-              <p
-                className={`text-base font-semibold leading-none tabular-nums ${drCrClass(balSide(displayClosingBalance))}`}
-              >
-                <>
-                  {formatAmount(Math.abs(displayClosingBalance))}
-                  <span
-                    className={`ml-1 text-[11px] font-normal opacity-70 ${drCrClass(balSide(displayClosingBalance))}`}
-                  >
-                    {balSide(displayClosingBalance)}
-                  </span>
-                </>
-              </p>
-            </div>
-          </div>
-        </div>
+        <AccountStatementViewSection3
+          transactionCount={transactionCount}
+          showNativeBalance={showNativeBalance}
+          openingBalance={openingBalance}
+          openingSide={openingSide}
+          formatAmount={formatAmount}
+          totalDebit={totalDebit}
+          totalCredit={totalCredit}
+          balSide={balSide}
+          displayClosingBalance={displayClosingBalance}
+        />
       )}
 
       {/* Transactions are never blended across native EUR and historical USD. */}

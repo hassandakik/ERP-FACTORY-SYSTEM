@@ -22,9 +22,10 @@ describe("explicit company request scope parsing", () => {
   });
 
   it("accepts matching identifiers from multiple request sources", () => {
-    expect(
-      decideExplicitCompanyScope({ queryCompanyId: "4", bodyCompanyId: 4, pathCompanyId: "4" })
-    ).toEqual({ kind: "company", companyId: 4 });
+    expect(decideExplicitCompanyScope({ queryCompanyId: "4", bodyCompanyId: 4, pathCompanyId: "4" })).toEqual({
+      kind: "company",
+      companyId: 4,
+    });
   });
 
   it("rejects invalid identifiers", () => {
@@ -42,9 +43,22 @@ describe("explicit company request scope parsing", () => {
     });
   });
 
+  // Handlers read companyId again with parseInt, so only the canonical form may
+  // pass: Number("5890e-1") is 589 but parseInt reads 5890, another company.
+  it("rejects non-canonical identifiers that parseInt and Number read differently", () => {
+    for (const alias of ["5890e-1", "1e2", "42junk", " 42", "042", "4.0", "0x2a", "1_0"]) {
+      expect(decideExplicitCompanyScope({ queryCompanyId: alias }), alias).toEqual({
+        kind: "invalid",
+        source: "query",
+      });
+    }
+    expect(decideExplicitCompanyScope({ bodyCompanyId: 4.5 })).toEqual({ kind: "invalid", source: "body" });
+  });
+
   it("rejects conflicting companies from any request source", () => {
-    expect(
-      decideExplicitCompanyScope({ queryCompanyId: 2, bodyCompanyId: 3, pathCompanyId: 2 })
-    ).toEqual({ kind: "conflict", companyIds: [2, 3] });
+    expect(decideExplicitCompanyScope({ queryCompanyId: 2, bodyCompanyId: 3, pathCompanyId: 2 })).toEqual({
+      kind: "conflict",
+      companyIds: [2, 3],
+    });
   });
 });

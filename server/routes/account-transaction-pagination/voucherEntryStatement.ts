@@ -1,11 +1,5 @@
 import { pool } from "../../db";
 import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
-import {
-  ContinuousCursorError,
-  continuousCursorScope,
-  decodeContinuousCursor,
-  encodeContinuousCursor,
-} from "../../lib/continuousCursor";
 import type {
   AccountKind,
   ContinuousStatementMeta,
@@ -14,20 +8,12 @@ import type {
   Pagination,
   StatementPage,
   StatementQueryResult,
-  VoucherEntryCursor,
 } from "./_helpers";
-import {
-  buildContinuousResponse,
-  buildPageResponse,
-  continuousMeta,
-  cursorDate,
-  finiteNumber,
-  isVoucherEntryCursor,
-  statementRowNet,
-  summaryFromContinuousMeta,
-} from "./_helpers";
+import { buildPageResponse, continuousMeta } from "./_helpers";
 import { toMoney } from "../../lib/money";
 import { consolidatedHadiRentLedgerPredicate } from "../../services/rental/hadiRentExpenseConsolidation";
+import { runVoucherEntryStatementStep1 } from "./runVoucherEntryStatementStep1";
+import { runVoucherEntryStatementStep2 } from "./runVoucherEntryStatementStep2";
 
 export function genericFilteredCte(
   kind: AccountKind,
@@ -48,7 +34,11 @@ export function genericFilteredCte(
     values.push(value);
     return `$${values.length}`;
   };
-  const conditions = [consolidatedHadiRentLedgerPredicate(`ve.${column}`, "$1", companyId, kind === "ledger" ? accountId : -1), "v.optional = false", "v.deleted_at IS NULL"];
+  const conditions = [
+    consolidatedHadiRentLedgerPredicate(`ve.${column}`, "$1", companyId, kind === "ledger" ? accountId : -1),
+    "v.optional = false",
+    "v.deleted_at IS NULL",
+  ];
   // A supplier lists the lines the balance engine attributes to it (wave 13).
   if (kind === "supplier") conditions.push(higherPriorityTargetsAbsent("ve", "supplier_id"));
   if (companyId) conditions.push(`v.company_id = ${bind(companyId)}`);
@@ -146,7 +136,12 @@ export async function loadVoucherPrePeriodNet(options: {
 }): Promise<number> {
   const { accountId, companyId, column, dates } = options;
   if (!dates.rawStart) return 0;
-  const ledgerMatch = consolidatedHadiRentLedgerPredicate(`ve.${column}`, "$1", companyId, column === "ledger_account_id" ? accountId : -1);
+  const ledgerMatch = consolidatedHadiRentLedgerPredicate(
+    `ve.${column}`,
+    "$1",
+    companyId,
+    column === "ledger_account_id" ? accountId : -1
+  );
   const preValues: unknown[] = [accountId];
   let companyCondition = "";
   if (companyId) {
@@ -191,25 +186,8 @@ export async function runVoucherEntryStatement(options: {
     FROM filtered`;
 
   if (continuous) {
-    const scope = continuousCursorScope("account-statement", {
-      kind,
-      accountId,
-      companyId: companyId ?? null,
-      startDate: dates.rawStart ?? null,
-      endDate: dates.effectiveEndDate,
-    });
-    let cursor: VoucherEntryCursor | null = null;
-    if (continuous.token) {
-      const decoded = decodeContinuousCursor<unknown>(scope, continuous.token);
-      if (!isVoucherEntryCursor(decoded, kind)) throw new ContinuousCursorError();
-      cursor = decoded;
-    }
-
-    const chunkValues = [...values];
-    const bind = (value: unknown): string => {
-      chunkValues.push(value);
-      return `$${chunkValues.length}`;
-    };
+    const step1Result = runVoucherEntryStatementStep1(kind, accountId, companyId, dates, continuous, values);
+    const { scope, cursor, chunkValues, bind } = step1Result;
     let cursorCondition = "TRUE";
     if (cursor) {
       const dateParam = bind(cursor.sortDate);
@@ -242,43 +220,7 @@ export async function runVoucherEntryStatement(options: {
       meta = continuousMeta(summaryResult.rows[0], prePeriodNet);
     }
 
-    const hasMore = chunkResult.rows.length > continuous.limit;
-    const visibleRaw = chunkResult.rows.slice(0, continuous.limit);
-    const rows = visibleRaw.map(({ sort_date: _date, sort_id: _id, sort_entry_id: _entry, ...row }) => row);
-    const previousChunkNet = cursor?.net ?? 0;
-    const chunkNet = rows.reduce((sum, row) => sum + statementRowNet(row), 0);
-    const last = visibleRaw.at(-1);
-    let nextCursor: string | null = null;
-    if (hasMore && last) {
-      const sortDate = cursorDate(last.sort_date);
-      const sortId = finiteNumber(last.sort_id);
-      const sortEntryId = finiteNumber(last.sort_entry_id);
-      if (!sortDate || sortId === null) {
-        throw new Error("account-statement-cursor-row-invalid");
-      }
-      const net = previousChunkNet + chunkNet;
-      let payload: VoucherEntryCursor;
-      if (kind === "ledger") {
-        payload = { sortDate, sortId, net, meta };
-      } else {
-        if (sortEntryId === null) {
-          throw new Error("account-statement-cursor-row-invalid");
-        }
-        payload = { sortDate, sortId, sortEntryId, net, meta };
-      }
-      nextCursor = encodeContinuousCursor(scope, payload);
-    }
-    return buildContinuousResponse({
-      rows,
-      summary: summaryFromContinuousMeta(meta),
-      prePeriodNet: meta.prePeriodNet,
-      previousChunkNet,
-      limit: continuous.limit,
-      dates,
-      hadCursor: !!cursor,
-      hasMore,
-      nextCursor,
-    });
+    return runVoucherEntryStatementStep2({ cursor, scope }, chunkResult, continuous, kind, meta, dates).value;
   }
 
   const pageValues = [...values, pagination.limit, pagination.offset];

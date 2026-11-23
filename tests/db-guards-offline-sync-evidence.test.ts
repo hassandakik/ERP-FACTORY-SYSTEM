@@ -77,6 +77,8 @@ const WORKING_STATE_TABLES = [
   "factory_edge_event_stage_cursor",
   "factory_edge_outbox_counter",
   "factory_edge_payment_counter",
+  // Digest of each row a replay wrote for a PC; a later replay overwrites it.
+  "factory_edge_pc_row_digests",
   "factory_edge_pos_counter",
   "factory_edge_pressing_counter",
   "factory_edge_receiving_counter",
@@ -86,7 +88,7 @@ const WORKING_STATE_TABLES = [
 
 /**
  * Cloud apply approvals are protected differently: the application's database
- * role is denied every write on the table (server/edge/applyStore.mjs
+ * role is denied every write on the table (server/edge/phase8ApplyStore.mjs
  * checks that before it trusts an approval), so there is no trigger to attack.
  */
 const PRIVILEGE_PROTECTED_TABLES = ["factory_edge_apply_approvals"];

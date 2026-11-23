@@ -1,0 +1,174 @@
+/** Phase 5: cancel an unreceived trade without deleting POs, vouchers or real cash. */
+import { and, eq, sql } from "drizzle-orm";
+import { intercompanyAuditEvents, intercompanyTradeCancellations, intercompanyTrades } from "@shared/schema";
+import { db } from "../../db";
+import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { rejectEdit, type EditIdentity, withTradeScope, isNettedIntercompanyTradeTx } from "./tradeSync";
+import { cancelUnreceivedTradeStep1, type CancelIntercompanyTradeInput } from "./cancelUnreceivedTradeStep1";
+export { cancellationFingerprint, type CancelIntercompanyTradeInput } from "./cancelUnreceivedTradeStep1";
+import { cancelUnreceivedTradeStep2 } from "./cancelUnreceivedTradeStep2";
+
+export async function cancelUnreceivedTrade(input: CancelIntercompanyTradeInput, actor: EditIdentity) {
+  const step1Result = await cancelUnreceivedTradeStep1(input, actor);
+  const { fingerprint, trade } = step1Result;
+  return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
+    db.transaction(async (tx) => {
+      const step2Result = await cancelUnreceivedTradeStep2({ trade, fingerprint }, tx, input, actor);
+      if (step2Result.done) return step2Result.value;
+      const { fresh, data, amount, totalReleased } = step2Result;
+      const money = amount.toFixed(2),
+        reason = input.reason.trim();
+      const netted = await isNettedIntercompanyTradeTx(tx, fresh.id);
+      const sourceSale = await postErpVoucherTx(tx, {
+        companyId: fresh.sourceCompanyId,
+        voucherType: "Journal",
+        voucherDate: input.postingDate,
+        sourceModule: "INTERCOMPANY_CONTAINER",
+        description: "Cancel at-cost intercompany sale, trade " + fresh.id,
+        source: { type: "ic-phase5-cancel-sale", id: fresh.id },
+        actor: { userId: actor.actorUserId, reason },
+        lines: [
+          {
+            ledgerAccountId: data.policy.sourceSalesAccountId!,
+            debit: money,
+            narration: "Reverse internal at-cost sale",
+          },
+          {
+            ledgerAccountId: data.policy.sourceReceivableAccountId!,
+            credit: money,
+            narration: "Release Properties internal receivable",
+          },
+        ],
+      });
+      const sourceCost = await postErpVoucherTx(tx, {
+        companyId: fresh.sourceCompanyId,
+        voucherType: "Journal",
+        voucherDate: input.postingDate,
+        sourceModule: "INTERCOMPANY_CONTAINER",
+        description: "Return original external goods to Properties purchases, trade " + fresh.id,
+        source: { type: "ic-phase5-cancel-cost", id: fresh.id },
+        actor: { userId: actor.actorUserId, reason },
+        lines: [
+          {
+            ledgerAccountId: data.policy.sourcePurchaseAccountId!,
+            debit: money,
+            narration: "Original external supplier purchase remains",
+          },
+          {
+            ledgerAccountId: data.policy.sourceCostAccountId!,
+            credit: money,
+            narration: "Reverse unsold internal cost recognition",
+          },
+        ],
+      });
+      // Phase 5's immutable cancellation guard expects exactly two legs in
+      // each original reversal voucher. Preserve that evidence and use a
+      // distinct, idempotent technical journal to undo at-cost elimination.
+      const nettingCancellation = netted
+        ? await postErpVoucherTx(tx, {
+            companyId: fresh.sourceCompanyId,
+            voucherType: "Journal",
+            voucherDate: input.postingDate,
+            sourceModule: "INTERCOMPANY_CONTAINER",
+            description: "Restore internal source classification after cancellation, trade " + fresh.id,
+            source: { type: "ic-phase5-cancel-netting", id: fresh.id },
+            actor: { userId: actor.actorUserId, reason },
+            lines: [
+              {
+                ledgerAccountId: data.policy.sourceCostAccountId!,
+                debit: money,
+                narration: "Undo technical COGS elimination",
+              },
+              {
+                ledgerAccountId: data.policy.sourceSalesAccountId!,
+                credit: money,
+                narration: "Undo technical internal sales elimination",
+              },
+            ],
+          })
+        : null;
+      const destination = await postErpVoucherTx(tx, {
+        companyId: fresh.destinationCompanyId,
+        voucherType: "Journal",
+        voucherDate: input.postingDate,
+        sourceModule: "INTERCOMPANY_CONTAINER",
+        description: "Reverse unreceived intercompany GIT/supplier liability, trade " + fresh.id,
+        source: { type: "ic-phase5-cancel-destination", id: fresh.id },
+        actor: { userId: actor.actorUserId, reason },
+        lines: [
+          {
+            supplierId: data.policy.destinationSupplierId!,
+            debit: money,
+            narration: "Reverse payable to Hassan Properties",
+          },
+          {
+            ledgerAccountId: data.policy.destinationGitAccountId!,
+            credit: money,
+            narration: "Reverse unreceived goods in transit",
+          },
+        ],
+      });
+      const [cancellation] = await tx
+        .insert(intercompanyTradeCancellations)
+        .values({
+          tradeId: fresh.id,
+          relationshipId: fresh.relationshipId,
+          sourceCompanyId: fresh.sourceCompanyId,
+          destinationCompanyId: fresh.destinationCompanyId,
+          requestKey: input.requestKey,
+          requestFingerprint: fingerprint,
+          expectedVersion: fresh.version,
+          postingDate: input.postingDate,
+          landedCost: money,
+          sourceSaleReversalVoucherId: sourceSale.voucher.id,
+          sourceCostReversalVoucherId: sourceCost.voucher.id,
+          destinationGitReversalVoucherId: destination.voucher.id,
+          reason,
+          cancellationEvidence: input.cancellationEvidence.trim(),
+          releasedCredit: totalReleased.toFixed(2),
+          actorUserId: actor.actorUserId,
+        })
+        .returning();
+
+      const [updated] = await tx
+        .update(intercompanyTrades)
+        .set({
+          state: "canceled",
+          canceledAt: new Date(),
+          version: fresh.version + 1,
+        })
+        .where(and(eq(intercompanyTrades.id, fresh.id), eq(intercompanyTrades.version, fresh.version)))
+        .returning();
+      if (!updated) rejectEdit("A simultaneous trade update invalidated the cancellation");
+      await tx.execute(sql.raw("SELECT set_config('erp.ic_phase5_cancel','',true)"));
+      await tx.insert(intercompanyAuditEvents).values({
+        eventKey: "ic-phase5-cancellation:" + cancellation.id,
+        relationshipId: fresh.relationshipId,
+        sourceCompanyId: fresh.sourceCompanyId,
+        actorUserId: actor.actorUserId,
+        eventType: "intercompany-unreceived-trade-canceled",
+        sourceReference: "trade:" + fresh.id,
+        payload: {
+          cancellationId: cancellation.id,
+          originalExternalSupplierPosPreserved: data.source.map((s) => s.po.id),
+          physicalContainerId: fresh.physicalContainerId,
+          noCashVoucherPosted: true,
+          sharedChargeDecision: input.sharedChargeDecision,
+          releasedOriginalPairCredit: totalReleased.toFixed(2),
+          sourceSaleVoucherId: sourceSale.voucher.id,
+          sourceCostVoucherId: sourceCost.voucher.id,
+          technicalNettingCancellationVoucherId: nettingCancellation?.voucher.id ?? null,
+          destinationVoucherId: destination.voucher.id,
+          evidence: input.cancellationEvidence.trim(),
+        },
+      });
+      return {
+        tradeId: fresh.id,
+        canceled: true,
+        replayed: false,
+        cancellationId: cancellation.id,
+        releasedCredit: totalReleased.toFixed(2),
+      };
+    })
+  );
+}

@@ -129,7 +129,7 @@ describe("POS containers on the way", () => {
       expect((await pos.patch(url("x")).send({ portDepartureDate: "2026-06-02" })).status).toBe(400);
       for (const body of [{}, { portDepartureDate: "2026-06-02", status: "Arrived" }, [1]]) {
         const res = await pos.patch(url(mine)).send(body);
-        expect(res.body.message).toBe("Only portDepartureDate can be changed");
+        expect(res.body.message).toBe("Invalid request data");
       }
       for (const value of ["2026-02-30", "06/02/2026", 20260602, "2999-01-01"]) {
         const res = await pos.patch(url(mine)).send({ portDepartureDate: value });

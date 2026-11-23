@@ -12,6 +12,7 @@
  */
 
 import { assertCompanyAccess } from "../security/companyAccessBoundary";
+import { strictIds } from "./helpers/companyOwnership";
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { requireAuth } from "../auth";
@@ -25,6 +26,18 @@ import { generateStockPdf } from "../helpers/generateStockPdf";
 import { getClientDate } from "../lib/dateUtils";
 import { registerWhatsAppRoutesPart1 } from "./registerWhatsAppRoutesPart1";
 import { registerWhatsAppRoutesPart2 } from "./registerWhatsAppRoutesPart2";
+import { z } from "zod";
+import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+
+// Sent by client/src/pages/settings/useStockReportSectionState.ts (either may be null
+// before a selection); the handler keeps its canonical-id and "is required" checks.
+const sendStockReportInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    companyId: z.union([z.number(), z.string()]).nullable().optional(),
+    recipientId: z.union([z.number(), z.string()]).nullable().optional(),
+  }),
+} satisfies RequestSchemas;
 
 export function registerWhatsAppRoutes(app: Express) {
   registerWhatsAppRoutesPart1(app);
@@ -39,6 +52,7 @@ function registerWhatsAppRoutesPart3(app: Express) {
     "/api/whatsapp/send-stock-report",
     requireAuth,
     requireExportAccess("exp_whatsapp_send"),
+    validateRequest(sendStockReportInput),
     async (req, res) => {
       const _t = Date.now();
       const _uid = req.session.userId;
@@ -53,7 +67,11 @@ function registerWhatsAppRoutesPart3(app: Express) {
         const { companyId: reqCompanyId, recipientId: reqRecipientId } = req.body as Record<string, unknown>;
 
         // Resolve company
-        const companyId = reqCompanyId ? parseInt(String(reqCompanyId)) : null;
+        // Canonical ids only: the company-scope boundary reads the value with
+        // Number(), so a parseInt alias ("120e-1") would name another company.
+        const companyIds = strictIds([reqCompanyId]);
+        if (companyIds === null) return res.status(400).json({ message: "Invalid companyId" });
+        const companyId = companyIds[0] ?? null;
         if (!companyId) return res.status(400).json({ message: "companyId is required" });
         // The reports may only be built for a company the caller can open.
         try {

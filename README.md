@@ -150,27 +150,41 @@ embeds source text containing import statements inside template literals.
 
 ## Continuous integration
 
-GitHub Actions runs on every push / PR to `main`:
+GitHub Actions. The checks a PR must pass before merging are listed in
+`config/pr-protection-policy.json` and explained in
+`.github/RELEASE_GOVERNANCE.md`.
 
-- **CI** (`.github/workflows/pr-checks.yml`): env-doc check → static ratchets
-  (type escapes, doc index, write-route coverage, toolchain coherence, script
-  inventory) → type-check → build → lint → format → DB schema push →
-  startup-migration smoke test → backend & frontend tests with coverage
-  thresholds → API smoke sweep → coverage ratchet audit.
+- **PR Checks** (`.github/workflows/pr-checks.yml`), on PRs to `main`.
+  *Repository Audits* always runs. *Detect Changes* starts the type-check,
+  lint, build and test jobs only when the PR touches the files they cover, so
+  a docs-only PR skips them. If it
+  cannot read the PR's changed files, it fails instead of skipping CI.
+  - *Repository Audits*: env-doc coverage and the static ratchets (type
+    escapes, doc index, write-route coverage, toolchain coherence, script
+    inventory, UI unification, route-access coverage, raw SQL). They need only
+    a checkout, so a baseline moved the wrong way fails in seconds.
+  - *Type-check*, *Lint / Format*, *Build*.
+  - *Backend / Database Tests* in eight shards. Each builds a PostgreSQL 18
+    database from `migrations/`, boots the built app against it, then runs its
+    shard with coverage. *Backend Coverage Thresholds* merges the shards and
+    runs `npm run audit:coverage-ratchet`.
+  - *Frontend Tests*, plus *Migrations (fresh install, adoption, no-DDL boot)*.
+  - `Check / Build / Lint / Test` is the single required gate over these jobs.
+    The i18n, RTL / accessibility, mobile, workflow-lint (actionlint, zizmor)
+    and source-size checks run in the same workflow.
+- **Security** (`.github/workflows/security.yml`): dependency audit, TruffleHog
+  secret scan, CodeQL, Semgrep and input fuzzing. The audit gate fails on any
+  high or critical vulnerability in production dependencies unless it carries
+  a written, dated exception in `scripts/verify-dependency-audit.mjs`.
+- **Main Certification** (`.github/workflows/main-certification.yml`), after
+  merge: re-verifies the exact `main` SHA, including the API smoke sweep.
 
-  The static ratchets run first because they need nothing but a checkout, so a
-  baseline moved the wrong way fails in seconds rather than after the build.
-  Each is a one-way gate: the number it guards may fall freely and never rise.
-
-  Coverage floors live in `config/coverage-thresholds.json`: a global floor per
-  suite plus per-file floors on the modules where a regression is most
-  expensive — posting, inventory costing, and tenant isolation. They are a
-  one-way ratchet, so `npm run audit:coverage-ratchet` reports floors that
-  coverage has climbed past and should be raised.
-- **Security** (`.github/workflows/security.yml`): dependency audit and
-  TruffleHog secret scanning. The audit gate fails on any high or critical
-  vulnerability in production dependencies unless it carries a written,
-  dated exception in `scripts/verify-dependency-audit.mjs`.
+Every ratchet is one-way: the number it guards may fall and never rise.
+Coverage floors live in `config/coverage-thresholds.json`, as a global floor
+per suite plus per-file floors on the modules where a regression costs most
+(posting, inventory costing, tenant isolation).
+`npm run audit:coverage-ratchet` reports floors that measured coverage has
+outgrown.
 
 ## Documentation
 

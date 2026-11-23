@@ -542,6 +542,7 @@
     "docs/security/security-posture.md": "reference",
     "docs/security/phase4-main-ruleset-hardening.md": "reference",
     "docs/security/raw-sql-audit.md": "reference",
+    "docs/security/write-route-validation.md": "reference",
     "docs/security/scorecard-review-and-exceptions.md": "reference",
     "docs/archive/shared-ui/shared-ui-continuation-roadmap.md": "record",
     "docs/archive/shared-ui/shared-ui-phase-1.md": "record",

@@ -5,15 +5,16 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db, pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts, customerProformaLines } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { factoryBaleProducts, customerProformaLines, customerProformas } from "@shared/schema";
+import { and, eq } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { normalizeProformaDestination } from "./destination";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
+import { applyAgreedPricesInput, applyProductionPricesInput } from "./customerProformaRouteSchemas";
 import { registerFactoryCustomerProformaBulkPricingRoutesPart1 } from "./registerFactoryCustomerProformaBulkPricingRoutesPart1";
 
 export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
@@ -24,13 +25,13 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
   app.post(
     "/api/factory/customer-proformas/:id/apply-agreed-prices",
     requireAuth,
+    validateRequest(applyAgreedPricesInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const id = parseId(req.params.id);
-        if (id === null) return res.status(400).json({ message: "Invalid id" });
+        const { id } = validatedInput(req, applyAgreedPricesInput).params;
 
         const proformaResult = await pool.query<{ customer_id: number; destination: string | null }>(
           `SELECT customer_id, destination FROM customer_proformas
@@ -109,13 +110,20 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
   app.post(
     "/api/factory/customer-proformas/:id/apply-production-prices",
     requireAuth,
+    validateRequest(applyProductionPricesInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const id = parseId(req.params.id);
-        if (id === null) return res.status(400).json({ message: "Invalid id" });
+        const { id } = validatedInput(req, applyProductionPricesInput).params;
+
+        // Another company's proforma answers exactly like a missing one.
+        const [proforma] = await db
+          .select({ id: customerProformas.id })
+          .from(customerProformas)
+          .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
+        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
 
         const lines = await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
         if (!lines.length) return res.json({ updated: 0, skipped: 0 });

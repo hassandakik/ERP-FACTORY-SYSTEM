@@ -9,7 +9,7 @@ import {
   summarizeGoldenCoastAccountSetup,
   type GoldenCoastAccountRole,
   type GoldenCoastLedgerRow,
-} from "./goldenCoastAccounts";
+} from "./goldenCoastPhase2Accounts";
 
 const COMPANY_ID = 7;
 

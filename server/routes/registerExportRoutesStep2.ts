@@ -4,24 +4,44 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { pool } from "../db";
 import { requireAuth, requireRole } from "../auth";
 import { logger } from "../lib/logger";
-import { fetchAllCompanies } from "../services/export-data";
-import { sendExportEmail } from "../services/emailService";
-import {
-  addStep,
-  createJob,
-  failJob,
-  finishJob,
-  finishJobWithFile,
-  getJob,
-  releaseJobArchive,
-} from "../services/exportJobManager";
-import { createTemporaryExportArchive, streamTemporaryExportArchive } from "../helpers/temporaryExportArchive";
-import { invalidExportDateRange } from "../services/export-excel/workbook";
-import { createScheduledExportArtifact } from "../helpers/scheduledExportArtifact";
-import { isEmailConfigError, retryAsync } from "../helpers/retryAsync";
-import { createExportRun, finishExportRun, updateExportRun } from "../helpers/exportRunTracker";
+import { getJob, releaseJobArchive } from "../services/exportJobManager";
+import { streamTemporaryExportArchive } from "../helpers/temporaryExportArchive";
+import { z } from "zod";
+import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { handlePostExportStartStep1 } from "./handlePostExportStartStep1";
+import { handlePostExportStartStep2 } from "./handlePostExportStartStep2";
 
 const ALLOWED_ROLES = ["Admin", "Owner", "Developer"];
+
+// The handler keeps its own "Valid email required" check.
+const addRecipientInput = {
+  query: emptyQuery,
+  body: z.strictObject({ email: z.string().optional() }),
+} satisfies RequestSchemas;
+
+// The id goes to SQL as-is.
+const deleteRecipientInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+
+const updateSettingsInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    gmailUser: z.string().nullable().optional(),
+    gmailAppPassword: z.string().nullable().optional(),
+    scheduleEnabled: z.boolean().nullable().optional(),
+    scheduleHour: z.union([z.number(), z.string()]).nullable().optional(),
+    scheduleTimezone: z.string().nullable().optional(),
+  }),
+} satisfies RequestSchemas;
+
+// The handler checks the mode and the dates and keeps its messages.
+const startExportInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    mode: z.string().optional(),
+    fromDate: z.string().nullable().optional(),
+    toDate: z.string().nullable().optional(),
+  }),
+} satisfies RequestSchemas;
 
 export function registerExportRoutesStep1(app: Express) {
   const guard = [requireAuth, requireRole(...ALLOWED_ROLES)];
@@ -37,7 +57,7 @@ export function registerExportRoutesStep1(app: Express) {
     }
   });
 
-  app.post("/api/export/recipients", guard, async (req: Request, res: Response) => {
+  app.post("/api/export/recipients", guard, validateRequest(addRecipientInput), async (req: Request, res: Response) => {
     const { email } = req.body;
     if (!email || typeof email !== "string" || !email.includes("@")) {
       return res.status(400).json({ message: "Valid email required" });
@@ -55,14 +75,19 @@ export function registerExportRoutesStep1(app: Express) {
     }
   });
 
-  app.delete("/api/export/recipients/:id", guard, async (req: Request, res: Response) => {
-    try {
-      await pool.query(`DELETE FROM export_recipients WHERE id = $1`, [req.params.id]);
-      res.json({ success: true });
-    } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+  app.delete(
+    "/api/export/recipients/:id",
+    guard,
+    validateRequest(deleteRecipientInput),
+    async (req: Request, res: Response) => {
+      try {
+        await pool.query(`DELETE FROM export_recipients WHERE id = $1`, [req.params.id]);
+        res.json({ success: true });
+      } catch (err: unknown) {
+        res.status(500).json({ message: getErrorMessage(err) });
+      }
     }
-  });
+  );
 
   // ── Settings ───────────────────────────────────────────────────────────────
 
@@ -93,7 +118,7 @@ export function registerExportRoutesStep1(app: Express) {
     }
   });
 
-  app.put("/api/export/settings", guard, async (req: Request, res: Response) => {
+  app.put("/api/export/settings", guard, validateRequest(updateSettingsInput), async (req: Request, res: Response) => {
     const { gmailUser, gmailAppPassword, scheduleEnabled, scheduleHour, scheduleTimezone } = req.body;
     try {
       const existing = await pool.query(`SELECT id FROM export_settings WHERE id = 1`);
@@ -147,175 +172,12 @@ export function registerExportRoutesStep2(
 ) {
   // ── Async export job: start ────────────────────────────────────────────────
 
-  app.post("/api/export/start", guard, async (req: Request, res: Response) => {
-    const { mode, fromDate, toDate } = req.body;
-    if (mode !== "download" && mode !== "email") {
-      return res.status(400).json({ message: "mode must be 'download' or 'email'" });
-    }
-    const invalidDate = invalidExportDateRange(fromDate, toDate);
-    if (invalidDate) return res.status(400).json({ message: invalidDate });
-    const _t = Date.now();
-    logger.info("Export start requested", { module: "export", action: "start", status: mode });
+  app.post("/api/export/start", guard, validateRequest(startExportInput), async (req: Request, res: Response) => {
+    const step1Result = handlePostExportStartStep1(req, res);
+    if (step1Result.done) return step1Result.value;
+    const { mode, fromDate, toDate, _t, job } = step1Result;
 
-    const job = createJob(mode);
-    res.json({ jobId: job.id });
-
-    // Run async without blocking the response.
-    (async () => {
-      const runType = mode === "email" ? "manual_email" : "manual_download";
-      const runId = await createExportRun(runType);
-
-      try {
-        addStep(job, "Fetching company list...", "info");
-        const companies = await fetchAllCompanies();
-        if (!companies || companies.length === 0) {
-          failJob(job, "No companies found");
-          await finishExportRun(runId, { status: "failed", skippedReason: "No companies found." });
-          return;
-        }
-        addStep(job, `Found ${companies.length} company/companies to export`, "success");
-
-        const dateLabel = new Date().toISOString().substring(0, 10);
-
-        if (mode === "download") {
-          const { filePath, names, skipped, bytesWritten } = await createTemporaryExportArchive(
-            job.id,
-            companies,
-            fromDate,
-            toDate,
-            (msg, level) => addStep(job, msg, level ?? "info")
-          );
-
-          if (names.length === 0) {
-            const msg = "ZIP is empty — no companies exported successfully. Nothing will be downloaded.";
-            failJob(job, msg);
-            await finishExportRun(runId, { status: "failed", skippedReason: msg, companiesCount: companies.length });
-            return;
-          }
-
-          if (skipped.length > 0) {
-            addStep(job, `Skipped ${skipped.length} companies: ${skipped.join(", ")}`, "warning");
-          }
-
-          const sizeMB = (bytesWritten / 1024 / 1024).toFixed(1);
-          addStep(job, `ZIP archive ready — ${sizeMB} MB, ${names.length} companies`, "success");
-
-          await updateExportRun(runId, {
-            companiesCount: companies.length,
-            companyFilesCount: names.length,
-            zipSizeBytes: bytesWritten,
-            skippedCompanies: skipped.join(", ") || null,
-          });
-
-          finishJobWithFile(job, filePath, bytesWritten);
-          addStep(job, "Ready to download — starting download now", "success");
-          logger.info("Export job completed", {
-            module: "export",
-            action: "start",
-            status: "download_ready",
-            durationMs: Date.now() - _t,
-          });
-          await finishExportRun(runId, { status: "success" });
-          return;
-        }
-
-        const artifact = await createScheduledExportArtifact(
-          `manual-email-${job.id}`,
-          companies,
-          fromDate,
-          toDate,
-          (message, level) => addStep(job, message, level ?? "info")
-        );
-
-        try {
-          const { attachment, names, skipped, sizeBytes } = artifact;
-          if (names.length === 0 || sizeBytes <= 0) {
-            const message = "ZIP is empty — no companies exported successfully. Nothing will be sent.";
-            failJob(job, message);
-            await finishExportRun(runId, {
-              status: "failed",
-              skippedReason: message,
-              companiesCount: companies.length,
-            });
-            return;
-          }
-
-          if (skipped.length > 0) {
-            addStep(job, `Skipped ${skipped.length} companies: ${skipped.join(", ")}`, "warning");
-          }
-
-          const sizeMB = (sizeBytes / 1024 / 1024).toFixed(1);
-          addStep(job, `ZIP archive ready — ${sizeMB} MB, ${names.length} companies`, "success");
-
-          await updateExportRun(runId, {
-            companiesCount: companies.length,
-            companyFilesCount: names.length,
-            zipSizeBytes: sizeBytes,
-            skippedCompanies: skipped.join(", ") || null,
-          });
-
-          await updateExportRun(runId, { emailAttempted: true });
-          addStep(job, "Sending email (up to 3 attempts, 30 s between retries)...", "info");
-
-          const emailRes = await retryAsync({
-            label: "ManualEmail",
-            attempts: 3,
-            delayMs: 30 * 1000,
-            fn: () => sendExportEmail(attachment, dateLabel, names),
-            isSuccess: (result) => result.success,
-            shouldRetry: (result) => !result.error || !isEmailConfigError(result.error),
-            onAttempt: (attempt) => {
-              if (attempt > 1) addStep(job, `Retry attempt ${attempt}/3...`, "info");
-            },
-          });
-
-          if (emailRes.result.success) {
-            addStep(job, `Email sent successfully to all recipients (attempt ${emailRes.attempts})`, "success");
-            finishJob(job);
-            logger.info("Export job completed", {
-              module: "export",
-              action: "start",
-              status: "success",
-              durationMs: Date.now() - _t,
-            });
-            await finishExportRun(runId, {
-              status: "success",
-              emailSuccess: true,
-              emailAttempts: emailRes.attempts,
-            });
-          } else {
-            const errorMessage = emailRes.result.error || "Email send failed";
-            failJob(job, errorMessage);
-            logger.warn("Export job email failed", {
-              module: "export",
-              action: "start",
-              status: "emailFailed",
-              durationMs: Date.now() - _t,
-            });
-            await finishExportRun(runId, {
-              status: "failed",
-              emailSuccess: false,
-              emailError: errorMessage,
-              emailAttempts: emailRes.attempts,
-            });
-          }
-        } finally {
-          await artifact.dispose();
-        }
-      } catch (err: unknown) {
-        logger.error("Export job failed", {
-          module: "export",
-          action: "start",
-          durationMs: Date.now() - _t,
-          error: err,
-        });
-        failJob(job, getErrorMessage(err) || "Unexpected error");
-        await finishExportRun(runId, {
-          status: "failed",
-          skippedReason: getErrorMessage(err) || "Unexpected error",
-        }).catch(() => {});
-      }
-    })();
+    return handlePostExportStartStep2({ mode, job, fromDate, toDate, _t });
   });
 
   // ── Async export job: poll status ──────────────────────────────────────────

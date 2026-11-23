@@ -9,23 +9,10 @@ import { requireAuth, requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
 import { accountingPostingRequests, fiscalPeriodClosures, voucherEntries, vouchers } from "@shared/schema";
 import { and, eq, inArray } from "drizzle-orm";
-
-/**
- * Both resets delete vouchers in bulk. The closed-period guard refuses any of
- * them dated inside closed books, which mid-loop would leave a partial reset,
- * so refuse up front instead.
- */
-export async function closedBooksResetRefusal(companyId: number): Promise<string | null> {
-  const closures = await storage.getFiscalPeriodClosures(companyId);
-  const closedThrough = closures
-    .filter((closure) => closure.status === "CLOSED")
-    .map((closure) => String(closure.periodEndDate))
-    .sort()
-    .pop();
-  return closedThrough
-    ? `This company's books are closed through ${closedThrough}. A data reset would delete closed-period vouchers, so it is not allowed.`
-    : null;
-}
+import { validateRequest } from "../../lib/validateRequest";
+import { resetCompanyDataInput, setParentCompanyInput } from "./companySettingsWriteSchemas";
+import { closedBooksResetRefusal } from "./registerCompanySettingsRoutesPart1Helpers";
+export { closedBooksResetRefusal, softResetMarker } from "./registerCompanySettingsRoutesPart1Helpers";
 
 // ── Wave 9 (ledger safety) ───────────────────────────────────────────────────
 // The three reset routes rewrite a company's accounting history, so they are
@@ -108,144 +95,132 @@ export function sendResetError(res: Response, error: unknown, label: string) {
   return sendHttpError(res, error);
 }
 
-/** The soft reset's marker as written to its audit row, or null for a row without one. */
-export function softResetMarker(changes: unknown): { resetAt: Date; voucherIds: number[] | null } | null {
-  const record = changes as Record<string, { old?: unknown; new?: unknown } | undefined> | null;
-  const marker = record?.resetMarker?.new as { resetAt?: unknown; voucherCount?: unknown } | undefined;
-  const resetAt = typeof marker?.resetAt === "string" ? new Date(marker.resetAt) : null;
-  if (!resetAt || Number.isNaN(resetAt.getTime())) return null;
-  const voucherCount = Number(marker?.voucherCount);
-  const pages = record?.vouchers?.old;
-  const voucherIds = Array.isArray(pages)
-    ? pages.flatMap((page) => (Array.isArray(page) ? page : [])).map((row) => Number((row as { id?: unknown })?.id))
-    : [];
-  const complete =
-    Number.isInteger(voucherCount) &&
-    voucherIds.length === voucherCount &&
-    voucherIds.every((id) => Number.isInteger(id) && id > 0);
-  return { resetAt, voucherIds: complete ? voucherIds : null };
-}
-
 export function registerCompanySettingsRoutesPart1(app: Express) {
   // Hard reset: deletes the company's Payment, Receipt and Journal vouchers and their lines.
-  app.post("/api/admin/reset-company-data", requireAuth, requireRole("Owner"), async (req, res) => {
-    try {
-      const companyId = resetCompanyId(req);
+  app.post(
+    "/api/admin/reset-company-data",
+    requireAuth,
+    requireRole("Owner"),
+    validateRequest(resetCompanyDataInput),
+    async (req, res) => {
+      try {
+        const companyId = resetCompanyId(req);
 
-      const company = await storage.getCompanyById(companyId);
-      if (!company) {
-        return res.status(400).json({ message: "Company not found." });
-      }
-
-      const closedRefusal = await closedBooksResetRefusal(companyId);
-      if (closedRefusal) {
-        return res.status(409).json({ message: closedRefusal, code: "ACCOUNTING_PERIOD_CLOSED" });
-      }
-
-      // Define voucher types to DELETE (Payment, Receipt, Journal - excluding POS, Production, Consumption, Stock Transfer)
-      const voucherTypesToDelete = ["Payment", "Receipt", "Journal"];
-
-      // One transaction for the whole reset: a refusal or failure part-way
-      // (closed period, a referenced voucher) leaves every voucher in place.
-      const outcome = await db.transaction(async (tx) => {
-        const vouchersToDelete = await tx
-          .select({
-            id: vouchers.id,
-            voucherType: vouchers.voucherType,
-            voucherNumber: vouchers.voucherNumber,
-            voucherDate: vouchers.voucherDate,
-            totalAmount: vouchers.totalAmount,
-          })
-          .from(vouchers)
-          .where(and(eq(vouchers.companyId, companyId), inArray(vouchers.voucherType, voucherTypesToDelete)))
-          .orderBy(vouchers.id);
-        const voucherIds = vouchersToDelete.map((v) => v.id);
-
-        await refuseClosingVouchers(tx, voucherIds);
-
-        let deletedEntryCount = 0;
-        let deletedPostingRequestCount = 0;
-        for (const ids of chunk(voucherIds, ID_CHUNK_SIZE)) {
-          // Engine-posted vouchers keep a posting-request identity whose FK is
-          // ON DELETE RESTRICT; drop it first, as
-          // deleteInfrastructurePostingIdentityForVoucherTx does per voucher.
-          const postingRequests = await tx
-            .delete(accountingPostingRequests)
-            .where(inArray(accountingPostingRequests.voucherId, ids))
-            .returning({ id: accountingPostingRequests.id });
-          deletedPostingRequestCount += postingRequests.length;
-          // Then the lines, then the vouchers (respecting foreign keys).
-          const entries = await tx
-            .delete(voucherEntries)
-            .where(inArray(voucherEntries.voucherId, ids))
-            .returning({ id: voucherEntries.id });
-          deletedEntryCount += entries.length;
-          await tx.delete(vouchers).where(and(eq(vouchers.companyId, companyId), inArray(vouchers.id, ids)));
+        const company = await storage.getCompanyById(companyId);
+        if (!company) {
+          return res.status(400).json({ message: "Company not found." });
         }
 
-        // Summary by type
-        const typeSummary = voucherTypesToDelete.map((type) => ({
-          type,
-          count: vouchersToDelete.filter((v) => v.voucherType === type).length,
-        }));
+        const closedRefusal = await closedBooksResetRefusal(companyId);
+        if (closedRefusal) {
+          return res.status(409).json({ message: closedRefusal, code: "ACCOUNTING_PERIOD_CLOSED" });
+        }
 
-        await writeAuditEvent(
-          {
-            ...auditActor(req),
-            companyId,
-            action: "delete",
-            tableName: RESET_AUDIT_TABLE,
-            recordIdentifier: HARD_RESET_IDENTIFIER,
-            changes: {
-              summary: {
-                old: {
-                  deletedVouchers: vouchersToDelete.length,
-                  deletedEntries: deletedEntryCount,
-                  deletedPostingRequests: deletedPostingRequestCount,
-                  typeSummary,
-                  vouchersRecordedInFull: vouchersToDelete.length <= AUDIT_MAX_ROWS,
+        // Define voucher types to DELETE (Payment, Receipt, Journal - excluding POS, Production, Consumption, Stock Transfer)
+        const voucherTypesToDelete = ["Payment", "Receipt", "Journal"];
+
+        // One transaction for the whole reset: a refusal or failure part-way
+        // (closed period, a referenced voucher) leaves every voucher in place.
+        const outcome = await db.transaction(async (tx) => {
+          const vouchersToDelete = await tx
+            .select({
+              id: vouchers.id,
+              voucherType: vouchers.voucherType,
+              voucherNumber: vouchers.voucherNumber,
+              voucherDate: vouchers.voucherDate,
+              totalAmount: vouchers.totalAmount,
+            })
+            .from(vouchers)
+            .where(and(eq(vouchers.companyId, companyId), inArray(vouchers.voucherType, voucherTypesToDelete)))
+            .orderBy(vouchers.id);
+          const voucherIds = vouchersToDelete.map((v) => v.id);
+
+          await refuseClosingVouchers(tx, voucherIds);
+
+          let deletedEntryCount = 0;
+          let deletedPostingRequestCount = 0;
+          for (const ids of chunk(voucherIds, ID_CHUNK_SIZE)) {
+            // Engine-posted vouchers keep a posting-request identity whose FK is
+            // ON DELETE RESTRICT; drop it first, as
+            // deleteInfrastructurePostingIdentityForVoucherTx does per voucher.
+            const postingRequests = await tx
+              .delete(accountingPostingRequests)
+              .where(inArray(accountingPostingRequests.voucherId, ids))
+              .returning({ id: accountingPostingRequests.id });
+            deletedPostingRequestCount += postingRequests.length;
+            // Then the lines, then the vouchers (respecting foreign keys).
+            const entries = await tx
+              .delete(voucherEntries)
+              .where(inArray(voucherEntries.voucherId, ids))
+              .returning({ id: voucherEntries.id });
+            deletedEntryCount += entries.length;
+            await tx.delete(vouchers).where(and(eq(vouchers.companyId, companyId), inArray(vouchers.id, ids)));
+          }
+
+          // Summary by type
+          const typeSummary = voucherTypesToDelete.map((type) => ({
+            type,
+            count: vouchersToDelete.filter((v) => v.voucherType === type).length,
+          }));
+
+          await writeAuditEvent(
+            {
+              ...auditActor(req),
+              companyId,
+              action: "delete",
+              tableName: RESET_AUDIT_TABLE,
+              recordIdentifier: HARD_RESET_IDENTIFIER,
+              changes: {
+                summary: {
+                  old: {
+                    deletedVouchers: vouchersToDelete.length,
+                    deletedEntries: deletedEntryCount,
+                    deletedPostingRequests: deletedPostingRequestCount,
+                    typeSummary,
+                    vouchersRecordedInFull: vouchersToDelete.length <= AUDIT_MAX_ROWS,
+                  },
+                },
+                vouchers: {
+                  old: auditPages(
+                    vouchersToDelete.map((v) => ({
+                      id: v.id,
+                      voucherNumber: v.voucherNumber,
+                      voucherType: v.voucherType,
+                      voucherDate: v.voucherDate,
+                      amount: v.totalAmount || "0",
+                    }))
+                  ),
                 },
               },
-              vouchers: {
-                old: auditPages(
-                  vouchersToDelete.map((v) => ({
-                    id: v.id,
-                    voucherNumber: v.voucherNumber,
-                    voucherType: v.voucherType,
-                    voucherDate: v.voucherDate,
-                    amount: v.totalAmount || "0",
-                  }))
-                ),
-              },
             },
-          },
-          tx
-        );
+            tx
+          );
 
-        return { deletedVoucherCount: vouchersToDelete.length, deletedEntryCount, typeSummary };
-      });
+          return { deletedVoucherCount: vouchersToDelete.length, deletedEntryCount, typeSummary };
+        });
 
-      const { deletedVoucherCount, deletedEntryCount, typeSummary } = outcome;
-      res.json({
-        message: `Reset complete for ${company.name}. Deleted ${deletedVoucherCount} voucher(s) and ${deletedEntryCount} entries.`,
-        deletedVouchers: deletedVoucherCount,
-        deletedEntries: deletedEntryCount,
-        typeSummary,
-        preserved: [
-          "Containers",
-          "Container Offloads",
-          "Inventory",
-          "Locations",
-          "Ledger Accounts",
-          "POS Vouchers",
-          "Production/Consumption/Stock Transfer Vouchers",
-          "Purchase Orders",
-        ],
-      });
-    } catch (error: unknown) {
-      return sendResetError(res, error, "Reset company data error:");
+        const { deletedVoucherCount, deletedEntryCount, typeSummary } = outcome;
+        res.json({
+          message: `Reset complete for ${company.name}. Deleted ${deletedVoucherCount} voucher(s) and ${deletedEntryCount} entries.`,
+          deletedVouchers: deletedVoucherCount,
+          deletedEntries: deletedEntryCount,
+          typeSummary,
+          preserved: [
+            "Containers",
+            "Container Offloads",
+            "Inventory",
+            "Locations",
+            "Ledger Accounts",
+            "POS Vouchers",
+            "Production/Consumption/Stock Transfer Vouchers",
+            "Purchase Orders",
+          ],
+        });
+      } catch (error: unknown) {
+        return sendResetError(res, error, "Reset company data error:");
+      }
     }
-  });
+  );
 
   // System Settings - Parent Company (Admin + Developer only)
   app.get("/api/system/parent-company", requireAuth, async (req, res) => {
@@ -262,7 +237,7 @@ export function registerCompanySettingsRoutesPart1(app: Express) {
     }
   });
 
-  app.post("/api/system/parent-company", requireAuth, async (req, res) => {
+  app.post("/api/system/parent-company", requireAuth, validateRequest(setParentCompanyInput), async (req, res) => {
     try {
       // Only Admin can change parent company setting
       const userRole = req.session.currentRole;

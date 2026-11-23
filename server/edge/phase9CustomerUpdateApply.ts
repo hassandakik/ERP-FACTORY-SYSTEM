@@ -18,7 +18,7 @@ import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { updateCustomerTx, type CustomerPatch } from "../routes/customers/customerService";
 import { CustomerRouteError } from "../routes/customers/customerErrors";
-import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { Phase9EventConflict } from "./phase9CloudEventStore.mjs";
 import {
   PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT,
   type Phase9CustomerEditField,

@@ -11,6 +11,8 @@ import { parseId } from "../../../lib/parseId";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
+import { validateRequest } from "../../../lib/validateRequest";
+import { createAndPrintInput } from "./balesPressingRoutesSchemas";
 
 import { writeDaybookEntry } from "../_helpers";
 import { factoryBaleProducts, factoryPressingBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
@@ -28,96 +30,101 @@ export function registerBalesPressingRoutes(app: Express) {
   registerFactoryMixBatchRoutes(app);
   registerFactoryBaleExportRoutes(app);
   registerFactoryFxRatesRoutes(app);
-  app.post("/api/factory/pressing/create-and-print", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/factory/pressing/create-and-print",
+    requireAuth,
+    validateRequest(createAndPrintInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { productId, weightPerBale } = req.body;
-      const quantity = parseBaleQuantity(req.body.quantity);
-      if (!productId || !req.body.quantity || !weightPerBale) {
-        return res.status(400).json({ message: "productId, quantity, and weightPerBale are required" });
-      }
-      if (quantity === null) return res.status(400).json({ message: QUANTITY_MESSAGE });
-
-      const result = await db.transaction(async (tx) => {
-        const [product] = await tx
-          .select()
-          .from(factoryBaleProducts)
-          .where(and(eq(factoryBaleProducts.id, productId), eq(factoryBaleProducts.companyId, companyId)));
-
-        if (!product) throw new Error("Product not found");
-
-        const [pressingBatch] = await tx
-          .insert(factoryPressingBatches)
-          .values({
-            companyId,
-            productId,
-            expectedCount: quantity,
-            status: "PENDING",
-          })
-          .returning();
-
-        const [seqRecord] = await tx
-          .select()
-          .from(factoryBaleSequences)
-          .where(eq(factoryBaleSequences.companyId, companyId))
-          .for("update");
-
-        let nextNumber: number;
-        if (seqRecord) {
-          nextNumber = seqRecord.nextNumber;
-          await tx
-            .update(factoryBaleSequences)
-            .set({ nextNumber: nextNumber + quantity })
-            .where(eq(factoryBaleSequences.id, seqRecord.id));
-        } else {
-          nextNumber = 200000;
-          await tx.insert(factoryBaleSequences).values({
-            companyId,
-            nextNumber: 200000 + quantity,
-          });
+        const { productId, weightPerBale } = req.body;
+        const quantity = parseBaleQuantity(req.body.quantity);
+        if (!productId || !req.body.quantity || !weightPerBale) {
+          return res.status(400).json({ message: "productId, quantity, and weightPerBale are required" });
         }
+        if (quantity === null) return res.status(400).json({ message: QUANTITY_MESSAGE });
 
-        const bales = [];
-        for (let i = 0; i < quantity; i++) {
-          const refNum = `REF${String(nextNumber + i).padStart(6, "0")}`;
-          const [bale] = await tx
-            .insert(factoryBales)
+        const result = await db.transaction(async (tx) => {
+          const [product] = await tx
+            .select()
+            .from(factoryBaleProducts)
+            .where(and(eq(factoryBaleProducts.id, productId), eq(factoryBaleProducts.companyId, companyId)));
+
+          if (!product) throw new Error("Product not found");
+
+          const [pressingBatch] = await tx
+            .insert(factoryPressingBatches)
             .values({
               companyId,
-              pressingBatchId: pressingBatch.id,
               productId,
-              baleCode: product.code,
-              referenceNumber: refNum,
-              articleCode: product.articleCode,
-              productName: product.name,
-              weightKg: String(weightPerBale),
-              status: "PENDING_PRESSING",
+              expectedCount: quantity,
+              status: "PENDING",
             })
             .returning();
-          bales.push(bale);
-        }
 
-        return { pressingBatchId: pressingBatch.id, bales };
-      });
+          const [seqRecord] = await tx
+            .select()
+            .from(factoryBaleSequences)
+            .where(eq(factoryBaleSequences.companyId, companyId))
+            .for("update");
 
-      const today = req.body.txDate || getClientDate(req);
-      await writeDaybookEntry(db, {
-        companyId,
-        txDate: today,
-        txType: "BALE_PRESSING",
-        referenceId: result.pressingBatchId,
-        referenceTable: "factory_pressing_batches",
-        description: `Pressing batch created: ${result.bales?.length || 0} bales`,
-      });
+          let nextNumber: number;
+          if (seqRecord) {
+            nextNumber = seqRecord.nextNumber;
+            await tx
+              .update(factoryBaleSequences)
+              .set({ nextNumber: nextNumber + quantity })
+              .where(eq(factoryBaleSequences.id, seqRecord.id));
+          } else {
+            nextNumber = 200000;
+            await tx.insert(factoryBaleSequences).values({
+              companyId,
+              nextNumber: 200000 + quantity,
+            });
+          }
 
-      res.json(result);
-    } catch (error: unknown) {
-      logger.error("Error creating pressing batch:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
+          const bales = [];
+          for (let i = 0; i < quantity; i++) {
+            const refNum = `REF${String(nextNumber + i).padStart(6, "0")}`;
+            const [bale] = await tx
+              .insert(factoryBales)
+              .values({
+                companyId,
+                pressingBatchId: pressingBatch.id,
+                productId,
+                baleCode: product.code,
+                referenceNumber: refNum,
+                articleCode: product.articleCode,
+                productName: product.name,
+                weightKg: String(weightPerBale),
+                status: "PENDING_PRESSING",
+              })
+              .returning();
+            bales.push(bale);
+          }
+
+          return { pressingBatchId: pressingBatch.id, bales };
+        });
+
+        const today = req.body.txDate || getClientDate(req);
+        await writeDaybookEntry(db, {
+          companyId,
+          txDate: today,
+          txType: "BALE_PRESSING",
+          referenceId: result.pressingBatchId,
+          referenceTable: "factory_pressing_batches",
+          description: `Pressing batch created: ${result.bales?.length || 0} bales`,
+        });
+
+        res.json(result);
+      } catch (error: unknown) {
+        logger.error("Error creating pressing batch:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   registerBalesPressingRoutesPart1(app);
 

@@ -2,24 +2,14 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
-
-type ScanLocation = { locVal: number | null } | { status: 400 | 404; message: string };
-
-/**
- * Resolve a scan's location against the session company: "all" or empty means
- * no location; anything else must be one of this company's locations, so a scan
- * row can never carry another company's location id.
- */
-async function resolveScanLocation(companyId: string | number, locationId: unknown): Promise<ScanLocation> {
-  if (locationId === undefined || locationId === null || locationId === "" || locationId === "all") {
-    return { locVal: null };
-  }
-  const locVal = Number(locationId);
-  if (!Number.isInteger(locVal) || locVal <= 0) return { status: 400, message: "Invalid locationId" };
-  const found = await pool.query(`SELECT 1 FROM locations WHERE id = $1 AND company_id = $2`, [locVal, companyId]);
-  if (!found.rowCount) return { status: 404, message: "Location not found" };
-  return { locVal };
-}
+import { validateRequest } from "../../lib/validateRequest";
+import {
+  createGroundScanInput,
+  bulkGroundScanInput,
+  deleteGroundScanInput,
+  clearGroundScanInput,
+  resolveScanLocation,
+} from "./factoryGroundScanRoutesHelpers";
 
 export function registerFactoryGroundScanRoutes(app: Express) {
   app.get(
@@ -120,6 +110,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
   app.post(
     "/api/factory/ground-scan-items",
     requireAuth,
+    validateRequest(createGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -171,6 +162,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
   app.post(
     "/api/factory/ground-scan-items/bulk",
     requireAuth,
+    validateRequest(bulkGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -251,6 +243,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
   app.delete(
     "/api/factory/ground-scan-items/:id",
     requireAuth,
+    validateRequest(deleteGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -268,6 +261,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
   app.delete(
     "/api/factory/ground-scan-items",
     requireAuth,
+    validateRequest(clearGroundScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;

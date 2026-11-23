@@ -11,6 +11,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
+import { AdjustmentSpreadsheetSection1 } from "./AdjustmentSpreadsheetSection1";
 
 export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormModel }) {
   const {
@@ -118,98 +119,22 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                     data-testid={`input-adjustment-type-${index}`}
                   />
                 </div>
-                <div className="flex-1 min-w-[120px] border-r h-9 sm:h-10">
-                  <input
-                    type="text"
-                    value={activeAdjustmentRow === index ? adjustmentSearchTerm : currentEntry?.stockItemName || ""}
-                    onChange={(e) => {
-                      setAdjustmentSearchTerm(e.target.value);
-                      setAdjustmentHighlightedIndex(0);
-                      if (!e.target.value) {
-                        stockAdjustmentForm.setValue(`entries.${index}.stockItemId`, 0);
-                        stockAdjustmentForm.setValue(`entries.${index}.stockItemCode`, "");
-                        stockAdjustmentForm.setValue(`entries.${index}.stockItemName`, "");
-                      }
-                    }}
-                    onFocus={() => {
-                      adjustmentFocusIdRef.current += 1;
-                      setActiveAdjustmentRow(index);
-                      setAdjustmentSearchTerm(currentEntry?.stockItemName || "");
-                      setAdjustmentHighlightedIndex(0);
-                      setShowAdjustmentSidebar(true);
-                    }}
-                    onBlur={() => {
-                      const focusIdAtBlur = adjustmentFocusIdRef.current;
-                      setTimeout(() => {
-                        if (adjustmentFocusIdRef.current === focusIdAtBlur) {
-                          setActiveAdjustmentRow(null);
-                          setAdjustmentSearchTerm("");
-                          setShowAdjustmentSidebar(false);
-                        }
-                      }, 200);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "ArrowUp" && !e.shiftKey) {
-                        e.preventDefault();
-                        if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0)
-                          setAdjustmentHighlightedIndex(Math.max(0, adjustmentHighlightedIndex - 1));
-                        else if (index > 0) {
-                          const prev = document.querySelector(
-                            `[data-testid="input-adjustment-item-${index - 1}"]`
-                          ) as HTMLInputElement;
-                          if (prev) prev.focus();
-                        }
-                      } else if (e.key === "ArrowDown" && !e.shiftKey) {
-                        e.preventDefault();
-                        if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0)
-                          setAdjustmentHighlightedIndex(
-                            Math.min(filteredAdjustmentItems.length - 1, adjustmentHighlightedIndex + 1)
-                          );
-                        else if (index < adjustmentFields.length - 1) {
-                          const next = document.querySelector(
-                            `[data-testid="input-adjustment-item-${index + 1}"]`
-                          ) as HTMLInputElement;
-                          if (next) next.focus();
-                        }
-                      } else if (e.key === "Enter") {
-                        e.preventDefault();
-                        if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0) {
-                          const item = filteredAdjustmentItems[adjustmentHighlightedIndex];
-                          if (item) {
-                            stockAdjustmentForm.setValue(`entries.${index}.stockItemId`, item.stockItemId);
-                            stockAdjustmentForm.setValue(`entries.${index}.stockItemCode`, item.stockItemCode || "");
-                            stockAdjustmentForm.setValue(`entries.${index}.stockItemName`, item.stockItemName);
-                            stockAdjustmentForm.setValue(`entries.${index}.rate`, item.averageRate || "0");
-                            setAdjustmentSearchTerm("");
-                            setShowAdjustmentSidebar(false);
-                            setTimeout(() => {
-                              const qty = document.querySelector(
-                                `[data-testid="input-adjustment-qty-${index}"]`
-                              ) as HTMLInputElement;
-                              if (qty) {
-                                qty.focus();
-                                qty.select();
-                              }
-                            }, 50);
-                          }
-                        }
-                      } else if (e.key === "Tab" && !e.shiftKey) {
-                        e.preventDefault();
-                        setShowAdjustmentSidebar(false);
-                        const qty = document.querySelector(
-                          `[data-testid="input-adjustment-qty-${index}"]`
-                        ) as HTMLInputElement;
-                        if (qty) {
-                          qty.focus();
-                          qty.select();
-                        }
-                      }
-                    }}
-                    placeholder="Type to search..."
-                    className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20"
-                    data-testid={`input-adjustment-item-${index}`}
-                  />
-                </div>
+                <AdjustmentSpreadsheetSection1
+                  activeAdjustmentRow={activeAdjustmentRow}
+                  index={index}
+                  adjustmentSearchTerm={adjustmentSearchTerm}
+                  currentEntry={currentEntry}
+                  setAdjustmentSearchTerm={setAdjustmentSearchTerm}
+                  setAdjustmentHighlightedIndex={setAdjustmentHighlightedIndex}
+                  stockAdjustmentForm={stockAdjustmentForm}
+                  adjustmentFocusIdRef={adjustmentFocusIdRef}
+                  setActiveAdjustmentRow={setActiveAdjustmentRow}
+                  setShowAdjustmentSidebar={setShowAdjustmentSidebar}
+                  showAdjustmentSidebar={showAdjustmentSidebar}
+                  filteredAdjustmentItems={filteredAdjustmentItems}
+                  adjustmentHighlightedIndex={adjustmentHighlightedIndex}
+                  adjustmentFields={adjustmentFields}
+                />
                 <div className="w-16 sm:w-20 border-r h-9 sm:h-10 bg-muted/20 flex items-center justify-end px-2 sm:px-3 font-mono text-xs sm:text-sm text-muted-foreground">
                   {formatNumber(parseFloat(availableQty))}
                 </div>

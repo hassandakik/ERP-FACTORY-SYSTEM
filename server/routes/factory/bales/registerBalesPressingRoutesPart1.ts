@@ -5,6 +5,8 @@ import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
+import { validateRequest } from "../../../lib/validateRequest";
+import { createBatchInput, createMultiInput } from "./balesPressingRoutesSchemas";
 import { writeDaybookEntry } from "../_helpers";
 import { factoryBaleProducts, factoryPressingBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
@@ -27,128 +29,134 @@ export function parseBaleQuantity(value: unknown): number | null {
 }
 
 export function registerBalesPressingRoutesPart1(app: Express) {
-  app.post("/api/factory/pressing/create-multi", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/factory/pressing/create-multi",
+    requireAuth,
+    validateRequest(createMultiInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { items } = req.body;
-      if (!items || !Array.isArray(items) || items.length === 0) {
-        return res.status(400).json({ message: "items array is required with at least one entry" });
-      }
-
-      const parsedQuantities = items.map((item) => parseBaleQuantity(item.quantity ?? item.qty));
-      if (parsedQuantities.some((quantity: number | null) => quantity === null)) {
-        return res.status(400).json({ message: QUANTITY_MESSAGE });
-      }
-      const quantities = parsedQuantities as number[];
-
-      const result = await db.transaction(async (tx) => {
-        const totalExpected = quantities.reduce((sum: number, quantity: number) => sum + quantity, 0);
-
-        const [pressingBatch] = await tx
-          .insert(factoryPressingBatches)
-          .values({
-            companyId,
-            productId: items[0].productId,
-            expectedCount: totalExpected,
-            status: "PENDING",
-          })
-          .returning();
-
-        const [seqRecord] = await tx
-          .select()
-          .from(factoryBaleSequences)
-          .where(eq(factoryBaleSequences.companyId, companyId))
-          .for("update");
-
-        let nextNumber: number;
-        if (seqRecord) {
-          nextNumber = seqRecord.nextNumber;
-          await tx
-            .update(factoryBaleSequences)
-            .set({ nextNumber: nextNumber + totalExpected })
-            .where(eq(factoryBaleSequences.id, seqRecord.id));
-        } else {
-          nextNumber = 200000;
-          await tx.insert(factoryBaleSequences).values({
-            companyId,
-            nextNumber: 200000 + totalExpected,
-          });
+        const { items } = req.body;
+        if (!items || !Array.isArray(items) || items.length === 0) {
+          return res.status(400).json({ message: "items array is required with at least one entry" });
         }
 
-        const bales = [];
-        let baleIndex = 0;
+        const parsedQuantities = items.map((item) => parseBaleQuantity(item.quantity ?? item.qty));
+        if (parsedQuantities.some((quantity: number | null) => quantity === null)) {
+          return res.status(400).json({ message: QUANTITY_MESSAGE });
+        }
+        const quantities = parsedQuantities as number[];
 
-        // One batched lookup for every product in the request, then a map. The
-        // previous implementation ran a `SELECT` per item inside the loop — an
-        // N+1 pattern where an N-product press cost N round-trips before any
-        // bale was written. Fetching everything up front also validates the
-        // whole request before any insert, so a bad product still rolls the
-        // batch (and the counter) back exactly as it did before.
-        const productIds = items.map((item) => item.productId);
-        const productRows = await tx
-          .select()
-          .from(factoryBaleProducts)
-          .where(and(inArray(factoryBaleProducts.id, productIds), eq(factoryBaleProducts.companyId, companyId)));
-        const productById = new Map(productRows.map((product) => [product.id, product] as const));
+        const result = await db.transaction(async (tx) => {
+          const totalExpected = quantities.reduce((sum: number, quantity: number) => sum + quantity, 0);
 
-        for (const item of items) {
-          if (!productById.has(item.productId)) {
-            throw new Error(`Product ID ${item.productId} not found`);
+          const [pressingBatch] = await tx
+            .insert(factoryPressingBatches)
+            .values({
+              companyId,
+              productId: items[0].productId,
+              expectedCount: totalExpected,
+              status: "PENDING",
+            })
+            .returning();
+
+          const [seqRecord] = await tx
+            .select()
+            .from(factoryBaleSequences)
+            .where(eq(factoryBaleSequences.companyId, companyId))
+            .for("update");
+
+          let nextNumber: number;
+          if (seqRecord) {
+            nextNumber = seqRecord.nextNumber;
+            await tx
+              .update(factoryBaleSequences)
+              .set({ nextNumber: nextNumber + totalExpected })
+              .where(eq(factoryBaleSequences.id, seqRecord.id));
+          } else {
+            nextNumber = 200000;
+            await tx.insert(factoryBaleSequences).values({
+              companyId,
+              nextNumber: 200000 + totalExpected,
+            });
           }
-        }
 
-        for (const [itemIndex, item] of items.entries()) {
-          const qty = quantities[itemIndex];
-          const weight = item.weightPerBale;
-          const product = productById.get(item.productId)!;
+          const bales = [];
+          let baleIndex = 0;
 
-          for (let i = 0; i < qty; i++) {
-            const refNum = `REF${String(nextNumber + baleIndex).padStart(6, "0")}`;
-            const [bale] = await tx
-              .insert(factoryBales)
-              .values({
-                companyId,
-                pressingBatchId: pressingBatch.id,
-                productId: item.productId,
-                baleCode: product.code,
-                referenceNumber: refNum,
-                articleCode: product.articleCode,
-                productName: product.name,
-                weightKg: String(weight),
-                status: "PENDING_PRESSING",
-              })
-              .returning();
-            bales.push({ ...bale, _product: product });
-            baleIndex++;
+          // One batched lookup for every product in the request, then a map. The
+          // previous implementation ran a `SELECT` per item inside the loop — an
+          // N+1 pattern where an N-product press cost N round-trips before any
+          // bale was written. Fetching everything up front also validates the
+          // whole request before any insert, so a bad product still rolls the
+          // batch (and the counter) back exactly as it did before.
+          const productIds = items.map((item) => item.productId);
+          const productRows = await tx
+            .select()
+            .from(factoryBaleProducts)
+            .where(and(inArray(factoryBaleProducts.id, productIds), eq(factoryBaleProducts.companyId, companyId)));
+          const productById = new Map(productRows.map((product) => [product.id, product] as const));
+
+          for (const item of items) {
+            if (!productById.has(item.productId)) {
+              throw new Error(`Product ID ${item.productId} not found`);
+            }
           }
-        }
 
-        return { pressingBatchId: pressingBatch.id, bales };
-      });
+          for (const [itemIndex, item] of items.entries()) {
+            const qty = quantities[itemIndex];
+            const weight = item.weightPerBale;
+            const product = productById.get(item.productId)!;
 
-      const today = req.body.txDate || getClientDate(req);
-      await writeDaybookEntry(db, {
-        companyId,
-        txDate: today,
-        txType: "BALE_PRESSING",
-        referenceId: result.pressingBatchId,
-        referenceTable: "factory_pressing_batches",
-        description: `Multi-product pressing batch: ${result.bales?.length || 0} bales`,
-      });
+            for (let i = 0; i < qty; i++) {
+              const refNum = `REF${String(nextNumber + baleIndex).padStart(6, "0")}`;
+              const [bale] = await tx
+                .insert(factoryBales)
+                .values({
+                  companyId,
+                  pressingBatchId: pressingBatch.id,
+                  productId: item.productId,
+                  baleCode: product.code,
+                  referenceNumber: refNum,
+                  articleCode: product.articleCode,
+                  productName: product.name,
+                  weightKg: String(weight),
+                  status: "PENDING_PRESSING",
+                })
+                .returning();
+              bales.push({ ...bale, _product: product });
+              baleIndex++;
+            }
+          }
 
-      res.json(result);
-    } catch (error: unknown) {
-      logger.error("Error creating multi-product pressing batch:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
+          return { pressingBatchId: pressingBatch.id, bales };
+        });
+
+        const today = req.body.txDate || getClientDate(req);
+        await writeDaybookEntry(db, {
+          companyId,
+          txDate: today,
+          txType: "BALE_PRESSING",
+          referenceId: result.pressingBatchId,
+          referenceTable: "factory_pressing_batches",
+          description: `Multi-product pressing batch: ${result.bales?.length || 0} bales`,
+        });
+
+        res.json(result);
+      } catch (error: unknown) {
+        logger.error("Error creating multi-product pressing batch:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   app.post(
     "/api/factory/bales/create-batch",
     requireAuth,
     requireCreateOnlyVerifiedCreate("factoryBaleBatch"),
+    validateRequest(createBatchInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;

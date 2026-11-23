@@ -15,7 +15,21 @@ import {
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { factoryBales } from "./raw-stock-mix";
-import { factoryContainers, factorySuppliers } from "./suppliers-containers";
+import { factoryContainers } from "./suppliers-containers";
+import {
+  factoryAlerts,
+  factoryWasteEntries,
+  factorySupplierScoreSnapshots,
+  factoryBaleCostSnapshots,
+  factoryBaleWasteDispatches,
+} from "./settings-analytics-helpers";
+export {
+  factoryAlerts,
+  factoryWasteEntries,
+  factorySupplierScoreSnapshots,
+  factoryBaleCostSnapshots,
+  factoryBaleWasteDispatches,
+} from "./settings-analytics-helpers";
 
 // ─── Factory Settings ─────────────────────────────────────────────────────────
 export const factorySettings = pgTable(
@@ -58,27 +72,6 @@ export const insertFactorySettingsSchema = createInsertSchema(factorySettings).o
 export type InsertFactorySettings = z.infer<typeof insertFactorySettingsSchema>;
 export type FactorySettings = typeof factorySettings.$inferSelect;
 
-// ─── Factory Alerts ───────────────────────────────────────────────────────────
-export const factoryAlerts = pgTable(
-  "factory_alerts",
-  {
-    id: serial("id").primaryKey(),
-    companyId: integer("company_id").notNull(),
-    type: varchar("type", { length: 50 }).notNull(),
-    severity: varchar("severity", { length: 20 }).notNull().default("info"),
-    title: varchar("title", { length: 255 }).notNull(),
-    message: text("message"),
-    entityType: varchar("entity_type", { length: 50 }),
-    entityId: integer("entity_id"),
-    isRead: boolean("is_read").notNull().default(false),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  },
-  (t) => ({
-    companyIdx: index("factory_alerts_company_idx").on(t.companyId),
-    readIdx: index("factory_alerts_read_idx").on(t.companyId, t.isRead),
-  })
-);
-
 export const insertFactoryAlertSchema = createInsertSchema(factoryAlerts).omit({
   id: true,
   createdAt: true,
@@ -86,31 +79,6 @@ export const insertFactoryAlertSchema = createInsertSchema(factoryAlerts).omit({
 
 export type InsertFactoryAlert = z.infer<typeof insertFactoryAlertSchema>;
 export type FactoryAlert = typeof factoryAlerts.$inferSelect;
-
-// ─── Factory Waste Entries ────────────────────────────────────────────────────
-export const factoryWasteEntries = pgTable(
-  "factory_waste_entries",
-  {
-    id: serial("id").primaryKey(),
-    companyId: integer("company_id").notNull(),
-    date: date("date").notNull(),
-    mixBatchId: integer("mix_batch_id"),
-    supplierId: integer("supplier_id").references(() => factorySuppliers.id, { onDelete: "restrict" }),
-    containerId: integer("container_id").references(() => factoryContainers.id, { onDelete: "restrict" }),
-    wasteType: varchar("waste_type", { length: 50 }),
-    kgWaste: decimal("kg_waste", { precision: 15, scale: 3 }).notNull(),
-    reason: text("reason"),
-    // users.id is a varchar, and startup migration 002 converts this column to
-    // character varying. Declaring it as integer made `drizzle-kit push` fail
-    // against any database where that migration had already run.
-    createdBy: varchar("created_by"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  },
-  (t) => ({
-    companyIdx: index("factory_waste_company_idx").on(t.companyId),
-    dateIdx: index("factory_waste_date_idx").on(t.companyId, t.date),
-  })
-);
 
 export const insertFactoryWasteEntrySchema = createInsertSchema(factoryWasteEntries).omit({
   id: true,
@@ -197,30 +165,6 @@ export const insertFactoryDailyKpiSnapshotSchema = createInsertSchema(factoryDai
 export type InsertFactoryDailyKpiSnapshot = z.infer<typeof insertFactoryDailyKpiSnapshotSchema>;
 export type FactoryDailyKpiSnapshot = typeof factoryDailyKpiSnapshots.$inferSelect;
 
-// ─── Factory Supplier Score Snapshots ────────────────────────────────────────
-export const factorySupplierScoreSnapshots = pgTable(
-  "factory_supplier_score_snapshots",
-  {
-    id: serial("id").primaryKey(),
-    companyId: integer("company_id").notNull(),
-    supplierId: integer("supplier_id")
-      .notNull()
-      .references(() => factorySuppliers.id, { onDelete: "restrict" }),
-    fromDate: date("from_date").notNull(),
-    toDate: date("to_date").notNull(),
-    totalKg: decimal("total_kg", { precision: 15, scale: 3 }).default("0"),
-    wasteKg: decimal("waste_kg", { precision: 15, scale: 3 }).default("0"),
-    wastePct: decimal("waste_pct", { precision: 8, scale: 2 }).default("0"),
-    avgCostPerKg: decimal("avg_cost_per_kg", { precision: 12, scale: 4 }).default("0"),
-    outputBales: integer("output_bales").default(0),
-    score0to100: integer("score_0_to_100").default(0),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  },
-  (t) => ({
-    companySupplierIdx: index("factory_supplier_score_company_idx").on(t.companyId, t.supplierId),
-  })
-);
-
 export const insertFactorySupplierScoreSnapshotSchema = createInsertSchema(factorySupplierScoreSnapshots).omit({
   id: true,
   createdAt: true,
@@ -228,30 +172,6 @@ export const insertFactorySupplierScoreSnapshotSchema = createInsertSchema(facto
 
 export type InsertFactorySupplierScoreSnapshot = z.infer<typeof insertFactorySupplierScoreSnapshotSchema>;
 export type FactorySupplierScoreSnapshot = typeof factorySupplierScoreSnapshots.$inferSelect;
-
-// ─── Factory Bale Cost Snapshots ──────────────────────────────────────────────
-export const factoryBaleCostSnapshots = pgTable(
-  "factory_bale_cost_snapshots",
-  {
-    id: serial("id").primaryKey(),
-    companyId: integer("company_id").notNull(),
-    baleId: integer("bale_id")
-      .notNull()
-      .references(() => factoryBales.id, { onDelete: "cascade" }),
-    materialCost: decimal("material_cost", { precision: 15, scale: 4 }).default("0"),
-    laborCost: decimal("labor_cost", { precision: 15, scale: 4 }).default("0"),
-    overheadCost: decimal("overhead_cost", { precision: 15, scale: 4 }).default("0"),
-    freightAllocated: decimal("freight_allocated", { precision: 15, scale: 4 }).default("0"),
-    totalCost: decimal("total_cost", { precision: 15, scale: 4 }).default("0"),
-    salePrice: decimal("sale_price", { precision: 15, scale: 4 }),
-    profit: decimal("profit", { precision: 15, scale: 4 }),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  },
-  (t) => ({
-    baleIdx: index("factory_bale_cost_bale_idx").on(t.baleId),
-    companyIdx: index("factory_bale_cost_company_idx").on(t.companyId),
-  })
-);
 
 export const insertFactoryBaleCostSnapshotSchema = createInsertSchema(factoryBaleCostSnapshots).omit({
   id: true,
@@ -341,30 +261,6 @@ export const insertFactoryUserPageAccessSchema = createInsertSchema(factoryUserP
 
 export type InsertFactoryUserPageAccess = z.infer<typeof insertFactoryUserPageAccessSchema>;
 export type FactoryUserPageAccess = typeof factoryUserPageAccess.$inferSelect;
-
-// ─── Factory Bale Waste Dispatches ───────────────────────────────────────────
-export const factoryBaleWasteDispatches = pgTable(
-  "factory_bale_waste_dispatches",
-  {
-    id: serial("id").primaryKey(),
-    companyId: integer("company_id").notNull(),
-    dispatchNumber: text("dispatch_number").notNull(),
-    dispatchDate: date("dispatch_date").notNull(),
-    notes: text("notes"),
-    totalBales: integer("total_bales").notNull().default(0),
-    totalWeightKg: decimal("total_weight_kg", { precision: 15, scale: 3 }).notNull().default("0"),
-    totalCostWrittenOff: decimal("total_cost_written_off", { precision: 15, scale: 2 }).notNull().default("0"),
-    // users.id is a varchar, and startup migration 002 converts this column to
-    // character varying on any database that still has the original integer.
-    // Declaring it as integer contradicted both, so a `drizzle-kit push` could
-    // try to convert a live varchar column back to integer.
-    createdBy: varchar("created_by"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  },
-  (t) => ({
-    companyIdx: index("factory_bale_waste_dispatches_company_idx").on(t.companyId),
-  })
-);
 
 export const insertFactoryBaleWasteDispatchSchema = createInsertSchema(factoryBaleWasteDispatches).omit({
   id: true,

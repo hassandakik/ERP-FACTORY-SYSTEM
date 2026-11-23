@@ -147,7 +147,7 @@ describe("FX repair validation and tokens", () => {
         w.agent
           .post(REPAIR)
           .send({ source: "container", id, fxRateToUsd: 1.08, confirm: true, confirmationToken: token });
-      expect((await apply(12345)).body.code).toBe("INVALID_TOKEN");
+      expect((await apply(12345)).body.code).toBe("REQUEST_VALIDATION_FAILED");
       for (const change of [
         { companyId: w.companyId + 1 },
         { source: "commission" },

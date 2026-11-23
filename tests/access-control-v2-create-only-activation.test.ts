@@ -43,7 +43,7 @@ import { isPosMutationAllowed } from "../server/services/security/posOperational
 import { effectiveErpPageKeys } from "../server/services/security/erpViewerPagePolicy";
 import { canEmptyFactoryLoadingContainer } from "../shared/factoryPermissionCatalog";
 import { isCreateOnlyFeatureAllowed, isExistingRecordReadOnlyRole } from "../shared/createOnlyRolePolicy";
-import { PHASE9_HANDLERS } from "../server/edge/eventStreamOperatorApply";
+import { PHASE9_HANDLERS } from "../server/edge/phase9OperatorApply";
 
 const LEGACY_ROLES = ["Developer", "Admin", "Owner", "Manager", "POS", "Normal User", "View Only", "ERP Tester"];
 const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), "config/route-manifest.json"), "utf8")) as {
@@ -333,6 +333,30 @@ describe("Create Only offline sync", () => {
       await expect(handler.authorize({ query }, event), kind).rejects.toThrow("PHASE9_ACTOR_ROLE_NOT_PERMITTED");
       expect(query, kind).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("refuses a factory request when the actor is restricted in the factory company only", async () => {
+    const handler = (
+      PHASE9_HANDLERS as Record<string, { authorize: (client: unknown, event: unknown) => Promise<unknown> }>
+    )["factory.request.v1"];
+    expect(handler).toBeDefined();
+    // Permitted in the selling company (7), Create Only in the factory company (9).
+    const query = vi.fn(async (_sql: string, params: unknown[]) => ({
+      rows: [{ active: true, role: params[1] === 9 ? "Create Only" : "Manager", pos_view_only: false }],
+    }));
+    const event = { kind: "factory.request.v1", actorUserId: "user-1", companyId: 7, payload: { factoryCompanyId: 9 } };
+    await expect(handler.authorize({ query }, event)).rejects.toThrow("PHASE9_ACTOR_ROLE_NOT_PERMITTED");
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it("still lets a permitted actor through a two-company factory request", async () => {
+    const handler = (
+      PHASE9_HANDLERS as Record<string, { authorize: (client: unknown, event: unknown) => Promise<unknown> }>
+    )["factory.request.v1"];
+    const query = vi.fn(async () => ({ rows: [{ active: true, role: "Manager", pos_view_only: false }] }));
+    const event = { kind: "factory.request.v1", actorUserId: "user-1", companyId: 7, payload: { factoryCompanyId: 9 } };
+    await expect(handler.authorize({ query }, event)).resolves.toBeUndefined();
+    expect(query).toHaveBeenCalledTimes(2);
   });
 });
 

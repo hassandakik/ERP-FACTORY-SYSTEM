@@ -1,8 +1,6 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TabsContent } from "@/components/ui/tabs";
 import {
@@ -19,8 +17,10 @@ import {
   useFactoryWorkerAdvancesPanelState,
   type FactoryWorkerDetailModelProps,
 } from "./useFactoryWorkerAdvancesPanelState";
-import { FactoryWorkerAdvancesPanelCardSection } from "./FactoryWorkerAdvancesPanelCardSection";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { FactoryWorkerAdvancesPanelSection1 } from "./FactoryWorkerAdvancesPanelSection1";
+import { FactoryWorkerAdvancesPanelSection2 } from "./FactoryWorkerAdvancesPanelSection2";
+import { FactoryWorkerAdvancesPanelSection3 } from "./FactoryWorkerAdvancesPanelSection3";
+import { FactoryWorkerAdvancesPanelSection4 } from "./FactoryWorkerAdvancesPanelSection4";
 
 export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps) {
   const {
@@ -80,62 +80,15 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
               .reduce((s, a) => s + parseFloat(a.remainingBalance || "0"), 0);
             const totalOwed = salaryDeductionBal + loanBal;
             return (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <Card>
-                  <CardHeader className="pb-1 pt-3 px-4">
-                    <CardTitle className="text-xs font-medium text-muted-foreground">
-                      Salary Advance Remaining
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-3">
-                    <p
-                      className={`text-xl font-bold font-mono ${salaryDeductionBal > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}
-                      data-testid="kpi-salary-advance-balance"
-                    >
-                      {formatUsd(salaryDeductionBal, 2)}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {salaryDeductionBal > 0 ? "Worker owes company" : "No outstanding"}
-                    </p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-1 pt-3 px-4">
-                    <CardTitle className="text-xs font-medium text-muted-foreground">Loan Remaining</CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-3">
-                    <p
-                      className={`text-xl font-bold font-mono ${loanBal > 0 ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground"}`}
-                      data-testid="kpi-loan-balance"
-                    >
-                      {formatUsd(loanBal, 2)}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {loanBal > 0 ? "Worker owes company" : "No outstanding"}
-                    </p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-1 pt-3 px-4">
-                    <CardTitle className="text-xs font-medium text-muted-foreground">Total Balance</CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-3">
-                    <p
-                      className={`text-xl font-bold font-mono ${totalOwed > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
-                      data-testid="kpi-total-advance-balance"
-                    >
-                      {formatUsd(totalOwed, 2)}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {totalOwed > 0 ? "Worker owes company" : "All settled"}
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
+              <FactoryWorkerAdvancesPanelSection1
+                salaryDeductionBal={salaryDeductionBal}
+                loanBal={loanBal}
+                totalOwed={totalOwed}
+              />
             );
           })()}
 
-          <FactoryWorkerAdvancesPanelCardSection
+          <FactoryWorkerAdvancesPanelSection2
             advanceAmount={advanceAmount}
             advanceCashAccountId={advanceCashAccountId}
             advanceDate={advanceDate}
@@ -186,82 +139,28 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                         Advance of {fmt(adv.amount)} | Remaining: {fmt(adv.remainingBalance)}
                       </DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4 py-2">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label>Date</Label>
-                          <Input
-                            type="date"
-                            value={repayDate}
-                            onChange={(e) => setRepayDate(e.target.value)}
-                            data-testid="input-repay-date"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Amount ($)</Label>
-                          <Input
-                            type="number"
-                            min="0"
-                            max={maxRepay}
-                            step="0.01"
-                            placeholder={`Max ${maxRepay.toFixed(2)}`}
-                            value={repayAmount}
-                            onChange={(e) => setRepayAmount(e.target.value)}
-                            data-testid="input-repay-amount"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Cash Account (receives repayment)</Label>
-                        <UnifiedAccountPicker
-                          value={repayCashAccountId}
-                          onChange={setRepayCashAccountId}
-                          options={(cashAccounts || []).map((account) => ({
-                            value: String(account.id),
-                            name: account.name,
-                          }))}
-                          placeholder="Select cash account"
-                          testId="select-repay-cash-account"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Notes</Label>
-                        <Input
-                          placeholder="Optional notes"
-                          value={repayNotes}
-                          onChange={(e) => setRepayNotes(e.target.value)}
-                          data-testid="input-repay-notes"
-                        />
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button
-                        variant="outline"
-                        onClick={() => setRepayAdvanceId(null)}
-                        data-testid="button-cancel-repay"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={() =>
-                          wrapAdminAction(
-                            () =>
-                              repaymentMutation.mutate({
-                                advanceId: repayAdvanceId,
-                                repaymentDate: repayDate,
-                                amount: repayAmount,
-                                cashAccountId: repayCashAccountId ? parseInt(repayCashAccountId) : undefined,
-                                notes: repayNotes || undefined,
-                              }),
-                            "Record Repayment"
-                          )
-                        }
-                        disabled={!repayAmount || parseFloat(repayAmount) <= 0 || repaymentMutation.isPending}
-                        data-testid="button-submit-repay"
-                      >
-                        {repaymentMutation.isPending ? "Saving..." : "Record Repayment"}
-                      </Button>
-                    </DialogFooter>
+                    <FactoryWorkerAdvancesPanelSection3
+                      repayDate={repayDate}
+                      setRepayDate={setRepayDate}
+                      maxRepay={maxRepay}
+                      repayAmount={repayAmount}
+                      setRepayAmount={setRepayAmount}
+                      repayCashAccountId={repayCashAccountId}
+                      setRepayCashAccountId={setRepayCashAccountId}
+                      cashAccounts={cashAccounts}
+                      repayNotes={repayNotes}
+                      setRepayNotes={setRepayNotes}
+                    />
+                    <FactoryWorkerAdvancesPanelSection4
+                      setRepayAdvanceId={setRepayAdvanceId}
+                      wrapAdminAction={wrapAdminAction}
+                      repaymentMutation={repaymentMutation}
+                      repayAdvanceId={repayAdvanceId}
+                      repayDate={repayDate}
+                      repayAmount={repayAmount}
+                      repayCashAccountId={repayCashAccountId}
+                      repayNotes={repayNotes}
+                    />
                   </DialogContent>
                 </Dialog>
               );

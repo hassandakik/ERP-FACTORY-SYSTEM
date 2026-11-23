@@ -13,6 +13,7 @@ npm run audit:type-escapes
 npm run audit:doc-index
 npm run audit:write-routes
 npm run audit:write-evidence
+npm run audit:write-validation
 npm run audit:toolchain
 npm run audit:scripts
 npm run audit:ui-unification
@@ -36,7 +37,8 @@ npm run test:frontend
 ```
 
 If the format check fails, format the named files and re-run the same changed-file
-check. The canonical CI and CircleCI gates use this changed-file scope.
+check. The *Lint / Format* job in `.github/workflows/pr-checks.yml` uses this
+changed-file scope.
 
 Lint errors and lint warnings are both blocking: every rule is at error level and
 `npm run lint` fails on any warning. There is no allowance to raise.
@@ -107,8 +109,8 @@ After starting the dev server (`npm run dev`), manually verify:
 ## Schema / Migration Check (if you changed `shared/schema/`)
 
 - [ ] Added a new numbered migration in `migrations/` (never edited an applied one) and regenerated `migrations/manifest/*.tsv` with `npm run db:manifest` on an empty disposable database
-- [ ] Ran `npm run verify:migrations`
-- [ ] Server starts and logs `✓ Database tables and columns verified/migrated` without errors
+- [ ] Ran `npm run db:migrate` then `npm run db:verify` on a disposable database, and `npm run db:manifest:check`
+- [ ] Server starts and logs `Database schema verified` without errors
 - [ ] No runtime code creates or alters schema (`npm run audit:runtime-ddl` passes)
 
 ---
@@ -132,11 +134,11 @@ After starting the dev server (`npm run dev`), manually verify:
 
 ## CI
 
-`main` is certified by the canonical GitHub Actions suite, the five CircleCI
-lanes (`static-build`, `postgres-regression`, `backend-core-regression`,
-`frontend-regression`, and `security-readiness`), Release Verification, and the
-exact-main certification status. A green PR is necessary but not sufficient:
-after merging, verify the checks again on the exact merged `main` SHA.
+A PR must pass the required contexts in `config/pr-protection-policy.json`
+(see `.github/RELEASE_GOVERNANCE.md`), plus any path-triggered check that runs
+on it. A green PR is necessary but not sufficient: after merging,
+`Main Certification` (`.github/workflows/main-certification.yml`) must pass on
+the exact merged `main` SHA. CircleCI is retired.
 
 ## Dead Code
 
