@@ -1,3 +1,4 @@
+import { searchAny } from "@shared/searchNormalization";
 // Extracted from ./CostCenters.tsx
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -37,10 +38,7 @@ export function useCostCentersState() {
   });
   const centers = useMemo(() => data?.costCenters ?? [], [data]);
   const rows = useMemo(
-    () =>
-      sortCenters(centers).filter(({ center }) =>
-        [center.name, center.code, center.description || ""].some((s) => s.toLowerCase().includes(filter.toLowerCase()))
-      ),
+    () => sortCenters(centers).filter(({ center }) => searchAny(filter, center.name, center.code, center.description)),
     [centers, filter]
   );
   const selected = centers.find((c) => c.id === selectedId) || null;

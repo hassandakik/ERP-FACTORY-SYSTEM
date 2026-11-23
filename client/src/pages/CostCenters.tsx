@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -76,12 +77,12 @@ export default function CostCenters() {
       />
       <div className="flex flex-wrap items-center gap-2 justify-between">
         <div className="flex flex-wrap gap-2 items-center">
-          <Input
+          <SearchField
             aria-label="Search cost centers"
             placeholder="Search by name or code"
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="w-full sm:w-64"
+            onValueChange={setFilter}
+            wrapperClassName="w-full sm:w-64"
           />
           <Button variant="outline" size="sm" onClick={() => setIncludeArchived((v) => !v)}>
             {includeArchived ? "Hide archived" : "Show archived"}
