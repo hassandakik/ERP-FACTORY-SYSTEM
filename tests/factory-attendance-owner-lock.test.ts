@@ -15,7 +15,11 @@ import { factoryAttendanceToday, requireAttendanceEditApproval } from "../server
 
 function pastAttendanceDate(): string {
   const [year, month, day] = factoryAttendanceToday().split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+  // Owners may edit historical Sunday records directly, so these cases need an
+  // earlier day that is not a Sunday (otherwise they fail every Monday).
+  const date = new Date(Date.UTC(year, month - 1, day - 1));
+  if (date.getUTCDay() === 0) date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
 }
 
 function requester(role: string): Request {
