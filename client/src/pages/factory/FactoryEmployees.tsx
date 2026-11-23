@@ -1,21 +1,11 @@
 import { searchAny } from "@shared/searchNormalization";
 import { Users, DollarSign, UserCheck2, UserMinus } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ErrorState } from "@/components/ui/page-state";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import {
-  PEOPLE_TABLE_HEAD_CLASS,
-  PeopleEmptyRow,
-  PeopleFilterButton,
   PeopleFilterChips,
   PeopleFilterPanel,
   PeopleFilterSelect,
   PeopleKpiCards,
-  PeopleRosterToolbar,
-  PeopleRowActions,
-  PersonNameCell,
-  PersonStatusBadge,
   matchesPeopleStatus,
 } from "@/pages/factory/people/PeopleRoster";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
@@ -32,6 +22,8 @@ import {
   FactoryEmployeesDialogSection2,
   FactoryEmployeesDialogSection3,
 } from "./FactoryEmployeesDialogSection";
+import { FactoryEmployeesSection1 } from "./FactoryEmployeesSection1";
+import { FactoryEmployeesSection2 } from "./FactoryEmployeesSection2";
 
 export default function FactoryEmployees() {
   const {
@@ -186,44 +178,21 @@ export default function FactoryEmployees() {
         ]}
       />
 
-      <PeopleRosterToolbar
-        searchPlaceholder="Search by name or code..."
+      <FactoryEmployeesSection1
         search={search}
-        onSearchChange={setSearch}
-        status={statusFilter}
-        onStatusChange={setStatusFilter}
-        exportOptions={[
-          {
-            id: "excel",
-            label: "Excel",
-            kind: "excel",
-            onSelect: () => runExport("excel"),
-            disabled: !filtered.length,
-            testId: "button-export-employees-excel",
-          },
-          {
-            id: "pdf",
-            label: "PDF",
-            kind: "pdf",
-            onSelect: () => runExport("pdf"),
-            disabled: !filtered.length,
-            testId: "button-export-employees-pdf",
-          },
-        ]}
+        setSearch={setSearch}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        runExport={runExport}
+        filtered={filtered}
         exportBusy={exportBusy}
-        addLabel="Add Employee"
-        onAdd={canCreateEmployee ? openCreate : undefined}
-        searchTestId="input-employee-search"
-        statusTestId="select-employee-status"
-        addTestId="button-create-employee"
-      >
-        <PeopleFilterButton
-          open={filtersOpen}
-          onToggle={() => setFiltersOpen((open) => !open)}
-          activeCount={activeFilterCount}
-          onClear={clearFilters}
-        />
-      </PeopleRosterToolbar>
+        canCreateEmployee={canCreateEmployee}
+        openCreate={openCreate}
+        filtersOpen={filtersOpen}
+        setFiltersOpen={setFiltersOpen}
+        activeFilterCount={activeFilterCount}
+        clearFilters={clearFilters}
+      />
 
       {filtersOpen && (
         <PeopleFilterPanel>
@@ -248,133 +217,21 @@ export default function FactoryEmployees() {
       />
 
       {/* Table */}
-      <div
-        data-horizontal-scroll="true"
-        className="overflow-x-auto rounded-xl border border-border/70 bg-card/70 shadow-sm"
-      >
-        <Table mobileLayout="cards" wrapperClassName="overflow-visible" className="w-full md:min-w-[52rem]">
-          <TableHeader className="sticky top-0 z-30">
-            <TableRow className="border-b border-border/70 bg-muted/65 hover:bg-muted/65">
-              <TableHead className={`w-10 pl-3 pr-1 text-center ${PEOPLE_TABLE_HEAD_CLASS}`}>#</TableHead>
-              <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Employee</TableHead>
-              <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Department</TableHead>
-              <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Phone</TableHead>
-              <TableHead className={`text-right ${PEOPLE_TABLE_HEAD_CLASS}`}>Monthly Salary</TableHead>
-              <TableHead className={`text-right ${PEOPLE_TABLE_HEAD_CLASS}`}>Balance</TableHead>
-              <TableHead className={`w-[96px] ${PEOPLE_TABLE_HEAD_CLASS}`}>Status</TableHead>
-              <TableHead className="w-[104px] py-2">
-                <span className="sr-only">Employee actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              [...Array(6)].map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell className="pl-3 pr-1">
-                    <Skeleton className="mx-auto h-4 w-5" />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="h-8 w-8 rounded-full" />
-                      <Skeleton className="h-4 w-36" />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="ml-auto h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="ml-auto h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-5 w-16 rounded-full" />
-                  </TableCell>
-                  <TableCell></TableCell>
-                </TableRow>
-              ))
-            ) : isError && !employeesData ? (
-              <TableRow>
-                <TableCell colSpan={8}>
-                  <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
-                </TableCell>
-              </TableRow>
-            ) : filtered.length === 0 ? (
-              <PeopleEmptyRow
-                colSpan={8}
-                title="No employees found"
-                hint={
-                  search || statusFilter !== "All" || activeFilterCount > 0
-                    ? "Try adjusting your search or filters"
-                    : "Add your first employee to get started"
-                }
-              />
-            ) : (
-              filtered.map((emp, idx) => {
-                const fullName = `${emp.firstName} ${emp.lastName}`;
-                const balance = parseFloat(emp.currentBalance || "0");
-                return (
-                  <TableRow
-                    key={emp.id}
-                    className="group cursor-pointer transition-colors hover:bg-primary/5"
-                    onClick={() => navigate(`/factory/employees/${emp.id}`)}
-                    data-testid={`row-employee-${emp.id}`}
-                  >
-                    <TableCell className="py-3 pl-3 pr-1 text-center font-mono text-xs tabular-nums text-muted-foreground">
-                      {idx + 1}
-                    </TableCell>
-                    <TableCell className="py-3">
-                      <PersonNameCell name={fullName} code={emp.code} testIdSuffix={`employee-${emp.id}`} />
-                    </TableCell>
-                    <TableCell className="py-3 text-sm text-muted-foreground">
-                      {emp.department || <span className="text-muted-foreground/40">—</span>}
-                    </TableCell>
-                    <TableCell className="py-3 text-sm text-muted-foreground">
-                      {emp.phone || <span className="text-muted-foreground/40">—</span>}
-                    </TableCell>
-                    <TableCell className="py-3 text-right font-mono text-sm tabular-nums text-muted-foreground">
-                      {fmt(emp.monthlySalary)}
-                    </TableCell>
-                    <TableCell className="py-3 text-right">
-                      <span
-                        className={`font-mono text-sm font-semibold tabular-nums ${
-                          balance < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"
-                        }`}
-                      >
-                        {fmt(emp.currentBalance)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-3">
-                      <PersonStatusBadge active={emp.active} data-testid={`badge-status-employee-${emp.id}`} />
-                    </TableCell>
-                    <TableCell className="py-3">
-                      {recordChanges.allowed && (
-                        <PeopleRowActions
-                          active={emp.active}
-                          onEdit={() => openEdit(emp)}
-                          onEndContract={() => setEndingContractEmployee(emp)}
-                          onReactivate={() => reactivateMutation.mutate(emp.id)}
-                          reactivating={reactivateMutation.isPending}
-                          testIdSuffix={{
-                            edit: `button-edit-employee-${emp.id}`,
-                            end: `button-end-contract-${emp.id}`,
-                            reactivate: `button-reactivate-${emp.id}`,
-                          }}
-                        />
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <FactoryEmployeesSection2
+        isLoading={isLoading}
+        isError={isError}
+        employeesData={employeesData}
+        refetch={refetch}
+        filtered={filtered}
+        search={search}
+        statusFilter={statusFilter}
+        activeFilterCount={activeFilterCount}
+        navigate={navigate}
+        recordChanges={recordChanges}
+        openEdit={openEdit}
+        setEndingContractEmployee={setEndingContractEmployee}
+        reactivateMutation={reactivateMutation}
+      />
 
       <PersonFormDialog
         open={createOpen || !!editingEmployee}

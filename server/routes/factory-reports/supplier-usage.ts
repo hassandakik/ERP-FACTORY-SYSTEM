@@ -9,23 +9,14 @@ import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
-import { sqlArray } from "../../lib/sqlArray";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
-import { eq, and, sql, desc } from "drizzle-orm";
-import {
-  factorySuppliers,
-  factoryContainers,
-  factoryRawStock,
-  factoryMixBatches,
-  factoryMixBatchSources,
-  factoryBales,
-  companies,
-} from "@shared/schema";
-import { getUserHideAllCosts } from "../factory/_helpers";
-import { generateEmptyExcel, generateEmptyPdf, generateExcel, generatePdf, writeDaybookEntry } from "./_helpers";
+import { eq, desc } from "drizzle-orm";
+import { factorySuppliers, factoryMixBatches, factoryBales } from "@shared/schema";
+import { generateExcel, generatePdf, writeDaybookEntry } from "./_helpers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { handlePostFactoryReportsSupplierUsageStep1 } from "./handlePostFactoryReportsSupplierUsageStep1";
 
 // The handler keeps its own required-field and format checks.
 const supplierUsageReportInput = {
@@ -46,71 +37,20 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
     validateRequest(supplierUsageReportInput),
     async (req: Request, res: Response) => {
       try {
-        const hideAllCosts = await getUserHideAllCosts(req);
-        const { companyId, supplierId, startDate, endDate, format } = req.body;
-
-        if (!companyId || !startDate || !endDate) {
-          return res.status(400).json({ message: "companyId, startDate, and endDate are required" });
-        }
-        if (format !== "pdf" && format !== "excel") {
-          return res.status(400).json({ message: "format must be 'pdf' or 'excel'" });
-        }
-
-        const [company] = await db.select().from(companies).where(eq(companies.id, companyId));
-
-        if (!company) {
-          return res.status(404).json({ message: "Company not found" });
-        }
-
-        const containerConditions = [eq(factoryContainers.companyId, companyId)];
-        if (supplierId) {
-          containerConditions.push(eq(factoryContainers.supplierId, supplierId));
-        }
-
-        const allContainers = await db
-          .select()
-          .from(factoryContainers)
-          .where(and(...containerConditions));
-
-        const containerIds = allContainers.map((c) => c.id);
-
-        if (containerIds.length === 0) {
-          if (format === "pdf") {
-            return generateEmptyPdf(res, company.name, startDate, endDate);
-          } else {
-            return generateEmptyExcel(res, company.name, startDate, endDate);
-          }
-        }
-
-        const allRawStock = await db
-          .select({
-            id: factoryRawStock.id,
-            companyId: factoryRawStock.companyId,
-            containerId: factoryRawStock.containerId,
-            receivedKg: factoryRawStock.receivedKg,
-            usedKg: factoryRawStock.usedKg,
-            costPerKg: factoryRawStock.costPerKg,
-            costPerKgUsd: factoryRawStock.costPerKgUsd,
-            offloadedAt: factoryRawStock.offloadedAt,
-            createdAt: factoryRawStock.createdAt,
-          })
-          .from(factoryRawStock)
-          .where(eq(factoryRawStock.companyId, companyId));
-
-        const relevantRawStock = allRawStock.filter((rs) => containerIds.includes(rs.containerId));
-
-        const allMixSources = await db
-          .select({
-            id: factoryMixBatchSources.id,
-            mixBatchId: factoryMixBatchSources.mixBatchId,
-            containerId: factoryMixBatchSources.containerId,
-            weightKg: factoryMixBatchSources.weightKg,
-            costPerKg: factoryMixBatchSources.costPerKg,
-            totalCost: factoryMixBatchSources.totalCost,
-            createdAt: factoryMixBatchSources.createdAt,
-          })
-          .from(factoryMixBatchSources)
-          .where(sql`${factoryMixBatchSources.containerId} = ANY(${sqlArray(containerIds)})`);
+        const step1Result = await handlePostFactoryReportsSupplierUsageStep1(req, res, db);
+        if (step1Result.done) return step1Result.value;
+        const {
+          hideAllCosts,
+          companyId,
+          supplierId,
+          startDate,
+          endDate,
+          format,
+          company,
+          allContainers,
+          relevantRawStock,
+          allMixSources,
+        } = step1Result;
 
         const allMixBatches = await db
           .select()

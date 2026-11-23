@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "wouter";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EnrichedContainerRow, OtwColId, fmtDate, canEditTrackedContainer } from "./gitContainerTypes";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { fmtDate, canEditTrackedContainer } from "./gitContainerTypes";
 import {
   EtaCell,
   InlineTextCell,
@@ -14,16 +14,10 @@ import { cn } from "@/lib/utils";
 import { gitContainerDetailPath } from "./gitTrackingPatchUrl";
 import { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-
-interface ContainerTableProps {
-  containers: EnrichedContainerRow[];
-  colVis: Record<OtwColId, boolean>;
-  sessionCompanyId: number | null;
-  readOnly?: boolean;
-  propertiesMode?: boolean;
-  onOpenDrawer: (c: EnrichedContainerRow) => void;
-  printRef: React.RefObject<HTMLDivElement | null>;
-}
+import { ContainerTableSection1, type ContainerTableProps } from "./ContainerTableSection1";
+import { ContainerTableSection2 } from "./ContainerTableSection2";
+import { ContainerTableSection3 } from "./ContainerTableSection3";
+import { ContainerTableSection4 } from "./ContainerTableSection4";
 
 const TRACKING_ROW_HEIGHT = 40;
 
@@ -69,43 +63,7 @@ export function ContainerTable({
             wrapperClassName="overflow-visible border-0 rounded-none"
             mobileLayout="cards"
           >
-            <TableHeader className="sticky top-0 z-50 bg-violet-700 dark:bg-[#32205c]">
-              <TableRow className="bg-transparent! hover:bg-transparent! border-b border-violet-500/40 dark:border-violet-400/20">
-                <TableHead className="w-[40px] font-bold h-9 text-white text-center">#</TableHead>
-                <TableHead className="w-[110px] font-bold h-9 text-white">Container #</TableHead>
-                {colVis.supplier && <TableHead className="w-[100px] font-bold h-9 text-white">Supplier</TableHead>}
-                {colVis.company && <TableHead className="w-[120px] font-bold h-9 text-white">Company</TableHead>}
-                {colVis.shopName && <TableHead className="w-[100px] font-bold h-9 text-white">Shop Name</TableHead>}
-                {colVis.eta && <TableHead className="w-[100px] font-bold h-9 text-white">ETA DAS</TableHead>}
-                {colVis.cost && (
-                  <TableHead className="w-[85px] font-bold text-right h-9 text-white">Cost ($)</TableHead>
-                )}
-                {colVis.freight && (
-                  <TableHead className="w-[70px] font-bold text-center h-9 text-white">Freight</TableHead>
-                )}
-                {colVis.truckNo && <TableHead className="w-[100px] font-bold h-9 text-white">Truck #</TableHead>}
-                {colVis.location && <TableHead className="w-[110px] font-bold h-9 text-white">Location</TableHead>}
-                {colVis.borderDate && <TableHead className="w-[100px] font-bold h-9 text-white">Border Date</TableHead>}
-                {colVis.maxOffload && <TableHead className="w-[100px] font-bold h-9 text-white">Max Offload</TableHead>}
-                {colVis.delayed && (
-                  <TableHead className="w-[70px] font-bold text-center h-9 text-white">Delayed</TableHead>
-                )}
-                {colVis.docs && <TableHead className="w-[50px] font-bold text-center h-9 text-white">Docs</TableHead>}
-                {colVis.docsSent && <TableHead className="w-[100px] font-bold h-9 text-white">Docs Sent</TableHead>}
-                {colVis.transporter && (
-                  <TableHead className="w-[110px] font-bold h-9 text-white">Transporter</TableHead>
-                )}
-                {colVis.transportFee && (
-                  <TableHead className="w-[90px] font-bold text-right h-9 text-white">Trans. Fee</TableHead>
-                )}
-                {colVis.agent && <TableHead className="w-[90px] font-bold h-9 text-white">Agent</TableHead>}
-                {colVis.dutyFee && (
-                  <TableHead className="w-[80px] font-bold text-right h-9 text-white">Duty ($)</TableHead>
-                )}
-                {colVis.notes && <TableHead className="w-[120px] font-bold h-9 text-white">Notes</TableHead>}
-                {colVis.blDocs && <TableHead className="w-[120px] font-bold h-9 text-white">BL Docs</TableHead>}
-              </TableRow>
-            </TableHeader>
+            <ContainerTableSection1 colVis={colVis} />
             <TableBody>
               {containers.length === 0 ? (
                 <TableRow>
@@ -203,37 +161,8 @@ export function ContainerTable({
                             {freight > 0 ? `$${freight.toLocaleString()}` : "—"}
                           </TableCell>
                         )}
-                        {colVis.truckNo && (
-                          <TableCell className="font-mono text-primary font-medium h-10">
-                            {canEditRow ? (
-                              <InlineTextCell
-                                id={c.id}
-                                field="numberPlate"
-                                value={c.numberPlate}
-                                width="90px"
-                                uppercase
-                              />
-                            ) : (
-                              c.numberPlate || "—"
-                            )}
-                          </TableCell>
-                        )}
-                        {colVis.location && (
-                          <TableCell className="h-10">
-                            <span className="truncate block max-w-[100px]" title={c.trackingLocation ?? ""}>
-                              {canEditRow ? (
-                                <InlineTextCell
-                                  id={c.id}
-                                  field="trackingLocation"
-                                  value={c.trackingLocation}
-                                  width="100px"
-                                />
-                              ) : (
-                                c.trackingLocation || "—"
-                              )}
-                            </span>
-                          </TableCell>
-                        )}
+                        {colVis.truckNo && <ContainerTableSection2 canEditRow={canEditRow} c={c} />}
+                        {colVis.location && <ContainerTableSection3 c={c} canEditRow={canEditRow} />}
                         {colVis.borderDate && (
                           <TableCell className="h-10">
                             {canEditRow ? (
@@ -325,22 +254,7 @@ export function ContainerTable({
                             )}
                           </TableCell>
                         )}
-                        {colVis.notes && (
-                          <TableCell className="h-10">
-                            <span className="truncate block max-w-[110px]" title={c.trackingDescription ?? ""}>
-                              {canEditRow ? (
-                                <InlineTextCell
-                                  id={c.id}
-                                  field="trackingDescription"
-                                  value={c.trackingDescription}
-                                  width="110px"
-                                />
-                              ) : (
-                                c.trackingDescription || "—"
-                              )}
-                            </span>
-                          </TableCell>
-                        )}
+                        {colVis.notes && <ContainerTableSection4 c={c} canEditRow={canEditRow} />}
                         {colVis.blDocs && (
                           <TableCell className="h-10">
                             <span className="truncate block max-w-[110px]" title={c.blDocs ?? ""}>

@@ -1,18 +1,7 @@
-import { Banknote, Pencil, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Banknote } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ProductionBonusCategoryRatesPanel } from "./ProductionBonusCategoryRatesPanel";
 import { ProductionBonusWeeklyMethodPanel } from "./ProductionBonusWeeklyMethodPanel";
-import { ProductionBonusWeeklySheet } from "./ProductionBonusWeeklySheet";
 import { ProductionBonusManualPaymentPanel } from "./ProductionBonusManualPaymentPanel";
 import { ProductionBonusWeeklyPreviewPanel } from "./ProductionBonusWeeklyPreviewPanel";
 import { ProductionTargetWeeklyBonusPaymentsPanel } from "./ProductionTargetWeeklyBonusPaymentsPanel";
@@ -24,6 +13,9 @@ import {
   ProductionBonusCheckoutPanelSection4,
 } from "./ProductionBonusCheckoutPanelSection";
 import { ProductionBonusCheckoutPanelDialogSection } from "./ProductionBonusCheckoutPanelDialogSection";
+import { ProductionBonusCheckoutPanelSection1 } from "./ProductionBonusCheckoutPanelSection1";
+import { ProductionBonusCheckoutPanelSection5 } from "./ProductionBonusCheckoutPanelSection5";
+import { ProductionBonusCheckoutPanelSection6 } from "./ProductionBonusCheckoutPanelSection6";
 
 /** A single checkout: select workers, verify locked amounts, then approve and post. */
 export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
@@ -175,69 +167,27 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
               : "Only bonuses with positive, approved or pending extra-bale amounts can be selected. Check rates, targets, and approval status."}
           </div>
         )}
-        <ProductionBonusWeeklySheet
+        <ProductionBonusCheckoutPanelSection1
           from={from}
           to={to}
-          workers={visibleGroups}
-          loading={isLoading}
-          selected={activeSelection}
+          visibleGroups={visibleGroups}
+          isLoading={isLoading}
+          activeSelection={activeSelection}
           manualMode={manualMode}
           manualAmounts={manualAmounts}
           manuallyPaidIds={manuallyPaidIds}
-          onAmountChange={(workerId, amount) => setManualAmounts((previous) => ({ ...previous, [workerId]: amount }))}
-          onToggle={(workerId, checked) => {
-            const update = (previous: number[]) =>
-              checked ? [...new Set([...previous, workerId])] : previous.filter((id) => id !== workerId);
-            if (manualMode) setManualSelected(update);
-            else setSelected(update);
-          }}
-          renderDayActions={(workerId, date) => {
-            if (manualMode || !recordChanges.allowed) return null;
-            const day = offers.find((row) => row.workerId === workerId && row.date === date);
-            if (!day) return null;
-            const payment = (payments?.payments ?? []).find((row) => row.workerId === workerId && row.date === date);
-            const canEditRate =
-              method === "standard" &&
-              day.extra > 0 &&
-              (day.status === "pending" ||
-                day.status === "approved" ||
-                (day.status === "needs_setup" && day.issue?.includes("rate")));
-            if (!canEditRate && payment?.paymentStatus !== "POSTED") return null;
-            return (
-              <div className="mt-1 flex flex-wrap justify-center gap-1">
-                {canEditRate && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-7 px-2 text-xs"
-                    onClick={() => {
-                      setEditingRate(day);
-                      setNewRate(day.lines[0]?.rate ?? "");
-                    }}
-                  >
-                    <Pencil className="mr-1 h-3 w-3" />
-                    {t("editRate")}
-                  </Button>
-                )}
-                {payment?.paymentStatus === "POSTED" && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-7 px-2 text-xs"
-                    onClick={() => {
-                      setReverse(payment);
-                      setReverseReason("");
-                    }}
-                  >
-                    <RotateCcw className="mr-1 h-3 w-3" />
-                    {t("reverse")}
-                  </Button>
-                )}
-              </div>
-            );
-          }}
+          setManualAmounts={setManualAmounts}
+          setManualSelected={setManualSelected}
+          setSelected={setSelected}
+          recordChanges={recordChanges}
+          offers={offers}
+          payments={payments}
+          method={method}
+          setEditingRate={setEditingRate}
+          setNewRate={setNewRate}
+          t={t}
+          setReverse={setReverse}
+          setReverseReason={setReverseReason}
         />
 
         {manualMode && (
@@ -325,76 +275,22 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         tooMany={tooMany}
         total={total}
       />
-      <Dialog
-        open={Boolean(editingRate)}
-        onOpenChange={(open) => {
-          if (!open) setEditingRate(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("rateTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("rateHint")} {editingRate?.workerName}.
-            </DialogDescription>
-          </DialogHeader>
-          <label className="space-y-1 text-sm">
-            {t("perExtra")}
-            <Input
-              type="number"
-              min="0.0001"
-              max="10000"
-              step="0.0001"
-              value={newRate}
-              onChange={(e) => setNewRate(e.target.value)}
-            />
-          </label>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingRate(null)}>
-              {t("cancel")}
-            </Button>
-            <Button
-              disabled={saveRate.isPending || !/^\d+(?:\.\d{1,4})?$/.test(newRate) || Number(newRate) <= 0}
-              onClick={() => saveRate.mutate()}
-            >
-              {t("saveRate")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={Boolean(reverse)}
-        onOpenChange={(open) => {
-          if (!open) setReverse(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("reverseTitle")}</DialogTitle>
-            <DialogDescription>{t("reverseHint")}</DialogDescription>
-          </DialogHeader>
-          <label className="space-y-1 text-sm">
-            {t("reason")}
-            <Input
-              value={reverseReason}
-              onChange={(event) => setReverseReason(event.target.value)}
-              placeholder={t("reasonHint")}
-            />
-          </label>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setReverse(null)}>
-              {t("cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={!reverseReason.trim() || reverseMutation.isPending}
-              onClick={() => reverseMutation.mutate()}
-            >
-              {t("confirmReverse")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ProductionBonusCheckoutPanelSection5
+        editingRate={editingRate}
+        setEditingRate={setEditingRate}
+        t={t}
+        newRate={newRate}
+        setNewRate={setNewRate}
+        saveRate={saveRate}
+      />
+      <ProductionBonusCheckoutPanelSection6
+        reverse={reverse}
+        setReverse={setReverse}
+        t={t}
+        reverseReason={reverseReason}
+        setReverseReason={setReverseReason}
+        reverseMutation={reverseMutation}
+      />
     </Card>
   );
 }

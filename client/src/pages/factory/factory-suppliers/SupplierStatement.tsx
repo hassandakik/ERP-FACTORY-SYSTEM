@@ -1,24 +1,8 @@
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import {
-  Building2,
-  ChevronDown,
-  FileText,
-  Link2,
-  Mail,
-  MapPin,
-  Pencil,
-  Phone,
-  Trash2,
-  Users,
-  Package,
-} from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
+import { Package } from "lucide-react";
 import { StatementResponse, SupplierWithBalance, type StatementDisplayRow } from "./factorySupplierTypes";
 import { LinkedSupplierExposure } from "./LinkedSupplierExposure";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
@@ -28,6 +12,10 @@ type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 import { CurrencyPools } from "./CurrencyPools";
 import { deriveSupplierStatementView } from "./supplierStatementView";
 import { SupplierStatementTransfers } from "./SupplierStatementTransfers";
+import { SupplierStatementSection1 } from "./SupplierStatementSection1";
+import { SupplierStatementSection2 } from "./SupplierStatementSection2";
+import { SupplierStatementSection3 } from "./SupplierStatementSection3";
+import { SupplierStatementSection4 } from "./SupplierStatementSection4";
 
 export interface SupplierStatementProps {
   statementSupplierId: number;
@@ -160,147 +148,36 @@ export function SupplierStatement({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={<span data-testid="text-statement-supplier-name">{statementData.supplier.name}</span>}
-        subtitle="Settlement Statement"
-        onBack={() => {
-          setStatementSupplierId(null);
-          if (statementReturnToParent) {
-            setStatementReturnToParent(false);
-          }
-        }}
-        backButtonTestId="button-back-suppliers"
-        meta={
-          statementData.supplier.parentId ? (
-            <Badge variant="outline" className="text-xs">
-              <Link2 className="h-3 w-3 mr-1" />
-              Linked Supplier
-            </Badge>
-          ) : statementData?.supplier &&
-            !statementData.supplier.parentId &&
-            subAccountsByParent[statementData.supplier.id]?.length ? (
-            <Badge variant="secondary" className="text-xs">
-              <Building2 className="h-3 w-3 mr-1" />
-              Broker
-            </Badge>
-          ) : undefined
-        }
-      >
-        {statementData.supplier.parentId && onRenameSupplier && (
-          <Button
-            size="icon"
-            variant="ghost"
-            title="Rename supplier"
-            data-testid="button-rename-linked-supplier"
-            onClick={() => {
-              setRenameDraft(statementData.supplier.name);
-              setShowRename(true);
-            }}
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-        )}
-        {statementData.supplier.parentId && onDeleteSupplier && (
-          <Button
-            size="icon"
-            variant="ghost"
-            title="Delete supplier"
-            data-testid="button-delete-linked-supplier"
-            onClick={() => setShowDeleteConfirm(true)}
-          >
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
-        )}
-        {!isBrokerStatement && (
-          <label
-            className="flex items-center gap-2 cursor-pointer select-none"
-            data-testid="label-supplier-include-otw"
-          >
-            <Switch
-              checked={supplierIncludeOtw}
-              onCheckedChange={setSupplierIncludeOtw}
-              data-testid="switch-supplier-include-otw"
-            />
-            <span className="text-xs font-normal text-muted-foreground">Include OTW containers</span>
-          </label>
-        )}
-      </PageHeader>
+      <SupplierStatementSection1
+        statementData={statementData}
+        setStatementSupplierId={setStatementSupplierId}
+        statementReturnToParent={statementReturnToParent}
+        setStatementReturnToParent={setStatementReturnToParent}
+        subAccountsByParent={subAccountsByParent}
+        onRenameSupplier={onRenameSupplier}
+        setRenameDraft={setRenameDraft}
+        setShowRename={setShowRename}
+        onDeleteSupplier={onDeleteSupplier}
+        setShowDeleteConfirm={setShowDeleteConfirm}
+        isBrokerStatement={isBrokerStatement}
+        supplierIncludeOtw={supplierIncludeOtw}
+        setSupplierIncludeOtw={setSupplierIncludeOtw}
+      />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-        {!isBrokerStatement && (
-          <>
-            <div className="rounded-xl border p-4">
-              <div className="text-xs text-muted-foreground">Active Containers</div>
-              <div className="text-xl font-bold mt-1" data-testid="text-statement-total-containers">
-                {activeContainerCount}
-                {statementData.summary.totalContainers > activeContainerCount && (
-                  <span className="text-sm font-normal text-muted-foreground ml-1">
-                    / {statementData.summary.totalContainers} total
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="rounded-xl border p-4">
-              <div className="text-xs text-muted-foreground">Active Weight</div>
-              <div className="text-xl font-bold mt-1" data-testid="text-statement-total-kg">
-                {formatKg(String(sv.activeKg.toFixed(3)))}
-              </div>
-            </div>
-          </>
-        )}
-        {Object.entries(sv.ownMap).map(([cc, v]) =>
-          sv.renderBalCard(cc, v.own, "Net Balance", "text-statement-balance", v.totalFreight)
-        )}
-      </div>
+      <SupplierStatementSection2
+        isBrokerStatement={isBrokerStatement}
+        activeContainerCount={activeContainerCount}
+        statementData={statementData}
+        formatKg={formatKg}
+        sv={sv}
+      />
 
       {statementData.supplier && !isBrokerStatement && (
-        <div className="rounded-xl border overflow-hidden">
-          <div
-            className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 cursor-pointer hover-elevate"
-            onClick={() => toggleStmtSection("supplierDetails")}
-          >
-            <span className="text-sm font-semibold">Supplier Details</span>
-            <ChevronDown
-              className={`h-4 w-4 text-muted-foreground transition-transform ${collapsedStmtSections.has("supplierDetails") ? "" : "rotate-180"}`}
-            />
-          </div>
-          {!collapsedStmtSections.has("supplierDetails") && (
-            <div className="p-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-                {statementData.supplier.contactPerson && (
-                  <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <span>{statementData.supplier.contactPerson}</span>
-                  </div>
-                )}
-                {statementData.supplier.phone && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <span>{statementData.supplier.phone}</span>
-                  </div>
-                )}
-                {statementData.supplier.email && (
-                  <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <span>{statementData.supplier.email}</span>
-                  </div>
-                )}
-                {statementData.supplier.address && (
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <span>{statementData.supplier.address}</span>
-                  </div>
-                )}
-                {statementData.supplier.notes && (
-                  <div className="flex items-start gap-2 sm:col-span-2">
-                    <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                    <span className="text-muted-foreground">{statementData.supplier.notes}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        <SupplierStatementSection3
+          toggleStmtSection={toggleStmtSection}
+          collapsedStmtSections={collapsedStmtSections}
+          statementData={statementData}
+        />
       )}
 
       {statementData.currencyGroups &&
@@ -365,42 +242,14 @@ export function SupplierStatement({
       />
 
       {/* Rename dialog */}
-      <Dialog open={showRename} onOpenChange={(v) => !v && setShowRename(false)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Rename Supplier</DialogTitle>
-          </DialogHeader>
-          <Input
-            value={renameDraft}
-            onChange={(e) => setRenameDraft(e.target.value)}
-            placeholder="New name"
-            data-testid="input-rename-supplier"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && renameDraft.trim()) {
-                onRenameSupplier!(statementSupplierId, renameDraft.trim());
-                setShowRename(false);
-              }
-            }}
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRename(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                if (renameDraft.trim()) {
-                  onRenameSupplier!(statementSupplierId, renameDraft.trim());
-                  setShowRename(false);
-                }
-              }}
-              disabled={!renameDraft.trim()}
-              data-testid="button-confirm-rename"
-            >
-              Save
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SupplierStatementSection4
+        showRename={showRename}
+        setShowRename={setShowRename}
+        renameDraft={renameDraft}
+        setRenameDraft={setRenameDraft}
+        onRenameSupplier={onRenameSupplier}
+        statementSupplierId={statementSupplierId}
+      />
 
       {/* Delete confirm dialog */}
       <Dialog open={showDeleteConfirm} onOpenChange={(v) => !v && setShowDeleteConfirm(false)}>

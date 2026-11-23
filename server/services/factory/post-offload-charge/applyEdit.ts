@@ -3,34 +3,22 @@ import { postFactoryVoucherTx } from "../factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../factoryVoucherCorrection";
 import Decimal from "decimal.js";
 import { toMoney } from "../../../lib/money";
-import { and, eq, isNull } from "drizzle-orm";
-import {
-  factoryOffloadAdditionalCharges,
-  factorySuppliers,
-  factoryDaybookEntries,
-  vouchers,
-  voucherEntries,
-} from "../../../../shared/schema";
-import { cascadeContainerCostChange } from "../rawStockCostCascade";
-import { computeCorrectContainerCost } from "../raw-stock-recalc";
-import { writeDaybookEntry } from "../../../routes/factory/_helpers";
+import { eq } from "drizzle-orm";
+import { factoryOffloadAdditionalCharges, vouchers, voucherEntries } from "../../../../shared/schema";
 import { normFactoryEntry } from "../factoryVoucherEntryAmounts";
-import {
-  assertNoLaterSupplierCostEvents,
-  resolveLegacyPostOffloadAccountingLinks,
-  updateContainerCost,
-} from "./legacy-links";
-import { loadActiveCharges } from "./loaders";
-import { assertChargePostingDestination, assertResolvedHistoricalLinks } from "./guards";
-import type { CascadeResult } from "../rawStockCostCascade";
 import { retireChargeVoucherTx } from "./retireChargeVoucher";
 import type { DbTransaction } from "../../../db";
-import type { computeRemainingFraction, loadCostInputs } from "./loaders";
 import type { PostOffloadMutationParams } from "./types";
 import type { FactoryContainer } from "@shared/schema";
-
-type ComputeRemainingFractionResult = Awaited<ReturnType<typeof computeRemainingFraction>>;
-type LoadCostInputsResult = Awaited<ReturnType<typeof loadCostInputs>>;
+import {
+  applyPostOffloadChargeEditStep1,
+  type LoadCostInputsResult,
+  type ComputeRemainingFractionResult,
+} from "./applyPostOffloadChargeEditStep1";
+import { applyPostOffloadChargeEditStep2 } from "./applyPostOffloadChargeEditStep2";
+import { applyPostOffloadChargeEditStep3 } from "./applyPostOffloadChargeEditStep3";
+import { applyPostOffloadChargeEditStep4 } from "./applyPostOffloadChargeEditStep4";
+import { applyPostOffloadChargeEditStep5 } from "./applyPostOffloadChargeEditStep5";
 
 export async function applyPostOffloadChargeEdit({
   params,
@@ -65,178 +53,53 @@ export async function applyPostOffloadChargeEdit({
   dReceivedKg: ComputeRemainingFractionResult["dReceivedKg"];
   dRemainingKg: ComputeRemainingFractionResult["dRemainingKg"];
 }) {
-  const { chargeId, chargeData, accountingCtx, expectedVersion } = params;
-  if (!chargeId) throw new Error("chargeId is required for EDIT");
-  if (!chargeData) throw new Error("chargeData is required for EDIT");
-  assertChargePostingDestination(
+  const step1Result = await applyPostOffloadChargeEditStep1(
+    params,
     companyId,
-    chargeData,
-    accountingCtx,
-    "Charge editing requires a valid same-company ledger destination; no unposted charge changes are permitted."
+    tx,
+    containerId,
+    container,
+    commissionRecord,
+    otherChargeRows,
+    userId
   );
+  const { chargeId, chargeData, accountingCtx, chargeRow, oldCost } = step1Result;
 
-  // Lock the charge row FOR UPDATE
-  const [rawCharge] = await tx
-    .select()
-    .from(factoryOffloadAdditionalCharges)
-    .where(
-      and(
-        eq(factoryOffloadAdditionalCharges.id, chargeId),
-        eq(factoryOffloadAdditionalCharges.companyId, companyId),
-        isNull(factoryOffloadAdditionalCharges.deletedAt)
-      )
-    )
-    .for("update");
-  if (!rawCharge) throw new Error("Charge not found or already undone");
-  if (expectedVersion !== undefined && rawCharge.version !== expectedVersion) {
-    const err: Error & { status?: number } = new Error("Charge was modified by another request — please retry");
-    err.status = 409;
-    throw err;
-  }
+  const step2Result = await applyPostOffloadChargeEditStep2(
+    tx,
+    companyId,
+    containerId,
+    container,
+    commissionRecord,
+    otherChargeRows
+  );
+  const { newCost } = step2Result;
 
-  // Resolve legacy accounting links if needed
-  const chargeRow = await resolveLegacyPostOffloadAccountingLinks(tx, companyId, containerId, rawCharge);
-  assertResolvedHistoricalLinks(chargeRow);
+  const step3Result = applyPostOffloadChargeEditStep3({ oldCost, newCost });
+  const { dFullDelta } = step3Result;
+  const step4Result = await applyPostOffloadChargeEditStep4(
+    { dFullDelta, chargeRow, chargeData, newCost },
+    dFraction,
+    params,
+    tx,
+    containerId,
+    supplierRemainingKg,
+    supplierLockedRateBefore,
+    supplierId,
+    companyId
+  );
+  const { dSupplierDelta, isLegacyUnknownBaseline, cascadeResult, dAuthKg, supplierValueBeforeUsd } = step4Result;
 
-  // Compute OLD canonical cost (all active charges, including old version of this one)
-  const activeCharges = await loadActiveCharges(tx, companyId, containerId);
-  const oldCost = computeCorrectContainerCost(container, activeCharges, commissionRecord, otherChargeRows);
-  if (oldCost.fxUnresolved) throw new Error(`FX rate unresolved for container ${container.containerNumber}`);
-
-  // Update the charge row in-place
-  await tx
-    .update(factoryOffloadAdditionalCharges)
-    .set({
-      description: chargeData.description,
-      amount: String(chargeData.amount),
-      currencyCode: chargeData.currencyCode,
-      fxRateToUsd: String(chargeData.fxRateToUsd),
-      fxRateConfirmed: chargeData.fxRateConfirmed,
-      fxRateDate: chargeData.fxRateDate || null,
-      ledgerAccountId: chargeData.ledgerAccountId,
-      supplierId: chargeData.supplierId,
-      updatedByUserId: userId || null,
-      updatedAt: new Date(),
-      version: (chargeRow.version || 1) + 1,
-    })
-    .where(eq(factoryOffloadAdditionalCharges.id, chargeId));
-
-  // Compute NEW canonical cost (reload active charges — now reflects the edit)
-  const updatedActiveCharges = await loadActiveCharges(tx, companyId, containerId);
-  const newCost = computeCorrectContainerCost(container, updatedActiveCharges, commissionRecord, otherChargeRows);
-  if (newCost.fxUnresolved) throw new Error(`FX rate unresolved for container ${container.containerNumber}`);
-
-  // Exact delta
-  const dOldTotal = new Decimal(String(oldCost.totalUsd));
-  const dNewTotal = new Decimal(String(newCost.totalUsd));
-  const dFullDelta = dNewTotal.minus(dOldTotal);
-  const dSupplierDelta = dFullDelta.times(dFraction);
-
-  const isLegacyUnknownBaseline =
-    chargeRow.supplierLockedRateBefore === null && params.legacyBaselineRate !== undefined;
-  let cascadeResult: CascadeResult | null = null;
-
-  // Update container cost
-  await updateContainerCost(tx, containerId, newCost);
-
-  // Supplier value before
-  const dAuthKg = new Decimal(String(supplierRemainingKg));
-  const supplierValueBeforeUsd = supplierLockedRateBefore
-    ? new Decimal(supplierLockedRateBefore).times(dAuthKg).toFixed(6)
-    : null;
-
-  if (isLegacyUnknownBaseline) {
-    // Legacy edit: directly set supplier rate using baseline + correct formula
-    // Guard: no later supplier cost events
-    if (supplierId) {
-      await assertNoLaterSupplierCostEvents(tx, companyId, supplierId, new Date(chargeRow.createdAt));
-      const chargeAmountUsd = new Decimal(String(chargeData.amount)).times(new Decimal(String(chargeData.fxRateToUsd)));
-      const dSupplierInventoryValueDeltaUsd = chargeAmountUsd.times(dFraction);
-      const dBaseRate = new Decimal(String(params.legacyBaselineRate));
-      const dNewRate = dAuthKg.gt(0) ? dBaseRate.plus(dSupplierInventoryValueDeltaUsd.div(dAuthKg)) : dBaseRate;
-      await tx
-        .update(factorySuppliers)
-        .set({ currentRawMaterialCostPerKgUsd: Decimal.max(0, dNewRate).toFixed(8), updatedAt: new Date() })
-        .where(and(eq(factorySuppliers.id, supplierId), eq(factorySuppliers.companyId, companyId)));
-      // Also cascade raw-stock cost change without touching supplier rate again
-      cascadeResult = await cascadeContainerCostChange(
-        tx,
-        {
-          companyId,
-          containerId,
-          newCostPerKg: newCost.costPerKg,
-          newCostPerKgUsd: newCost.costPerKgUsd,
-          skipSupplierRateUpdate: true,
-        },
-        { includeCompletedBatches: true }
-      );
-    }
-  } else {
-    // Normal edit cascade
-    cascadeResult = await cascadeContainerCostChange(
-      tx,
-      {
-        companyId,
-        containerId,
-        newCostPerKg: newCost.costPerKg,
-        newCostPerKgUsd: newCost.costPerKgUsd,
-        supplierInventoryValueDeltaUsdOverride: dSupplierDelta,
-      },
-      { includeCompletedBatches: true }
-    );
-  }
-
-  // Capture supplier rate after cascade
-  let supplierLockedRateAfter: string | null = null;
-  if (supplierId) {
-    const [supAfter] = await tx
-      .select({ rate: factorySuppliers.currentRawMaterialCostPerKgUsd })
-      .from(factorySuppliers)
-      .where(and(eq(factorySuppliers.id, supplierId), eq(factorySuppliers.companyId, companyId)));
-    supplierLockedRateAfter = supAfter?.rate ?? null;
-  }
-
-  // ── Update daybook entry in-place ──────────────────────────────────────
-  let newDaybookEntryId = chargeRow.daybookEntryId;
-  if (chargeRow.daybookEntryId) {
-    const chargeAmountUsd =
-      chargeData.currencyCode === "USD" ? chargeData.amount : chargeData.amount * chargeData.fxRateToUsd;
-    await tx
-      .update(factoryDaybookEntries)
-      .set({
-        txDate,
-        description: `${chargeData.description} (post-offload) — container ${container.containerNumber}`,
-        currencyCode: chargeData.currencyCode,
-        amountCurrency: String(chargeData.amount),
-        fxRateToUsd: String(chargeData.fxRateToUsd),
-        amountUsd: String(chargeAmountUsd),
-        metaJson: JSON.stringify({
-          containerId,
-          sourceType: "POST_OFFLOAD_ADDITIONAL",
-          chargeId,
-        }),
-      })
-      .where(eq(factoryDaybookEntries.id, chargeRow.daybookEntryId));
-  } else {
-    // No prior daybook entry — create one now
-    const entry = await writeDaybookEntry(tx, {
-      companyId,
-      txDate,
-      txType: "OTHER_CHARGE",
-      referenceId: containerId,
-      referenceTable: "factory_containers",
-      description: `${chargeData.description} (post-offload) — container ${container.containerNumber}`,
-      currencyCode: chargeData.currencyCode,
-      amountCurrency: chargeData.amount,
-      fxRateToUsd: chargeData.fxRateToUsd,
-      metaJson: JSON.stringify({
-        containerId,
-        sourceType: "POST_OFFLOAD_ADDITIONAL",
-        chargeId,
-      }),
-    });
-    newDaybookEntryId = entry.id;
-  }
+  const step5Result = await applyPostOffloadChargeEditStep5(
+    { chargeRow, chargeData, chargeId },
+    supplierId,
+    tx,
+    companyId,
+    txDate,
+    container,
+    containerId
+  );
+  const { supplierLockedRateAfter, newDaybookEntryId } = step5Result;
 
   // ── Update voucher in-place ─────────────────────────────────────────────
   let newVoucherId: number | null = chargeRow.voucherId;

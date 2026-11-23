@@ -1,14 +1,8 @@
-import { OfflinePrepPanel } from "@/components/OfflinePrepPanel";
-import { OfflineModePanel } from "@/components/OfflineModePanel";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
-import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { LoadingState } from "@/components/ui/page-state";
 import { SectionSaveBar } from "@/components/SectionSaveBar";
 import { Switch } from "@/components/ui/switch";
-import { ArrowRight, Images, ToggleRight, WifiOff } from "lucide-react";
 import type { FactorySettingsData } from "./types";
 import { FactorySettingsAdminTools } from "./FactorySettingsAdminTools";
 import { AutomaticPriorityPrintingCard } from "./AutomaticPriorityPrintingCard";
@@ -17,12 +11,18 @@ import { DeveloperChristmasModePanel } from "@/pages/settings/DeveloperChristmas
 import {
   FactorySettingsViewCardSection,
   FactorySettingsViewCardSection2,
-  useFactorySettingsViewState,
   type Props,
 } from "./FactorySettingsViewCardSection2";
-import { FactorySettingsViewCardSection3, FactorySettingsViewCardSection4 } from "./FactorySettingsViewCardSection3";
+import { FactorySettingsViewCardSection3 } from "./FactorySettingsViewCardSection3";
+import { useFactorySettingsViewPart1 } from "./useFactorySettingsViewPart1";
+import { FactorySettingsViewSection1 } from "./FactorySettingsViewSection1";
+import { FactorySettingsViewSection2 } from "./FactorySettingsViewSection2";
+import { FactorySettingsViewSection3 } from "./FactorySettingsViewSection3";
+import { FactorySettingsViewSection4 } from "./FactorySettingsViewSection4";
+import { FactorySettingsViewSection5 } from "./FactorySettingsViewSection5";
 
 export function FactorySettingsView(props: Props) {
+  const step1Result = useFactorySettingsViewPart1(props);
   const {
     attendanceWaChats,
     attendanceWaChatsLoading,
@@ -65,7 +65,7 @@ export function FactorySettingsView(props: Props) {
     weeklyWaGroupId,
     weeklyWaPickerOpen,
     weeklyWaSearch,
-  } = useFactorySettingsViewState(props);
+  } = step1Result;
 
   if (isLoading) {
     return <LoadingState title="Loading factory settings..." className="py-12" data-testid="loading-spinner" />;
@@ -87,20 +87,7 @@ export function FactorySettingsView(props: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <PageHeader title="Factory Settings" subtitle="Toggle factory intelligence features on or off" />
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={handleEnableAll}
-            disabled={mutation.isPending}
-            data-testid="button-enable-all"
-          >
-            <ToggleRight className="h-4 w-4 mr-2" />
-            Enable All
-          </Button>
-        </div>
-      </div>
+      <FactorySettingsViewSection1 handleEnableAll={handleEnableAll} mutation={mutation} />
 
       <DeveloperChristmasModePanel />
 
@@ -242,55 +229,11 @@ export function FactorySettingsView(props: Props) {
 
       <FactorySettingsAdminTools model={model} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Images className="h-5 w-5 text-muted-foreground" />
-            Label Banner Images
-          </CardTitle>
-          <CardDescription>
-            Replace the colored HMD header banners printed on A4 bale labels. Upload your own image for each of the 5
-            design colors (purple, green, gold, white, red).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <Button
-            variant="outline"
-            onClick={() => navigate("/factory/label-banners")}
-            data-testid="button-open-label-banners"
-          >
-            <Images className="h-4 w-4 mr-2" />
-            Manage Label Banners
-            <ArrowRight className="h-4 w-4 ml-2" />
-          </Button>
-        </CardContent>
-      </Card>
+      <FactorySettingsViewSection2 navigate={navigate} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Images className="h-5 w-5 text-muted-foreground" />
-            Product Images
-          </CardTitle>
-          <CardDescription>
-            Upload and manage product images for each article code. Images can be attached to any bale product and used
-            for catalogues, labels, or reference.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <Button
-            variant="outline"
-            onClick={() => navigate("/factory/bale-product-images")}
-            data-testid="button-open-product-images"
-          >
-            <Images className="h-4 w-4 mr-2" />
-            Manage Product Images
-            <ArrowRight className="h-4 w-4 ml-2" />
-          </Button>
-        </CardContent>
-      </Card>
+      <FactorySettingsViewSection3 navigate={navigate} />
 
-      <FactorySettingsViewCardSection4
+      <FactorySettingsViewSection4
         filteredWaChats={filteredWaChats}
         prodWaGroupId={prodWaGroupId}
         prodWaPickerOpen={prodWaPickerOpen}
@@ -329,22 +272,7 @@ export function FactorySettingsView(props: Props) {
         weeklyWaSearch={weeklyWaSearch}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <WifiOff className="h-5 w-5 text-muted-foreground" />
-            Offline Mode
-          </CardTitle>
-          <CardDescription>
-            Prepare supported factory data for offline reads on this device. Only approved operations are available
-            through a certified factory LAN server; returning to the cloud requires a supervised handover.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <OfflinePrepPanel />
-          {OFFLINE_MODE_ENABLED && <OfflineModePanel />}
-        </CardContent>
-      </Card>
+      <FactorySettingsViewSection5 />
 
       <RecalculateBaleCostsCard />
     </div>

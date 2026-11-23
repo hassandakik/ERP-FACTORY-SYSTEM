@@ -13,28 +13,8 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { buildSupplierProfitRows, type ProfitSourceItem } from "./analysis-core";
 import { getProfitCheckSupplierScope } from "./supplier-scope";
-import { z } from "zod";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-
-const numberish = z.union([z.number(), z.string()]);
-
-// Sent by client/src/pages/supplierprofitcheck/useSupplierProfitCheckModelPart1.ts.
-// The handler keeps its supplierId, sourceType and proformaId checks.
-const analyzeInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    supplierId: numberish.optional(),
-    fromDate: z.string().nullable().optional(),
-    toDate: z.string().nullable().optional(),
-    sourceType: z.string().optional(),
-    proformaId: numberish.nullable().optional(),
-    containerIds: z.array(numberish).optional(),
-    sellPriceSource: z.string().nullable().optional(),
-    locationId: numberish.nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-const VALID_SOURCE_TYPES = new Set(["all", "proforma", "otw_containers"]);
+import { validateRequest } from "../../lib/validateRequest";
+import { analyzeInput, VALID_SOURCE_TYPES } from "./analyzeHelpers";
 
 export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: RequestHandler) {
   app.post(

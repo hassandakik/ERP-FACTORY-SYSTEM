@@ -4,23 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import {
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  Info,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  Wrench,
-  RefreshCw,
-  RotateCcw,
-} from "lucide-react";
+import { CheckCircle2, AlertCircle, TrendingUp, TrendingDown, Minus, RefreshCw, RotateCcw } from "lucide-react";
 import { componentConfig, CATEGORY_META } from "./importCycleDiagnosticsTypes";
 import type { ImportCycleData } from "./importCycleDiagnosticsTypes";
 import { useImportCycleDiagnosticsModel } from "./ImportCycleDiagnosticsModel";
 import { ImportCycleContainerAuditCard } from "./ImportCycleContainerAuditCard";
 import { ImportCycleReconciliationCard } from "./ImportCycleReconciliationCard";
+import { ImportCycleDiagnosticsSection1 } from "./ImportCycleDiagnosticsSection1";
 
 export default function ImportCycleDiagnostics() {
   const m = useImportCycleDiagnosticsModel();
@@ -144,82 +134,7 @@ export default function ImportCycleDiagnostics() {
       </div>
 
       {/* ── Diagnostics (only when imbalanced) ── */}
-      {!isBalanced && (
-        <Card data-testid="card-diagnostics">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Wrench className="h-4 w-4 text-amber-500" />
-              Potential Issues
-              {m.diagnosticsData?.summary && (
-                <div className="flex gap-1.5 ml-1">
-                  {m.diagnosticsData.summary.criticalCount > 0 && (
-                    <Badge variant="destructive">{m.diagnosticsData.summary.criticalCount} Critical</Badge>
-                  )}
-                  {m.diagnosticsData.summary.warningCount > 0 && (
-                    <Badge variant="outline" className="status-warning">
-                      {m.diagnosticsData.summary.warningCount} Warning
-                    </Badge>
-                  )}
-                </div>
-              )}
-            </CardTitle>
-            <CardDescription>Automatically detected sources of imbalance</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {m.diagnosticsLoading ? (
-              <div className="space-y-3">
-                <Skeleton className="h-20" />
-                <Skeleton className="h-20" />
-              </div>
-            ) : issues.length === 0 ? (
-              <div className="text-sm text-muted-foreground p-4 bg-muted rounded-md">
-                No specific issues detected. Review the component breakdown below to identify the source manually.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {issues.map((issue) => (
-                  <div
-                    key={issue.id}
-                    className={`p-4 rounded-md border ${
-                      issue.severity === "critical"
-                        ? "border-destructive/40 bg-destructive/5"
-                        : issue.severity === "warning"
-                          ? "border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30"
-                          : "border-border bg-muted/40"
-                    }`}
-                    data-testid={`issue-${issue.id}`}
-                  >
-                    <div className="flex items-start gap-3">
-                      {issue.severity === "critical" ? (
-                        <AlertCircle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-                      ) : issue.severity === "warning" ? (
-                        <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
-                      ) : (
-                        <Info className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 mb-1">
-                          <span className="font-semibold text-sm">{issue.title}</span>
-                          {issue.impact > 0 && (
-                            <Badge variant="outline" className="text-xs">
-                              Impact: {m.formatAmount(issue.impact)}
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-2">{issue.description}</p>
-                        <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                          <Wrench className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                          <span>{issue.howToFix}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {!isBalanced && <ImportCycleDiagnosticsSection1 m={m} issues={issues} />}
 
       {/* ── Components breakdown (grouped by category) ── */}
       <Card data-testid="card-components">

@@ -7,15 +7,14 @@ import { db } from "../../db";
 import { contentDisposition } from "../../lib/contentDisposition";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { z } from "zod";
-import {
-  emptyBody,
-  emptyQuery,
-  idParams,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../lib/validateRequest";
+import { emptyBody, emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { sqlArray } from "../../lib/sqlArray";
+import {
+  clean,
+  productTranslationInput,
+  categoryTranslationInput,
+  importApplyRow,
+} from "./factoryFrenchTranslationRoutesHelpers";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const upload = spreadsheetUpload;
@@ -25,41 +24,12 @@ function factoryCompanyId(req: Request): number | null {
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
-function clean(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed || null;
-}
-
 function normalizeCode(value: unknown): string {
   return clean(value)?.toUpperCase() ?? "";
 }
 
-// clean() turns anything but a non-blank string into null.
-const frenchText = z.string().nullable().optional();
-const productTranslationInput = {
-  params: idParams,
-  query: emptyQuery,
-  body: z.strictObject({ nameFr: frenchText, descriptionFr: frenchText }),
-} satisfies RequestSchemas;
-const categoryTranslationInput = {
-  params: idParams,
-  query: emptyQuery,
-  body: z.strictObject({ nameFr: frenchText }),
-} satisfies RequestSchemas;
 // Multipart: the workbook is the file; there are no form fields.
 const importPreviewInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-// The client posts back the preview rows it marked ready.
-const importApplyRow = z.strictObject({
-  articleCode: frenchText,
-  nameFr: frenchText,
-  categoryNameFr: frenchText,
-  descriptionFr: frenchText,
-  rowNumber: z.unknown().optional(), // sent by client/src/components/FactoryFrenchCatalogManager.tsx; not used
-  productId: z.unknown().optional(), // sent by client/src/components/FactoryFrenchCatalogManager.tsx; not used
-  categoryId: z.unknown().optional(), // sent by client/src/components/FactoryFrenchCatalogManager.tsx; not used
-  status: z.unknown().optional(), // sent by client/src/components/FactoryFrenchCatalogManager.tsx; not used
-});
 const importApplyInput = {
   query: emptyQuery,
   body: z.strictObject({ rows: z.array(importApplyRow).optional() }),

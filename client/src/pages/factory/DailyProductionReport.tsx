@@ -16,6 +16,7 @@ import { useFactoryNavigationAccess } from "@/hooks/useFactoryNavigationAccess";
 import { useDailyProductionReport } from "./dailyproductionreport/useDailyProductionReport";
 import { ProductionTabPanel } from "./dailyproductionreport/components/ProductionTabPanel";
 import "./factoryshippingcontainers/shipping-redesign.css";
+import "./factoryshippingcontainers/shipping-redesignPart2.css";
 import { LoadingState } from "@/components/ui/page-state";
 
 const loadMonthlyProduction = () => import("./FactoryMonthlyProductionMatrix");

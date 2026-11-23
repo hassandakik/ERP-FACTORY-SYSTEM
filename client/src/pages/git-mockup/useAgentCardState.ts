@@ -1,13 +1,8 @@
 // Extracted from ./AgentCard.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useCallback, useEffect, useMemo } from "react";
 import { clientReallocate } from "./helpers";
-import { sendAgentCardToWhatsApp } from "./agentCardWaSend";
 import type { AgentDutySummary, ApiAllocatedRow, ApiAllocStatus } from "./types";
-import type { AdjEntry, PrepaidDesignation } from "./AgentCardTypes";
+import { useAgentCardStatePart4 } from "./useAgentCardStatePart4";
 
 export function useAgentCardState({
   agent,
@@ -18,165 +13,47 @@ export function useAgentCardState({
   companyId: number;
   waGroupChatId?: string;
 }) {
-  const { toast } = useToast();
-  const [waSending, setWaSending] = useState(false);
-  const [showCleared, setShowCleared] = useState(false);
-  const [showAdjForm, setShowAdjForm] = useState(false);
-  const [editingNote, setEditingNote] = useState(false);
-  const [draftNote, setDraftNote] = useState("");
-  const [newDesc, setNewDesc] = useState("");
-  const [newAmount, setNewAmount] = useState("");
-  const [newType, setNewType] = useState<"debit" | "credit">("debit");
-  const [transitTransporterFilter, setTransitTransporterFilter] = useState<string | null>(null);
-  const [replaceTarget, setReplaceTarget] = useState<{ id: number; containerNumber: string; dutyFee: number } | null>(
-    null
-  );
-  const [replaceAmountWarning, setReplaceAmountWarning] = useState<{
-    oldAmount: number;
-    newAmount: number;
-    newContainerId: number;
-  } | null>(null);
-  const [, setReplaceConfirmDiff] = useState(false);
-  const [pendingGraduationIds, setPendingGraduationIds] = useState<number[]>([]);
-
-  // ── Custom order (localStorage) ───────────────────────────────────────────
-  const storageKey = `agent-order-${agent.agentName}`;
-  const [customOrder, setCustomOrder] = useState<number[] | null>(() => {
-    try {
-      const s = localStorage.getItem(storageKey);
-      return s ? JSON.parse(s) : null;
-    } catch {
-      return null;
-    }
-  });
-  const saveOrder = useCallback(
-    (order: number[] | null) => {
-      if (order === null) localStorage.removeItem(storageKey);
-      else localStorage.setItem(storageKey, JSON.stringify(order));
-      setCustomOrder(order);
-    },
-    [storageKey]
-  );
-  const resetOrder = () => saveOrder(null);
-
-  // ── Prepaid designations ──────────────────────────────────────────────────
-  const prepaidQKey = [`/api/git/agent-prepaid/${companyId}/${encodeURIComponent(agent.agentName)}`];
-  const { data: prepaidData } = useQuery<{ designations: PrepaidDesignation[] }>({
-    queryKey: prepaidQKey,
-    initialData: { designations: [] },
-    staleTime: 120_000,
-  });
-  const dbPrepaidIds = useMemo(() => (prepaidData?.designations ?? []).map((d) => d.containerId), [prepaidData]);
-  const isDbOverride = dbPrepaidIds.length > 0;
-
-  const setAllPrepaidMutation = useMutation({
-    mutationFn: (containerIds: number[]) =>
-      apiRequest("POST", `/api/git/agent-prepaid/${companyId}/${encodeURIComponent(agent.agentName)}/set-all`, {
-        containerIds,
-      }),
-    onMutate: async (containerIds) => {
-      await queryClient.cancelQueries({ queryKey: prepaidQKey });
-      const previous = queryClient.getQueryData(prepaidQKey);
-      queryClient.setQueryData(prepaidQKey, { designations: containerIds.map((id) => ({ containerId: id })) });
-      return { previous };
-    },
-    onSuccess: (_data, containerIds, context) => {
-      queryClient.invalidateQueries({ queryKey: prepaidQKey });
-      const prev =
-        (context?.previous as { designations: { containerId: number }[] } | undefined)?.designations?.length ?? 0;
-      if (containerIds.length > prev)
-        toast({
-          title: "Container designated as prepaid",
-          description: "It now appears at the top of the list with a Prepaid badge.",
-        });
-    },
-    onError: (e: ClientErrorLike, _vars, context) => {
-      if (context?.previous !== undefined) queryClient.setQueryData(prepaidQKey, context.previous);
-      toast({ title: "Failed to update prepaid", description: e.message, variant: "destructive" });
-    },
-  });
-
-  const replacePrepaidMutation = useMutation({
-    mutationFn: (body: { oldContainerId: number; newContainerId: number; confirmDifferentAmount?: boolean }) =>
-      apiRequest("POST", `/api/git/agent-prepaid/${companyId}/${encodeURIComponent(agent.agentName)}/replace`, body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: prepaidQKey });
-      setReplaceTarget(null);
-      setReplaceAmountWarning(null);
-    },
-    onError: (e: ClientErrorLike) => toast({ title: "Replace failed", description: e.message, variant: "destructive" }),
-  });
-
-  // ── Note ──────────────────────────────────────────────────────────────────
-  const noteQKey = [`/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`];
-  const { data: noteData } = useQuery<{ note: string }>({ queryKey: noteQKey, staleTime: 120_000 });
-  const note = noteData?.note ?? "";
-  const noteMutation = useMutation({
-    mutationFn: (newNote: string) =>
-      apiRequest("PUT", `/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`, { note: newNote }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: noteQKey }),
-  });
-  const saveNote = () => {
-    noteMutation.mutate(draftNote.trim());
-    setEditingNote(false);
-  };
-  const cancelNote = () => {
-    setDraftNote(note);
-    setEditingNote(false);
-  };
-
-  // ── Adjustments ──────────────────────────────────────────────────────────
-  const adjQKey = [`/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`];
-  const { data: adjData } = useQuery<AdjEntry[]>({ queryKey: adjQKey, initialData: [], staleTime: 120_000 });
-  const adjustments: AdjEntry[] = useMemo(() => adjData ?? [], [adjData]);
-  const createAdjMutation = useMutation({
-    mutationFn: (body: { description: string; amount: number; type: "debit" | "credit" }) =>
-      apiRequest("POST", `/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`, body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adjQKey });
-      setNewDesc("");
-      setNewAmount("");
-      setNewType("debit");
-      setShowAdjForm(false);
-    },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Failed to add entry", description: e.message, variant: "destructive" }),
-  });
-  const deleteAdjMutation = useMutation({
-    mutationFn: (id: number) =>
-      apiRequest("DELETE", `/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: adjQKey }),
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Failed to delete", description: e.message, variant: "destructive" }),
-  });
-  const saveAdj = () => {
-    const amt = parseFloat(newAmount);
-    if (!newDesc.trim() || isNaN(amt) || amt <= 0) {
-      toast({
-        title: "Invalid entry",
-        description: "Please enter a description and a positive amount.",
-        variant: "destructive",
-      });
-      return;
-    }
-    createAdjMutation.mutate({ description: newDesc.trim(), amount: amt, type: newType });
-  };
-
-  // ── sendToWhatsApp (delegated) ────────────────────────────────────────────
-  const sendToWhatsApp = useCallback(async () => {
-    await sendAgentCardToWhatsApp({
-      agent,
-      customOrder,
-      dbPrepaidIds,
-      adjustments,
-      transitTransporterFilter,
-      toast,
-      setWaSending,
-    });
-  }, [agent, customOrder, dbPrepaidIds, adjustments, transitTransporterFilter, toast]);
-
-  // ── Computed state ────────────────────────────────────────────────────────
+  const step4Result = useAgentCardStatePart4(agent, companyId);
   const {
+    waSending,
+    showCleared,
+    setShowCleared,
+    showAdjForm,
+    setShowAdjForm,
+    editingNote,
+    setEditingNote,
+    draftNote,
+    setDraftNote,
+    newDesc,
+    setNewDesc,
+    newAmount,
+    setNewAmount,
+    newType,
+    setNewType,
+    transitTransporterFilter,
+    setTransitTransporterFilter,
+    replaceTarget,
+    setReplaceTarget,
+    replaceAmountWarning,
+    setReplaceAmountWarning,
+    setReplaceConfirmDiff,
+    pendingGraduationIds,
+    setPendingGraduationIds,
+    customOrder,
+    saveOrder,
+    resetOrder,
+    dbPrepaidIds,
+    isDbOverride,
+    setAllPrepaidMutation,
+    replacePrepaidMutation,
+    note,
+    saveNote,
+    cancelNote,
+    adjustments,
+    createAdjMutation,
+    deleteAdjMutation,
+    saveAdj,
+    sendToWhatsApp,
     agentName,
     matchConfidence,
     ledgerBalance,
@@ -186,7 +63,7 @@ export function useAgentCardState({
     clearedRows,
     partialRows,
     openRows,
-  } = agent;
+  } = step4Result;
   const activePreviewRows = useMemo(
     () => agent.activePreviewRows.filter((r) => !!(r.numberPlate ?? "").trim()),
     [agent.activePreviewRows]
@@ -312,7 +189,7 @@ export function useAgentCardState({
     if (staleIds.length === 0) return;
     setPendingGraduationIds((prev) => [...new Set([...prev, ...staleIds])]);
     setAllPrepaidMutation.mutate(dbPrepaidIds.filter((id) => validTransitIdSet.has(id)));
-  }, [dbPrepaidIds, isDbOverride, setAllPrepaidMutation, validTransitIdSet]);
+  }, [dbPrepaidIds, isDbOverride, setAllPrepaidMutation, validTransitIdSet, setPendingGraduationIds]);
   useEffect(() => {
     if (pendingGraduationIds.length === 0) return;
     const openPartialIdSet = new Set(allOpenPartial.map((r) => r.id));
@@ -321,7 +198,7 @@ export function useAgentCardState({
     setPendingGraduationIds((prev) => prev.filter((id) => !openPartialIdSet.has(id)));
     const existing = customOrder ?? allOpenPartial.map((r) => r.id);
     saveOrder([...toPromote, ...existing.filter((id) => !toPromote.includes(id))]);
-  }, [allOpenPartial, customOrder, pendingGraduationIds, saveOrder]);
+  }, [allOpenPartial, customOrder, pendingGraduationIds, saveOrder, setPendingGraduationIds]);
 
   const confidenceBadge = {
     exact: { label: "Exact match", cls: "bg-emerald-500/15 text-emerald-200 border-emerald-400/35" },

@@ -10,56 +10,19 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { broadcast } from "../../../wsServer";
 import { requireAuth } from "../../../auth";
-import { z } from "zod";
-import {
-  emptyBody,
-  emptyQuery,
-  stringParam,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../../lib/validateRequest";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { users, directMessages, insertDirectMessageSchema, userPresence } from "@shared/schema";
 import { eq, and, or, sql } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-
-const chatUploadInput = {
-  query: emptyQuery,
-  // multipart/form-data: the only part is the "file" field, which multer consumes.
-  body: emptyBody,
-} satisfies RequestSchemas;
-
-const chatTypingInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    receiverId: z.string().optional(),
-    isTyping: z.boolean().optional(),
-  }),
-} satisfies RequestSchemas;
-
-// Mirrors insertDirectMessageSchema's input fields; the handler still runs that
-// schema for its receiver and message-or-file checks. senderId was accepted and
-// overwritten by the session user, so it stays accepted.
-const chatMessageInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    receiverId: z.string(),
-    senderId: z.unknown().optional(),
-    message: z.string().optional(),
-    fileUrl: z.string().optional(),
-    fileName: z.string().optional(),
-    fileType: z.string().optional(),
-    fileSize: z.number().optional(),
-  }),
-} satisfies RequestSchemas;
-
-const chatUserParams = z.strictObject({ userId: stringParam });
-
-const chatMarkReadInput = { params: chatUserParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-
-const chatClearInput = { params: chatUserParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+import {
+  chatUploadInput,
+  chatTypingInput,
+  chatMessageInput,
+  chatMarkReadInput,
+  chatClearInput,
+} from "./chatRoutesHelpers";
 
 export function registerFactoryChatRoutes(app: Express) {
   // ============ DIRECT MESSAGES / CHAT ============

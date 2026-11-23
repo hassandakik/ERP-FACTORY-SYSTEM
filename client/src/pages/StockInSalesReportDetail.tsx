@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { PackageMinus, PackagePlus, RefreshCw, TrendingDown } from "lucide-react";
+import { PackagePlus, RefreshCw, TrendingDown } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { ErpReportExportMenu, ErpReportPrintFooter } from "@/erp-core";
@@ -8,7 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
-import { breakdownTitle, profitClassName } from "./StockInSalesReportDetailModel";
+import { StockInSalesReportDetailSection1 } from "./StockInSalesReportDetailSection1";
+import { StockInSalesReportDetailSection2 } from "./StockInSalesReportDetailSection2";
 
 export default function StockInSalesReportDetail() {
   const [, navigate] = useLocation();
@@ -134,105 +135,7 @@ export default function StockInSalesReportDetail() {
         </div>
       ) : (
         <>
-          <section className="space-y-2">
-            <div className="flex items-center gap-2">
-              <PackagePlus className="h-5 w-5" />
-              <h2 className="text-lg font-semibold">Container Stock In</h2>
-              <span className="text-xs text-muted-foreground">
-                {formatNumber(m.groupedStockIn.length, 0)} items · merged across all offloads
-              </span>
-            </div>
-            <div className="overflow-hidden rounded-xl border">
-              <div className="max-h-[520px] overflow-auto">
-                <Table className="min-w-[900px]" mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead>Date</TableHead>
-                      <TableHead>Container</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">Avg Rate</TableHead>
-                      <TableHead className="text-right">Value</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {m.isLoading ? (
-                      Array.from({ length: 4 }).map((_, i) => (
-                        <TableRow key={i}>
-                          <TableCell colSpan={7}>
-                            <Skeleton className="h-5 w-full" />
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : m.groupedStockIn.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                          No direct container offloads found.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      <>
-                        {m.groupedStockIn.map((row) => (
-                          <TableRow key={row.key}>
-                            <TableCell
-                              title={
-                                row.dates.length > 1
-                                  ? `Offloaded on:\n${row.dates.map(m.displayDate).join("\n")}`
-                                  : undefined
-                              }
-                              className={
-                                row.dates.length > 1 ? "cursor-help underline decoration-dotted underline-offset-4" : ""
-                              }
-                            >
-                              {row.dates.length === 1 ? m.displayDate(row.dates[0]) : `${row.dates.length} dates`}
-                            </TableCell>
-                            <TableCell
-                              className="cursor-help font-mono underline decoration-dotted underline-offset-4"
-                              title={breakdownTitle("Containers / Qty", row.containers)}
-                            >
-                              {formatNumber(row.containers.length, 0)}{" "}
-                              {row.containers.length === 1 ? "container" : "containers"}
-                            </TableCell>
-                            <TableCell
-                              className={
-                                row.locations.length > 1
-                                  ? "cursor-help underline decoration-dotted underline-offset-4"
-                                  : ""
-                              }
-                              title={
-                                row.locations.length > 1 ? breakdownTitle("Locations / Qty", row.locations) : undefined
-                              }
-                            >
-                              {row.locations.length === 1
-                                ? row.locations[0].name
-                                : `${formatNumber(row.locations.length, 0)} locations`}
-                            </TableCell>
-                            <TableCell className="font-medium">{row.stockItemName}</TableCell>
-                            <TableCell className="text-right font-mono">{formatNumber(row.quantity, 0)}</TableCell>
-                            <TableCell className="text-right font-mono">{m.rate(row.avgRate)}</TableCell>
-                            <TableCell className="text-right font-mono">{m.formatAmount(row.totalValue)}</TableCell>
-                          </TableRow>
-                        ))}
-                        <TableRow className="sticky bottom-0 z-10 border-t-2 bg-muted/95 font-semibold hover:bg-muted/95">
-                          <TableCell colSpan={4} className="uppercase tracking-wide">
-                            Total
-                          </TableCell>
-                          <TableCell className="text-right font-mono">
-                            {formatNumber(m.stockInTotals.quantity, 0)}
-                          </TableCell>
-                          <TableCell className="text-right text-muted-foreground">—</TableCell>
-                          <TableCell className="text-right font-mono">
-                            {m.formatAmount(m.stockInTotals.value)}
-                          </TableCell>
-                        </TableRow>
-                      </>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          </section>
+          <StockInSalesReportDetailSection1 m={m} />
 
           <section className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -297,102 +200,7 @@ export default function StockInSalesReportDetail() {
             </div>
           </section>
 
-          <section className="space-y-2">
-            <div className="flex items-center gap-2">
-              <PackageMinus className="h-5 w-5" />
-              <h2 className="text-lg font-semibold">Sales</h2>
-              <span className="text-xs text-muted-foreground">
-                {formatNumber(m.groupedSales.length, 0)} item/day totals
-              </span>
-            </div>
-            <div className="overflow-hidden rounded-xl border">
-              <div className="max-h-[520px] overflow-auto">
-                <Table className="min-w-[1100px]" mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead>Date</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">Avg Rate</TableHead>
-                      <TableHead className="text-right">Value</TableHead>
-                      <TableHead className="text-right">Profit / Bale</TableHead>
-                      <TableHead className="text-right">Total Profit</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {m.isLoading ? (
-                      Array.from({ length: 4 }).map((_, i) => (
-                        <TableRow key={i}>
-                          <TableCell colSpan={8}>
-                            <Skeleton className="h-5 w-full" />
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : m.groupedSales.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                          No sales found.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      <>
-                        {m.groupedSales.map((row) => (
-                          <TableRow key={row.key}>
-                            <TableCell>{m.displayDate(row.activityDate)}</TableCell>
-                            <TableCell
-                              className={
-                                row.locations.length > 1
-                                  ? "cursor-help underline decoration-dotted underline-offset-4"
-                                  : ""
-                              }
-                              title={
-                                row.locations.length > 1
-                                  ? breakdownTitle("Locations / Qty Sold", row.locations)
-                                  : undefined
-                              }
-                            >
-                              {row.locations.length === 1
-                                ? row.locations[0].name
-                                : `${formatNumber(row.locations.length, 0)} locations`}
-                            </TableCell>
-                            <TableCell className="font-medium">{row.stockItemName}</TableCell>
-                            <TableCell className="text-right font-mono">{formatNumber(row.quantity, 0)}</TableCell>
-                            <TableCell className="text-right font-mono">{m.rate(row.avgRate)}</TableCell>
-                            <TableCell className="text-right font-mono">{m.formatAmount(row.totalValue)}</TableCell>
-                            <TableCell
-                              className={`text-right font-mono font-medium ${profitClassName(row.profitPerBale)}`}
-                            >
-                              {m.rate(row.profitPerBale)}
-                            </TableCell>
-                            <TableCell
-                              className={`text-right font-mono font-medium ${profitClassName(row.totalProfit)}`}
-                            >
-                              {m.formatAmount(row.totalProfit)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        <TableRow className="sticky bottom-0 z-10 border-t-2 bg-muted/95 font-semibold hover:bg-muted/95">
-                          <TableCell colSpan={3} className="uppercase tracking-wide">
-                            Total
-                          </TableCell>
-                          <TableCell className="text-right font-mono">
-                            {formatNumber(m.salesTotals.quantity, 0)}
-                          </TableCell>
-                          <TableCell className="text-right text-muted-foreground">—</TableCell>
-                          <TableCell className="text-right font-mono">{m.formatAmount(m.salesTotals.value)}</TableCell>
-                          <TableCell className="text-right text-muted-foreground">—</TableCell>
-                          <TableCell className={`text-right font-mono ${profitClassName(m.salesTotals.totalProfit)}`}>
-                            {m.formatAmount(m.salesTotals.totalProfit)}
-                          </TableCell>
-                        </TableRow>
-                      </>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          </section>
+          <StockInSalesReportDetailSection2 m={m} />
         </>
       )}
 

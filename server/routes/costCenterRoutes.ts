@@ -7,7 +7,6 @@ import { pool } from "../db";
 import { requireAuth } from "../auth";
 import { validateRequest } from "../lib/validateRequest";
 import { archiveCenterInput, replaceAllocationsInput, updateCenterInput } from "./costCenterRouteSchemas";
-import { toMoney, sumMoney } from "../lib/money";
 import { sourceCte } from "./costCenterReportingRoutes";
 import {
   ApiError,
@@ -23,13 +22,13 @@ import {
   replaceBody,
   sendError,
   sourceColumn,
-  sourceInCompany,
   sourceKinds,
-  sourceTreatment,
-  splitList,
   transaction,
 } from "./costCenterRoutesSourceInCompany";
 import { registerCostCenterPrefixPart1 } from "./registerCostCenterPrefixPart1";
+import { registerCostCenterPrefixPart2Step1 } from "./registerCostCenterPrefixPart2Step1";
+import { registerCostCenterPrefixPart2Step2 } from "./registerCostCenterPrefixPart2Step2";
+import { registerCostCenterPrefixPart2Step3 } from "./registerCostCenterPrefixPart2Step3";
 
 function registerCostCenterPrefix(app: Express, prefix: string) {
   registerCostCenterPrefixPart1(app, prefix);
@@ -63,37 +62,8 @@ function registerCostCenterPrefixPart2(app: Express, prefix: string) {
           throw new ApiError(400, "Duplicate cost center in split");
         }
         const changed = await transaction(async (client) => {
-          // Matches the DB trigger advisory key, blocking interleaved replacements.
-          await client.query("SELECT pg_advisory_xact_lock(721031,$1)", [actor.companyId]);
-          const source = await sourceInCompany(client, actor.companyId, kind, sourceId);
-          const treatment = sourceTreatment(source, kind);
-          if (input.splits.some((s) => s.costTreatment !== treatment)) {
-            throw new ApiError(409, "Expense vs inventory classification must match the posted source");
-          }
-          const native = sumMoney(input.splits.map((s) => s.amountNative));
-          const base = sumMoney(input.splits.map((s) => s.amountBase));
-          const totalNative = toMoney(source.amountNative);
-          const totalBase = toMoney(source.amountBase);
-          if (native.gt(totalNative) || base.gt(totalBase)) throw new ApiError(409, "Split exceeds source amount");
-          // Require proportional historical currency valuation, except for
-          // permitted 6dp rounding. Prevent arbitrary client-submitted USD values.
-          if (totalNative.lte(0) || totalBase.lt(0)) throw new ApiError(409, "Source has no allocatable amount");
-          const tolerance = toMoney("0.000001").times(input.splits.length + 1);
-          for (const s of input.splits) {
-            const expected = toMoney(s.amountNative).times(totalBase).dividedBy(totalNative);
-            if (toMoney(s.amountBase).minus(expected).abs().gt(tolerance)) {
-              throw new ApiError(409, "Historical USD allocation does not match source proportion");
-            }
-          }
-          const ids = input.splits.map((s) => s.costCenterId);
-          if (ids.length) {
-            const selected = await client.query(
-              "SELECT id FROM cost_centers WHERE company_id=$1 AND active=true AND id=ANY($2::int[]) FOR SHARE",
-              [actor.companyId, ids]
-            );
-            if (selected.rows.length !== ids.length)
-              throw new ApiError(409, "A split uses a missing or archived cost center");
-          }
+          const step1Result = await registerCostCenterPrefixPart2Step1(client, actor, kind, sourceId, input);
+          const { source, native, base, totalNative, totalBase } = step1Result;
           // Explicit user changes, including CLEAR ALL, permanently take priority
           // over the deferred auto-allocation trigger.
           const overrideCol = sourceColumn(kind);
@@ -107,7 +77,8 @@ function registerCostCenterPrefixPart2(app: Express, prefix: string) {
               ",reason,overridden_by) VALUES($1,$2,$3,$4)",
             [actor.companyId, sourceId, input.reason, actor.userId]
           );
-          const before = await splitList(client, actor.companyId, kind, sourceId);
+          const step2Result = await registerCostCenterPrefixPart2Step2(client, actor, kind, sourceId);
+          const { before } = step2Result;
           const column = sourceColumn(kind);
           await client.query("DELETE FROM cost_center_allocations WHERE company_id=$1 AND " + column + "=$2", [
             actor.companyId,
@@ -135,26 +106,14 @@ function registerCostCenterPrefixPart2(app: Express, prefix: string) {
               ]
             );
           }
-          const after = await splitList(client, actor.companyId, kind, sourceId);
-          await audit(
+          return await registerCostCenterPrefixPart2Step3(
+            { before, native, base, totalNative, totalBase },
             client,
             actor,
-            after.length === 0 ? "delete" : before.length ? "update" : "create",
-            "cost_center_allocations",
-            null,
-            kind + ":" + sourceId,
-            { splits: before, reason: input.reason },
-            { splits: after, reason: input.reason }
-          );
-          return {
-            sourceType: kind,
+            kind,
             sourceId,
-            splits: after,
-            allocatedNative: native.toFixed(6),
-            allocatedBase: base.toFixed(6),
-            unallocatedNative: totalNative.minus(native).toFixed(6),
-            unallocatedBase: totalBase.minus(base).toFixed(6),
-          };
+            input
+          );
         });
         res.json(changed);
       } catch (e) {

@@ -1,13 +1,16 @@
 // Extracted from ./RawStockOperationsPanel.tsx to keep that module under the source-size cap.
-import { CheckCircle2, ChevronDown, ChevronRight, Layers } from "lucide-react";
+import { ChevronDown, ChevronRight, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import { badgePct, statusBadge } from "./presentation";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import { useRawStockOperationsPanelState } from "./useRawStockOperationsPanelState";
+import { RawStockOperationsPanelSectionSection1 } from "./RawStockOperationsPanelSectionSection1";
+import { RawStockOperationsPanelSectionSection2 } from "./RawStockOperationsPanelSectionSection2";
+import { RawStockOperationsPanelSectionSection3 } from "./RawStockOperationsPanelSectionSection3";
 
 export function RawStockOperationsPanelSection({
   affectedBatches,
@@ -63,34 +66,13 @@ export function RawStockOperationsPanelSection({
 >) {
   return (
     <>
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          {partialOffloadCandidates.length > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={applyMutation.isPending}
-              onClick={handleFixPartialOffloads}
-              title="Apply the correct fixed landed cost/kg to all PARTIALLY_RECEIVED containers with a changed cost and resolved FX rate — uses includeHistoricalContainers + includeCompletedBatches."
-              className="gap-2 text-blue-700 border-blue-400/50 hover:bg-blue-500/10"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              {applyMutation.isPending
-                ? "Applying..."
-                : `Fix All Partial Offloads (${partialOffloadCandidates.length})`}
-            </Button>
-          )}
-        </div>
-        <Button
-          size="sm"
-          disabled={selected.size === 0 || applyMutation.isPending}
-          onClick={handleApply}
-          className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
-        >
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          {applyMutation.isPending ? "Applying..." : `Apply Selected (${selected.size})`}
-        </Button>
-      </div>
+      <RawStockOperationsPanelSectionSection1
+        partialOffloadCandidates={partialOffloadCandidates}
+        applyMutation={applyMutation}
+        handleFixPartialOffloads={handleFixPartialOffloads}
+        selected={selected}
+        handleApply={handleApply}
+      />
 
       {isPreviewError ? (
         <div className="border border-red-500/30 bg-red-500/10 rounded-md p-3 text-sm text-red-700 dark:text-red-400 space-y-2">
@@ -142,21 +124,7 @@ export function RawStockOperationsPanelSection({
               </div>
               <div className="border rounded-md overflow-hidden bg-card shadow-xs">
                 <Table mobileLayout="cards">
-                  <TableHeader className="bg-muted">
-                    <TableRow>
-                      <TableHead className="w-10">
-                        <Checkbox checked={allSelected} onCheckedChange={toggleAll} data-testid="checkbox-select-all" />
-                      </TableHead>
-                      <TableHead>Container</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Supplier</TableHead>
-                      <TableHead className="text-right">Received (kg)</TableHead>
-                      <TableHead className="text-right">Remaining (kg)</TableHead>
-                      <TableHead className="text-right">Current $/kg</TableHead>
-                      <TableHead className="text-right">Corrected $/kg</TableHead>
-                      <TableHead className="text-right">Change</TableHead>
-                    </TableRow>
-                  </TableHeader>
+                  <RawStockOperationsPanelSectionSection2 allSelected={allSelected} toggleAll={toggleAll} />
                   <TableBody>
                     {visibleChangedRows.map((row) => (
                       <TableRow key={row.containerId} className="group">
@@ -210,22 +178,7 @@ export function RawStockOperationsPanelSection({
               ) : (
                 <div className="border rounded-md overflow-hidden bg-card shadow-xs">
                   <Table mobileLayout="cards">
-                    <TableHeader className="bg-muted">
-                      <TableRow>
-                        <TableHead className="w-6" />
-                        <TableHead>Batch</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Total (kg)</TableHead>
-                        <TableHead className="text-right">From Selected (kg)</TableHead>
-                        <TableHead className="text-right">Old $/kg</TableHead>
-                        <TableHead className="text-right">New $/kg</TableHead>
-                        <TableHead className="text-right">Δ $/kg</TableHead>
-                        <TableHead className="text-right">Total Δ</TableHead>
-                        <TableHead className="text-right">Change</TableHead>
-                        <TableHead className="text-right">Bales</TableHead>
-                      </TableRow>
-                    </TableHeader>
+                    <RawStockOperationsPanelSectionSection3 />
                     <TableBody>
                       {(affectedBatches || []).map((b) => (
                         <>

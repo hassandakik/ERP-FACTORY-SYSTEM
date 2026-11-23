@@ -1,16 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import type { ReviewKind } from "./FiscalCloseReviewTypes";
 import { FiscalCloseReviewCardSection, useFiscalCloseReviewState } from "./useFiscalCloseReviewState";
 import { FiscalCloseReviewCardSection2, FiscalCloseReviewCardSection3 } from "./FiscalCloseReviewCardSection2";
-import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
-
-// Phase 15 never authorizes new GL posting; certification is separate.
-const UNIFIED_FINANCIAL_POSTING_CERTIFIED = false;
+import { FiscalCloseReviewSection1 } from "./FiscalCloseReviewSection1";
 
 export default function FiscalCloseReview() {
   const {
@@ -197,123 +191,23 @@ export default function FiscalCloseReview() {
         </Card>
       )}
       {data && tab === "signoffs" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Separate Accounting and Owner authorization</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm">
-              Accounting reviewers must use an Admin or Developer account. Final ownership review must be signed by a
-              different user with the Owner role. Changing the posted evidence invalidates the prior fingerprint. A
-              valid signoff is not itself a closing journal.
-            </p>
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div>
-                <Label>Review capacity</Label>
-                <Select value={reviewKind} onValueChange={(value) => setReviewKind(value as ReviewKind)}>
-                  <SelectTrigger className="h-10 w-full" aria-label="Review capacity">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ACCOUNTING">Accounting review (Admin/Developer)</SelectItem>
-                    <SelectItem value="OWNER">Owner approval (Owner)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="sm:col-span-2">
-                <Label>Review evidence / explanation</Label>
-                <Input
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Describe reviewed balances and outstanding cautions"
-                />
-              </div>
-            </div>
-            <Button
-              disabled={
-                !data.eligibleForSignoff ||
-                note.trim().length < 10 ||
-                signoff.isPending ||
-                hasCurrent.some((s) => s.kind === reviewKind)
-              }
-              onClick={() => signoff.mutate()}
-            >
-              Sign current source fingerprint
-            </Button>
-            {data.signoffs.map((item) => (
-              <div key={item.id} className="border-b pb-3 space-y-1">
-                <div className="text-sm font-medium">
-                  {item.kind} · {item.reviewerName} ({item.reviewedAt})
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {item.current ? "Valid for current source hash" : "Revoked or superseded by changed source evidence"}
-                </div>
-                <p className="text-sm">{item.note}</p>
-                {item.current && (
-                  <div className="flex gap-2 flex-wrap items-center">
-                    <Input
-                      className="max-w-xs"
-                      value={archiveReason}
-                      onChange={(e) => setArchiveReason(e.target.value)}
-                      placeholder="Reason to revoke signed review (Owner only)"
-                    />
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={archiveReason.trim().length < 10 || revoke.isPending}
-                      onClick={() => revoke.mutate(item.id)}
-                    >
-                      Revoke signoff
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-            <div className="border-t pt-4 space-y-3">
-              <p className="font-semibold">Owner-confirmed reviewed fiscal close</p>
-              <p className="text-sm text-muted-foreground">
-                This is a real posting action, not a preview. It invokes the existing fiscal-period closing engine in
-                the same transaction as its review evidence. It requires all readiness checks and two distinct current
-                signoffs.
-              </p>
-              <div>
-                <Label>Optional closing journal note</Label>
-                <Input
-                  value={closeNote}
-                  onChange={(e) => setCloseNote(e.target.value)}
-                  placeholder="Financial closing reference"
-                />
-              </div>
-              <div>
-                <Label>Type CLOSE {data.periodEndDate} to confirm</Label>
-                <Input
-                  value={confirmText}
-                  onChange={(e) => setConfirmText(e.target.value)}
-                  placeholder={"CLOSE " + data.periodEndDate}
-                />
-              </div>
-              <p className="text-sm text-destructive">
-                Phase 15 safety lock: this new reviewed fiscal journal-posting path remains disabled until independent
-                Claude and finance certification. Readiness and approvals alone do not unlock voucher posting.
-              </p>
-              <Button
-                disabled={
-                  !UNIFIED_FINANCIAL_POSTING_CERTIFIED ||
-                  !data.reviewedCloseReady ||
-                  confirmText !== "CLOSE " + data.periodEndDate ||
-                  closeMutation.isPending
-                }
-                onClick={() => closeMutation.mutate()}
-              >
-                Reviewed closing locked — pending certification
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                This reviewed path does not reopen closed periods and does not replace the separately authorized legacy
-                fiscal close/reopen screens.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <FiscalCloseReviewSection1
+          reviewKind={reviewKind}
+          setReviewKind={setReviewKind}
+          note={note}
+          setNote={setNote}
+          data={data}
+          signoff={signoff}
+          hasCurrent={hasCurrent}
+          archiveReason={archiveReason}
+          setArchiveReason={setArchiveReason}
+          revoke={revoke}
+          closeNote={closeNote}
+          setCloseNote={setCloseNote}
+          confirmText={confirmText}
+          setConfirmText={setConfirmText}
+          closeMutation={closeMutation}
+        />
       )}
       {tab === "history" && <FiscalCloseReviewCardSection3 history={history} />}
       {tab === "audit" && (
