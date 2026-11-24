@@ -15,8 +15,15 @@ function decodeLiteral(text:string):string {
  * The strict ZIP reader verifies sizes/CRC; the streaming sheet parser retains
  * at most one cell plus the small requested page rather than a dense worksheet.
  */
-export function readGeneratedPreview(bytes:Buffer,command:ReportPreviewPageCommand):ReportPreviewPage {
+export function openGeneratedPreview(bytes:Buffer) {
   const entries=readBoundedWorkbookZip(bytes);
+  const digest=artifactDigest(bytes);
+  return (command:ReportPreviewPageCommand):ReportPreviewPage=>readPreviewEntries(entries,digest,command);
+}
+export function readGeneratedPreview(bytes:Buffer,command:ReportPreviewPageCommand):ReportPreviewPage {
+  return openGeneratedPreview(bytes)(command);
+}
+function readPreviewEntries(entries:Map<string,Buffer>,digest:string,command:ReportPreviewPageCommand):ReportPreviewPage {
   const workbook=parseXml(entries.get("xl/workbook.xml"));
   if(workbook.name!=="workbook"||workbook.uri!==NS)return fail();
   const sheetNames=children(child(workbook,"sheets")??workbook,"sheet").map(s=>{
@@ -78,5 +85,5 @@ export function readGeneratedPreview(bytes:Buffer,command:ReportPreviewPageComma
   });
   parser.write(new TextDecoder("utf-8",{fatal:true}).decode(sheet)).close();
   if(depth||current)return fail();
-  return {runId:command.runId,artifactSha256:artifactDigest(bytes),sheetIndex:command.sheetIndex,sheetNames,row:command.row,column:command.column,lastRow,lastColumn,cells};
+  return {runId:command.runId,artifactSha256:digest,sheetIndex:command.sheetIndex,sheetNames,row:command.row,column:command.column,lastRow,lastColumn,cells};
 }

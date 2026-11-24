@@ -7,6 +7,7 @@ import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLay
 import { EditorGrid } from "./EditorGrid";
 import { SectionEditor } from "./SectionEditor";
 import { FormattingEditor } from "./FormattingEditor";
+import { ReportPreviewPanel, type ReportPreviewAdapter } from "./ReportPreviewPanel";
 import { SourceMappingEditor } from "./SourceMappingEditor";
 import { TableMappingEditor } from "./TableMappingEditor";
 import { FinancialMappingEditor } from "./FinancialMappingEditor";
@@ -21,6 +22,8 @@ export interface ReportLayoutEditorProps {
   sessionScopeKey:string;
   mappingCatalog?:MappingCatalog;
   mappingAdapter?:MappingAdapter;
+  previewAdapter?:ReportPreviewAdapter;
+  published?:boolean;
   // Supplied only by a future authenticated workspace adapter; this component
   // does not construct grants, call a raw data endpoint or store private data.
   onSave?:(command:ReturnType<typeof buildEditorSave>)=>Promise<{id:string}>;
@@ -29,7 +32,7 @@ export function ReportLayoutEditor(props:ReportLayoutEditorProps) {
   // Remount on template/version selection, never carry unsaved state between tenants/templates.
   return <EditorSession key={JSON.stringify([props.sessionScopeKey,props.templateId,props.latestVersionId,props.sourceArtifactId])} {...props}/>;
 }
-function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefinition,readOnly,onSave,mappingCatalog,mappingAdapter}:ReportLayoutEditorProps) {
+function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefinition,readOnly,onSave,mappingCatalog,mappingAdapter,previewAdapter,published}:ReportLayoutEditorProps) {
   const [history,setHistory]=useState(()=>initEditor(initialDefinition));
   const [saved,setSaved]=useState(()=>JSON.stringify(history.present));
   const [version,setVersion]=useState(latestVersionId);
@@ -130,6 +133,8 @@ function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefin
     </>}
     {mappingCatalog&&<SourceMappingEditor templateId={templateId} definition={definition} catalog={mappingCatalog} adapter={mappingAdapter} disabled={disabled} apply={apply}/>}
     <BindingConfig key={JSON.stringify(definition.bindings)} bindings={definition.bindings} disabled={disabled} apply={apply}/>
+    {previewAdapter&&!dirty&&<ReportPreviewPanel key={version} templateId={templateId} versionId={version} adapter={previewAdapter} disabled={saving} published={published&&version===latestVersionId}/>}
+    {previewAdapter&&dirty&&<p className="text-sm text-muted-foreground">Save the draft before previewing it.</p>}
   </section>;
 }
 function SheetControls({sheetKey,name,disabled,apply}:{sheetKey:string;name:string;disabled:boolean;apply:(c:EditorCommand)=>boolean}) {
