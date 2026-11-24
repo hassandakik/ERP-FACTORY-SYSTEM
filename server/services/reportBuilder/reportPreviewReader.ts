@@ -30,6 +30,131 @@ export function openGeneratedPreview(bytes: Buffer) {
 export function readGeneratedPreview(bytes: Buffer, command: ReportPreviewPageCommand): ReportPreviewPage {
   return openGeneratedPreview(bytes)(command);
 }
+interface PreviewCellState {
+  row: number;
+  column: number;
+  type: string;
+  styleId: number;
+  text: string;
+  value: string;
+  visible: boolean;
+}
+const PREVIEW_NUMBER = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+const attr = (tag: SaxesTagNS, name: string) =>
+  Object.values(tag.attributes).find((a) => a.local === name && !a.uri)?.value;
+
+function previewSheetNames(workbook: ReturnType<typeof parseXml>): string[] {
+  return children(child(workbook, "sheets") ?? workbook, "sheet").map((s) => {
+    if ((s.attrs.state ?? "visible") !== "visible" || !s.attrs.name) return fail();
+    return s.attrs.name;
+  });
+}
+
+function inViewport(command: ReportPreviewPageCommand, row: number, column: number): boolean {
+  return (
+    row >= command.row &&
+    row < command.row + L.previewRows &&
+    column >= command.column &&
+    column < command.column + L.previewColumns
+  );
+}
+
+/** Typed value of a finished visible cell: inline text, boolean or plain number only. */
+function previewCellValue(current: PreviewCellState): Pick<ReportPreviewCell, "value" | "truncated"> {
+  if (current.type === "inlineStr") {
+    const text = decodeLiteral(current.text);
+    return { value: text.slice(0, L.previewTextChars), truncated: text.length > L.previewTextChars };
+  }
+  if (current.type === "b") {
+    if (!["0", "1"].includes(current.value)) return fail();
+    return { value: current.value === "1", truncated: false };
+  }
+  if (!current.value) return { value: null, truncated: false };
+  if (!PREVIEW_NUMBER.test(current.value) || !Number.isFinite(Number(current.value))) return fail();
+  return { value: Number(current.value), truncated: false };
+}
+
+/** Streaming worksheet state: at most one open cell plus the requested page. */
+class PreviewSheetScanner {
+  readonly cells: ReportPreviewCell[] = [];
+  current: PreviewCellState | null = null;
+  depth = 0;
+  lastRow = 0;
+  lastColumn = 0;
+  private leaf = "";
+  private nodes = 0;
+  private cellCount = 0;
+
+  constructor(private readonly command: ReportPreviewPageCommand) {}
+
+  open(tag: SaxesTagNS): void {
+    this.enter(tag);
+    if (tag.uri !== NS) return;
+    if (tag.local === "f") return fail();
+    if (tag.local === "c") this.current = this.openCell(tag);
+    else if (this.current && (tag.local === "t" || tag.local === "v")) this.leaf = tag.local;
+  }
+
+  /** Bounds depth and node count; the root must be a SpreadsheetML worksheet. */
+  private enter(tag: SaxesTagNS): void {
+    if (++this.depth > 64 || ++this.nodes > 1500000) fail();
+    if (this.depth === 1 && (tag.local !== "worksheet" || tag.uri !== NS)) fail();
+  }
+
+  private openCell(tag: SaxesTagNS): PreviewCellState {
+    if (this.current || ++this.cellCount > WORKSHEET_LAYOUT_LIMITS.occupiedCells) return fail();
+    const [row, column] = cellPosition(attr(tag, "r") ?? "");
+    this.lastRow = Math.max(this.lastRow, row);
+    this.lastColumn = Math.max(this.lastColumn, column);
+    const styleId = Number(attr(tag, "s") ?? 0);
+    if (!Number.isSafeInteger(styleId) || styleId < 0 || styleId > 4095) return fail();
+    const type = attr(tag, "t") ?? "n";
+    if (!["n", "b", "inlineStr"].includes(type)) return fail();
+    return { row, column, type, styleId, text: "", value: "", visible: inViewport(this.command, row, column) };
+  }
+
+  append(text: string): void {
+    if (!this.current?.visible) return;
+    if (this.leaf === "t") this.current.text += text;
+    if (this.leaf === "v") this.current.value += text;
+  }
+
+  close(tag: SaxesTagNS): void {
+    if (tag.uri === NS) this.closeElement(tag.local);
+    this.depth--;
+  }
+
+  private closeElement(local: string): void {
+    if (local === "t" || local === "v") this.leaf = "";
+    const current = this.current;
+    if (local !== "c" || !current) return;
+    if (current.visible) {
+      this.cells.push({
+        row: current.row,
+        column: current.column,
+        styleId: current.styleId,
+        ...previewCellValue(current),
+      });
+    }
+    this.current = null;
+    this.leaf = "";
+  }
+}
+
+function scanPreviewSheet(sheet: Buffer, command: ReportPreviewPageCommand): PreviewSheetScanner {
+  const scanner = new PreviewSheetScanner(command);
+  const parser = new SaxesParser({ xmlns: true });
+  parser.on("doctype", fail);
+  parser.on("error", fail);
+  parser.on("opentag", (tag: SaxesTagNS) => scanner.open(tag));
+  parser.on("text", (text: string) => scanner.append(text));
+  parser.on("cdata", (text: string) => scanner.append(text));
+  parser.on("closetag", (tag: SaxesTagNS) => scanner.close(tag));
+  parser.write(new TextDecoder("utf-8", { fatal: true }).decode(sheet)).close();
+  if (scanner.depth || scanner.current) return fail();
+  return scanner;
+}
+
 function readPreviewEntries(
   entries: Map<string, Buffer>,
   digest: string,
@@ -37,102 +162,11 @@ function readPreviewEntries(
 ): ReportPreviewPage {
   const workbook = parseXml(entries.get("xl/workbook.xml"));
   if (workbook.name !== "workbook" || workbook.uri !== NS) return fail();
-  const sheetNames = children(child(workbook, "sheets") ?? workbook, "sheet").map((s) => {
-    if ((s.attrs.state ?? "visible") !== "visible" || !s.attrs.name) return fail();
-    return s.attrs.name;
-  });
+  const sheetNames = previewSheetNames(workbook);
   if (!sheetNames.length || sheetNames.length > 32 || command.sheetIndex >= sheetNames.length) return fail();
   const sheet = entries.get("xl/worksheets/sheet" + (command.sheetIndex + 1) + ".xml");
   if (!sheet) return fail();
-  const cells: ReportPreviewCell[] = [];
-  const parser = new SaxesParser({ xmlns: true });
-  let current: {
-    row: number;
-    column: number;
-    type: string;
-    styleId: number;
-    text: string;
-    value: string;
-    visible: boolean;
-  } | null = null;
-  let leaf = "",
-    depth = 0,
-    nodes = 0,
-    lastRow = 0,
-    lastColumn = 0,
-    cellCount = 0;
-  parser.on("doctype", fail);
-  parser.on("error", fail);
-  const attr = (tag: SaxesTagNS, name: string) =>
-    Object.values(tag.attributes).find((a) => a.local === name && !a.uri)?.value;
-  parser.on("opentag", (tag: SaxesTagNS) => {
-    if (++depth > 64 || ++nodes > 1500000) return fail();
-    if (depth === 1 && (tag.local !== "worksheet" || tag.uri !== NS)) return fail();
-    if (tag.uri !== NS) return;
-    if (tag.local === "f") return fail();
-    if (tag.local === "c") {
-      if (current || ++cellCount > WORKSHEET_LAYOUT_LIMITS.occupiedCells) return fail();
-      const [row, column] = cellPosition(attr(tag, "r") ?? "");
-      lastRow = Math.max(lastRow, row);
-      lastColumn = Math.max(lastColumn, column);
-      const styleId = Number(attr(tag, "s") ?? 0);
-      if (!Number.isSafeInteger(styleId) || styleId < 0 || styleId > 4095) return fail();
-      const type = attr(tag, "t") ?? "n";
-      if (!["n", "b", "inlineStr"].includes(type)) return fail();
-      current = {
-        row,
-        column,
-        type,
-        styleId,
-        text: "",
-        value: "",
-        visible:
-          row >= command.row &&
-          row < command.row + L.previewRows &&
-          column >= command.column &&
-          column < command.column + L.previewColumns,
-      };
-    } else if (current && (tag.local === "t" || tag.local === "v")) leaf = tag.local;
-  });
-  const append = (text: string) => {
-    if (!current?.visible) return;
-    if (leaf === "t") current.text += text;
-    if (leaf === "v") current.value += text;
-  };
-  parser.on("text", append);
-  parser.on("cdata", append);
-  parser.on("closetag", (tag: SaxesTagNS) => {
-    if (tag.uri === NS) {
-      if (tag.local === "t" || tag.local === "v") leaf = "";
-      if (tag.local === "c" && current) {
-        if (current.visible) {
-          let value: ReportPreviewCell["value"] = null,
-            truncated = false;
-          if (current.type === "inlineStr") {
-            const text = decodeLiteral(current.text);
-            truncated = text.length > L.previewTextChars;
-            value = text.slice(0, L.previewTextChars);
-          } else if (current.type === "b") {
-            if (!["0", "1"].includes(current.value)) return fail();
-            value = current.value === "1";
-          } else if (current.value) {
-            if (
-              !/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(current.value) ||
-              !Number.isFinite(Number(current.value))
-            )
-              return fail();
-            value = Number(current.value);
-          }
-          cells.push({ row: current.row, column: current.column, styleId: current.styleId, value, truncated });
-        }
-        current = null;
-        leaf = "";
-      }
-    }
-    depth--;
-  });
-  parser.write(new TextDecoder("utf-8", { fatal: true }).decode(sheet)).close();
-  if (depth || current) return fail();
+  const scanner = scanPreviewSheet(sheet, command);
   return {
     runId: command.runId,
     artifactSha256: digest,
@@ -140,8 +174,8 @@ function readPreviewEntries(
     sheetNames,
     row: command.row,
     column: command.column,
-    lastRow,
-    lastColumn,
-    cells,
+    lastRow: scanner.lastRow,
+    lastColumn: scanner.lastColumn,
+    cells: scanner.cells,
   };
 }
