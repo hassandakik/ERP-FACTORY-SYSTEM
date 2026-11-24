@@ -10,6 +10,8 @@
   "excluded": {
     "daily_export_runs": "Email export runs, cloud only.",
     "direct_messages": "Private messages between users.",
+    "notification_push_subscriptions": "Web Push endpoint and authentication secrets; never replicate to offline PCs.",
+    "notification_push_deliveries": "Cloud-only Web Push delivery queue; never replicate notification metadata or secrets.",
     "export_recipients": "Email export configuration, cloud only.",
     "export_settings": "Holds the export mailbox password.",
     "factory_replay_consumed_tokens": "Consumed one-time tokens.",
