@@ -71,6 +71,25 @@ export function startScheduler(): void {
   );
   cron.schedule("* * * * *", propertiesStatementTick);
 
+  // Report automation remains default-off and needs private, version-pinned
+  // operator approvals in addition to current canonical company permissions.
+  if (
+    process.env.REPORT_BUILDER_ENABLED === "true" &&
+    (process.env.REPORT_BUILDER_SCHEDULER_ENABLED === "true" || process.env.REPORT_BUILDER_DELIVERY_ENABLED === "true")
+  ) {
+    const reportTick = createSchedulerTick("reportBuilderAutomation", async () => {
+      if (!schedulersEnabled()) return;
+      const { runConfiguredReportAutomation } = await import("../reportBuilder/automationRuntime");
+      const result = await runConfiguredReportAutomation();
+      if (result.errors > 0) {
+        logger.warn("Report automation encountered blocked or unavailable work", {
+          module: "report-builder", action: "automation-tick", errors: result.errors,
+        });
+      }
+    }, { quiet: true });
+    cron.schedule("* * * * *", reportTick);
+  }
+
   // Ticket dispatch, retries of unconfigured channels, and 24-hour overdue reminders.
   // Environment-gated until migrations and recipient opt-ins are configured.
   const ticketTick = createSchedulerTick(
