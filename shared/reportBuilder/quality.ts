@@ -15,9 +15,8 @@ export type QualityEvidence = z.output<typeof qualityEvidenceSchema>;
  * This schema is not an API input and is not an independent signature. */
 export function qualityMatches(metadata: Record<string, unknown>, artifactSha256: string): boolean {
   const parsed = qualityEvidenceSchema.safeParse(metadata.quality);
-  const capture = metadata.capture;
-  const snapshotSha256 = capture && typeof capture === "object" && "sha256" in capture ? capture.sha256 : null;
-  if (capture !== null && (!capture || typeof capture !== "object" || typeof snapshotSha256 !== "string")) return false;
+  const snapshotSha256 = captureSnapshotSha256(metadata.capture);
+  if (snapshotSha256 === undefined) return false;
   return (
     parsed.success &&
     parsed.data.artifactSha256 === artifactSha256 &&
@@ -25,6 +24,13 @@ export function qualityMatches(metadata: Record<string, unknown>, artifactSha256
     parsed.data.definitionSha256 === metadata.definitionSha256 &&
     parsed.data.snapshotSha256 === snapshotSha256
   );
+}
+
+/** The stored capture digest: null for a run without a capture, undefined when the capture is malformed. */
+function captureSnapshotSha256(capture: unknown): string | null | undefined {
+  if (capture === null) return null;
+  if (!capture || typeof capture !== "object" || !("sha256" in capture)) return undefined;
+  return typeof capture.sha256 === "string" ? capture.sha256 : undefined;
 }
 
 export interface PublicationPreviewInput {
@@ -35,29 +41,40 @@ export interface PublicationPreviewInput {
   acknowledgeWarnings: boolean;
 }
 export const PUBLICATION_PREVIEW_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-export function publicationPreviewEligible(
-  input: {
-    mode: string;
-    state: string;
-    principalUserId: string;
-    templateId: string;
-    versionId: string;
-    finishedAt: Date | null;
-    metadata: Record<string, unknown>;
-  },
-  expected: PublicationPreviewInput & { actorId: string },
-  now: Date
-): boolean {
-  const quality = qualityEvidenceSchema.safeParse(input.metadata.quality);
+interface PublicationPreviewRun {
+  mode: string;
+  state: string;
+  principalUserId: string;
+  templateId: string;
+  versionId: string;
+  finishedAt: Date | null;
+  metadata: Record<string, unknown>;
+}
+type PublicationPreviewExpectation = PublicationPreviewInput & { actorId: string };
+
+function previewRunMatches(input: PublicationPreviewRun, expected: PublicationPreviewExpectation): boolean {
   return (
     input.mode === "preview" &&
     input.state === "blocked" &&
     input.principalUserId === expected.actorId &&
     input.templateId === expected.templateId &&
-    input.versionId === expected.versionId &&
-    !!input.finishedAt &&
-    input.finishedAt <= now &&
-    now.getTime() - input.finishedAt.getTime() < PUBLICATION_PREVIEW_MAX_AGE_MS &&
+    input.versionId === expected.versionId
+  );
+}
+
+function previewFinishedRecently(finishedAt: Date | null, now: Date): boolean {
+  return !!finishedAt && finishedAt <= now && now.getTime() - finishedAt.getTime() < PUBLICATION_PREVIEW_MAX_AGE_MS;
+}
+
+export function publicationPreviewEligible(
+  input: PublicationPreviewRun,
+  expected: PublicationPreviewExpectation,
+  now: Date
+): boolean {
+  const quality = qualityEvidenceSchema.safeParse(input.metadata.quality);
+  return (
+    previewRunMatches(input, expected) &&
+    previewFinishedRecently(input.finishedAt, now) &&
     input.metadata.previewReady === true &&
     input.metadata.definitionSha256 === expected.definitionSha256 &&
     quality.success &&

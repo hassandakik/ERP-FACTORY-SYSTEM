@@ -19,18 +19,19 @@ export function hasC0Control(value: string): boolean {
 export function hasXmlUnsafeCharacter(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
-    if (code <= 0x1f) {
-      if (code !== 0x09 && code !== 0x0a && code !== 0x0d) return true;
-      continue;
-    }
-    if (code === 0xfffe || code === 0xffff) return true;
-    if (code >= 0xd800 && code <= 0xdbff) {
-      const next = value.charCodeAt(index + 1);
-      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+    if (isHighSurrogate(code)) {
+      if (!isLowSurrogate(value.charCodeAt(index + 1))) return true;
       index += 1;
-      continue;
-    }
-    if (code >= 0xdc00 && code <= 0xdfff) return true;
+    } else if (isXmlUnsafeCode(code)) return true;
   }
   return false;
+}
+
+const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff;
+const isLowSurrogate = (code: number) => code >= 0xdc00 && code <= 0xdfff;
+
+/** A single code unit that is not the start of a surrogate pair and that Excel XML rejects. */
+function isXmlUnsafeCode(code: number): boolean {
+  if (code <= 0x1f) return code !== 0x09 && code !== 0x0a && code !== 0x0d;
+  return code === 0xfffe || code === 0xffff || isLowSurrogate(code);
 }

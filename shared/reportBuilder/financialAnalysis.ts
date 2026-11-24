@@ -61,38 +61,46 @@ export const financialConfigSchema = z
   })
   .strict()
   .superRefine((v, ctx) => {
-    const unique = (a: readonly string[]) => new Set(a).size === a.length;
-    if (
-      !unique(v.groups.map((g) => g.key)) ||
-      !unique(v.columns.map((c) => c.field)) ||
-      v.columns[0].field !== "label" ||
-      !v.columns.some((c) => FINANCIAL_METRICS.some((m) => m === c.field))
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        message:
-          "Financial columns require unique fields, a leading label and at least one metric; group keys must be unique",
-      });
-    }
-    if (
-      (v.presentation === "detailed" || v.presentation === "both" || v.presentation === "by-company") &&
-      !v.columns.some((c) => c.field === "companyId")
-    ) {
-      ctx.addIssue({ code: "custom", message: "Detailed/company breakdown requires a company ID column" });
-    }
-    if (v.presentation === "both" && !v.columns.some((c) => c.field === "rowType")) {
-      ctx.addIssue({ code: "custom", message: "Combined and detailed presentation requires a row type column" });
-    }
-    if (v.elimination && !v.grandTotal)
-      ctx.addIssue({ code: "custom", message: "Elimination requires a consolidated grand total" });
-    if (v.grandTotal && new Set(v.groups.map((g) => g.sign)).size !== 1) {
-      ctx.addIssue({ code: "custom", message: "Grand total requires a common balance sign convention" });
-    }
-    if (new Set(v.groups.map((g) => g.sign)).size > 1 && !v.columns.some((c) => c.field === "sign")) {
-      ctx.addIssue({ code: "custom", message: "Mixed sign conventions require a visible sign column" });
-    }
+    const issue = (message: string) => ctx.addIssue({ code: "custom", message });
+    validateFinancialLayout(v, issue);
+    validateFinancialTotals(v, issue);
   });
 export type FinancialConfig = z.output<typeof financialConfigSchema>;
+type FinancialIssue = (message: string) => void;
+const uniqueValues = (a: readonly string[]) => new Set(a).size === a.length;
+const hasFinancialColumn = (v: FinancialConfig, field: string) => v.columns.some((c) => c.field === field);
+
+function invalidFinancialColumns(v: FinancialConfig): boolean {
+  return (
+    !uniqueValues(v.groups.map((g) => g.key)) ||
+    !uniqueValues(v.columns.map((c) => c.field)) ||
+    v.columns[0].field !== "label" ||
+    !v.columns.some((c) => FINANCIAL_METRICS.some((m) => m === c.field))
+  );
+}
+
+function validateFinancialLayout(v: FinancialConfig, issue: FinancialIssue): void {
+  if (invalidFinancialColumns(v))
+    issue(
+      "Financial columns require unique fields, a leading label and at least one metric; group keys must be unique"
+    );
+  if (
+    (v.presentation === "detailed" || v.presentation === "both" || v.presentation === "by-company") &&
+    !hasFinancialColumn(v, "companyId")
+  )
+    issue("Detailed/company breakdown requires a company ID column");
+  if (v.presentation === "both" && !hasFinancialColumn(v, "rowType"))
+    issue("Combined and detailed presentation requires a row type column");
+}
+
+function validateFinancialTotals(v: FinancialConfig, issue: FinancialIssue): void {
+  if (v.elimination && !v.grandTotal) issue("Elimination requires a consolidated grand total");
+  if (v.grandTotal && new Set(v.groups.map((g) => g.sign)).size !== 1)
+    issue("Grand total requires a common balance sign convention");
+  if (new Set(v.groups.map((g) => g.sign)).size > 1 && !hasFinancialColumn(v, "sign"))
+    issue("Mixed sign conventions require a visible sign column");
+}
+
 export type FinancialValues = Readonly<Record<FinancialMetric, string>>;
 export interface FinancialGroupResult {
   readonly key: string;

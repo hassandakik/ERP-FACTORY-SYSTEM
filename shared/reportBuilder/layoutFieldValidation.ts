@@ -26,16 +26,28 @@ export function tableFieldIssues(table: TemplateTable, columns: readonly ReportS
     if (!column) issues.add("UNKNOWN_SOURCE_FIELD");
     else if (!filterMatchesType(column, filter.equals)) issues.add("INVALID_FILTER_TYPE");
   }
-  for (const total of table.totals) {
-    const column = fields.get(total.targetField);
-    if (!column) issues.add("UNKNOWN_SOURCE_FIELD");
-    else if (total.operation === "count" && !["integer", "decimal"].includes(column.type))
-      issues.add("INVALID_TOTAL_TYPE");
-    else if (total.operation === "sum") {
-      if (!["integer", "decimal"].includes(column.type)) issues.add("INVALID_TOTAL_TYPE");
-      if (total.unit.kind === "currency" && fields.get(total.unit.currencyField)?.type !== "text")
-        issues.add("INVALID_CURRENCY_FIELD");
-    }
-  }
+  for (const total of table.totals) addTotalFieldIssues(total, fields, issues);
   return [...issues];
+}
+
+const NUMERIC_TOTAL_TYPES: readonly string[] = ["integer", "decimal"];
+
+function addTotalFieldIssues(
+  total: TemplateTable["totals"][number],
+  fields: ReadonlyMap<string, ReportSourceColumn>,
+  issues: Set<string>
+): void {
+  const column = fields.get(total.targetField);
+  if (!column) {
+    issues.add("UNKNOWN_SOURCE_FIELD");
+    return;
+  }
+  const numeric = NUMERIC_TOTAL_TYPES.includes(column.type);
+  if (total.operation === "count") {
+    if (!numeric) issues.add("INVALID_TOTAL_TYPE");
+    return;
+  }
+  if (!numeric) issues.add("INVALID_TOTAL_TYPE");
+  if (total.unit.kind === "currency" && fields.get(total.unit.currencyField)?.type !== "text")
+    issues.add("INVALID_CURRENCY_FIELD");
 }
