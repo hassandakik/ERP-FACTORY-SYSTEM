@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { tableFieldIssues } from "@shared/reportBuilder/layoutFieldValidation";
 import type { TemplateTable } from "@shared/reportBuilder/templateDefinition";
 import type { ReportSourceResult, ReportSourceColumn, ReportSourceRow, ReportCellValue } from "@shared/reportBuilder/dataSources";
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
@@ -22,6 +23,8 @@ function decimal(value: ReportCellValue): Decimal {
 }
 
 export function prepareLayoutTable(section: TemplateTable, data: ReportSourceResult): PreparedTable {
+  const issues = tableFieldIssues(section, data.columns);
+  if (issues.length) throw new WorksheetLayoutError("INVALID_FIELD", "Invalid table fields, filters or totals");
   const descriptors = new Map(data.columns.map((column) => [column.key, column]));
   const field = (name: string): ReportSourceColumn => {
     const column = descriptors.get(name);
@@ -29,7 +32,11 @@ export function prepareLayoutTable(section: TemplateTable, data: ReportSourceRes
     return column;
   };
   const fields = section.columns.map((column) => field(column.field));
-  for (const filter of section.filters) field(filter.field);
+  for (const filter of section.filters) {
+    if (data.rows.some((row) => !Object.hasOwn(row, filter.field) || row[filter.field] === undefined)) {
+      throw new WorksheetLayoutError("INVALID_FIELD", "Filter source field missing");
+    }
+  }
   // No coercion: a decimal string is not a number; null is not empty text.
   const rows = data.rows.filter((row) => section.filters.every((filter) => row[filter.field] === filter.equals));
   if (!rows.length && !section.allowEmpty) throw new WorksheetLayoutError("EMPTY_REQUIRED_TABLE", "Required table has no matching records");

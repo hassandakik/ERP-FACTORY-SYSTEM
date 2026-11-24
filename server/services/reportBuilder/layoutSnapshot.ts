@@ -13,10 +13,10 @@ export function resolveLayoutDatasets(definition: TemplateDefinition, snapshot: 
   }
   if (!snapshot) throw new WorksheetLayoutError("MISSING_DATASET", "Template requires a captured snapshot");
   const { sha256: digest, ...metadata } = snapshot.metadata;
-  const fail = () => { throw new WorksheetLayoutError("SNAPSHOT_MISMATCH", "Snapshot does not match saved template bindings"); };
+  const fail = (): never => { throw new WorksheetLayoutError("SNAPSHOT_MISMATCH", "Snapshot does not match saved template bindings"); };
   if (sha256(JSON.stringify(metadata)) !== digest || metadata.consistency !== "single-postgresql-repeatable-read") fail();
   const expected = compileTemplateSnapshot(definition, metadata.reportingDate, metadata.timezone);
-  if (!expected) return fail() as never;
+  if (!expected) return fail();
   if (snapshot.datasets.length !== expected.datasets.length || metadata.datasets.length !== expected.datasets.length) fail();
   const proofs = new Map(metadata.datasets.map((p) => [p.key, p]));
   const captured = new Map(snapshot.datasets.map((p) => [p.key, p.data]));

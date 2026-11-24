@@ -35,7 +35,7 @@ const placement = z.object({
   direction: z.enum(["below", "right"]),
   gap: z.number().int().min(0).max(100).default(1),
 }).strict();
-const scalar = z.union([z.string().max(500), z.number().int().safe(), z.boolean(), z.null()]);
+const scalar = z.union([z.string().max(500), z.number().int().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER), z.boolean(), z.null()]);
 const filter = z.object({ field: templateKey, equals: scalar }).strict();
 const total = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("count"), targetField: templateKey }).strict(),
