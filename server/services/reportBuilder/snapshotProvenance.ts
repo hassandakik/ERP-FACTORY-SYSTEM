@@ -25,6 +25,7 @@ export function normalizeSourceRequest(request: ReportSourceRequest): ReportSour
     })).sort((a, b) => a.companyId - b.companyId),
     accountKind: request.accountKind,
     fxClosing: request.fxClosing,
+    manualInputs: request.manualInputs && { templateId: request.manualInputs.templateId, entries: [...request.manualInputs.entries].sort((a, b) => a.key.localeCompare(b.key)) },
     accountSelections: request.accountSelections && sortAccountIdentities(request.accountSelections),
     from: request.from,
     asOf: request.asOf,

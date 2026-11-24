@@ -6,6 +6,8 @@ import {
   type ReportSourceRequest, type ReportSourceResult, type ReportSourceRow,
 } from "@shared/reportBuilder/dataSources";
 import { ACCOUNT_BALANCE_DESCRIPTOR, readAccountBalances, readMixedAccountBalances } from "./accountBalanceSource";
+import { ACCOUNT_STATEMENT_DESCRIPTOR, readAccountStatement } from "./accountStatementSource";
+import { MANUAL_INPUT_DESCRIPTOR, readManualInputs } from "./manualInputSource";
 import { RECORD_SOURCES, RECORD_SOURCE_BY_ID } from "./sourceCatalog";
 import { readRecordSource } from "./readRecordSource";
 import { FX_CLOSING_DESCRIPTOR, readFxClosing } from "./fxClosingSource";
@@ -19,7 +21,7 @@ export interface ReportSourceGrant {
 }
 
 export function listReportSourceDescriptors(): readonly ReportSourceDescriptor[] {
-  return [ACCOUNT_BALANCE_DESCRIPTOR, FX_CLOSING_DESCRIPTOR, INTERCOMPANY_LINK_DESCRIPTOR, ...RECORD_SOURCES.map((source) => source.descriptor)].map((descriptor) => ({
+  return [ACCOUNT_BALANCE_DESCRIPTOR, ACCOUNT_STATEMENT_DESCRIPTOR, MANUAL_INPUT_DESCRIPTOR, FX_CLOSING_DESCRIPTOR, INTERCOMPANY_LINK_DESCRIPTOR, ...RECORD_SOURCES.map((source) => source.descriptor)].map((descriptor) => ({
     ...descriptor, columns: descriptor.columns.map((column) => ({ ...column })),
   }));
 }
@@ -55,6 +57,7 @@ export async function authorizeReportSource(request: ReportSourceRequest, grant:
   if (!scope || scope.kind !== "tenant" || !grant || typeof grant.canRead !== "function") {
     throw new ReportSourceError("FORBIDDEN", "Authorized report tenant context required");
   }
+  if (request.source === "manual-inputs" && (request.companyIds.length !== 1 || request.companyIds[0] !== scope.companyId)) throw new ReportSourceError("FORBIDDEN", "Manual inputs require owning tenant");
   const allowed = new Set([scope.companyId, ...(scope.scopeMode === "authorized-companies" ? scope.authorizedCompanyIds : [])]);
   for (const companyId of request.companyIds) {
     if (!allowed.has(companyId) || await grant.canRead(request.source, companyId, structuredClone(request)) !== true) {
@@ -84,7 +87,7 @@ export async function executeReportSource(
   maxBytes?: number
 ): Promise<ReportSourceResult> {
   const recordSource = RECORD_SOURCE_BY_ID.get(request.source);
-  const descriptor = request.source === "account-balances" ? ACCOUNT_BALANCE_DESCRIPTOR : request.source === "account-fx-closing" ? FX_CLOSING_DESCRIPTOR : request.source === "intercompany-links" ? INTERCOMPANY_LINK_DESCRIPTOR : recordSource?.descriptor;
+  const descriptor = request.source === "account-statement" ? ACCOUNT_STATEMENT_DESCRIPTOR : request.source === "manual-inputs" ? MANUAL_INPUT_DESCRIPTOR : request.source === "account-balances" ? ACCOUNT_BALANCE_DESCRIPTOR : request.source === "account-fx-closing" ? FX_CLOSING_DESCRIPTOR : request.source === "intercompany-links" ? INTERCOMPANY_LINK_DESCRIPTOR : recordSource?.descriptor;
   if (!descriptor) throw new ReportSourceError("SOURCE_UNAVAILABLE", "Unsupported report source");
   const selectedCount = request.source === "intercompany-links" ? request.recordIds?.length ?? 0 : request.accountSelections?.length ?? request.companyIds.reduce((count, companyId) =>
     count + (reportRecordIdsForCompany(request, companyId)?.length ?? 0), 0);
@@ -100,7 +103,9 @@ export async function executeReportSource(
     const companyRequest = {
       ...request, companyIds: [companyId], companyRecords: undefined, recordIds: reportRecordIdsForCompany(request, companyId),
     };
-    const next = request.source === "account-fx-closing" ? await readFxClosing(tx, request, companyId, checkpoint) :
+    const next = request.source === "account-statement" ? await readAccountStatement(tx, companyRequest, companyId, remaining) :
+      request.source === "manual-inputs" ? await readManualInputs(tx, request, companyId, remaining, checkpoint) :
+      request.source === "account-fx-closing" ? await readFxClosing(tx, request, companyId, checkpoint) :
       request.source === "intercompany-links" ? await readIntercompanyLinks(tx, request, companyId) : request.source === "account-balances"
       ? request.accountSelections
           ? await readMixedAccountBalances(tx, request, companyId, checkpoint)

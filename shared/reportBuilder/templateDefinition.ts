@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { manualInputSelectionSchema } from "./manualInputs";
 import { REPORT_SOURCE_IDS, REPORT_ACCOUNT_KINDS, REPORT_SOURCE_LIMITS, accountSelectionSchema, reportSourceRequestSchema } from "./dataSources";
 import { reportSnapshotRequestSchema } from "./snapshot";
 import { worksheetFormattingSchema } from "./worksheetFormatting";
@@ -33,6 +34,7 @@ const binding = z.object({
   accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional(),
   accountSelections: accountSelectionSchema.optional(),
   fxClosing: fxClosingConfigSchema.optional(),
+  manualInputs: manualInputSelectionSchema.optional(),
   period,
   maxRows: z.number().int().min(1).max(REPORT_SOURCE_LIMITS.rows).default(REPORT_SOURCE_LIMITS.rows),
 }).strict();

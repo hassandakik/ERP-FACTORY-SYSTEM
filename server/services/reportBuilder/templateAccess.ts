@@ -50,6 +50,7 @@ export async function authorizeDefinition(context: TemplateContext, definition: 
   }
   const allowed = new Set([scope.companyId, ...(scope.scopeMode === "authorized-companies" ? scope.authorizedCompanyIds : [])]);
   for (const binding of definition.bindings) {
+    if (binding.source === "manual-inputs" && (binding.companyIds.length !== 1 || binding.companyIds[0] !== context.companyId)) throw new TemplateError("FORBIDDEN", "Manual inputs require owning tenant");
     for (const companyId of binding.companyIds) {
       if (!allowed.has(companyId) || typeof context.grant.canBindSource !== "function" ||
           await context.grant.canBindSource(companyId, structuredClone(binding)) !== true) {

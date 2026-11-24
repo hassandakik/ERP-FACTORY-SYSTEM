@@ -70,6 +70,15 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
           !["currency", "valuationMode", "valuationDate"].every((field) => section.columns.some((c) => c.field === field))) {
         issues.push({ code: "FX_BASIS_LABELS_REQUIRED", ...location, bindingKey: section.bindingKey });
       }
+      if (binding?.source === "account-statement" && (section.filters.length ||
+          !["rowKind","runningBalance","currency"].every(field => section.columns.some(c => c.field === field)) ||
+          section.totals.some(t => t.operation !== "sum" || !["debit","credit"].includes(t.targetField) || t.unit.kind !== "currency" || t.unit.code !== "USD" || t.unit.currencyField !== "currency"))) {
+        issues.push({ code: "STATEMENT_LAYOUT_INVALID", ...location, bindingKey: section.bindingKey });
+      }
+      if (binding?.source === "manual-inputs" && section.columns.some(c => c.field === "amount") &&
+          !["inputKey","kind","currency","unit","revision"].every(field => section.columns.some(c => c.field === field))) {
+        issues.push({ code: "MANUAL_INPUT_BASIS_REQUIRED", ...location, bindingKey: section.bindingKey });
+      }
       for (const code of fields ? tableFieldIssues(section, fields) : ["UNKNOWN_SOURCE_FIELD"]) {
         issues.push({ code, ...location, bindingKey: section.bindingKey });
       }

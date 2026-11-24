@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { manualInputSelectionSchema } from "./manualInputs";
 import { fxClosingConfigSchema, isFxAccountKind } from "./fxConfig";
 
 export const REPORT_SOURCE_LIMITS = { companies: 20, ids: 200, rows: 5000 } as const;
 
 export const REPORT_SOURCE_IDS = [
   "account-balances",
+  "account-statement",
+  "manual-inputs",
   "account-fx-closing",
   "intercompany-links",
   "posted-voucher-lines",
@@ -68,6 +71,7 @@ export const reportSourceRequestSchema = z.object({
   accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional(),
   accountSelections: accountSelectionSchema.optional(),
   fxClosing: fxClosingConfigSchema.optional(),
+  manualInputs: manualInputSelectionSchema.optional(),
   from: date.optional(),
   asOf: date.optional(),
   maxRows: z.number().int().min(1).max(REPORT_SOURCE_LIMITS.rows).default(REPORT_SOURCE_LIMITS.rows),
@@ -98,9 +102,14 @@ export const reportSourceRequestSchema = z.object({
     if ((!request.accountSelections && (!request.accountKind || (!request.recordIds && !request.companyRecords))) || !request.asOf) {
       context.addIssue({ code: z.ZodIssueCode.custom, message: "Balances require account kind, explicit IDs and as-of date" });
     }
+  } else if (request.source === "account-statement") {
+    if (request.companyIds.length !== 1 || !request.accountKind || request.recordIds?.length !== 1 || request.companyRecords || request.accountSelections || !request.asOf || request.maxRows < 2) context.addIssue({ code: "custom", message: "Statement requires one explicit canonical account, as-of date and at least two rows" });
   } else if (request.accountKind || request.accountSelections) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "Account kind is only supported for balances" });
   }
+  if (request.source === "manual-inputs") {
+    if (!request.manualInputs || request.companyIds.length !== 1 || !request.asOf || request.from || request.recordIds || request.companyRecords || request.manualInputs.entries.length > request.maxRows) context.addIssue({ code: "custom", message: "Manual inputs require one owning company, explicit typed keys and date" });
+  } else if (request.manualInputs) context.addIssue({ code: "custom", message: "Manual selection requires manual-inputs source" });
   if (request.source === "account-fx-closing") {
     if (!request.fxClosing || !request.accountSelections || request.from ||
         request.accountSelections.some((a) => !isFxAccountKind(a.accountKind))) {
@@ -110,7 +119,7 @@ export const reportSourceRequestSchema = z.object({
   if (request.source === "intercompany-links" && (!request.recordIds || request.companyRecords || request.companyIds.length < 2 || request.recordIds.length > request.maxRows)) {
     context.addIssue({ code: "custom", message: "Intercompany links require explicit link IDs and both company scopes" });
   }
-  if (["posted-voucher-lines", "property-posted-payments", "supplier-partner-offloads"].includes(request.source)) {
+  if (["posted-voucher-lines", "property-posted-payments", "supplier-partner-offloads", "account-statement", "manual-inputs"].includes(request.source)) {
     if (!request.asOf) context.addIssue({ code: z.ZodIssueCode.custom, message: "As-of date required" });
   } else if (request.source !== "account-balances" && request.source !== "account-fx-closing" && (request.from || request.asOf)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "Current-state source does not support historical periods" });
@@ -136,7 +145,7 @@ export interface ReportSourceColumn {
 export interface ReportSourceDescriptor {
   id: ReportSourceId;
   label: string;
-  basis: "posted-ledger-usd" | "recorded-transaction" | "current-state" | "monetary-closing";
+  basis: "posted-ledger-usd" | "recorded-transaction" | "current-state" | "monetary-closing" | "report-manual-input";
   columns: readonly ReportSourceColumn[];
   notes: string;
 }

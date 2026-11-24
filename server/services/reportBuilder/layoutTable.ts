@@ -30,6 +30,20 @@ export function prepareLayoutTable(section: TemplateTable, data: ReportSourceRes
   if (["erp-logistics", "sp-logistics"].includes(data.source) && section.columns.some((c) => c.field === "storedAmount") && !section.columns.some((c) => c.field === "amountBasis")) {
     throw new WorksheetLayoutError("INVALID_FIELD", "Stored container amount requires visible source basis");
   }
+  if (data.source === "account-statement") {
+    if (section.filters.length || !["rowKind", "runningBalance", "currency"].every(field => section.columns.some(c => c.field === field)) ||
+        section.totals.some(t => t.operation !== "sum" || !["debit","credit"].includes(t.targetField) || t.unit.kind !== "currency" || t.unit.code !== "USD" || t.unit.currencyField !== "currency")) {
+      throw new WorksheetLayoutError("INVALID_FIELD", "Statement requires complete chronological rows, visible balance basis and only USD movement sums");
+    }
+  }
+  if (data.source === "manual-inputs" && section.columns.some(c => c.field === "amount") &&
+      !["inputKey","kind","currency","unit","revision"].every(field => section.columns.some(c => c.field === field))) {
+    throw new WorksheetLayoutError("INVALID_FIELD", "Manual amounts require visible key, type, unit and revision");
+  }
+  if (data.source === "manual-inputs" && section.totals.some(t => t.operation === "sum" && (t.targetField !== "amount" ||
+      (t.unit.kind === "currency" ? t.unit.currencyField !== "currency" : data.rows.some(r => r.kind !== "quantity" || r.unit !== (t.unit.kind === "quantity" ? t.unit.label : null)))))) {
+    throw new WorksheetLayoutError("INVALID_TOTAL", "Manual input total requires explicit matching units");
+  }
   const issues = tableFieldIssues(section, data.columns);
   if (issues.length) throw new WorksheetLayoutError("INVALID_FIELD", "Invalid table fields, filters or totals");
   const descriptors = new Map(data.columns.map((column) => [column.key, column]));
