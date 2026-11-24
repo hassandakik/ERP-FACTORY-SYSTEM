@@ -1,13 +1,12 @@
 import type { TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { editorFootprints } from "./editorModel";
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
+import { columnLabel } from "./editorGridLabels";
+import { EditorGridCell } from "./EditorGridCell";
+import { FootprintChips } from "./FootprintChips";
+export { columnLabel };
 const ROWS = 16,
   COLS = 10;
-export function columnLabel(index: number): string {
-  let result = "";
-  for (let n = index; n > 0; n = Math.floor((n - 1) / 26)) result = String.fromCharCode(65 + ((n - 1) % 26)) + result;
-  return result;
-}
 interface Props {
   sheet: TemplateWorksheet;
   row: number;
@@ -50,68 +49,24 @@ export function EditorGrid({ sheet, row, column, selectedKey, onSelect }: Props)
                 <th scope="row" className="border bg-muted font-normal">
                   {r}
                 </th>
-                {columns.map((c) => {
-                  const hits = footprints.filter(
-                    (f) => r >= f.bounds.top && r <= f.bounds.bottom && c >= f.bounds.left && c <= f.bounds.right
-                  );
-                  const f = hits.find((v) => v.key === selectedKey) ?? hits[0];
-                  const section = sheet.sections.find((s) => s.key === f?.key);
-                  const anchor = f?.bounds.top === r && f.bounds.left === c;
-                  const text =
-                    anchor && section
-                      ? section.kind === "label"
-                        ? section.text
-                        : section.kind === "pending"
-                          ? section.label
-                          : section.key
-                      : "";
-                  const selected = row === r && column === c;
-                  return (
-                    <td key={c} className="border p-0 align-top">
-                      <button
-                        type="button"
-                        aria-label={columnLabel(c) + r + (section ? " " + section.key : " empty")}
-                        aria-pressed={selected}
-                        className={
-                          "block h-9 w-full overflow-hidden whitespace-nowrap px-1 text-left focus-visible:outline focus-visible:outline-2 " +
-                          (hits.length > 1
-                            ? "bg-destructive/20"
-                            : selected
-                              ? "bg-primary/20"
-                              : f
-                                ? "bg-muted"
-                                : "bg-background")
-                        }
-                        title={text || section?.key}
-                        onClick={() => onSelect(r, c, section?.key ?? null)}
-                      >
-                        {text}
-                        {anchor && f?.dynamic ? " ↕" : ""}
-                      </button>
-                    </td>
-                  );
-                })}
+                {columns.map((c) => (
+                  <EditorGridCell
+                    key={c}
+                    sheet={sheet}
+                    footprints={footprints}
+                    r={r}
+                    c={c}
+                    selectedKey={selectedKey}
+                    selected={row === r && column === c}
+                    onSelect={onSelect}
+                  />
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap gap-2 text-xs">
-        {footprints.map((f) => (
-          <button
-            type="button"
-            key={f.key}
-            className="rounded border px-2 py-1"
-            aria-pressed={selectedKey === f.key}
-            onClick={() => onSelect(Math.min(f.bounds.top, L.rows), Math.min(f.bounds.left, L.columns), f.key)}
-          >
-            {f.key} · {columnLabel(f.bounds.left)}
-            {f.bounds.top}
-            {f.dynamic ? " (dynamic)" : ""}
-            {f.conflict || f.outside ? " — review" : ""}
-          </button>
-        ))}
-      </div>
+      <FootprintChips footprints={footprints} selectedKey={selectedKey} onSelect={onSelect} />
     </div>
   );
 }
