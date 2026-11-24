@@ -18,7 +18,8 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
       if (!imported || sheet.sections.some((s) => {
         const sample = imported.samples.find((entry) => entry.sectionKey === s.key);
         return !sample || ((s.kind === "label" || s.kind === "formula") && !sample.labelRow) ||
-          (s.kind === "table" && (!sample.headerRow || !sample.detailRows?.length || (!!s.totals.length && !sample.footerRow)));
+          (s.kind === "table" && (!sample.headerRow || !sample.detailRows?.length || (!!s.totals.length && !sample.footerRow))) ||
+          (s.kind === "financial" && (!sample.headerRow || !sample.detailRows?.length || (s.financial.grandTotal && !sample.footerRow)));
       })) {
         issues.push({ code: "IMPORTED_STYLE_MAPPING_REQUIRED", sheetKey: sheet.key });
       }
@@ -27,10 +28,17 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
     for (const section of sheet.sections) {
       const location = { sheetKey: sheet.key, sectionKey: section.key };
       if (section.kind === "pending") issues.push({ code: "UNMAPPED_SECTION", ...location });
-      const width = section.kind === "table" ? section.columns.length : section.kind === "label" ? section.span : 1;
+      const width = section.kind === "table" ? section.columns.length : section.kind === "financial" ? section.financial.columns.length : section.kind === "label" ? section.span : 1;
       if ((!section.placement || section.placement.direction !== "right") && section.anchor.column + width - 1 > L.columns ||
-          (!section.placement || section.placement.direction !== "below") && section.anchor.row + (section.kind === "table" ? 1 + (section.totals.length ? 1 : 0) : 0) > L.rows) {
+          (!section.placement || section.placement.direction !== "below") && section.anchor.row + (section.kind === "table" ? 1 + (section.totals.length ? 1 : 0) : section.kind === "financial" ? section.financial.groups.length + (section.financial.grandTotal ? 1 : 0) : 0) > L.rows) {
         issues.push({ code: "SECTION_OUTSIDE_WORKSHEET", ...location });
+      }
+      if (section.kind === "financial") {
+        for (const group of section.financial.groups) {
+          used.add(group.bindingKey);
+          if (bindings.get(group.bindingKey)?.source !== "account-balances") issues.push({ code: "INVALID_FINANCIAL_BINDING", ...location, bindingKey: group.bindingKey });
+        }
+        continue;
       }
       if (section.kind !== "table") continue;
       used.add(section.bindingKey);

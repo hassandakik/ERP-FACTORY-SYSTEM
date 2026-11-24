@@ -1,4 +1,4 @@
-import { templateDefinitionSchema, type TemplateWorksheet, type TemplateSection } from "@shared/reportBuilder/templateDefinition";
+import { templateDefinitionSchema, type TemplateWorksheet, type TemplateSection, type TemplateBinding } from "@shared/reportBuilder/templateDefinition";
 import { REPORT_ACCOUNT_KINDS, type ReportAccountKind, type ReportSourceResult } from "@shared/reportBuilder/dataSources";
 import type { ReportSnapshot } from "@shared/reportBuilder/snapshot";
 import {
@@ -9,6 +9,8 @@ import { resolveLayoutDatasets } from "./layoutSnapshot";
 import { prepareLayoutTable, type PreparedTable } from "./layoutTable";
 import { freezeReportData } from "./snapshotProvenance";
 import { evaluateReportFormulas } from "./formulaEngine";
+import { prepareFinancialAnalysis, type PreparedFinancial } from "./financialAnalysisEngine";
+import type { FinancialSectionResult } from "@shared/reportBuilder/financialAnalysis";
 
 export function rectanglesOverlap(a: CellRectangle, b: CellRectangle): boolean {
   return a.top <= b.bottom && a.bottom >= b.top && a.left <= b.right && a.right >= b.left;
@@ -16,13 +18,20 @@ export function rectanglesOverlap(a: CellRectangle, b: CellRectangle): boolean {
 const rect = (top: number, left: number, height: number, width: number): CellRectangle =>
   ({ top, left, bottom: top + height - 1, right: left + width - 1 });
 
-function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceResult>, consume: (cells: number) => void): PlannedWorksheet {
+function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceResult>, bindings: ReadonlyMap<string, TemplateBinding>, financialResults: FinancialSectionResult[], consume: (cells: number) => void): PlannedWorksheet {
   const byKey = new Map(sheet.sections.map((section) => [section.key, section]));
   const placed = new Map<string, SectionRange>();
   const tables = new Map<string, PreparedTable>();
+  const financial = new Map<string, PreparedFinancial>();
   const visiting = new Set<string>();
   for (const section of sheet.sections) {
     if (section.kind === "pending") throw new WorksheetLayoutError("UNMAPPED_SECTION", "Imported section still needs mapping");
+    if (section.kind === "financial") {
+      const prepared = prepareFinancialAnalysis(section, sheet.key, bindings, datasets);
+      financial.set(section.key, prepared);
+      financialResults.push(prepared.result);
+      continue;
+    }
     if (section.kind !== "table") continue;
     const dataset = datasets.get(section.bindingKey);
     if (!dataset) throw new WorksheetLayoutError("MISSING_DATASET", "Required table dataset unavailable");
@@ -44,8 +53,10 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       else left = target.right + section.placement.gap + 1;
     }
     const table = tables.get(section.key);
-    const width = table?.width ?? (section.kind === "label" ? section.span : 1);
-    const height = table?.height ?? 1;
+    const analysis = financial.get(section.key);
+    const grid = table ?? analysis;
+    const width = grid?.width ?? (section.kind === "label" ? section.span : 1);
+    const height = grid?.height ?? 1;
     const bounds = rect(top, left, height, width);
     if (bounds.top < 1 || bounds.left < 1 || bounds.bottom > L.rows || bounds.right > L.columns) {
       throw new WorksheetLayoutError("LAYOUT_LIMIT", "Section exceeds supported worksheet bounds");
@@ -54,18 +65,18 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       if (rectanglesOverlap(bounds, other.bounds)) throw new WorksheetLayoutError("COLLISION", "Worksheet sections overlap: " + other.key + " / " + section.key);
     }
     consume(height * width);
-    const rowCount = table?.rows.length ?? 0;
-    const data = table && rowCount ? rect(top + 1, left, rowCount, width) : null;
+    const rowCount = grid?.rows.length ?? 0;
+    const data = grid && rowCount ? rect(top + 1, left, rowCount, width) : null;
     const range: SectionRange = {
       key: section.key, kind: section.kind, originalAnchor: { ...section.anchor }, bounds,
-      header: table ? rect(top, left, 1, width) : null,
+      header: grid ? rect(top, left, 1, width) : null,
       data, empty: table && !rowCount ? rect(top + 1, left, 1, width) : null,
-      footer: table?.totals.size ? rect(bounds.bottom, left, 1, width) : null,
+      footer: table?.totals.size || analysis?.footer ? rect(bounds.bottom, left, 1, width) : null,
       rowCount, recordIdentities: table?.rows.map((row) => ({
         companyId: row.companyId, recordId: row.recordId,
         ...(table.section.bindingKey && datasets.get(table.section.bindingKey)?.source === "account-balances" &&
           REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind) ? { accountKind: row.kind as ReportAccountKind } : {}),
-      })), columns: table?.fields.map((field, i) => ({
+      })), columns: grid?.fields.map((field, i) => ({
         field: field.key, type: field.type, column: left + i,
         data: data ? rect(data.top, left + i, rowCount, 1) : null,
       })) ?? [],
@@ -83,6 +94,18 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
     if (section.kind === "label") {
       cells.push({ row: top, column: left, value: section.text, type: "text", role: "label" });
       if (right > left) merges.push(range.bounds);
+      continue;
+    }
+    if (section.kind === "financial") {
+      const analysis = financial.get(section.key)!;
+      section.financial.columns.forEach((column, i) => cells.push({ row: top, column: left + i, value: column.header, type: "text", role: "header" }));
+      analysis.rows.forEach((row, i) => analysis.fields.forEach((field, j) => {
+        cells.push({ row: top + i + 1, column: left + j, value: row[field.key as keyof typeof row], type: field.type, role: "detail" });
+      }));
+      if (analysis.footer && range.footer) {
+        const footer = analysis.footer;
+        analysis.fields.forEach((field, j) => cells.push({ row: range.footer!.top, column: left + j, value: footer[field.key as keyof typeof footer], type: field.type, role: "footer" }));
+      }
       continue;
     }
     if (section.kind === "formula") continue; // Calculated after every worksheet has resolved its ranges.
@@ -119,13 +142,15 @@ export function planReportWorksheets(input: unknown, snapshot: ReportSnapshot | 
   const definition = parsed.data;
   const datasets = resolveLayoutDatasets(definition, snapshot);
   let occupiedCells = 0;
+  const bindings = new Map(definition.bindings.map((b) => [b.key, b]));
+  const financialResults: FinancialSectionResult[] = [];
   const sheets = definition.worksheets.map((sheet) => {
     if (!sheet.sections.length) throw new WorksheetLayoutError("INVALID_TEMPLATE", "Empty worksheet definition");
-    return planSheet(sheet, datasets, (count) => {
+    return planSheet(sheet, datasets, bindings, financialResults, (count) => {
       occupiedCells += count;
       if (occupiedCells > L.occupiedCells) throw new WorksheetLayoutError("LAYOUT_LIMIT", "Report layout exceeds occupied cell budget");
     });
   });
-  const calculated = evaluateReportFormulas(definition, sheets);
-  return freezeReportData({ version: 1, origin: definition.origin, importReview: definition.importReview, snapshotSha256: snapshot?.metadata.sha256 ?? null, sheets: calculated.sheets, occupiedCells, formulaResults: calculated.formulaResults });
+  const calculated = evaluateReportFormulas(definition, sheets, financialResults);
+  return freezeReportData({ version: 1, origin: definition.origin, importReview: definition.importReview, snapshotSha256: snapshot?.metadata.sha256 ?? null, sheets: calculated.sheets, occupiedCells, financialResults, formulaResults: calculated.formulaResults });
 }

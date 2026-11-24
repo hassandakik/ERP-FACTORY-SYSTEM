@@ -24,6 +24,13 @@ export const financialConfigSchema = z.object({
       v.columns[0].field !== "label" || !v.columns.some((c) => FINANCIAL_METRICS.some((m) => m === c.field))) {
     ctx.addIssue({ code: "custom", message: "Financial columns require unique fields, a leading label and at least one metric; group keys must be unique" });
   }
+  if ((v.presentation === "detailed" || v.presentation === "both" || v.presentation === "by-company") &&
+      !v.columns.some((c) => c.field === "companyId")) {
+    ctx.addIssue({ code: "custom", message: "Detailed/company breakdown requires a company ID column" });
+  }
+  if (v.presentation === "both" && !v.columns.some((c) => c.field === "rowType")) {
+    ctx.addIssue({ code: "custom", message: "Combined and detailed presentation requires a row type column" });
+  }
   if (v.grandTotal && new Set(v.groups.map((g) => g.sign)).size !== 1) {
     ctx.addIssue({ code: "custom", message: "Grand total requires a common balance sign convention" });
   }

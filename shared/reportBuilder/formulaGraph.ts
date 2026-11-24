@@ -31,6 +31,14 @@ export function formulaGraphIssues(worksheets: readonly TemplateWorksheet[]): st
         else { dependencies.push(target); units.set(node.key, referenced.formula.unit); }
         continue;
       }
+      if (node.op === "financial") {
+        const target = node.target;
+        if (referenced?.kind !== "financial" ||
+            (target.kind === "grand" ? !referenced.financial.grandTotal : !referenced.financial.groups.some((g) => g.key === target.groupKey))) {
+          issues.add("Unknown financial result reference");
+        } else units.set(node.key, { kind: "currency", code: "USD" });
+        continue;
+      }
       if (referenced?.kind !== "table") { issues.add("Unknown formula table reference"); continue; }
       if (node.op === "count") units.set(node.key, recordsUnit);
       if ("field" in node) {

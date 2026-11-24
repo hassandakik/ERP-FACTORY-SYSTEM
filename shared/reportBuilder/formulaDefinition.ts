@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { REPORT_ACCOUNT_KINDS } from "./dataSources";
+import { FINANCIAL_METRICS } from "./financialAnalysis";
 
 export const FORMULA_LIMITS = { formulas: 128, nodesPerFormula: 64, nodes: 4096, rangeReads: 250000, digits: 60 } as const;
 const key = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,79}$/);
@@ -17,6 +18,9 @@ const ref = { sheetKey: key, sectionKey: key };
 const instruction = z.discriminatedUnion("op", [
   z.object({ key, op: z.literal("constant"), value: number, unit: formulaUnitSchema }).strict(),
   z.object({ key, op: z.literal("formula"), ...ref }).strict(),
+  z.object({ key, op: z.literal("financial"), ...ref, target: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("group"), groupKey: key }).strict(), z.object({ kind: z.literal("grand") }).strict(),
+  ]), metric: z.enum(FINANCIAL_METRICS) }).strict(),
   z.object({ key, op: z.literal("count"), ...ref }).strict(),
   z.object({ key, op: z.literal("total"), ...ref, field: key }).strict(),
   z.object({ key, op: z.enum(["sum", "min", "max"]), ...ref, field: key }).strict(),
