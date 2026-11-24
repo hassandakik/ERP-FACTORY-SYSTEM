@@ -72,7 +72,7 @@ if (recoveryRunbook.includes("production RPO is certified") || recoveryRunbook.i
   failures.push("Recovery runbook must not claim production RPO/RTO certification from CI rehearsal evidence.");
 }
 
-const resilienceWorkflow = requireMarkers(".github/workflows/nightly.yml", [
+const resilienceWorkflow = requireMarkers(".github/workflows/resilience-rehearsal.yml", [
   "schedule:",
   "workflow_dispatch:",
   "cron:",
@@ -89,7 +89,7 @@ const resilienceWorkflow = requireMarkers(".github/workflows/nightly.yml", [
 
 // Renovate bumps the digest, so require a full-SHA pin rather than one specific SHA.
 if (!/actions\/upload-artifact@[0-9a-f]{40}\b/.test(resilienceWorkflow)) {
-  failures.push(".github/workflows/nightly.yml: actions/upload-artifact must be pinned to a full commit SHA.");
+  failures.push(".github/workflows/resilience-rehearsal.yml: actions/upload-artifact must be pinned to a full commit SHA.");
 }
 
 if (!/^  schedule:/m.test(resilienceWorkflow)) {

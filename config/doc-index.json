@@ -680,6 +680,8 @@
     "docs/archive/type-env-phase4-guards.md": "record",
     "docs/RUNBOOK.md": "reference",
     "docs/ONBOARDING.md": "reference",
-    "docs/MODULE-MAP.md": "reference"
+    "docs/MODULE-MAP.md": "reference",
+    "docs/operations/ci-workflow-guide.md": "reference",
+    "docs/superpowers/plans/2026-11-24-ci-workflow-simplification.md": "reference"
   }
 }

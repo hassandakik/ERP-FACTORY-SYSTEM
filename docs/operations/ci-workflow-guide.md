@@ -1,0 +1,96 @@
+# CI workflow ownership and validation
+
+PR validation protects a proposed change. Main Certification verifies the exact merged revision. Release packaging, operational rehearsals, and repair automation have separate entry points so they do not produce irrelevant PR check rows.
+
+## Required PR checks
+
+The ten contexts in `config/pr-protection-policy.json` match the active `Protect main` ruleset observed on 2026-11-24. This change does not modify GitHub settings.
+
+| Producer | Required contexts |
+| --- | --- |
+| `pr-checks.yml` | `Check / Build / Lint / Test`, `actionlint`, `zizmor`, `Classified untranslated-text audit` |
+| `security.yml` | `Secret scan`, `Dependency audit`, `Focused security readiness`, `Analyze JavaScript / TypeScript`, `Semgrep CE new-findings gate`, `Dependency Review` |
+
+`Dependency Review` remains an explicit compatibility producer that fails when its dependency audit does not succeed. The policy previously called it retired even though GitHub still required it; both the policy and this documentation now reflect the live requirement.
+
+Required producer workflows must run on every PR targeting `main`. They cannot use workflow-level path filters. The policy verifier parses YAML, checks exact job names, and rejects missing PR events, restricted paths, branch exclusions, and missing synchronization events. It runs inside the always-selected Repository Audits lane, whose result is enforced by the aggregate check. The read-only maintenance audit also checks the live rules against this policy.
+
+## Which workflow to use
+
+| Workflow | Automatic events | Manual entry point and purpose |
+| --- | --- | --- |
+| `pr-checks.yml` | PR to main | `only: all`, `ci`, `ui-quality`, `actions-quality`, `protection-policy`, `code-file-line-policy`, or `database-migrations` |
+| `security.yml` | PR, main CodeQL, existing security schedules | `all`, `security`, `codeql`, or `security-fuzz`; full Semgrep is in security maintenance |
+| `domain-contracts.yml` | Relevant PR changes | `only: all`, `offline`, `stock-transfer`, or `intercompany` |
+| `e2e.yml` | Relevant PR changes and main business journeys | `all`, `business-journeys`, or `realtime-verification` |
+| `native-builds.yml` | Relevant PR/main shell checks; weekly Gradle integrity | `all`, `desktop-shell`, `mobile-shell`, or `gradle-wrapper-integrity` |
+| `nightly.yml` | Relevant PR mutation checks; daily mutation schedule | Mutation testing; no rehearsal selector |
+| `bots.yml` | Dependabot PR events | No manual entry point |
+| `post-merge.yml` | Main push | `all`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` also includes source-size and migrations |
+| `main-certification.yml` | Main push | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
+| `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
+| `desktop-release.yml` | `desktop-v*` tags | MSIX packaging with a `version` input |
+| `resilience-rehearsal.yml` | Sunday 03:17 UTC | Disposable backup/restore rehearsal; no `only` input |
+| `repair-intake.yml` | Completed Security runs originating from a main push | Evidence intake with summary, HTTPS evidence URL, and validated main base |
+| `repo-manual.yml` | None | Informational full source line-count report |
+
+Other entry points keep their existing contracts: `repo-maintenance.yml`, `backup-restore-verification.yml`, `release.yml`, `remote-support-rollout-e2e.yml`, `pullfrog.yml`, `training-videos.yml`, `nightly-training-audit.yml`, `nightly-system-regression.yml`, and `publish-training-video.yml`. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
+
+## Historical phase checks and retained coverage
+
+| Previous phase jobs | Current owner | Preserved behavior |
+| --- | --- | --- |
+| Acceptance, encrypted snapshots, release-gate scripts, writer fence, phase 8 and phase 9 contracts | Offline and LAN Contracts | 32 distinct test files, seven fixed formatting paths, PostgreSQL 17 apply/drill proofs, and the separate Docker writer-fence test |
+| Stock-transfer source checks and schema integration | Stock Transfer Approval Contracts | 15 distinct test files; focused source tests run without a database URL; migration/certification steps use disposable PostgreSQL 18 and their original guard flags |
+| Hardcoded intercompany feature-branch job | Intercompany Contracts | 22 distinct test files, 70 fixed formatting inputs, PostgreSQL 18 migration/apply/verification; functional dependency paths replace the branch name |
+| Standalone full repository typecheck, frontend regression, and production-build wrappers | Core PR lanes; manual domain fallbacks | Full checks run once in their applicable core lane; manual domain runs retain equivalent full checks |
+| Factory theme | Post-merge validation | Theme contracts and the responsive browser matrix retain their original commands |
+
+The offline phase 8/9 merge uses the union of both suites, including the phase 9 boundary and policy tests. Focused backend and browser tests remain in the domain jobs because the core lane selection differs for client-only, server-only, and edge-script changes. Being included in a global test configuration is not enough to prove equivalent trigger coverage.
+
+Independent tests in a domain continue after a sibling test fails, provided dependency installation succeeded. No test failure is ignored. Database proofs require successful schema setup. Consolidation does mean an infrastructure failure in the shared checkout, install, or service startup blocks that domain job.
+
+The intercompany formatter exposed one existing formatting defect in `server/routes/voucherRoutes.ts`. Only its line wrapping changed; routing behavior is unchanged.
+
+## Change selection and accepted skips
+
+`scripts/ci-classify-changes.mjs` selects the core and UI lanes from one PR file-list retrieval. `scripts/ci-path-filter.mjs` also serves domain, browser, native, mutation, and post-merge selectors. Renames include both paths. Unavailable, malformed, empty, truncated, or inconsistent file information selects all applicable checks instead of silently narrowing protection.
+
+`scripts/ci-check-gate.mjs` rejects unsuccessful detection, missing or invalid flags, a selected job whose result is anything other than success, and an unselected job whose result is not skipped. Backend coverage must succeed whenever backend tests are selected. Coverage aggregation remains dependent on successful shards; a skip after a failed shard is a failure consequence, not an unnecessary check.
+
+The required untranslated-text job explicitly fails if selection is unavailable. Its own ratchet scripts and fixtures select that lane. Formatting uses a complete Git base-to-HEAD comparison with NUL-delimited paths, so API caps, errors, spaces, and newlines cannot become a false no-files success.
+
+Conditional native, domain, browser, mutation, and Dependabot jobs can still legitimately skip. Dependabot inspection is read-only, the write job revalidates author/repository/base/draft/head, and the final auto-merge request is bound to the inspected SHA. Repair intake executes no source or artifacts from the triggering run.
+
+## Inventory comparison
+
+Baseline: `2183b7453a74e64c0015c77dfb779f69721da14a`. The table expands the eight backend shards and covers the seven ordinary PR workflows observed in PRs [3414](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/pull/3414) and [3419](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/pull/3419). Narrow training and remote-support workflows can add checks when their own paths match.
+
+| Workflow group | Baseline job rows | Current job rows |
+| --- | ---: | ---: |
+| Core PR checks | 26 | 23 |
+| Phase/domain contracts | 14 | 4 |
+| Security | 9 | 7 |
+| Native | 5 | 4 |
+| E2E | 5 | 3 |
+| Bots | 4 | 2 |
+| Mutation/nightly | 3 | 2 |
+| **Total with backend shards selected** | **66** | **45** |
+
+This removes 21 ordinary PR job rows, a 31.8% reduction. The repository has more workflow files because maintenance and releases now have independent event entry points. YAML file count is not the number of PR checks.
+
+Historical PR 3414 had 28 successful, 10 failed, and 28 skipped jobs. PR 3419 had 33 successful, 10 failed, and 23 skipped jobs. Their summed non-skipped job elapsed times were 240.05 and 242.13 minutes; their observed execution spans were 82m53s and 77m31s. These are elapsed-time proxies, not billed minutes. Both historical runs failed, so they are not a controlled performance comparison with a passing cleanup PR.
+
+## Dependency and build decision
+
+Keep the existing lockfile-based npm download caches and fresh `npm ci`. Do not share mutable `node_modules` between jobs; installation includes repository setup behavior. Domain consolidation shares one installation per functional job while preserving its focused suites and isolated database.
+
+The eight backend build steps totaled only 89 seconds in PR 3414 and 86 seconds in PR 3419. Their producer Build jobs took 68 and 60 seconds including setup and installation. A new `needs: build` dependency would serialize work that currently overlaps. A zero-transfer, sufficient-runner estimate adds roughly 47–60 seconds per shard before testing; artifact transfer would add more. The proposed artifact-reuse experiment was therefore removed before delivery.
+
+Main Certification's successful [exact-baseline run](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/actions/runs/45400655105) also showed the benefit of parallelism: all backend jobs began before static checks finished, seven completed their local build first, and the smoke job finished first. Main Certification remains byte-for-byte unchanged. No measured hosted speedup is claimed by this structural cleanup.
+
+## Validation and deployment boundary
+
+Local validation covers workflow syntax/security, executable classifier/gate/policy regression cases, domain selectors, focused offline and stock-transfer suites, formatting, type checking, production build, and repository audits. The PR checks provide the final hosted evidence for its head. Docker-backed integration and online security publication are verified in their hosted jobs, not inferred from a YAML parser.
+
+`render.yaml`, `build.mjs`, release scripts, production settings, and deployment credentials are unchanged. The repository records a difference between the intended `checksPass` Blueprint setting and the last observed live Render setting; see `docs/RUNBOOK.md`. This CI cleanup does not establish or change a live Render deployment gate. A release still requires the governed PR and successful certification of the resulting main SHA under the release policy.

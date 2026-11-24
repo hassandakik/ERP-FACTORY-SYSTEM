@@ -1,113 +1,125 @@
-/**
- * The formatting gates agree on what they check.
- *
- * GitHub Actions is the canonical formatting gate. CircleCI is now only a
- * fail-closed compatibility bridge for required legacy status contexts, so it
- * intentionally does not run Prettier or maintain a second changed-file
- * selection.
- *
- * A gate that only sometimes applies is worse than no gate: it teaches people
- * that green means formatted. These tests pin the canonical workflow selection
- * to the local `npm run format:check:changed` command, so widening one without
- * the other fails here rather than in somebody's pull request.
- */
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
-import { describe, expect, it } from "vitest";
+const formatScript = "format:check:changed";
+const formatter = "scripts/check-changed-file-formatting.mjs";
+const read = (file: string) => fs.readFileSync(file, "utf8");
+const directories = ["client/src", "server", "shared", "tests", "scripts"];
+const extensions = ["css", "mjs", "ts", "tsx"];
+const lastCommit = directories.flatMap((directory) =>
+  extensions.map((extension) => `${directory}/changed.${extension}`)
+);
+const fullBranch = [...lastCommit, "shared/earlier.ts"];
 
-const WORKFLOW_FILES = [".github/workflows/pr-checks.yml"] as const;
-const CIRCLECI_CONFIG = ".circleci/config.yml";
-const LOCAL_SCRIPT = "scripts/check-changed-file-formatting.mjs";
-
-function read(relativePath: string): string {
-  return fs.readFileSync(path.join(process.cwd(), relativePath), "utf8");
-}
-
-/** The directory scope that feeds Prettier in each workflow. */
-function workflowPaths(source: string): string[] {
-  if (source.includes("gh api --paginate")) {
-    return ["client/src", "server", "shared", "tests", "scripts"];
-  }
-  const match = source.match(/git diff --name-only --diff-filter=ACMR -z [^\n]*? -- ([^\n|]+)/);
-  if (!match) throw new Error("No changed-file git diff found in this workflow");
-  return match[1].trim().split(/\s+/);
-}
-
-/** The extension alternation the same pipeline greps for. */
-function workflowExtensions(source: string): string[] {
-  if (source.includes("gh api --paginate")) {
-    return ["css", "mjs", "ts", "tsx"];
-  }
-  const match = source.match(/grep -zE '\\\.\(([^)]+)\)\$'/);
-  if (!match) throw new Error("No extension filter found in this workflow");
-  return match[1].split("|").sort();
+type Step = { run?: string; env?: Record<string, string> };
+function workflowStep(workflow: string, job: string): Step & { run: string } {
+  const steps: Step[] = parse(read(`.github/workflows/${workflow}.yml`)).jobs[job].steps;
+  const formatting = steps.filter(
+    (step): step is Step & { run: string } => typeof step.run === "string" && step.run.includes(formatScript)
+  );
+  expect(formatting).toHaveLength(1);
+  return formatting[0];
 }
 
 describe("formatting gate parity", () => {
-  it("checks the same directories in every workflow that runs the gate", () => {
-    const perWorkflow = WORKFLOW_FILES.map((file) => [file, workflowPaths(read(file))] as const);
-    const [, reference] = perWorkflow[0];
+  let root: string;
+  let base: string;
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+  const write = (file: string, content: string) => {
+    const target = path.join(root, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  };
 
-    for (const [file, paths] of perWorkflow) {
-      expect(paths, `${file} checks a different set of directories`).toEqual(reference);
+  beforeAll(() => {
+    root = fs.mkdtempSync(path.join(tmpdir(), "formatting-parity-"));
+    git("init", "-q", "--initial-branch=main");
+    git("config", "user.name", "Formatting fixture");
+    git("config", "user.email", "ci@example.invalid");
+    git("config", "core.hooksPath", "/dev/null");
+    const scripts = JSON.parse(read("package.json")).scripts;
+    write("package.json", JSON.stringify({ scripts: { [formatScript]: scripts[formatScript] } }));
+    write(formatter, read(formatter));
+    write("server/deleted.ts", "export const removed = true;\n");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    base = git("rev-parse", "HEAD");
+    git("update-ref", "refs/remotes/origin/main", base);
+    git("switch", "-qc", "feature");
+    write("shared/earlier.ts", "export const earlier = true;\n");
+    git("add", ".");
+    git("commit", "-qm", "earlier change");
+    git("rm", "-q", "server/deleted.ts");
+    for (const file of [
+      ...lastCommit,
+      "client/public/outside.ts",
+      "docs/outside.mjs",
+      "server/other.js",
+      "tests/other.json",
+    ]) {
+      write(file, "fixture\n");
     }
-    // Named explicitly so widening the set is a deliberate edit here too.
-    expect(reference).toEqual(["client/src", "server", "shared", "tests", "scripts"]);
+    git("add", ".");
+    git("commit", "-qm", "latest change");
+    write(
+      "node_modules/prettier/bin/prettier.cjs",
+      'require("node:fs").writeFileSync("selected.json", JSON.stringify(process.argv.slice(2)));'
+    );
+  });
+  afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  // Run the checked-in shell, including its choice of base, with the real npm
+  // formatting command. Other npm checks in the Main Certification step have
+  // their own jobs/tests and are outside this disposable source fixture.
+  function expectSelection(shell: string, env: Record<string, string>, expected: string[]) {
+    const capture = path.join(root, "selected.json");
+    fs.rmSync(capture, { force: true });
+    const onlyFormatting = `npm() { if [[ "$1" == run && "$2" == "${formatScript}" ]]; then command npm "$@"; fi; }`;
+    execFileSync("bash", ["-e", "-c", `${onlyFormatting}\n${shell}`], {
+      cwd: root,
+      env: {
+        PATH: process.env.PATH,
+        RUNNER_TEMP: root,
+        npm_config_userconfig: "/dev/null",
+        npm_config_cache: path.join(root, "npm-cache"),
+        ...env,
+      },
+    });
+    const [option, ...files] = JSON.parse(read(capture)) as string[];
+    expect(option).toBe("--check");
+    expect(files.sort()).toEqual([...expected].sort());
+  }
+
+  it("checks supported files across the local branch, excluding deleted and out-of-scope files", () => {
+    expectSelection(`npm run ${formatScript}`, {}, fullBranch);
   });
 
-  it("checks the same file extensions in every workflow that runs the gate", () => {
-    const perWorkflow = WORKFLOW_FILES.map((file) => [file, workflowExtensions(read(file))] as const);
-    const [, reference] = perWorkflow[0];
-
-    for (const [file, extensions] of perWorkflow) {
-      expect(extensions, `${file} checks a different set of extensions`).toEqual(reference);
-    }
-    expect(reference).toEqual(["css", "mjs", "ts", "tsx"]);
+  it("checks the same paths across the whole PR from its declared base", () => {
+    const step = workflowStep("pr-checks", "lint-format");
+    expect(step.env?.PR_BASE_SHA).toBe("${{ github.event.pull_request.base.sha }}");
+    expectSelection(step.run, { GITHUB_EVENT_NAME: "pull_request", PR_BASE_SHA: base }, fullBranch);
+    expectSelection(
+      step.run,
+      { GITHUB_EVENT_NAME: "pull_request", PR_BASE_SHA: git("rev-parse", "HEAD^") },
+      lastCommit
+    );
   });
 
-  it("does not pass deleted files to Prettier", () => {
-    const github = read(WORKFLOW_FILES[0]);
-    const local = read(LOCAL_SCRIPT);
-
-    const excludesRemovedGithubFiles = github.includes('select(.status != "removed")');
-    const filtersLocalDiffToPresentFiles = local.includes('"--diff-filter=ACMR"');
-
-    expect(excludesRemovedGithubFiles).toBe(true);
-    expect(filtersLocalDiffToPresentFiles).toBe(true);
+  it("compares manual PR validation and Main Certification to the first parent", () => {
+    const pr = workflowStep("pr-checks", "lint-format");
+    expectSelection(pr.run, { GITHUB_EVENT_NAME: "workflow_dispatch", PR_BASE_SHA: "" }, lastCommit);
+    const main = workflowStep("main-certification", "static");
+    expectSelection(main.run, { GITHUB_EVENT_NAME: "push" }, lastCommit);
   });
 
   it("keeps CircleCI as a formatting-free compatibility bridge", () => {
-    const circle = read(CIRCLECI_CONFIG);
-
+    const circle = read(".circleci/config.yml");
     expect(circle).toContain("github-ci-gate");
     expect(circle).not.toContain("--diff-filter=ACMR");
     expect(circle).not.toContain("prettier");
-  });
-
-  it("gives developers a local check with the same selection", () => {
-    const script = read(LOCAL_SCRIPT);
-    const directories = script.match(/const DIRECTORIES = \[([^\]]+)\]/);
-    const extensions = script.match(/const EXTENSIONS = \/\\\.\(([^)]+)\)\$\//);
-
-    expect(directories, `${LOCAL_SCRIPT} must declare DIRECTORIES`).not.toBeNull();
-    expect(extensions, `${LOCAL_SCRIPT} must declare EXTENSIONS`).not.toBeNull();
-
-    const declaredDirectories = directories![1]
-      .split(",")
-      .map((entry) => entry.trim().replace(/^["']|["']$/g, ""))
-      .filter(Boolean);
-
-    // The point of the local script is that running it means CI will agree.
-    expect(declaredDirectories).toEqual(workflowPaths(read(WORKFLOW_FILES[0])));
-    expect(extensions![1].split("|").sort()).toEqual(workflowExtensions(read(WORKFLOW_FILES[0])));
-  });
-
-  it("exposes the local check as an npm script", () => {
-    const packageJson = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
-
-    // Exact, not a substring: the point is that `npm run format:check:changed`
-    // invokes the one script the tests above pin, and an exact match says which.
-    expect(packageJson.scripts["format:check:changed"]).toBe(`node ${LOCAL_SCRIPT}`);
   });
 });
