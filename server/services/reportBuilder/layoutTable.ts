@@ -1,0 +1,58 @@
+import Decimal from "decimal.js";
+import type { TemplateTable } from "@shared/reportBuilder/templateDefinition";
+import type { ReportSourceResult, ReportSourceColumn, ReportSourceRow, ReportCellValue } from "@shared/reportBuilder/dataSources";
+import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
+
+const ExactDecimal = Decimal.clone({ precision: 100 });
+export interface PreparedTable {
+  readonly section: TemplateTable;
+  readonly fields: readonly ReportSourceColumn[];
+  readonly rows: readonly ReportSourceRow[];
+  readonly totals: ReadonlyMap<string, ReportCellValue>;
+  readonly height: number;
+  readonly width: number;
+}
+
+function decimal(value: ReportCellValue): Decimal {
+  if ((typeof value !== "string" && typeof value !== "number") ||
+      !/^-?\d+(\.\d+)?$/.test(String(value)) || String(value).length > 60) {
+    throw new WorksheetLayoutError("INVALID_TOTAL", "Total requires a bounded, non-null numeric value");
+  }
+  return new ExactDecimal(value);
+}
+
+export function prepareLayoutTable(section: TemplateTable, data: ReportSourceResult): PreparedTable {
+  const descriptors = new Map(data.columns.map((column) => [column.key, column]));
+  const field = (name: string): ReportSourceColumn => {
+    const column = descriptors.get(name);
+    if (!column) throw new WorksheetLayoutError("INVALID_FIELD", "Table references an unavailable source field");
+    return column;
+  };
+  const fields = section.columns.map((column) => field(column.field));
+  for (const filter of section.filters) field(filter.field);
+  // No coercion: a decimal string is not a number; null is not empty text.
+  const rows = data.rows.filter((row) => section.filters.every((filter) => row[filter.field] === filter.equals));
+  if (!rows.length && !section.allowEmpty) throw new WorksheetLayoutError("EMPTY_REQUIRED_TABLE", "Required table has no matching records");
+  const totals = new Map<string, ReportCellValue>();
+  for (const total of section.totals) {
+    if (total.operation === "count") {
+      totals.set(total.targetField, rows.length);
+      continue;
+    }
+    const column = field(total.targetField);
+    if (column.type !== "decimal" && column.type !== "integer") {
+      throw new WorksheetLayoutError("INVALID_TOTAL", "Sum requires a numeric source field");
+    }
+    if (total.unit.kind === "currency") {
+      const currency = total.unit;
+      if (field(currency.currencyField).type !== "text" || rows.some((row) => row[currency.currencyField] !== currency.code)) {
+        throw new WorksheetLayoutError("INVALID_TOTAL", "Missing or mixed currency in table total");
+      }
+    }
+    // This is an explicitly configured same-unit column sum, not a canonical
+    // accounting balance or a currency conversion. Publication must validate the unit.
+    const sum = rows.reduce((acc, row) => acc.plus(decimal(row[total.targetField])), new ExactDecimal(0));
+    totals.set(total.targetField, sum.toFixed());
+  }
+  return { section, fields, rows, totals, height: 1 + Math.max(1, rows.length) + (totals.size ? 1 : 0), width: fields.length };
+}

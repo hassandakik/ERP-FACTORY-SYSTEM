@@ -30,13 +30,33 @@ const binding = z.object({
 }).strict();
 
 const anchor = z.object({ row: z.number().int().min(1).max(1048576), column: z.number().int().min(1).max(16384) }).strict();
+const placement = z.object({
+  relativeTo: templateKey,
+  direction: z.enum(["below", "right"]),
+  gap: z.number().int().min(0).max(100).default(1),
+}).strict();
+const scalar = z.union([z.string().max(500), z.number().int().safe(), z.boolean(), z.null()]);
+const filter = z.object({ field: templateKey, equals: scalar }).strict();
+const total = z.discriminatedUnion("operation", [
+  z.object({ operation: z.literal("count"), targetField: templateKey }).strict(),
+  z.object({ operation: z.literal("sum"), targetField: templateKey,
+    unit: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("quantity"), label: z.string().trim().min(1).max(50) }).strict(),
+      z.object({ kind: z.literal("currency"), code: z.string().regex(/^[A-Z]{3}$/), currencyField: templateKey }).strict(),
+    ]),
+  }).strict(),
+]);
 const section = z.discriminatedUnion("kind", [
-  z.object({ key: templateKey, kind: z.literal("label"), anchor, text: z.string().max(500) }).strict(),
-  z.object({ key: templateKey, kind: z.literal("table"), anchor, bindingKey: templateKey,
+  z.object({ key: templateKey, kind: z.literal("label"), anchor, placement: placement.optional(), text: z.string().max(500), span: z.number().int().min(1).max(256).default(1) }).strict(),
+  z.object({ key: templateKey, kind: z.literal("table"), anchor, placement: placement.optional(), bindingKey: templateKey,
     columns: z.array(z.object({ field: templateKey, header: z.string().trim().min(1).max(200) }).strict()).min(1).max(256),
     allowEmpty: z.boolean().default(true),
+    filters: z.array(filter).max(20).default([]),
+    totals: z.array(total).max(32).default([]),
+    footerLabel: z.string().trim().min(1).max(200).default("Total"),
+    emptyLabel: z.string().trim().min(1).max(200).default("No records"),
   }).strict(),
-  z.object({ key: templateKey, kind: z.literal("pending"), anchor, label: z.string().trim().min(1).max(200) }).strict(),
+  z.object({ key: templateKey, kind: z.literal("pending"), anchor, placement: placement.optional(), label: z.string().trim().min(1).max(200) }).strict(),
 ]);
 
 const worksheet = z.object({
@@ -67,9 +87,26 @@ export const templateDefinitionSchema = z.object({
   const keys = new Set(value.bindings.map((b) => b.key));
   for (const sheet of value.worksheets) {
     if (duplicates(sheet.sections.map((s) => s.key))) issue("Duplicate section");
-    if (duplicates(sheet.sections.map((s) => s.anchor.row + ":" + s.anchor.column))) issue("Duplicate section anchor");
+    if (duplicates(sheet.sections.filter((s) => !s.placement).map((s) => s.anchor.row + ":" + s.anchor.column))) issue("Duplicate fixed section anchor");
+    const byKey = new Map(sheet.sections.map((s) => [s.key, s]));
+    for (const section of sheet.sections) {
+      const seen = new Set([section.key]);
+      let target = section.placement?.relativeTo;
+      while (target) {
+        const parent = byKey.get(target);
+        if (!parent || seen.has(target)) { issue("Missing or cyclic section dependency"); break; }
+        seen.add(target);
+        target = parent.placement?.relativeTo;
+      }
+    }
     for (const s of sheet.sections) {
-      if (s.kind === "table" && (!keys.has(s.bindingKey) || duplicates(s.columns.map((c) => c.field)))) issue("Invalid table binding or duplicate field");
+      if (s.kind === "table") {
+        if (!keys.has(s.bindingKey) || duplicates(s.columns.map((c) => c.field))) issue("Invalid table binding or duplicate field");
+        const fields = new Set(s.columns.map((c) => c.field));
+        if (duplicates(s.filters.map((f) => f.field))) issue("Duplicate table filter");
+        if (duplicates(s.totals.map((t) => t.targetField)) || s.totals.some((t) => !fields.has(t.targetField))) issue("Invalid total target");
+        if (s.totals.length && s.totals.some((t) => t.targetField === s.columns[0].field)) issue("First column is reserved for the footer label");
+      }
     }
   }
   // Validate source contracts independently of the future run date.
@@ -80,6 +117,9 @@ export const templateDefinitionSchema = z.object({
 });
 export type TemplateDefinition = z.output<typeof templateDefinitionSchema>;
 export type TemplateBinding = z.output<typeof binding>;
+export type TemplateSection = z.output<typeof section>;
+export type TemplateWorksheet = z.output<typeof worksheet>;
+export type TemplateTable = Extract<TemplateSection, { kind: "table" }>;
 
 export function resolveTemplateBinding(binding: TemplateBinding, reportingDate: string) {
   const { key: _key, period, ...selection } = binding;
