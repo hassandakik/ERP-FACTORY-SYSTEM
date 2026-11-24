@@ -6,10 +6,7 @@ import {
   subscribeRemoteControlRealtime,
   subscribeRemoteControlRealtimeReady,
 } from "@/lib/remote-control-session-transport";
-import {
-  useRemoteMouseControlSession,
-  type CommandResultView,
-} from "./useRemoteMouseControlSession";
+import { useRemoteMouseControlSession, type CommandResultView } from "./useRemoteMouseControlSession";
 
 export function useRemoteMouseResultSubscription({
   controlEnabled,
