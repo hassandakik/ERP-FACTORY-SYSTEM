@@ -20,9 +20,9 @@ import {
   type NullableReference,
   type PendingCondition,
   type PgLikeError,
-} from "./company-deletionLoadSchemaMetadata";
-export { COMPANY_HAS_HISTORY_MESSAGE, CompanyHasHistoryError } from "./company-deletionLoadSchemaMetadata";
-export type { CompanyDeletionActor } from "./company-deletionLoadSchemaMetadata";
+} from "./company-deletion-schema-metadata";
+export { COMPANY_HAS_HISTORY_MESSAGE, CompanyHasHistoryError } from "./company-deletion-schema-metadata";
+export type { CompanyDeletionActor } from "./company-deletion-schema-metadata";
 
 function buildDeletionConditions(
   columnsByTable: Map<string, Map<string, { notNull: boolean }>>,

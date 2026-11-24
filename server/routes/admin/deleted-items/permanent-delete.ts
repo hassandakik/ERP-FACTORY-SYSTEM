@@ -10,7 +10,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { PermanentDeleteRefused } from "./permanent-deleteHelpers";
+import { PermanentDeleteRefused } from "./permanent-delete-helpers";
 import { permanentDeleteStep } from "./permanentDeleteStep";
 import { permanentlyDeleteItemByType } from "./permanentlyDeleteItemByType";
 export {
@@ -21,7 +21,7 @@ export {
   LOCATION_HAS_STOCK_MESSAGE,
   ORPHANED_POS_POSTED_MESSAGE,
   RETIRED_VOUCHER_NOT_DELETABLE_MESSAGE,
-} from "./permanent-deleteHelpers";
+} from "./permanent-delete-helpers";
 
 export type DeletedItemRow = { id: AnyPgColumn; companyId: AnyPgColumn | null; deletedAt: AnyPgColumn };
 

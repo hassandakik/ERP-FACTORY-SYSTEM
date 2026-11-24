@@ -1,4 +1,4 @@
-// Extracted from ./use-screen-feedUseScreenFeed.ts
+// Extracted from ./use-screen-feed-state.ts
 import { ACTIVE_CAPTURE_MIN_GAP_MS } from "./screen-feed-capture-policy";
 import type { RefObject } from "react";
 

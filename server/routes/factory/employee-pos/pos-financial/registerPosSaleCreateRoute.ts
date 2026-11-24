@@ -33,7 +33,7 @@ import {
   saleRateOrRefuse,
   sendSaleError,
   usdAtRate,
-} from "./sale-writeSaleAmounts";
+} from "./sale-write-amounts";
 import { parsePosSaleRequest } from "./parsePosSaleRequest";
 
 export function registerPosSaleCreateRoute(app: Express) {

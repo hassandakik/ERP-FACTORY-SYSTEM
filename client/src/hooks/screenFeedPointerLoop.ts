@@ -1,4 +1,4 @@
-// Extracted from ./use-screen-feedUseScreenFeed.ts
+// Extracted from ./use-screen-feed-state.ts
 import type { ScreenFeedCursorEvent } from "./screen-feed-capture-engine";
 import { sendScreenFeedControlMessage } from "@/lib/screen-feed-binary-transport";
 import { POINTER_INTERVAL_MS, cursorsDiffer } from "./loadScreenFeedCaptureEngine";

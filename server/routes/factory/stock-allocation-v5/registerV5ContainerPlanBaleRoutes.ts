@@ -1,5 +1,6 @@
 // Extracted from ./container-plan-bales.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -15,15 +16,13 @@ import {
 } from "@shared/containerBaleAssignment";
 import {
   buildTarget,
-  companyIdFor,
   loadAssignmentState,
   loadPlanHeader,
   lookupBales,
-  positiveInt,
   toAssignableBale,
   writeAssignmentAudit,
   type BaleLookupRow,
-} from "./container-plan-balesLoadAssignmentState";
+} from "./container-plan-bales-data";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerV5ContainerPlanBaleReadRoutes } from "./registerV5ContainerPlanBaleReadRoutes";

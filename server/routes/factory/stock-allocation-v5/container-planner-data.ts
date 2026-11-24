@@ -35,17 +35,6 @@ type PlannerDetailLine = {
   plannedQty: number;
 };
 
-export function companyIdFor(req: Request): number | null {
-  const value = req.session.factoryCompanyId || req.session.currentCompanyId;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-export function positiveInt(value: unknown): number | null {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
 export function cleanPlanName(value: unknown): string {
   const name = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
   return name.slice(0, 120);

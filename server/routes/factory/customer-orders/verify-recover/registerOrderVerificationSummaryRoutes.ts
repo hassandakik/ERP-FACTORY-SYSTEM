@@ -6,7 +6,7 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import { type OrderComparisonRow, type RawProformaLineRow } from "./verification-summaryTypes";
+import { type OrderComparisonRow, type RawProformaLineRow } from "./verification-summary-types";
 import { loadOrderVerificationContext } from "./loadOrderVerificationContext";
 import { buildOrderVerificationProformaPlan } from "./buildOrderVerificationProformaPlan";
 

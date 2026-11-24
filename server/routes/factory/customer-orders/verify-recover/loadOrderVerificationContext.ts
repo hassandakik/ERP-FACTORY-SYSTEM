@@ -6,7 +6,7 @@ import { db } from "../../../../db";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
 import { plusMoney } from "../../../../lib/money";
-import { splitEvenly, type RawOrderLineRow, type RawOrderRow } from "./verification-summaryTypes";
+import { splitEvenly, type RawOrderLineRow, type RawOrderRow } from "./verification-summary-types";
 
 export async function loadOrderVerificationContext(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;

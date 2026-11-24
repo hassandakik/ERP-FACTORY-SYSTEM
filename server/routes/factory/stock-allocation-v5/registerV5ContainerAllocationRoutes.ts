@@ -1,5 +1,6 @@
 // Extracted from ./registerV5ContainerPlanAllocationRoutes.ts
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -8,14 +9,12 @@ import { validateContainerAllocation } from "@shared/containerCustomerAllocation
 import type { PlannerQueryable } from "./container-planner-source";
 import {
   buildSummary,
-  companyIdFor,
   loadAllocations,
   loadContainersWithLines,
   loadCustomerDemand,
   loadPlanHeader,
-  positiveInt,
   writeAllocationAudit,
-} from "./container-plan-allocationsLoadCustomerDemand";
+} from "./container-plan-allocations-data";
 import { z } from "zod";
 import {
   emptyQuery,

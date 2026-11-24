@@ -1,4 +1,4 @@
-// Extracted from ./use-screen-feedUseScreenFeed.ts
+// Extracted from ./use-screen-feed-state.ts
 import { type ClickEvent } from "./loadScreenFeedCaptureEngine";
 import type { RefObject } from "react";
 

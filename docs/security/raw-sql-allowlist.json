@@ -3183,8 +3183,8 @@
       "reason": "Table and column names come from pg_catalog and are double-quoted with quote escaping; the company id is bound as $1."
     },
     {
-      "id": "4d5c6728d20c0f211d61",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "id": "a64387cde162ee1a682c",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "kind": "assembled-sql-text",
       "context": "foreignKeyMatchCondition",
       "classification": "catalog-identifier",
@@ -5935,8 +5935,8 @@
       "reason": "Schema identifier at :40 is a code constant concatenated with the process pid (:36), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "8f9bc37ac7ae9fbd1c8b",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "id": "cfb4bc14a57b472907ad",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "kind": "assembled-sql-text",
       "context": "foreignKeyMatchCondition",
       "classification": "catalog-identifier",
@@ -7604,8 +7604,8 @@
       "reason": "Schema identifier at :64 is a code constant concatenated with the process pid (:60), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "ba7308059310bdfa7bed",
-      "path": "server/routes/factory/stock-allocation-v5/container-plannerLoadPlanDetail.ts",
+      "id": "c80395f675d693947dfe",
+      "path": "server/routes/factory/stock-allocation-v5/container-planner-data.ts",
       "kind": "query-text",
       "context": "insertPlanLines",
       "classification": "placeholder-text",
@@ -7995,8 +7995,8 @@
       "reason": "Relation names come from pg_catalog and are emitted as double-quoted identifiers with quote escaping, so no name can break out of identifier context; the script runs against disposable clones."
     },
     {
-      "id": "c544840aad7b0be68f20",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "id": "e15614f03c870229513d",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "kind": "query-text",
       "context": "findCompanyHistory",
       "classification": "allowlisted-identifier",

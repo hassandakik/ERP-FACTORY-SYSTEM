@@ -1,18 +1,12 @@
 // Extracted from ./registerV5ContainerPlanCrudRoutes.ts
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { pruneOverAllocatedPlanAllocations, pruneOverAssignedPlanBales } from "./container-plan-bale-prune";
-import {
-  cleanPlanName,
-  companyIdFor,
-  loadPlanDetail,
-  lockPlan,
-  positiveInt,
-  writePlannerAudit,
-} from "./container-plannerLoadPlanDetail";
+import { cleanPlanName, loadPlanDetail, lockPlan, writePlannerAudit } from "./container-planner-data";
 import { z } from "zod";
 import {
   emptyQuery,

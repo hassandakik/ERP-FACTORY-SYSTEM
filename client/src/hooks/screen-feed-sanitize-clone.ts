@@ -5,7 +5,7 @@ import {
   shouldPreserveScreenFeedBackground,
 } from "./screen-feed-viewing-quality";
 import { normalizeUnsupportedScreenFeedColors } from "./screen-feed-color-compat";
-import type { Html2Canvas, ScrollSnapshotLease } from "./screen-feed-capture-engineSanitizeClone-types";
+import type { Html2Canvas, ScrollSnapshotLease } from "./screen-feed-sanitize-clone-types";
 export type {
   CaptureSource,
   ScreenFeedFailureStage,
@@ -14,7 +14,7 @@ export type {
   ScreenFeedCaptureResult,
   EncodedFrame,
   CaptureCanvasResult,
-} from "./screen-feed-capture-engineSanitizeClone-types";
+} from "./screen-feed-sanitize-clone-types";
 
 export const CAPTURE_TIMEOUT_MS = 9000;
 

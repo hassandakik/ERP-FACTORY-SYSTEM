@@ -1,4 +1,4 @@
-// Extracted from ./use-screen-feedUseScreenFeed.ts
+// Extracted from ./use-screen-feed-state.ts
 import type { ScreenFeedCursorEvent } from "./screen-feed-capture-engine";
 import { normalizeScreenFeedPoint } from "./screen-feed-viewing-quality";
 import { trimLabel, type ClickEvent } from "./loadScreenFeedCaptureEngine";

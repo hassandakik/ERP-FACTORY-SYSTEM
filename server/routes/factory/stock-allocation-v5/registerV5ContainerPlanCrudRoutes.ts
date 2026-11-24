@@ -1,5 +1,6 @@
 // Extracted from ./container-planner.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -8,13 +9,11 @@ import { buildContainerPlannerPreview, MAX_CONTAINER_CAPACITY } from "@shared/co
 import { loadContainerPlannerSource, type PlannerQueryable as Queryable } from "./container-planner-source";
 import {
   cleanPlanName,
-  companyIdFor,
   defaultPlanName,
   insertPlanLines,
   loadPlanDetail,
-  positiveInt,
   writePlannerAudit,
-} from "./container-plannerLoadPlanDetail";
+} from "./container-planner-data";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerV5ContainerPlanUpdateRoutes } from "./registerV5ContainerPlanUpdateRoutes";

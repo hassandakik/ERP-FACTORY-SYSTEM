@@ -23,7 +23,7 @@ import {
   CUSTOMER_HAS_HISTORY_MESSAGE,
   CUSTOMER_HAS_OPENING_MESSAGE,
   EMPLOYEE_HAS_HISTORY_MESSAGE,
-} from "./permanent-deleteHelpers";
+} from "./permanent-delete-helpers";
 import type { permanentDeleteStep } from "./permanentDeleteStep";
 import type { Request, Response } from "express";
 import { toMoney } from "../../../lib/money";

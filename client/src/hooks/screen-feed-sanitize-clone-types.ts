@@ -1,4 +1,4 @@
-// Extracted from ./screen-feed-capture-engineSanitizeClone.ts
+// Extracted from ./screen-feed-sanitize-clone.ts
 
 export type Html2Canvas = (typeof import("html2canvas-pro"))["default"];
 

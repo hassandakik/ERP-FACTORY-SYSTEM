@@ -5,7 +5,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
 import { getLoadingPlanKind, mergeNewProformaArticles, usesLiveMasterProforma } from "../proformaPlan";
 import { toMoney } from "../../../../lib/money";
-import { type RawProformaLineRow } from "./verification-summaryTypes";
+import { type RawProformaLineRow } from "./verification-summary-types";
 import type { loadOrderVerificationContext } from "./loadOrderVerificationContext";
 
 export async function buildOrderVerificationProformaPlan(

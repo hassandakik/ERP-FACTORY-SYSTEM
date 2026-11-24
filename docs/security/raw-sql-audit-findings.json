@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6522,
+    "scannedFiles": 6521,
     "perRoot": {
-      "server": 3727,
+      "server": 3726,
       "shared": 209,
       "scripts": 294,
       "migrations": 113,
@@ -7104,8 +7104,8 @@
     },
     {
       "findingId": "RSQL-0318",
-      "id": "55e7c8fd367794f870e1",
-      "path": "server/routes/factory/stock-allocation-v5/container-plan-allocationsLoadCustomerDemand.ts",
+      "id": "e3d7c01f7dbcad63a303",
+      "path": "server/routes/factory/stock-allocation-v5/container-plan-allocations-data.ts",
       "line": 22,
       "category": "query-text",
       "sink": "client.query",
@@ -7122,8 +7122,8 @@
     },
     {
       "findingId": "RSQL-0319",
-      "id": "c74feb0503fcf2730d2e",
-      "path": "server/routes/factory/stock-allocation-v5/container-plan-allocationsLoadCustomerDemand.ts",
+      "id": "3bb531ee41fc7f2aaefb",
+      "path": "server/routes/factory/stock-allocation-v5/container-plan-allocations-data.ts",
       "line": 113,
       "category": "query-text",
       "sink": "client.query",
@@ -7140,8 +7140,8 @@
     },
     {
       "findingId": "RSQL-0320",
-      "id": "3cae7bbd3487f4269b5d",
-      "path": "server/routes/factory/stock-allocation-v5/container-plan-balesLoadAssignmentState.ts",
+      "id": "7368dcf52893020c1bca",
+      "path": "server/routes/factory/stock-allocation-v5/container-plan-bales-data.ts",
       "line": 70,
       "category": "query-text",
       "sink": "client.query",
@@ -7158,6 +7158,30 @@
     },
     {
       "findingId": "RSQL-0321",
+      "id": "c80395f675d693947dfe",
+      "path": "server/routes/factory/stock-allocation-v5/container-planner-data.ts",
+      "line": 186,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "insertPlanLines",
+      "dynamicInputs": [
+        {
+          "expression": "tuples.join(\", \")",
+          "source": "server/routes/factory/stock-allocation-v5/container-planner.ts:190-194 nonZero.map((line,index)) returning $n tuples with offset=index*6",
+          "validation": "Only index-derived placeholders; line values pushed to values"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Only index-derived placeholders; line values pushed to values",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:placeholder-text",
+      "reason": "The VALUES text is integer-index $n placeholders only; plan line data is bound."
+    },
+    {
+      "findingId": "RSQL-0322",
       "id": "b5623e321182db565ff0",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-reconciliation-helpers.ts",
       "line": 60,
@@ -7175,7 +7199,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0322",
+      "findingId": "RSQL-0323",
       "id": "c8b95502eba579269801",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-reconciliation-helpers.ts",
       "line": 76,
@@ -7193,7 +7217,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0323",
+      "findingId": "RSQL-0324",
       "id": "7eed06c258ab84fc61fb",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-reconciliation-helpers.ts",
       "line": 89,
@@ -7211,7 +7235,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0324",
+      "findingId": "RSQL-0325",
       "id": "2efb46b70c28e026d630",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-reconciliation.ts",
       "line": 42,
@@ -7227,30 +7251,6 @@
       ],
       "userControlled": "no",
       "validation": "Only index-derived placeholders; articleCode/productName/plannedQty pushed to values",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:placeholder-text",
-      "reason": "The VALUES text is integer-index $n placeholders only; plan line data is bound."
-    },
-    {
-      "findingId": "RSQL-0325",
-      "id": "ba7308059310bdfa7bed",
-      "path": "server/routes/factory/stock-allocation-v5/container-plannerLoadPlanDetail.ts",
-      "line": 186,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "insertPlanLines",
-      "dynamicInputs": [
-        {
-          "expression": "tuples.join(\", \")",
-          "source": "server/routes/factory/stock-allocation-v5/container-planner.ts:190-194 nonZero.map((line,index)) returning $n tuples with offset=index*6",
-          "validation": "Only index-derived placeholders; line values pushed to values"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Only index-derived placeholders; line values pushed to values",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -17774,158 +17774,8 @@
     },
     {
       "findingId": "RSQL-0832",
-      "id": "4d0e3e02d2da5f015116",
-      "path": "server/storage/company-deletion.ts",
-      "line": 127,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "detachNullableCompanyReferences",
-      "dynamicInputs": [
-        {
-          "expression": "quoteIdent(reference.table)",
-          "source": "reference.table from columnsByTable keys / FK child_table read from pg_class in loadSchemaMetadata (server/storage/company-deletion.ts:191-217), collected by rememberNullableReference (:274).",
-          "validation": "Catalog relname, quoteIdent-quoted; also re-checked against columnsByTable (:362)."
-        },
-        {
-          "expression": "quoteIdent(reference.column)",
-          "source": "reference.column from pg_attribute attname (server/storage/company-deletion.ts:191-217) / FK child column, collected at :274.",
-          "validation": "Catalog attname, quoteIdent-quoted."
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Catalog relname, quoteIdent-quoted; also re-checked against columnsByTable (:362). / Catalog attname, quoteIdent-quoted.",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:catalog-identifier",
-      "reason": "Table and column names come from pg_catalog and are double-quoted with quote escaping; the company id is bound as $1."
-    },
-    {
-      "findingId": "RSQL-0833",
-      "id": "73f3dac509db8bb1c94d",
-      "path": "server/storage/company-deletion.ts",
-      "line": 164,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "detachOrRejectExternalRestrictiveReferences",
-      "dynamicInputs": [
-        {
-          "expression": "quoteIdent(foreignKey.childTable)",
-          "source": "foreignKey.childTable from pg_constraint/pg_class (server/storage/company-deletion.ts:219-258).",
-          "validation": "Catalog relname, quoteIdent-quoted."
-        },
-        {
-          "expression": "assignments",
-          "source": "assignments built at server/storage/company-deletion.ts:397 from foreignKey.childColumns (pg_attribute attname) as quoteIdent(column) + \" = NULL\".",
-          "validation": "Quoted catalog identifiers plus literal text."
-        },
-        {
-          "expression": "outsideDeleteScope",
-          "source": "outsideDeleteScope built at server/storage/company-deletion.ts:385-388 from foreignKeyMatchCondition and tableWhere outputs.",
-          "validation": "Composed only of quoted catalog identifiers, literal SQL and `$1`."
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Catalog relname, quoteIdent-quoted. / Quoted catalog identifiers plus literal text. / Composed only of quoted catalog identifiers, literal SQL and `$1`.",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:catalog-identifier",
-      "reason": "Every identifier is a quoteIdent-quoted pg_catalog name and the WHERE predicates are code-built from those plus `$1`; companyId is bound as a parameter and validated in deleteCompany (:487)."
-    },
-    {
-      "findingId": "RSQL-0834",
-      "id": "b36a6afcd5693568cabe",
-      "path": "server/storage/company-deletion.ts",
-      "line": 170,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "detachOrRejectExternalRestrictiveReferences",
-      "dynamicInputs": [
-        {
-          "expression": "quoteIdent(foreignKey.childTable)",
-          "source": "foreignKey.childTable from pg_constraint/pg_class (server/storage/company-deletion.ts:219-258).",
-          "validation": "Catalog relname, quoteIdent-quoted."
-        },
-        {
-          "expression": "outsideDeleteScope",
-          "source": "outsideDeleteScope built at server/storage/company-deletion.ts:385-388 from foreignKeyMatchCondition and tableWhere outputs.",
-          "validation": "Composed only of quoted catalog identifiers, literal SQL and `$1`."
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Catalog relname, quoteIdent-quoted. / Composed only of quoted catalog identifiers, literal SQL and `$1`.",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:catalog-identifier",
-      "reason": "The table is a quoted pg_catalog name and the predicate is assembled from quoted catalog identifiers and the `$1` placeholder; no user text is involved."
-    },
-    {
-      "findingId": "RSQL-0835",
-      "id": "632bd19dff2f80d7c998",
-      "path": "server/storage/company-deletion.ts",
-      "line": 192,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "findTablesWithRows",
-      "dynamicInputs": [
-        {
-          "expression": "quoteIdent(table)",
-          "source": "table: key of the conditions map, populated from pg_class relnames in buildDeletionConditions (server/storage/company-deletion.ts:262-345).",
-          "validation": "Catalog relname, quoteIdent-quoted."
-        },
-        {
-          "expression": "where",
-          "source": "where = tableWhere(conditions, table) (server/storage/company-deletion.ts:172-176).",
-          "validation": "OR-join of conditions built only from quoted catalog identifiers, literal SQL and `$1`."
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Catalog relname, quoteIdent-quoted. / OR-join of conditions built only from quoted catalog identifiers, literal SQL and `$1`.",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:catalog-identifier",
-      "reason": "Identifiers originate in pg_catalog and are double-quoted; predicates are code-built from those with `$1`, and companyId is bound."
-    },
-    {
-      "findingId": "RSQL-0836",
-      "id": "b84f85ce38aa93e5e6ba",
-      "path": "server/storage/company-deletion.ts",
-      "line": 338,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "deleteCompany",
-      "dynamicInputs": [
-        {
-          "expression": "quoteIdent(table)",
-          "source": "table from deletionOrder = buildDeletionOrder(activeTables, ...) (server/storage/company-deletion.ts:557), itself keys of the conditions map from pg_class relnames.",
-          "validation": "Catalog relname, quoteIdent-quoted."
-        },
-        {
-          "expression": "where",
-          "source": "where = tableWhere(conditions, table) (server/storage/company-deletion.ts:562).",
-          "validation": "OR-join of code-built conditions over quoted catalog identifiers and `$1`."
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Catalog relname, quoteIdent-quoted. / OR-join of code-built conditions over quoted catalog identifiers and `$1`.",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:catalog-identifier",
-      "reason": "The DELETE targets only quoted pg_catalog table names with predicates built from quoted catalog identifiers and `$1`; the id is validated as a positive safe integer (:487) and bound."
-    },
-    {
-      "findingId": "RSQL-0837",
-      "id": "c544840aad7b0be68f20",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "id": "e15614f03c870229513d",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "line": 141,
       "category": "query-text",
       "sink": "client.query",
@@ -17952,9 +17802,9 @@
       "reason": "Table names and predicates come from a hard-coded array in the same module; the company id is bound as $1. No request text reaches the SQL."
     },
     {
-      "findingId": "RSQL-0838",
-      "id": "8f9bc37ac7ae9fbd1c8b",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "findingId": "RSQL-0833",
+      "id": "cfb4bc14a57b472907ad",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "line": 189,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -17991,9 +17841,9 @@
       "reason": "Every identifier is read from pg_catalog and double-quoted via quoteIdent, and the nested predicate is recursively built from the same quoted identifiers plus `$1`; deleteCompany validates id with Number.isSafeInteger (:487) and binds it."
     },
     {
-      "findingId": "RSQL-0839",
-      "id": "4d5c6728d20c0f211d61",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "findingId": "RSQL-0834",
+      "id": "a64387cde162ee1a682c",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "line": 192,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -18028,6 +17878,156 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:catalog-identifier",
       "reason": "Same as the single-column branch: identifiers are pg_catalog names wrapped by quoteIdent, and parentWhere is recursively composed of the same quoted identifiers and the `$1` placeholder."
+    },
+    {
+      "findingId": "RSQL-0835",
+      "id": "4d0e3e02d2da5f015116",
+      "path": "server/storage/company-deletion.ts",
+      "line": 127,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "detachNullableCompanyReferences",
+      "dynamicInputs": [
+        {
+          "expression": "quoteIdent(reference.table)",
+          "source": "reference.table from columnsByTable keys / FK child_table read from pg_class in loadSchemaMetadata (server/storage/company-deletion.ts:191-217), collected by rememberNullableReference (:274).",
+          "validation": "Catalog relname, quoteIdent-quoted; also re-checked against columnsByTable (:362)."
+        },
+        {
+          "expression": "quoteIdent(reference.column)",
+          "source": "reference.column from pg_attribute attname (server/storage/company-deletion.ts:191-217) / FK child column, collected at :274.",
+          "validation": "Catalog attname, quoteIdent-quoted."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Catalog relname, quoteIdent-quoted; also re-checked against columnsByTable (:362). / Catalog attname, quoteIdent-quoted.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:catalog-identifier",
+      "reason": "Table and column names come from pg_catalog and are double-quoted with quote escaping; the company id is bound as $1."
+    },
+    {
+      "findingId": "RSQL-0836",
+      "id": "73f3dac509db8bb1c94d",
+      "path": "server/storage/company-deletion.ts",
+      "line": 164,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "detachOrRejectExternalRestrictiveReferences",
+      "dynamicInputs": [
+        {
+          "expression": "quoteIdent(foreignKey.childTable)",
+          "source": "foreignKey.childTable from pg_constraint/pg_class (server/storage/company-deletion.ts:219-258).",
+          "validation": "Catalog relname, quoteIdent-quoted."
+        },
+        {
+          "expression": "assignments",
+          "source": "assignments built at server/storage/company-deletion.ts:397 from foreignKey.childColumns (pg_attribute attname) as quoteIdent(column) + \" = NULL\".",
+          "validation": "Quoted catalog identifiers plus literal text."
+        },
+        {
+          "expression": "outsideDeleteScope",
+          "source": "outsideDeleteScope built at server/storage/company-deletion.ts:385-388 from foreignKeyMatchCondition and tableWhere outputs.",
+          "validation": "Composed only of quoted catalog identifiers, literal SQL and `$1`."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Catalog relname, quoteIdent-quoted. / Quoted catalog identifiers plus literal text. / Composed only of quoted catalog identifiers, literal SQL and `$1`.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:catalog-identifier",
+      "reason": "Every identifier is a quoteIdent-quoted pg_catalog name and the WHERE predicates are code-built from those plus `$1`; companyId is bound as a parameter and validated in deleteCompany (:487)."
+    },
+    {
+      "findingId": "RSQL-0837",
+      "id": "b36a6afcd5693568cabe",
+      "path": "server/storage/company-deletion.ts",
+      "line": 170,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "detachOrRejectExternalRestrictiveReferences",
+      "dynamicInputs": [
+        {
+          "expression": "quoteIdent(foreignKey.childTable)",
+          "source": "foreignKey.childTable from pg_constraint/pg_class (server/storage/company-deletion.ts:219-258).",
+          "validation": "Catalog relname, quoteIdent-quoted."
+        },
+        {
+          "expression": "outsideDeleteScope",
+          "source": "outsideDeleteScope built at server/storage/company-deletion.ts:385-388 from foreignKeyMatchCondition and tableWhere outputs.",
+          "validation": "Composed only of quoted catalog identifiers, literal SQL and `$1`."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Catalog relname, quoteIdent-quoted. / Composed only of quoted catalog identifiers, literal SQL and `$1`.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:catalog-identifier",
+      "reason": "The table is a quoted pg_catalog name and the predicate is assembled from quoted catalog identifiers and the `$1` placeholder; no user text is involved."
+    },
+    {
+      "findingId": "RSQL-0838",
+      "id": "632bd19dff2f80d7c998",
+      "path": "server/storage/company-deletion.ts",
+      "line": 192,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "findTablesWithRows",
+      "dynamicInputs": [
+        {
+          "expression": "quoteIdent(table)",
+          "source": "table: key of the conditions map, populated from pg_class relnames in buildDeletionConditions (server/storage/company-deletion.ts:262-345).",
+          "validation": "Catalog relname, quoteIdent-quoted."
+        },
+        {
+          "expression": "where",
+          "source": "where = tableWhere(conditions, table) (server/storage/company-deletion.ts:172-176).",
+          "validation": "OR-join of conditions built only from quoted catalog identifiers, literal SQL and `$1`."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Catalog relname, quoteIdent-quoted. / OR-join of conditions built only from quoted catalog identifiers, literal SQL and `$1`.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:catalog-identifier",
+      "reason": "Identifiers originate in pg_catalog and are double-quoted; predicates are code-built from those with `$1`, and companyId is bound."
+    },
+    {
+      "findingId": "RSQL-0839",
+      "id": "b84f85ce38aa93e5e6ba",
+      "path": "server/storage/company-deletion.ts",
+      "line": 338,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "deleteCompany",
+      "dynamicInputs": [
+        {
+          "expression": "quoteIdent(table)",
+          "source": "table from deletionOrder = buildDeletionOrder(activeTables, ...) (server/storage/company-deletion.ts:557), itself keys of the conditions map from pg_class relnames.",
+          "validation": "Catalog relname, quoteIdent-quoted."
+        },
+        {
+          "expression": "where",
+          "source": "where = tableWhere(conditions, table) (server/storage/company-deletion.ts:562).",
+          "validation": "OR-join of code-built conditions over quoted catalog identifiers and `$1`."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Catalog relname, quoteIdent-quoted. / OR-join of code-built conditions over quoted catalog identifiers and `$1`.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:catalog-identifier",
+      "reason": "The DELETE targets only quoted pg_catalog table names with predicates built from quoted catalog identifiers and `$1`; the id is validated as a positive safe integer (:487) and bound."
     },
     {
       "findingId": "RSQL-0840",

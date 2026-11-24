@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -6,14 +7,7 @@ import { logger } from "../../../lib/logger";
 import { rebalanceUnlockedContainerPlan, type SavedPlannerContainer } from "@shared/containerPlanner";
 import { pruneOverAllocatedPlanAllocations, pruneOverAssignedPlanBales } from "./container-plan-bale-prune";
 import { isShipmentCommitted, type ContainerLifecycleStatus } from "@shared/containerShipment";
-import {
-  companyIdFor,
-  insertPlanLines,
-  loadPlanDetail,
-  lockPlan,
-  positiveInt,
-  writePlannerAudit,
-} from "./container-plannerLoadPlanDetail";
+import { insertPlanLines, loadPlanDetail, lockPlan, writePlannerAudit } from "./container-planner-data";
 import { registerV5ContainerPlanCrudRoutes } from "./registerV5ContainerPlanCrudRoutes";
 import { z } from "zod";
 import {

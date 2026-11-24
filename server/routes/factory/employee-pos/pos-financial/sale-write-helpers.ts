@@ -29,7 +29,7 @@ import {
   saleRateOrRefuse,
   sendSaleError,
   usdAtRate,
-} from "./sale-writeSaleAmounts";
+} from "./sale-write-amounts";
 import { loadEditablePosSale } from "./loadEditablePosSale";
 
 export function registerPosSaleUpdateRoute(app: Express) {

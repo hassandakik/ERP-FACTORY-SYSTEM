@@ -1,5 +1,6 @@
 // Extracted from ./container-plan-allocations.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -8,13 +9,11 @@ import { buildCustomerPackingList } from "@shared/containerCustomerAllocation";
 import type { PlannerQueryable } from "./container-planner-source";
 import {
   buildSummary,
-  companyIdFor,
   loadAllocations,
   loadContainersWithLines,
   loadPlanHeader,
-  positiveInt,
   writeAllocationAudit,
-} from "./container-plan-allocationsLoadCustomerDemand";
+} from "./container-plan-allocations-data";
 import { registerV5ContainerAllocationRoutes } from "./registerV5ContainerAllocationRoutes";
 import { z } from "zod";
 import {
