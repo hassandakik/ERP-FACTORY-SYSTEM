@@ -440,4 +440,9 @@ export const phase3SharedUiTranslationsPart7: readonly Phase3SharedUiEntry[] = [
   { en: "Dispatch", ar: "التحميل", fr: "Expédition" },
   { en: "Attendance", ar: "الحضور", fr: "Présence" },
   { en: "Factory", ar: "المصنع", fr: "Usine" },
+  { en: "Container Offloaded", ar: "تم تفريغ الحاوية", fr: "Conteneur déchargé" },
+  { en: "Payroll Generated", ar: "تم إنشاء الرواتب", fr: "Paie générée" },
+  { en: "A Factory raw-stock container offload is committed.", ar: "تم اعتماد تفريغ حاوية المواد الخام في المصنع.", fr: "Le déchargement d'un conteneur de matières premières est validé." },
+  { en: "A Factory payroll batch is generated and audited.", ar: "تم إنشاء دفعة رواتب المصنع وتدقيقها.", fr: "Un lot de paie de l'usine est généré et audité." },
+  { en: "Payroll", ar: "الرواتب", fr: "Paie" },
 ];
