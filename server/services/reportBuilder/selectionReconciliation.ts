@@ -85,9 +85,9 @@ function verifyRecordSelection(binding: TemplateBinding, data: ReportSourceResul
 /** Captured rows must be exactly the records the binding selected, for the selected companies. */
 export function checkSelection(binding: TemplateBinding, data: ReportSourceResult) {
   verifySelectionScope(binding, data);
-  if (data.source === "manual-inputs") verifyManualInputSelection(binding, data);
-  else if (data.source === "account-statement") verifyStatementSelection(binding, data);
-  else if (binding.accountSelections) verifyAccountSelection(data, binding.accountSelections);
-  else if (data.source === "intercompany-links") verifyIntercompanySelection(binding, data);
-  else if (binding.recordIds || binding.companyRecords) verifyRecordSelection(binding, data);
+  if (data.source === "manual-inputs") return verifyManualInputSelection(binding, data);
+  if (data.source === "account-statement") return verifyStatementSelection(binding, data);
+  if (binding.accountSelections) return verifyAccountSelection(data, binding.accountSelections);
+  if (data.source === "intercompany-links") return verifyIntercompanySelection(binding, data);
+  if (binding.recordIds || binding.companyRecords) verifyRecordSelection(binding, data);
 }

@@ -162,6 +162,30 @@ function verifyFinancialGrandTotal(result: FinancialSectionResult, range: Sectio
   }
 }
 
+function compareEliminationRow(
+  cursor: FinancialDisplayCursor,
+  elimination: NonNullable<FinancialSectionResult["elimination"]>,
+  config: FinancialConfig
+) {
+  cursor.compare({
+    label: "Intercompany elimination adjustment",
+    group: "",
+    sign: config.groups[0].sign,
+    rowType: "elimination-adjustment",
+    currency: "USD",
+    companyId: null,
+    accountId: null,
+    accountKind: null,
+    ...elimination.adjustment,
+  });
+}
+
+function plannedFinancialResult(ctx: SectionReconciliationContext, sectionKey: string, groupCount: number) {
+  const result = ctx.plan.financialResults?.find((r) => r.sheetKey === ctx.sheetKey && r.sectionKey === sectionKey);
+  if (!result || result.currency !== "USD" || result.groups.length !== groupCount) fail();
+  return result;
+}
+
 /** Re-derive a financial section from captured balances and compare result, display rows and footer. */
 export function verifyFinancialSection(
   section: TemplateFinancial,
@@ -172,8 +196,7 @@ export function verifyFinancialSection(
     data = range.data;
   if (range.kind !== "financial" || !data || !headersMatch(range, config.columns, ctx.get)) fail();
   const cursor = financialDisplayCursor(range, data, ctx.get);
-  const result = ctx.plan.financialResults?.find((r) => r.sheetKey === ctx.sheetKey && r.sectionKey === section.key);
-  if (!result || result.currency !== "USD" || result.groups.length !== config.groups.length) fail();
+  const result = plannedFinancialResult(ctx, section.key, config.groups.length);
   const groupsByKey = new Map(result.groups.map((g) => [g.key, g]));
   for (const group of config.groups)
     reconcileFinancialGroup(
@@ -183,18 +206,7 @@ export function verifyFinancialSection(
       config.presentation,
       cursor
     );
-  if (result.elimination)
-    cursor.compare({
-      label: "Intercompany elimination adjustment",
-      group: "",
-      sign: config.groups[0].sign,
-      rowType: "elimination-adjustment",
-      currency: "USD",
-      companyId: null,
-      accountId: null,
-      accountKind: null,
-      ...result.elimination.adjustment,
-    });
+  if (result.elimination) compareEliminationRow(cursor, result.elimination, config);
   if (!cursor.complete()) fail();
   if (config.grandTotal) verifyFinancialGrandTotal(result, range, ctx.get);
 }

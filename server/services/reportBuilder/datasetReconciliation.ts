@@ -21,18 +21,8 @@ export function reconcileAccountBalanceRows(data: ReportSourceResult) {
   for (const row of data.rows) postedBalance(row);
 }
 
-function parseFxEvidence(row: ReportSourceRow, asOf: string | null) {
-  const nativeText = row.nativeBalances,
-    evidenceText = row.rateEvidence;
-  if (
-    typeof nativeText !== "string" ||
-    typeof evidenceText !== "string" ||
-    row.valuationDate !== asOf ||
-    row.bookCurrency !== "USD"
-  )
-    fail();
-  const native = JSON.parse(nativeText) as Record<string, unknown>;
-  const quotes = JSON.parse(evidenceText) as FxQuoteEvidence[];
+/** Native balances are a bounded object of ISO-coded plain decimals; quotes a bounded array. */
+function verifyFxEvidenceShape(native: Record<string, unknown>, quotes: FxQuoteEvidence[]) {
   if (
     !native ||
     typeof native !== "object" ||
@@ -46,6 +36,21 @@ function parseFxEvidence(row: ReportSourceRow, asOf: string | null) {
     if (!/^[A-Z]{3}$/.test(currency)) fail();
     number(value);
   }
+}
+
+function parseFxEvidence(row: ReportSourceRow, asOf: string | null) {
+  const nativeText = row.nativeBalances,
+    evidenceText = row.rateEvidence;
+  if (
+    typeof nativeText !== "string" ||
+    typeof evidenceText !== "string" ||
+    row.valuationDate !== asOf ||
+    row.bookCurrency !== "USD"
+  )
+    fail();
+  const native = JSON.parse(nativeText) as Record<string, unknown>;
+  const quotes = JSON.parse(evidenceText) as FxQuoteEvidence[];
+  verifyFxEvidenceShape(native, quotes);
   return { native, quotes };
 }
 
@@ -153,6 +158,11 @@ function verifyPostedStatementRow(row: ReportSourceRow, ids: Set<unknown>, previ
   return bookedDate;
 }
 
+/** Opening and closing lines carry no movement and no journal entry. */
+function verifyStatementBoundaryRow(row: ReportSourceRow, debit: Decimal, credit: Decimal) {
+  if (!debit.isZero() || !credit.isZero() || row.entryId !== null) fail();
+}
+
 export function reconcileStatementRows(data: ReportSourceResult) {
   const rows = data.rows,
     first = rows[0],
@@ -164,9 +174,8 @@ export function reconcileStatementRows(data: ReportSourceResult) {
   for (const [i, row] of rows.entries()) {
     verifyStatementRowIdentity(row, first, i);
     const { debit, credit } = statementMovement(row);
-    if (i === 0 || i === rows.length - 1) {
-      if (!debit.isZero() || !credit.isZero() || row.entryId !== null) fail();
-    } else {
+    if (i === 0 || i === rows.length - 1) verifyStatementBoundaryRow(row, debit, credit);
+    else {
       previous = verifyPostedStatementRow(row, ids, previous, data);
       running = running.plus(debit).minus(credit);
     }
