@@ -4,10 +4,10 @@ import {
   convertUsdToDisplay,
   formatBaseCashAmount,
   formatCurrentCashTranslationFor,
-  formatNativeMoney,
   formatNewTransactionPreviewFor,
   formatUsdAmountIn,
 } from "./currencyDisplayFormatting";
+import { formatNativeMoney } from "@/lib/moneyDisplay";
 import { CurrencyContextValueProvider, CurrencyContext, type Currency } from "./CurrencyContextValueProvider";
 import { useCurrencyProviderState } from "./useCurrencyProviderState";
 export type { Currency } from "./CurrencyContextValueProvider";

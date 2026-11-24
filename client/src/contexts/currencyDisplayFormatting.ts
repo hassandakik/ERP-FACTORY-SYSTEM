@@ -1,5 +1,5 @@
 // Extracted from ./CurrencyContext.tsx
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import { formatNativeMoney } from "@/lib/moneyDisplay";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 
 type AmountInput = number | string | null | undefined;
@@ -10,21 +10,6 @@ export interface CurrencyDisplayState {
   baseCurrency: string;
   displayCurrency: string | null | undefined;
   exchangeRate: number | null | undefined;
-}
-
-// Keep original USD text spacing and zero-decimal CFA presentation. ZMW
-// always uses two decimal places (ngwee): K250.00.
-export function formatNativeMoney(amount: AmountInput, currency: string): string {
-  if (amount === null || amount === undefined || amount === "") return "";
-  const number = typeof amount === "number" ? amount : Number(amount);
-  if (!Number.isFinite(number)) return "";
-  const code = normalizeAccountingCurrencyAlias(currency);
-  if (code === "USD") {
-    const whole = Math.abs(number) % 1 === 0;
-    return "$ " + number.toLocaleString(undefined, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
-  }
-  if (code === "CFA") return "CFA " + Math.round(number).toLocaleString(undefined, { maximumFractionDigits: 0 });
-  return formatMoneyDisplay(number, { currency: code });
 }
 
 /** The amount as a finite number, or null for a missing or non-numeric amount. */
