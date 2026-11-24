@@ -88,8 +88,11 @@ export function registerCentralFactoryPayrollGenerationRoute(app: Express, requi
         if (!result.replayed && result.payrolls.length > 0) {
           notifyFactoryCommitted({
             eventType: "FACTORY_PAYROLL_GENERATED",
-            companyId, entityType: "factory_payroll", entityId: result.payrolls[0].id,
-            userId: req.session.userId, reference: `${result.payrolls.length} workers (${startDate}–${endDate})`,
+            companyId,
+            entityType: "factory_payroll",
+            entityId: result.payrolls[0].id,
+            userId: req.session.userId,
+            reference: `${result.payrolls.length} workers (${startDate}–${endDate})`,
             title: "Factory payroll generated",
           });
         }

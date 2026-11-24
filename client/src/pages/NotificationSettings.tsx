@@ -13,8 +13,6 @@ import { GROUP_COLORS, initials, UserPicker, type NotifRule, type UserItem } fro
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-
-
 const GROUP_ICONS: Record<string, typeof Truck> = {
   Loading: Truck,
   Invoice: FileText,

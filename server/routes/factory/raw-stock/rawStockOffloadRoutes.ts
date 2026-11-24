@@ -181,8 +181,11 @@ export function registerRawStockOffloadRoutes(app: Express) {
 
         notifyFactoryCommitted({
           eventType: "FACTORY_CONTAINER_OFFLOADED",
-          companyId, entityType: "factory_container", entityId: containerId,
-          userId: req.session.userId, reference: String(container.containerNumber),
+          companyId,
+          entityType: "factory_container",
+          entityId: containerId,
+          userId: req.session.userId,
+          reference: String(container.containerNumber),
           title: "Factory container offloaded",
         });
         res.json({ rawStock: offload.rawStock, commission: rso1.commissionRecord });
