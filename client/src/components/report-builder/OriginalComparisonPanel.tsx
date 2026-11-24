@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,7 +9,138 @@ import {
   type BaselineCheck,
 } from "@shared/reportBuilder/baselineCommands";
 import type { ReportGenerationResult } from "@shared/reportBuilder/generationCommands";
+import { usePanelWork } from "./reportPanelWork";
+import {
+  CheckDraftInputs,
+  ComparisonResultView,
+  INITIAL_CHECK_DRAFT,
+  type CheckDraft,
+} from "./OriginalComparisonParts";
 type Adapter = (input: BaselineComparisonCommand, file: File) => Promise<BaselineComparisonResult>;
+function draftUnit({ unitKind, unit }: CheckDraft) {
+  if (unitKind === "currency") return { kind: unitKind, code: unit.toUpperCase() };
+  return unitKind === "quantity" ? { kind: unitKind, label: unit } : { kind: unitKind };
+}
+function nextCheckKey(checks: BaselineCheck[]) {
+  let i = 1;
+  while (checks.some((c) => c.key === "check" + i)) i++;
+  return "check" + i;
+}
+function checkFromDraft(key: string, draft: CheckDraft) {
+  return {
+    key,
+    original: { sheet: draft.originalSheet, address: draft.originalCell.trim().toUpperCase() },
+    generated: { sheet: draft.generatedSheet, address: draft.generatedCell.trim().toUpperCase() },
+    unit: draftUnit(draft),
+    tolerance: draft.tolerance,
+  };
+}
+function comparisonScopeMismatch(
+  response: BaselineComparisonResult,
+  run: ReportGenerationResult,
+  checks: BaselineCheck[]
+) {
+  return (
+    response.artifactSha256 !== run.artifactSha256 ||
+    response.runId !== run.runId ||
+    response.checks.some((c, i) => c.key !== checks[i]?.key)
+  );
+}
+function runScope(run: ReportGenerationResult) {
+  return { runId: run.runId, reportingDate: run.reportingDate, timezone: run.timezone };
+}
+function ComparisonPairsJsonImport({ onReplace }: { onReplace: (json: string) => void }) {
+  const [json, setJson] = useState("");
+  return (
+    <details>
+      <summary className="text-sm">Import explicit comparison pairs (JSON)</summary>
+      <Textarea rows={6} value={json} onChange={(e) => setJson(e.target.value)} aria-label="Comparison pair JSON" />
+      <Button type="button" variant="outline" onClick={() => onReplace(json)}>
+        Replace pairs
+      </Button>
+    </details>
+  );
+}
+function ComparisonPairList({ checks, onRemove }: { checks: BaselineCheck[]; onRemove: (key: string) => void }) {
+  return (
+    <>
+      {checks.map((c) => (
+        <div key={c.key} className="flex flex-wrap items-center justify-between text-xs gap-2">
+          <span>
+            {c.original.sheet}!{c.original.address} → {c.generated.sheet}!{c.generated.address}
+          </span>
+          <Button type="button" size="sm" variant="ghost" onClick={() => onRemove(c.key)}>
+            Remove
+          </Button>
+        </div>
+      ))}
+    </>
+  );
+}
+function useOriginalComparison(run: ReportGenerationResult, compare: Adapter, disabled: boolean) {
+  const [file, setFile] = useState<File | null>(null),
+    [checks, setChecks] = useState<BaselineCheck[]>([]);
+  const [draft, setDraft] = useState<CheckDraft>(INITIAL_CHECK_DRAFT);
+  const [confirmed, setConfirmed] = useState(false),
+    [result, setResult] = useState<BaselineComparisonResult | null>(null);
+  const work = usePanelWork(disabled, "Comparison unavailable. Check the workbook, permissions, period and mapping.");
+  function clearResult() {
+    setConfirmed(false);
+    setResult(null);
+  }
+  function parseChecks(items: unknown) {
+    return baselineComparisonSchema.parse({ ...runScope(run), confirmSameScopeAndBasis: true, checks: items }).checks;
+  }
+  function replaceChecks(build: () => BaselineCheck[], failure: string) {
+    try {
+      setChecks(build());
+      clearResult();
+      work.setError("");
+    } catch {
+      work.setError(failure);
+    }
+  }
+  const add = () =>
+    replaceChecks(
+      () => parseChecks([...checks, checkFromDraft(nextCheckKey(checks), draft)]),
+      "Invalid cell pair, duplicate mapping or tolerance."
+    );
+  const replaceFromJson = (json: string) =>
+    replaceChecks(() => parseChecks(JSON.parse(json)), "Invalid comparison pair JSON.");
+  const remove = (key: string) => {
+    setChecks(checks.filter((v) => v.key !== key));
+    clearResult();
+  };
+  const chooseFile = (next: File | null) => {
+    setFile(next);
+    clearResult();
+  };
+  async function submit() {
+    if (!file || !confirmed) return;
+    await work.run(async () => {
+      setResult(null);
+      const command = baselineComparisonSchema.parse({ ...runScope(run), confirmSameScopeAndBasis: confirmed, checks });
+      const response = await compare(command, file);
+      if (comparisonScopeMismatch(response, run, checks)) throw Error("Comparison scope mismatch");
+      if (work.alive.current) setResult(response);
+    });
+  }
+  return {
+    file,
+    checks,
+    draft,
+    setDraft,
+    confirmed,
+    setConfirmed,
+    result,
+    work,
+    add,
+    replaceFromJson,
+    remove,
+    chooseFile,
+    submit,
+  };
+}
 export function OriginalComparisonPanel({
   run,
   compare,
@@ -19,93 +150,8 @@ export function OriginalComparisonPanel({
   compare: Adapter;
   disabled: boolean;
 }) {
-  const [file, setFile] = useState<File | null>(null),
-    [checks, setChecks] = useState<BaselineCheck[]>([]);
-  const [originalSheet, setOriginalSheet] = useState(""),
-    [originalCell, setOriginalCell] = useState(""),
-    [generatedSheet, setGeneratedSheet] = useState(""),
-    [generatedCell, setGeneratedCell] = useState("");
-  const [unitKind, setUnitKind] = useState<"currency" | "quantity" | "scalar">("currency"),
-    [unit, setUnit] = useState("USD"),
-    [tolerance, setTolerance] = useState("0");
-  const [confirmed, setConfirmed] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [result, setResult] = useState<BaselineComparisonResult | null>(null);
-  const [json, setJson] = useState("");
-  const alive = useRef(true),
-    locked = useRef(false);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  function clearResult() {
-    setConfirmed(false);
-    setResult(null);
-  }
-  function parseChecks(items: unknown) {
-    return baselineComparisonSchema.parse({
-      runId: run.runId,
-      reportingDate: run.reportingDate,
-      timezone: run.timezone,
-      confirmSameScopeAndBasis: true,
-      checks: items,
-    }).checks;
-  }
-  function add() {
-    try {
-      let i = 1;
-      while (checks.some((c) => c.key === "check" + i)) i++;
-      const check = {
-        key: "check" + i,
-        original: { sheet: originalSheet, address: originalCell.trim().toUpperCase() },
-        generated: { sheet: generatedSheet, address: generatedCell.trim().toUpperCase() },
-        unit:
-          unitKind === "currency"
-            ? { kind: unitKind, code: unit.toUpperCase() }
-            : unitKind === "quantity"
-              ? { kind: unitKind, label: unit }
-              : { kind: unitKind },
-        tolerance,
-      };
-      setChecks(parseChecks([...checks, check]));
-      clearResult();
-      setError("");
-    } catch {
-      setError("Invalid cell pair, duplicate mapping or tolerance.");
-    }
-  }
-  async function submit() {
-    if (disabled || locked.current || !file || !confirmed) return;
-    locked.current = true;
-    setBusy(true);
-    setError("");
-    setResult(null);
-    try {
-      const command = baselineComparisonSchema.parse({
-        runId: run.runId,
-        reportingDate: run.reportingDate,
-        timezone: run.timezone,
-        confirmSameScopeAndBasis: confirmed,
-        checks,
-      });
-      const response = await compare(command, file);
-      if (
-        response.artifactSha256 !== run.artifactSha256 ||
-        response.runId !== run.runId ||
-        response.checks.some((c, i) => c.key !== checks[i]?.key)
-      )
-        throw Error("Comparison scope mismatch");
-      if (alive.current) setResult(response);
-    } catch {
-      if (alive.current) setError("Comparison unavailable. Check the workbook, permissions, period and mapping.");
-    } finally {
-      locked.current = false;
-      if (alive.current) setBusy(false);
-    }
-  }
+  const c = useOriginalComparison(run, compare, disabled);
+  const { busy, error } = c.work;
   return (
     <section className="space-y-3 rounded border p-3">
       <h3 className="font-medium">Reconcile original Excel values</h3>
@@ -119,109 +165,20 @@ export function OriginalComparisonPanel({
           type="file"
           accept=".xlsx"
           aria-label="Original baseline Excel workbook"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            clearResult();
-          }}
+          onChange={(e) => c.chooseFile(e.target.files?.[0] ?? null)}
         />
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Input
-            aria-label="Original worksheet"
-            placeholder="Original sheet name"
-            maxLength={31}
-            value={originalSheet}
-            onChange={(e) => setOriginalSheet(e.target.value)}
-          />
-          <Input
-            aria-label="Original cell"
-            placeholder="Original cell, e.g. B12"
-            maxLength={10}
-            value={originalCell}
-            onChange={(e) => setOriginalCell(e.target.value)}
-          />
-          <Input
-            aria-label="Generated worksheet"
-            placeholder="Generated sheet name"
-            maxLength={31}
-            value={generatedSheet}
-            onChange={(e) => setGeneratedSheet(e.target.value)}
-          />
-          <Input
-            aria-label="Generated cell"
-            placeholder="Generated cell"
-            maxLength={10}
-            value={generatedCell}
-            onChange={(e) => setGeneratedCell(e.target.value)}
-          />
-          <select
-            aria-label="Comparison unit"
-            value={unitKind}
-            className="rounded border bg-background p-2"
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === "currency" || v === "quantity" || v === "scalar") setUnitKind(v);
-            }}
-          >
-            <option value="currency">Currency</option>
-            <option value="quantity">Quantity</option>
-            <option value="scalar">Scalar</option>
-          </select>
-          {unitKind !== "scalar" && (
-            <Input aria-label="Unit" value={unit} maxLength={50} onChange={(e) => setUnit(e.target.value)} />
-          )}
-          <Input
-            aria-label="Absolute tolerance"
-            value={tolerance}
-            maxLength={12}
-            onChange={(e) => setTolerance(e.target.value)}
-          />
-        </div>
-        <Button type="button" variant="outline" disabled={checks.length >= 100} onClick={add}>
+        <CheckDraftInputs draft={c.draft} onChange={c.setDraft} />
+        <Button type="button" variant="outline" disabled={c.checks.length >= 100} onClick={c.add}>
           Add comparison pair
         </Button>
-        <details>
-          <summary className="text-sm">Import explicit comparison pairs (JSON)</summary>
-          <Textarea rows={6} value={json} onChange={(e) => setJson(e.target.value)} aria-label="Comparison pair JSON" />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              try {
-                setChecks(parseChecks(JSON.parse(json)));
-                clearResult();
-                setError("");
-              } catch {
-                setError("Invalid comparison pair JSON.");
-              }
-            }}
-          >
-            Replace pairs
-          </Button>
-        </details>
-        {checks.map((c) => (
-          <div key={c.key} className="flex flex-wrap items-center justify-between text-xs gap-2">
-            <span>
-              {c.original.sheet}!{c.original.address} → {c.generated.sheet}!{c.generated.address}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setChecks(checks.filter((v) => v.key !== c.key));
-                clearResult();
-              }}
-            >
-              Remove
-            </Button>
-          </div>
-        ))}
+        <ComparisonPairsJsonImport onReplace={c.replaceFromJson} />
+        <ComparisonPairList checks={c.checks} onRemove={c.remove} />
         <label className="block text-sm">
-          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I confirm the
-          original baseline uses the same reporting date ({run.reportingDate}), timezone ({run.timezone}), company
+          <input type="checkbox" checked={c.confirmed} onChange={(e) => c.setConfirmed(e.target.checked)} /> I confirm
+          the original baseline uses the same reporting date ({run.reportingDate}), timezone ({run.timezone}), company
           scope, sign convention and units for every selected pair.
         </label>
-        <Button type="button" disabled={!file || !checks.length || !confirmed} onClick={() => void submit()}>
+        <Button type="button" disabled={!c.file || !c.checks.length || !c.confirmed} onClick={() => void c.submit()}>
           Compare original to generated XLSX
         </Button>
       </fieldset>
@@ -231,45 +188,7 @@ export function OriginalComparisonPanel({
           {error}
         </p>
       )}
-      {result && (
-        <div className="space-y-2 text-sm">
-          <p role="status">
-            {result.counts.match} matched · {result.counts.difference} different · {result.counts.unavailable}{" "}
-            unavailable
-          </p>
-          <p className="text-xs">
-            Selected-cell comparison only; not proof of full financial equivalence or approval to deliver.
-          </p>
-          <div className="overflow-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr>
-                  {["Check", "Status", "Original", "Generated", "Difference"].map((h) => (
-                    <th key={h} className="p-1">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {result.checks.map((c) => (
-                  <tr className="border-t" key={c.key}>
-                    <td>{c.key}</td>
-                    <td>{c.state}</td>
-                    <td>
-                      {c.originalValue ?? c.originalState}
-                      {c.originalWasFormula ? " (cached)" : ""}
-                    </td>
-                    <td>{c.generatedValue ?? c.generatedState}</td>
-                    <td>{c.difference ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="break-all text-xs">Original SHA-256: {result.originalSha256}</p>
-        </div>
-      )}
+      {c.result && <ComparisonResultView result={c.result} />}
     </section>
   );
 }
