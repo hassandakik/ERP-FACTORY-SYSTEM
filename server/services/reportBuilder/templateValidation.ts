@@ -36,6 +36,11 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
         issues.push({ code: "SECTION_OUTSIDE_WORKSHEET", ...location });
       }
       if (section.kind === "financial") {
+        if (section.financial.elimination) {
+          const key = section.financial.elimination.bindingKey;
+          used.add(key);
+          if (bindings.get(key)?.source !== "intercompany-links") issues.push({ code: "INVALID_ELIMINATION_BINDING", ...location, bindingKey: key });
+        }
         const selected = new Set<string>();
         let overlap = false;
         for (const group of section.financial.groups) {

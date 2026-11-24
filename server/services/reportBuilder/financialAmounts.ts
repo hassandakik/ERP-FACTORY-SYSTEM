@@ -4,7 +4,7 @@ import type { ReportSourceRow } from "@shared/reportBuilder/dataSources";
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 
 const Exact = Decimal.clone({ precision: 100 });
-type Amounts = Record<FinancialMetric, Decimal>;
+export type Amounts = Record<FinancialMetric, Decimal>;
 const fail = (): never => { throw new WorksheetLayoutError("FINANCIAL_DATA", "Invalid or inconsistent posted account balance"); };
 function amount(raw: unknown): Decimal {
   if (typeof raw !== "string" || !/^-?\d+(\.\d{1,2})?$/.test(raw) || raw.length > 60) return fail();

@@ -17,6 +17,7 @@ export const financialConfigSchema = z.object({
   presentation: z.enum(["combined", "detailed", "both", "by-company"]).default("both"),
   columns: z.array(z.object({ field: z.enum(FINANCIAL_FIELDS), header: z.string().trim().min(1).max(200) }).strict()).min(2).max(15),
   grandTotal: z.boolean().default(false),
+  elimination: z.object({ mode: z.literal("matched-full-account-pairs"), bindingKey: key }).strict().optional(),
   allowAssumedOpeningSide: z.boolean().default(false),
 }).strict().superRefine((v, ctx) => {
   const unique = (a: readonly string[]) => new Set(a).size === a.length;
@@ -31,6 +32,7 @@ export const financialConfigSchema = z.object({
   if (v.presentation === "both" && !v.columns.some((c) => c.field === "rowType")) {
     ctx.addIssue({ code: "custom", message: "Combined and detailed presentation requires a row type column" });
   }
+  if (v.elimination && !v.grandTotal) ctx.addIssue({ code: "custom", message: "Elimination requires a consolidated grand total" });
   if (v.grandTotal && new Set(v.groups.map((g) => g.sign)).size !== 1) {
     ctx.addIssue({ code: "custom", message: "Grand total requires a common balance sign convention" });
   }
@@ -53,4 +55,6 @@ export interface FinancialSectionResult {
   readonly groups: readonly FinancialGroupResult[];
   readonly grandTotal: FinancialGroupResult | null;
   readonly assumedOpeningSideCount: number;
+  readonly elimination?: { readonly mode: "matched-full-account-pairs"; readonly linkIds: readonly number[];
+    readonly eliminatedMembers: readonly ReportAccountIdentity[]; readonly before: FinancialValues; readonly adjustment: FinancialValues; readonly after: FinancialValues };
 }

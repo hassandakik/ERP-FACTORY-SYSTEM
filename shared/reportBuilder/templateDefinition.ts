@@ -124,7 +124,11 @@ export const templateDefinitionSchema = z.object({
       }
     }
     for (const s of sheet.sections) {
-      if (s.kind === "financial" && s.financial.groups.some((g) => value.bindings.find((b) => b.key === g.bindingKey)?.source !== "account-balances")) issue("Financial analysis requires account balance bindings");
+      if (s.kind === "financial") {
+        if (s.financial.groups.some((g) => value.bindings.find((b) => b.key === g.bindingKey)?.source !== "account-balances")) issue("Financial analysis requires account balance bindings");
+        const elimination = s.financial.elimination;
+        if (elimination && value.bindings.find((b) => b.key === elimination.bindingKey)?.source !== "intercompany-links") issue("Elimination requires explicit intercompany link binding");
+      }
       if (s.kind === "table") {
         if (!keys.has(s.bindingKey) || duplicates(s.columns.map((c) => c.field))) issue("Invalid table binding or duplicate field");
         const fields = new Set(s.columns.map((c) => c.field));

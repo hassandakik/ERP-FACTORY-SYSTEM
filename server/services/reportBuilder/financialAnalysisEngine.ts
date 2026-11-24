@@ -3,6 +3,7 @@ import type { TemplateBinding, TemplateFinancial } from "@shared/reportBuilder/t
 import { FINANCIAL_METRICS, type FinancialField, type FinancialGroupResult, type FinancialSectionResult, type FinancialValues } from "@shared/reportBuilder/financialAnalysis";
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 import { accountAmounts, combineAmounts, formatAmounts } from "./financialAmounts";
+import { eliminateMatchedAccounts, type ConsolidationAccount } from "./intercompanyElimination";
 
 type DisplayRow = Record<FinancialField, ReportCellValue>;
 export interface PreparedFinancial {
@@ -40,7 +41,7 @@ export function prepareFinancialAnalysis(section: TemplateFinancial, sheetKey: s
   const seen = new Set<string>();
   const rows: DisplayRow[] = [];
   const groups: FinancialGroupResult[] = [];
-  const allAmounts: ReturnType<typeof accountAmounts>[] = [];
+  const allAccounts: ConsolidationAccount[] = [];
   let period: { from: string | null; asOf: string } | undefined;
   let assumedOpeningSideCount = 0;
 
@@ -75,7 +76,7 @@ export function prepareFinancialAnalysis(section: TemplateFinancial, sheetKey: s
     });
     if (expected.size || !accounts.length || data.emptyCompanyIds.length) return fail("Financial account selection is incomplete");
     const amounts = accounts.map((a) => a.amounts);
-    allAmounts.push(...amounts);
+    allAccounts.push(...accounts);
     const values = formatAmounts(combineAmounts(amounts));
     groups.push({ key: group.key, label: group.label, sign: group.sign, members: accounts.map((a) => a.member), values });
     if (config.presentation === "combined" || config.presentation === "both") {
@@ -93,9 +94,22 @@ export function prepareFinancialAnalysis(section: TemplateFinancial, sheetKey: s
     }
   }
   if (!period) return fail("Missing financial period");
+  let consolidation = allAccounts;
+  let elimination: FinancialSectionResult["elimination"];
+  if (config.elimination) {
+    const binding = bindings.get(config.elimination.bindingKey);
+    const data = datasets.get(config.elimination.bindingKey);
+    if (!binding || !data) return fail("Required intercompany link dataset unavailable");
+    if (assumedOpeningSideCount) return fail("Elimination requires verified opening balance sides");
+    const matched = eliminateMatchedAccounts(allAccounts, binding, data);
+    consolidation = matched.retained;
+    elimination = matched.evidence;
+    rows.push(display("Intercompany elimination adjustment", "", config.groups[0].sign, "elimination-adjustment", elimination.adjustment));
+  }
   const grandTotal: FinancialGroupResult | null = config.grandTotal ? {
-    key: "grandTotal", label: "Grand total", sign: config.groups[0].sign, members: groups.flatMap((g) => g.members),
-    values: formatAmounts(combineAmounts(allAmounts)),
+    key: "grandTotal", label: elimination ? "Grand total (after elimination)" : "Grand total", sign: config.groups[0].sign,
+    members: consolidation.map((a) => a.member),
+    values: formatAmounts(combineAmounts(consolidation.map((a) => a.amounts))),
   } : null;
   const footer = grandTotal ? display(grandTotal.label, "", grandTotal.sign, "grand-total", grandTotal.values) : null;
   const fields: ReportSourceColumn[] = config.columns.map(({ field }) => ({
@@ -104,5 +118,5 @@ export function prepareFinancialAnalysis(section: TemplateFinancial, sheetKey: s
     nullable: ["companyId", "accountId", "accountKind"].includes(field),
   }));
   return { fields, rows, footer, width: fields.length, height: 1 + rows.length + (footer ? 1 : 0),
-    result: { sheetKey, sectionKey: section.key, basis: "posted-ledger-usd", currency: "USD", ...period, groups, grandTotal, assumedOpeningSideCount } };
+    result: { sheetKey, sectionKey: section.key, basis: "posted-ledger-usd", currency: "USD", ...period, groups, grandTotal, assumedOpeningSideCount, ...(elimination ? { elimination } : {}) } };
 }

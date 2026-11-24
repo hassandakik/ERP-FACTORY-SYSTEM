@@ -74,7 +74,7 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       footer: table?.totals.size || analysis?.footer ? rect(bounds.bottom, left, 1, width) : null,
       rowCount, recordIdentities: table?.rows.map((row) => ({
         companyId: row.companyId, recordId: row.recordId,
-        ...(table.section.bindingKey && datasets.get(table.section.bindingKey)?.source === "account-balances" &&
+        ...(table.section.bindingKey && ["account-balances", "account-fx-closing"].includes(datasets.get(table.section.bindingKey)?.source ?? "") &&
           REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind) ? { accountKind: row.kind as ReportAccountKind } : {}),
       })), columns: grid?.fields.map((field, i) => ({
         field: field.key, type: field.type, column: left + i,

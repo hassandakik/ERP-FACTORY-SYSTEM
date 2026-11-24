@@ -47,6 +47,12 @@ export function prepareLayoutTable(section: TemplateTable, data: ReportSourceRes
       continue;
     }
     const column = field(total.targetField);
+    if (data.source === "account-fx-closing") {
+      const currencyField = total.targetField === "closing" ? "currency" : ["bookClosingUsd", "historicalBaseUsd"].includes(total.targetField) ? "bookCurrency" : null;
+      if (!currencyField || total.unit.kind !== "currency" || total.unit.currencyField !== currencyField) {
+        throw new WorksheetLayoutError("INVALID_TOTAL", "FX amounts require an explicit matching monetary basis and currency");
+      }
+    }
     if (column.type !== "decimal" && column.type !== "integer") {
       throw new WorksheetLayoutError("INVALID_TOTAL", "Sum requires a numeric source field");
     }

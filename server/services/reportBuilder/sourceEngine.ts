@@ -121,7 +121,7 @@ export async function executeReportSource(
     rows.push(...next);
   }
   if (request.source === "intercompany-links" && (rows.length !== request.recordIds?.length ||
-      request.recordIds.some((id) => rows.filter((row) => row.recordId === id).length !== 1))) {
+      request.recordIds?.some((id) => rows.filter((row) => row.recordId === id).length !== 1))) {
     throw new ReportSourceError("MISSING_RECORD", "Required authorized intercompany link unavailable");
   }
   return {
