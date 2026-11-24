@@ -5,11 +5,11 @@ import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend, Responsi
 import { RefreshCw, BarChart3 } from "lucide-react";
 import { fmt, message, useCostCenterReportsState } from "./useCostCenterReportsState";
 import {
-  CostCenterReportsSection2,
-  CostCenterReportsSection3,
-  CostCenterReportsSection4,
-} from "./CostCenterReportsSection3";
-import { CostCenterReportsSection1 } from "./CostCenterReportsSection1";
+  CostCenterReportsToolbar,
+  CostCenterReportsControls,
+  CostCenterReportsFilters,
+} from "./CostCenterReportsControls";
+import { CostCenterReportsTables } from "./CostCenterReportsTables";
 
 export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[] }) {
   const {
@@ -78,7 +78,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <CostCenterReportsSection4
+        <CostCenterReportsFilters
           accountFilter={accountFilter}
           accounts={accounts}
           centerFilter={centerFilter}
@@ -174,14 +174,14 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
                 </div>
               </div>
             )}
-            <CostCenterReportsSection2
+            <CostCenterReportsToolbar
               download={download}
               exporting={exporting}
               setOffset={setOffset}
               setView={setView}
               view={view}
             />
-            <CostCenterReportsSection1
+            <CostCenterReportsTables
               view={view}
               summary={summary}
               consolidated={consolidated}
@@ -213,7 +213,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
           </div>
         )}
         {!consolidated && isEditor && (
-          <CostCenterReportsSection3
+          <CostCenterReportsControls
             budgetAmount={budgetAmount}
             budgetCenter={budgetCenter}
             budgetEntry={budgetEntry}

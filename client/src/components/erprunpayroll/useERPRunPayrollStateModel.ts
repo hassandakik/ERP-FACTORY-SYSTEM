@@ -4,10 +4,10 @@ import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Employee, PreviewItem } from "./types";
-import { useERPRunPayrollStateModelPart1 } from "./useERPRunPayrollStateModelPart1";
+import { useERPRunPayrollWorkflowState } from "./useERPRunPayrollWorkflowState";
 
 export function useERPRunPayrollStateModel() {
-  const step1Result = useERPRunPayrollStateModelPart1();
+  const erpRunPayrollWorkflowState = useERPRunPayrollWorkflowState();
   const {
     toast,
     recordChanges,
@@ -47,7 +47,7 @@ export function useERPRunPayrollStateModel() {
     workerDeductionsRaw,
     payrollRuns,
     runsLoading,
-  } = step1Result;
+  } = erpRunPayrollWorkflowState;
 
   const cashAccounts = useMemo(() => ledgerAccounts.filter((a) => a.accountType === "Cash"), [ledgerAccounts]);
   const workers = useMemo(

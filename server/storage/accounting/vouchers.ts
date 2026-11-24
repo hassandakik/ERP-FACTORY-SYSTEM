@@ -24,7 +24,7 @@ const EMPLOYEE_OWNED_LINE = higherPriorityTargetsAbsent("ve", "employee_id");
 const SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent("ve", "supplier_id");
 
 export type { AccountStatementEntryRow };
-export { createVoucher, getVoucherById, getVoucherEntriesByVoucher, getVouchersByDateRange } from "./vouchersPart2";
+export { createVoucher, getVoucherById, getVoucherEntriesByVoucher, getVouchersByDateRange } from "./voucherRecords";
 
 export async function getVoucherEntriesByLedger(
   ledgerAccountId: number,

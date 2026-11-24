@@ -8,8 +8,8 @@ import {
   type SmartTransferSourceTotal,
 } from "./allocateWholeUnitsByWeight";
 import { buildLineReason } from "./smartTransferAllocationBuildLineReason";
-import { buildSmartTransferPreviewStep1 } from "./buildSmartTransferPreviewStep1";
-import { buildSmartTransferPreviewStep2 } from "./buildSmartTransferPreviewStep2";
+import { loadSmartTransferPreviewInputs } from "./loadSmartTransferPreviewInputs";
+import { selectSmartTransferCandidates } from "./selectSmartTransferCandidates";
 
 /**
  * Build a fully read-only smart transfer preview from the last two completed
@@ -22,14 +22,14 @@ export async function buildSmartTransferPreview(
   targetQuantity: number,
   options: SmartTransferPreviewOptions = {}
 ): Promise<SmartTransferPreviewResult> {
-  const step1Result = await buildSmartTransferPreviewStep1(
+  const smartTransferPreviewInputs = await loadSmartTransferPreviewInputs(
     targetQuantity,
     companyId,
     options,
     sourceLocationIds,
     destinationLocationId
   );
-  if (step1Result.done) return step1Result.value;
+  if (smartTransferPreviewInputs.done) return smartTransferPreviewInputs.value;
   const {
     autoTarget,
     includeOtw,
@@ -41,10 +41,10 @@ export async function buildSmartTransferPreview(
     otwResult,
     itemMetaById,
     sourceStocksByItem,
-  } = step1Result;
-  let { requestedTarget } = step1Result;
+  } = smartTransferPreviewInputs;
+  let { requestedTarget } = smartTransferPreviewInputs;
 
-  const step2Result = buildSmartTransferPreviewStep2({
+  const smartTransferCandidates = selectSmartTransferCandidates({
     stockGroupIds,
     categoryIds,
     history,
@@ -55,8 +55,8 @@ export async function buildSmartTransferPreview(
     autoTarget,
     requestedTarget,
   });
-  const { candidates, excludedItems } = step2Result;
-  requestedTarget = step2Result.requestedTarget;
+  const { candidates, excludedItems } = smartTransferCandidates;
+  requestedTarget = smartTransferCandidates.requestedTarget;
 
   // Fair-share cap: prevent a single item from consuming too large a share when
   // there are many candidates. Set at 3× proportional share to still allow

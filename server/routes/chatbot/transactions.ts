@@ -29,7 +29,7 @@ const confirmStockTransferInput = {
     sourceLocationId: numberish.nullable().optional(),
     destinationLocationId: numberish.nullable().optional(),
     notes: z.string().nullable().optional(),
-    // client/src/components/chat-widget/useChatActionsPart1.ts sends `quantity: i.quantity`, which
+    // client/src/components/chat-widget/useChatSendAndConfirmActions.ts sends `quantity: i.quantity`, which
     // JSON drops when undefined; the handler refuses a missing id or quantity itself.
     items: z
       .array(
@@ -42,8 +42,8 @@ const confirmStockTransferInput = {
       .strictObject({ from: z.string().nullable().optional(), to: z.string().nullable().optional() })
       .nullable()
       .optional(),
-    sessionId: z.unknown().optional(), // sent by client/src/components/chat-widget/useChatActionsPart1.ts; not used
-    prompt: z.unknown().optional(), // sent by client/src/components/chat-widget/useChatActionsPart1.ts; not used
+    sessionId: z.unknown().optional(), // sent by client/src/components/chat-widget/useChatSendAndConfirmActions.ts; not used
+    prompt: z.unknown().optional(), // sent by client/src/components/chat-widget/useChatSendAndConfirmActions.ts; not used
   }),
 } satisfies RequestSchemas;
 

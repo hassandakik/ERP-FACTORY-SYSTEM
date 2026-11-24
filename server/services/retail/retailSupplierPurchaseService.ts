@@ -8,13 +8,13 @@ import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsServ
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "./retailStockLedger";
 import { writeRetailSupplierCatalogBatchTx } from "./retailSupplierCatalogBatch";
 import type { RetailSupplierPurchaseItem } from "./retailSupplierPurchaseHistory";
-import { retailSupplierPurchaseServiceStep1 } from "./retailSupplierPurchaseServiceStep1";
+import { parseRetailSupplierPurchase } from "./parseRetailSupplierPurchase";
 export {
   retailSupplierPurchaseSchema,
   retailSupplierPurchaseFingerprint,
   type RetailSupplierPurchaseInput,
-} from "./retailSupplierPurchaseServiceStep1";
-import { retailSupplierPurchaseServiceStep2, responseOf } from "./retailSupplierPurchaseServiceStep2";
+} from "./parseRetailSupplierPurchase";
+import { beginRetailSupplierPurchaseOperation, responseOf } from "./beginRetailSupplierPurchaseOperation";
 
 const postingDependencies = createDatabasePostingDependencies();
 
@@ -24,18 +24,18 @@ export async function postRetailSupplierPurchase(
   actor: { userId: string; username?: string | null },
   raw: unknown
 ) {
-  const step1Result = retailSupplierPurchaseServiceStep1(raw);
-  const { input, currency, rate, rateString, fingerprint, transactionTotal, debit, credit } = step1Result;
+  const retailSupplierPurchase = parseRetailSupplierPurchase(raw);
+  const { input, currency, rate, rateString, fingerprint, transactionTotal, debit, credit } = retailSupplierPurchase;
 
   return db.transaction(async (tx) => {
-    const step2Result = await retailSupplierPurchaseServiceStep2(
+    const retailSupplierPurchaseOperation = await beginRetailSupplierPurchaseOperation(
       { input, fingerprint, currency },
       tx,
       companyId,
       actor
     );
-    if (step2Result.done) return step2Result.value;
-    const { operation } = step2Result;
+    if (retailSupplierPurchaseOperation.done) return retailSupplierPurchaseOperation.value;
+    const { operation } = retailSupplierPurchaseOperation;
     if (!operation) throw new Error("Cannot create supplier purchase receipt");
 
     const catalog = await writeRetailSupplierCatalogBatchTx(

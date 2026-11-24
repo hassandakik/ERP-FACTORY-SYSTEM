@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStockItemCreateDialogPart1, type StockItemCreateDialogProps } from "./useStockItemCreateDialogPart1";
+import { useStockItemCreateForm, type StockItemCreateDialogProps } from "./useStockItemCreateForm";
 
 export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDialogProps) {
-  const step1Result = useStockItemCreateDialogPart1(open, onOpenChange);
-  const { stockGroups, stockGrades, stockCategories, form, createMutation, onSubmit, onInvalid } = step1Result;
+  const stockItemCreateForm = useStockItemCreateForm(open, onOpenChange);
+  const { stockGroups, stockGrades, stockCategories, form, createMutation, onSubmit, onInvalid } = stockItemCreateForm;
 
   const handleCancel = () => {
     form.reset();

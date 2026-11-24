@@ -2,8 +2,8 @@
 import { formatNumber } from "@/lib/formatNumber";
 import { recordedMixBatchCost, summarizeRecordedMixSources } from "@/lib/recordedMixBatchCost";
 import { type EditMixBatchDialogProps } from "./editMixBatchSources";
-import { useEditMixBatchDialogStatePart1 } from "./useEditMixBatchDialogStatePart1";
-import { useEditMixBatchDialogStatePart2 } from "./useEditMixBatchDialogStatePart2";
+import { useEditMixBatchFormState } from "./useEditMixBatchFormState";
+import { useEditMixBatchMutations } from "./useEditMixBatchMutations";
 
 export function useEditMixBatchDialogState({
   batch,
@@ -13,7 +13,7 @@ export function useEditMixBatchDialogState({
   hideCosts = false,
   errorMessage,
 }: EditMixBatchDialogProps) {
-  const step1Result = useEditMixBatchDialogStatePart1(readOnlyProp, open, batch);
+  const editMixBatchFormState = useEditMixBatchFormState(readOnlyProp, open, batch);
   const {
     toast,
     recordChanges,
@@ -43,9 +43,9 @@ export function useEditMixBatchDialogState({
     currentSources,
     sourcesLoading,
     sourcesError,
-  } = step1Result;
+  } = editMixBatchFormState;
 
-  const step2Result = useEditMixBatchDialogStatePart2(
+  const editMixBatchMutations = useEditMixBatchMutations(
     {
       supplierStock,
       selectedSources,
@@ -74,7 +74,7 @@ export function useEditMixBatchDialogState({
     previewMutation,
     saveMutation,
     handleSourceIdChange,
-  } = step2Result;
+  } = editMixBatchMutations;
 
   const handleAddSource = () => {
     if (!selectedSourceId || !weightInput) {

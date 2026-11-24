@@ -1,0 +1,72 @@
+// Extracted from ./phase5Receipt.ts
+import { createHash } from "node:crypto";
+import { requireReceivingPairPermission } from "./phase5ReceivingAccess";
+import { assertTradeAccess, postingDay, rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
+
+export type ReceiveIntercompanyTradeInput = {
+  tradeId: number;
+  expectedVersion: number;
+  requestKey: string;
+  postingDate: string;
+  locationId: number;
+  inventoryAccountId: number;
+  arrivalEvidence: string;
+  reason: string;
+  confirmPhysicalArrival: boolean;
+  confirmNoAdditionalUnpostedCharges: boolean;
+};
+
+export function receiptFingerprint(input: ReceiveIntercompanyTradeInput) {
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        tradeId: input.tradeId,
+        expectedVersion: input.expectedVersion,
+        requestKey: input.requestKey,
+        postingDate: input.postingDate,
+        locationId: input.locationId,
+        inventoryAccountId: input.inventoryAccountId,
+        arrivalEvidence: input.arrivalEvidence.trim(),
+        reason: input.reason.trim(),
+        confirmPhysicalArrival: input.confirmPhysicalArrival,
+        confirmNoAdditionalUnpostedCharges: input.confirmNoAdditionalUnpostedCharges,
+      })
+    )
+    .digest("hex");
+}
+
+export async function loadReceivableLinkedTrade(input: ReceiveIntercompanyTradeInput, actor: EditIdentity) {
+  postingDay(input.postingDate);
+  validateRequestKey(input.requestKey);
+  if (
+    !Number.isSafeInteger(input.tradeId) ||
+    input.tradeId < 1 ||
+    !Number.isSafeInteger(input.expectedVersion) ||
+    input.expectedVersion < 1 ||
+    !Number.isSafeInteger(input.locationId) ||
+    input.locationId < 1 ||
+    !Number.isSafeInteger(input.inventoryAccountId) ||
+    input.inventoryAccountId < 1 ||
+    !input.confirmPhysicalArrival ||
+    !input.confirmNoAdditionalUnpostedCharges ||
+    !input.arrivalEvidence?.trim() ||
+    input.arrivalEvidence.trim().length < 8 ||
+    input.arrivalEvidence.length > 2000 ||
+    !input.reason?.trim() ||
+    input.reason.trim().length < 3 ||
+    input.reason.length > 1000
+  ) {
+    rejectEdit(
+      "A confirmed ERP destination/location, final landed cost and physical-arrival evidence are required",
+      "IC_RECEIPT_INPUT",
+      422
+    );
+  }
+  const fingerprint = receiptFingerprint(input);
+  const trade = await assertTradeAccess(input.tradeId, actor);
+  // Allow the Properties Owner/Developer to receive directly from its
+  // canonical container detail *only* if the same user also holds a verified
+  // receiving role in the destination ERP. No role or company impersonation.
+  await requireReceivingPairPermission(trade, actor);
+  return { fingerprint, trade };
+}

@@ -1,7 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { StockAdjustmentDraft, StockItemDraft, PriceUpdateDraft, FilePatchDraft } from "./chatWidgetTypes";
-import { useChatActionsPart1, type ChatActionsState } from "./useChatActionsPart1";
+import { useChatSendAndConfirmActions, type ChatActionsState } from "./useChatSendAndConfirmActions";
 
 export function useChatActions(state: ChatActionsState) {
   const {
@@ -16,7 +16,7 @@ export function useChatActions(state: ChatActionsState) {
     sendMutation,
     handleConfirmVoucher,
     handleConfirmStockTransfer,
-  } = useChatActionsPart1(state);
+  } = useChatSendAndConfirmActions(state);
 
   const handleConfirmStockAdj = async (resolved: StockAdjustmentDraft) => {
     try {

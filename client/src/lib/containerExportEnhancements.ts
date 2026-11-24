@@ -1,7 +1,7 @@
 import type ExcelJS from "exceljs";
 import { exportFileName } from "@/lib/exportFile";
-import { containerExportEnhancementsStep1 } from "./containerExportEnhancementsStep1";
-import { containerExportEnhancementsStep2 } from "./containerExportEnhancementsStep2";
+import { createContainerExportHelpers } from "./createContainerExportHelpers";
+import { createFullExportSheetPreparer } from "./createFullExportSheetPreparer";
 
 // prettier-ignore
 (() => {
@@ -42,11 +42,11 @@ interface ContainerExportPayload {
 const FULL_EXPORT_HEADERS = ["CODE", "NAME", "QTY", "RATE", "VALUE"] as const;
 let workbookEnhancementInstalled = false;
 
-const step1Result = containerExportEnhancementsStep1(FULL_EXPORT_HEADERS);
-const { parseNumber, collectFullExportCharges, currentContainerId, supplierLabel, containerNumber, truckNumber, fetchContainerExportData, applyBorder, styleTitleRow, styleInfoRow, styleHeaderRow, isSimpleFullExportSheet, readFullExportRows } = step1Result;
+const containerExportHelpers = createContainerExportHelpers(FULL_EXPORT_HEADERS);
+const { parseNumber, collectFullExportCharges, currentContainerId, supplierLabel, containerNumber, truckNumber, fetchContainerExportData, applyBorder, styleTitleRow, styleInfoRow, styleHeaderRow, isSimpleFullExportSheet, readFullExportRows } = containerExportHelpers;
 
-const step2Result = containerExportEnhancementsStep2({ isSimpleFullExportSheet, readFullExportRows, supplierLabel, styleTitleRow, containerNumber, truckNumber, styleInfoRow, styleHeaderRow, applyBorder, collectFullExportCharges });
-const { prepareFullExportSheet } = step2Result;
+const fullExportSheetPreparer = createFullExportSheetPreparer({ isSimpleFullExportSheet, readFullExportRows, supplierLabel, styleTitleRow, containerNumber, truckNumber, styleInfoRow, styleHeaderRow, applyBorder, collectFullExportCharges });
+const { prepareFullExportSheet } = fullExportSheetPreparer;
 
 async function installWorkbookEnhancement(): Promise<void> {
   if (workbookEnhancementInstalled) return;

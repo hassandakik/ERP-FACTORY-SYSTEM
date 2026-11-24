@@ -14,17 +14,17 @@ import { syncEmployeeBalancesFromEntries } from "../../routes/_helpers";
 import { writeVoucherAuditTx } from "../../routes/helpers/voucherAuditTrail";
 import { erpRateToDaybookFxRateToUsd } from "./currencyAmounts";
 import { postManualVoucherTx } from "./erpVoucherPosting";
-import { postPaymentReceiptVoucherTxStep1, type PaymentReceiptInput } from "./postPaymentReceiptVoucherTxStep1";
+import { computePaymentReceiptVoucherTotals, type PaymentReceiptInput } from "./computePaymentReceiptVoucherTotals";
 export {
   PaymentReceiptInputError,
   paymentVoucherTotals,
   type PaymentReceiptEntryInput,
   type PaymentReceiptInput,
-} from "./postPaymentReceiptVoucherTxStep1";
-import { postPaymentReceiptVoucherTxStep2 } from "./postPaymentReceiptVoucherTxStep2";
+} from "./computePaymentReceiptVoucherTotals";
+import { buildPaymentReceiptVoucherEntries } from "./buildPaymentReceiptVoucherEntries";
 
 export async function postPaymentReceiptVoucherTx(tx: DbTransaction, input: PaymentReceiptInput) {
-  const step1Result = postPaymentReceiptVoucherTxStep1(input, tx);
+  const paymentReceiptVoucherTotals = computePaymentReceiptVoucherTotals(input, tx);
   const {
     companyId,
     voucherType,
@@ -39,9 +39,9 @@ export async function postPaymentReceiptVoucherTx(tx: DbTransaction, input: Paym
     effectiveDate,
     baseTotal,
     buildAccountField,
-  } = step1Result;
+  } = paymentReceiptVoucherTotals;
 
-  const step2Result = await postPaymentReceiptVoucherTxStep2({
+  const paymentReceiptVoucherEntries = await buildPaymentReceiptVoucherEntries({
     buildAccountField,
     paymentAccountType,
     paymentAccountId,
@@ -51,7 +51,7 @@ export async function postPaymentReceiptVoucherTx(tx: DbTransaction, input: Paym
     vRateRaw,
     voucherType,
   });
-  const { voucherEntriesToCreate } = step2Result;
+  const { voucherEntriesToCreate } = paymentReceiptVoucherEntries;
 
   // Phase 22 (B): an active voucher posts through the central engine (number
   // allocated there); an optional one keeps a direct insert with an

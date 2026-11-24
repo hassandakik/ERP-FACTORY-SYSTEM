@@ -5,7 +5,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { intercompanyVoucherDetailPath } from "@/pages/vouchers/intercompanyTransferPolicy";
 import { money } from "./IntercompanyPaymentsTypes";
 import type { HistoryPayment } from "@/pages/intercompany/IntercompanyPaymentsTypes";
-import type { Company } from "@/contexts/useCompanyProviderPart1";
+import type { Company } from "@/contexts/useCompanySelectionState";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Setup } from "@/pages/intercompany/IntercompanyPaymentsTypes";
 import type { useIntercompanyPaymentsContentState } from "./useIntercompanyPaymentsContentState";

@@ -1,0 +1,165 @@
+// Extracted from ./CurrencyContext.tsx
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
+import {
+  allowedCompanyCurrency,
+  currencyPreferenceScope,
+  legacyCfaCurrencyPreference,
+  readScopedCurrencyPreference,
+  saveLegacyCfaCurrencyPreference,
+  saveScopedCurrencyPreference,
+} from "@/lib/currencyPreference";
+import { isSupportedAccountingCurrency, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
+import { useCompany } from "@/contexts/CompanyContext";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Company, UserPreferences } from "@shared/schema";
+import type { Serialized } from "@shared/apiTypes";
+import { type Currency } from "./CurrencyContextValueProvider";
+
+/**
+ * `/api/user-preferences` returns the saved row when one exists and a bare
+ * `{ dateFormat }` default when it does not, so every other field is optional
+ * on the wire even though the column is NOT NULL in the table.
+ */
+type UserPreferencesResponse = Partial<Serialized<UserPreferences>> & { dateFormat: string };
+
+export function useCurrencyProviderState() {
+  const { selectedCompany } = useCompany();
+  const { data: authenticatedUser } = useQuery(authenticatedUserQueryOptions());
+  const { data: userPrefs } = useQuery<UserPreferencesResponse>({
+    queryKey: ["/api/user-preferences"],
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // The saved user preference in the legacy API is *global*. Read/write it
+  // only for an existing CFA company to preserve Mali behavior. Other company
+  // choices are stored per authenticated user and per company in the browser.
+  const saveLegacyCfaPreference = useMutation({
+    mutationFn: async (currency: Currency) => {
+      await apiRequest("PUT", "/api/user-preferences", { preferredCurrency: currency });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user-preferences"] });
+    },
+  });
+
+  const companyId = selectedCompany?.id ?? null;
+  const { data: company, isLoading: isLoadingCompanyQuery } = useQuery<Serialized<Company>>({
+    queryKey: ["/api/companies/" + companyId],
+    enabled: !!companyId,
+  });
+  const isLoadingCompany = !companyId || isLoadingCompanyQuery || !company;
+  const baseCurrency = normalizeAccountingCurrencyAlias(company?.baseCurrency || "USD");
+  const configuredDisplay =
+    company?.displayCurrency && company.displayCurrency !== "none"
+      ? normalizeAccountingCurrencyAlias(company.displayCurrency)
+      : null;
+  const displayCurrency = configuredDisplay && configuredDisplay !== baseCurrency ? configuredDisplay : null;
+  const isMultiCurrency = !!displayCurrency;
+  const companyCurrency = (value: string): value is Currency => isSupportedAccountingCurrency(value);
+  const defaultCurrency: Currency =
+    displayCurrency === "USD" && baseCurrency !== "USD" ? "USD" : companyCurrency(baseCurrency) ? baseCurrency : "USD";
+
+  const authenticatedId = authenticatedUser?.id;
+  const scope =
+    companyId && authenticatedId !== undefined && authenticatedId !== null
+      ? currencyPreferenceScope(companyId, String(authenticatedId))
+      : null;
+  const [choice, setChoice] = useState<{ scope: string; currency: Currency } | null>(null);
+  const activeChoiceScope = scope ?? (companyId ? "unpersisted-company:" + companyId : null);
+
+  const allowed = (value: string | null | undefined): value is Currency =>
+    !!value && companyCurrency(value) && allowedCompanyCurrency(value, baseCurrency, displayCurrency);
+
+  // Resolving this value from the CURRENT scope means even the first render
+  // following a company switch cannot display the old company's currency.
+  const savedChoice = readScopedCurrencyPreference(scope);
+  const legacyPreference =
+    displayCurrency === "CFA" || baseCurrency === "CFA"
+      ? legacyCfaCurrencyPreference(userPrefs?.preferredCurrency)
+      : null;
+  const selectedCurrency: Currency =
+    activeChoiceScope && choice?.scope === activeChoiceScope && allowed(choice.currency)
+      ? choice.currency
+      : allowed(savedChoice)
+        ? savedChoice
+        : allowed(legacyPreference)
+          ? legacyPreference
+          : defaultCurrency;
+
+  // A change in another browser tab updates this tab without changing the
+  // active company or cross-loading stale preferences into the next company.
+  const [storageRevision, setStorageRevision] = useState(0);
+  useEffect(() => {
+    if (!scope) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === scope) {
+        setChoice((previous) => (previous?.scope === scope ? null : previous));
+        setStorageRevision((n) => n + 1);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [scope]);
+  // storageRevision ensures a re-render on a same-scope cross-tab update.
+  void storageRevision;
+
+  const { data: rateData, isLoading: isLoadingRate } = useQuery<{ rate: string | number } | null>({
+    queryKey: ["/api/exchange-rates/latest", companyId, baseCurrency, displayCurrency],
+    queryFn: async () => {
+      if (!companyId || !displayCurrency) return null;
+      const params = new URLSearchParams({
+        companyId: String(companyId),
+        fromCurrency: baseCurrency,
+        toCurrency: displayCurrency,
+      });
+      const res = await fetch("/api/exchange-rates/latest?" + params.toString(), { credentials: "include" });
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: !!companyId && !!displayCurrency && !isLoadingCompany,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: true,
+  });
+  const parsedRate = Number(rateData?.rate);
+  const exchangeRate = displayCurrency && rateData && Number.isFinite(parsedRate) && parsedRate > 0 ? parsedRate : null;
+  const hasExchangeRate = !displayCurrency || exchangeRate !== null;
+
+  useEffect(() => {
+    if (displayCurrency && !isLoadingCompany && !isLoadingRate && !hasExchangeRate) {
+      console.warn(
+        "[Currency] Missing company rate for " +
+          baseCurrency +
+          "/" +
+          displayCurrency +
+          "; ZMW transactions cannot be converted."
+      );
+    }
+  }, [displayCurrency, baseCurrency, isLoadingCompany, isLoadingRate, hasExchangeRate]);
+
+  const setCurrency = (currency: Currency) => {
+    if (isLoadingCompany || !allowed(currency)) return;
+    if (activeChoiceScope) setChoice({ scope: activeChoiceScope, currency });
+    if (scope) saveScopedCurrencyPreference(scope, currency);
+    // Keep the original CFA-only global preference behavior (legacy browser
+    // key and backend preference); ZMW never writes a global preference that
+    // could overwrite Mali's selection.
+    if ((displayCurrency === "CFA" || baseCurrency === "CFA") && (currency === "USD" || currency === "CFA")) {
+      saveLegacyCfaCurrencyPreference(currency);
+      saveLegacyCfaPreference.mutate(currency);
+    }
+  };
+  return {
+    isLoadingCompany,
+    baseCurrency,
+    displayCurrency,
+    isMultiCurrency,
+    selectedCurrency,
+    isLoadingRate,
+    exchangeRate,
+    hasExchangeRate,
+    setCurrency,
+  };
+}

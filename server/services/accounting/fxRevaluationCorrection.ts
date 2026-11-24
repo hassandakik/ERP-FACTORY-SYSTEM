@@ -10,10 +10,10 @@ import { postErpEntriesTx } from "./erpVoucherPosting";
 import { FX_REVALUATION_SOURCE_TYPE } from "./fxRevaluationPosting";
 import { ensureSystemAccounts } from "./systemAccounts";
 import { companyClosedThroughTx, reverseVoucherTx } from "./voucherCorrection";
-import { previewFxCorrectionStep1, FxCorrectionError } from "./previewFxCorrectionStep1";
-export { FxCorrectionError } from "./previewFxCorrectionStep1";
-import { previewFxCorrectionStep2 } from "./previewFxCorrectionStep2";
-export type { FxCorrectionLine, FxCorrectionPreview } from "./previewFxCorrectionStep2";
+import { loadFxCorrectionSource, FxCorrectionError } from "./loadFxCorrectionSource";
+export { FxCorrectionError } from "./loadFxCorrectionSource";
+import { buildFxCorrectionPreview } from "./buildFxCorrectionPreview";
+export type { FxCorrectionLine, FxCorrectionPreview } from "./buildFxCorrectionPreview";
 
 export async function previewFxCorrection(
   companyId: number,
@@ -21,10 +21,10 @@ export async function previewFxCorrection(
   date: string,
   amountOverrides: readonly FxUsdAdjustmentOverride[] = []
 ) {
-  const step1Result = await previewFxCorrectionStep1(companyId, voucherId, date);
+  const fxCorrectionSource = await loadFxCorrectionSource(companyId, voucherId, date);
   const { targetDate, source, originalEntries, originalDate, reversalDate, today, blockers, valuation, rates } =
-    step1Result;
-  return previewFxCorrectionStep2(
+    fxCorrectionSource;
+  return buildFxCorrectionPreview(
     { valuation, blockers, rates, targetDate, source, originalDate, reversalDate, originalEntries, today },
     amountOverrides,
     voucherId

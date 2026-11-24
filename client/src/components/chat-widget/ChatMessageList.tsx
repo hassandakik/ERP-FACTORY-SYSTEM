@@ -9,9 +9,9 @@ import {
   PriceUpdateConfirmCard,
 } from "./ConfirmCards";
 import { POImportDraftCard } from "./POImportDraftCard";
-import { ChatMessageListSection1 } from "./ChatMessageListSection1";
-import { ChatMessageListSection2 } from "./ChatMessageListSection2";
-import { ChatMessageListSection3 } from "./ChatMessageListSection3";
+import { ChatEmptyState } from "./ChatEmptyState";
+import { ChatMessageBubble } from "./ChatMessageBubble";
+import { ChatFilePatchDrafts } from "./ChatFilePatchDrafts";
 import type { ChatMessageListProps } from "./ChatMessageListTypes";
 
 export function ChatMessageList({
@@ -78,15 +78,12 @@ export function ChatMessageList({
   return (
     <ScrollArea ref={scrollAreaRef as React.RefObject<HTMLDivElement>} className="flex-1 px-4 py-3">
       {history.length === 0 && !isPending && (
-        <ChatMessageListSection1
-          displaySuggestions={displaySuggestions}
-          handleSuggestionClick={handleSuggestionClick}
-        />
+        <ChatEmptyState displaySuggestions={displaySuggestions} handleSuggestionClick={handleSuggestionClick} />
       )}
 
       <div className="space-y-5">
         {history.map((msg) => (
-          <ChatMessageListSection2
+          <ChatMessageBubble
             key={msg.id}
             msg={msg}
             formatMsgTime={formatMsgTime}
@@ -207,7 +204,7 @@ export function ChatMessageList({
         )}
 
         {pendingFilePatches.length > 0 && !isPending && (
-          <ChatMessageListSection3
+          <ChatFilePatchDrafts
             pendingFilePatches={pendingFilePatches}
             setPendingFilePatches={setPendingFilePatches}
             setAppliedPatchFiles={setAppliedPatchFiles}

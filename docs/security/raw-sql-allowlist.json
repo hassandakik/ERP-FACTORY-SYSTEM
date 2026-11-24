@@ -1398,8 +1398,8 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "id": "21e2967b10c372b7ac35",
-      "path": "server/services/accounting/integrity/runAccountingIntegrityDiagnosticStep1.ts",
+      "id": "c4f90a0ae08251ab81f1",
+      "path": "server/services/accounting/integrity/runIntegrityVoucherAndLineChecks.ts",
       "kind": "indirect-query-text",
       "context": "rows",
       "classification": "trusted-sql-fragment",

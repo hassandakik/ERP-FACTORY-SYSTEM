@@ -16,7 +16,7 @@ import {
   type HistoricalInventoryState,
   type HistoricalSalesRepairMovement,
 } from "../server/services/inventory/historicalSalesCostRepairEngine";
-import { historicalSalesCostRepairRecoveryStep2 } from "../server/services/inventory/historicalSalesCostRepairRecoveryStep2";
+import { splitRecoveredMergeOpenings } from "../server/services/inventory/splitRecoveredMergeOpenings";
 import type { RepairCheck } from "../server/services/inventory/historicalSalesCostRepairTypes";
 
 const SOURCE = 7;
@@ -116,7 +116,7 @@ function run(input: Hrr1Input) {
   };
   const blocks: Array<{ code: string; detail: string }> = [];
   const checks: RepairCheck[] = [];
-  const result = historicalSalesCostRepairRecoveryStep2({
+  const result = splitRecoveredMergeOpenings({
     hrr1: hrr1 as never,
     priorCostMemoryRateHints: new Map(),
     input: { companyId: 1 } as never,

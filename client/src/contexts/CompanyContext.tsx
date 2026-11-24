@@ -10,8 +10,8 @@ import {
 import { useCompanySessionFollower } from "@/hooks/useCompanySessionFollower";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { fetchSessionCompany } from "@/contracts/sessionQueryContracts";
-import { useCompanyProviderPart1, type Company, type CompanySelectionOptions } from "./useCompanyProviderPart1";
-export type { Company, CompanySelectionOptions } from "./useCompanyProviderPart1";
+import { useCompanySelectionState, type Company, type CompanySelectionOptions } from "./useCompanySelectionState";
+export type { Company, CompanySelectionOptions } from "./useCompanySelectionState";
 
 interface CompanyContextType {
   selectedCompany: Company | null;
@@ -32,7 +32,7 @@ function parseSavedCompanyId(value: string | null): number | null {
 }
 
 export function CompanyProvider({ children }: { children: ReactNode }) {
-  const step1Result = useCompanyProviderPart1();
+  const companySelectionState = useCompanySelectionState();
   const {
     selectedCompany,
     isSyncingCompany,
@@ -53,7 +53,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     adoptServerCompany,
     selectCompany,
     scheduleInitialSyncRetry,
-  } = step1Result;
+  } = companySelectionState;
 
   useEffect(() => {
     if (companies.length === 0 || selectedCompany || initialSyncStarted.current) return;

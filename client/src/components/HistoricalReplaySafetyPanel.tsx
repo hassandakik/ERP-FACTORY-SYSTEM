@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { confirmAction } from "@/components/ConfirmHost";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { useHistoricalReplaySafetyPanelPart1 } from "./useHistoricalReplaySafetyPanelPart1";
-import { HistoricalReplaySafetyPanelSection1 } from "./HistoricalReplaySafetyPanelSection1";
+import { useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
+import { HistoricalReplayGateGrid } from "./HistoricalReplayGateGrid";
 
 function money(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
@@ -22,8 +22,9 @@ function number(value: number): string {
 }
 
 export function HistoricalReplaySafetyPanel() {
-  const step1Result = useHistoricalReplaySafetyPanelPart1();
-  const { basisEvidenceByAdjustment, setBasisEvidenceByAdjustment, previewQuery, classifyMutation } = step1Result;
+  const historicalReplayPreview = useHistoricalReplayPreview();
+  const { basisEvidenceByAdjustment, setBasisEvidenceByAdjustment, previewQuery, classifyMutation } =
+    historicalReplayPreview;
 
   if (previewQuery.isLoading) {
     return (
@@ -114,7 +115,7 @@ export function HistoricalReplaySafetyPanel() {
         ))}
       </div>
 
-      <HistoricalReplaySafetyPanelSection1 gateEntries={gateEntries} />
+      <HistoricalReplayGateGrid gateEntries={gateEntries} />
 
       {(preview.missingSupplierTimelineRows?.length ?? 0) > 0 && (
         <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3">

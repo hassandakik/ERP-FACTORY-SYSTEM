@@ -9,7 +9,7 @@ import { VoucherEntriesTable } from "@/components/vouchers/VoucherEntriesTable";
 import { FxWalletPaymentSection } from "@/components/vouchers/FxWalletPayment";
 import type { PaymentReceiptTabProps } from "./PaymentReceiptTab";
 import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
-import { PaymentReceiptTabFieldsSection1 } from "./PaymentReceiptTabFieldsSection1";
+import { PaymentReceiptSourceAccountFields } from "./PaymentReceiptSourceAccountFields";
 
 export function PaymentReceiptTabFields({
   m,
@@ -87,7 +87,7 @@ export function PaymentReceiptTabFields({
   return (
     <div className="voucher-fields p-4 sm:p-5 space-y-6">
       {/* ── Source account + running total ── */}
-      <PaymentReceiptTabFieldsSection1
+      <PaymentReceiptSourceAccountFields
         paymentAccountId={paymentAccountId}
         m={m}
         paymentAccountName={paymentAccountName}

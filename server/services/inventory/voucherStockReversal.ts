@@ -29,11 +29,11 @@ import { reverseNoteLineInventoryTx } from "./creditNoteInventory";
 import { firstRow } from "../../lib/queryResult";
 import { postReversalResidualTx, sumDecimals } from "./valueExactReversal";
 import {
-  reverseVoucherStockTxPart1,
+  computeVoucherStockReversalDeltas,
   TRANSFER_TYPES,
   type VoucherStockReversalInput,
-} from "./reverseVoucherStockTxPart1";
-export { TRANSFER_LOCATION_MISSING_MESSAGE, type VoucherStockReversalInput } from "./reverseVoucherStockTxPart1";
+} from "./computeVoucherStockReversalDeltas";
+export { TRANSFER_LOCATION_MISSING_MESSAGE, type VoucherStockReversalInput } from "./computeVoucherStockReversalDeltas";
 
 export interface VoucherStockReversalResult {
   /** Signed change of the stock sub-ledger value. */
@@ -47,7 +47,10 @@ export async function reverseVoucherStockTx(
   tx: DbTransaction,
   input: VoucherStockReversalInput
 ): Promise<VoucherStockReversalResult> {
-  const { voucher, companyId, deltas, ledgerDelta, movement, rateOf } = await reverseVoucherStockTxPart1(tx, input);
+  const { voucher, companyId, deltas, ledgerDelta, movement, rateOf } = await computeVoucherStockReversalDeltas(
+    tx,
+    input
+  );
 
   if ((voucher.voucherType === "Credit Note" || voucher.voucherType === "Debit Note") && !voucher.optional) {
     const lines = await tx.select().from(creditNoteItems).where(eq(creditNoteItems.voucherId, voucher.id));

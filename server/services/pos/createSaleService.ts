@@ -14,16 +14,16 @@ import { isGoldenCoastPosCompany, postGoldenCoastPosAccountingTx } from "./golde
 import { postSaleCogsTx } from "../accounting/perpetualInventory/saleCogs";
 import { spDeductionAmount, spPayableAfterDeduction } from "./spDeduction";
 import { capturePhase9PosSaleTx } from "../../edge/phase9PosOutbox";
-import { createPosSaleStep1 } from "./createPosSaleStep1";
-import { createPosSaleStep2 } from "./createPosSaleStep2";
-import { createPosSaleStep3 } from "./createPosSaleStep3";
+import { resolvePosSaleContext } from "./resolvePosSaleContext";
+import { createPosSaleVoucher } from "./createPosSaleVoucher";
+import { createPosSaleItemsAndRelieveStock } from "./createPosSaleItemsAndRelieveStock";
 
 export async function createPosSale(
   params: CreatePosSaleParams,
   companyType: { isSpCompany: boolean; isGoldenCoast?: boolean }
 ): Promise<CreatePosSaleResult> {
-  const step1Result = await createPosSaleStep1(params, companyType);
-  if (step1Result.done) return step1Result.value;
+  const posSaleContext = await resolvePosSaleContext(params, companyType);
+  if (posSaleContext.done) return posSaleContext.value;
   const {
     isGoldenCoast,
     currentCompanyId,
@@ -48,7 +48,7 @@ export async function createPosSale(
     effectiveShiftId,
     inventoryValidation,
     canSellNegativeStock,
-  } = step1Result;
+  } = posSaleContext;
 
   type PosSaleTxResult = { voucher: PosSaleVoucher; saleItems: PosSaleResponseItem[]; replayed: boolean };
   let goldenCoastSaleDetected = isGoldenCoast;
@@ -56,7 +56,7 @@ export async function createPosSale(
   let txResult: PosSaleTxResult;
   try {
     txResult = await db.transaction(async (tx): Promise<PosSaleTxResult> => {
-      const step2Result = await createPosSaleStep2(
+      const posSaleVoucher = await createPosSaleVoucher(
         {
           currentCompanyId,
           clientSaleId,
@@ -81,15 +81,15 @@ export async function createPosSale(
         },
         tx
       );
-      if (step2Result.done) return step2Result.value;
-      const { lanInvoice, txVoucher } = step2Result;
+      if (posSaleVoucher.done) return posSaleVoucher.value;
+      const { lanInvoice, txVoucher } = posSaleVoucher;
       voucherNumber = txVoucher.voucherNumber;
 
-      const step3Result = await createPosSaleStep3(
+      const posSaleItemsAndRelieveStock = await createPosSaleItemsAndRelieveStock(
         { inventoryValidation, parsedLocationId, canSellNegativeStock, currentCompanyId, txVoucher },
         tx
       );
-      const { txSaleItems, relievedTotal } = step3Result;
+      const { txSaleItems, relievedTotal } = posSaleItemsAndRelieveStock;
 
       goldenCoastSaleDetected = isGoldenCoast || (isSpCompany && (await isGoldenCoastPosCompany(tx, currentCompanyId)));
       if (goldenCoastSaleDetected && !isCreditSale) {

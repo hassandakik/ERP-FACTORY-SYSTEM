@@ -56,13 +56,13 @@ import { createDatabasePostingDependencies } from "./databasePostingDependencies
 import { systemAccountIdsTx } from "./perpetualInventory/linkedJournal";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import {
-  derivePlanPart1,
+  deriveBackfillReversalPlanBody,
   BACKFILL_REVERSAL_MESSAGES,
   ZERO,
   money,
   type BackfillReversalOptions,
   type BackfillReversalPlan,
-} from "./derivePlanPart1";
+} from "./deriveBackfillReversalPlanBody";
 export {
   BACKFILL_REVERSAL_OFFSET_CODES,
   BACKFILL_REVERSAL_MIN_REASON,
@@ -71,7 +71,7 @@ export {
   type BackfillReversalBlocker,
   type BackfillReversalOptions,
   type BackfillReversalPlan,
-} from "./derivePlanPart1";
+} from "./deriveBackfillReversalPlanBody";
 
 const postingDependencies = createDatabasePostingDependencies();
 
@@ -92,7 +92,7 @@ async function derivePlan(
   companyId: number,
   options: BackfillReversalOptions
 ): Promise<BackfillReversalPlan> {
-  const { body } = await derivePlanPart1(executor, companyId, options);
+  const { body } = await deriveBackfillReversalPlanBody(executor, companyId, options);
   return { ...body, planHash: createHash("sha256").update(JSON.stringify(body)).digest("hex") };
 }
 

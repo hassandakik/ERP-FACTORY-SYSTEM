@@ -11,7 +11,7 @@ import {
 } from "../types";
 
 import { lineAmount, plusMoney, toMoney } from "../../../../lib/money";
-import { previewHistoricalCostReplayWithExecutorPart1 } from "./previewHistoricalCostReplayWithExecutorPart1";
+import { loadHistoricalCostReplayPreviewFacts } from "./loadHistoricalCostReplayPreviewFacts";
 
 export async function previewHistoricalCostReplayWithExecutor(
   executor: ReplayQueryExecutor,
@@ -30,7 +30,7 @@ export async function previewHistoricalCostReplayWithExecutor(
     baleCounts,
     containerRows,
     sourceRows,
-  } = await previewHistoricalCostReplayWithExecutorPart1(executor, companyId);
+  } = await loadHistoricalCostReplayPreviewFacts(executor, companyId);
 
   const batchRows: ReplayBatchRow[] = batchCorrections.map((correction) => ({
     batchId: correction.batchId,

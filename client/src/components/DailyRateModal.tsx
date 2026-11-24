@@ -11,10 +11,10 @@ import { RefreshCw, TrendingUp, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
 import { markDoneToday, type DailyRateModalProps } from "./DailyRateModalHelpers";
-import { useDailyRateModalPart1, type RateFormData } from "./useDailyRateModalPart1";
+import { useDailyRateModalState, type RateFormData } from "./useDailyRateModalState";
 
 export function DailyRateModal({ companyId }: DailyRateModalProps) {
-  const step1Result = useDailyRateModalPart1(companyId);
+  const dailyRateModalState = useDailyRateModalState(companyId);
   const {
     toast,
     isOpen,
@@ -26,7 +26,7 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
     todayRateCheck,
     previousRateValue,
     previousRateDate,
-  } = step1Result;
+  } = dailyRateModalState;
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);

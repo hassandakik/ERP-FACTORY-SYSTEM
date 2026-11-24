@@ -29,9 +29,9 @@ import {
 import { toMoney } from "../../../lib/money";
 import { phase9PosFollowUpCaptureActive } from "../../../edge/phase9PosOutbox";
 import { capturePosSaleEditOfflineTx } from "./posSaleEditOfflineCapture";
-import { applyPosSaleUpdateTxStep1, type PosSaleUpdateTransactionResult } from "./applyPosSaleUpdateTxStep1";
-export type { PosSaleUpdateTransactionResult } from "./applyPosSaleUpdateTxStep1";
-import { applyPosSaleUpdateTxStep2 } from "./applyPosSaleUpdateTxStep2";
+import { preparePosSaleUpdate, type PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";
+export type { PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";
+import { rebuildPosSaleUpdate } from "./rebuildPosSaleUpdate";
 
 function err(result: HandlerErrorResult): { status: number; body: PosSaleUpdateResponseBody } {
   // HandlerErrorResult bodies are plain JSON message objects; the response
@@ -51,8 +51,8 @@ export async function applyPosSaleUpdateTx(
   params: UpdatePosSaleParams,
   spContext: SpEditAccountingContext
 ): Promise<PosSaleUpdateTransactionResult> {
-  const step1Result = await applyPosSaleUpdateTxStep1(params, spContext, tx);
-  if (step1Result.done) return step1Result.value;
+  const posSaleUpdate = await preparePosSaleUpdate(params, spContext, tx);
+  if (posSaleUpdate.done) return posSaleUpdate.value;
   const {
     voucherId,
     currentCompanyId,
@@ -73,9 +73,9 @@ export async function applyPosSaleUpdateTx(
     targetLocationId,
     oldLocationId,
     locationChanged,
-  } = step1Result;
+  } = posSaleUpdate;
 
-  const step2Result = await applyPosSaleUpdateTxStep2(
+  const rebuildPosSaleUpdateResult = await rebuildPosSaleUpdate(
     {
       isSpCompanyEdit,
       targetLocationId,
@@ -98,7 +98,7 @@ export async function applyPosSaleUpdateTx(
     },
     tx
   );
-  const { oldSalesItems, isGoldenCoastEdit, rebuildResult, saleGrandTotal } = step2Result;
+  const { oldSalesItems, isGoldenCoastEdit, rebuildResult, saleGrandTotal } = rebuildPosSaleUpdateResult;
 
   return {
     existingVoucher: lockedVoucher,
