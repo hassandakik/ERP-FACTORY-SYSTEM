@@ -32,6 +32,72 @@ function isNumericOutput(columns: readonly ReportSourceColumn[], field: string):
   return columns.some((v) => v.key === field && (v.type === "integer" || v.type === "decimal"));
 }
 
+function TotalList({ draft, update }: { draft: TemplateTable; update: (patch: Partial<TemplateTable>) => void }) {
+  return (
+    <>
+      {draft.totals.map((t) => (
+        <div key={t.targetField} className="flex justify-between gap-2 text-sm">
+          <span>
+            {t.targetField} · {t.operation}
+            {totalSummary(t)}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => update({ totals: draft.totals.filter((v) => v.targetField !== t.targetField) })}
+          >
+            Remove
+          </Button>
+        </div>
+      ))}
+    </>
+  );
+}
+interface UnitProps {
+  columns: readonly ReportSourceColumn[];
+  unitKind: UnitKind;
+  onUnitKind: (kind: UnitKind) => void;
+  unit: string;
+  onUnit: (unit: string) => void;
+  currencyField: string;
+  onCurrencyField: (field: string) => void;
+}
+function TotalUnitFields({ columns, unitKind, onUnitKind, unit, onUnit, currencyField, onCurrencyField }: UnitProps) {
+  return (
+    <>
+      <select
+        aria-label="Total unit kind"
+        className="w-full rounded border bg-background p-2"
+        value={unitKind}
+        onChange={(e) => onUnitKind(e.target.value === "quantity" ? "quantity" : "currency")}
+      >
+        <option value="currency">Currency</option>
+        <option value="quantity">Quantity</option>
+      </select>
+      <Input
+        aria-label={unitKind === "currency" ? "Currency code" : "Quantity unit"}
+        value={unit}
+        onChange={(e) => onUnit(e.target.value)}
+      />
+      {unitKind === "currency" && (
+        <select
+          aria-label="Currency field"
+          className="w-full rounded border bg-background p-2"
+          value={currencyField}
+          onChange={(e) => onCurrencyField(e.target.value)}
+        >
+          <option value="">Choose currency field</option>
+          {columns
+            .filter((c) => c.type === "text")
+            .map((c) => (
+              <option key={c.key}>{c.key}</option>
+            ))}
+        </select>
+      )}
+    </>
+  );
+}
 interface Props {
   columns: readonly ReportSourceColumn[];
   draft: TemplateTable;
@@ -57,22 +123,7 @@ export function TableTotalsEditor({ columns, draft, update, setError }: Props) {
   return (
     <div className="space-y-2 border-t pt-3">
       <h3 className="font-medium">Totals and units</h3>
-      {draft.totals.map((t) => (
-        <div key={t.targetField} className="flex justify-between gap-2 text-sm">
-          <span>
-            {t.targetField} · {t.operation}
-            {totalSummary(t)}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => update({ totals: draft.totals.filter((v) => v.targetField !== t.targetField) })}
-          >
-            Remove
-          </Button>
-        </div>
-      ))}
+      <TotalList draft={draft} update={update} />
       <select
         aria-label="Total target"
         className="w-full rounded border bg-background p-2"
@@ -99,40 +150,18 @@ export function TableTotalsEditor({ columns, draft, update, setError }: Props) {
         <option value="count">Record count</option>
       </select>
       {operation === "sum" && (
-        <>
-          <select
-            aria-label="Total unit kind"
-            className="w-full rounded border bg-background p-2"
-            value={unitKind}
-            onChange={(e) => {
-              setUnitKind(e.target.value === "quantity" ? "quantity" : "currency");
-              setUnit("");
-            }}
-          >
-            <option value="currency">Currency</option>
-            <option value="quantity">Quantity</option>
-          </select>
-          <Input
-            aria-label={unitKind === "currency" ? "Currency code" : "Quantity unit"}
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-          />
-          {unitKind === "currency" && (
-            <select
-              aria-label="Currency field"
-              className="w-full rounded border bg-background p-2"
-              value={currencyField}
-              onChange={(e) => setCurrencyField(e.target.value)}
-            >
-              <option value="">Choose currency field</option>
-              {columns
-                .filter((c) => c.type === "text")
-                .map((c) => (
-                  <option key={c.key}>{c.key}</option>
-                ))}
-            </select>
-          )}
-        </>
+        <TotalUnitFields
+          columns={columns}
+          unitKind={unitKind}
+          onUnitKind={(kind) => {
+            setUnitKind(kind);
+            setUnit("");
+          }}
+          unit={unit}
+          onUnit={setUnit}
+          currencyField={currencyField}
+          onCurrencyField={setCurrencyField}
+        />
       )}
       <Button type="button" variant="outline" disabled={!totalField} onClick={addTotal}>
         Set total

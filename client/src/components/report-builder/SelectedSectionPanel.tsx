@@ -7,6 +7,17 @@ import { FormulaMappingEditor } from "./FormulaMappingEditor";
 import type { MappingCatalog } from "./mappingModel";
 import { newEditorKey, type EditorCommand } from "./editorModel";
 
+/** A table that takes over a placeholder's key, anchor and placement. */
+function placeholderTable(section: TemplateSection, bindingKey: string) {
+  return {
+    key: section.key,
+    kind: "table",
+    anchor: section.anchor,
+    placement: section.placement,
+    bindingKey,
+    columns: [{ field: "recordId", header: "Record ID" }],
+  };
+}
 interface SelectedProps {
   definition: TemplateDefinition;
   sheet: TemplateWorksheet;
@@ -29,18 +40,7 @@ export function SelectedSectionPanel({
   onRemoved,
 }: SelectedProps) {
   const mapPlaceholder = () =>
-    apply({
-      kind: "put-section",
-      sheetKey: sheet.key,
-      section: {
-        key: section.key,
-        kind: "table",
-        anchor: section.anchor,
-        placement: section.placement,
-        bindingKey,
-        columns: [{ field: "recordId", header: "Record ID" }],
-      },
-    });
+    apply({ kind: "put-section", sheetKey: sheet.key, section: placeholderTable(section, bindingKey) });
   return (
     <div className="space-y-2">
       <SectionEditor

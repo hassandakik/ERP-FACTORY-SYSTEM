@@ -15,6 +15,27 @@ type Columns = FinancialConfig["columns"];
 type Presentation = FinancialConfig["presentation"];
 type BalanceSign = "debit-positive" | "credit-positive";
 
+function FinancialGroupList({ groups, setGroups }: { groups: Groups; setGroups: (groups: Groups) => void }) {
+  return (
+    <>
+      {groups.map((g) => (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm" key={g.key}>
+          <span>
+            {g.label} · {g.bindingKey} · {g.sign}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setGroups(groups.filter((v) => v.key !== g.key))}
+          >
+            Remove
+          </Button>
+        </div>
+      ))}
+    </>
+  );
+}
 interface GroupProps {
   definition: TemplateDefinition;
   groups: Groups;
@@ -43,21 +64,7 @@ export function FinancialGroupBuilder({ definition, groups, setGroups }: GroupPr
   };
   return (
     <>
-      {groups.map((g) => (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm" key={g.key}>
-          <span>
-            {g.label} · {g.bindingKey} · {g.sign}
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => setGroups(groups.filter((v) => v.key !== g.key))}
-          >
-            Remove
-          </Button>
-        </div>
-      ))}
+      <FinancialGroupList groups={groups} setGroups={setGroups} />
       <select
         aria-label="Account group binding"
         className="w-full rounded border bg-background p-2"
