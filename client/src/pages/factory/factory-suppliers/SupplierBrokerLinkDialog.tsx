@@ -30,7 +30,12 @@ export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPe
   const validDestination = destination === "standalone" || !!selectedBroker;
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !isPending) onClose(); }}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !isPending) onClose();
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Change Broker / Unlink Supplier</DialogTitle>
@@ -54,13 +59,15 @@ export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPe
             </SelectContent>
           </Select>
           <p className="text-sm text-muted-foreground">
-            No supplier, container, payment, voucher or FX transfer will be deleted or rewritten.
-            Existing broker statement and settlement balances may be regrouped, including historical reports
-            that use the current supplier link. Review the old and new broker balances before confirming.
+            No supplier, container, payment, voucher or FX transfer will be deleted or rewritten. Existing broker
+            statement and settlement balances may be regrouped, including historical reports that use the current
+            supplier link. Review the old and new broker balances before confirming.
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Cancel
+          </Button>
           <Button
             disabled={!validDestination || isPending}
             onClick={() => {
