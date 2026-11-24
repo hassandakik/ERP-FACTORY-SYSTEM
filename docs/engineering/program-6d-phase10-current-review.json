@@ -11,10 +11,10 @@
       "P6D-725f914465c8",
       "P6D-234522823ed5",
       "P6D-1b0b7c5e32bd",
-      "P6D-8f8c5c87a353",
+      "P6D-835e9eff3030",
       "P6D-8373b84893c1",
-      "P6D-4d1b7d150e29",
-      "P6D-885124962793",
+      "P6D-d8d1774a57f8",
+      "P6D-346fcbce7f9d",
       "P6D-f507232f5dad",
       "P6D-2001624a33d8",
       "P6D-5e5047f839a5",
@@ -31,7 +31,7 @@
       "P6D-58c4e5ee98a9",
       "P6D-1fba9de5f758",
       "P6D-b8af50a7ae90",
-      "P6D-509adb3a4fef",
+      "P6D-99c867a5450d",
       "P6D-b8717ee21044",
       "P6D-aacbb7a00103",
       "P6D-623dc1472cde",
@@ -48,13 +48,13 @@
       "P6D-55aca13936ea",
       "P6D-a91e65a92662",
       "P6D-0b8ba7822a7a",
-      "P6D-e52eb7d27d31",
+      "P6D-22ccfd0a3b3b",
       "P6D-05bcd39a872c",
-      "P6D-f1d0e82b93ca",
+      "P6D-a21ccd39df2e",
       "P6D-1b41ae4a5f57",
       "P6D-3e8a01f3f9c8",
       "P6D-e668fc111b0e",
-      "P6D-c113d4809b51",
+      "P6D-aa274f31bc21",
       "P6D-eaa80e7e0b0d",
       "P6D-b9a504af8363",
       "P6D-5c6743a7d2c4",
@@ -84,7 +84,8 @@
       "P6D-aab3c01c4da3",
       "P6D-4fccd3f5f680",
       "P6D-18b436687b2f",
-      "P6D-c451eb148b8a"
+      "P6D-c451eb148b8a",
+      "P6D-1fe40f003410"
     ],
     "false-positive": [
       "P6D-94dd2f11ecdd",
@@ -100,11 +101,12 @@
       "P6D-5872c012152b",
       "P6D-82a18c3edca2",
       "P6D-aa451c1313d1",
-      "P6D-53726270dadb",
+      "P6D-524738b13679",
       "P6D-0a4ba0bf5ae4",
       "P6D-d60ad46e2768",
       "P6D-49058141465d",
-      "P6D-e8d4bb609a1c"
+      "P6D-e8d4bb609a1c",
+      "P6D-03f81373add5"
     ]
   },
   "reviewEvidence": {
@@ -179,6 +181,24 @@
     "P6D-c451eb148b8a": {
       "rationale": "The balance-repair undo restores each retired voucher under its recorded number inside one transaction, refusing cleanly when the number was reused.",
       "orderingDependency": "Each number check must run after the previous voucher in the run was restored, because restoring a voucher reclaims its number; a single prefetch before the loop would miss numbers taken by earlier restores in the same undo."
+    },
+    "P6D-03f81373add5": {
+      "reviewedAt": "2026-11-24",
+      "rationale": "The flagged db.transaction call in notificationService.ts opens one recipient write transaction and returns a newly inserted inbox ID or null. The same transaction inserts the inbox row and its initial device-delivery outbox rows; only a committed new ID wakes the worker. This is not a standalone read-side enrichment call.",
+      "falsePositiveReason": "The detector examines 520 characters after the await and attributes the nested advisory-lock SELECT to the transaction wrapper, treating this write loop as read-only. The classification preserves the real per-recipient database work and makes no constant-time or throughput claim. A recipient failure rolls back that recipient inbox/outbox unit; earlier committed recipients are not rolled back.",
+      "verification": [
+        "tests/notification-foundation-phase1.test.ts: rolls back the inbox write on outbox insertion failure and permits a retry",
+        "Independent source comparison: notificationService.ts is identical at ce9ec6aaf and merged 13923e7b; activity and company memberships are loaded before recipient processing."
+      ]
+    },
+    "P6D-1fe40f003410": {
+      "reviewedAt": "2026-11-24",
+      "rationale": "The advisory transaction lock serializes delivery attempts with the same company, recipient, event type, entity type/id and stable idempotency key. It protects the duplicate check and the subsequent inbox/outbox write inside that recipient transaction.",
+      "orderingDependency": "Acquire this lock before the stable-key lookup or the five-minute unkeyed duplicate check and keep it through insertion/commit. The migration0016 unique index covers only non-null idempotency keys, so it cannot prevent simultaneous unkeyed edits from both observing absence and inserting. Hoisting the check or lock outside its transaction would remove this protection. This evidence does not require a global fan-out transaction or assert that all recipient processing is unoptimizable.",
+      "verification": [
+        "tests/notification-foundation-phase1.test.ts: serializes concurrent unkeyed deliveries for the same recipient and entity; observes two distinct blocked PostgreSQL sessions before releasing the lock and verifies one inbox row",
+        "migrations/0016_notification_foundation.sql: notifications_company_recipient_idempotency_uidx is partial WHERE idempotency_key IS NOT NULL"
+      ]
     }
   }
 }
