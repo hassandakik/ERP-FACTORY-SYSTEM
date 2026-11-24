@@ -78,7 +78,8 @@ export const reportsExportsPhase6TranslationsPart1: readonly Phase6ReportsExport
     ar: "انتهت صلاحية أرشيف التصدير أو تم تنزيله بالفعل",
     fr: "L’archive d’exportation a expiré ou a déjà été téléchargée",
   },
-  { en: "Export archive is unavailable", ar: "أرشيف التصدير غير متاح", fr: "L’archive d’exportation est indisponible" },  // Unification Phases 1–5: receipts and report/export feedback in all supported languages.
+  { en: "Export archive is unavailable", ar: "أرشيف التصدير غير متاح", fr: "L’archive d’exportation est indisponible" },
+  // Unification Phases 1–5: receipts and report/export feedback in all supported languages.
   { en: "Negative only", ar: "السالب فقط", fr: "Valeurs négatives uniquement" },
   {
     en: "Allow pop-ups to open the receipt PDF.",
@@ -105,5 +106,4 @@ export const reportsExportsPhase6TranslationsPart1: readonly Phase6ReportsExport
   { en: "Location ID", ar: "معرّف الموقع", fr: "Identifiant de l’emplacement" },
   { en: "List subtotal", ar: "المجموع الفرعي قبل الخصومات", fr: "Sous-total avant remises" },
   { en: "Total paid", ar: "إجمالي المبلغ المدفوع", fr: "Total payé" },
-
 ];

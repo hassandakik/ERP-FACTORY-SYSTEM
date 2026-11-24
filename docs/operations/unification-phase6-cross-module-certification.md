@@ -58,3 +58,7 @@ The verifier *fails closed* unless the evidence is for the exact SHA and branch 
 The Phase 6 source matrix, verifier and fail-closed contract test have been authored and committed. A targeted source inspection confirmed the named test files exist; one standalone Retail test was correctly accommodated. No Phase 6 disposable-DB/browser execution or cross-module reconciliation evidence is claimed in this record. GitHub Actions had no completed runs returned for the current final head at the time of review.
 
 **Decision: NO-GO.** Keep PR #3414 draft; do not merge main, deploy Render or mutate production.
+
+### Integration verification on 2026-11-24
+
+Feature commit `72eeaba74eb553812643108a2e5d31ac71cde652` incorporates main through `fba40c5680adf015d6d8ad86b4bf57acca9c03fc`. The production build passed. All 12 backend suites listed in the matrix passed against disposable PostgreSQL 18.7 (92 tests). Both document UI suites passed (6 tests). The business-journeys browser suite passed all nine steps, including period close/reopen, credit sale and receipt retries, trial balance and stock checks. These runs cover the matrix's named suites. They do not verify visual PDF/Excel output or every domain scenario above. The source census found 1,435 route and edge writes across 3,688 server files. Those are candidates for classification, not a count of defects.
