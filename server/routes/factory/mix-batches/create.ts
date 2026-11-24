@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -83,6 +84,12 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
           amountUsd: toMoney(result.totalCost).toNumber(),
         });
 
+        notifyFactoryCommitted({
+          eventType: "FACTORY_MIX_BATCH_CREATED",
+          companyId, entityType: "factory_mix_batch", entityId: result.id,
+          userId: req.session.userId, reference: result.batchCode,
+          title: "Factory mix batch created",
+        });
         res.json(result);
       } catch (error: unknown) {
         if (error instanceof MixRawStockShortageError) {
