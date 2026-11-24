@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import JSZip from "jszip";
 import { compileTemplateSnapshot, templateDefinitionSchema } from "../shared/reportBuilder/templateDefinition";
 import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
 import type { PlannedCell, WorksheetPlan } from "../shared/reportBuilder/worksheetLayout";
 import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
+import { renderFormattedWorkbook } from "../server/services/reportBuilder/formattedWorkbook";
+import { verifyGeneratedWorkbook } from "../server/services/reportBuilder/qualityWorkbook";
 import { reconcileDataset, reconcilePlan } from "../server/services/reportBuilder/qualityReconciliation";
 import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
 
@@ -440,5 +443,73 @@ describe("dataset reconciliation branches", () => {
       patch(3, { runningBalance: "11" }),
     ])
       expect(statement(changed)).toThrow();
+  });
+});
+
+describe("generated workbook parity tamper checks", () => {
+  const staticDefinition = templateDefinitionSchema.parse({
+    version: 1,
+    origin: "blank",
+    importReview: "not-required",
+    bindings: [],
+    worksheets: [
+      {
+        key: "only",
+        name: "Only",
+        sections: [
+          { key: "title", kind: "label", text: "Parity", span: 2, anchor: { row: 1, column: 1 } },
+          {
+            key: "value",
+            kind: "formula",
+            anchor: { row: 3, column: 2 },
+            formula: {
+              unit: { kind: "currency", code: "USD" },
+              instructions: [{ key: "x", op: "constant", value: "7.25", unit: { kind: "currency", code: "USD" } }],
+              result: "x",
+            },
+          },
+        ],
+      },
+    ],
+  });
+  async function rewrite(bytes: Buffer, path: string, edit: (xml: string) => string) {
+    const zip = await JSZip.loadAsync(bytes);
+    const xml = await zip.file(path)?.async("string");
+    if (xml === undefined) throw Error("fixture");
+    const changed = edit(xml);
+    expect(changed).not.toBe(xml);
+    zip.file(path, changed);
+    return zip.generateAsync({ type: "nodebuffer" });
+  }
+  it("accepts the rendered workbook and refuses every tampered part", async () => {
+    const plan = planReportWorksheets(staticDefinition, null);
+    const { bytes } = await renderFormattedWorkbook(plan);
+    expect(verifyGeneratedWorkbook(bytes, plan)).toBe(2);
+    const sheet = "xl/worksheets/sheet1.xml";
+    const edits: [string, (xml: string) => string][] = [
+      [sheet, (x) => x.replace("<v>7.25</v>", "<v>7.2500001</v>")],
+      [sheet, (x) => x.replace("<v>7.25</v>", "<v>abc</v>")],
+      [sheet, (x) => x.replace(/<c r="B3"[^>]*>/, '<c r="B3" t="b">')],
+      [sheet, (x) => x.replace(/<c r="B3"[^>]*>/, '<c r="B3" s="9999">')],
+      [sheet, (x) => x.replace(/<c r="B3"[^>]*>/, '<c r="B3" t="s">')],
+      [sheet, (x) => x.replace("</sheetData>", '<row r="60"><c r="A60"><v>1</v></c></row></sheetData>')],
+      [sheet, (x) => x.replace("?>", "?><!DOCTYPE worksheet>")],
+      [sheet, (x) => x.replace("Parity", "Parity!")],
+      [sheet, (x) => x.replace("</worksheet>", "<extLst/></worksheet>")],
+      ["xl/workbook.xml", (x) => x.replace('name="Only"', 'name="Other"')],
+      ["xl/workbook.xml", (x) => x.replace('name="Only"', 'name="Only" state="hidden"')],
+      [
+        "xl/_rels/workbook.xml.rels",
+        (x) => x.replace('Target="worksheets/sheet1.xml"', 'Target="worksheets/sheet1.xml" TargetMode="External"'),
+      ],
+    ];
+    for (const [path, edit] of edits) {
+      const tampered = await rewrite(bytes, path, edit);
+      expect(() => verifyGeneratedWorkbook(tampered, plan)).toThrow();
+    }
+    const extra = await JSZip.loadAsync(bytes);
+    extra.file("xl/worksheets/sheet2.xml", "<worksheet/>");
+    const withExtraPart = await extra.generateAsync({ type: "nodebuffer" });
+    expect(() => verifyGeneratedWorkbook(withExtraPart, plan)).toThrow();
   });
 });
