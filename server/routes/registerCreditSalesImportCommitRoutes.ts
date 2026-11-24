@@ -30,10 +30,10 @@ import {
 } from "../services/accounting/perpetualInventory/cutoverRefusal";
 import { canonicalStockMovementAdapter } from "./registerCreditSalesImportPreviewRoutes";
 import {
-  creditSalesImportStep1,
+  prepareCreditSalesImportCommit,
   insertCreditSaleCustomerBalanceTx,
   sendCreditImportBackgroundReports,
-} from "./registerCreditSalesImportRoutesPart2Steps";
+} from "./creditSalesImportCommitSteps";
 
 export function registerCreditSalesImportCommitRoutes(app: Express) {
   // Credit Sales Import - Import credit sales transactions
@@ -43,8 +43,8 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
     validateRequest(creditSalesImportInput),
     async (req, res) => {
       try {
-        const step1 = await creditSalesImportStep1(req, res);
-        if (step1.done) return step1.value;
+        const preparedImport = await prepareCreditSalesImportCommit(req, res);
+        if (preparedImport.done) return preparedImport.value;
         const {
           locationId,
           saleDate,
@@ -57,7 +57,7 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
           customer,
           salesRevenueAccount,
           customerLedgerAccountId,
-        } = step1;
+        } = preparedImport;
 
         let createdVoucher = null;
 

@@ -5,10 +5,10 @@ import { usePosMutations } from "./hooks/usePosMutations";
 import { usePosAutosave } from "./hooks/usePosAutosave";
 import { usePosEditVoucherHydration } from "./usePosEditVoucherHydration";
 import { formatDisplayAmount, getPosKeyboardHighlightedIndex, getPosPickerInventory } from "./utils/posCalculations";
-import { usePOSStatePart2Handlers } from "./POSUsePOSStatePart2Handlers";
-import type { UsePOSStatePart2Args } from "./POSUsePOSStatePart2Types";
+import { usePOSActionHandlers } from "./usePOSActionHandlers";
+import type { UsePOSActionsArgs } from "./usePOSActionsArgs";
 
-export function usePOSActions(args: UsePOSStatePart2Args) {
+export function usePOSActions(args: UsePOSActionsArgs) {
   const {
     activeCurrency,
     activeLocation,
@@ -183,7 +183,7 @@ export function usePOSActions(args: UsePOSStatePart2Args) {
     handleSummaryExport,
     handleDetailedExport,
     makeHandleKeyDown,
-  } = usePOSStatePart2Handlers(args, saveMutation);
+  } = usePOSActionHandlers(args, saveMutation);
 
   const handleKeyDown = makeHandleKeyDown(searchTerm);
   const matchingItems = useMemo(() => getPosPickerInventory(inventory, searchTerm), [inventory, searchTerm]);

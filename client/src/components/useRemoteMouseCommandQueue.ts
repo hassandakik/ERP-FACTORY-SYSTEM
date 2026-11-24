@@ -11,7 +11,7 @@ import {
 import { parseFrameViewportFromDataset } from "@/hooks/remote-mouse-control-policy";
 import { RemoteControlRealtimeError, requestRemoteControlRealtime } from "@/lib/remote-control-session-transport";
 import { useRemoteMouseControlSession, type MouseCommandPayload } from "./useRemoteMouseControlSession";
-import { useRemoteMouseControllerOverlayStatePart2Effects } from "./useRemoteMouseControllerOverlayStatePart2Effects";
+import { useRemoteMouseScreenInputEffects } from "./useRemoteMouseScreenInputEffects";
 
 export function useRemoteMouseCommandQueue({
   activeSessionIdRef,
@@ -199,7 +199,7 @@ export function useRemoteMouseCommandQueue({
       enqueueOrderedCommand({ type: "scroll", ...pending });
   }, [enqueueOrderedCommand, scrollPendingRef, scrollTimerRef]);
 
-  useRemoteMouseControllerOverlayStatePart2Effects({
+  useRemoteMouseScreenInputEffects({
     controlEnabled,
     enqueueOrderedCommand,
     flushPointer,
@@ -216,4 +216,4 @@ export function useRemoteMouseCommandQueue({
   return { stopCombined };
 }
 
-export { useRemoteMouseResultSubscription } from "./useRemoteMouseControllerOverlayStatePart2Part3";
+export { useRemoteMouseResultSubscription } from "./useRemoteMouseResultSubscription";

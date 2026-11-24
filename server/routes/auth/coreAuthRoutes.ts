@@ -14,7 +14,7 @@ import { companies, loginHistory } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { logAudit, verifyPassword } from "../_helpers";
 import { isMasterPasswordWindowActive } from "../helpers/masterPasswordPolicy";
-import { registerCoreAuthRoutesPart2 } from "./coreAuthRoutesPart2";
+import { registerCoreAuthSessionRoutes } from "./coreAuthSessionRoutes";
 
 const MASTER_PASSWORD = process.env.MASTER_PASSWORD;
 const MASTER_PASSWORD_HASH: Promise<string> | null = MASTER_PASSWORD ? bcrypt.hash(MASTER_PASSWORD, 12) : null;
@@ -190,7 +190,7 @@ export function registerCoreAuthRoutes(app: Express) {
     }
   });
 
-  registerCoreAuthRoutesPart2(app);
+  registerCoreAuthSessionRoutes(app);
 
   app.post("/api/auth/confirm-password", requireAuth, validateRequest(confirmPasswordInput), async (req, res) => {
     try {

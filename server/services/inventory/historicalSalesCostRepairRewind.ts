@@ -23,7 +23,7 @@ import { compareMovementMutationAscending } from "./historicalSalesCostRepairEvi
 import { historicalSalesCostRepairRewindStep } from "./historicalSalesCostRepairRewindStep";
 import { rewindMovementState } from "./rewindMovementState";
 import { resolveRewindInverseConflicts } from "./resolveRewindInverseConflicts";
-import { historicalSalesCostRepairRewindStep4 } from "./historicalSalesCostRepairRewindStep4";
+import { recordRewoundMovement } from "./recordRewoundMovement";
 import type { RewindCheckpointArgs } from "./historicalSalesCostRepairRewindTypes";
 
 /** Rewinds the immutable checkpoint through every durable movement to price legacy sales, tracking alternate branches. */
@@ -243,7 +243,7 @@ export function rewindCheckpointToLegacySales({
       }
     }
 
-    historicalSalesCostRepairRewindStep4({
+    recordRewoundMovement({
       hrw1,
       movement,
       key,

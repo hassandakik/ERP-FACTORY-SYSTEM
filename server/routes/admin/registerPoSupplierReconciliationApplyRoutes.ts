@@ -19,8 +19,8 @@ import {
   failPoSupplierReconciliation,
   finishPoReconciliation,
   loadReconciliationPoRows,
-  poSupplierReconciliationStep1,
-} from "./registerPoSupplierReconciliationRoutesPart1Steps";
+  resolvePoReconciliationRequest,
+} from "./poSupplierReconciliationApplySteps";
 
 export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
   /**
@@ -35,9 +35,9 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
     requireRole("Admin"),
     validateRequest(poSupplierReconciliationInput),
     async (req, res) => {
-      const step1 = await poSupplierReconciliationStep1(req, res);
-      if (step1.done) return step1.value;
-      const { apply, requestContext, authorizedCompanyIds } = step1;
+      const reconciliationRequest = await resolvePoReconciliationRequest(req, res);
+      if (reconciliationRequest.done) return reconciliationRequest.value;
+      const { apply, requestContext, authorizedCompanyIds } = reconciliationRequest;
 
       return runWithCompanyRequestRuntimeContext({ ...requestContext, authorizedCompanyIds }, () =>
         runWithDatabaseScopeRuntimeContext(
@@ -45,7 +45,7 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
           async () => {
             const client = await pool.connect();
             try {
-              const loaded = await loadReconciliationPoRows(client, res, step1);
+              const loaded = await loadReconciliationPoRows(client, res, reconciliationRequest);
               if (loaded.done) return loaded.value;
               const { companyIds, poRows } = loaded;
 
@@ -284,7 +284,11 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                 });
               }
 
-              return await finishPoReconciliation(client, req, res, step1, { companyIds, results, repaired });
+              return await finishPoReconciliation(client, req, res, reconciliationRequest, {
+                companyIds,
+                results,
+                repaired,
+              });
             } catch (error: unknown) {
               return await failPoSupplierReconciliation(client, res, error);
             } finally {

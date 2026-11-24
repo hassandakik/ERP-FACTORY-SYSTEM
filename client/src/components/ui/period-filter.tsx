@@ -13,8 +13,8 @@ import {
   subDays,
 } from "date-fns";
 import type { DateRange } from "react-day-picker";
-import { PeriodFilterSection1, type PeriodPreset } from "./PeriodFilterSection1";
-export type { PeriodPreset } from "./PeriodFilterSection1";
+import { PeriodFilterView, type PeriodPreset } from "./PeriodFilterView";
+export type { PeriodPreset } from "./PeriodFilterView";
 
 export interface PeriodFilterValue {
   fromDate: string;
@@ -200,7 +200,7 @@ export function PeriodFilter({
   const displayLabel = buildLabel();
 
   return (
-    <PeriodFilterSection1
+    <PeriodFilterView
       className={className}
       testId={testId}
       displayLabel={displayLabel}

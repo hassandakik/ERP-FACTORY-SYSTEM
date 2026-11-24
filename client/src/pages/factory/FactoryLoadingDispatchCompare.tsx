@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 
 import { printNumber } from "./FactoryLoadingDispatchCompareParts";
 import { useFactoryLoadingDispatchCompareState2 } from "./FactoryLoadingDispatchCompareCardSection";
-import { FactoryLoadingDispatchCompareSection1 } from "./FactoryLoadingDispatchCompareSection1";
+import { FactoryLoadingDispatchCompareContent } from "./FactoryLoadingDispatchCompareContent";
 
 export default function FactoryLoadingDispatchCompare() {
   const {
@@ -62,7 +62,7 @@ export default function FactoryLoadingDispatchCompare() {
       className="h-full min-w-0 overflow-y-auto bg-slate-50/80 p-3 pb-10 dark:bg-[hsl(var(--factory-hue)_56%_7%)] sm:p-5 lg:p-7"
       data-testid="factory-dispatch-comparison-page"
     >
-      <FactoryLoadingDispatchCompareSection1
+      <FactoryLoadingDispatchCompareContent
         comparison={comparison}
         navigate={navigate}
         orderId={orderId}

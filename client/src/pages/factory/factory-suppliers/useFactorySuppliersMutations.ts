@@ -11,8 +11,8 @@ import {
   type SupplierPatch,
 } from "./useFactorySuppliersModelTypes";
 import { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
-import { useFactorySuppliersModelPart2ContainerMutations } from "./useFactorySuppliersModelPart2ContainerMutations";
-import { deriveFactorySuppliersDirectory } from "./useFactorySuppliersModelPart2Directory";
+import { useFactorySupplierContainerMutations } from "./useFactorySupplierContainerMutations";
+import { deriveFactorySuppliersDirectory } from "./deriveFactorySuppliersDirectory";
 
 export function useFactorySuppliersMutations({
   activeFilter,
@@ -218,7 +218,7 @@ export function useFactorySuppliersMutations({
   });
 
   const { moveContainerMutation, assignContainersMutation, updateObCommissionMutation } =
-    useFactorySuppliersModelPart2ContainerMutations({
+    useFactorySupplierContainerMutations({
       parentViewSupplierId,
       recordChanges,
       setAssignTarget,

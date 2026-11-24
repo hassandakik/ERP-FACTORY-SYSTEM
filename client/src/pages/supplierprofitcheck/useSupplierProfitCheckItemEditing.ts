@@ -7,7 +7,7 @@ import {
   type ImportPreview,
   type ImportedPriceRow,
 } from "./useSupplierProfitCheckState";
-import { useSupplierProfitCheckModelPart2ImportConfirm } from "./useSupplierProfitCheckModelPart2ImportConfirm";
+import { useSupplierProfitCheckImportConfirm } from "./useSupplierProfitCheckImportConfirm";
 
 export function useSupplierProfitCheckItemEditing({
   duties,
@@ -161,7 +161,7 @@ export function useSupplierProfitCheckItemEditing({
     ]
   );
 
-  const { handleConfirmImport, addItemMutation } = useSupplierProfitCheckModelPart2ImportConfirm({
+  const { handleConfirmImport, addItemMutation } = useSupplierProfitCheckImportConfirm({
     importParsed,
     importPreview,
     queryClient,

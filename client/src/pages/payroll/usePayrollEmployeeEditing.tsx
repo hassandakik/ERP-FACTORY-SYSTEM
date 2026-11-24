@@ -7,7 +7,7 @@ import { usePayrollWorkerMutations } from "./usePayrollWorkerMutations";
 import { decodeLocationOption, employeeForceDeleteUrl } from "./payrollUtils";
 import { getThisMonthRange } from "./payrollSchemas";
 import { usePayrollStateAndForms } from "./usePayrollStateAndForms";
-import { usePayrollModelPart4EmployeeMutations } from "./usePayrollModelPart4EmployeeMutations";
+import { usePayrollEmployeeMutations } from "./usePayrollEmployeeMutations";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
 
@@ -200,7 +200,7 @@ export function usePayrollEmployeeEditing({
       .catch(showError("Delete failed"));
   };
 
-  const { editEmployeeMutation, createEmployeeMutation } = usePayrollModelPart4EmployeeMutations({
+  const { editEmployeeMutation, createEmployeeMutation } = usePayrollEmployeeMutations({
     assertCanChangeRecords,
     createEmployeeForm,
     editBalePctRates,

@@ -13,11 +13,11 @@ import FactoryProductionTargets from "./FactoryProductionTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translateFactoryStaffTrackingText } from "@/i18n/factoryStaffTrackingTranslations";
 import "./factoryTrackingModern.css";
-import "./factoryTrackingModernPart2.css";
+import "./factoryTrackingSurfaces.css";
 import "./baleStockEntryRefresh.css";
-import "./baleStockEntryRefreshPart2.css";
+import "./baleStockEntryGroundScan.css";
 import "./baleStockEntryModern.css";
-import "./baleStockEntryModernPart2.css";
+import "./baleStockEntryDailyScan.css";
 import "./stockEntryApprovedDesign.css";
 
 import { StockEntryTab } from "./bale-stock-entry/StockEntryTab";

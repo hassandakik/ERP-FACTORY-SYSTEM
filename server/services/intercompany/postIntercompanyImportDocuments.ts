@@ -21,8 +21,8 @@ import {
   sourceCostVoucherLines,
   sourcePoLineValues,
   sourceSaleVoucherLines,
-  type PostIntercompanyImportTxStep3Args,
-} from "./postIntercompanyImportTxStep3Helpers";
+  type PostIntercompanyImportDocumentsArgs,
+} from "./intercompanyImportVoucherLines";
 
 export async function postIntercompanyImportDocuments(
   {
@@ -36,7 +36,7 @@ export async function postIntercompanyImportDocuments(
     sourceCompanyId,
     usedNumbers,
     userId,
-  }: PostIntercompanyImportTxStep3Args,
+  }: PostIntercompanyImportDocumentsArgs,
   tx: DbTransaction
 ) {
   for (const { plan, policy, items, accounts: acct } of mapped) {

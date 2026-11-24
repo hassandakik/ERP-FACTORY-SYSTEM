@@ -6,8 +6,8 @@ import { ProductionTargetsEditorDialog } from "./productiontargets/ProductionTar
 import { ProductionExcelRangeDialog } from "./productiontargets/ProductionExcelRangeDialog";
 import { ProductionTargetsDateRangeDialog } from "./productiontargets/ProductionTargetsDateRangeDialog";
 import "./productiontargets/productionTargetsPremium.css";
-import "./productiontargets/productionTargetsPremiumPart2.css";
-import "./productiontargets/productionTargetsPremiumPart3.css";
+import "./productiontargets/productionTargetsTableAndLightTheme.css";
+import "./productiontargets/productionTargetsLightTableRows.css";
 import { ProductionTargetKpiGrid } from "./productiontargets/ProductionTargetKpiGrid";
 import { ProductionBonusesLauncher } from "./productiontargets/ProductionBonusesLauncher";
 import { ProductionTargetNotices } from "./productiontargets/ProductionTargetNotices";

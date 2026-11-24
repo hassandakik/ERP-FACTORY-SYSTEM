@@ -13,17 +13,14 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { hasLiveFinancialTripTx } from "../../../services/factory/dispatchTripFinancialGuards";
 import { getScope, reason, refusal, rows, sendFailure, supervisor } from "./loadingDispatchLifecycleHelpers";
 import { reopenDispatchInput } from "./loadingDispatchWriteSchemas";
-import {
-  registerFactoryLoadingDispatchLifecycleRoutesStep1,
-  access,
-} from "./registerFactoryLoadingDispatchLifecycleRoutesStep1";
-import { registerFactoryLoadingDispatchLifecycleRoutesStep2 } from "./registerFactoryLoadingDispatchLifecycleRoutesStep2";
+import { registerLoadingDispatchClosePreviewRoute, access } from "./registerLoadingDispatchClosePreviewRoute";
+import { registerLoadingDispatchCloseRoute } from "./registerLoadingDispatchCloseRoute";
 
 export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): void {
-  const step1Result = registerFactoryLoadingDispatchLifecycleRoutesStep1(app);
-  const { base } = step1Result;
+  const closePreviewRoute = registerLoadingDispatchClosePreviewRoute(app);
+  const { base } = closePreviewRoute;
 
-  registerFactoryLoadingDispatchLifecycleRoutesStep2({ base }, app);
+  registerLoadingDispatchCloseRoute({ base }, app);
 
   app.post(base + "/reopen", requireAuth, access, validateRequest(reopenDispatchInput), async (req, res) => {
     try {

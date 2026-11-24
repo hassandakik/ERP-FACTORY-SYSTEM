@@ -14,7 +14,7 @@ import PressingWorkerTotals from "./PressingWorkerTotals";
 import PressingHourlyTargets from "./PressingHourlyTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePressingUiText } from "@/i18n/pressingUiTranslations";
-import { PressingMachineManagementSection1, type Assignment } from "./PressingMachineManagementSection1";
+import { PressingMachineScanControls, type Assignment } from "./PressingMachineScanControls";
 
 const ROOT = "/api/factory/pressing-machines";
 type MyAccess = {
@@ -193,7 +193,7 @@ export default function PressingMachineManagement({ active }: { active: boolean 
 
       {canScan && (
         <div className="space-y-3 rounded-2xl border border-border/70 bg-gradient-to-br from-card via-card to-sky-500/[0.045] p-3 shadow-[0_14px_38px_-28px_hsl(var(--factory-hue)_89%_48%_/_0.55)] sm:p-4">
-          <PressingMachineManagementSection1
+          <PressingMachineScanControls
             fullControls={fullControls}
             scanMode={scanMode}
             setScanMode={setScanMode}

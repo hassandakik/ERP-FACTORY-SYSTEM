@@ -8,7 +8,7 @@ import { useLocation, useParams } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useEffect, useRef, useState } from "react";
 import type { FinalizePreview, OrderDetail, VerificationSummary } from "./types";
-import { useFactoryPendingInvoiceVerifyModelPart1Part1Mutations } from "./useFactoryPendingInvoiceVerifyModelPart1Part1Mutations";
+import { useFactoryPendingInvoiceVerifyReviewMutations } from "./useFactoryPendingInvoiceVerifyReviewMutations";
 
 export function useFactoryPendingInvoiceVerifyFormState() {
   const { toast } = useToast();
@@ -173,7 +173,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   }, [orderDetail]);
 
   const { verifyMutation, returnToLoadingMutation, assignContainerMutation } =
-    useFactoryPendingInvoiceVerifyModelPart1Part1Mutations({ modeApiRequest, navigate, orderId, toast });
+    useFactoryPendingInvoiceVerifyReviewMutations({ modeApiRequest, navigate, orderId, toast });
   return {
     approveNotes,
     assignContainerMutation,

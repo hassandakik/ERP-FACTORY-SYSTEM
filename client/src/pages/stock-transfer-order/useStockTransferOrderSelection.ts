@@ -5,7 +5,7 @@ import type { OrderItem, StockItemData } from "../stocktransferorder/types";
 import { DRAFT_KEY } from "../stocktransferorder/utils";
 import { useMatrixRows, useSelectedLocations } from "./useMatrixDerived";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
-import { useStockTransferOrderModelPart2DraftEffects } from "./useStockTransferOrderModelPart2DraftEffects";
+import { useStockTransferOrderDraftEffects } from "./useStockTransferOrderDraftEffects";
 
 export function useStockTransferOrderSelection({
   autosaveTimer,
@@ -83,7 +83,7 @@ export function useStockTransferOrderSelection({
   | "toast"
   | "transferDate"
 >) {
-  useStockTransferOrderModelPart2DraftEffects({
+  useStockTransferOrderDraftEffects({
     autosaveTimer,
     destinationLocationId,
     editDataLoaded,

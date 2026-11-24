@@ -16,7 +16,7 @@ import {
 } from "@/lib/labelHtml";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
-import { useBalesHistoryModelPart2Mutations } from "./useBalesHistoryModelPart2Mutations";
+import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
 
 export function useBalesHistoryRowActions({
   editingNameValue,
@@ -114,7 +114,7 @@ export function useBalesHistoryRowActions({
     },
   });
 
-  const { removeMutation, bulkUpdateNamesMutation, reimportMutation } = useBalesHistoryModelPart2Mutations({
+  const { removeMutation, bulkUpdateNamesMutation, reimportMutation } = useBalesHistoryBulkMutations({
     modeApiRequest,
     recordChanges,
     setAuthError,

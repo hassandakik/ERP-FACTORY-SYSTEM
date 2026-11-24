@@ -5,8 +5,8 @@ import { syncProformaReservations } from "../../_stockReservationHelper";
 import { customerOrderBales, customerOrders, customerProformaLines, customerProformas } from "@shared/schema";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { parseFinalizeLoadingRequest } from "./parseFinalizeLoadingRequest";
-import { handlePostFactoryCustomerOrdersIdFinalizeLoadingStep2Part1 } from "./handlePostFactoryCustomerOrdersIdFinalizeLoadingStep2Part1";
-import { handlePostFactoryCustomerOrdersIdFinalizeLoadingStep2Part2 } from "./handlePostFactoryCustomerOrdersIdFinalizeLoadingStep2Part2";
+import { prepareLoadingFinalizationTx } from "./prepareLoadingFinalizationTx";
+import { writeLoadingFinalizationTx } from "./writeLoadingFinalizationTx";
 
 export async function finalizeOrderLoading(
   {
@@ -30,13 +30,8 @@ export async function finalizeOrderLoading(
   req: Request
 ) {
   const finalized = await db.transaction(async (tx) => {
-    const step1Result = await handlePostFactoryCustomerOrdersIdFinalizeLoadingStep2Part1(
-      tx,
-      orderId,
-      companyId,
-      createNextLoading
-    );
-    const { order, bales, nextLoadingLines, nextLoadingRemainingBales } = step1Result;
+    const preparedLoading = await prepareLoadingFinalizationTx(tx, orderId, companyId, createNextLoading);
+    const { order, bales, nextLoadingLines, nextLoadingRemainingBales } = preparedLoading;
 
     let carriedOverProforma: typeof customerProformas.$inferSelect | null = null;
     if (createCarryoverProforma && order.proformaIdUsed) {
@@ -154,7 +149,7 @@ export async function finalizeOrderLoading(
       }
     }
 
-    return await handlePostFactoryCustomerOrdersIdFinalizeLoadingStep2Part2(
+    return await writeLoadingFinalizationTx(
       { order, bales, nextLoadingLines, nextLoadingRemainingBales },
       tx,
       overrideLoadingDate,

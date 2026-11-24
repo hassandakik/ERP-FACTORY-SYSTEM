@@ -37,10 +37,7 @@ import {
   respondWithError,
   type SplitVoucherSnapshot,
 } from "./registerAccountMigrationPendingRoutes";
-import {
-  finishAccountMigrationExecuteTx,
-  loadAccountMigrationExecutePlanTx,
-} from "./registerAccountMigrationSafeRoutesPart2Steps";
+import { finishAccountMigrationExecuteTx, loadAccountMigrationExecutePlanTx } from "./accountMigrationExecuteTx";
 
 export function registerAccountMigrationExecuteRoutes(app: Express) {
   app.post(

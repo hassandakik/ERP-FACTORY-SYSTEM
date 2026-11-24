@@ -19,9 +19,9 @@ import {
   parsePoFileInput,
   readPoHeaderFields,
   sumLineTotals,
-} from "./registerChatbotPoImportRoutesPart1Helpers";
+} from "./chatbotPoParseHelpers";
 
-export { amountOrZero } from "./registerChatbotPoImportRoutesPart1Helpers";
+export { amountOrZero } from "./chatbotPoParseHelpers";
 
 export function registerChatbotPoParseRoutes(app: Express) {
   // ── PO File Parse (AI-powered) ────────────────────────────────────

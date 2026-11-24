@@ -14,9 +14,9 @@ import { LanguageChoiceDialog } from "./factoryattendance/components/LanguageCho
 import { AttendanceAdminApprovalDialog } from "./factoryattendance/components/AttendanceAdminApprovalDialog";
 import { attendanceToday } from "./factoryattendance/attendanceEditPolicy";
 import "./factoryTrackingModern.css";
-import "./factoryTrackingModernPart2.css";
+import "./factoryTrackingSurfaces.css";
 import "./factoryAttendanceRefresh.css";
-import "./factoryAttendanceRefreshPart2.css";
+import "./factoryAttendanceRegister.css";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 import { FactoryAttendanceCardSection } from "./FactoryAttendanceCardSection";

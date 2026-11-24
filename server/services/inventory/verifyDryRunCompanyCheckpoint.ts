@@ -12,10 +12,7 @@ import { proveForwardCostMemoryResets, resolveRewindBranchesAndReanchor } from "
 import { rewindCheckpointToLegacySales } from "./historicalSalesCostRepairRewind";
 import { proveClosedZeroStockEras, reportCheckpointRewindCoverage } from "./historicalSalesCostRepairEras";
 import { collectDryRunCompanyEvidence } from "./collectDryRunCompanyEvidence";
-import {
-  prepareCheckpointRewind,
-  reconcileCheckpointToLive,
-} from "./historicalSalesCostRepairDryRunDryRunCompanyStep2Replay";
+import { prepareCheckpointRewind, reconcileCheckpointToLive } from "./dryRunCheckpointReconciliation";
 
 export function verifyDryRunCompanyCheckpoint(
   {

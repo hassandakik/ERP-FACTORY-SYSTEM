@@ -19,7 +19,7 @@ import { movementKey } from "./historicalSalesCostRepairEvidence";
 import { historicalInventoryStatesEqual, stateForZeroOpening } from "./historicalSalesCostRepairRecovery";
 import { deriveForwardReplayFallbackOpening } from "./deriveForwardReplayFallbackOpening";
 import type { historicalSalesCostRepairForwardReplayStep } from "./historicalSalesCostRepairForwardReplayStep";
-import type { ForwardReplayProofArgs } from "./historicalSalesCostRepairForwardReplayStep3Types";
+import type { ForwardReplayProofArgs } from "./forwardReplayProofArgs";
 
 export function inferForwardReplayOpeningStates({
   hfr1,

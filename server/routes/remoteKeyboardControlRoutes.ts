@@ -32,7 +32,7 @@ import {
   respondAuditUnavailable,
   auditOrBlock,
 } from "./remoteKeyboardControlRoutesHelpers";
-import { registerRemoteKeyboardCommandResultRoute } from "./remoteKeyboardControlRoutesPart2";
+import { registerRemoteKeyboardCommandResultRoute } from "./remoteKeyboardCommandResultRoute";
 
 const STREAM_HEARTBEAT_MS = 5000;
 type FlushableResponse = Response & { flush?: () => void };

@@ -8,8 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, CheckCircle2, ScanSearch, Wrench, Undo2, Building2, Link2Off } from "lucide-react";
 import { IssueBadge, MONTHS, ModuleBadge, fmt, useBalanceRepairState } from "./useBalanceRepairState";
-import { BalanceRepairSection1 } from "./BalanceRepairSection1";
-import { BalanceRepairSection2 } from "./BalanceRepairSection2";
+import { BalanceRepairMissingEntriesCard } from "./BalanceRepairMissingEntriesCard";
+import { BalanceRepairDepositMismatchesCard } from "./BalanceRepairDepositMismatchesCard";
 
 // ── Main ───────────────────────────────────────────────────────────────────
 export default function BalanceRepair() {
@@ -173,7 +173,9 @@ export default function BalanceRepair() {
       )}
 
       {/* Section 2: Missing voucher entries */}
-      {phase === "scanned" && scan && scan.voucherEntryMissing.length > 0 && <BalanceRepairSection1 scan={scan} />}
+      {phase === "scanned" && scan && scan.voucherEntryMissing.length > 0 && (
+        <BalanceRepairMissingEntriesCard scan={scan} />
+      )}
 
       {/* Section 3: Orphaned transfer sides */}
       {phase === "scanned" && scan && scan.orphanedTransfers.length > 0 && (
@@ -229,7 +231,9 @@ export default function BalanceRepair() {
       )}
 
       {/* Section 4: Deposit flag mismatches */}
-      {phase === "scanned" && scan && scan.depositFlagMismatches.length > 0 && <BalanceRepairSection2 scan={scan} />}
+      {phase === "scanned" && scan && scan.depositFlagMismatches.length > 0 && (
+        <BalanceRepairDepositMismatchesCard scan={scan} />
+      )}
     </div>
   );
 }

@@ -23,7 +23,7 @@ import {
 } from "./assertOffloadCurrencyValuedTx";
 import { prepareContainerOffloadLifecycle } from "./prepareContainerOffloadLifecycle";
 import { executeContainerOffloadLifecycleTxDownstreamGuard } from "./executeContainerOffloadLifecycleTxDownstreamGuard";
-import { executeContainerOffloadLifecycleTxStep2Part2 } from "./executeContainerOffloadLifecycleTxStep2Part2";
+import { recordContainerOffloadTx } from "./recordContainerOffloadTx";
 
 export async function persistContainerOffloadLifecycle(
   {
@@ -104,7 +104,7 @@ export async function persistContainerOffloadLifecycle(
     });
   }
 
-  const step2Result = await executeContainerOffloadLifecycleTxStep2Part2(
+  const recordedOffload = await recordContainerOffloadTx(
     entries,
     additionalCostPerBale,
     roundingDifference,
@@ -116,7 +116,7 @@ export async function persistContainerOffloadLifecycle(
     totalCharges,
     totalBales
   );
-  const { offload } = step2Result;
+  const { offload } = recordedOffload;
 
   const canonicalRevision = await nextCanonicalSourceRevision(
     tx,

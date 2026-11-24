@@ -5,7 +5,7 @@ import { FxAgentEurStatement } from "./FxAgentEurStatement";
 import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { drCrClass } from "@/lib/formatNumber";
 import "./propertiesLedger.css";
-import "./propertiesLedgerPart2.css";
+import "./propertiesLedgerLightTheme.css";
 import { OpeningBalanceAmount, openingBalanceLabel } from "./AccountStatementOpeningBalance";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";

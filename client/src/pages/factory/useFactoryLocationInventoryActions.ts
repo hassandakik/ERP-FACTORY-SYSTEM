@@ -6,8 +6,8 @@ import { applySortProducts, isSpecialFactoryCategory } from "./factorylocationin
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { groupInventoryByCategory, toProformaSelection } from "./factorylocationinventory/inventoryModelHelpers";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
-import { useFactoryLocationInventoryPart2EditEffects } from "./useFactoryLocationInventoryPart2EditEffects";
-import { useFactoryLocationInventoryPart2Mutations } from "./useFactoryLocationInventoryPart2Mutations";
+import { useFactoryLocationInventoryEditModeEffects } from "./useFactoryLocationInventoryEditModeEffects";
+import { useFactoryLocationInventoryProformaMutations } from "./useFactoryLocationInventoryProformaMutations";
 
 export function useFactoryLocationInventoryActions({
   activeInventoryData,
@@ -106,7 +106,7 @@ export function useFactoryLocationInventoryActions({
   | "toast"
 >) {
   const { bulkCreateMutation, replaceLinesMutation, removeBalesMutation, renameLocationMutation } =
-    useFactoryLocationInventoryPart2Mutations({
+    useFactoryLocationInventoryProformaMutations({
       isSilentAutoSaveRef,
       modeApiRequest,
       navigate,
@@ -131,7 +131,7 @@ export function useFactoryLocationInventoryActions({
     setRenameDialogOpen(true);
   };
 
-  useFactoryLocationInventoryPart2EditEffects({
+  useFactoryLocationInventoryEditModeEffects({
     editModeInitialized,
     editProformaLines,
     editingProformaId,

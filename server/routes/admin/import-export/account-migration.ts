@@ -22,7 +22,7 @@ import { plusMoney } from "../../../lib/money";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { undoAccountMigrationInput } from "../accountMigrationWriteSchemas";
-import { registerAccountMigrationRoutesStep1 } from "./registerAccountMigrationRoutesStep1";
+import { registerAccountMigrationPickerRoutes } from "./registerAccountMigrationPickerRoutes";
 
 class AccountMigrationPreviewNotFound extends Error {}
 
@@ -38,7 +38,7 @@ const previewMigrationInput = {
 } satisfies RequestSchemas;
 
 export function registerAccountMigrationRoutes(app: Express) {
-  registerAccountMigrationRoutesStep1(app);
+  registerAccountMigrationPickerRoutes(app);
 
   // Preview a batch migration — accepts accountIds array
   app.post(

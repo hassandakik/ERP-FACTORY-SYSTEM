@@ -48,10 +48,10 @@ import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHand
 import { startStockTransferOrderWaApprovalWorker } from "./services/stockTransferOrderWhatsAppApprovalWorker";
 import { startStockTransferOrderWaDeliveryWorker } from "./services/stockTransferOrderWaDeliveryWorker";
 import { warmupDb } from "./startup/warmupDb";
-import { indexStep1 } from "./indexStep1";
-import { indexStep2 } from "./indexStep2";
-import { indexStep3 } from "./indexStep3";
-import { indexStep4 } from "./indexStep4";
+import { startSchedulersIfEnabled } from "./startSchedulersIfEnabled";
+import { prepareServerListen } from "./prepareServerListen";
+import { runBootDataOperations } from "./runBootDataOperations";
+import { runBootHistoricalReconciliation } from "./runBootHistoricalReconciliation";
 
 registerProcessErrorHandlers();
 // A PC's local read-only copy (desktop app only) runs no background jobs.
@@ -219,7 +219,7 @@ let startupDataReady = false;
   // Valid websocket upgrades are handled by the upgrade path. Plain HTTP GET
   // requests to /ws should fail explicitly instead of falling through to the SPA.
   registerWebSocketHttpFallback(app);
-  indexStep1();
+  startSchedulersIfEnabled();
 
   registerErrorHandler(app);
 
@@ -236,8 +236,8 @@ let startupDataReady = false;
     serveProductionClient(app);
   }
 
-  const step2Result = indexStep2();
-  const { port } = step2Result;
+  const listenPreparation = prepareServerListen();
+  const { port } = listenPreparation;
 
   // ── Startup sequence: warmup → boot data operations → listen ─────────────
   // No schema work happens here. migrations/ owns the schema; the preload gate
@@ -256,8 +256,8 @@ let startupDataReady = false;
         markStartupMigrationsComplete();
         return;
       }
-      await indexStep3();
-      await indexStep4();
+      await runBootDataOperations();
+      await runBootHistoricalReconciliation();
       startupDataReady = true;
       markStartupMigrationsComplete();
     })

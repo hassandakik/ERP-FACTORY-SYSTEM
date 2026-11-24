@@ -20,7 +20,7 @@ import {
 import { registerPoSupplierReconciliationApplyRoutes } from "./registerPoSupplierReconciliationApplyRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { poSupplierReconciliationInput } from "./poSupplierReconciliationSchemas";
-import { handlePostAdminPoSupplierReconciliationRollbackStep1 } from "./handlePostAdminPoSupplierReconciliationRollbackStep1";
+import { loadPoReconciliationRollbackScope } from "./loadPoReconciliationRollbackScope";
 
 /**
  * PO supplier-payable reconciliation and its rollback. Registered directly by
@@ -72,15 +72,15 @@ function registerPoSupplierReconciliationRollbackRoutes(app: Express) {
           async () => {
             const client = await pool.connect();
             try {
-              const step1Result = await handlePostAdminPoSupplierReconciliationRollbackStep1(
+              const rollbackScope = await loadPoReconciliationRollbackScope(
                 client,
                 apply,
                 selectedCompanyId,
                 res,
                 accessibleCompanyIds
               );
-              if (step1Result.done) return step1Result.value;
-              const { companyIds, generated, generatedVoucherIds, insertedEntryRows, impactRows } = step1Result;
+              if (rollbackScope.done) return rollbackScope.value;
+              const { companyIds, generated, generatedVoucherIds, insertedEntryRows, impactRows } = rollbackScope;
 
               const linkedPoRows = generatedVoucherIds.length
                 ? await client.query<{ count: string }>(

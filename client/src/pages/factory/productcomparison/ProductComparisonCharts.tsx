@@ -8,7 +8,7 @@ import { MultiSelectFilter } from "@/pages/factory/productioncomparison/componen
 import { fmtNum } from "@/pages/factory/productioncomparison/utils";
 
 import "./product-comparison-premium.css";
-import "./product-comparison-premiumPart2.css";
+import "./product-comparison-cards.css";
 import {
   LazyProductChartCard,
   Stat,

@@ -9,7 +9,7 @@ import { CalendarDays, Flame, Gift, Minus, Sparkles, Star, TreePine } from "luci
 import type { ChristmasIntensity } from "@/hooks/useChristmasMode";
 import { useSeasonalMotionRestricted } from "@/hooks/useSeasonalMotionRestricted";
 import "@/styles/christmas-visual-extras.css";
-import "@/styles/christmas-visual-extrasPart2.css";
+import "@/styles/christmas-ambient-scene.css";
 
 const TOP_BAR_SELECTOR = '[data-slot="app-top-bar"], [data-slot="pos-top-bar"]';
 

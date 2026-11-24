@@ -11,8 +11,8 @@ import {
 } from "../../security/companyAccessBoundary";
 import { storage } from "../../storage";
 import { disableSessionResponseCaching } from "./prepareCompanyPayload";
-import { registerCompanyAccessRoutesPart1Companies } from "./registerCompanyAccessRoutesPart1Companies";
-import { registerCompanyAccessRoutesPart1ErpTest } from "./registerCompanyAccessRoutesPart1ErpTest";
+import { registerCompanyRecordRoutes } from "./registerCompanyRecordRoutes";
+import { registerErpTestCompanyRoutes } from "./registerErpTestCompanyRoutes";
 
 export function registerCompanyCrudRoutes(app: Express) {
   app.get("/api/companies", requireAuth, async (req, res) => {
@@ -87,9 +87,9 @@ export function registerCompanyCrudRoutes(app: Express) {
     }
   });
 
-  registerCompanyAccessRoutesPart1ErpTest(app);
+  registerErpTestCompanyRoutes(app);
 
-  registerCompanyAccessRoutesPart1Companies(app);
+  registerCompanyRecordRoutes(app);
 
   app.get("/api/auth/session-company", requireAuth, (req, res) => {
     disableSessionResponseCaching(res);
