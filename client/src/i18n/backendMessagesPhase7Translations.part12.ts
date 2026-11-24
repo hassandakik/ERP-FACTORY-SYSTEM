@@ -357,11 +357,6 @@ export const backendMessagesPhase7TranslationsPart12: readonly Phase7BackendMess
   },
   { en: "Push provider HTTP ${code}", ar: "خطأ HTTP {0} في خدمة الإشعارات", fr: "Erreur HTTP {0} du fournisseur push" },
   {
-    en: "Web Push is not configured",
-    ar: "لم يتم إعداد إشعارات الويب",
-    fr: "Les notifications Web Push ne sont pas configurées",
-  },
-  {
     en: "Device already registered to another account",
     ar: "الجهاز مسجل في حساب آخر",
     fr: "Cet appareil est déjà enregistré dans un autre compte",
