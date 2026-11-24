@@ -51,6 +51,53 @@ export function newEditorKey(prefix: string, existing: readonly string[]): strin
   while (existing.includes(prefix + i)) i++;
   return prefix + i;
 }
+type SheetCommand = Extract<EditorCommand, { sheetKey: string }>;
+function moveSheet(worksheets: TemplateWorksheet[], sheet: TemplateWorksheet, delta: -1 | 1): void {
+  const index = worksheets.indexOf(sheet),
+    target = index + delta;
+  if (target >= 0 && target < worksheets.length) {
+    worksheets.splice(index, 1);
+    worksheets.splice(target, 0, sheet);
+  }
+}
+function putSection(next: TemplateDefinition, sheet: TemplateWorksheet, raw: unknown): TemplateDefinition {
+  // Validate unknown editor input by replacing only the selected section.
+  if (!raw || typeof raw !== "object" || !("key" in raw) || typeof raw.key !== "string")
+    throw new Error("Section key required");
+  const index = sheet.sections.findIndex((s) => s.key === raw.key);
+  const sections: unknown[] = sheet.sections.slice();
+  if (index < 0) sections.push(raw);
+  else sections[index] = raw;
+  return checkedDefinition({
+    ...next,
+    worksheets: next.worksheets.map((s) => (s.key === sheet.key ? { ...s, sections } : s)),
+  });
+}
+function applySheetCommand(next: TemplateDefinition, command: SheetCommand): TemplateDefinition {
+  const sheet = findSheet(next, command.sheetKey);
+  switch (command.kind) {
+    case "rename-sheet":
+      sheet.name = command.name;
+      break;
+    case "remove-sheet":
+      next.worksheets = next.worksheets.filter((s) => s.key !== sheet.key);
+      break;
+    case "move-sheet":
+      moveSheet(next.worksheets, sheet, command.delta);
+      break;
+    case "put-section":
+      return putSection(next, sheet, command.section);
+    case "remove-section":
+      requireSection(sheet, command.sectionKey);
+      // Do not silently rewrite formulas, style samples or dependencies.
+      sheet.sections = sheet.sections.filter((s) => s.key !== command.sectionKey);
+      break;
+    case "set-formatting":
+      sheet.formatting = worksheetFormattingSchema.parse(command.formatting);
+      break;
+  }
+  return checkedDefinition(next);
+}
 export function applyEditorCommand(definition: TemplateDefinition, command: EditorCommand): TemplateDefinition {
   const next = structuredClone(definition);
   if (command.kind === "complete-import-review") {
@@ -60,52 +107,11 @@ export function applyEditorCommand(definition: TemplateDefinition, command: Edit
   if (next.origin === "imported") next.importReview = "pending";
   if (command.kind === "add-sheet") {
     next.worksheets.push({ key: command.key, name: command.name, sections: [] });
-  } else if (command.kind === "replace-bindings") {
-    // Full-schema validation checks every existing reference before accepting.
-    return checkedDefinition({ ...next, bindings: command.bindings });
-  } else {
-    const sheet = findSheet(next, command.sheetKey);
-    switch (command.kind) {
-      case "rename-sheet":
-        sheet.name = command.name;
-        break;
-      case "remove-sheet":
-        next.worksheets = next.worksheets.filter((s) => s.key !== sheet.key);
-        break;
-      case "move-sheet": {
-        const index = next.worksheets.indexOf(sheet),
-          target = index + command.delta;
-        if (target >= 0 && target < next.worksheets.length) {
-          next.worksheets.splice(index, 1);
-          next.worksheets.splice(target, 0, sheet);
-        }
-        break;
-      }
-      case "put-section": {
-        // Validate unknown editor input by replacing only the selected section.
-        const raw = command.section;
-        if (!raw || typeof raw !== "object" || !("key" in raw) || typeof raw.key !== "string")
-          throw new Error("Section key required");
-        const index = sheet.sections.findIndex((s) => s.key === raw.key);
-        const sections: unknown[] = sheet.sections.slice();
-        if (index < 0) sections.push(raw);
-        else sections[index] = raw;
-        return checkedDefinition({
-          ...next,
-          worksheets: next.worksheets.map((s) => (s.key === sheet.key ? { ...s, sections } : s)),
-        });
-      }
-      case "remove-section":
-        requireSection(sheet, command.sectionKey);
-        // Do not silently rewrite formulas, style samples or dependencies.
-        sheet.sections = sheet.sections.filter((s) => s.key !== command.sectionKey);
-        break;
-      case "set-formatting":
-        sheet.formatting = worksheetFormattingSchema.parse(command.formatting);
-        break;
-    }
+    return checkedDefinition(next);
   }
-  return checkedDefinition(next);
+  // Full-schema validation checks every existing reference before accepting.
+  if (command.kind === "replace-bindings") return checkedDefinition({ ...next, bindings: command.bindings });
+  return applySheetCommand(next, command);
 }
 export function recordEditorCommand(history: EditorHistory, command: EditorCommand): EditorHistory {
   const next = applyEditorCommand(history.present, command);
@@ -136,6 +142,41 @@ export interface EditorFootprint {
   conflict: boolean;
   outside: boolean;
 }
+function sectionWidth(s: TemplateSection): number {
+  if (s.kind === "table") return s.columns.length;
+  if (s.kind === "financial") return s.financial.columns.length;
+  return s.kind === "label" ? s.span : 1;
+}
+function sectionHeight(s: TemplateSection): number {
+  if (s.kind === "table") return 2 + (s.totals.length ? 1 : 0);
+  if (s.kind === "financial") return 1 + s.financial.groups.length + (s.financial.grandTotal ? 1 : 0);
+  return 1;
+}
+interface CellOrigin {
+  top: number;
+  left: number;
+}
+function placedOrigin(
+  anchor: CellOrigin,
+  placement: NonNullable<TemplateSection["placement"]>,
+  parent: CellRectangle
+): CellOrigin {
+  return placement.direction === "below"
+    ? { top: parent.bottom + placement.gap + 1, left: anchor.left }
+    : { top: anchor.top, left: parent.right + placement.gap + 1 };
+}
+function footprintAt(s: TemplateSection, origin: CellOrigin, dynamic: boolean): EditorFootprint {
+  const { top, left } = origin;
+  const bounds = { top, left, bottom: top + sectionHeight(s) - 1, right: left + sectionWidth(s) - 1 };
+  return {
+    key: s.key,
+    kind: s.kind,
+    bounds,
+    dynamic,
+    conflict: false,
+    outside: bounds.bottom > L.rows || bounds.right > L.columns,
+  };
+}
 /** Minimum structural footprint only, never a financial or generated workbook preview. */
 export function editorFootprints(sheet: TemplateWorksheet): EditorFootprint[] {
   const placed = new Map<string, EditorFootprint>();
@@ -146,40 +187,16 @@ export function editorFootprints(sheet: TemplateWorksheet): EditorFootprint[] {
     if (prior) return prior;
     if (visiting.has(s.key)) throw new Error("Cyclic layout");
     visiting.add(s.key);
-    let top = s.anchor.row,
-      left = s.anchor.column;
+    let origin: CellOrigin = { top: s.anchor.row, left: s.anchor.column };
     let dynamic = s.kind === "table" || s.kind === "financial";
     if (s.placement) {
       const parent = byKey.get(s.placement.relativeTo);
       if (!parent) throw new Error("Missing layout dependency");
       const p = place(parent);
       dynamic = dynamic || p.dynamic;
-      if (s.placement.direction === "below") top = p.bounds.bottom + s.placement.gap + 1;
-      else left = p.bounds.right + s.placement.gap + 1;
+      origin = placedOrigin(origin, s.placement, p.bounds);
     }
-    const width =
-      s.kind === "table"
-        ? s.columns.length
-        : s.kind === "financial"
-          ? s.financial.columns.length
-          : s.kind === "label"
-            ? s.span
-            : 1;
-    const height =
-      s.kind === "table"
-        ? 2 + (s.totals.length ? 1 : 0)
-        : s.kind === "financial"
-          ? 1 + s.financial.groups.length + (s.financial.grandTotal ? 1 : 0)
-          : 1;
-    const bounds = { top, left, bottom: top + height - 1, right: left + width - 1 };
-    const result = {
-      key: s.key,
-      kind: s.kind,
-      bounds,
-      dynamic,
-      conflict: false,
-      outside: bounds.bottom > L.rows || bounds.right > L.columns,
-    };
+    const result = footprintAt(s, origin, dynamic);
     placed.set(s.key, result);
     visiting.delete(s.key);
     return result;

@@ -71,8 +71,7 @@ export function makeAccountBinding(
   source: "account-balances" | "account-statement" | "account-fx-closing",
   members: readonly ReportAccountIdentity[],
   period: TemplateBinding["period"],
-  catalog: MappingCatalog,
-  fxClosing?: TemplateBinding["fxClosing"]
+  ...[catalog, fxClosing]: [catalog: MappingCatalog, fxClosing?: TemplateBinding["fxClosing"]]
 ): TemplateBinding {
   const selected = checkedMembers(members, catalog);
   const companyIds = [...new Set(selected.map((m) => m.companyId))];
@@ -115,20 +114,26 @@ export function checkedTable(table: TemplateTable, columns: readonly ReportSourc
     throw Error("Select unique columns");
   return table;
 }
-export function parseFilterValue(column: ReportSourceColumn, text: string, isNull: boolean) {
-  let value: string | number | boolean | null = text;
-  if (isNull) value = null;
-  else if (column.type === "integer") {
+type FilterValue = string | number | boolean | null;
+function typedFilterValue(column: ReportSourceColumn, text: string): FilterValue {
+  if (column.type === "integer") {
     if (!/^-?\d+$/.test(text)) throw Error("Enter an integer");
-    value = Number(text);
-  } else if (column.type === "boolean") {
+    return Number(text);
+  }
+  if (column.type === "boolean") {
     if (text !== "true" && text !== "false") throw Error("Enter true or false");
-    value = text === "true";
+    return text === "true";
   }
+  return text;
+}
+function assertCalendarDate(column: ReportSourceColumn, value: FilterValue): void {
+  if (column.type !== "date" || typeof value !== "string") return;
+  const d = new Date(value + "T00:00:00Z");
+  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== value) throw Error("Invalid calendar date");
+}
+export function parseFilterValue(column: ReportSourceColumn, text: string, isNull: boolean): FilterValue {
+  const value = isNull ? null : typedFilterValue(column, text);
   if (!filterMatchesType(column, value)) throw Error("Filter value does not match field type");
-  if (column.type === "date" && typeof value === "string") {
-    const d = new Date(value + "T00:00:00Z");
-    if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== value) throw Error("Invalid calendar date");
-  }
+  assertCalendarDate(column, value);
   return value;
 }
