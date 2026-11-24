@@ -4,6 +4,7 @@ import {
   type ReportAccountIdentity,
   type ReportAccountKind,
   type ReportSourceResult,
+  type ReportSourceRow,
   type ReportCellValue,
   type ReportSourceColumn,
 } from "@shared/reportBuilder/dataSources";
@@ -44,26 +45,181 @@ export function expectedFinancialMembers(binding: TemplateBinding): ReportAccoun
   });
 }
 
+interface DisplayHeading {
+  label: string;
+  group: string;
+  sign: string;
+  rowType: string;
+}
+type FinancialConfig = TemplateFinancial["financial"];
+type FinancialGroupConfig = FinancialConfig["groups"][number];
+type FinancialPeriod = { from: string | null; asOf: string };
+interface PreparedAccount extends ConsolidationAccount {
+  name: string;
+}
+/** Shared state across groups: accounts may appear in only one group. */
+interface GroupScan {
+  readonly seen: Set<string>;
+  assumedOpeningSideCount: number;
+}
+
 function display(
-  label: string,
-  group: string,
-  sign: string,
-  rowType: string,
+  heading: DisplayHeading,
   values: FinancialValues,
-  member?: ReportAccountIdentity,
-  companyId?: number
+  identity: { member?: ReportAccountIdentity; companyId?: number } = {}
 ): DisplayRow {
   return {
-    label,
-    group,
-    sign,
-    rowType,
+    ...heading,
     currency: "USD",
-    companyId: member?.companyId ?? companyId ?? null,
-    accountKind: member?.accountKind ?? null,
-    accountId: member?.accountId ?? null,
+    companyId: identity.member?.companyId ?? identity.companyId ?? null,
+    accountKind: identity.member?.accountKind ?? null,
+    accountId: identity.member?.accountId ?? null,
     ...values,
   };
+}
+
+function groupDataset(
+  group: FinancialGroupConfig,
+  bindings: ReadonlyMap<string, TemplateBinding>,
+  datasets: ReadonlyMap<string, ReportSourceResult>
+) {
+  const binding = bindings.get(group.bindingKey);
+  const data = datasets.get(group.bindingKey);
+  if (!binding || !data || data.source !== "account-balances" || data.basis !== "posted-ledger-usd" || !data.asOf) {
+    return fail("Required canonical account dataset unavailable");
+  }
+  return { binding, data, asOf: data.asOf };
+}
+
+function commonPeriod(period: FinancialPeriod | undefined, data: ReportSourceResult, asOf: string): FinancialPeriod {
+  if (period && (period.from !== data.from || period.asOf !== asOf)) {
+    throw new WorksheetLayoutError("FINANCIAL_PERIOD", "Financial groups must use the same period");
+  }
+  return { from: data.from, asOf };
+}
+
+function accountMember(row: ReportSourceRow): ReportAccountIdentity {
+  if (
+    !REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind) ||
+    !Number.isSafeInteger(row.companyId) ||
+    !Number.isSafeInteger(row.recordId) ||
+    row.companyId <= 0 ||
+    row.recordId <= 0 ||
+    row.currency !== "USD" ||
+    typeof row.name !== "string" ||
+    typeof row.openingSideAssumed !== "boolean"
+  ) {
+    return fail("Invalid financial account identity, currency or metadata");
+  }
+  return { companyId: row.companyId, accountKind: row.kind as ReportAccountKind, accountId: row.recordId };
+}
+
+function prepareAccount(
+  row: ReportSourceRow,
+  group: FinancialGroupConfig,
+  expected: Set<string>,
+  scan: GroupScan,
+  allowAssumedOpeningSide: boolean | undefined
+): PreparedAccount {
+  const member = accountMember(row);
+  const identity = accountIdentityKey(member);
+  if (scan.seen.has(identity))
+    throw new WorksheetLayoutError("FINANCIAL_OVERLAP", "Account occurs in more than one financial group");
+  if (!expected.delete(identity)) return fail("Unexpected or duplicate financial account");
+  scan.seen.add(identity);
+  if (row.openingSideAssumed) {
+    scan.assumedOpeningSideCount++;
+    if (!allowAssumedOpeningSide) return fail("Opening balance side requires explicit review");
+  }
+  return { member, name: String(row.name), amounts: accountAmounts(row, group.sign) };
+}
+
+function groupDisplayRows(
+  group: FinancialGroupConfig,
+  accounts: readonly PreparedAccount[],
+  values: FinancialValues,
+  presentation: FinancialConfig["presentation"]
+): DisplayRow[] {
+  const rows: DisplayRow[] = [];
+  const heading = (label: string, rowType: string) => ({ label, group: group.label, sign: group.sign, rowType });
+  if (presentation === "combined" || presentation === "both")
+    rows.push(display(heading(group.label, "group-total"), values));
+  if (presentation === "detailed" || presentation === "both")
+    for (const account of accounts)
+      rows.push(display(heading(account.name, "account"), formatAmounts(account.amounts), { member: account.member }));
+  if (presentation === "by-company")
+    for (const companyId of [...new Set(accounts.map((a) => a.member.companyId))].sort((a, b) => a - b))
+      rows.push(
+        display(
+          heading(group.label + " / Company " + companyId, "company-total"),
+          formatAmounts(combineAmounts(accounts.filter((a) => a.member.companyId === companyId).map((a) => a.amounts))),
+          { companyId }
+        )
+      );
+  return rows;
+}
+
+function applyElimination(
+  config: FinancialConfig,
+  period: FinancialPeriod,
+  context: {
+    bindings: ReadonlyMap<string, TemplateBinding>;
+    datasets: ReadonlyMap<string, ReportSourceResult>;
+    reportingDate?: string;
+    assumedOpeningSideCount: number;
+  },
+  allAccounts: ConsolidationAccount[]
+) {
+  const eliminationConfig = config.elimination;
+  if (!eliminationConfig) return { consolidation: allAccounts, elimination: undefined, row: null };
+  if (period.asOf !== context.reportingDate)
+    throw new WorksheetLayoutError(
+      "FINANCIAL_PERIOD",
+      "Current account links cannot certify a historical elimination period"
+    );
+  const binding = context.bindings.get(eliminationConfig.bindingKey);
+  const data = context.datasets.get(eliminationConfig.bindingKey);
+  if (!binding || !data) return fail("Required intercompany link dataset unavailable");
+  if (context.assumedOpeningSideCount) return fail("Elimination requires verified opening balance sides");
+  const matched = eliminateMatchedAccounts(allAccounts, binding, data);
+  const row = display(
+    {
+      label: "Intercompany elimination adjustment",
+      group: "",
+      sign: config.groups[0].sign,
+      rowType: "elimination-adjustment",
+    },
+    matched.evidence.adjustment
+  );
+  return { consolidation: matched.retained, elimination: matched.evidence, row };
+}
+
+function grandTotalResult(
+  config: FinancialConfig,
+  consolidation: readonly ConsolidationAccount[],
+  eliminated: boolean
+): FinancialGroupResult | null {
+  if (!config.grandTotal) return null;
+  return {
+    key: "grandTotal",
+    label: eliminated ? "Grand total (after elimination)" : "Grand total",
+    sign: config.groups[0].sign,
+    members: consolidation.map((a) => a.member),
+    values: formatAmounts(combineAmounts(consolidation.map((a) => a.amounts))),
+  };
+}
+
+function fieldType(field: string): ReportSourceColumn["type"] {
+  if (FINANCIAL_METRICS.some((m) => m === field)) return "decimal";
+  return field === "companyId" || field === "accountId" ? "integer" : "text";
+}
+
+function financialFields(config: FinancialConfig): ReportSourceColumn[] {
+  return config.columns.map(({ field }) => ({
+    key: field,
+    type: fieldType(field),
+    nullable: ["companyId", "accountId", "accountKind"].includes(field),
+  }));
 }
 
 export function prepareFinancialAnalysis(
@@ -75,59 +231,22 @@ export function prepareFinancialAnalysis(
   reportingDate?: string
 ): PreparedFinancial {
   const config = section.financial;
-  const seen = new Set<string>();
+  const scan: GroupScan = { seen: new Set<string>(), assumedOpeningSideCount: 0 };
   const rows: DisplayRow[] = [];
   const groups: FinancialGroupResult[] = [];
   const allAccounts: ConsolidationAccount[] = [];
-  let period: { from: string | null; asOf: string } | undefined;
-  let assumedOpeningSideCount = 0;
+  let period: FinancialPeriod | undefined;
 
   for (const group of config.groups) {
-    const binding = bindings.get(group.bindingKey);
-    const data = datasets.get(group.bindingKey);
-    if (!binding || !data || data.source !== "account-balances" || data.basis !== "posted-ledger-usd" || !data.asOf) {
-      return fail("Required canonical account dataset unavailable");
-    }
-    if (period && (period.from !== data.from || period.asOf !== data.asOf)) {
-      throw new WorksheetLayoutError("FINANCIAL_PERIOD", "Financial groups must use the same period");
-    }
-    period = { from: data.from, asOf: data.asOf };
+    const { binding, data, asOf } = groupDataset(group, bindings, datasets);
+    period = commonPeriod(period, data, asOf);
     consume(data.rows.length);
     const expected = new Set(expectedFinancialMembers(binding).map(accountIdentityKey));
-    const accounts = data.rows.map((row) => {
-      if (
-        !REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind) ||
-        !Number.isSafeInteger(row.companyId) ||
-        !Number.isSafeInteger(row.recordId) ||
-        row.companyId <= 0 ||
-        row.recordId <= 0 ||
-        row.currency !== "USD" ||
-        typeof row.name !== "string" ||
-        typeof row.openingSideAssumed !== "boolean"
-      ) {
-        return fail("Invalid financial account identity, currency or metadata");
-      }
-      const member: ReportAccountIdentity = {
-        companyId: row.companyId,
-        accountKind: row.kind as ReportAccountKind,
-        accountId: row.recordId,
-      };
-      const identity = accountIdentityKey(member);
-      if (seen.has(identity))
-        throw new WorksheetLayoutError("FINANCIAL_OVERLAP", "Account occurs in more than one financial group");
-      if (!expected.delete(identity)) return fail("Unexpected or duplicate financial account");
-      seen.add(identity);
-      if (row.openingSideAssumed) {
-        assumedOpeningSideCount++;
-        if (!config.allowAssumedOpeningSide) return fail("Opening balance side requires explicit review");
-      }
-      return { member, name: row.name, amounts: accountAmounts(row, group.sign) };
-    });
+    const accounts = data.rows.map((row) => prepareAccount(row, group, expected, scan, config.allowAssumedOpeningSide));
     if (expected.size || !accounts.length || data.emptyCompanyIds.length)
       return fail("Financial account selection is incomplete");
-    const amounts = accounts.map((a) => a.amounts);
     allAccounts.push(...accounts);
-    const values = formatAmounts(combineAmounts(amounts));
+    const values = formatAmounts(combineAmounts(accounts.map((a) => a.amounts)));
     groups.push({
       key: group.key,
       label: group.label,
@@ -135,78 +254,22 @@ export function prepareFinancialAnalysis(
       members: accounts.map((a) => a.member),
       values,
     });
-    if (config.presentation === "combined" || config.presentation === "both") {
-      rows.push(display(group.label, group.label, group.sign, "group-total", values));
-    }
-    if (config.presentation === "detailed" || config.presentation === "both") {
-      for (const account of accounts)
-        rows.push(
-          display(account.name, group.label, group.sign, "account", formatAmounts(account.amounts), account.member)
-        );
-    }
-    if (config.presentation === "by-company") {
-      for (const companyId of [...new Set(accounts.map((a) => a.member.companyId))].sort((a, b) => a - b)) {
-        rows.push(
-          display(
-            group.label + " / Company " + companyId,
-            group.label,
-            group.sign,
-            "company-total",
-            formatAmounts(
-              combineAmounts(accounts.filter((a) => a.member.companyId === companyId).map((a) => a.amounts))
-            ),
-            undefined,
-            companyId
-          )
-        );
-      }
-    }
+    rows.push(...groupDisplayRows(group, accounts, values, config.presentation));
   }
   if (!period) return fail("Missing financial period");
-  let consolidation = allAccounts;
-  let elimination: FinancialSectionResult["elimination"];
-  if (config.elimination) {
-    if (period.asOf !== reportingDate)
-      throw new WorksheetLayoutError(
-        "FINANCIAL_PERIOD",
-        "Current account links cannot certify a historical elimination period"
-      );
-    const binding = bindings.get(config.elimination.bindingKey);
-    const data = datasets.get(config.elimination.bindingKey);
-    if (!binding || !data) return fail("Required intercompany link dataset unavailable");
-    if (assumedOpeningSideCount) return fail("Elimination requires verified opening balance sides");
-    const matched = eliminateMatchedAccounts(allAccounts, binding, data);
-    consolidation = matched.retained;
-    elimination = matched.evidence;
-    rows.push(
-      display(
-        "Intercompany elimination adjustment",
-        "",
-        config.groups[0].sign,
-        "elimination-adjustment",
-        elimination.adjustment
-      )
-    );
-  }
-  const grandTotal: FinancialGroupResult | null = config.grandTotal
-    ? {
-        key: "grandTotal",
-        label: elimination ? "Grand total (after elimination)" : "Grand total",
-        sign: config.groups[0].sign,
-        members: consolidation.map((a) => a.member),
-        values: formatAmounts(combineAmounts(consolidation.map((a) => a.amounts))),
-      }
+  const { assumedOpeningSideCount } = scan;
+  const { consolidation, elimination, row } = applyElimination(
+    config,
+    period,
+    { bindings, datasets, reportingDate, assumedOpeningSideCount },
+    allAccounts
+  );
+  if (row) rows.push(row);
+  const grandTotal = grandTotalResult(config, consolidation, !!elimination);
+  const footer = grandTotal
+    ? display({ label: grandTotal.label, group: "", sign: grandTotal.sign, rowType: "grand-total" }, grandTotal.values)
     : null;
-  const footer = grandTotal ? display(grandTotal.label, "", grandTotal.sign, "grand-total", grandTotal.values) : null;
-  const fields: ReportSourceColumn[] = config.columns.map(({ field }) => ({
-    key: field,
-    type: FINANCIAL_METRICS.some((m) => m === field)
-      ? "decimal"
-      : field === "companyId" || field === "accountId"
-        ? "integer"
-        : "text",
-    nullable: ["companyId", "accountId", "accountKind"].includes(field),
-  }));
+  const fields = financialFields(config);
   return {
     fields,
     rows,
