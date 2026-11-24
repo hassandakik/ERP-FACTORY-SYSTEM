@@ -26,6 +26,7 @@ export function BrokerLinkedSuppliersList({
   canChangeExistingRecords,
   directContainers,
   onAssignContainersTo,
+  onManageSupplierLink,
   canRecordFxTransfer,
   openFxConversionDialog,
   canRecordPayment,
@@ -39,6 +40,7 @@ export function BrokerLinkedSuppliersList({
   canChangeExistingRecords: boolean;
   directContainers: DirectContainer[];
   onAssignContainersTo: (supplierId: number, supplierName: string) => void;
+  onManageSupplierLink: (supplier: SupplierWithBalance) => void;
   canRecordFxTransfer: boolean;
   openFxConversionDialog: (sup: SupplierWithBalance, currencyCode: string, balance: number) => void;
   canRecordPayment: boolean;
@@ -109,6 +111,18 @@ export function BrokerLinkedSuppliersList({
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
+                  {canChangeExistingRecords && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onManageSupplierLink(child)}
+                      data-testid={`button-manage-supplier-link-${child.id}`}
+                      className="text-xs"
+                    >
+                      <ArrowRightLeft className="h-3.5 w-3.5 mr-1" />
+                      Change Broker / Unlink
+                    </Button>
+                  )}
                   {/* Assign Containers button — only shown when broker has direct containers */}
                   {canChangeExistingRecords && directContainers.length > 0 && child.isActive && (
                     <Button

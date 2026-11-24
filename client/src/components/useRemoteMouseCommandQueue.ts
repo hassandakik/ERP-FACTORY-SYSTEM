@@ -8,25 +8,10 @@ import {
   isRemoteControlRateLimitError,
   remoteControlSendDelayMs,
 } from "@/hooks/remote-control-command-flow";
-import {
-  normalizeRemoteMousePoint,
-  normalizeRemoteWheelDelta,
-  parseFrameViewportFromDataset,
-  type RemoteMouseFrameSize,
-} from "@/hooks/remote-mouse-control-policy";
-import {
-  RemoteControlRealtimeError,
-  requestRemoteControlRealtime,
-  subscribeRemoteControlRealtime,
-  subscribeRemoteControlRealtimeReady,
-} from "@/lib/remote-control-session-transport";
-import {
-  POINTER_COALESCE_MS,
-  SCROLL_COALESCE_MS,
-  useRemoteMouseControlSession,
-  type CommandResultView,
-  type MouseCommandPayload,
-} from "./useRemoteMouseControlSession";
+import { parseFrameViewportFromDataset } from "@/hooks/remote-mouse-control-policy";
+import { RemoteControlRealtimeError, requestRemoteControlRealtime } from "@/lib/remote-control-session-transport";
+import { useRemoteMouseControlSession, type MouseCommandPayload } from "./useRemoteMouseControlSession";
+import { useRemoteMouseScreenInputEffects } from "./useRemoteMouseScreenInputEffects";
 
 export function useRemoteMouseCommandQueue({
   activeSessionIdRef,
@@ -214,174 +199,21 @@ export function useRemoteMouseCommandQueue({
       enqueueOrderedCommand({ type: "scroll", ...pending });
   }, [enqueueOrderedCommand, scrollPendingRef, scrollTimerRef]);
 
-  useEffect(() => {
-    if (!sessionTargetUserId || !portalHost) {
-      setScreenImage(null);
-      return;
-    }
-    const dialog = portalHost.closest<HTMLElement>("[data-testid='dialog-watch-user']");
-    if (!dialog || dialog.dataset.watchedUserId !== sessionTargetUserId) {
-      setScreenImage(null);
-      return;
-    }
-    const syncImage = () => {
-      const next = dialog.querySelector<HTMLImageElement>("[data-testid='img-screen-feed']");
-      setScreenImage((current) => (current === next ? current : next));
-    };
-    syncImage();
-    const observer = new MutationObserver(syncImage);
-    observer.observe(dialog, { childList: true, subtree: true });
-    return () => {
-      observer.disconnect();
-      setScreenImage(null);
-    };
-  }, [portalHost, sessionTargetUserId, setScreenImage]);
-
-  useEffect(() => {
-    if (!controlEnabled) return;
-    const image = screenImage;
-    if (!image) return;
-    image.style.cursor = "crosshair";
-    image.style.touchAction = "none";
-
-    const pointFromEvent = (clientX: number, clientY: number) => {
-      const frameSize: RemoteMouseFrameSize | null =
-        image.naturalWidth > 0 && image.naturalHeight > 0
-          ? { width: image.naturalWidth, height: image.naturalHeight }
-          : (() => {
-              const frame = parseFrameViewportFromDataset(image.dataset);
-              return frame ? { width: frame.width, height: frame.height } : null;
-            })();
-      return normalizeRemoteMousePoint(clientX, clientY, image.getBoundingClientRect(), frameSize);
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      const point = pointFromEvent(event.clientX, event.clientY);
-      if (!point) return;
-      pointerLatestRef.current = point;
-      if (pointerTimerRef.current === null)
-        pointerTimerRef.current = window.setTimeout(flushPointer, POINTER_COALESCE_MS);
-    };
-    const onClick = (event: MouseEvent) => {
-      if (event.button !== 0) return;
-      const point = pointFromEvent(event.clientX, event.clientY);
-      if (!point) return;
-      event.preventDefault();
-      event.stopPropagation();
-      pointerLatestRef.current = null;
-      if (pointerTimerRef.current !== null) window.clearTimeout(pointerTimerRef.current);
-      pointerTimerRef.current = null;
-      enqueueOrderedCommand({ type: "click", ...point });
-    };
-    const onWheel = (event: WheelEvent) => {
-      const point = pointFromEvent(event.clientX, event.clientY);
-      if (!point) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const frame = parseFrameViewportFromDataset(image.dataset);
-      const delta = normalizeRemoteWheelDelta(event.deltaX, event.deltaY, event.deltaMode, frame?.width, frame?.height);
-      const previous = scrollPendingRef.current;
-      scrollPendingRef.current = {
-        ...point,
-        deltaX: Math.max(-1200, Math.min(1200, (previous?.deltaX ?? 0) + delta.deltaX)),
-        deltaY: Math.max(-1200, Math.min(1200, (previous?.deltaY ?? 0) + delta.deltaY)),
-      };
-      if (scrollTimerRef.current === null) scrollTimerRef.current = window.setTimeout(flushScroll, SCROLL_COALESCE_MS);
-    };
-
-    image.addEventListener("pointermove", onPointerMove);
-    image.addEventListener("click", onClick, true);
-    image.addEventListener("wheel", onWheel, { capture: true, passive: false });
-    return () => {
-      image.style.cursor = "";
-      image.style.touchAction = "";
-      image.removeEventListener("pointermove", onPointerMove);
-      image.removeEventListener("click", onClick, true);
-      image.removeEventListener("wheel", onWheel, true);
-      pointerLatestRef.current = null;
-      scrollPendingRef.current = null;
-      if (pointerTimerRef.current !== null) window.clearTimeout(pointerTimerRef.current);
-      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
-      pointerTimerRef.current = null;
-      scrollTimerRef.current = null;
-    };
-  }, [
+  useRemoteMouseScreenInputEffects({
     controlEnabled,
     enqueueOrderedCommand,
     flushPointer,
     flushScroll,
-    screenImage,
     pointerLatestRef,
     pointerTimerRef,
+    portalHost,
+    screenImage,
     scrollPendingRef,
     scrollTimerRef,
-  ]);
+    sessionTargetUserId,
+    setScreenImage,
+  });
   return { stopCombined };
 }
 
-export function useRemoteMouseResultSubscription({
-  controlEnabled,
-  sessionId,
-  setError,
-  setLastResult,
-  t,
-}: Pick<
-  Awaited<ReturnType<typeof useRemoteMouseControlSession>>,
-  "controlEnabled" | "sessionId" | "setError" | "setLastResult" | "t"
->) {
-  const getMouseErrorForReason = useCallback(
-    (reason: string | null, status: string): string | null => {
-      if (status === "executed") return null;
-      if (reason === "protected-element") return t("That control is protected and cannot be activated remotely.");
-      if (reason === "action-not-allowlisted")
-        return t("This control isn't on the allowlist — it needs a data-remote-control-action from the registry.");
-      if (reason === "frame-point-offscreen")
-        return t("That part of the screen has scrolled out of view. Wait for a fresh frame and try again.");
-      if (reason === "invalid-coordinates") return t("Click position is outside the screen image.");
-      if (reason === "no-target") return t("No element at that position.");
-      if (reason === "no-clickable-target") return t("No clickable control at that position.");
-      if (reason === "click-failed") return t("Click failed to activate the control.");
-      if (reason === "empty-scroll") return t("Empty scroll ignored.");
-      if (reason === "command-timeout") return t("Command timed out — the employee tab didn't respond.");
-      if (reason === "duplicate-command") return t("Duplicate command ignored.");
-      if (reason) return t(`Action ${status}: ${reason}`);
-      return t(
-        status === "blocked" ? "That control is protected and cannot be activated remotely." : "Action ignored."
-      );
-    },
-    [t]
-  );
-
-  useEffect(() => {
-    if (!controlEnabled || !sessionId) return;
-    let cancelled = false;
-    const bind = () => {
-      if (cancelled) return;
-      void requestRemoteControlRealtime({ type: "remote-control:bind-mouse-controller", sessionId }).catch(
-        (bindError) => {
-          if (!cancelled && bindError instanceof RemoteControlRealtimeError && bindError.status > 0)
-            setError(t(bindError.message));
-        }
-      );
-    };
-    const unsubscribeReady = subscribeRemoteControlRealtimeReady((ready) => {
-      if (ready) bind();
-    });
-    const unsubscribeMessages = subscribeRemoteControlRealtime((message) => {
-      if (message.type !== "remote-control:mouse-result") return;
-      const result = message.result as CommandResultView | undefined;
-      if (!result || result.sessionId !== sessionId) return;
-      setLastResult(result);
-      const text = getMouseErrorForReason(result.reason, result.status);
-      if (text && result.status !== "executed") setError(text);
-      else if (result.status === "executed") setError(null);
-    });
-    bind();
-    return () => {
-      cancelled = true;
-      unsubscribeReady();
-      unsubscribeMessages();
-    };
-  }, [controlEnabled, getMouseErrorForReason, sessionId, t, setError, setLastResult]);
-  return {};
-}
+export { useRemoteMouseResultSubscription } from "./useRemoteMouseResultSubscription";

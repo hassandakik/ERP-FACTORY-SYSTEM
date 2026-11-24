@@ -79,7 +79,7 @@ describe("Stock Transfer Order Phase 5 no-cost Excel delivery", () => {
     expect(delivery).toContain("d.status IN ('pending','failed')");
     expect(delivery).toContain("d.attempt_count < $7");
     expect(delivery).toContain("stock_transfer_order_approval_events");
-    expect(delivery).toContain("finishSend(claim, outcome)");
+    expect(delivery).toContain("finishSend(claim,outcome)");
     expect(delivery).toContain("b.status='approved'");
   });
 

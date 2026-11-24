@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 function source(path: string): string {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -8,7 +9,9 @@ function source(path: string): string {
 describe("translation phases 10, 7 and 13", () => {
   it("covers accounting, vouchers and daybook without translating stored account names", () => {
     const dictionary = source("client/src/i18n/accountingDocumentTranslations.ts");
-    const translator = source("client/src/components/ApplicationInterfaceTranslator.tsx");
+    const translator = readModuleFamily(
+      new URL("../client/src/components/ApplicationInterfaceTranslator.tsx", import.meta.url)
+    );
 
     for (const label of [
       "Chart of Accounts",

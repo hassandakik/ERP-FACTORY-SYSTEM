@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
+import { readModuleFamily } from "../../../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it } from "vitest";
 
-const routeSource = readFileSync(new URL("./spGoldenCoastPhase4CutoverFifoRoutes.ts", import.meta.url), "utf8");
+// The route module may be split into sibling modules under the file-size policy; read them together.
+const routeSource = readModuleFamily(new URL("./spGoldenCoastPhase4CutoverFifoRoutes.ts", import.meta.url));
 const spIndexSource = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
 const accessControlSource = readFileSync(new URL("./spAccessControl.ts", import.meta.url), "utf8");
 const legacyRetirementSource = readFileSync(

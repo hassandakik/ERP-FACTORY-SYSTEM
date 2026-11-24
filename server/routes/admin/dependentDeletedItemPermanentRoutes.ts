@@ -5,59 +5,16 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import { permanentDeleteInput } from "./deleted-items/permanent-delete";
-import { logger } from "../../lib/logger";
 import { customerOrders, factoryContainers, factoryMixBatches } from "@shared/schema";
+import {
+  executeRows,
+  logPermanentDeleteFailure,
+  type RestrictiveReference,
+} from "./dependentDeletedItemPermanentRoutesHelpers";
 
 const PERMANENT_DELETE_PATH = "/api/deleted-items/:type/:id/permanent";
 const HANDLED_TYPES = new Set<string>(["factoryContainer", "factoryMixBatch", "customerOrder"]);
 const PERMANENT_DELETE_LOCK_NAMESPACE = 20260729;
-
-type RestrictiveReference = {
-  schema_name: string;
-  table_name: string;
-  column_name: string;
-  column_not_null: boolean;
-  constraint_name: string;
-};
-
-type DatabaseErrorMetadata = {
-  message?: string;
-  code?: string;
-  constraint?: string;
-  table?: string;
-  column?: string;
-  detail?: string;
-};
-
-function executeRows<T>(result: unknown): T[] {
-  if (Array.isArray(result)) return result as T[];
-  if (typeof result === "object" && result !== null && "rows" in result) {
-    const rows = (result as { rows?: unknown }).rows;
-    return Array.isArray(rows) ? (rows as T[]) : [];
-  }
-  return [];
-}
-
-function extractDatabaseErrorMetadata(error: unknown): DatabaseErrorMetadata {
-  const metadata: DatabaseErrorMetadata = {};
-  let current: unknown = error;
-  const seen = new Set<object>();
-
-  for (let depth = 0; depth < 6; depth += 1) {
-    if (typeof current !== "object" || current === null || seen.has(current)) break;
-    seen.add(current);
-    const record = current as Record<string, unknown>;
-
-    for (const field of ["message", "code", "constraint", "table", "column", "detail"] as const) {
-      const value = record[field];
-      if (typeof value === "string" && value.length > 0) metadata[field] = value;
-    }
-
-    current = record.cause;
-  }
-
-  return metadata;
-}
 
 /**
  * Production databases can contain restrictive foreign keys created by older
@@ -329,18 +286,7 @@ export function registerDependentDeletedItemPermanentRoutes(app: Express): void 
 
         return res.json({ message: `${type} permanently deleted` });
       } catch (error: unknown) {
-        const databaseError = extractDatabaseErrorMetadata(error);
-        logger.error("Permanent deleted-item cleanup failed", {
-          error,
-          type,
-          itemId,
-          companyId,
-          dbErrorCode: databaseError.code,
-          dbConstraint: databaseError.constraint,
-          dbTable: databaseError.table,
-          dbColumn: databaseError.column,
-          dbDetail: databaseError.detail,
-        });
+        const databaseError = logPermanentDeleteFailure(error, type, itemId, companyId);
         return res.status(500).json({
           message: databaseError.message || getErrorMessage(error),
           ...(databaseError.code ? { code: databaseError.code } : {}),

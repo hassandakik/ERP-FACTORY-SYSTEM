@@ -19,8 +19,7 @@ import { requireAIActionPermission, logAIAction } from "../lib/aiActionPermissio
 import { poLineItems, purchaseOrders, supplierProformas } from "@shared/schema";
 import { supplierService } from "./suppliers/supplierService";
 import { MoneyDecimal, moneyString, parseMoneyInput } from "../lib/money";
-import { registerChatbotPoParseRoutes } from "./registerChatbotPoParseRoutes";
-import { amountOrZero } from "./chatbotPoParsePreview";
+import { amountOrZero, registerChatbotPoParseRoutes } from "./registerChatbotPoParseRoutes";
 import { validateRequest } from "../lib/validateRequest";
 import { confirmPoImportInput } from "./chatbotPoImportRoutesHelpers";
 

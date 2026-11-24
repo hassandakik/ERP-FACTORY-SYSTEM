@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { resolve } from "node:path";
 import { FACTORY_ACCESS_REGISTRY, resolveFactoryPage } from "@shared/factoryAccessRegistry";
 
@@ -11,7 +12,7 @@ function source(path: string): string {
   return readFileSync(resolve(process.cwd(), path), "utf8");
 }
 
-const routesSource = source("client/src/components/FactoryRoutes.tsx");
+const routesSource = readModuleFamily(resolve(process.cwd(), "client/src/components/FactoryRoutes.tsx"));
 const registryDoc = source("docs/navigation/factory-navigation-registry.md");
 
 const routePaths = Array.from(routesSource.matchAll(/path="([^"]+)"/g), (match) => match[1]);

@@ -7,12 +7,13 @@ import { spreadsheetUpload } from "./_helpers";
 import { generalUploadLimitBytes, sizeLimitLabel } from "@shared/fileSizePolicy";
 import { extractPOFromText } from "../chatService";
 import { requireAIActionPermission } from "../lib/aiActionPermission";
-import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { validateRequest } from "../lib/validateRequest";
 import {
   flattenRowsForExtraction,
   loadPoCatalogue,
   mapColumnLines,
   mergeColumnHeader,
+  parsePoFileInput,
   poPreviewPayload,
   previewFromExtraction,
   readPdfText,
@@ -20,10 +21,9 @@ import {
   readPoColumnHeader,
   readSpreadsheetRows,
   type PoCatalogue,
-} from "./chatbotPoParsePreview";
+} from "./chatbotPoParseHelpers";
 
-/** Multipart upload: the only form part is the file (req.file), so no text fields. */
-const parsePoFileInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+export { amountOrZero } from "./chatbotPoParseHelpers";
 
 type UploadedFile = NonNullable<Request["file"]>;
 

@@ -1,68 +1,29 @@
 // Extracted from ./readMicrocache.ts: the read microcache itself (cached
 // entries, in-flight fills, write invalidation and the Express middleware).
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { isRealtimeTelemetryWrite } from "../../../shared/realtimeInvalidation";
 import type { ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
 import {
   EMPTY_STATS,
-  PAGINATION_HEADER_PATTERN,
   getReadTtlMs,
   isCacheableRead,
-  isNonInvalidatingWrite,
   isReadOnlyPost,
   type PendingRead,
   type ReadMicrocacheEntry,
   type ReadMicrocacheOptions,
   type ReadMicrocacheStats,
-  type ReplayableHeaders,
 } from "./readMicrocacheReadLocationIds";
 import {
   buildReadMicrocacheKey,
   buildReadScope,
-  buildWriteInvalidation,
   entryMatchesInvalidation,
   etagMatches,
   makeEtag,
 } from "./buildReadMicrocacheKey";
-
-function isReplayableHeader(name: string): boolean {
-  const normalized = name.toLowerCase();
-  return normalized === "access-control-expose-headers" || PAGINATION_HEADER_PATTERN.test(normalized);
-}
-
-function captureReplayableHeaders(res: import("express").Response): ReplayableHeaders {
-  const rawHeaders = res.getHeaders?.();
-  if (!rawHeaders || typeof rawHeaders !== "object") return {};
-
-  const headers: ReplayableHeaders = {};
-  for (const [name, value] of Object.entries(rawHeaders)) {
-    if (!isReplayableHeader(name) || value === undefined) continue;
-    headers[name] = Array.isArray(value) ? value.map(String) : String(value);
-  }
-  return headers;
-}
-
-function replayHeaders(res: import("express").Response, headers: ReplayableHeaders): void {
-  for (const [name, value] of Object.entries(headers)) {
-    res.setHeader?.(name, value);
-  }
-}
-
-function setCacheHeaders(res: import("express").Response, entry: ReadMicrocacheEntry, state: string): void {
-  res.setHeader?.("Cache-Control", "private, no-cache, must-revalidate");
-  res.setHeader?.("ETag", entry.etag);
-  res.setHeader?.("Vary", "Cookie, Accept-Encoding, X-Client-Date, X-Factory-Catalog-Language");
-  res.setHeader?.("X-ERP-Read-Cache", state);
-}
+import { captureReplayableHeaders, replayHeaders, setCacheHeaders } from "./readMicrocacheHeaders";
+import { handleReadMicrocacheWrite } from "./readMicrocacheGates";
 
 function isWriteRequest(req: Request, method: string): boolean {
   return method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !isReadOnlyPost(req);
-}
-
-function skipsWriteInvalidation(req: Request, method: string): boolean {
-  return (
-    isNonInvalidatingWrite(req) || isRealtimeTelemetryWrite(method, req.originalUrl || req.url) || !req.session?.userId
-  );
 }
 
 export class ReadMicrocacheStore {
@@ -182,23 +143,6 @@ export class ReadMicrocacheStore {
     if (state === "HIT") this.counters.hits += 1;
     else this.counters.coalesced += 1;
     res.status(entry.statusCode).type(entry.contentType).send(entry.body);
-  }
-
-  // A successful write invalidates once it finishes; a write whose connection
-  // closes first invalidates anyway.
-  private invalidateAfterWrite(req: Request, res: Response): void {
-    const invalidation = buildWriteInvalidation(req);
-    let finalized = false;
-    res.once?.("finish", () => {
-      if (finalized) return;
-      finalized = true;
-      if (res.statusCode >= 200 && res.statusCode < 300) this.publishInvalidation(invalidation);
-    });
-    res.once?.("close", () => {
-      if (finalized) return;
-      finalized = true;
-      this.publishInvalidation(invalidation);
-    });
   }
 
   private bypassesCache(req: Request): boolean {
@@ -337,9 +281,9 @@ export class ReadMicrocacheStore {
     const method = req.method.toUpperCase();
 
     if (isWriteRequest(req, method)) {
-      if (skipsWriteInvalidation(req, method)) return next();
-      this.invalidateAfterWrite(req, res);
-      return next();
+      return handleReadMicrocacheWrite(req, res, next, method, (invalidation) =>
+        this.publishInvalidation(invalidation)
+      );
     }
 
     if (this.bypassesCache(req)) return next();

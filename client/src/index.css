@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@import "./indexPart2.css";
-@import "./indexPart3.css";
-@import "./indexPart4.css";
-@import "./indexPart5.css";
-@import "./indexPart6.css";
+@import "./index-theme-tokens.css";
+@import "./index-utilities.css";
+@import "./index-color-variables.css";
+@import "./index-base-and-print.css";
+@import "./index-mobile-responsive.css";

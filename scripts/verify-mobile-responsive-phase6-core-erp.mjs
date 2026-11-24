@@ -10,12 +10,12 @@ const read = (file) => fs.readFile(path.join(ROOT, file), "utf8");
 
 const core = await read("client/src/components/ui/core-erp-mobile.tsx");
 const tabs = await read("client/src/components/ui/tabs.tsx");
-const periodFilter = await read("client/src/components/ui/period-filter.tsx");
+const periodFilter = readModuleFamily(path.join(ROOT, "client/src/components/ui/period-filter.tsx"));
 // The ERP Daybook filters render through the shared Daybook filter bar.
 const daybookFilters = `${await read("client/src/pages/daybook/DaybookFilters.tsx")}\n${await read("client/src/components/daybook/DaybookFilterBar.tsx")}`;
 // Read the page with its extracted siblings (see ./lib/readModuleFamily.mjs).
 const stockHistory = readModuleFamily(path.join(ROOT, "client/src/pages/StockItemHistory.tsx"));
-const browserCompat = await read("client/src/mobile-browser-compat.css");
+const browserCompat = readModuleFamily(path.join(ROOT, "client/src/mobile-browser-compat.css"));
 const failures = [];
 
 for (const token of [

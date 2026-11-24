@@ -191,7 +191,9 @@ describe("Phase 5: posted Factory trip -> manual Normal ERP PO Excel", () => {
     const routes = readModuleFamily(
       path.join(process.cwd(), "server/routes/factory/customer-orders/loadingDispatchPoExportRoutes.ts")
     );
-    const guards = at("server/services/factory/dispatchTripFinancialPosting.ts");
+    const guards = readModuleFamily(
+      path.join(process.cwd(), "server/services/factory/dispatchTripFinancialPosting.ts")
+    );
     expect(sql).toContain("factory_dispatch_trip_exports_financial_once_uq");
     expect(routes).toContain("TRIP_PO_ALREADY_EXPORTED_DIFFERENT_CONTENT");
     expect(routes).toContain("confirmRatesReviewed");

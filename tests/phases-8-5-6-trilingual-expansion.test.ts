@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { hasColumn } from "./helpers/schemaManifest";
 import { describe, expect, it } from "vitest";
 import {
@@ -37,7 +38,7 @@ describe("translation phases 8, 5 and 6", () => {
   });
 
   it("keeps shared interface translation exact and excludes business inputs", () => {
-    const bridge = read("client/src/components/ApplicationInterfaceTranslator.tsx");
+    const bridge = readModuleFamily(path.join(root, "client/src/components/ApplicationInterfaceTranslator.tsx"));
     // Phase 3 split the single `isProtected` guard in two: hard protection
     // still refuses to touch business values anywhere, while soft protection
     // covers options and table cells, which approved UI copy may now opt into.

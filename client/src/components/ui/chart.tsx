@@ -4,33 +4,10 @@ import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
-import { SafeStyle } from "@/components/SafeStyle";
+import { getPayloadConfigFromPayload, useChart, ChartContext, type ChartConfig } from "./chartContext";
+import { ChartStyle, sanitizeChartCssToken } from "./chartStyle";
 
-// Format: { THEME_NAME: CSS_SELECTOR }
-const THEMES = { light: "", dark: ".dark" } as const;
-
-export type ChartConfig = {
-  [k in string]: {
-    label?: React.ReactNode;
-    icon?: React.ComponentType;
-  } & ({ color?: string; theme?: never } | { color?: never; theme: Record<keyof typeof THEMES, string> });
-};
-
-type ChartContextProps = {
-  config: ChartConfig;
-};
-
-const ChartContext = React.createContext<ChartContextProps | null>(null);
-
-function useChart() {
-  const context = React.useContext(ChartContext);
-
-  if (!context) {
-    throw new Error("useChart must be used within a <ChartContainer />");
-  }
-
-  return context;
-}
+export type { ChartConfig } from "./chartContext";
 
 type ChartContainerProps = React.ComponentProps<"div"> & {
   config: ChartConfig;
@@ -75,64 +52,6 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
   }
 );
 ChartContainer.displayName = "Chart";
-
-/**
- * Allowlist for the dynamic fragments interpolated into chart CSS (the chart
- * id and config keys). Anything outside `[A-Za-z0-9_-]` collapses to `-` so a
- * hostile key can neither break out of the declaration nor smuggle in extra
- * rules or exfiltration selectors.
- */
-function sanitizeChartCssToken(value: string): string {
-  const cleaned = value.replace(/[^A-Za-z0-9_-]/g, "-");
-  return cleaned === "" ? "chart" : cleaned;
-}
-
-const SAFE_CSS_COLOR_PATTERNS = [
-  /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, // #rgb / #rgba / #rrggbb / #rrggbbaa
-  /^[a-zA-Z]+$/, // named colors: red, transparent, currentColor, …
-  /^(?:rgb|rgba|hsl|hsla)\(\s*[\d\s.,%/]+\s*\)$/, // numeric functional notation (incl. space syntax)
-  /^(?:rgb|rgba|hsl|hsla)\(\s*var\(--[A-Za-z0-9-]+\)\s*\)$/, // shadcn-style hsl(var(--chart-1))
-];
-
-/**
- * Chart colors come from developer-authored configs, but the value lands in
- * generated CSS — validate the shape and fall back to `transparent` rather
- * than injecting an arbitrary string into a stylesheet.
- */
-function sanitizeChartColor(color: string): string {
-  if (SAFE_CSS_COLOR_PATTERNS.some((pattern) => pattern.test(color))) return color;
-  if (import.meta.env.DEV) {
-    console.warn(`[ChartStyle] Rejected unsafe chart color value; falling back to transparent.`);
-  }
-  return "transparent";
-}
-
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
-  const colorConfig = Object.entries(config).filter(([, config]) => config.theme || config.color);
-
-  if (!colorConfig.length) {
-    return null;
-  }
-
-  const css = Object.entries(THEMES)
-    .map(
-      ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
-    return color ? `  --color-${sanitizeChartCssToken(key)}: ${sanitizeChartColor(color)};` : null;
-  })
-  .join("\n")}
-}
-`
-    )
-    .join("\n");
-
-  // Rendered as text children (SafeStyle), never parsed as HTML, so config
-  // values cannot break out of the <style> element.
-  return <SafeStyle css={css} />;
-};
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
@@ -330,31 +249,5 @@ const ChartLegendContent = React.forwardRef<
   );
 });
 ChartLegendContent.displayName = "ChartLegend";
-
-// Helper to extract item config from a payload.
-function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key: string) {
-  if (typeof payload !== "object" || payload === null) {
-    return undefined;
-  }
-
-  const payloadPayload =
-    "payload" in payload && typeof payload.payload === "object" && payload.payload !== null
-      ? payload.payload
-      : undefined;
-
-  let configLabelKey: string = key;
-
-  if (key in payload && typeof payload[key as keyof typeof payload] === "string") {
-    configLabelKey = payload[key as keyof typeof payload] as string;
-  } else if (
-    payloadPayload &&
-    key in payloadPayload &&
-    typeof payloadPayload[key as keyof typeof payloadPayload] === "string"
-  ) {
-    configLabelKey = payloadPayload[key as keyof typeof payloadPayload] as string;
-  }
-
-  return configLabelKey in config ? config[configLabelKey] : config[key as keyof typeof config];
-}
 
 export { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent, ChartStyle };

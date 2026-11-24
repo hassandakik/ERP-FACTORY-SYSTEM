@@ -9,7 +9,7 @@ const workflow = read(".github/workflows/pr-checks.yml");
 const phase11 = read("scripts/verify-mobile-responsive-phase11-regression.mjs");
 // The route table is split into sibling modules under the file-size policy; read them together.
 const erpRoutes = readModuleFamily("client/src/routes/ErpRoutes.tsx");
-const factoryRoutes = read("client/src/components/FactoryRoutes.tsx");
+const factoryRoutes = readModuleFamily("client/src/components/FactoryRoutes.tsx");
 
 const failures = [];
 const requireText = (source, value, label) => {

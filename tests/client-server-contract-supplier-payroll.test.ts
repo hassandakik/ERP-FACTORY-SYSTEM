@@ -42,6 +42,43 @@ describe("factory supplier deactivate / reactivate (client request)", () => {
   }, 60000);
 });
 
+describe("factory linked supplier broker reassignment", () => {
+  it("moves and unlinks the existing supplier without changing its opening balance or identity", async () => {
+    await withFactoryWorld(async (w) => {
+      const create = async (name: string, extra: Record<string, unknown> = {}) => {
+        const response = await w.agent.post("/api/factory/suppliers").send({ name: `${w.tag} ${name}`, ...extra });
+        expect(response.status).toBe(200);
+        return response.body.id as number;
+      };
+      const original = await create("Original broker", { isBroker: true });
+      const destination = await create("Destination broker", { isBroker: true });
+      const standalone = await create("Standalone");
+      const inactive = await create("Inactive broker", { isBroker: true, isActive: false });
+      const supplier = await create("Linked supplier", { parentId: original, openingBalance: "25.50" });
+      const read = async () =>
+        (
+          await w.q<{ id: number; parent_id: number | null; opening_balance: string }>(
+            "SELECT id, parent_id, opening_balance FROM factory_suppliers WHERE id = $1",
+            [supplier]
+          )
+        )[0];
+      const before = await read();
+      const move = (parentId: number | null) =>
+        w.agent.patch(`/api/factory/suppliers/${supplier}`).send({ id: supplier, parentId, isBroker: false });
+
+      expect((await move(supplier)).status).toBe(400);
+      expect((await move(standalone)).status).toBe(400);
+      expect((await move(inactive)).status).toBe(400);
+      expect(await read()).toEqual(before);
+
+      expect((await move(destination)).status).toBe(200);
+      expect(await read()).toEqual({ ...before, parent_id: destination });
+      expect((await move(null)).status).toBe(200);
+      expect(await read()).toEqual({ ...before, parent_id: null });
+    });
+  }, 60000);
+});
+
 describe("POST /api/payroll/bulk-pay-workers (client payload)", () => {
   it("pays the workers the client names", async () => {
     await withFactoryWorld(async (w) => {

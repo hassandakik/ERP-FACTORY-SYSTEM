@@ -1,14 +1,12 @@
 import type { RequestHandler } from "express";
-import { checkPOSLocation, requireAuth } from "../../auth";
 import { startReadMicrocacheCoordinator, type ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
 import {
   EMPTY_STATS,
-  POS_LOCATION_READ_PATH,
-  isCacheableRead,
   type ReadMicrocacheController,
   type ReadMicrocacheOptions,
   type ReadMicrocacheStats,
 } from "./readMicrocacheReadLocationIds";
+import { createReadMicrocacheAuthGate } from "./readMicrocacheGates";
 import { ReadMicrocacheStore } from "./readMicrocacheStore";
 export { READ_MICROCACHE_PATHS, READ_MICROCACHE_TTL_MS } from "./readMicrocacheReadLocationIds";
 export type { ReadMicrocacheStats } from "./readMicrocacheReadLocationIds";
@@ -51,22 +49,5 @@ export function registerPerformanceReadMicrocache(app: { use: (handler: RequestH
   });
   invalidateLocalCache = controller.invalidate;
 
-  app.use((req, res, next) => {
-    if (!isCacheableRead(req)) return controller.middleware(req, res, next);
-
-    void requireAuth(req, res, () => {
-      const locationMatch = POS_LOCATION_READ_PATH.exec(req.path);
-      if (!locationMatch) {
-        controller.middleware(req, res, next);
-        return;
-      }
-
-      const originalParams = req.params;
-      req.params = { ...originalParams, locationId: locationMatch[1] };
-      void checkPOSLocation(req, res, () => {
-        req.params = originalParams;
-        controller.middleware(req, res, next);
-      });
-    });
-  });
+  app.use(createReadMicrocacheAuthGate(controller));
 }
