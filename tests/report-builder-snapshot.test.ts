@@ -63,8 +63,8 @@ describe("report-wide snapshot", () => {
       .rejects.toMatchObject({ code: "SOURCE_LIMIT" });
   });
   it("authorizes all sources before opening the transaction", async () => {
-    authorizeReportSource.mockRejectedValueOnce(undefined).mockRejectedValueOnce(new Error("Denied"));
-    await expect(inScope(() => captureReportSnapshot(input, grant))).rejects.toBeUndefined();
+    authorizeReportSource.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Denied"));
+    await expect(inScope(() => captureReportSnapshot(input, grant))).rejects.toThrow("Denied");
     expect(transaction).not.toHaveBeenCalled();
   });
   it("never returns a partial snapshot after a source failure", async () => {
@@ -89,6 +89,22 @@ describe("report-wide snapshot", () => {
   it("uses timezone-local dates across midnight", () => {
     expect(reportDateAt("2026-11-24T22:30:00Z", "Asia/Beirut")).toBe("2026-11-25");
     expect(reportDateAt("2026-11-24T22:30:00Z", "UTC")).toBe("2026-11-24");
+  });
+  it("enforces aggregate serialized byte limits", async () => {
+    const result = await inScope(() => captureReportSnapshot(input, grant));
+    const repeated = { ...input, datasets: Array.from({ length: 8 }, (_, i) => ({
+      key: "binding" + i, request: current,
+    })), maxBytes: 1024 };
+    expect(result.metadata.bytes).toBeGreaterThan(0);
+    await expect(inScope(() => captureReportSnapshot(repeated, grant))).rejects.toMatchObject({ code: "SOURCE_LIMIT" });
+  });
+  it("allows historical ledger periods without claiming historical knowledge reconstruction", async () => {
+    const historical = { ...input, reportingDate: "2026-11-20", datasets: [
+      { key: "ledger", request: { ...dated, asOf: "2026-11-19", from: "2026-11-01" } },
+    ] };
+    const result = await inScope(() => captureReportSnapshot(historical, grant));
+    expect(result.metadata.historicalKnowledgeReconstructed).toBe(false);
+    expect(result.metadata.datasets[0]).toMatchObject({ from: "2026-11-01", asOf: "2026-11-19" });
   });
   it("checks cancellation before database work", async () => {
     const controller = new AbortController();

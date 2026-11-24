@@ -94,7 +94,9 @@ export async function captureReportSnapshot(
         // Bound the next query by remaining report budget, never truncate.
         const remaining = request.maxRows - rowCount;
         const bounded = { ...dataset.request, maxRows: Math.min(dataset.request.maxRows, remaining) };
-        const data = await executeReportSource(tx, bounded, checkpoint, REPORT_SNAPSHOT_LIMITS.pageRows);
+        const data = await executeReportSource(
+          tx, bounded, checkpoint, REPORT_SNAPSHOT_LIMITS.pageRows, request.maxBytes - bytes
+        );
         entry = { data, provenance: describeDataset(dataset.key, dataset.fingerprint, data) };
         cache.set(dataset.fingerprint, entry);
       }

@@ -74,7 +74,8 @@ export async function executeReportSource(
   tx: DatabaseOrTransaction,
   request: ReportSourceRequest,
   checkpoint: () => void = () => {},
-  pageSize?: number
+  pageSize?: number,
+  maxBytes?: number
 ): Promise<ReportSourceResult> {
   const recordSource = RECORD_SOURCE_BY_ID.get(request.source);
   const descriptor = request.source === "account-balances" ? ACCOUNT_BALANCE_DESCRIPTOR : recordSource?.descriptor;
@@ -86,6 +87,7 @@ export async function executeReportSource(
   }
   const rows: ReportSourceRow[] = [];
   const emptyCompanyIds: number[] = [];
+  let rowBytes = 0;
   for (const companyId of [...request.companyIds].sort((a, b) => a - b)) {
     checkpoint();
     const remaining = request.maxRows - rows.length;
@@ -94,10 +96,18 @@ export async function executeReportSource(
     };
     const next = request.source === "account-balances"
       ? await readAccountBalances(tx, companyRequest, companyId)
-      : await readRecordSource(tx, recordSource!, companyRequest, companyId, remaining, { pageSize, checkpoint });
+      : await readRecordSource(tx, recordSource!, companyRequest, companyId, remaining, { pageSize, checkpoint, maxBytes: maxBytes === undefined ? undefined : maxBytes - rowBytes });
     checkpoint();
     if (next.length > remaining) throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds report row budget");
     assertReportRows(next, descriptor, companyId);
+    if (maxBytes !== undefined) {
+      for (const row of next) {
+        rowBytes += Buffer.byteLength(JSON.stringify(row), "utf8");
+        if (rowBytes > maxBytes) {
+          throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds remaining report byte budget");
+        }
+      }
+    }
     if (!next.length) emptyCompanyIds.push(companyId);
     rows.push(...next);
   }

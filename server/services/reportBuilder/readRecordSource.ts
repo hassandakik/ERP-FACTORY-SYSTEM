@@ -6,6 +6,7 @@ import { sourceProjection, type RecordSource } from "./sourceCatalog";
 interface PageOptions {
   pageSize?: number;
   checkpoint?: () => void;
+  maxBytes?: number;
 }
 
 /** Keyset pages run on the same held transaction, not independently committed reads. */
@@ -33,6 +34,7 @@ export async function readRecordSource(
     throw new ReportSourceError("INVALID_REQUEST", "Invalid source pagination budget");
   }
   let lastId = 0;
+  let rowBytes = 0;
   while (true) {
     options.checkpoint?.();
     const take = Math.min(pageSize, remaining - rows.length);
@@ -55,6 +57,14 @@ export async function readRecordSource(
       previousId = row.recordId;
     }
     const page = result.rows.slice(0, take);
+    if (options.maxBytes !== undefined) {
+      for (const row of page) {
+        rowBytes += Buffer.byteLength(JSON.stringify(row), "utf8");
+        if (rowBytes > options.maxBytes) {
+          throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds remaining report byte budget");
+        }
+      }
+    }
     rows.push(...page);
     if (result.rows.length <= take) break;
     lastId = page[page.length - 1].recordId;
