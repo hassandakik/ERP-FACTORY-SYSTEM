@@ -13,18 +13,9 @@ import { Calendar } from "@/components/ui/calendar";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import {
-  format,
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  startOfMonth,
-  endOfMonth,
-  subMonths,
-  startOfYear,
-  subDays,
-} from "date-fns";
+import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
+import { getPresetDates, periodFilterLabel } from "./period-filter-presets";
 
 export type PeriodPreset =
   | "all_time"
@@ -77,88 +68,161 @@ export function parsePeriodFilterDate(dateValue: string): Date | undefined {
   return parsed;
 }
 
-function getPresetDates(preset: PeriodPreset): { fromDate: string; toDate: string } {
-  const today = new Date();
-  const formatDate = (d: Date) => format(d, "yyyy-MM-dd");
-
-  switch (preset) {
-    case "all_time":
-      return { fromDate: "", toDate: "" };
-    case "today":
-      return {
-        fromDate: formatDate(startOfDay(today)),
-        toDate: formatDate(endOfDay(today)),
-      };
-    case "yesterday": {
-      const yesterday = subDays(today, 1);
-      return {
-        fromDate: formatDate(startOfDay(yesterday)),
-        toDate: formatDate(endOfDay(yesterday)),
-      };
-    }
-    case "this_week":
-      return {
-        fromDate: formatDate(startOfWeek(today, { weekStartsOn: 1 })),
-        toDate: formatDate(today),
-      };
-    case "this_month":
-      return {
-        fromDate: formatDate(startOfMonth(today)),
-        toDate: formatDate(today),
-      };
-    case "last_1_month": {
-      const lastMonth = subMonths(today, 1);
-      return {
-        fromDate: formatDate(startOfMonth(lastMonth)),
-        toDate: formatDate(endOfMonth(lastMonth)),
-      };
-    }
-    case "last_6_months": {
-      return {
-        fromDate: formatDate(subMonths(today, 6)),
-        toDate: formatDate(today),
-      };
-    }
-    case "this_year":
-      return {
-        fromDate: formatDate(startOfYear(today)),
-        toDate: formatDate(today),
-      };
-    case "custom":
-    default:
-      return {
-        fromDate: formatDate(startOfMonth(today)),
-        toDate: formatDate(today),
-      };
-  }
-}
-
 export function getDefaultPeriodValue(preset: PeriodPreset = "this_month"): PeriodFilterValue {
   const dates = getPresetDates(preset);
   return { ...dates, preset };
 }
 
-export function PeriodFilter({
-  value,
-  onChange,
-  className,
-  hideCustomInputs = false,
-  requireBoundedRange = false,
-  "data-testid": testId,
-}: PeriodFilterProps) {
-  const { formatDisplayDate } = useDateFormat();
-  const isMobile = useIsMobile();
+function PeriodPresetMenu({
+  displayLabel,
+  testId,
+  isMobile,
+  hideCustomInputs,
+  requireBoundedRange,
+  onPreset,
+}: {
+  displayLabel: string;
+  testId: string | undefined;
+  isMobile: boolean;
+  hideCustomInputs: boolean;
+  requireBoundedRange: boolean;
+  onPreset: (preset: PeriodPreset) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full min-w-0 justify-between gap-1 sm:w-auto"
+          data-testid={testId || "period-filter-dropdown"}
+        >
+          <CalendarIcon className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-left sm:max-w-[200px]">{displayLabel}</span>
+          <ChevronDown className="h-3 w-3 shrink-0 opacity-50" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={isMobile ? "start" : "end"} className="w-56 max-w-[calc(100vw-1rem)]">
+        {!requireBoundedRange && (
+          <>
+            <DropdownMenuItem onClick={() => onPreset("all_time")} data-testid="period-preset-all-time">
+              All Time
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuItem onClick={() => onPreset("today")} data-testid="period-preset-today">
+          Today
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onPreset("yesterday")} data-testid="period-preset-yesterday">
+          Yesterday
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onPreset("this_week")} data-testid="period-preset-this-week">
+          This Week
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onPreset("this_month")} data-testid="period-preset-this-month">
+          This Month
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onPreset("last_1_month")} data-testid="period-preset-last-1-month">
+          Last 1 Month
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onPreset("last_6_months")} data-testid="period-preset-last-6-months">
+          Last 6 Months
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onPreset("this_year")} data-testid="period-preset-this-year">
+          This Year
+        </DropdownMenuItem>
+        {!hideCustomInputs && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => onPreset("custom")} data-testid="period-preset-custom">
+              Custom Range...
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function PeriodCustomRangeDialog({
+  open,
+  onOpenChange,
+  selected,
+  onDayClick,
+  isMobile,
+  defaultMonth,
+  awaitingEndDate,
+  requireBoundedRange,
+  onOpenRange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  selected: DateRange | undefined;
+  onDayClick: (day: Date) => void;
+  isMobile: boolean;
+  defaultMonth: Date;
+  awaitingEndDate: boolean;
+  requireBoundedRange: boolean;
+  onOpenRange: (side: "from" | "to") => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-fit p-0" data-testid="period-custom-range-dialog">
+        <DialogHeader className="px-4 pb-0 pt-4">
+          <DialogTitle className="flex items-center justify-between text-sm font-medium">Select date range</DialogTitle>
+          <p className="mt-0.5 text-xs text-muted-foreground">Click a start date, then an end date</p>
+        </DialogHeader>
+        <DialogBody className="px-2 sm:px-3">
+          <Calendar
+            mode="range"
+            selected={selected}
+            onDayClick={onDayClick}
+            numberOfMonths={isMobile ? 1 : 2}
+            defaultMonth={defaultMonth}
+          />
+        </DialogBody>
+        {awaitingEndDate && (
+          <div className="space-y-2 px-4 text-center text-xs text-muted-foreground">
+            <div>Now click an end date</div>
+            {!requireBoundedRange && (
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onOpenRange("from")}
+                  data-testid="period-open-range-from"
+                >
+                  Start date only
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onOpenRange("to")}
+                  data-testid="period-open-range-to"
+                >
+                  End date only
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="flex justify-end px-4 pb-4">
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => onOpenChange(false)}>
+            <X className="mr-1 h-3.5 w-3.5" /> Close
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The custom-range dialog: open state, the two-click draft and the preset/open-range shortcuts. */
+function usePeriodRangeSelection(onChange: (value: PeriodFilterValue) => void) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [draftFromDate, setDraftFromDate] = useState<Date | undefined>(undefined);
-
-  // Never pass an Invalid Date into react-day-picker/date-fns. Old session
-  // storage or manually edited state may contain malformed/impossible dates,
-  // and date-fns throws RangeError("Invalid time value") when formatting them.
-  const fromDateObj = parsePeriodFilterDate(value.fromDate);
-  const toDateObj = parsePeriodFilterDate(value.toDate);
-
-  const calendarRange: DateRange | undefined =
-    fromDateObj || toDateObj ? { from: fromDateObj, to: toDateObj } : undefined;
 
   const handlePresetChange = (preset: PeriodPreset) => {
     if (preset === "custom") {
@@ -198,140 +262,57 @@ export function PeriodFilter({
     setCalendarOpen(false);
   };
 
-  function buildLabel(): string {
-    if (value.preset === "all_time") return "All Time";
-    if (value.preset === "today") return "Today";
-    if (value.preset === "yesterday") return "Yesterday";
-    if (value.preset === "this_week") return "This Week";
-    if (value.preset === "this_month") return "This Month";
-    if (value.preset === "this_year") return "This Year";
-    if (fromDateObj && toDateObj) {
-      const from = formatDisplayDate(fromDateObj);
-      const to = formatDisplayDate(toDateObj);
-      if (from === to) return from;
-      return `${from} – ${to}`;
-    }
-    // Open ranges: "from a date onward" or "up to a date".
-    if (fromDateObj) return `${formatDisplayDate(fromDateObj)} –`;
-    if (toDateObj) return `– ${formatDisplayDate(toDateObj)}`;
-    if (value.preset === "custom") return "Custom Range";
-    return "Select period";
-  }
+  return { calendarOpen, setCalendarOpen, draftFromDate, handlePresetChange, handleDayClick, applyOpenRange };
+}
 
-  const displayLabel = buildLabel();
+export function PeriodFilter({
+  value,
+  onChange,
+  className,
+  hideCustomInputs = false,
+  requireBoundedRange = false,
+  "data-testid": testId,
+}: PeriodFilterProps) {
+  const { formatDisplayDate } = useDateFormat();
+  const isMobile = useIsMobile();
+  const { calendarOpen, setCalendarOpen, draftFromDate, handlePresetChange, handleDayClick, applyOpenRange } =
+    usePeriodRangeSelection(onChange);
+
+  // Never pass an Invalid Date into react-day-picker/date-fns. Old session
+  // storage or manually edited state may contain malformed/impossible dates,
+  // and date-fns throws RangeError("Invalid time value") when formatting them.
+  const fromDateObj = parsePeriodFilterDate(value.fromDate);
+  const toDateObj = parsePeriodFilterDate(value.toDate);
+
+  const calendarRange: DateRange | undefined =
+    fromDateObj || toDateObj ? { from: fromDateObj, to: toDateObj } : undefined;
+
+  const displayLabel = periodFilterLabel(value.preset, fromDateObj, toDateObj, formatDisplayDate);
 
   return (
     <div className={cn("flex min-w-0 w-full flex-wrap items-center gap-2 sm:w-auto", className)}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full min-w-0 justify-between gap-1 sm:w-auto"
-            data-testid={testId || "period-filter-dropdown"}
-          >
-            <CalendarIcon className="h-4 w-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate text-left sm:max-w-[200px]">{displayLabel}</span>
-            <ChevronDown className="h-3 w-3 shrink-0 opacity-50" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align={isMobile ? "start" : "end"} className="w-56 max-w-[calc(100vw-1rem)]">
-          {!requireBoundedRange && (
-            <>
-              <DropdownMenuItem onClick={() => handlePresetChange("all_time")} data-testid="period-preset-all-time">
-                All Time
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </>
-          )}
-          <DropdownMenuItem onClick={() => handlePresetChange("today")} data-testid="period-preset-today">
-            Today
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handlePresetChange("yesterday")} data-testid="period-preset-yesterday">
-            Yesterday
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handlePresetChange("this_week")} data-testid="period-preset-this-week">
-            This Week
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handlePresetChange("this_month")} data-testid="period-preset-this-month">
-            This Month
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handlePresetChange("last_1_month")} data-testid="period-preset-last-1-month">
-            Last 1 Month
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => handlePresetChange("last_6_months")}
-            data-testid="period-preset-last-6-months"
-          >
-            Last 6 Months
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handlePresetChange("this_year")} data-testid="period-preset-this-year">
-            This Year
-          </DropdownMenuItem>
-          {!hideCustomInputs && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => handlePresetChange("custom")} data-testid="period-preset-custom">
-                Custom Range...
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <PeriodPresetMenu
+        displayLabel={displayLabel}
+        testId={testId}
+        isMobile={isMobile}
+        hideCustomInputs={hideCustomInputs}
+        requireBoundedRange={requireBoundedRange}
+        onPreset={handlePresetChange}
+      />
 
       {/* Calendar in a modal Dialog — immune to DismissableLayer race conditions */}
       {!hideCustomInputs && (
-        <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
-          <DialogContent className="w-[calc(100vw-1rem)] max-w-fit p-0" data-testid="period-custom-range-dialog">
-            <DialogHeader className="px-4 pb-0 pt-4">
-              <DialogTitle className="flex items-center justify-between text-sm font-medium">
-                Select date range
-              </DialogTitle>
-              <p className="mt-0.5 text-xs text-muted-foreground">Click a start date, then an end date</p>
-            </DialogHeader>
-            <DialogBody className="px-2 sm:px-3">
-              <Calendar
-                mode="range"
-                selected={draftFromDate ? { from: draftFromDate, to: undefined } : calendarRange}
-                onDayClick={handleDayClick}
-                numberOfMonths={isMobile ? 1 : 2}
-                defaultMonth={fromDateObj ?? toDateObj ?? new Date()}
-              />
-            </DialogBody>
-            {draftFromDate && (
-              <div className="space-y-2 px-4 text-center text-xs text-muted-foreground">
-                <div>Now click an end date</div>
-                {!requireBoundedRange && (
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => applyOpenRange("from")}
-                      data-testid="period-open-range-from"
-                    >
-                      Start date only
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => applyOpenRange("to")}
-                      data-testid="period-open-range-to"
-                    >
-                      End date only
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className="flex justify-end px-4 pb-4">
-              <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setCalendarOpen(false)}>
-                <X className="mr-1 h-3.5 w-3.5" /> Close
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <PeriodCustomRangeDialog
+          open={calendarOpen}
+          onOpenChange={setCalendarOpen}
+          selected={draftFromDate ? { from: draftFromDate, to: undefined } : calendarRange}
+          onDayClick={handleDayClick}
+          isMobile={isMobile}
+          defaultMonth={fromDateObj ?? toDateObj ?? new Date()}
+          awaitingEndDate={Boolean(draftFromDate)}
+          requireBoundedRange={requireBoundedRange}
+          onOpenRange={applyOpenRange}
+        />
       )}
     </div>
   );
