@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -199,7 +199,6 @@ async function runClassifier(env = {}, respond) {
     const { stdout } = await run(process.execPath, ["scripts/ci-classify-changes.mjs"], {
       cwd: root,
       env: {
-        ...process.env,
         GH_TOKEN: "fixture-token",
         GITHUB_REPOSITORY: "fixture/repository",
         GITHUB_EVENT_NAME: "pull_request",
@@ -249,6 +248,27 @@ test("the CLI writes boolean outputs for a docs-only API response", async () => 
     rtl: "false",
     mobile: "false",
   });
+});
+
+test("the mock PR uses changed-file metadata only when the fixture supplies it", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "ci-host-event-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const eventPath = join(directory, "event.json");
+  await writeFile(eventPath, JSON.stringify({ pull_request: { changed_files: 45 } }));
+  t.mock.property(process, "env", { ...process.env, GITHUB_EVENT_PATH: eventPath, PR_CHANGED_FILES: "46" });
+
+  const docsResponse = (_request, response) => json(response, [{ filename: "README.md", status: "modified" }]);
+  const docs = await runClassifier({}, docsResponse);
+  assert.equal(docs.flags.backend, "false");
+
+  for (const [env, expected] of [
+    [{ GITHUB_EVENT_PATH: eventPath }, 45],
+    [{ PR_CHANGED_FILES: "46" }, 46],
+  ]) {
+    const { flags, stdout } = await runClassifier(env, docsResponse);
+    expectAllOutputs(flags);
+    assert.ok(stdout.includes(`file-count mismatch: expected ${expected}, received 1`), stdout);
+  }
 });
 
 test("the CLI retains renamed paths returned by the existing API helper", async () => {
