@@ -2,14 +2,10 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db, pool } from "../../../db";
 import { requireAuth, requirePasswordConfirmation } from "../../../auth";
 import { privilegedMutationRateLimit } from "../../../middleware/privilegedEndpointSecurity";
-import { users } from "@shared/schema";
-import { eq } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import * as schema from "./factoryUsersWriteSchemas";
-import { revokeUserCompanySessions, revokeUserSessions } from "../../../services/security/credentialVersionService";
 import { normalizeAssignableFactoryPageKeys } from "@shared/factoryPermissionCatalog";
 import {
   canManageFactoryUsers,
@@ -17,10 +13,12 @@ import {
   requesterIsDeveloper,
 } from "./usersAccessRoutesLoadCompanyMembership";
 import {
+  createdFactoryUserBody,
   createFactoryUser,
-  newFactoryUserCredentialError,
+  newFactoryUserRejection,
   planFactoryUserUpdate,
   rejectFactoryUserUpdate,
+  revokeFactoryUserSessions,
   updateFactoryUser,
 } from "./factoryUserWriteTransactions";
 
@@ -41,29 +39,17 @@ export function registerFactoryUserWriteRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin or Owner can manage users" });
         }
 
-        const { username, password, displayName, pageAccess, hasErpAccess, hasFactoryAccess } = req.body;
-        const credentialError = newFactoryUserCredentialError(username, password);
-        if (credentialError) {
-          return res.status(400).json({ message: credentialError });
-        }
-
-        const existing = await db.select({ id: users.id }).from(users).where(eq(users.username, username)).limit(1);
-        if (existing.length > 0) {
-          return res.status(400).json({ message: "Username already exists" });
+        const { username, password, pageAccess } = req.body;
+        const rejection = await newFactoryUserRejection(username, password);
+        if (rejection) {
+          return res.status(400).json({ message: rejection });
         }
 
         const normalizedPageAccess = normalizeAssignableFactoryPageKeys(pageAccess);
 
         const newUser = await createFactoryUser(companyId, req.body, normalizedPageAccess);
 
-        const { password: _password, ...userWithoutPassword } = newUser;
-        res.status(201).json({
-          ...userWithoutPassword,
-          displayName: displayName || username,
-          hasErpAccess: hasErpAccess ?? true,
-          hasFactoryAccess: hasFactoryAccess ?? true,
-          pageAccess: normalizedPageAccess,
-        });
+        res.status(201).json(createdFactoryUserBody(newUser, req.body, normalizedPageAccess));
       } catch (error: unknown) {
         logger.error("Error creating factory user:", { error });
         res.status(400).json({ message: getErrorMessage(error) });
@@ -98,14 +84,7 @@ export function registerFactoryUserWriteRoutes(app: Express) {
         const { normalizedPageAccess, credentialChanged } = planFactoryUserUpdate(req.body);
         const newCredentialVersion = await updateFactoryUser(companyId, userId, req.body, normalizedPageAccess);
 
-        // Global credential rotation invalidates every session for the shared
-        // identity. Tenant-only profile/access changes revoke only sessions that
-        // are operating inside the affected company.
-        if (newCredentialVersion != null) {
-          await revokeUserSessions(pool, userId);
-        } else {
-          await revokeUserCompanySessions(pool, userId, companyId);
-        }
+        await revokeFactoryUserSessions(userId, companyId, newCredentialVersion);
         res.json({
           message: credentialChanged || newCredentialVersion != null ? "User updated" : "User access updated",
         });

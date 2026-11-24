@@ -1,10 +1,14 @@
 // Extracted from ./registerFactoryUserWriteRoutes.ts (factory user create/update persistence).
 import type { z } from "zod";
-import { db, type DbTransaction } from "../../../db";
+import { db, pool, type DbTransaction } from "../../../db";
 import { factoryUserPageAccess, factoryUserProfiles, userCompanyRoles, users } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { hashPassword } from "../../_helpers";
-import { bumpCredentialVersion } from "../../../services/security/credentialVersionService";
+import {
+  bumpCredentialVersion,
+  revokeUserCompanySessions,
+  revokeUserSessions,
+} from "../../../services/security/credentialVersionService";
 import { normalizeAssignableFactoryPageKeys, normalizeFactoryHiddenFields } from "@shared/factoryPermissionCatalog";
 import type { createFactoryUserInput, updateFactoryUserInput } from "./factoryUsersWriteSchemas";
 
@@ -12,13 +16,18 @@ type CreateFactoryUserBody = z.infer<typeof createFactoryUserInput.body>;
 type UpdateFactoryUserBody = z.infer<typeof updateFactoryUserInput.body>;
 type FactoryUserUpdateRejection = { status: 400 | 403; message: string };
 
-/** The handler's own required/length answers for a new user's credentials. */
-export function newFactoryUserCredentialError(username: string | undefined, password: string | undefined) {
+/** The 400 answer for a new user's credentials (required, length, taken username), or null when acceptable. */
+export async function newFactoryUserRejection(username: string | undefined, password: string | undefined) {
   if (!username || !password) {
     return "Username and password are required";
   }
   if (password.length < 4) {
     return "Password must be at least 4 characters";
+  }
+
+  const existing = await db.select({ id: users.id }).from(users).where(eq(users.username, username)).limit(1);
+  if (existing.length > 0) {
+    return "Username already exists";
   }
   return null;
 }
@@ -66,6 +75,23 @@ export async function createFactoryUser(
     }
     return created;
   });
+}
+
+/** The created user without its password hash, with the profile defaults that were stored. */
+export function createdFactoryUserBody(
+  newUser: typeof users.$inferSelect,
+  body: CreateFactoryUserBody,
+  normalizedPageAccess: string[]
+) {
+  const { username, displayName, hasErpAccess, hasFactoryAccess } = body;
+  const { password: _password, ...userWithoutPassword } = newUser;
+  return {
+    ...userWithoutPassword,
+    displayName: displayName || username,
+    hasErpAccess: hasErpAccess ?? true,
+    hasFactoryAccess: hasFactoryAccess ?? true,
+    pageAccess: normalizedPageAccess,
+  };
 }
 
 /**
@@ -207,4 +233,21 @@ export async function updateFactoryUser(
     await replaceFactoryUserPageAccess(tx, companyId, userId, normalizedPageAccess);
     return credentialVersion;
   });
+}
+
+/**
+ * Global credential rotation invalidates every session for the shared
+ * identity. Tenant-only profile/access changes revoke only sessions that
+ * are operating inside the affected company.
+ */
+export async function revokeFactoryUserSessions(
+  userId: string,
+  companyId: number,
+  newCredentialVersion: number | null
+) {
+  if (newCredentialVersion != null) {
+    await revokeUserSessions(pool, userId);
+  } else {
+    await revokeUserCompanySessions(pool, userId, companyId);
+  }
 }
