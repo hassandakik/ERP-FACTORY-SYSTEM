@@ -4,6 +4,8 @@ Phase 4 extends the tenant-scoped notification inbox and Web Push transport with
 
 | Event | Commit boundary | Source |
 |---|---|---|
+| `FACTORY_CONTAINER_OFFLOADED` | Raw-stock offload transaction and audit committed | `server/routes/factory/raw-stock/rawStockOffloadRoutes.ts` |
+| `FACTORY_PAYROLL_GENERATED` | New payroll batch generated and audited (replays excluded) | `server/routes/payroll/centralFactoryPayrollGenerationRoute.ts` |
 | `FACTORY_BALES_FINALIZED` | At least one pressing bale is finalized and Daybook entry saved | `server/routes/factory/bales/balesFinalizeRoutes.ts` |
 | `FACTORY_MIX_BATCH_CREATED` | Mix batch creation and Daybook entry saved | `server/routes/factory/mix-batches/create.ts` |
 | `FACTORY_MIX_BATCH_COMPLETED` | Mix batch marked completed, audit committed | `server/routes/factory/mix-batches/finalize-delete.ts` |
