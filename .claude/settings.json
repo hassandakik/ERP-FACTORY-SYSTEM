@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Edit(/docs/security/raw-sql-allowlist.json)",
-      "Write(/docs/security/raw-sql-allowlist.json)"
-    ]
-  }
-}
