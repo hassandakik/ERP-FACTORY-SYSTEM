@@ -54,9 +54,9 @@ export async function loadReadableRun(runId:string,grant:ReportRunGrant,download
     await grant.canReadRun(scope.companyId,runId)!==true||
     (download&&(typeof grant.canDownloadRun!=="function"||await grant.canDownloadRun(scope.companyId,runId)!==true)))throw new TemplateError("FORBIDDEN","Report run access denied");
   const [run]=await db.select().from(reportRuns).where(and(eq(reportRuns.companyId,scope.companyId),eq(reportRuns.id,runId))).limit(1);
-  if(!run||!run.artifactId||!run.finishedAt||(run.mode!=="preview"&&run.mode!=="manual")||
+  if(!run||!run.artifactId||!run.finishedAt||(run.mode!=="preview"&&run.mode!=="manual"&&run.mode!=="scheduled")||
     (run.mode==="preview"?(run.state!=="blocked"||run.principalUserId!==grant.actorId||run.snapshotMetadata.previewReady!==true):run.state!=="validated"))throw new TemplateError("NOT_FOUND","Report artifact unavailable");
-  const command:GenerateReportCommand={templateId:run.templateId,versionId:run.versionId,mode:run.mode,reportingDate:String(run.snapshotMetadata.reportingDate),timezone:run.timezone};
+  const command:InternalGenerateCommand={templateId:run.templateId,versionId:run.versionId,mode:run.mode,reportingDate:String(run.snapshotMetadata.reportingDate),timezone:run.timezone};
   const loaded=await loadRunTemplate(command,grant);
   if(loaded.context.companyId!==scope.companyId||loaded.definitionSha256!==run.snapshotMetadata.definitionSha256)throw new TemplateError("FORBIDDEN","Report scope changed");
   const expectedCompanies=[...new Set(loaded.request?.datasets.flatMap(d=>d.request.companyIds)??[])].sort((a,b)=>a-b);

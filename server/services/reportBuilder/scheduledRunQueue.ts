@@ -35,7 +35,7 @@ export async function enqueueScheduleOccurrence(candidate:Schedule,grant:ReportR
   const occurrence=dueScheduleOccurrence(recurrenceSchema.parse(candidate.recurrence),candidate.timezone,candidate.nextRunAt,now);
   if(!occurrence)return null;
   // Check dated scope outside write transaction; never create a job with elevated grants.
-  const command=scheduledCommand(candidate,occurrence.scheduledFor??occurrence.nextRunAt);
+  const command=scheduledCommand(candidate,occurrence.scheduledFor??now);
   const loaded=await loadRunTemplate(command,grant);
   const {context}=loaded;
   const companyIds=[...new Set(loaded.request?.datasets.flatMap(d=>d.request.companyIds)??[])].sort((a,b)=>a-b);
@@ -77,7 +77,7 @@ export async function claimScheduledRun(candidate:Run,grant:ReportRunGrant,now:D
   return db.transaction(async tx=>{
     const {template,schedule}=await lockSchedule(tx,context,candidate.templateId,candidate.scheduleId!);
     const [run]=await tx.select().from(reportRuns).where(and(eq(reportRuns.companyId,context.companyId),eq(reportRuns.id,candidate.id))).limit(1).for("update");
-    if(!run||run.mode!=="scheduled"||run.principalUserId!==grant.actorId||!run.scheduleId||!run.scheduledFor||
+    if(!run||run.mode!=="scheduled"||run.principalUserId!==grant.actorId||!run.scheduleId||!run.scheduledFor||run.scheduledFor>now||
       !(run.state==="queued"||(run.state==="running"&&run.claimExpiresAt&&run.claimExpiresAt<=now)))return null;
     const attempts=run.snapshotMetadata.generationAttempts;
     const reason=template.archived||!validSchedule(run,schedule)?"SCHEDULE_CHANGED":run.scheduledFor.getTime()<now.getTime()-L.catchupHours*3600000?"OCCURRENCE_EXPIRED":
