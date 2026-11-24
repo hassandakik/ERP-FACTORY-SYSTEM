@@ -18,9 +18,6 @@ export async function paymentReceiptWhatsAppPrompt(
   voucherType: PaymentReceiptVoucherType,
   operation: "create" | "update"
 ): ReturnType<typeof checkAccountWhatsAppRule> {
-  const voucherType = body.voucherType;
-  // Posting validation accepts only Payment/Receipt; other types never prompt.
-  if (voucherType !== "Payment" && voucherType !== "Receipt" && voucherType !== "Journal") return { prompt: false };
   try {
     return await checkAccountWhatsAppRule({
       companyId,
