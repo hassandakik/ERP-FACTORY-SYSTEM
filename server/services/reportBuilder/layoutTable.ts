@@ -23,6 +23,10 @@ function decimal(value: ReportCellValue): Decimal {
 }
 
 export function prepareLayoutTable(section: TemplateTable, data: ReportSourceResult): PreparedTable {
+  if (data.source === "account-fx-closing" && section.columns.some((c) => c.field === "closing") &&
+      !["currency", "valuationMode", "valuationDate"].every((field) => section.columns.some((c) => c.field === field))) {
+    throw new WorksheetLayoutError("INVALID_FIELD", "FX closing requires visible currency, valuation mode and valuation date");
+  }
   const issues = tableFieldIssues(section, data.columns);
   if (issues.length) throw new WorksheetLayoutError("INVALID_FIELD", "Invalid table fields, filters or totals");
   const descriptors = new Map(data.columns.map((column) => [column.key, column]));

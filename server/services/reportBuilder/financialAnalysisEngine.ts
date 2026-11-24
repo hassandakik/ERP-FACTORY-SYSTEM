@@ -36,7 +36,7 @@ function display(label: string, group: string, sign: string, rowType: string, va
 
 export function prepareFinancialAnalysis(section: TemplateFinancial, sheetKey: string,
   bindings: ReadonlyMap<string, TemplateBinding>, datasets: ReadonlyMap<string, ReportSourceResult>,
-  consume: (accounts: number) => void = () => {}): PreparedFinancial {
+  consume: (accounts: number) => void = () => {}, reportingDate?: string): PreparedFinancial {
   const config = section.financial;
   const seen = new Set<string>();
   const rows: DisplayRow[] = [];
@@ -97,6 +97,7 @@ export function prepareFinancialAnalysis(section: TemplateFinancial, sheetKey: s
   let consolidation = allAccounts;
   let elimination: FinancialSectionResult["elimination"];
   if (config.elimination) {
+    if (period.asOf !== reportingDate) throw new WorksheetLayoutError("FINANCIAL_PERIOD", "Current account links cannot certify a historical elimination period");
     const binding = bindings.get(config.elimination.bindingKey);
     const data = datasets.get(config.elimination.bindingKey);
     if (!binding || !data) return fail("Required intercompany link dataset unavailable");

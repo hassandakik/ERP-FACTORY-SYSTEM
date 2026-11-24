@@ -63,6 +63,10 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
       used.add(section.bindingKey);
       const binding = bindings.get(section.bindingKey);
       const fields = binding && descriptors.get(binding.source);
+      if (binding?.source === "account-fx-closing" && section.columns.some((c) => c.field === "closing") &&
+          !["currency", "valuationMode", "valuationDate"].every((field) => section.columns.some((c) => c.field === field))) {
+        issues.push({ code: "FX_BASIS_LABELS_REQUIRED", ...location, bindingKey: section.bindingKey });
+      }
       for (const code of fields ? tableFieldIssues(section, fields) : ["UNKNOWN_SOURCE_FIELD"]) {
         issues.push({ code, ...location, bindingKey: section.bindingKey });
       }

@@ -18,7 +18,7 @@ export function rectanglesOverlap(a: CellRectangle, b: CellRectangle): boolean {
 const rect = (top: number, left: number, height: number, width: number): CellRectangle =>
   ({ top, left, bottom: top + height - 1, right: left + width - 1 });
 
-function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceResult>, bindings: ReadonlyMap<string, TemplateBinding>, financialResults: FinancialSectionResult[], consume: (cells: number) => void, consumeFinancial: (accounts: number) => void): PlannedWorksheet {
+function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceResult>, bindings: ReadonlyMap<string, TemplateBinding>, financialResults: FinancialSectionResult[], consume: (cells: number) => void, consumeFinancial: (accounts: number) => void, reportingDate?: string): PlannedWorksheet {
   const byKey = new Map(sheet.sections.map((section) => [section.key, section]));
   const placed = new Map<string, SectionRange>();
   const tables = new Map<string, PreparedTable>();
@@ -27,7 +27,7 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
   for (const section of sheet.sections) {
     if (section.kind === "pending") throw new WorksheetLayoutError("UNMAPPED_SECTION", "Imported section still needs mapping");
     if (section.kind === "financial") {
-      const prepared = prepareFinancialAnalysis(section, sheet.key, bindings, datasets, consumeFinancial);
+      const prepared = prepareFinancialAnalysis(section, sheet.key, bindings, datasets, consumeFinancial, reportingDate);
       financial.set(section.key, prepared);
       financialResults.push(prepared.result);
       continue;
@@ -153,7 +153,7 @@ export function planReportWorksheets(input: unknown, snapshot: ReportSnapshot | 
     }, (accounts) => {
       financialAccounts += accounts;
       if (financialAccounts > 50000) throw new WorksheetLayoutError("LAYOUT_LIMIT", "Financial analysis account-read budget exceeded");
-    });
+    }, snapshot?.metadata.reportingDate);
   });
   const calculated = evaluateReportFormulas(definition, sheets, financialResults);
   return freezeReportData({ version: 1, origin: definition.origin, importReview: definition.importReview, snapshotSha256: snapshot?.metadata.sha256 ?? null, sheets: calculated.sheets, occupiedCells, financialResults, formulaResults: calculated.formulaResults });
