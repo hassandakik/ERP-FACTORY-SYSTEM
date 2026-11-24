@@ -40,7 +40,7 @@ export function createReportBuilderApi(companyId:number){
     readGroup:async id=>{const result=await call<{group:{archived:boolean};members:Awaited<ReturnType<NonNullable<MappingAdapter["readGroup"]>>>["members"]}>("groups/read",{groupId:id});return {members:result.members,archived:result.group.archived};},
     createGroup:async input=>{const result=await call<{group:{id:string}}>("groups/create",input);return {id:result.group.id};},
   };
-  const preview:ReportPreviewAdapter={generate:input=>call("runs/generate",input),readPage:input=>call("runs/preview",input),download};
+  const preview:ReportPreviewAdapter={generate:input=>call("runs/generate",input),readPage:input=>call("runs/preview",input),download,publish:input=>call("templates/publish",input)};
   const schedules:ReportScheduleAdapter={list:input=>call("schedules/list",input),create:input=>call("schedules/create",input),update:input=>call("schedules/update",input),setEnabled:input=>call("schedules/enabled",input)};
   const delivery:ReportDeliveryUiAdapter={
     listRecipients:input=>call("recipients/list",input),createRecipient:input=>call("recipients/create",input),
@@ -49,7 +49,7 @@ export function createReportBuilderApi(companyId:number){
     listDeliveries:input=>call("deliveries/list",input),retry:input=>call("deliveries/retry",input),
   };
   const history:ReportHistoryAdapter={list:input=>call("history/list",input),detail:input=>call("history/detail",input),download};
-  return {mapping,preview,schedules,delivery,history,catalog:()=>call<MappingCatalog>("catalog",{}),
+  return {mapping,preview,schedules,delivery,history,catalog:()=>call<MappingCatalog&{validatedOutputEnabled?:boolean}>("catalog",{}),
     list:(archived:boolean,after?:string)=>call<{items:TemplateSummary[];next:string|null}>("templates/list",{archived,after,limit:50}),
     create:(name:string)=>call<{template:TemplateSummary;version:VersionSummary}>("templates/create",{name}),
     versions:(templateId:string,beforeVersion?:number)=>call<{items:VersionSummary[];next:number|null}>("templates/versions",{templateId,beforeVersion,limit:50}),

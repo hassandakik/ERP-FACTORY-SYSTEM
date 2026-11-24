@@ -29,6 +29,8 @@ export interface ReportLayoutEditorProps {
   scheduleAdapter?:ReportScheduleAdapter;
   deliveryAdapter?:ReportDeliveryUiAdapter;
   historyAdapter?:ReportHistoryAdapter;
+  canPublish?:boolean;
+  onPublished?:(versionId:string)=>void;
   published?:boolean;
   // Supplied only by a future authenticated workspace adapter; this component
   // does not construct grants, call a raw data endpoint or store private data.
@@ -38,7 +40,7 @@ export function ReportLayoutEditor(props:ReportLayoutEditorProps) {
   // Remount on template/version selection, never carry unsaved state between tenants/templates.
   return <EditorSession key={JSON.stringify([props.sessionScopeKey,props.templateId,props.latestVersionId,props.sourceArtifactId])} {...props}/>;
 }
-function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefinition,readOnly,onSave,mappingCatalog,mappingAdapter,previewAdapter,published,scheduleAdapter,deliveryAdapter,historyAdapter}:ReportLayoutEditorProps) {
+function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefinition,readOnly,onSave,mappingCatalog,mappingAdapter,previewAdapter,published,scheduleAdapter,deliveryAdapter,historyAdapter,canPublish,onPublished}:ReportLayoutEditorProps) {
   const [history,setHistory]=useState(()=>initEditor(initialDefinition));
   const [saved,setSaved]=useState(()=>JSON.stringify(history.present));
   const [version,setVersion]=useState(latestVersionId);
@@ -139,7 +141,7 @@ function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefin
     </>}
     {mappingCatalog&&<SourceMappingEditor templateId={templateId} definition={definition} catalog={mappingCatalog} adapter={mappingAdapter} disabled={disabled} apply={apply}/>}
     <BindingConfig key={JSON.stringify(definition.bindings)} bindings={definition.bindings} disabled={disabled} apply={apply}/>
-    {previewAdapter&&!dirty&&<ReportPreviewPanel key={version} templateId={templateId} versionId={version} adapter={previewAdapter} deliveryAdapter={readOnly?undefined:deliveryAdapter} disabled={saving} published={published&&version===latestVersionId}/>}
+    {previewAdapter&&!dirty&&<ReportPreviewPanel key={version} templateId={templateId} versionId={version} adapter={previewAdapter} deliveryAdapter={readOnly?undefined:deliveryAdapter} disabled={saving} published={published&&version===latestVersionId} canPublish={!!canPublish&&!readOnly} onPublished={()=>onPublished?.(version)}/>}
     {previewAdapter&&dirty&&<p className="text-sm text-muted-foreground">Save the draft before previewing it.</p>}
     {historyAdapter&&<ReportHistoryPanel templateId={templateId} adapter={historyAdapter} disabled={saving}/>}
     {deliveryAdapter&&!dirty&&!readOnly&&<ReportDeliveryPanel adapter={deliveryAdapter} target={{kind:"allowlist"}} disabled={saving}/>}

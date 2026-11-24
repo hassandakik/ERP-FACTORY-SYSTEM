@@ -8,12 +8,14 @@ export interface ReportPreviewAdapter {
   generate(command:GenerateReportCommand):Promise<ReportGenerationResult>;
   readPage(command:ReportPreviewPageCommand):Promise<ReportPreviewPage>;
   download(input:{runId:string}):Promise<{blob:Blob;sha256:string;filename:string}>;
+  publish?(input:{templateId:string;expectedLatestVersionId:string;previewRunId:string;acknowledgeWarnings:boolean}):Promise<{id:string;state:string}>;
 }
-interface Props {templateId:string;versionId:string;adapter:ReportPreviewAdapter;disabled:boolean;published?:boolean;deliveryAdapter?:ReportDeliveryUiAdapter}
-export function ReportPreviewPanel({templateId,versionId,adapter,disabled,published,deliveryAdapter}:Props){
+interface Props {templateId:string;versionId:string;adapter:ReportPreviewAdapter;disabled:boolean;published?:boolean;deliveryAdapter?:ReportDeliveryUiAdapter;canPublish?:boolean;onPublished?:()=>void}
+export function ReportPreviewPanel({templateId,versionId,adapter,disabled,published,deliveryAdapter,canPublish,onPublished}:Props){
   const [date,setDate]=useState(""),[timezone,setTimezone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
   const [run,setRun]=useState<ReportGenerationResult|null>(null),[page,setPage]=useState<ReportPreviewPage|null>(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  const [acknowledgeWarnings,setAcknowledgeWarnings]=useState(false),[publishedHere,setPublishedHere]=useState(false);
   const active=useRef(true),locked=useRef(false);
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   const perform=async(work:()=>Promise<void>)=>{
@@ -29,12 +31,19 @@ export function ReportPreviewPanel({templateId,versionId,adapter,disabled,publis
     if(active.current)setPage(response);
   }
   const generate=(mode:GenerateReportCommand["mode"])=>void perform(async()=>{
-    setRun(null);setPage(null);
+    setRun(null);setPage(null);setAcknowledgeWarnings(false);
     const result=await adapter.generate({templateId,versionId,reportingDate:date,timezone,mode});
     if(result.templateId!==templateId||result.versionId!==versionId||result.mode!==mode||result.reportingDate!==date||result.timezone!==timezone)throw Error("Run mismatch");
     if(!active.current)return;
     setRun(result);
     if(result.artifactSha256&&(result.previewReady||result.state==="validated"))await loadPage(result,0,1,1);
+  });
+  const publish=()=>void perform(async()=>{
+    if(!run?.quality||!run.previewReady||!adapter.publish||!canPublish||published||publishedHere||run.quality.warningCount>0&&!acknowledgeWarnings)return;
+    if(!window.confirm("Publish this exact saved draft version? Future reports are validated again."))return;
+    const response=await adapter.publish({templateId,expectedLatestVersionId:versionId,previewRunId:run.runId,acknowledgeWarnings});
+    if(response.id!==versionId||response.state!=="published")throw Error("Publication response mismatch");
+    if(active.current){setPublishedHere(true);onPublished?.();}
   });
   const navigate=(sheetIndex:number,row:number,column:number)=>void perform(async()=>{
     if(!run)return;
@@ -69,13 +78,19 @@ export function ReportPreviewPanel({templateId,versionId,adapter,disabled,publis
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={!date||!timezone.trim()} onClick={()=>generate("preview")}>Generate preview</Button>
-        {published&&<Button type="button" variant="outline" disabled={!date||!timezone.trim()} onClick={()=>generate("manual")}>Generate validated report</Button>}
+        {(published||publishedHere)&&<Button type="button" variant="outline" disabled={!date||!timezone.trim()} onClick={()=>generate("manual")}>Generate validated report</Button>}
         {run?.artifactSha256&&(run.previewReady||run.state==="validated")&&<Button type="button" variant="outline" onClick={download}>Download same XLSX</Button>}
       </div>
       {run&&<div className="space-y-2 text-sm">
         <p role="status">{run.previewReady?"Preview only — not approved for delivery":run.state==="validated"?"Validated report":run.state==="blocked"?"Generation blocked":"Generation failed"}</p>
         {run.issues.map((i,index)=><p key={index} className={i.severity==="error"?"text-destructive":"text-muted-foreground"}>{i.code}{i.sheetKey?" · "+i.sheetKey:""}{i.sectionKey?" · "+i.sectionKey:""}</p>)}
         {run.artifactSha256&&<p className="break-all text-xs">Artifact SHA-256: {run.artifactSha256}</p>}
+        {run.quality&&<p>Quality checks passed · {run.quality.checkedCells} cells · {run.quality.checkedDatasets} datasets · {run.quality.warningCount} warnings.</p>}
+        {canPublish&&adapter.publish&&run.previewReady&&run.quality&&!published&&!publishedHere&&<div className="space-y-2 rounded border p-2">
+          {run.quality.warningCount>0&&<label className="block"><input type="checkbox" checked={acknowledgeWarnings} onChange={e=>setAcknowledgeWarnings(e.target.checked)}/> I reviewed the validation warnings for this draft.</label>}
+          <Button type="button" disabled={run.quality.warningCount>0&&!acknowledgeWarnings} onClick={publish}>Publish validated draft</Button>
+        </div>}
+        {publishedHere&&<p role="status">Draft published.</p>}
       </div>}
       {page&&<div className="space-y-2">
         <label>Worksheet<select className="block w-full rounded border bg-background p-2" value={page.sheetIndex} onChange={e=>navigate(Number(e.target.value),1,1)}>{page.sheetNames.map((s,i)=><option key={i} value={i}>{s}</option>)}</select></label>

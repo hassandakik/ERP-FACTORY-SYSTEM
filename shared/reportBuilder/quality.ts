@@ -13,6 +13,7 @@ export function qualityMatches(metadata:Record<string,unknown>,artifactSha256:st
   const parsed=qualityEvidenceSchema.safeParse(metadata.quality);
   const capture=metadata.capture;
   const snapshotSha256=capture&&typeof capture==="object"&&"sha256" in capture?capture.sha256:null;
+  if(capture!==null&&(!capture||typeof capture!=="object"||typeof snapshotSha256!=="string"))return false;
   return parsed.success&&parsed.data.artifactSha256===artifactSha256&&metadata.artifactSha256===artifactSha256&&
     parsed.data.definitionSha256===metadata.definitionSha256&&parsed.data.snapshotSha256===snapshotSha256;
 }

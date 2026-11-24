@@ -5,6 +5,7 @@ import {readBoundedWorkbookZip} from "./importZip";
 import {child,children,parseXml,NS,REL,PKG} from "./importXml";
 import {cellPosition} from "./importSheet";
 import {cellValue} from "./worksheetRenderer";
+import {inspectPackage} from "./importPackage";
 import {columnLetter} from "./formatWorksheet";
 const fail=():never=>{throw Error("Generated workbook parity failed");};
 const addr=(row:number,column:number)=>columnLetter(column)+row;
@@ -89,9 +90,10 @@ export function verifyGeneratedWorkbook(bytes:Buffer,plan:WorksheetPlan):number{
   const entries=readBoundedWorkbookZip(bytes);
   const allowed=new Set(["[Content_Types].xml","_rels/.rels","xl/workbook.xml","xl/_rels/workbook.xml.rels","xl/styles.xml","xl/theme/theme1.xml",...plan.sheets.map((_,i)=>"xl/worksheets/sheet"+(i+1)+".xml")]);
   if([...entries.keys()].some(k=>!allowed.has(k)))return fail();
+  inspectPackage(entries);
   const workbook=parseXml(entries.get("xl/workbook.xml")),styles=parseXml(entries.get("xl/styles.xml"));
   if(workbook.name!=="workbook"||workbook.uri!==NS||styles.name!=="styleSheet"||styles.uri!==NS||
-    child(workbook,"definedNames")||child(workbook,"externalReferences")||child(workbook,"workbookPr")?.attrs.date1904==="1")return fail();
+    child(workbook,"definedNames")||child(workbook,"externalReferences")||["1","true"].includes(child(workbook,"workbookPr")?.attrs.date1904??""))return fail();
   const xfs=child(styles,"cellXfs");const styleCount=xfs?children(xfs,"xf").length:0;
   if(!styleCount||styleCount>4096)return fail();
   const sheets=children(child(workbook,"sheets")??workbook,"sheet");

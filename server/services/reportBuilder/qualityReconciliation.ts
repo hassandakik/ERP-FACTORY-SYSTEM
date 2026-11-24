@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type {TemplateDefinition} from "@shared/reportBuilder/templateDefinition";
+import type {TemplateBinding,TemplateDefinition} from "@shared/reportBuilder/templateDefinition";
 import type {ReportSnapshot} from "@shared/reportBuilder/snapshot";
 import type {WorksheetPlan} from "@shared/reportBuilder/worksheetLayout";
 import type {ReportGenerationIssue} from "@shared/reportBuilder/generationCommands";
@@ -66,6 +66,33 @@ export function reconcileDataset(data:ReportSourceResult){
     }
   }
 }
+function checkSelection(binding:TemplateBinding,data:ReportSourceResult){
+  if(data.source!==binding.source||JSON.stringify([...data.companyIds].sort((a,b)=>a-b))!==JSON.stringify([...binding.companyIds].sort((a,b)=>a-b)))fail();
+  if(data.rows.some(r=>!data.companyIds.includes(r.companyId)))fail();
+  if(data.source==="manual-inputs"){
+    const entries=binding.manualInputs?.entries;
+    if(!entries||entries.length!==data.rows.length||new Set(data.rows.map(r=>r.inputKey)).size!==entries.length)fail();
+    for(const entry of entries){
+      const row=data.rows.find(r=>r.inputKey===entry.key);
+      if(!row||row.templateId!==binding.manualInputs?.templateId||row.kind!==entry.kind||!Number.isSafeInteger(row.revision)||Number(row.revision)<1||
+        entry.kind==="money"&&row.currency!==entry.currency||entry.kind==="quantity"&&row.unit!==entry.unit)fail();
+    }
+  }else if(data.source==="account-statement"){
+    if(data.rows.some(r=>r.accountId!==binding.recordIds?.[0]||r.accountKind!==binding.accountKind))fail();
+  }else if(binding.accountSelections){
+    const selected=new Set(binding.accountSelections.map(accountIdentityKey));
+    for(const r of data.rows)if(!REPORT_ACCOUNT_KINDS.includes(r.kind as ReportAccountKind)||!selected.delete(accountIdentityKey({companyId:r.companyId,accountId:r.recordId,accountKind:r.kind as ReportAccountKind})))fail();
+    if(selected.size)fail();
+  }else if(data.source==="intercompany-links"){
+    const selected=new Set(binding.recordIds);
+    for(const r of data.rows)if(!selected.delete(r.recordId)||!data.companyIds.includes(Number(r.destinationCompanyId)))fail();
+    if(selected.size)fail();
+  }else if(binding.recordIds||binding.companyRecords){
+    const selected=new Set(binding.companyIds.flatMap(id=>(binding.companyRecords?.find(r=>r.companyId===id)?.recordIds??binding.recordIds??[]).map(record=>id+":"+record)));
+    for(const r of data.rows)if(!selected.delete(r.companyId+":"+r.recordId)||binding.accountKind&&r.kind!==binding.accountKind)fail();
+    if(selected.size)fail();
+  }
+}
 export function reconcilePlan(definition:TemplateDefinition,snapshot:ReportSnapshot|null,plan:WorksheetPlan):ReportGenerationIssue[]{
   const issues:ReportGenerationIssue[]=[];
   const add=(code:string,severity:"error"|"warning",location:Partial<ReportGenerationIssue>={})=>{if(issues.length<127)issues.push({code,severity,...location});else if(issues.length===127)issues.push({code:"QUALITY_ISSUE_LIMIT",severity:"error"});};
@@ -77,8 +104,8 @@ export function reconcilePlan(definition:TemplateDefinition,snapshot:ReportSnaps
     if(rowCount!==snapshot.metadata.rowCount||bytes!==snapshot.metadata.bytes)fail();
   }
   for(const [bindingKey,data] of datasets){
-    try{reconcileDataset(data);}catch{add("SOURCE_RECONCILIATION_FAILED","error",{bindingKey});}
-    if(data.emptyCompanyIds.length)add("EMPTY_SOURCE_COMPANY","warning",{bindingKey});
+    try{const binding=definition.bindings.find(b=>b.key===bindingKey);if(!binding)fail();checkSelection(binding,data);reconcileDataset(data);}catch{add("SOURCE_RECONCILIATION_FAILED","error",{bindingKey});}
+    if(data.emptyCompanyIds.length&&data.source!=="intercompany-links")add("EMPTY_SOURCE_COMPANY","warning",{bindingKey});
     if(data.rows.some(r=>r.openingSideAssumed===true))add("ASSUMED_OPENING_SIDE","warning",{bindingKey});
   }
   for(const [index,sheet] of definition.worksheets.entries()){

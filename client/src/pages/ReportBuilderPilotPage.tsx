@@ -14,7 +14,7 @@ export default function ReportBuilderPilotPage({actorId}:{actorId:string}){
 }
 function PilotWorkspace({actorId,companyId}:{actorId:string;companyId:number}){
   const [api]=useState(()=>createReportBuilderApi(companyId));
-  const [catalog,setCatalog]=useState<MappingCatalog|null>(null),[rows,setRows]=useState<TemplateSummary[]>([]);
+  const [catalog,setCatalog]=useState<(MappingCatalog&{validatedOutputEnabled?:boolean})|null>(null),[rows,setRows]=useState<TemplateSummary[]>([]);
   const [archived,setArchived]=useState(false),[next,setNext]=useState<string|null>(null);
   const [opened,setOpened]=useState<OpenTemplate|null>(null),[versions,setVersions]=useState<VersionSummary[]>([]);
   const [name,setName]=useState(""),[file,setFile]=useState<File|null>(null),[inspection,setInspection]=useState<unknown>(null);
@@ -46,7 +46,7 @@ function PilotWorkspace({actorId,companyId}:{actorId:string;companyId:number}){
   }
   return <main className="mx-auto max-w-7xl space-y-4 p-4">
     <header className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-semibold">Report Builder · restricted pilot</h1><Link href="/" className="text-sm underline">Return to ERP</Link></header>
-    <p className="text-sm text-muted-foreground">Draft design and preview only. Publication and automated delivery are disabled pending validation and audience review.</p>
+    <p className="text-sm text-muted-foreground">Draft design and preview. Validated publication and manual output require the separate server opt-in. Automated delivery remains disabled pending audience and worker review.</p>
     {!catalog&&<Button type="button" disabled={busy} onClick={()=>void work(async()=>{const result=await api.catalog();if(alive.current)setCatalog(result);await refresh();})}>Open authorized workspace</Button>}
     {catalog&&(!opened?<fieldset disabled={busy} className="space-y-4">
       <div className="flex flex-wrap gap-2"><Input aria-label="Report template name" className="max-w-sm" value={name} maxLength={200} onChange={e=>setName(e.target.value)}/>
@@ -68,7 +68,7 @@ function PilotWorkspace({actorId,companyId}:{actorId:string;companyId:number}){
       </div>
       {inspection!==null&&<details className="rounded border p-2"><summary>Private imported workbook inspection</summary><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify(inspection,null,2)}</pre></details>}
       <ReportLayoutEditor key={opened.version.id} templateId={opened.template.id} latestVersionId={opened.version.id} initialDefinition={opened.definition} sourceArtifactId={opened.sourceArtifactId} sessionScopeKey={actorId+":"+companyId}
-        readOnly={opened.template.archived||versions[0]?.id!==opened.version.id} published={false} mappingCatalog={catalog} mappingAdapter={api.mapping} previewAdapter={api.preview} historyAdapter={api.history}
+        readOnly={opened.template.archived||versions[0]?.id!==opened.version.id} published={catalog.validatedOutputEnabled===true&&opened.version.state==="published"} canPublish={catalog.validatedOutputEnabled===true&&opened.version.state!=="published"} onPublished={id=>void work(()=>open(opened.template.id,id))} mappingCatalog={catalog} mappingAdapter={api.mapping} previewAdapter={api.preview} historyAdapter={api.history}
         scheduleAdapter={api.schedules} deliveryAdapter={api.delivery} onSave={api.save}/>
     </>)}
     {busy&&<p role="status">Working…</p>}{error&&<p role="alert" className="text-destructive">{error}</p>}
