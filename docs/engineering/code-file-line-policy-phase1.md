@@ -102,7 +102,7 @@ feature work, where it can be done without artificial fragmentation.
 5. Frontend God-file elimination — initial dispatch dashboard presentation extraction implemented; full census and verification pending.
 6. God-function elimination — initial same-chat delivery function decomposition implemented; census and regression verification pending.
 7. God-module and dependency restructuring — initial UI state/presentation boundary implemented; dependency census and cycle review pending.
-8. Naming and file organization — pending.
+8. Naming and file organization — initial semantic header rename implemented; repository-wide review pending.
 9. Duplication and unnecessary abstraction cleanup — pending.
 10. Permanent automated architecture enforcement — pending.
 11. Full-system regression and performance verification — pending.
@@ -141,3 +141,7 @@ Extracted unconfirmed primary delivery propagation from recordSameChatAlias into
 ### Phase 7 initial slice
 
 Dispatch dashboard state now owns queries and state only. History and trip row presentation live in named sibling modules; the page composes them directly. Presentation imports the state hook type only (no runtime edge back to query/state implementation). Existing extraction-family markers preserve contract discovery. No API, query key, timing, UI behavior or permission changes intended. Full graph evidence and cycle remediation remain open.
+
+### Phase 8 initial slice
+
+Renamed FactoryDispatchOrderDashboardSection3 to DispatchDashboardHeader, updated the dashboard's direct import and JSX reference, retained extraction-family attribution, and made the header's state-hook dependency explicitly type-only. No compatibility wrapper added. Repository-wide numbered names and legitimate versioned interfaces still require review and verification.

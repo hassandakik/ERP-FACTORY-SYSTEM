@@ -6,7 +6,7 @@ import { headerButton, type Props, type Source } from "./FactoryDispatchOrderDas
 import { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
 import { DispatchDashboardHistoryRows } from "./DispatchDashboardHistoryRows";
 import { DispatchDashboardTripRows } from "./DispatchDashboardTripRows";
-import { FactoryDispatchOrderDashboardSection3 } from "./FactoryDispatchOrderDashboardSection3";
+import { DispatchDashboardHeader } from "./DispatchDashboardHeader";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 
 import { DispatchDashboardCharges } from "./DispatchDashboardCharges";
@@ -47,7 +47,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
       data-testid="factory-dispatch-order-financial-dashboard"
     >
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <FactoryDispatchOrderDashboardSection3
+        <DispatchDashboardHeader
           exportOrderExcel={exportOrderExcel}
           exportingExcel={exportingExcel}
           info={info}

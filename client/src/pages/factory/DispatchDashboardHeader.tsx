@@ -2,9 +2,9 @@
 import { CheckCheck, ClipboardList, FileText, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
+import type { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
 
-export function FactoryDispatchOrderDashboardSection3({
+export function DispatchDashboardHeader({
   exportOrderExcel,
   exportingExcel,
   info,
