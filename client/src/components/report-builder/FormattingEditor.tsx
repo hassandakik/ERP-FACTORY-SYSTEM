@@ -1,14 +1,25 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { worksheetFormattingSchema } from "@shared/reportBuilder/worksheetFormatting";
 import type { TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import type { EditorCommand } from "./editorModel";
+import { ColorOverride, FormattingJsonEditor } from "./FormattingControls";
 interface Props {
   sheet: TemplateWorksheet;
   sectionKey: string | null;
   disabled: boolean;
   apply: (command: EditorCommand) => boolean;
+}
+type WorksheetFormatting = NonNullable<TemplateWorksheet["formatting"]>;
+/** Replaces only the selected section's whole-section override; other overrides are kept. */
+function withSectionStyle(current: WorksheetFormatting, sectionKey: string, style: object) {
+  return {
+    ...current,
+    overrides: [
+      ...current.overrides.filter((v) => v.sectionKey !== sectionKey || v.role !== "all" || v.field !== undefined),
+      { sectionKey, role: "all", style },
+    ],
+  };
 }
 export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) {
   const existing = sheet.formatting?.overrides.find(
@@ -20,31 +31,16 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
   const [changeFill, setChangeFill] = useState(false);
   const [changeFont, setChangeFont] = useState(false);
   const [changeBold, setChangeBold] = useState(false);
-  const [json, setJson] = useState(JSON.stringify(sheet.formatting ?? worksheetFormattingSchema.parse({}), null, 2));
-  const [error, setError] = useState("");
   const style = () => {
     if (!sectionKey) return;
     const current = sheet.formatting ?? worksheetFormattingSchema.parse({});
-    apply({
-      kind: "set-formatting",
-      sheetKey: sheet.key,
-      formatting: {
-        ...current,
-        overrides: [
-          ...current.overrides.filter((v) => v.sectionKey !== sectionKey || v.role !== "all" || v.field !== undefined),
-          {
-            sectionKey,
-            role: "all",
-            style: {
-              ...existing,
-              ...(changeFill ? { fill } : {}),
-              ...(changeFont ? { fontColor } : {}),
-              ...(changeBold ? { bold } : {}),
-            },
-          },
-        ],
-      },
-    });
+    const next = {
+      ...existing,
+      ...(changeFill ? { fill } : {}),
+      ...(changeFont ? { fontColor } : {}),
+      ...(changeBold ? { bold } : {}),
+    };
+    apply({ kind: "set-formatting", sheetKey: sheet.key, formatting: withSectionStyle(current, sectionKey, next) });
   };
   return (
     <fieldset disabled={disabled} className="space-y-3 rounded-md border p-3">
@@ -54,38 +50,24 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
         bold override.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm">
-          Fill{" "}
-          <input
-            aria-label="Override fill"
-            type="checkbox"
-            checked={changeFill}
-            onChange={(e) => setChangeFill(e.target.checked)}
-          />{" "}
-          <input
-            aria-label="Fill color"
-            type="color"
-            disabled={!changeFill}
-            value={fill}
-            onChange={(e) => setFill(e.target.value)}
-          />
-        </label>
-        <label className="text-sm">
-          Text{" "}
-          <input
-            aria-label="Override text color"
-            type="checkbox"
-            checked={changeFont}
-            onChange={(e) => setChangeFont(e.target.checked)}
-          />{" "}
-          <input
-            aria-label="Text color"
-            type="color"
-            disabled={!changeFont}
-            value={fontColor}
-            onChange={(e) => setFontColor(e.target.value)}
-          />
-        </label>
+        <ColorOverride
+          label="Fill"
+          overrideLabel="Override fill"
+          colorLabel="Fill color"
+          enabled={changeFill}
+          onEnabled={setChangeFill}
+          color={fill}
+          onColor={setFill}
+        />
+        <ColorOverride
+          label="Text"
+          overrideLabel="Override text color"
+          colorLabel="Text color"
+          enabled={changeFont}
+          onEnabled={setChangeFont}
+          color={fontColor}
+          onColor={setFontColor}
+        />
         <label className="text-sm">
           <input type="checkbox" checked={changeBold} onChange={(e) => setChangeBold(e.target.checked)} /> Override bold
         </label>
@@ -102,35 +84,7 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
       >
         Apply section style
       </Button>
-      <details className="space-y-2">
-        <summary className="cursor-pointer text-sm font-medium">Style samples, dimensions and automatic rules</summary>
-        <Textarea
-          aria-label="Worksheet formatting configuration"
-          className="font-mono text-xs"
-          rows={10}
-          value={json}
-          onChange={(e) => setJson(e.target.value)}
-        />
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            try {
-              const value: unknown = JSON.parse(json);
-              if (apply({ kind: "set-formatting", sheetKey: sheet.key, formatting: value })) setError("");
-            } catch {
-              setError("Invalid formatting JSON.");
-            }
-          }}
-        >
-          Apply formatting
-        </Button>
-      </details>
+      <FormattingJsonEditor sheet={sheet} apply={apply} />
     </fieldset>
   );
 }
