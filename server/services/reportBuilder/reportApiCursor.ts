@@ -6,7 +6,7 @@ const key = (secret: string) =>
     .digest();
 export function accountCursor(secret: string, scope: unknown, after: number) {
   const iv = randomBytes(12),
-    cipher = createCipheriv("aes-256-gcm", key(secret), iv);
+    cipher = createCipheriv("aes-256-gcm", key(secret), iv, { authTagLength: 16 });
   cipher.setAAD(Buffer.from(JSON.stringify(scope)));
   const payload = Buffer.concat([
     cipher.update(JSON.stringify({ after, expires: Date.now() + 15 * 60000 })),
@@ -23,7 +23,7 @@ export function readAccountCursor(secret: string, scope: unknown, cursor: string
   try {
     const data = Buffer.from(cursor, "base64url");
     if (data.length <= 28 || data.toString("base64url") !== cursor) return invalid();
-    const decipher = createDecipheriv("aes-256-gcm", key(secret), data.subarray(0, 12));
+    const decipher = createDecipheriv("aes-256-gcm", key(secret), data.subarray(0, 12), { authTagLength: 16 });
     decipher.setAAD(Buffer.from(JSON.stringify(scope)));
     decipher.setAuthTag(data.subarray(12, 28));
     const decoded = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8"));

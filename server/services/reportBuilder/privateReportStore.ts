@@ -25,14 +25,14 @@ function missing(error: unknown) {
 }
 function seal(bytes: Buffer, key: Buffer, aad: string) {
   const iv = randomBytes(12),
-    cipher = createCipheriv("aes-256-gcm", key, iv);
+    cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
   cipher.setAAD(Buffer.from(aad));
   const data = Buffer.concat([cipher.update(bytes), cipher.final()]);
   return Buffer.concat([MAGIC, iv, cipher.getAuthTag(), data]);
 }
 function unseal(bytes: Buffer, key: Buffer, aad: string) {
   if (bytes.length <= OVERHEAD || !bytes.subarray(0, 4).equals(MAGIC)) throw Error("Invalid encrypted report");
-  const cipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(4, 16));
+  const cipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(4, 16), { authTagLength: 16 });
   cipher.setAAD(Buffer.from(aad));
   cipher.setAuthTag(bytes.subarray(16, 32));
   return Buffer.concat([cipher.update(bytes.subarray(32)), cipher.final()]);
