@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ReportSourceRequest, ReportSourceResult } from "@shared/reportBuilder/dataSources";
+import { sortAccountIdentities, type ReportSourceRequest, type ReportSourceResult } from "@shared/reportBuilder/dataSources";
 import type { ReportDatasetProvenance } from "@shared/reportBuilder/snapshot";
 
 export function sha256(value: string): string {
@@ -24,6 +24,7 @@ export function normalizeSourceRequest(request: ReportSourceRequest): ReportSour
       companyId: item.companyId, recordIds: [...item.recordIds].sort((a, b) => a - b),
     })).sort((a, b) => a.companyId - b.companyId),
     accountKind: request.accountKind,
+    accountSelections: request.accountSelections && sortAccountIdentities(request.accountSelections),
     from: request.from,
     asOf: request.asOf,
     maxRows: request.maxRows,

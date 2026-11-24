@@ -1,5 +1,5 @@
 import { templateDefinitionSchema, type TemplateWorksheet, type TemplateSection } from "@shared/reportBuilder/templateDefinition";
-import type { ReportSourceResult } from "@shared/reportBuilder/dataSources";
+import { REPORT_ACCOUNT_KINDS, type ReportAccountKind, type ReportSourceResult } from "@shared/reportBuilder/dataSources";
 import type { ReportSnapshot } from "@shared/reportBuilder/snapshot";
 import {
   WORKSHEET_LAYOUT_LIMITS as L, WorksheetLayoutError, type CellRectangle, type PlannedCell,
@@ -61,7 +61,11 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       header: table ? rect(top, left, 1, width) : null,
       data, empty: table && !rowCount ? rect(top + 1, left, 1, width) : null,
       footer: table?.totals.size ? rect(bounds.bottom, left, 1, width) : null,
-      rowCount, recordIdentities: table?.rows.map((row) => ({ companyId: row.companyId, recordId: row.recordId })), columns: table?.fields.map((field, i) => ({
+      rowCount, recordIdentities: table?.rows.map((row) => ({
+        companyId: row.companyId, recordId: row.recordId,
+        ...(table.section.bindingKey && datasets.get(table.section.bindingKey)?.source === "account-balances" &&
+          REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind) ? { accountKind: row.kind as ReportAccountKind } : {}),
+      })), columns: table?.fields.map((field, i) => ({
         field: field.key, type: field.type, column: left + i,
         data: data ? rect(data.top, left + i, rowCount, 1) : null,
       })) ?? [],

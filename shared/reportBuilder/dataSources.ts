@@ -26,6 +26,22 @@ export const REPORT_ACCOUNT_KINDS = [
 export type ReportAccountKind = (typeof REPORT_ACCOUNT_KINDS)[number];
 
 const positiveId = z.number().int().min(1).max(2147483647);
+export const REPORT_ACCOUNT_SELECTION_LIMIT = 500;
+export const accountIdentitySchema = z.object({
+  companyId: positiveId, accountKind: z.enum(REPORT_ACCOUNT_KINDS), accountId: positiveId,
+}).strict();
+export type ReportAccountIdentity = z.output<typeof accountIdentitySchema>;
+export const accountIdentityKey = (a: ReportAccountIdentity): string =>
+  a.companyId + ":" + a.accountKind + ":" + a.accountId;
+export function sortAccountIdentities(items: readonly ReportAccountIdentity[]): ReportAccountIdentity[] {
+  return [...items].sort((a, b) => a.companyId - b.companyId ||
+    a.accountKind.localeCompare(b.accountKind) || a.accountId - b.accountId)
+    .map(({ companyId, accountKind, accountId }) => ({ companyId, accountKind, accountId }));
+}
+export const accountSelectionSchema = z.array(accountIdentitySchema).min(1).max(REPORT_ACCOUNT_SELECTION_LIMIT)
+  .refine((items) => new Set(items.map(accountIdentityKey)).size === items.length, "Duplicate account selection")
+  .refine((items) => new Set(items.map((a) => a.companyId)).size <= REPORT_SOURCE_LIMITS.companies, "Too many companies");
+
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const parsed = new Date(value + "T00:00:00.000Z");
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && !value.startsWith("0000");
@@ -43,6 +59,7 @@ export const reportSourceRequestSchema = z.object({
   companyRecords: z.array(z.object({ companyId: positiveId, recordIds: ids }).strict())
     .min(1).max(REPORT_SOURCE_LIMITS.companies).optional(),
   accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional(),
+  accountSelections: accountSelectionSchema.optional(),
   from: date.optional(),
   asOf: date.optional(),
   maxRows: z.number().int().min(1).max(REPORT_SOURCE_LIMITS.rows).default(REPORT_SOURCE_LIMITS.rows),
@@ -61,10 +78,19 @@ export const reportSourceRequestSchema = z.object({
     }
   }
   if (request.source === "account-balances") {
-    if (!request.accountKind || (!request.recordIds && !request.companyRecords) || !request.asOf) {
+    if (request.accountSelections) {
+      const selectedCompanies = new Set(request.accountSelections.map((a) => a.companyId));
+      if (request.accountKind || request.recordIds || request.companyRecords ||
+          selectedCompanies.size !== request.companyIds.length ||
+          request.companyIds.some((companyId) => !selectedCompanies.has(companyId)) ||
+          request.accountSelections.length > request.maxRows) {
+        context.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid mixed account selection or scope" });
+      }
+    }
+    if ((!request.accountSelections && (!request.accountKind || (!request.recordIds && !request.companyRecords))) || !request.asOf) {
       context.addIssue({ code: z.ZodIssueCode.custom, message: "Balances require account kind, explicit IDs and as-of date" });
     }
-  } else if (request.accountKind) {
+  } else if (request.accountKind || request.accountSelections) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "Account kind is only supported for balances" });
   }
   if (["posted-voucher-lines", "property-posted-payments", "supplier-partner-offloads"].includes(request.source)) {

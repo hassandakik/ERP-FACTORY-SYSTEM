@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
+import { customerLinksCte } from "../accounting/balances/ledgerBalanceEngineLiveVouchersOf";
 import { getPartyBalances } from "../accounting/balances/ledgerBalanceEngine";
 import {
-  ReportSourceError, type ReportAccountKind, type ReportSourceDescriptor, type ReportSourceRequest, type ReportSourceRow,
+  REPORT_ACCOUNT_KINDS, REPORT_SOURCE_LIMITS, ReportSourceError, type ReportAccountKind, type ReportSourceDescriptor, type ReportSourceRequest, type ReportSourceRow,
 } from "@shared/reportBuilder/dataSources";
 
 const MASTER_TABLES: Record<ReportAccountKind, string> = {
@@ -36,8 +37,11 @@ export async function readAccountBalances(
   if (!kind || !ids?.length || !request.asOf) throw new ReportSourceError("INVALID_REQUEST", "Explicit account selection required");
   const idSql = sql.join(ids.map((id) => sql`${id}`), sql`, `);
   const master = await executor.execute<{ id: number }>(sql`
-    SELECT id FROM ${sql.identifier(MASTER_TABLES[kind])}
-    WHERE company_id = ${companyId} AND id IN (${idSql})
+    WITH ${customerLinksCte(companyId)}
+    SELECT t.id FROM ${sql.identifier(MASTER_TABLES[kind])} t
+    WHERE t.company_id = ${companyId} AND t.id IN (${idSql})
+      ${kind === "factorySupplier" ? sql`` : sql`AND t.deleted_at IS NULL`}
+      ${kind === "ledger" ? sql`AND NOT EXISTS (SELECT 1 FROM customer_links cl WHERE cl.ledger_account_id = t.id)` : sql``}
   `);
   if (master.rows.length !== ids.length) throw new ReportSourceError("MISSING_RECORD", "Required account unavailable");
   const result = await getPartyBalances(executor, { companyId, kind, ids, from: request.from, asOf: request.asOf, memo: false });
@@ -57,4 +61,27 @@ export async function readAccountBalances(
       historicalBaseClosing: party.historicalBaseClosing,
     };
   });
+}
+
+/** Mixed account kinds are batched through the same canonical balance engine.
+ * No synthetic combined account or new ledger arithmetic is introduced.
+ */
+export async function readMixedAccountBalances(
+  executor: DatabaseOrTransaction, request: ReportSourceRequest, companyId: number, checkpoint: () => void
+): Promise<ReportSourceRow[]> {
+  const selections = request.accountSelections?.filter((a) => a.companyId === companyId) ?? [];
+  if (!selections.length) throw new ReportSourceError("MISSING_RECORD", "Required company selection unavailable");
+  const rows: ReportSourceRow[] = [];
+  for (const kind of REPORT_ACCOUNT_KINDS) {
+    const ids = selections.filter((a) => a.accountKind === kind).map((a) => a.accountId).sort((a, b) => a - b);
+    for (let offset = 0; offset < ids.length; offset += REPORT_SOURCE_LIMITS.ids) {
+      checkpoint();
+      rows.push(...await readAccountBalances(executor, {
+        ...request, companyIds: [companyId], accountSelections: undefined, companyRecords: undefined,
+        accountKind: kind, recordIds: ids.slice(offset, offset + REPORT_SOURCE_LIMITS.ids),
+      }, companyId));
+    }
+  }
+  if (rows.length !== selections.length) throw new ReportSourceError("MISSING_RECORD", "Required account selection incomplete");
+  return rows;
 }

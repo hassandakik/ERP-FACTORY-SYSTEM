@@ -5,7 +5,7 @@ import {
   reportSourceRequestSchema, reportRecordIdsForCompany, ReportSourceError, type ReportSourceDescriptor, type ReportSourceId,
   type ReportSourceRequest, type ReportSourceResult, type ReportSourceRow,
 } from "@shared/reportBuilder/dataSources";
-import { ACCOUNT_BALANCE_DESCRIPTOR, readAccountBalances } from "./accountBalanceSource";
+import { ACCOUNT_BALANCE_DESCRIPTOR, readAccountBalances, readMixedAccountBalances } from "./accountBalanceSource";
 import { RECORD_SOURCES, RECORD_SOURCE_BY_ID } from "./sourceCatalog";
 import { readRecordSource } from "./readRecordSource";
 
@@ -23,13 +23,14 @@ export function listReportSourceDescriptors(): readonly ReportSourceDescriptor[]
 }
 
 export function assertReportRows(rows: readonly ReportSourceRow[], descriptor: ReportSourceDescriptor, companyId: number): void {
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   const keys = new Set(descriptor.columns.map((column) => column.key));
   for (const row of rows) {
-    if (row.companyId !== companyId || !Number.isSafeInteger(row.recordId) || row.recordId <= 0 || seen.has(row.recordId)) {
+    const identity = descriptor.id === "account-balances" ? String(row.kind) + ":" + row.recordId : String(row.recordId);
+    if (row.companyId !== companyId || !Number.isSafeInteger(row.recordId) || row.recordId <= 0 || seen.has(identity)) {
       throw new ReportSourceError("SOURCE_CONTRACT", "Invalid or duplicate scoped source identity");
     }
-    seen.add(row.recordId);
+    seen.add(identity);
     if (Object.keys(row).some((key) => !keys.has(key))) {
       throw new ReportSourceError("SOURCE_CONTRACT", "Unexpected source field");
     }
@@ -80,7 +81,7 @@ export async function executeReportSource(
   const recordSource = RECORD_SOURCE_BY_ID.get(request.source);
   const descriptor = request.source === "account-balances" ? ACCOUNT_BALANCE_DESCRIPTOR : recordSource?.descriptor;
   if (!descriptor) throw new ReportSourceError("SOURCE_UNAVAILABLE", "Unsupported report source");
-  const selectedCount = request.companyIds.reduce((count, companyId) =>
+  const selectedCount = request.accountSelections?.length ?? request.companyIds.reduce((count, companyId) =>
     count + (reportRecordIdsForCompany(request, companyId)?.length ?? 0), 0);
   if (selectedCount > request.maxRows) {
     throw new ReportSourceError("SOURCE_LIMIT", "Explicit selection exceeds report row budget");
@@ -95,7 +96,9 @@ export async function executeReportSource(
       ...request, companyIds: [companyId], companyRecords: undefined, recordIds: reportRecordIdsForCompany(request, companyId),
     };
     const next = request.source === "account-balances"
-      ? await readAccountBalances(tx, companyRequest, companyId)
+      ? request.accountSelections
+          ? await readMixedAccountBalances(tx, request, companyId, checkpoint)
+          : await readAccountBalances(tx, companyRequest, companyId)
       : await readRecordSource(tx, recordSource!, companyRequest, companyId, remaining, { pageSize, checkpoint, maxBytes: maxBytes === undefined ? undefined : maxBytes - rowBytes });
     checkpoint();
     if (next.length > remaining) throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds report row budget");

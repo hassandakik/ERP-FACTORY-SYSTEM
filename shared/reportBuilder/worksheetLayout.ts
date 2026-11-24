@@ -1,4 +1,4 @@
-import type { ReportColumnType, ReportCellValue } from "./dataSources";
+import type { ReportColumnType, ReportCellValue, ReportAccountKind } from "./dataSources";
 import type { WorksheetFormatting } from "./worksheetFormatting";
 
 export const WORKSHEET_LAYOUT_LIMITS = { rows: 50000, columns: 512, occupiedCells: 250000, textChars: 32767 } as const;
@@ -26,7 +26,7 @@ export interface SectionRange {
   readonly footer: CellRectangle | null;
   readonly rowCount: number;
   readonly columns: readonly ColumnRange[];
-  readonly recordIdentities?: readonly { companyId: number; recordId: number }[];
+  readonly recordIdentities?: readonly { companyId: number; recordId: number; accountKind?: ReportAccountKind }[];
 }
 export interface PlannedCell {
   readonly row: number;

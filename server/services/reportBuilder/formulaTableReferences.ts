@@ -29,8 +29,11 @@ export function evaluateTableReference(
   if (total.operation !== "sum" || !["decimal", "integer"].includes(column.type)) return fail();
   if (node.op === "record") {
     consume(range.rowCount);
-    const index = range.recordIdentities?.findIndex((identity) => identity.companyId === node.companyId && identity.recordId === node.recordId) ?? -1;
-    if (index < 0 || !column.data) return fail();
+    const matches = (range.recordIdentities ?? []).flatMap((identity, index) =>
+      identity.companyId === node.companyId && identity.recordId === node.recordId &&
+      (node.accountKind === undefined || node.accountKind === identity.accountKind) ? [index] : []);
+    if (matches.length !== 1 || !column.data) return fail();
+    const index = matches[0];
     return checked(boundedAmount(cellAt(column.data.top + index, column.column)?.value), unit);
   }
   if (!range.rowCount) {

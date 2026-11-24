@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REPORT_ACCOUNT_KINDS } from "./dataSources";
 
 export const FORMULA_LIMITS = { formulas: 128, nodesPerFormula: 64, nodes: 4096, rangeReads: 250000, digits: 60 } as const;
 const key = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,79}$/);
@@ -20,7 +21,7 @@ const instruction = z.discriminatedUnion("op", [
   z.object({ key, op: z.literal("total"), ...ref, field: key }).strict(),
   z.object({ key, op: z.enum(["sum", "min", "max"]), ...ref, field: key }).strict(),
   z.object({ key, op: z.literal("average"), ...ref, field: key, scale }).strict(),
-  z.object({ key, op: z.literal("record"), ...ref, field: key, companyId: id, recordId: id }).strict(),
+  z.object({ key, op: z.literal("record"), ...ref, field: key, companyId: id, recordId: id, accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional() }).strict(),
   z.object({ key, op: z.enum(["add", "subtract", "multiply"]), left: key, right: key }).strict(),
   z.object({ key, op: z.literal("divide"), left: key, right: key, scale }).strict(),
   z.object({ key, op: z.enum(["abs", "negate"]), input: key }).strict(),
