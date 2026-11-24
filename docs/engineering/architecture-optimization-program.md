@@ -10,25 +10,25 @@ No production database records are changed by this refactor.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Unified engineering standards | Implemented, unverified (CI pending on the final commit) |
-| 2 | Repository census | Implemented, unverified |
-| 3 | Regression safety foundation | Implemented, unverified |
-| 4 | Backend God-file elimination | Implemented, unverified (no backend file over 300 lines; fan-in/fan-out backlog is Phase 7) |
-| 5 | Frontend God-file elimination | Implemented, unverified (no frontend file over 300 lines) |
+| 1 | Unified engineering standards | Implemented and locally verified; final PR checks required |
+| 2 | Repository census | Implemented and locally verified; final PR checks required |
+| 3 | Regression safety foundation | Implemented and locally verified; final PR checks required |
+| 4 | Backend God-file elimination | Implemented and locally verified (no backend file over 300 lines; fan-in/fan-out backlog is Phase 7) |
+| 5 | Frontend God-file elimination | Implemented and locally verified (no frontend file over 300 lines) |
 | 6 | God-function elimination | Partial |
 | 7 | God-module and dependency restructuring | Partial |
-| 8 | Naming and file organization | Implemented, unverified |
+| 8 | Naming and file organization | Implemented and locally verified; final PR checks required |
 | 9 | Duplication and unnecessary abstraction cleanup | Partial |
-| 10 | Permanent automated enforcement | Implemented, unverified |
-| 11 | Full-system regression and performance verification | Partial (performance not measured) |
+| 10 | Permanent automated enforcement | Implemented and locally verified; final PR checks required |
+| 11 | Full-system regression and performance verification | Regression gates and build comparison verified; full release CI required; runtime performance unmeasured |
 | 12 | Final independent architecture audit | Independent review complete; findings covered by reproduced regressions; final revision checks in PR |
 
 "Partial" means work exists and the remaining scope is listed under that phase below.
 The file-size/naming cleanup and enforcement are the implemented branch deliverable;
 function-complexity, coupling and additional duplication candidates remain explicit review
 backlog. The measured counts are not evidence that every candidate needs a code change.
-"Unverified" means the evidence below was produced locally and in CI runs on earlier heads;
-the final head's CI is the remaining check.
+Local verification covers the integrated source tree, including the completion fixes below.
+Release evidence is the final revision's complete PR checks; earlier-head CI does not certify a later head.
 
 ## Measured before and after
 
@@ -135,11 +135,15 @@ is unchanged. Old/new financial-snapshot display models matched on 2,000 determi
 fixtures. These static/differential checks complement the PostgreSQL regression lanes;
 they do not establish production latency or full workflow certification.
 
-The local focused frontend lane passes **137/137**, with no skipped or missing tests and
-all protected golden files intact. A first run under concurrent heavy compilation timed out
+The local focused lanes pass **477/477 backend tests** on disposable PostgreSQL 18 and
+**137/137 frontend tests**, with no skipped or missing tests and all protected golden files
+intact. The official clean-head architecture ratchet reports **zero findings** on
+`fd3275e89`; its 7,567 application files have zero 300/500-line violations and zero numbered
+module names. Full lint passes 7,741 files with zero errors and zero warnings. A first run under concurrent heavy compilation timed out
 in one permission-gating test; the complete lane passed on the next run without changing
-its timeout or assertion. Local native type checking exceeded workspace memory; a passing
-TypeScript check on the final PR revision is required before merge.
+its timeout or assertion. Parallel native type checking exceeded workspace memory; the same compiler and project
+passed using `--singleThreaded` without excluding files or checks. The production build and
+bundle/runtime dependency verifiers also pass. Final PR checks are still required before merge.
 
 Build diagnostics use one run of each revision with Node 24.22.3 and the same dependency
 lockfile. Main built in 51.1 seconds and the integration candidate in 56.8 seconds under
