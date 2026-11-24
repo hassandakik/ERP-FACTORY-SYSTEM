@@ -4,7 +4,7 @@ import { ReportSourceError } from "@shared/reportBuilder/dataSources";
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 import type { ReportSnapshot } from "@shared/reportBuilder/snapshot";
 import { parseCommand,TemplateError } from "./templateAccess";
-import { loadRunTemplate,recheckRunTemplate,type ReportRunGrant } from "./runAccess";
+import { loadRunTemplate,recheckRunTemplate,type ReportRunGrant,type InternalGenerateCommand } from "./runAccess";
 import { captureReportSnapshot } from "./reportSnapshot";
 import { templateReadinessIssues } from "./templateValidation";
 import { planReportWorksheets } from "./worksheetPlanner";
@@ -12,6 +12,7 @@ import { generatedStorageKey,renderReportArtifact,verifyArtifactBytes,XLSX_CONTE
 import { openGeneratedPreview } from "./reportPreviewReader";
 import { startReportRun,finishReportRun } from "./runRepository";
 import { reportDateAt } from "./snapshotProvenance";
+import {renewScheduledClaim,type ScheduledClaim} from "./scheduledRunQueue";
 const isDenied=(error:unknown)=> (error instanceof TemplateError||error instanceof ReportSourceError)&&error.code==="FORBIDDEN";
 const issue=(code:string,severity:"warning"|"error"="error"):ReportGenerationIssue=>({code,severity});
 function safeIssue(error:unknown):ReportGenerationIssue{
@@ -19,41 +20,55 @@ function safeIssue(error:unknown):ReportGenerationIssue{
 }
 export async function generateReport(input:unknown,grant:ReportRunGrant,store:ReportPrivateStore,options:{signal?:AbortSignal}={}):Promise<ReportGenerationResult>{
   const command=parseCommand(generateReportSchema,input);
+  return generateInternal(command,grant,store,options) as Promise<ReportGenerationResult>;
+}
+export async function generateClaimedReport(command:InternalGenerateCommand,claim:ScheduledClaim,grant:ReportRunGrant,store:ReportPrivateStore,options:{signal?:AbortSignal}={}){
+  if(command.mode!=="scheduled")throw new TemplateError("INVALID_REQUEST","Scheduled command required");
+  return generateInternal(command,grant,store,options,claim);
+}
+async function generateInternal(command:InternalGenerateCommand,grant:ReportRunGrant,store:ReportPrivateStore,options:{signal?:AbortSignal},claim?:ScheduledClaim):Promise<Omit<ReportGenerationResult,"mode">&{mode:InternalGenerateCommand["mode"]}>{
   if(!store||typeof store.get!=="function"||typeof store.putNew!=="function")throw new TemplateError("NOT_READY","Private report storage unavailable");
   const original=await loadRunTemplate(command,grant);
   const {context,definition,definitionSha256,request}=original;
   if(command.reportingDate>reportDateAt(new Date().toISOString(),command.timezone))throw new TemplateError("INVALID_REQUEST","Future reporting date");
   const companyIds=[...new Set(request?.datasets.flatMap(d=>d.request.companyIds)??[])].sort((a,b)=>a-b);
-  const runId=randomUUID();
-  await startReportRun(context,command,runId,definitionSha256,companyIds);
+  const runId=claim?.runId??randomUUID();
+  if(claim){
+    const row=await renewScheduledClaim(context,command,claim);
+    if(row.snapshotMetadata.definitionSha256!==definitionSha256||JSON.stringify(row.snapshotMetadata.companyIds)!==JSON.stringify(companyIds))throw new TemplateError("FORBIDDEN","Scheduled definition or scope changed");
+  }else{
+    if(command.mode==="scheduled")throw new TemplateError("INVALID_REQUEST","Scheduled claim required");
+    await startReportRun(context,{...command,mode:command.mode},runId,definitionSha256,companyIds);
+  }
   let snapshot:ReportSnapshot|null=null;
   let issues:ReportGenerationIssue[]=templateReadinessIssues(definition).map(i=>({...i,severity:"error"}));
   let state:ReportGenerationResult["state"]="blocked";
   let artifact:Parameters<typeof finishReportRun>[0]["artifact"];
   const checkpoint=()=>{if(options.signal?.aborted)throw new ReportSourceError("CANCELLED","Report generation cancelled");};
+  const heartbeat=async()=>{checkpoint();if(claim)await renewScheduledClaim(context,command,claim);};
   try{
-    checkpoint();
-    if(command.mode==="manual"&&typeof grant.validateGenerated!=="function")issues.push(issue("VALIDATION_GATE_UNAVAILABLE"));
+    await heartbeat();
+    if(command.mode!=="preview"&&typeof grant.validateGenerated!=="function")issues.push(issue("VALIDATION_GATE_UNAVAILABLE"));
     if(!issues.length){
       snapshot=request?await captureReportSnapshot(request,grant,options):null;
-      checkpoint();
+      await heartbeat();
       const plan=planReportWorksheets(definition,snapshot);
       const layout=original.layout;
       if(layout&&layout.storageKey!=="reports/"+context.companyId+"/templates/"+layout.id+".xlsx")throw new TemplateError("NOT_READY","Unexpected layout storage key");
       const privateLayout=layout?{bytes:verifyArtifactBytes(await store.get({companyId:context.companyId,key:layout.storageKey,maxBytes:L.bytes}),layout),sha256:layout.sha256}:undefined;
       const output=await renderReportArtifact(plan,privateLayout);
-      checkpoint();
+      await heartbeat();
       // Verify that the same generated bytes are supported by the preview reader.
       const preview=openGeneratedPreview(output.bytes);
       for(let sheetIndex=0;sheetIndex<plan.sheets.length;sheetIndex++){checkpoint();preview({runId,sheetIndex,row:1,column:1});}
-      if(command.mode==="manual"){
+      if(command.mode!=="preview"){
         const verdict=await grant.validateGenerated!({command:structuredClone(command),snapshot,plan,bytes:Buffer.from(output.bytes),sha256:output.sha256});
         if(!verdict||!Array.isArray(verdict.issues)||verdict.issues.length>128)throw new TemplateError("NOT_READY","Validation response invalid");
         issues=verdict.issues.map(i=>{if(!/^[A-Z0-9_]{1,80}$/.test(i.code)||!["warning","error"].includes(i.severity))throw new TemplateError("NOT_READY","Validation response invalid");return {code:i.code,severity:i.severity};});
         if(verdict.ok!==true&&!issues.some(i=>i.severity==="error"))issues.push(issue("VALIDATION_FAILED"));
       }else issues.push(issue("PREVIEW_NOT_APPROVED_FOR_DELIVERY","warning"));
       if(!issues.some(i=>i.severity==="error")){
-        checkpoint();
+        await heartbeat();
         await recheckRunTemplate(command,grant,original);
         const id=randomUUID(),storageKey=generatedStorageKey(context.companyId,runId,id);
         const expiresAt=new Date(Date.now()+(command.mode==="preview"?L.previewHours*3600000:original.template.retentionDays*86400000));
@@ -61,17 +76,17 @@ export async function generateReport(input:unknown,grant:ReportRunGrant,store:Re
         checkpoint();
         await recheckRunTemplate(command,grant,original);
         artifact={companyId:context.companyId,id,kind:"generated",storageKey,filename:"report-"+command.reportingDate+".xlsx",sizeBytes:output.bytes.length,sha256:output.sha256,createdBy:context.actorId,expiresAt};
-        state=command.mode==="manual"?"validated":"blocked";
+        state=command.mode!=="preview"?"validated":"blocked";
       }
     }
   }catch(error){
     artifact=undefined;issues=[safeIssue(error)];state="failed";
     if(isDenied(error)){
       // Do not reveal any captured data or details after permission loss.
-      await finishReportRun({context,command,runId,definitionSha256,companyIds,snapshot:null,issues,state});
+      await finishReportRun({context,command,runId,definitionSha256,companyIds,snapshot:null,issues,state,claim});
       throw error;
     }
   }
-  await finishReportRun({context,command,runId,definitionSha256,companyIds,snapshot,issues,state,artifact});
+  await finishReportRun({context,command,runId,definitionSha256,companyIds,snapshot,issues,state,artifact,claim});
   return {runId,templateId:command.templateId,versionId:command.versionId,mode:command.mode,state,previewReady:command.mode==="preview"&&!!artifact,artifactSha256:artifact?.sha256??null,reportingDate:command.reportingDate,timezone:command.timezone,issues};
 }

@@ -11,15 +11,16 @@ import type { ReportSnapshot } from "@shared/reportBuilder/snapshot";
 import type { WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
 import type { ReportGenerationIssue } from "@shared/reportBuilder/generationCommands";
 export type RunMode="preview"|"manual"|"scheduled";
+export type InternalGenerateCommand=Omit<GenerateReportCommand,"mode">&{mode:RunMode};
 export interface ReportRunGrant extends TemplateGrant,ReportSourceGrant {
   canGenerate(companyId:number,templateId:string,mode:RunMode):Promise<boolean>;
   canReadRun(companyId:number,runId:string):Promise<boolean>;
   canDownloadRun(companyId:number,runId:string):Promise<boolean>;
   // Phase 23 supplies the full independent validation policy. Missing gate blocks
   // manual generation. Preview is NEVER eligible for delivery, even if valid.
-  validateGenerated?(input:{command:GenerateReportCommand;snapshot:ReportSnapshot|null;plan:WorksheetPlan;bytes:Buffer;sha256:string}):Promise<{ok:boolean;issues:ReportGenerationIssue[]}>;
+  validateGenerated?(input:{command:InternalGenerateCommand;snapshot:ReportSnapshot|null;plan:WorksheetPlan;bytes:Buffer;sha256:string}):Promise<{ok:boolean;issues:ReportGenerationIssue[]}>;
 }
-export async function loadRunTemplate(command:GenerateReportCommand,grant:ReportRunGrant) {
+export async function loadRunTemplate(command:InternalGenerateCommand,grant:ReportRunGrant) {
   const context=await templateContext(grant,"read",command.templateId);
   if(typeof grant.canGenerate!=="function"||await grant.canGenerate(context.companyId,command.templateId,command.mode)!==true)throw new TemplateError("FORBIDDEN","Report generation permission denied");
   const loaded=await db.transaction(async tx=>{
@@ -27,7 +28,7 @@ export async function loadRunTemplate(command:GenerateReportCommand,grant:Report
     const template=await repo.getTemplate(command.templateId);
     if(template.archived)throw new TemplateError("ARCHIVED","Archived template cannot generate");
     const version=await repo.getVersion(template.id,command.versionId);
-    if(command.mode==="manual"&&version.state!=="published")throw new TemplateError("NOT_READY","Manual generation requires published template");
+    if(command.mode!=="preview"&&version.state!=="published")throw new TemplateError("NOT_READY","Manual generation requires published template");
     const definition=readDefinition(version);
     await authorizeDefinition(context,definition);
     await repo.validateArtifact(definition,version.sourceArtifactId);
@@ -38,7 +39,7 @@ export async function loadRunTemplate(command:GenerateReportCommand,grant:Report
   for(const dataset of request?.datasets??[])await authorizeReportSource(dataset.request,grant);
   return {...loaded,context,request,definitionSha256:sha256(JSON.stringify(loaded.definition))};
 }
-export async function recheckRunTemplate(command:GenerateReportCommand,grant:ReportRunGrant,original:Awaited<ReturnType<typeof loadRunTemplate>>){
+export async function recheckRunTemplate(command:InternalGenerateCommand,grant:ReportRunGrant,original:Awaited<ReturnType<typeof loadRunTemplate>>){
   const fresh=await loadRunTemplate(command,grant);
   if(fresh.context.companyId!==original.context.companyId||fresh.context.actorId!==original.context.actorId||
     fresh.definitionSha256!==original.definitionSha256||fresh.version.sourceArtifactId!==original.version.sourceArtifactId||
