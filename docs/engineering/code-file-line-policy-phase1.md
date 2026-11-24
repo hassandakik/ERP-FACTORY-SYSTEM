@@ -99,7 +99,7 @@ feature work, where it can be done without artificial fragmentation.
 2. Complete repository census and structural audit — tooling implemented; census execution and candidate review pending.
 3. Regression safety foundation — focused suite manifest and evidence gate implemented; execution and gap review pending.
 4. Backend God-file elimination — SMTP and approved WhatsApp workbook/alias extraction implemented; financial refactors blocked pending census and regression evidence.
-5. Frontend God-file elimination — pending.
+5. Frontend God-file elimination — initial dispatch dashboard presentation extraction implemented; full census and verification pending.
 6. God-function elimination — pending.
 7. God-module and dependency restructuring — pending.
 8. Naming and file organization — pending.
@@ -129,3 +129,7 @@ The financial/service review queue includes monetary FX valuation, factory stock
 ### Phase 4 continuation — stock transfer WhatsApp delivery
 
 The delivery worker retains scheduling, feature flags, maintenance scope, claim and completion transactions and provider dispatch. Immutable workbook rendering/storage/checksum validation and same-chat alias reconciliation are now separate modules; their bodies are moved without changing SQL, conditions, or retry limits. The retry limit is passed from the original owner. Existing module-family contract checks still see both extracted siblings. The existing database worker and Phase 5/6 contract tests are included in the focused regression manifest (57 backend, 16 frontend). No tests or census results are claimed until execution evidence is available.
+
+### Phase 5 initial slice
+
+Dispatch order dashboard summary, charges and manual ERP PO file panels have been extracted without changing hooks, requests, state, callbacks, visible text or DOM structure. Added focused UI behavioral tests and retained the existing source contract through module-family reading. Remaining frontend candidates need census evidence and individual review. Phase 4 remains open.

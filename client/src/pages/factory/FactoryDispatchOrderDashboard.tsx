@@ -1,18 +1,8 @@
-import {
-  AlertTriangle,
-  FileSpreadsheet,
-  FileText,
-  Loader2,
-  Package,
-  RefreshCw,
-  ShieldCheck,
-  Truck,
-  Wallet,
-} from "lucide-react";
+import { AlertTriangle, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { fmtAmount, fmtCount, headerButton, type Props, type Source } from "./FactoryDispatchOrderDashboardTypes";
+import { headerButton, type Props, type Source } from "./FactoryDispatchOrderDashboardTypes";
 import {
   FactoryDispatchOrderDashboardSection,
   FactoryDispatchOrderDashboardSection2,
@@ -20,6 +10,10 @@ import {
 } from "./useFactoryDispatchOrderDashboardState";
 import { FactoryDispatchOrderDashboardSection3 } from "./FactoryDispatchOrderDashboardSection3";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+
+import { DispatchDashboardCharges } from "./DispatchDashboardCharges";
+import { DispatchDashboardPoFiles } from "./DispatchDashboardPoFiles";
+import { DispatchDashboardSummary } from "./DispatchDashboardSummary";
 
 export default function FactoryDispatchOrderDashboard(props: Props) {
   const {
@@ -76,45 +70,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
         )}
         {value && (
           <>
-            <div className="flex flex-wrap gap-2 text-xs">
-              {value.order.customerName && <Badge variant="outline">{value.order.customerName}</Badge>}
-              <Badge variant="outline">{value.order.containerNumber ?? "No container number"}</Badge>
-              <Badge variant="secondary">{label(value.order.status)}</Badge>
-              {value.summary.signed && <Badge variant="outline">Signed reconciliation</Badge>}
-              {value.summary.finalized && (
-                <Badge variant="outline">Invoice {value.invoice?.invoiceNumber ?? value.order.invoiceNumber}</Badge>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-              {(
-                [
-                  [
-                    "Trucks closed",
-                    fmtCount(value.summary.closedTrips) + " / " + fmtCount(value.summary.tripCount),
-                    Truck,
-                  ],
-                  ["Physically scanned", fmtCount(value.summary.uniqueScannedBales) + " bales", Package],
-                  [
-                    "Posted trip receivable",
-                    value.schemaReady ? "$ " + fmtAmount(value.summary.tripCustomerTotal) : "Not installed",
-                    Wallet,
-                  ],
-                  [
-                    "One final invoice",
-                    value.summary.finalized ? "$ " + fmtAmount(value.summary.invoiceTotal) : "Not finalized",
-                    FileText,
-                  ],
-                ] as const
-              ).map(([heading, number, Icon]) => (
-                <div key={heading} className="flex min-w-0 gap-2 rounded-xl border border-border bg-muted/30 p-3">
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-300" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-muted-foreground">{heading}</p>
-                    <p className="mt-1 break-words font-mono text-sm font-semibold">{number}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <DispatchDashboardSummary value={value} label={label} />
             {/* Accounting integrity is checked automatically in the background.
               Healthy/pending checks are not a user task or an operational card. */}
             {(gate.isError ||
@@ -244,95 +200,8 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
                 setSearch={setSearch}
               />
             )}
-            {section === "CHARGES" && (
-              <div className="space-y-2">
-                <p className="text-xs text-muted-foreground">
-                  Billable trip charges and discounts are included in posted trip totals; original loading charges are
-                  separate. Internal costs do not increase the customer invoice.
-                </p>
-                {!value.charges.length && (
-                  <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-                    No charges recorded.
-                  </p>
-                )}
-                {value.charges.map((c) => (
-                  <div
-                    key={c.kind + "-" + c.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3 text-xs"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold">{c.name}</p>
-                        <Badge variant="outline">{c.kind === "ORDER" ? "Original order" : label(c.kind)}</Badge>
-                        <Badge variant="secondary">{label(c.status)}</Badge>
-                      </div>
-                      <p className="mt-1 text-muted-foreground">
-                        {c.dispatchNumber === null ? "Parent loading" : "Trip #" + c.dispatchNumber} ·
-                        {c.accountCode
-                          ? " " + c.accountCode + " — " + (c.accountName ?? "")
-                          : " Ledger account missing"}
-                        {c.offsetAccountCode ? " · Offset " + c.offsetAccountCode : ""}
-                        {c.postedVoucherId ? " · Voucher #" + c.postedVoucherId : ""}
-                      </p>
-                    </div>
-                    <strong className="font-mono text-sm">
-                      {c.kind === "DISCOUNT" ? "− " : ""}$ {fmtAmount(c.amount)}
-                    </strong>
-                  </div>
-                ))}
-                <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-4">
-                  <div>
-                    <p className="text-muted-foreground">Trip billable</p>
-                    <strong>$ {fmtAmount(value.summary.billableCharges)}</strong>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Trip discounts</p>
-                    <strong>$ {fmtAmount(value.summary.discounts)}</strong>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Original order charges</p>
-                    <strong>$ {fmtAmount(value.summary.originalOrderCharges)}</strong>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Posted internal expenses</p>
-                    <strong>$ {fmtAmount(value.summary.internalExpenses)}</strong>
-                  </div>
-                </div>
-              </div>
-            )}
-            {section === "PO_FILES" && (
-              <div className="space-y-2">
-                <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:text-amber-100">
-                  <AlertTriangle className="mr-1.5 inline h-4 w-4" />
-                  Downloading a Factory PO Excel does not import it. Supplier balances are created only when you
-                  manually validate and import it in Normal ERP.
-                </div>
-                {value.trips.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3"
-                  >
-                    <div className="min-w-0 space-y-1 text-xs">
-                      <p className="font-semibold">
-                        Trip #{t.dispatchNumber} · {t.exportedAt ? "File generated" : "File not generated"}
-                      </p>
-                      <p className="text-muted-foreground">
-                        ERP PO: {t.poNumber ?? "—"} · Supplier: {t.supplierCode ?? "—"}
-                      </p>
-                      <p className="text-muted-foreground">
-                        ERP Container: {t.erpContainerNumber ?? "—"} · Generated: {date(t.exportedAt)}
-                      </p>
-                      <p className="text-amber-700 dark:text-amber-300">
-                        Import status: {t.exportedAt ? "Not confirmed by Factory" : "Not exported"}
-                      </p>
-                    </div>
-                    <Button size="sm" variant="outline" onClick={() => onOpenTrip(Number(t.id))}>
-                      <FileSpreadsheet className="mr-1.5 h-4 w-4" /> Open PO export
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
+            {section === "CHARGES" && <DispatchDashboardCharges value={value} label={label} />}
+            {section === "PO_FILES" && <DispatchDashboardPoFiles value={value} date={date} onOpenTrip={onOpenTrip} />}
             {section === "HISTORY" && (
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-2">

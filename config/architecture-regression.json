@@ -70,7 +70,8 @@
       ],
       "frontend": [
         "tests/ui/factory-loading-dispatch-simplified-ui.test.tsx",
-        "tests/ui/factory-container-loading-scan-behavior.test.tsx"
+        "tests/ui/factory-container-loading-scan-behavior.test.tsx",
+        "tests/ui/dispatch-dashboard-panels-behavior.test.tsx"
       ]
     },
     {
