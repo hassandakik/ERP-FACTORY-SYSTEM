@@ -97,7 +97,7 @@ feature work, where it can be done without artificial fragmentation.
 
 1. Unified engineering standards — implementation on dedicated branch; verification pending.
 2. Complete repository census and structural audit — tooling implemented; census execution and candidate review pending.
-3. Regression safety foundation — pending.
+3. Regression safety foundation — focused suite manifest and evidence gate implemented; execution and gap review pending.
 4. Backend God-file elimination — pending.
 5. Frontend God-file elimination — pending.
 6. God-function elimination — pending.
@@ -113,3 +113,9 @@ feature work, where it can be done without artificial fragmentation.
 Run `npm run audit:architecture-census` from a clean Git checkout with installed dependencies and history. The branch-specific PR job runs fixture tests and uploads `architecture-census-report`. The JSON contains the commit, classified per-file inventory, AST function metrics, import edges, SCCs including runtime/type-only distinctions, module coupling, exact and identifier-normalized function clone candidates, risk-ranked findings and recent Git co-change history.
 
 Scope: tracked JS/TS (including module extensions) and policy source types. CSS/SCSS are size-only; logical statement lines and cognitive complexity are explicitly estimates. Nonliteral imports, unresolved imports, syntax diagnostics and skipped files are visible. History covers the most recent 300 nonmerge commits, with commits touching more than 60 tracked source files excluded from pair counts. File/path risk and duplicate signals are screening heuristics, not evidence of a bug or authorization to merge code. No automatic remediation. Phase 2 requires a successful report for the exact branch commit and human/agent classification of significant candidates before certification.
+
+## Phase 3 — regression safety foundation
+
+The existing route manifest, report-response characterization pins and inventory costing snapshots are byte-pinned to the pre-program main commit. The focused suite in `config/architecture-regression.json` covers 11 risk domains, 52 backend suites and 16 frontend suites. It supplements, never replaces, normal full CI. A dedicated branch PR job runs both lanes and records machine-readable results, exact commit, golden hashes and missing or incomplete suites. Backend execution requires explicit disposable local test DB opt-in; no production database access. No golden refresh or snapshot update is allowed merely to pass a refactor.
+
+List with `npm run test:architecture-regression -- --list`. Run `npm run test:architecture-regression -- --lane frontend` or the backend lane on a freshly migrated local heliumdb with NODE_ENV=test and ARCHITECTURE_REGRESSION_DISPOSABLE_DB=1. Before moving sensitive implementations, inspect individual census candidates and their behavioral tests; add missing characterization fixtures against unchanged behavior. Existing coverage contracts may be structural rather than behavioral. Passing the focused suite does not establish exhaustive behavior equivalence, and source-text assertion cleanup must be justified by replacement behavioral evidence. Phase 3 is not certified until both lanes pass and remaining coverage gaps are reviewed.

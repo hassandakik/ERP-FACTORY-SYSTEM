@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "baselineCommit": "fba40c5680adf015d6d8ad86b4bf57acca9c03fc",
+  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors.",
+  "protectedArtifacts": [
+    "config/route-manifest.json",
+    "tests/snapshots/report-characterization.json",
+    "tests/__snapshots__/inventory-costing-characterization.test.ts.snap"
+  ],
+  "domains": [
+    {
+      "domain": "ledger-vouchers",
+      "backend": [
+        "tests/accounting.test.ts",
+        "tests/vouchers.test.ts",
+        "tests/generic-voucher-posting.test.ts",
+        "tests/voucher-with-entries-edit-balance-exact.test.ts",
+        "tests/voucher-lifecycle-service.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/voucher-hydration-behavior.test.ts",
+        "tests/ui/factory-voucher-detail-route.test.tsx"
+      ]
+    },
+    {
+      "domain": "financial-reports-fx",
+      "backend": [
+        "tests/report-endpoint-characterization.test.ts",
+        "tests/monetary-fx-valuation.database.test.ts",
+        "tests/factory-net-position-historical.database.test.ts",
+        "tests/factory-net-position-phase7-reconciliation.test.ts",
+        "tests/net-position-inventory-exact.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/voucher-fx-wallet-payment-hook.test.tsx"
+      ]
+    },
+    {
+      "domain": "supplier-customer",
+      "backend": [
+        "tests/factory-supplier-statement-exact.test.ts",
+        "tests/factory-supplier-single-balance-exact.test.ts",
+        "tests/factory-customer-balance-reconciliation.test.ts",
+        "tests/party-reconciliation-service.test.ts"
+      ],
+      "frontend": []
+    },
+    {
+      "domain": "inventory-production",
+      "backend": [
+        "tests/inventory-costing-characterization.test.ts",
+        "tests/factory-mix-batch-stable-cost.test.ts",
+        "tests/factory-production-accounting-audit.test.ts",
+        "tests/perpetual-inventory-stock-adjustments.test.ts",
+        "tests/stock-write-rollback.test.ts",
+        "tests/canonical-factory-stock-entry-journal.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/factory-location-inventory-page-behavior.test.tsx"
+      ]
+    },
+    {
+      "domain": "dispatch-container",
+      "backend": [
+        "tests/factory-container-lifecycle.test.ts",
+        "tests/factory-dispatch-financial-phase5.test.ts",
+        "tests/factory-dispatch-trip-financial-posting-coverage.test.ts",
+        "tests/factory-loading-dispatch-final-reconciliation.test.ts",
+        "tests/ground-scan-export-reconciliation.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/factory-loading-dispatch-simplified-ui.test.tsx",
+        "tests/ui/factory-container-loading-scan-behavior.test.tsx"
+      ]
+    },
+    {
+      "domain": "intercompany",
+      "backend": [
+        "tests/intercompany-payment-allocation-db.test.ts",
+        "tests/intercompany-linked-physical-delete-postgres.test.ts",
+        "tests/intercompany-normal-voucher-auto-mirror.test.ts",
+        "tests/intercompany-phase5-routes-http-coverage.test.ts"
+      ],
+      "frontend": []
+    },
+    {
+      "domain": "payroll-attendance",
+      "backend": [
+        "tests/attendance-report-payroll-reconciliation.test.ts",
+        "tests/factory-paid-leave-payroll.test.ts",
+        "tests/payroll-worker-payments-atomic.test.ts",
+        "tests/payroll-period-reconciliation.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/payroll-page-behavior.test.tsx",
+        "tests/ui/erp-run-payroll-screen.test.tsx"
+      ]
+    },
+    {
+      "domain": "properties-rent",
+      "backend": [
+        "tests/rental-payment-accounting-reconciliation.test.ts",
+        "tests/rental-payment-deletion-lifecycle.test.ts",
+        "tests/properties-payment-history-reconciliation.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/rentals-hub-navigation.test.tsx"
+      ]
+    },
+    {
+      "domain": "purchase-sales-pos-retail",
+      "backend": [
+        "tests/purchase-order-charge-edit-exact.test.ts",
+        "tests/purchase-order-offloaded-container-transaction-guard.test.ts",
+        "tests/credit-sales-import-exact.test.ts",
+        "tests/pos.test.ts",
+        "tests/retail-pos-inventory-workflow-integration.test.ts",
+        "tests/workflow.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/pos-mutations.test.tsx",
+        "tests/ui/pos-customer-permission-switch.test.tsx"
+      ]
+    },
+    {
+      "domain": "security-api-transactions",
+      "backend": [
+        "tests/route-manifest.test.ts",
+        "tests/route-access-manifest.test.ts",
+        "tests/company-isolation-policy.test.ts",
+        "tests/direct-id-company-isolation.test.ts",
+        "tests/access-control-v2-effective-permissions-http.test.ts",
+        "tests/operational-permission-scope-http.test.ts",
+        "tests/import-atomicity-phase25.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/company-state-isolation.test.ts",
+        "tests/ui/company-context-selection-behavior.test.tsx",
+        "tests/ui/factory-permission-query-gating.test.tsx"
+      ]
+    },
+    {
+      "domain": "exports",
+      "backend": [
+        "tests/export-excel-workbook-behavior.test.ts",
+        "tests/account-statement-pdf-generator-behavior.test.ts",
+        "tests/excel-export.test.ts"
+      ],
+      "frontend": [
+        "tests/ui/order-workbook-exports-behavior.test.ts",
+        "tests/ui/container-export-enhancements-behavior.test.ts"
+      ]
+    }
+  ]
+}
