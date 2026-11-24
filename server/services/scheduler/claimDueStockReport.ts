@@ -47,7 +47,7 @@ export async function withSchedulerPreflightTimeout<T>(label: string, operation:
   }
 }
 
-export async function checkAndRunStockReportStep1() {
+export async function claimDueStockReport() {
   const r = await withSchedulerPreflightTimeout(
     "StockReport settings read",
     pool.query(

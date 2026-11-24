@@ -42,7 +42,7 @@ export interface ScreenFrame {
   capture?: ScreenFeedCapture | null;
 }
 
-export function WatchUserDialogSection2({
+export function WatchUserScreenFrame({
   m,
   screenFrame,
 }: {

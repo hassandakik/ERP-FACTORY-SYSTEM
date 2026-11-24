@@ -15,12 +15,12 @@ import * as schema from "@shared/schema";
 import { getLocationById } from "../inventory";
 import { lockInventoryRow } from "../inventoryRowLock";
 import { DecimalMax } from "./offloadHelpers";
-import type { offloadStep } from "./offloadStep";
+import type { planContainerOffloadCosts } from "./planContainerOffloadCosts";
 import type { DbTransaction } from "../../db";
 
-type OffloadStepResult = Awaited<ReturnType<typeof offloadStep>>;
+type OffloadStepResult = Awaited<ReturnType<typeof planContainerOffloadCosts>>;
 
-export async function offloadStep2({
+export async function receiveOffloadedStockAndDuties({
   off1,
   inventoryCostCorrections,
   tx,

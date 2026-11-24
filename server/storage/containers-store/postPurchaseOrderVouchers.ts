@@ -6,11 +6,11 @@ import { type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
 import type { InsertPurchaseOrder } from "@shared/schema";
 import { getConfiguredIntercompanyCreditAccount } from "../accounting/intercompany";
-import type { createPurchaseOrderStep3 } from "./createPurchaseOrderStep3";
-import type { createPurchaseOrderStep1 } from "./createPurchaseOrderStep1";
-import type { createPurchaseOrderStep2 } from "./createPurchaseOrderStep2";
+import type { resolvePurchaseOrderPostingAccounts } from "./resolvePurchaseOrderPostingAccounts";
+import type { insertPurchaseOrderWithLines } from "./insertPurchaseOrderWithLines";
+import type { resolvePurchaseVoucherDescription } from "./resolvePurchaseVoucherDescription";
 
-export async function createPurchaseOrderStep4(
+export async function postPurchaseOrderVouchers(
   {
     currentCompany,
     parentCompany,
@@ -21,14 +21,14 @@ export async function createPurchaseOrderStep4(
     descBase,
     containerNum,
   }: Pick<
-    Awaited<ReturnType<typeof createPurchaseOrderStep3>>,
+    Awaited<ReturnType<typeof resolvePurchaseOrderPostingAccounts>>,
     "currentCompany" | "parentCompany" | "purchasesAccount"
   > &
     Pick<
-      Extract<Awaited<ReturnType<typeof createPurchaseOrderStep1>>, { done: false }>,
+      Extract<Awaited<ReturnType<typeof insertPurchaseOrderWithLines>>, { done: false }>,
       "poFreight" | "poTotal" | "created"
     > &
-    Pick<Awaited<ReturnType<typeof createPurchaseOrderStep2>>, "descBase" | "containerNum">,
+    Pick<Awaited<ReturnType<typeof resolvePurchaseVoucherDescription>>, "descBase" | "containerNum">,
   voucherDateOverride: string | undefined,
   po: InsertPurchaseOrder,
   tx: DbTransaction

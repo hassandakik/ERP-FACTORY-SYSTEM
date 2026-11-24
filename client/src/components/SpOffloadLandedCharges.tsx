@@ -25,7 +25,7 @@ const CHARGE_TYPES = [
   { value: "parent_agent", label: "Agent via HADI L'SHI" },
 ];
 
-export function SpOffloadDialogSection1({
+export function SpOffloadLandedCharges({
   costs,
   sp,
   container,

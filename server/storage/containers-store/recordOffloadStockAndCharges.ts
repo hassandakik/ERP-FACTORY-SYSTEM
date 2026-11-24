@@ -3,12 +3,12 @@ import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosti
 import { eq, and, isNull } from "drizzle-orm";
 import { inventoryMoney, toInventoryDecimal } from "../../lib/inventoryMath";
 import * as schema from "@shared/schema";
-import { offloadStep2 } from "./offloadStep2";
+import { receiveOffloadedStockAndDuties } from "./receiveOffloadedStockAndDuties";
 import type { DbTransaction } from "../../db";
-import type { offloadContainerStep1 } from "./offloadContainerStep1";
+import type { prepareContainerOffload } from "./prepareContainerOffload";
 
-export async function offloadContainerStep2(
-  { off1, container }: Pick<Awaited<ReturnType<typeof offloadContainerStep1>>, "off1" | "container">,
+export async function recordOffloadStockAndCharges(
+  { off1, container }: Pick<Awaited<ReturnType<typeof prepareContainerOffload>>, "off1" | "container">,
   inventoryCostCorrections: Array<{ stockItemId: number; correctRate: number }>,
   tx: DbTransaction,
   locationId: number,
@@ -22,7 +22,7 @@ export async function offloadContainerStep2(
   transportFees: string,
   transportAccountId: number | null | undefined
 ) {
-  const off2 = await offloadStep2({
+  const off2 = await receiveOffloadedStockAndDuties({
     off1,
     inventoryCostCorrections,
     tx,

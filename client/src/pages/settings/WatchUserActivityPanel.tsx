@@ -44,7 +44,7 @@ export function getPageLabel(route: string): string {
     .join(" ");
 }
 
-export function WatchUserDialogSection3({ m }: { m: ReturnType<typeof useWatchUserDialogModel> }) {
+export function WatchUserActivityPanel({ m }: { m: ReturnType<typeof useWatchUserDialogModel> }) {
   return (
     <div className="w-72 shrink-0 border-l flex flex-col overflow-hidden">
       <div className="px-3 py-2 border-b shrink-0">

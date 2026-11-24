@@ -14,7 +14,7 @@ type PoChargeFields = Pick<
 export const poChargesOf = (po: PoChargeFields) =>
   sumMoney([po.freight, po.surcharge, po.fumigation, po.documentCharges, po.otherCharges]).minus(toMoney(po.discount));
 
-export async function createPurchaseOrderStep1(
+export async function insertPurchaseOrderWithLines(
   tx: DbTransaction,
   po: InsertPurchaseOrder,
   nativeLines: Array<Omit<InsertPOLineItem, "poId">> | undefined

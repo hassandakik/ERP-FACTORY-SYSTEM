@@ -4,7 +4,7 @@ import { type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
 import type { InsertPurchaseOrder } from "@shared/schema";
 
-export async function createPurchaseOrderStep2(po: InsertPurchaseOrder, tx: DbTransaction) {
+export async function resolvePurchaseVoucherDescription(po: InsertPurchaseOrder, tx: DbTransaction) {
   let containerNum = "";
   let supplierDisplayName = "";
   if (po.containerId) {

@@ -4,7 +4,7 @@ import { type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
 import type { InsertPurchaseOrder } from "@shared/schema";
 
-export async function createPurchaseOrderStep3(tx: DbTransaction, po: InsertPurchaseOrder) {
+export async function resolvePurchaseOrderPostingAccounts(tx: DbTransaction, po: InsertPurchaseOrder) {
   // Intercompany PO accounting is controlled only by the current company's
   // explicit companies.parent_company_id link. The legacy global
   // parentCompanyId setting must never turn an unrelated standalone company

@@ -11,7 +11,7 @@ const qualityLabels = {
   waiting: "Waiting",
 } as const;
 
-export function WatchUserDialogSection1({
+export function WatchUserFeedToolbar({
   m,
   username,
   hasScreen,

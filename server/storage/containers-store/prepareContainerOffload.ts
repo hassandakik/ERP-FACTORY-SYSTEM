@@ -1,7 +1,7 @@
 // Extracted from ./offload.ts
-import { offloadStep } from "./offloadStep";
+import { planContainerOffloadCosts } from "./planContainerOffloadCosts";
 
-export async function offloadContainerStep1(
+export async function prepareContainerOffload(
   containerId: number,
   additionalCharges: Array<{ description: string; amount: number; ledgerAccountId: number }>,
   duties: string,
@@ -9,7 +9,7 @@ export async function offloadContainerStep1(
   transferCharges: string,
   transportFees: string
 ) {
-  const off1 = await offloadStep({
+  const off1 = await planContainerOffloadCosts({
     containerId,
     additionalCharges,
     duties,
