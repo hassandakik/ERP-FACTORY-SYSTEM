@@ -11,7 +11,7 @@ import { FactoryInvoiceAdminTotals } from "./factoryinvoicedetail/components/Fac
 import { useFactoryInvoiceDetailPageModel, deriveFactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 import { FactoryInvoiceChargesCard } from "./FactoryInvoiceChargesCard";
 import { FactoryInvoiceLinesTable } from "./FactoryInvoiceLinesTable";
-import { FactoryInvoiceDetailSection1 } from "./FactoryInvoiceDetailSection1";
+import { FactoryInvoiceDetailHeader } from "./FactoryInvoiceDetailHeader";
 
 export default function FactoryInvoiceDetail() {
   const m = useFactoryInvoiceDetailPageModel();
@@ -61,7 +61,7 @@ export default function FactoryInvoiceDetail() {
         }
       />
 
-      <FactoryInvoiceDetailSection1 order={order} m={m} v={v} />
+      <FactoryInvoiceDetailHeader order={order} m={m} v={v} />
 
       {/* ── Dispatch Batch Info Card (Developer only) ───────────────────── */}
       {m.isDeveloper && order.dispatchBatchId && (

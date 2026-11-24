@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
 import { UnifiedAccountingRolloutSection, useUnifiedAccountingRolloutState } from "./useUnifiedAccountingRolloutState";
 import { UnifiedAccountingRolloutCardSection } from "./UnifiedAccountingRolloutCardSection";
-import { UnifiedAccountingRolloutSection1 } from "./UnifiedAccountingRolloutSection1";
+import { UnifiedAccountingReadinessCard } from "./UnifiedAccountingReadinessCard";
 
 export default function UnifiedAccountingRollout() {
   const {
@@ -100,7 +100,7 @@ export default function UnifiedAccountingRollout() {
           {(readiness.error as Error).message}
         </p>
       )}
-      {tab === "readiness" && d && <UnifiedAccountingRolloutSection1 d={d} />}
+      {tab === "readiness" && d && <UnifiedAccountingReadinessCard d={d} />}
       {tab === "reviews" && d && (
         <Card>
           <CardHeader>

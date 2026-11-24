@@ -3,10 +3,10 @@ import { searchAny } from "@shared/searchNormalization";
 import { useCallback, useMemo } from "react";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import type { LineItem, StockItem } from "./purchaseorderedit/types";
-import { usePurchaseOrderEditStatePart1 } from "./usePurchaseOrderEditStatePart1";
+import { usePurchaseOrderEditData } from "./usePurchaseOrderEditData";
 
 export function usePurchaseOrderEditState() {
-  const step1Result = usePurchaseOrderEditStatePart1();
+  const purchaseOrderEditData = usePurchaseOrderEditData();
   const {
     navigate,
     handleBack,
@@ -62,7 +62,7 @@ export function usePurchaseOrderEditState() {
     isFetchingNextPo,
     updateMutation,
     syncParentJvMutation,
-  } = step1Result;
+  } = purchaseOrderEditData;
 
   const handleAddItem = useCallback(() => {
     setItems((previous) => [...previous, { stockItemId: null, itemName: "", quantity: "1", rate: "0" }]);

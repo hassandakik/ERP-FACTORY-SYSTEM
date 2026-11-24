@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Building2 } from "lucide-react";
 import { summaryForCompany } from "./salesReportComparisonModel";
 import { useSalesReportComparisonModel } from "./useSalesReportComparisonState";
-import { SalesReportComparisonSection1 } from "./SalesReportComparisonSection1";
+import { SalesReportComparisonHeader } from "./SalesReportComparisonHeader";
 
 export default function SalesReportComparison() {
   const sc = useSalesReportComparisonModel();
@@ -14,7 +14,7 @@ export default function SalesReportComparison() {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <SalesReportComparisonSection1 sc={sc} />
+      <SalesReportComparisonHeader sc={sc} />
 
       <div className="flex-1 overflow-auto pt-3 sm:p-6">
         {!sc.enabled ? (

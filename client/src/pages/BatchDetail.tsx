@@ -15,8 +15,8 @@ import {
   useBatchDetailState,
   type BatchDetailProps,
 } from "./useBatchDetailState";
-import { BatchDetailSection1 } from "./BatchDetailSection1";
-import { BatchDetailSection2 } from "./BatchDetailSection2";
+import { BatchDetailInfoCard } from "./BatchDetailInfoCard";
+import { BatchDetailEditDialog } from "./BatchDetailEditDialog";
 
 export default function BatchDetail(props: BatchDetailProps) {
   const {
@@ -103,7 +103,7 @@ export default function BatchDetail(props: BatchDetailProps) {
         </div>
       </div>
 
-      <BatchDetailSection1
+      <BatchDetailInfoCard
         batch={batch}
         formatDisplayDate={formatDisplayDate}
         totalWeight={totalWeight}
@@ -204,7 +204,7 @@ export default function BatchDetail(props: BatchDetailProps) {
       </Card>
 
       {/* Edit Dialog */}
-      <BatchDetailSection2
+      <BatchDetailEditDialog
         editOpen={editOpen}
         setEditOpen={setEditOpen}
         editName={editName}

@@ -15,8 +15,8 @@ import {
   type StatementRow,
 } from "./useFactorySupplierStatementState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { FactorySupplierStatementSection1 } from "./FactorySupplierStatementSection1";
-import { FactorySupplierStatementSection2 } from "./FactorySupplierStatementSection2";
+import { FactorySupplierCurrencyGroupCard } from "./FactorySupplierCurrencyGroupCard";
+import { FactorySupplierStatementUsdEstimate } from "./FactorySupplierStatementUsdEstimate";
 
 type FormatDate = (date: string) => string;
 type StatementColumns = RowsExportColumn<StatementRow>[];
@@ -148,7 +148,7 @@ export default function FactorySupplierStatement() {
             const groupOutstanding = parseFloat(group.netPayable || "0");
 
             return (
-              <FactorySupplierStatementSection1
+              <FactorySupplierCurrencyGroupCard
                 key={group.currencyCode}
                 group={group}
                 formatDisplayDate={formatDisplayDate}
@@ -162,7 +162,7 @@ export default function FactorySupplierStatement() {
           })}
 
           {isAdmin && statement.currencyGroups?.length > 0 && (
-            <FactorySupplierStatementSection2
+            <FactorySupplierStatementUsdEstimate
               currenciesInStatement={currenciesInStatement}
               estimatedRates={estimatedRates}
               setEstimatedRates={setEstimatedRates}

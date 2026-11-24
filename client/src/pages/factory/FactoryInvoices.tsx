@@ -17,8 +17,8 @@ import { ShippingAvailabilityTable } from "./factoryshippingcontainers/component
 import { ScheduledContainersTable } from "./factoryshippingcontainers/components/ScheduledContainersTable";
 import { FactoryInvoicesSection, useFactoryInvoicesState } from "./FactoryInvoicesSection";
 import { PeriodFilter } from "@/components/ui/period-filter";
-import { FactoryInvoicesSection1 } from "./FactoryInvoicesSection1";
-import { FactoryInvoicesSection2 } from "./FactoryInvoicesSection2";
+import { FactoryInvoicesFilterTabs } from "./FactoryInvoicesFilterTabs";
+import { FactoryInvoicesSearchToolbar } from "./FactoryInvoicesSearchToolbar";
 
 export default function FactoryInvoices() {
   const {
@@ -128,7 +128,7 @@ export default function FactoryInvoices() {
       {!isLoading && <InvoiceDashboardMetrics orders={scopedOrders} hideTotalsUsd={hideTotalsUsd} />}
       <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm dark:bg-card">
         {/* Toolbar strip */}
-        <FactoryInvoicesSection1
+        <FactoryInvoicesFilterTabs
           statusFilters={statusFilters}
           statusFilter={statusFilter}
           setStatusFilter={setStatusFilter}
@@ -141,7 +141,7 @@ export default function FactoryInvoices() {
         />
 
         {/* Search and column controls retain all existing invoice actions. */}
-        <FactoryInvoicesSection2
+        <FactoryInvoicesSearchToolbar
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
           showMoreFilters={showMoreFilters}

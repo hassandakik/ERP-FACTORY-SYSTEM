@@ -12,14 +12,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { UNDO_TIMEOUT_MS } from "./FactoryPendingLoadingsTypes";
-import { useFactoryPendingLoadingsState } from "./useFactoryPendingLoadingsStatePart2";
+import { useFactoryPendingLoadingsState } from "./useFactoryPendingLoadingsState";
 import {
   FactoryPendingLoadingsDialogSection,
   FactoryPendingLoadingsListPendingLoadings,
 } from "./FactoryPendingLoadingsDialogSection";
 import { ErrorState } from "@/components/ui/page-state";
-import { FactoryPendingLoadingsSection1 } from "./FactoryPendingLoadingsSection1";
-import { FactoryPendingLoadingsSection2 } from "./FactoryPendingLoadingsSection2";
+import { FactoryPendingLoadingsSummary } from "./FactoryPendingLoadingsSummary";
+import { FactoryPendingLoadingsToolbar } from "./FactoryPendingLoadingsToolbar";
 
 export default function FactoryPendingLoadings() {
   const {
@@ -118,7 +118,7 @@ export default function FactoryPendingLoadings() {
         </div>
       )}
 
-      <FactoryPendingLoadingsSection1
+      <FactoryPendingLoadingsSummary
         loads={loads}
         totalBales={totalBales}
         totalKg={totalKg}
@@ -126,7 +126,7 @@ export default function FactoryPendingLoadings() {
         isLoading={isLoading}
       />
 
-      <FactoryPendingLoadingsSection2
+      <FactoryPendingLoadingsToolbar
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
         sortOrder={sortOrder}

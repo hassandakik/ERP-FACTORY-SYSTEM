@@ -12,7 +12,7 @@ import {
   type ScreenWakeLockNavigator,
   type TorchCapabilities,
 } from "./ContinuousPressingScannerTypes";
-import { useContinuousPressingScannerStatePart1 } from "./useContinuousPressingScannerStatePart1";
+import { useContinuousPressingScannerCameraState } from "./useContinuousPressingScannerCameraState";
 
 export function useContinuousPressingScannerState({
   assignment,
@@ -25,7 +25,12 @@ export function useContinuousPressingScannerState({
   onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
   simpleControls?: boolean;
 }) {
-  const step1Result = useContinuousPressingScannerStatePart1(simpleControls, assignment, onBarcode, active);
+  const continuousPressingScannerCameraState = useContinuousPressingScannerCameraState(
+    simpleControls,
+    assignment,
+    onBarcode,
+    active
+  );
   const {
     requested,
     setRequested,
@@ -59,7 +64,7 @@ export function useContinuousPressingScannerState({
     running,
     unlockAudio,
     handleRead,
-  } = step1Result;
+  } = continuousPressingScannerCameraState;
 
   useEffect(() => {
     // The assignment is read through a ref: the effect re-runs only when the

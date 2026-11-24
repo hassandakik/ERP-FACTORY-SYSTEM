@@ -77,8 +77,8 @@ const replaceLineItem = z.strictObject({
   pricePerKg: optionalNumber,
 });
 
-// Callers: CreateProformaDrawerModel.ts, useCustomerLoadingStatePart2.ts,
-// useFactoryLocationInventoryPart2.ts and the Excel import in useFactoryProformasModelPart3.ts.
+// Callers: CreateProformaDrawerModel.ts, useCustomerLoadingActions.ts,
+// useFactoryLocationInventoryActions.ts and the Excel import in useFactoryProformasModelPart3.ts.
 export const bulkCreateProformaInput = {
   query: emptyQuery,
   body: z.strictObject({
@@ -91,7 +91,7 @@ export const bulkCreateProformaInput = {
   }),
 } satisfies RequestSchemas;
 
-// useFactoryLocationInventoryPart2.ts sends { lines: [{ articleCode, productName, quantity, pricePerBale }] }.
+// useFactoryLocationInventoryActions.ts sends { lines: [{ articleCode, productName, quantity, pricePerBale }] }.
 export const replaceProformaLinesInput = {
   params: idParams,
   query: emptyQuery,
@@ -145,7 +145,7 @@ export const priceListFromProformaInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
-// client/src/pages/factory/useFactoryCustomerStatementStatePart1.ts sends [{ articleCode, pricePerBale }].
+// client/src/pages/factory/useFactoryCustomerStatementData.ts sends [{ articleCode, pricePerBale }].
 export const savePriceListInput = {
   params: z.strictObject({ customerId: stringParam }),
   query: destinationQuery,

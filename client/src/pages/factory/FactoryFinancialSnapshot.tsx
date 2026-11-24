@@ -22,8 +22,8 @@ import { SectionHeader } from "./factoryfinancialsnapshot/components/SectionHead
 import { SearchField } from "@/components/ui/search-field";
 import { useFactoryFinancialSnapshotPageModel } from "./FactoryFinancialSnapshotPageModel";
 import { FactoryFinancialSnapshotAccounts } from "./FactoryFinancialSnapshotAccounts";
-import { FactoryFinancialSnapshotSection1 } from "./FactoryFinancialSnapshotSection1";
-import { FactoryFinancialSnapshotSection2 } from "./FactoryFinancialSnapshotSection2";
+import { FactoryFinancialSnapshotSupplierCard } from "./FactoryFinancialSnapshotSupplierCard";
+import { FactoryFinancialSnapshotAdvanceCard } from "./FactoryFinancialSnapshotAdvanceCard";
 export default function FactoryFinancialSnapshot() {
   const m = useFactoryFinancialSnapshotPageModel();
   // Local aliases keep TypeScript's narrowing of computed through allLoading.
@@ -99,7 +99,7 @@ export default function FactoryFinancialSnapshot() {
               {allLoading ? (
                 <KpiCard icon={TrendingDown} title="Supplier Balances" value="—" color="red" loading />
               ) : (
-                <FactoryFinancialSnapshotSection1 m={m} computed={computed} />
+                <FactoryFinancialSnapshotSupplierCard m={m} computed={computed} />
               )}
 
               {/* ── Customer Credit (auto: all Dr customers) ── */}
@@ -161,7 +161,7 @@ export default function FactoryFinancialSnapshot() {
               {allLoading ? (
                 <KpiCard icon={HardHat} title="Worker Advances Outstanding" value="—" color="amber" loading />
               ) : (
-                <FactoryFinancialSnapshotSection2 m={m} computed={computed} />
+                <FactoryFinancialSnapshotAdvanceCard m={m} computed={computed} />
               )}
             </div>
           </div>

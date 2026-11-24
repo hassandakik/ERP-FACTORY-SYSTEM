@@ -13,7 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, Truck, ArrowLeft } from "lucide-react";
 import { fmt, useFactoryDispatchBatchScanState } from "./useFactoryDispatchBatchScanState";
-import { FactoryDispatchBatchScanSection1 } from "./FactoryDispatchBatchScanSection1";
+import { FactoryDispatchBatchScanSummary } from "./FactoryDispatchBatchScanSummary";
 
 export default function FactoryDispatchBatchScan() {
   const {
@@ -140,7 +140,7 @@ export default function FactoryDispatchBatchScan() {
         )}
       </div>
 
-      <FactoryDispatchBatchScanSection1
+      <FactoryDispatchBatchScanSummary
         rideScans={rideScans}
         totalWeight={totalWeight}
         batch={batch}

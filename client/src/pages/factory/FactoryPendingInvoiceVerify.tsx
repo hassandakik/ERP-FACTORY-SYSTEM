@@ -16,12 +16,12 @@ import {
 } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
 import {
   FactoryPendingInvoiceVerifyCardSection,
-  FactoryPendingInvoiceVerifyCardSection2,
+  FactoryPendingInvoiceContainerForm,
   FactoryPendingInvoiceVerifySection,
 } from "./FactoryPendingInvoiceVerifyCardSection";
-import { FactoryPendingInvoiceVerifySection1 } from "./FactoryPendingInvoiceVerifySection1";
-import { FactoryPendingInvoiceVerifySection2 } from "./FactoryPendingInvoiceVerifySection2";
-import { FactoryPendingInvoiceVerifySection3 } from "./FactoryPendingInvoiceVerifySection3";
+import { FactoryPendingInvoiceOrderLinesFallback } from "./FactoryPendingInvoiceOrderLinesFallback";
+import { FactoryPendingInvoiceVerifyActions } from "./FactoryPendingInvoiceVerifyActions";
+import { FactoryPendingInvoiceProformaDialog } from "./FactoryPendingInvoiceProformaDialog";
 
 export default function FactoryPendingInvoiceVerify() {
   const {
@@ -135,7 +135,7 @@ export default function FactoryPendingInvoiceVerify() {
 
       {/* Fallback notice — shown only to Developer role when bale records are missing but order lines cover the data */}
       {!verificationLoading && verification?.dataSource === "order_lines" && currentUser?.role === "Developer" && (
-        <FactoryPendingInvoiceVerifySection1
+        <FactoryPendingInvoiceOrderLinesFallback
           isAdminOrOwner={isAdminOrOwner}
           canChange={canChange}
           setShowRecoverDialog={setShowRecoverDialog}
@@ -188,7 +188,7 @@ export default function FactoryPendingInvoiceVerify() {
 
       <FactoryPendingInvoiceVerifyDetailCard model={model} />
 
-      <FactoryPendingInvoiceVerifyCardSection2
+      <FactoryPendingInvoiceContainerForm
         assignContainerMutation={assignContainerMutation}
         bookingInfo={bookingInfo}
         canChange={canChange}
@@ -226,7 +226,7 @@ export default function FactoryPendingInvoiceVerify() {
         />
       )}
 
-      <FactoryPendingInvoiceVerifySection2
+      <FactoryPendingInvoiceVerifyActions
         isPending={isPending}
         isVerified={isVerified}
         canChange={canChange}
@@ -261,7 +261,7 @@ export default function FactoryPendingInvoiceVerify() {
           (activeProformaId ? `Proforma #${activeProformaId}` : null);
         const proformaLines = viewedMasterProforma?.lines ?? [];
         return (
-          <FactoryPendingInvoiceVerifySection3
+          <FactoryPendingInvoiceProformaDialog
             showViewProformaDialog={showViewProformaDialog}
             setShowViewProformaDialog={setShowViewProformaDialog}
             activeProformaName={activeProformaName}

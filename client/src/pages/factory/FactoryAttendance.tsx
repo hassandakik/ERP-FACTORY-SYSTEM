@@ -18,7 +18,7 @@ import "./factoryTrackingModernPart2.css";
 import "./factoryAttendanceRefresh.css";
 import "./factoryAttendanceRefreshPart2.css";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { useFactoryAttendanceState } from "./useFactoryAttendanceStatePart2";
+import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 import { FactoryAttendanceCardSection } from "./FactoryAttendanceCardSection";
 
 export default function FactoryAttendance() {

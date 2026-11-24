@@ -8,7 +8,7 @@ import { Bot, Loader2, MessageCircle, Trash2, Users } from "lucide-react";
 import { format } from "date-fns";
 import { useChatbotSettingsState, type MySession } from "./useChatbotSettingsState";
 import { EmptyState } from "@/components/ui/page-state";
-export { ChatbotSettingsTabsContentSection2 } from "./ChatbotSettingsTabsContentSection2";
+export { ChatbotSettingsAppliedPatches } from "./ChatbotSettingsAppliedPatches";
 
 export function ChatbotSettingsTabsContentSection({
   allHistoryLoading,

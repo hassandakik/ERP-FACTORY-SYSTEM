@@ -2,10 +2,10 @@
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import type { CombinedInventoryProps, InventoryRow, StockGroupSummary } from "./CombinedInventoryTypes";
-import { useCombinedInventoryStatePart1 } from "./useCombinedInventoryStatePart1";
+import { useCombinedInventoryData } from "./useCombinedInventoryData";
 
 export function useCombinedInventoryState({ headerActions }: CombinedInventoryProps = {}) {
-  const step1Result = useCombinedInventoryStatePart1();
+  const combinedInventoryData = useCombinedInventoryData();
   const {
     search,
     setSearch,
@@ -32,7 +32,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     isLoadingOtw,
     loadedOtwCount,
     calculateCombinedData,
-  } = step1Result;
+  } = combinedInventoryData;
 
   const combinedData = useMemo(() => calculateCombinedData(inventoryRows), [calculateCombinedData, inventoryRows]);
 

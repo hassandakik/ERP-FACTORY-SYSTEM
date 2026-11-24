@@ -1,8 +1,8 @@
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { CheckCircle, FileSpreadsheet, Upload } from "lucide-react";
-import { useErpPOImportStatePart1 } from "./useErpPOImportStatePart1";
-import { useErpPOImportStatePart2 } from "./useErpPOImportStatePart2";
+import { useErpPOImportData } from "./useErpPOImportData";
+import { useErpPOImportActions } from "./useErpPOImportActions";
 
 export function useErpPOImportState() {
   const {
@@ -39,7 +39,7 @@ export function useErpPOImportState() {
     validateMutation,
     validatedAgainstStockItemsAt,
     validationResult,
-  } = useErpPOImportStatePart1();
+  } = useErpPOImportData();
   const {
     handleCancel,
     handleFileChange,
@@ -54,7 +54,7 @@ export function useErpPOImportState() {
     rateLoading,
     refreshStockItems,
     selectedContainer,
-  } = useErpPOImportStatePart2({
+  } = useErpPOImportActions({
     containerNumber,
     file,
     freightPaidBy,

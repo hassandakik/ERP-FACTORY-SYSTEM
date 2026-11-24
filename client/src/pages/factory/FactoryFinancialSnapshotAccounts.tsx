@@ -6,7 +6,7 @@ import { usd } from "./factoryfinancialsnapshot/utils";
 import { KpiCard } from "./factoryfinancialsnapshot/components/KpiCard";
 import { SectionHeader } from "./factoryfinancialsnapshot/components/SectionHeader";
 import type { FactoryFinancialSnapshotPageModel } from "./FactoryFinancialSnapshotPageModel";
-import { FactoryFinancialSnapshotAccountsSection1 } from "./FactoryFinancialSnapshotAccountsSection1";
+import { FactoryFinancialSnapshotCashBankCard } from "./FactoryFinancialSnapshotCashBankCard";
 
 export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSnapshotPageModel }) {
   // Local aliases keep TypeScript's narrowing of computed through allLoading.
@@ -20,7 +20,7 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
         {allLoading ? (
           <KpiCard icon={Wallet} title="Cash & Bank" value="—" color="green" loading />
         ) : (
-          <FactoryFinancialSnapshotAccountsSection1 m={m} computed={computed} />
+          <FactoryFinancialSnapshotCashBankCard m={m} computed={computed} />
         )}
 
         {/* ── Agent Accounts (manual) ── */}

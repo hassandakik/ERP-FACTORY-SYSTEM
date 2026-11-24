@@ -12,9 +12,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
 import type { FactoryMixBatch } from "@shared/schema";
-import { ProductionSummarySection1 } from "./ProductionSummarySection1";
-import { ProductionSummarySection2 } from "./ProductionSummarySection2";
-import { ProductionSummarySection3 } from "./ProductionSummarySection3";
+import { ProductionSummaryKpiCards } from "./ProductionSummaryKpiCards";
+import { ProductionSummaryToday } from "./ProductionSummaryToday";
+import { ProductionSummaryWeekMonth } from "./ProductionSummaryWeekMonth";
 import {
   getToday,
   getWeekStart,
@@ -169,16 +169,16 @@ export default function ProductionSummary() {
         </PageHeader>
       </div>
 
-      <ProductionSummarySection1
+      <ProductionSummaryKpiCards
         totalBalesCount={totalBalesCount}
         totalWeightProduced={totalWeightProduced}
         activeBatchCount={activeBatchCount}
         rawStockAvailable={rawStockAvailable}
       />
 
-      <ProductionSummarySection2 todayCount={todayCount} todayWeight={todayWeight} />
+      <ProductionSummaryToday todayCount={todayCount} todayWeight={todayWeight} />
 
-      <ProductionSummarySection3
+      <ProductionSummaryWeekMonth
         weekCount={weekCount}
         weekWeight={weekWeight}
         monthCount={monthCount}

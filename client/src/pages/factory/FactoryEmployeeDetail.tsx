@@ -8,8 +8,8 @@ import { getAvatarColor } from "@/pages/factory/factoryworkers/utils";
 import { fmt } from "./FactoryEmployeeDetailTypes";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { FactoryEmployeeDetailDialogSection } from "./FactoryEmployeeDetailDialogSection";
-import { FactoryEmployeeDetailSection1 } from "./FactoryEmployeeDetailSection1";
-import { FactoryEmployeeDetailSection2 } from "./FactoryEmployeeDetailSection2";
+import { FactoryEmployeeProfileCard } from "./FactoryEmployeeProfileCard";
+import { FactoryEmployeeWithdrawDialog } from "./FactoryEmployeeWithdrawDialog";
 
 export default function FactoryEmployeeDetail() {
   const {
@@ -106,7 +106,7 @@ export default function FactoryEmployeeDetail() {
         <ArrowLeft className="h-4 w-4" />
       </Button>
 
-      <FactoryEmployeeDetailSection1
+      <FactoryEmployeeProfileCard
         avatarColor={avatarColor}
         fullName={fullName}
         employee={employee}
@@ -226,7 +226,7 @@ export default function FactoryEmployeeDetail() {
       </Dialog>
 
       {/* Withdrawal Dialog */}
-      <FactoryEmployeeDetailSection2
+      <FactoryEmployeeWithdrawDialog
         withdrawOpen={withdrawOpen}
         setWithdrawOpen={setWithdrawOpen}
         fullName={fullName}

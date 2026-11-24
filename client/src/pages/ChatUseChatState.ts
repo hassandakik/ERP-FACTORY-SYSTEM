@@ -1,10 +1,10 @@
 // Extracted from ./Chat.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
 import type { ChatUser } from "./ChatTypes";
-import { useChatStatePart1 } from "./useChatStatePart1";
+import { useChatConversationData } from "./useChatConversationData";
 
 export function useChatState() {
-  const step1Result = useChatStatePart1();
+  const chatConversationData = useChatConversationData();
   const {
     selectedUserId,
     setSelectedUserId,
@@ -33,7 +33,7 @@ export function useChatState() {
     handleTextChange,
     sendMutation,
     clearMutation,
-  } = step1Result;
+  } = chatConversationData;
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

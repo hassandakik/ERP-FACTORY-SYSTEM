@@ -8,8 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
-import { StockInSalesReportDetailSection1 } from "./StockInSalesReportDetailSection1";
-import { StockInSalesReportDetailSection2 } from "./StockInSalesReportDetailSection2";
+import { StockInSalesReportStockInTable } from "./StockInSalesReportStockInTable";
+import { StockInSalesReportSalesTable } from "./StockInSalesReportSalesTable";
 
 export default function StockInSalesReportDetail() {
   const [, navigate] = useLocation();
@@ -135,7 +135,7 @@ export default function StockInSalesReportDetail() {
         </div>
       ) : (
         <>
-          <StockInSalesReportDetailSection1 m={m} />
+          <StockInSalesReportStockInTable m={m} />
 
           <section className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -200,7 +200,7 @@ export default function StockInSalesReportDetail() {
             </div>
           </section>
 
-          <StockInSalesReportDetailSection2 m={m} />
+          <StockInSalesReportSalesTable m={m} />
         </>
       )}
 

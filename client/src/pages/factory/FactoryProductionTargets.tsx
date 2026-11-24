@@ -13,7 +13,7 @@ import { ProductionBonusesLauncher } from "./productiontargets/ProductionBonuses
 import { ProductionTargetNotices } from "./productiontargets/ProductionTargetNotices";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
 import { FactoryProductionTargetsSection } from "./FactoryProductionTargetsSection";
-import { FactoryProductionTargetsSection2 } from "./FactoryProductionTargetsSection2";
+import { FactoryProductionTargetsReportCapture } from "./FactoryProductionTargetsReportCapture";
 import { FactoryProductionTargetsContent } from "./FactoryProductionTargetsContent";
 
 export default function FactoryProductionTargets() {
@@ -203,7 +203,7 @@ export default function FactoryProductionTargets() {
         finalized={finalized}
       />
 
-      <FactoryProductionTargetsSection2
+      <FactoryProductionTargetsReportCapture
         productionReportGroups={productionReportGroups}
         productionReportRef={productionReportRef}
         referenceDate={referenceDate}

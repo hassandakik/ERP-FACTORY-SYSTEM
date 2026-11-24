@@ -7,7 +7,7 @@ import { DetailedHistoryTable } from "./stockentryhistory/DetailedHistoryTable";
 import { HistoryFilters } from "./stockentryhistory/HistoryFilters";
 import { formatDailyNum } from "./stockentryhistory/utils";
 import { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
-import { StockEntryHistorySection1 } from "./StockEntryHistorySection1";
+import { StockEntryHistoryWorkerEntries } from "./StockEntryHistoryWorkerEntries";
 
 export default function StockEntryHistory({ onActiveDateChange }: StockEntryHistoryProps = {}) {
   const seh = useStockEntryHistoryModel({ onActiveDateChange });
@@ -187,7 +187,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                     <td className="px-3 py-2 text-right font-semibold">{formatDailyNum(workerGroup.totalWeight)}</td>
                   </tr>,
                   workerExpanded && (
-                    <StockEntryHistorySection1
+                    <StockEntryHistoryWorkerEntries
                       key={workerGroup.workerKey + "-sub"}
                       workerGroup={workerGroup}
                       seh={seh}

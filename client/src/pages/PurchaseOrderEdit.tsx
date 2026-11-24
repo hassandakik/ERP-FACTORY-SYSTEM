@@ -6,7 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { PageHeader } from "@/components/PageHeader";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import { PurchaseOrderEditSection } from "./PurchaseOrderEditSection";
-import { PurchaseOrderEditSection2 } from "./PurchaseOrderEditSection2";
+import { PurchaseOrderEditCharges } from "./PurchaseOrderEditCharges";
 import { EmptyState } from "@/components/ui/page-state";
 import { PurchaseOrderEditContent } from "./PurchaseOrderEditContent";
 
@@ -168,7 +168,7 @@ export default function PurchaseOrderEdit() {
               totalQuantity={totalQuantity}
             />
 
-            <PurchaseOrderEditSection2
+            <PurchaseOrderEditCharges
               chargesTotal={chargesTotal}
               discount={discount}
               documentCharges={documentCharges}

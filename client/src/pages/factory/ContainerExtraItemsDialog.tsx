@@ -24,7 +24,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient, keyStartsWith } from "@/lib/queryClient";
 import { ContainerExtraExcelPanel } from "./ContainerExtraExcelPanel";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { ContainerExtraItemsDialogSection1, type Product, type ExtraItem } from "./ContainerExtraItemsDialogSection1";
+import { ContainerExtraItemsArticleSearch, type Product, type ExtraItem } from "./ContainerExtraItemsArticleSearch";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
@@ -157,7 +157,7 @@ export function ContainerExtraItemsDialog({
 
         <ContainerExtraExcelPanel endpoint={endpoint} products={products} prices={prices} onImported={refresh} />
 
-        <ContainerExtraItemsDialogSection1
+        <ContainerExtraItemsArticleSearch
           search={search}
           setSearch={setSearch}
           matchingProducts={matchingProducts}

@@ -5,8 +5,8 @@ import { Plus } from "lucide-react";
 import { makeId } from "./factorystatusbuilder/utils";
 import { TabLabel } from "./factorystatusbuilder/components/TabLabel";
 import { StatusColumnsMenu } from "./factorystatusbuilder/components/StatusColumnsMenu";
-import { useFactoryStatusBuilderStatePart1 } from "./useFactoryStatusBuilderStatePart1";
-import { useFactoryStatusBuilderStatePart2 } from "./useFactoryStatusBuilderStatePart2";
+import { useFactoryStatusBuilderData } from "./useFactoryStatusBuilderData";
+import { useFactoryStatusBuilderSheetEditing } from "./useFactoryStatusBuilderSheetEditing";
 
 export function useFactoryStatusBuilderState() {
   const {
@@ -49,7 +49,7 @@ export function useFactoryStatusBuilderState() {
     unlinkCell,
     updateSheet,
     viewMode,
-  } = useFactoryStatusBuilderStatePart1();
+  } = useFactoryStatusBuilderData();
   const {
     addColumn,
     addRow,
@@ -66,7 +66,7 @@ export function useFactoryStatusBuilderState() {
     setCellDirect,
     setColumnHeader,
     setRowLabel,
-  } = useFactoryStatusBuilderStatePart2({
+  } = useFactoryStatusBuilderSheetEditing({
     autosaveTimerRef,
     canCreateSheet,
     canEdit,
@@ -82,7 +82,7 @@ export function useFactoryStatusBuilderState() {
     toast,
     updateSheet,
   });
-  const { handleCellKeyDown } = useFactoryStatusBuilderStatePart3({
+  const { handleCellKeyDown } = useFactoryStatusBuilderCellNavigation({
     activeIdx,
     addColumn,
     canEdit,
@@ -141,7 +141,7 @@ export function useFactoryStatusBuilderState() {
   };
 }
 
-function useFactoryStatusBuilderStatePart3({
+function useFactoryStatusBuilderCellNavigation({
   activeIdx,
   addColumn,
   canEdit,
@@ -150,8 +150,8 @@ function useFactoryStatusBuilderStatePart3({
   localSheets,
   updateSheet,
 }: Pick<
-  Awaited<ReturnType<typeof useFactoryStatusBuilderStatePart1>> &
-    Awaited<ReturnType<typeof useFactoryStatusBuilderStatePart2>>,
+  Awaited<ReturnType<typeof useFactoryStatusBuilderData>> &
+    Awaited<ReturnType<typeof useFactoryStatusBuilderSheetEditing>>,
   "activeIdx" | "addColumn" | "canEdit" | "focusCell" | "hiddenColumnsBySheet" | "localSheets" | "updateSheet"
 >) {
   const handleCellKeyDown = useCallback(

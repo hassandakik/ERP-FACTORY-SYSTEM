@@ -19,9 +19,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { Loader2, AlertTriangle, CheckCircle, Search, Wrench } from "lucide-react";
-import { InventoryRepairSection1, type RebuildResult } from "./InventoryRepairSection1";
-import { InventoryRepairSection2, type ValueRepairRow } from "./InventoryRepairSection2";
-import { InventoryRepairSection3 } from "./InventoryRepairSection3";
+import { InventoryRepairSummaryCard, type RebuildResult } from "./InventoryRepairSummaryCard";
+import { InventoryRepairValueRepairControls, type ValueRepairRow } from "./InventoryRepairValueRepairControls";
+import { InventoryRepairValueRepairTable } from "./InventoryRepairValueRepairTable";
 
 export default function InventoryRepair() {
   const { toast } = useToast();
@@ -181,9 +181,9 @@ export default function InventoryRepair() {
         </CardContent>
       </Card>
 
-      {result && <InventoryRepairSection1 result={result} mode={mode} />}
+      {result && <InventoryRepairSummaryCard result={result} mode={mode} />}
 
-      <InventoryRepairSection2
+      <InventoryRepairValueRepairControls
         previewValueRepair={previewValueRepair}
         valueRepairState={valueRepairState}
         valueRepairRows={valueRepairRows}
@@ -191,7 +191,7 @@ export default function InventoryRepair() {
       />
 
       {valueRepairState === "previewed" && valueRepairRows.length > 0 && (
-        <InventoryRepairSection3 valueRepairRows={valueRepairRows} />
+        <InventoryRepairValueRepairTable valueRepairRows={valueRepairRows} />
       )}
 
       {valueRepairState === "previewed" && valueRepairRows.length === 0 && (
