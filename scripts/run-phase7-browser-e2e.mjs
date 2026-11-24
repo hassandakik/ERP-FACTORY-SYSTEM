@@ -317,6 +317,27 @@ async function pickOption(page, label) {
   throw new Error(`Select option "${label}" was not offered`);
 }
 
+/**
+ * Choose an account in a UnifiedAccountPicker (a popover combobox, not a Radix
+ * select): open it, search by name the way a cashier does, and tap the match.
+ */
+async function pickAccount(page, pickerTestId, label) {
+  await tapTestId(page, pickerTestId);
+  await typeTestId(page, `${pickerTestId}-search`, label);
+  const optionSelector = "[data-radix-popper-content-wrapper] [cmdk-item]";
+  await page.waitForSelector(optionSelector, { visible: true, timeout: timeoutMs });
+  for (const option of await page.$$(optionSelector)) {
+    const text = await option.evaluate((element) => element.textContent?.trim());
+    if (text === label) {
+      await option.click();
+      await waitForSettledUi(page);
+      await waitForText(page, testId(pickerTestId), label);
+      return;
+    }
+  }
+  throw new Error(`Account "${label}" was not offered by ${pickerTestId}`);
+}
+
 async function waitForText(page, selector, expected) {
   await page.waitForFunction(
     (sel, text) => Boolean(document.querySelector(sel)?.textContent?.includes(text)),
@@ -595,8 +616,7 @@ try {
       // Clear and retype the quantity the way a cashier does; the line must stay put.
       await replaceTestIdValue(phonePage, "input-mobile-qty-0", "3");
       await waitForText(phonePage, "[data-pos-mobile-page]", "Qty 3");
-      await tapTestId(phonePage, "select-mobile-payment-account");
-      await pickOption(phonePage, "Phase 7 Cash");
+      await pickAccount(phonePage, "select-mobile-payment-account", "Phase 7 Cash");
       await assertNoHorizontalOverflow(phonePage, "POS");
       await tapTestId(phonePage, "button-mobile-checkout");
 

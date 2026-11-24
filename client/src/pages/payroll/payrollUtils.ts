@@ -29,3 +29,16 @@ export function decodeLocationOption(value: string): { locationId: string; sourc
   const [locationId = "", sourceCompanyId = ""] = (value || "").split(":");
   return { locationId, sourceCompanyId };
 }
+
+/** The worker-payment lines POST /api/payroll/bulk-pay-workers reads: each keyed by `employeeId`. */
+export function bulkPayWorkerLines(
+  workers: { id: number }[],
+  amounts: Record<number, { amount?: string } | undefined>
+): { employeeId: number; amount: string }[] {
+  return workers.map((w) => ({ employeeId: w.id, amount: amounts[w.id]?.amount || "0" }));
+}
+
+/** DELETE /api/employees/:id confirmed past a non-zero balance (the route reads `forceDelete`). */
+export function employeeForceDeleteUrl(employeeId: number): string {
+  return `/api/employees/${employeeId}?forceDelete=true`;
+}
