@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { reportTemplates, reportManualInputHistory, reportAuditEvents } from "@shared/schema";
 import { appendManualInputSchema } from "@shared/reportBuilder/manualInputs";
 import { parseCommand, templateContext, TemplateError, type TemplateGrant } from "./templateAccess";
+import {TemplateRepository,readDefinition} from "./templateRepository";
 export interface ManualInputGrant extends TemplateGrant {
   canWriteManualInput(companyId: number, templateId: string, key: string): Promise<boolean>;
 }
@@ -15,6 +16,10 @@ export async function appendReportManualInput(input: unknown, grant: ManualInput
     const [template] = await tx.select().from(reportTemplates).where(and(eq(reportTemplates.companyId, companyId), eq(reportTemplates.id, command.templateId))).limit(1).for("update");
     if (!template) throw new TemplateError("NOT_FOUND", "Manual input template unavailable");
     if (template.archived) throw new TemplateError("ARCHIVED", "Archived template cannot receive inputs");
+    const repo=new TemplateRepository(tx,context);
+    const definition=readDefinition(await repo.latest(template.id));
+    const matches=definition.bindings.flatMap(b=>b.source==="manual-inputs"&&b.manualInputs?.templateId===template.id?b.manualInputs.entries.filter(e=>e.key===command.key):[]);
+    if(!matches.length||matches.some(e=>e.kind!==command.value.kind||e.kind==="money"&&(command.value.kind!=="money"||e.currency!==command.value.currency)||e.kind==="quantity"&&(command.value.kind!=="quantity"||e.unit!==command.value.unit)))throw new TemplateError("NOT_READY","Manual input key or unit is not declared in latest template");
     const [previous] = await tx.select({ revision: reportManualInputHistory.revision }).from(reportManualInputHistory).where(and(
       eq(reportManualInputHistory.companyId, companyId), eq(reportManualInputHistory.templateId, template.id), eq(reportManualInputHistory.inputKey, command.key)
     )).orderBy(desc(reportManualInputHistory.revision)).limit(1);

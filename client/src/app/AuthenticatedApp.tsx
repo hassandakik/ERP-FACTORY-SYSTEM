@@ -17,6 +17,7 @@ import { useErpScrollRestoration } from "./useErpScrollRestoration";
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
 const FactoryShell = lazy(() => import("./FactoryShell").then((module) => ({ default: module.FactoryShell })));
+const ReportBuilderPilotPage = lazy(() => import("@/pages/ReportBuilderPilotPage"));
 const ErpShell = lazy(() => import("./ErpShell").then((module) => ({ default: module.ErpShell })));
 
 interface AuthenticatedAppProps {
@@ -45,6 +46,9 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
     });
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
+
+  // Explicit pilot URL only; the server remains the authority and defaults off.
+  if(currentLocation==="/report-builder"&&selectedCompany.role==="Developer")return <Suspense fallback={<AppLoadingState/>}><ReportBuilderPilotPage key={String(user.id)+":"+selectedCompany.id} actorId={String(user.id)}/></Suspense>;
 
   const isAdminOwner = user.role === "Admin" || user.role === "Owner" || user.role === "Developer";
   const routeState = resolveAuthenticatedAppRoute({
