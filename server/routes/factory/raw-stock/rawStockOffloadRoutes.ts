@@ -1,5 +1,6 @@
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import { logAudit } from "../../helpers/auditHelpers";
 import type { Express, Request, Response } from "express";
 import { db, type DbTransaction } from "../../../db";
@@ -178,6 +179,12 @@ export function registerRawStockOffloadRoutes(app: Express) {
           // (First-receipt event was recorded at step 3 above, inside this same transaction.)
         }); // ── end transaction ────────────────────────────────────────────────────
 
+        notifyFactoryCommitted({
+          eventType: "FACTORY_CONTAINER_OFFLOADED",
+          companyId, entityType: "factory_container", entityId: containerId,
+          userId: req.session.userId, reference: String(container.containerNumber),
+          title: "Factory container offloaded",
+        });
         res.json({ rawStock: offload.rawStock, commission: rso1.commissionRecord });
       } catch (error: unknown) {
         logger.error("Error offloading container:", { error: error });
