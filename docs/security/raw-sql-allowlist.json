@@ -10902,6 +10902,86 @@
         }
       ],
       "reason": "Thin INSERT ... RETURNING id helper over a rolled-back test client seeding synthetic report-builder fixtures. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "2565ce035d70fd5db38a",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "query-text",
+      "context": "visiblePairs",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: SELECT of owner and source company pairs on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "fc179d10e2427dca0e19",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: DELETE of another owner's rows (expected to affect none) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "76aec326e2f8a2447215",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: DELETE of rows reading an out-of-scope source (expected to affect none) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "7a81b7895b992e96e296",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: UPDATE re-pointing the source company (expected policy refusal) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "434a4e9ccad6f3cd87c8",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: UPDATE re-pointing the owner company (expected policy refusal) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
     }
   ]
 }

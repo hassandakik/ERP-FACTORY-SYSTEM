@@ -5,7 +5,8 @@
     "_orphan_archive_": "Archived orphan rows kept for audit, not used by the app.",
     "factory_edge_": "Factory server sync bookkeeping (cursors, outboxes, receipts); cloud-side state only.",
     "sp_migration_": "One-off supplier/payables migration runs.",
-    "historical_sales_cost_repair_": "One-off repair runs."
+    "historical_sales_cost_repair_": "One-off repair runs.",
+    "report_": "Universal Excel Report Builder: cloud-only templates, encrypted private artifacts, worker claim tokens, manual inputs and WhatsApp recipients; never held by an offline PC."
   },
   "excluded": {
     "daily_export_runs": "Email export runs, cloud only.",
