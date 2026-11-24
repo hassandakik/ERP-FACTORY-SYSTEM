@@ -32,29 +32,28 @@ the final head's CI is the remaining check.
 Application source only (`code-line-policy` categories). Both columns were produced by the
 same census script (this branch's version) so the comparison is like for like:
 **Before** is current `main` (`2183b74`, the merge base). **After** is this branch at
-`21a304f`. The branch contains all of `main`, so the difference is this program's work.
+`9a3487b`. The branch contains all of `main`, so the difference is this program's work.
 
 | Metric | Before (main) | After (branch) |
 |---|---:|---:|
-| Application files | 7,514 | 7,567 |
-| Physical lines | 1,129,851 | 1,130,141 |
-| Logical statement lines | 346,420 | 347,594 |
+| Application files | 7,514 | 7,592 |
+| Physical lines | 1,129,851 | 1,131,712 |
 | Files over 300 lines | 0 | 0 |
 | Files over 500 lines | 0 | 0 |
 | Numbered `PartN`/`StepN`/`SectionN`/`HelperN` modules | 1,344 | 0 |
-| Functions over 75 lines | 5,172 | 5,043 |
-| Functions over 200 lines | 1,391 | 1,344 |
-| Functions over cyclomatic 10 | 3,481 | 3,340 |
-| Functions over cognitive estimate 15 | 2,203 | 2,133 |
-| Functions nested deeper than 4 | 217 | 211 |
+| Functions over 75 lines | 5,172 | 4,989 |
+| Functions over 200 lines | 1,391 | 1,319 |
+| Functions over cyclomatic 10 | 3,481 | 3,298 |
+| Functions over cognitive estimate 15 | 2,203 | 2,106 |
+| Functions nested deeper than 4 | 217 | 209 |
 | Functions with more than 5 parameters | 188 | 180 |
 | Runtime dependency cycles | 13 | 2 (both documented below) |
 | All dependency cycles incl. type-only | 57 | 55 |
 | Cross-layer runtime imports (client↔server, shared→app) | 0 | 0 |
-| Exact duplicate function groups | 46 | 43 |
-| Identifier-normalized duplicate groups | 135 | 129 |
+| Exact duplicate function groups | 46 | 42 |
+| Identifier-normalized duplicate groups | 135 | 128 |
 | Unreachable modules (`scripts/report-dead-code.mjs`) | 96 | 85 |
-| Prioritized backlog candidates | 4,969 | 4,584 |
+| Prioritized backlog candidates | 4,969 | 4,569 |
 
 Files and lines grow slightly because splitting a function into named steps adds
 signatures, and moving code into a module adds its imports. No file was compressed to meet a
@@ -92,8 +91,12 @@ localhost; CI uses PostgreSQL 18).
 - `tests/route-manifest.test.ts`: passes; `config/route-manifest.json` is unchanged, so route
   registration order, guard chains and handler names are unchanged.
 - `node scripts/verify-raw-sql-allowlist.mjs`: 0 errors, 0 outstanding.
-- Architecture debt ratchet against `main` at `21a304f`: 0 findings.
-- Untranslated-text PR ratchet against the previous commit: 2,522 → 2,522.
+- Architecture debt ratchet against `main` at `9a3487b`: 0 findings.
+- Untranslated-text PR ratchet: 2,522 → 2,519 after the read-route batch.
+- Read-route batch: SQL literals across all 51 touched files compared before/after (66 of 67
+  kept; the one removed is the duplicate `UPDATE` above); 288 related backend test files,
+  2,982 tests passed, plus `tsc` and the route-manifest test (the one local failure was the
+  lockfile-hygiene gate tripping on agent worktrees inside the checkout; it does not apply in CI).
 
 Two source-text tests needed their literals updated (no behaviour change): a call-stack
 filter that named the old `useFactoryContainerLoadingScanModel` module, and a literal call
@@ -151,7 +154,7 @@ and splits had pushed to 301–388 lines were brought back by moving cohesive bl
 PO-file spreadsheet input, retail promotion input validation, connectivity sync-log side
 effects, and two single-use locals).
 
-Function splits landed in three reviewed batches, each a separate merge with tsc, the focused
+Function splits landed in four reviewed batches, each a separate merge with tsc, the focused
 regression lanes and the ratchet run before merging:
 - 35 page modules (factory, accounting, reports, settings pages), including a
   financial-snapshot total consolidation whose outputs were checked identical; it only
@@ -159,8 +162,11 @@ regression lanes and the ratchet run before merging:
 - 14 server infrastructure modules (scheduler, notifications, uploads, chatbot import).
 - 25 shared client modules (hooks, contexts, lib helpers).
 
-A fourth batch (26 server read-route modules) is finished on its own branch but not merged:
-it needs the raw-SQL audit register regenerated, which waits on an owner OK.
+- 26 server read-route modules (reports, stats, employee and staff-tracking updates,
+  exchange rates, sheets and sacks, transporter statements). Merged after the owner approved
+  regenerating the raw-SQL audit register; the allowlist of reviewed approvals is unchanged,
+  0 outstanding. The restock and deduct handlers for sheets and sacks ran a byte-identical
+  `UPDATE` with the same parameters in the same transaction; it is now one helper.
 Splits keep every SQL string byte-identical (checked with a literal diff against the base),
 and every split function keeps its signature, so route registration and response shapes are
 unchanged (`config/route-manifest.json` is byte-identical). Costing, rewind, FX valuation,
@@ -187,7 +193,7 @@ dispatch posting and payroll calculations were not split in this program.
 ## Remaining backlog
 
 The census report (`artifacts/architecture-census/report.json`, uploaded by CI for 30 days)
-holds the full prioritized backlog: 4,584 application candidates (measured at `21a304f`), 1,824 of them in
+holds the full prioritized backlog: 4,569 application candidates (measured at `9a3487b`), 1,824 of them in
 financial or inventory code. By owning phase (an entry can have several): Phase 6 functions
 4,385, Phase 7 fan-in/fan-out 128, Phase 9 facade review 123, Phase 8 legacy/version names 17,
 Phase 5 frontend files 2, Phase 4 backend files 1. Highest-scoring entries include `client/src/lib/queryClient.ts`,
