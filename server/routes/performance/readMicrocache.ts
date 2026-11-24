@@ -1,4 +1,4 @@
-import type { Request, RequestHandler } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { checkPOSLocation, requireAuth } from "../../auth";
 import { isRealtimeTelemetryWrite } from "../../../shared/realtimeInvalidation";
 import { startReadMicrocacheCoordinator, type ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
@@ -178,49 +178,57 @@ function createReadMicrocacheController(options: ReadMicrocacheOptions = {}): Re
     res.status(entry.statusCode).type(entry.contentType).send(entry.body);
   }
 
-  const middleware: RequestHandler = (req, res, next) => {
-    const method = req.method.toUpperCase();
+  function isWriteRequest(req: Request, method: string): boolean {
+    return method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !isReadOnlyPost(req);
+  }
 
-    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !isReadOnlyPost(req)) {
-      if (
-        isNonInvalidatingWrite(req) ||
-        isRealtimeTelemetryWrite(method, req.originalUrl || req.url) ||
-        !req.session?.userId
-      ) {
-        return next();
-      }
+  function skipsWriteInvalidation(req: Request, method: string): boolean {
+    return (
+      isNonInvalidatingWrite(req) ||
+      isRealtimeTelemetryWrite(method, req.originalUrl || req.url) ||
+      !req.session?.userId
+    );
+  }
 
-      const invalidation = buildWriteInvalidation(req);
-      let finalized = false;
-      res.once?.("finish", () => {
-        if (finalized) return;
-        finalized = true;
-        if (res.statusCode >= 200 && res.statusCode < 300) publishInvalidation(invalidation);
-      });
-      res.once?.("close", () => {
-        if (finalized) return;
-        finalized = true;
-        publishInvalidation(invalidation);
-      });
-      return next();
-    }
+  // A successful write invalidates once it finishes; a write whose connection
+  // closes first invalidates anyway.
+  function invalidateAfterWrite(req: Request, res: Response): void {
+    const invalidation = buildWriteInvalidation(req);
+    let finalized = false;
+    res.once?.("finish", () => {
+      if (finalized) return;
+      finalized = true;
+      if (res.statusCode >= 200 && res.statusCode < 300) publishInvalidation(invalidation);
+    });
+    res.once?.("close", () => {
+      if (finalized) return;
+      finalized = true;
+      publishInvalidation(invalidation);
+    });
+  }
 
-    if (!isCacheableRead(req)) return next();
-    if (options.cacheEnabled && !options.cacheEnabled()) return next();
+  function bypassesCache(req: Request): boolean {
+    if (!isCacheableRead(req)) return true;
+    if (options.cacheEnabled && !options.cacheEnabled()) return true;
+    return req.headers["x-bypass-request-storm-guard"] !== undefined || req.query?.__refresh === "1";
+  }
 
-    if (req.headers["x-bypass-request-storm-guard"] !== undefined || req.query?.__refresh === "1") {
-      return next();
-    }
-
-    const currentTime = now();
-    const key = buildReadMicrocacheKey(req);
+  // Answers from a fresh cached entry, or from an identical read already in
+  // flight in the current write generation. Returns true when it took the request.
+  function serveCachedOrCoalesced(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+    key: string,
+    currentTime: number
+  ): boolean {
     const cached = cache.get(key);
 
     if (cached && cached.expiresAt > currentTime) {
       cache.delete(key);
       cache.set(key, cached);
       sendEntry(req, res, cached, "HIT");
-      return;
+      return true;
     }
     if (cached) deleteEntry(key);
 
@@ -236,9 +244,60 @@ function createReadMicrocacheController(options: ReadMicrocacheOptions = {}): Re
         },
         () => next()
       );
-      return;
+      return true;
     }
+    return false;
+  }
 
+  function storeEntry(key: string, entry: ReadMicrocacheEntry): void {
+    pruneExpired(now());
+    const previous = cache.get(key);
+    if (previous) cachedBytes -= previous.sizeBytes;
+    cache.set(key, entry);
+    cachedBytes += entry.sizeBytes;
+    counters.stores += 1;
+    trimCache();
+  }
+
+  // Caches a successful JSON body produced in the same write generation the
+  // read started in. Bodies that do not serialize or are too large are not cached.
+  function cacheJsonResponse(
+    req: Request,
+    res: Response,
+    key: string,
+    body: unknown,
+    generationAtStart: number
+  ): ReadMicrocacheEntry | null {
+    if (!(res.statusCode >= 200 && res.statusCode < 300 && generationAtStart === writeGeneration)) return null;
+
+    let entry: ReadMicrocacheEntry | null = null;
+    try {
+      const serialized = JSON.stringify(body);
+      if (serialized === undefined) return entry;
+      const sizeBytes = Buffer.byteLength(serialized, "utf8");
+      if (sizeBytes > maxBodyBytes) return entry;
+      const ttlMs = overrideTtlMs ?? getReadTtlMs(req) ?? 1_000;
+      entry = {
+        expiresAt: now() + ttlMs,
+        statusCode: res.statusCode,
+        body: serialized,
+        contentType: "application/json",
+        etag: makeEtag(serialized),
+        sizeBytes,
+        headers: captureReplayableHeaders(res),
+        scope: buildReadScope(req),
+      };
+      storeEntry(key, entry);
+      setCacheHeaders(res, entry, "MISS");
+    } catch {
+      // Non-serializable responses continue normally and are not cached.
+    }
+    return entry;
+  }
+
+  // Registers this read as the in-flight fill for its key and caches its JSON
+  // response; reads coalesced onto it receive the entry (or null) when it settles.
+  function fillOnMiss(req: Request, res: Response, key: string): void {
     counters.misses += 1;
     const generationAtStart = writeGeneration;
     let resolvePending!: (entry: ReadMicrocacheEntry | null) => void;
@@ -263,38 +322,7 @@ function createReadMicrocacheController(options: ReadMicrocacheOptions = {}): Re
     res.setHeader?.("X-ERP-Read-Cache", "MISS");
     const originalJson = res.json.bind(res);
     res.json = ((body: unknown) => {
-      let entry: ReadMicrocacheEntry | null = null;
-      if (res.statusCode >= 200 && res.statusCode < 300 && generationAtStart === writeGeneration) {
-        try {
-          const serialized = JSON.stringify(body);
-          if (serialized !== undefined) {
-            const sizeBytes = Buffer.byteLength(serialized, "utf8");
-            if (sizeBytes <= maxBodyBytes) {
-              const ttlMs = overrideTtlMs ?? getReadTtlMs(req) ?? 1_000;
-              entry = {
-                expiresAt: now() + ttlMs,
-                statusCode: res.statusCode,
-                body: serialized,
-                contentType: "application/json",
-                etag: makeEtag(serialized),
-                sizeBytes,
-                headers: captureReplayableHeaders(res),
-                scope: buildReadScope(req),
-              };
-              pruneExpired(now());
-              const previous = cache.get(key);
-              if (previous) cachedBytes -= previous.sizeBytes;
-              cache.set(key, entry);
-              cachedBytes += sizeBytes;
-              counters.stores += 1;
-              trimCache();
-              setCacheHeaders(res, entry, "MISS");
-            }
-          }
-        } catch {
-          // Non-serializable responses continue normally and are not cached.
-        }
-      }
+      const entry = cacheJsonResponse(req, res, key, body, generationAtStart);
 
       settle(entry);
       if (entry && etagMatches(req.headers["if-none-match"], entry.etag)) {
@@ -309,7 +337,24 @@ function createReadMicrocacheController(options: ReadMicrocacheOptions = {}): Re
     const settleWithoutEntry = () => settle(null);
     res.once?.("finish", settleWithoutEntry);
     res.once?.("close", settleWithoutEntry);
+  }
 
+  const middleware: RequestHandler = (req, res, next) => {
+    const method = req.method.toUpperCase();
+
+    if (isWriteRequest(req, method)) {
+      if (skipsWriteInvalidation(req, method)) return next();
+      invalidateAfterWrite(req, res);
+      return next();
+    }
+
+    if (bypassesCache(req)) return next();
+
+    const currentTime = now();
+    const key = buildReadMicrocacheKey(req);
+    if (serveCachedOrCoalesced(req, res, next, key, currentTime)) return;
+
+    fillOnMiss(req, res, key);
     return next();
   };
 
