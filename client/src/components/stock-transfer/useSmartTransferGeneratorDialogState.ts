@@ -2,12 +2,12 @@
 import { mergeSmartPreviewLines, validateSmartPreviewLines } from "./smartTransferPreviewUi";
 import type { PerformanceClassification, SmartPreviewLine } from "./smartTransferGeneratorTypes";
 import {
-  useSmartTransferGeneratorDialogStatePart1,
+  useSmartTransferGeneratorFormState,
   makeClientId,
   numberValue,
   type SmartTransferGeneratorDialogProps,
-} from "./useSmartTransferGeneratorDialogStatePart1";
-export type { SmartTransferGeneratorDialogProps } from "./useSmartTransferGeneratorDialogStatePart1";
+} from "./useSmartTransferGeneratorFormState";
+export type { SmartTransferGeneratorDialogProps } from "./useSmartTransferGeneratorFormState";
 
 export function classificationBadge(classification: PerformanceClassification): string {
   switch (classification) {
@@ -31,7 +31,7 @@ export function useSmartTransferGeneratorDialogState({
   onOpenChange,
   onImport,
 }: SmartTransferGeneratorDialogProps) {
-  const step1Result = useSmartTransferGeneratorDialogStatePart1(open);
+  const smartTransferGeneratorFormState = useSmartTransferGeneratorFormState(open);
   const {
     toast,
     destinationLocationId,
@@ -66,7 +66,7 @@ export function useSmartTransferGeneratorDialogState({
     sourceNameById,
     getInventory,
     previewMutation,
-  } = step1Result;
+  } = smartTransferGeneratorFormState;
 
   const toggleSource = (id: number) => {
     if (id === destinationLocationId) return;

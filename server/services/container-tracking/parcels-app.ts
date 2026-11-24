@@ -10,10 +10,10 @@ import { trackViaParcelsAppApi } from "./parcels-app-api";
 import { saveDirectEvents, saveParcelsAppEvents, saveTrackingCheck } from "./persistence";
 import { check17trackQuota } from "./quotas";
 import { ep } from "./validation-progress";
-import { trackViaParcelsAppStep1 } from "./trackViaParcelsAppStep1";
-import { trackViaParcelsAppStep2 } from "./trackViaParcelsAppStep2";
-import { trackViaParcelsAppStep4 } from "./trackViaParcelsAppStep4";
-import { trackViaParcelsAppStep3 } from "./parcels-app-helpers";
+import { trackViaHttpScraper } from "./trackViaHttpScraper";
+import { trackViaMaerskProviders } from "./trackViaMaerskProviders";
+import { trackViaCmaProviders } from "./trackViaCmaProviders";
+import { trackViaCmaCgmApiFallback } from "./parcels-app-helpers";
 
 export async function trackViaParcelsApp(
   containerId: number,
@@ -32,7 +32,7 @@ export async function trackViaParcelsApp(
   lastCheckedAt: Date;
   error: string | null;
 }> {
-  const step1Result = await trackViaParcelsAppStep1(
+  const trackViaHttpScraperResult = await trackViaHttpScraper(
     containerId,
     containerNumber,
     detectedCarrier,
@@ -41,9 +41,9 @@ export async function trackViaParcelsApp(
     currentEta,
     lastCheckedAt
   );
-  if (step1Result.done) return step1Result.value;
-  const { MAERSK_PREFIXES } = step1Result;
-  const step2Result = await trackViaParcelsAppStep2(
+  if (trackViaHttpScraperResult.done) return trackViaHttpScraperResult.value;
+  const { MAERSK_PREFIXES } = trackViaHttpScraperResult;
+  const trackViaMaerskProvidersResult = await trackViaMaerskProviders(
     { MAERSK_PREFIXES },
     containerId,
     containerNumber,
@@ -52,8 +52,8 @@ export async function trackViaParcelsApp(
     now,
     currentEta
   );
-  if (step2Result.done) return step2Result.value;
-  const step3Result = await trackViaParcelsAppStep3(
+  if (trackViaMaerskProvidersResult.done) return trackViaMaerskProvidersResult.value;
+  const cmaCgmApiFallbackResult = await trackViaCmaCgmApiFallback(
     containerId,
     containerNumber,
     detectedCarrier,
@@ -61,8 +61,8 @@ export async function trackViaParcelsApp(
     now,
     currentEta
   );
-  if (step3Result.done) return step3Result.value;
-  const step4Result = await trackViaParcelsAppStep4(
+  if (cmaCgmApiFallbackResult.done) return cmaCgmApiFallbackResult.value;
+  const trackViaCmaProvidersResult = await trackViaCmaProviders(
     containerId,
     containerNumber,
     detectedCarrier,
@@ -71,8 +71,8 @@ export async function trackViaParcelsApp(
     currentEta,
     destinationCountry
   );
-  if (step4Result.done) return step4Result.value;
-  const step5Result = await trackViaParcelsAppStep5(
+  if (trackViaCmaProvidersResult.done) return trackViaCmaProvidersResult.value;
+  const scrapersAndSeventeenTrackResult = await trackViaScrapersAndSeventeenTrack(
     containerId,
     containerNumber,
     detectedCarrier,
@@ -80,7 +80,7 @@ export async function trackViaParcelsApp(
     now,
     currentEta
   );
-  if (step5Result.done) return step5Result.value;
+  if (scrapersAndSeventeenTrackResult.done) return scrapersAndSeventeenTrackResult.value;
 
   // ── Final: ParcelsApp API ─────────────────────────────────────────────────────
   return await trackViaParcelsAppApi(
@@ -94,7 +94,7 @@ export async function trackViaParcelsApp(
   );
 }
 
-async function trackViaParcelsAppStep5(
+async function trackViaScrapersAndSeventeenTrack(
   containerId: number,
   containerNumber: string,
   detectedCarrier: string | null,

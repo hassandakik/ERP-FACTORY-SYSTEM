@@ -8,11 +8,11 @@ import {
   type StockAccountingAuditSnapshot,
 } from "./phase3AccountingAudit";
 import {
-  loadDatabasePhase3AccountingAuditStep1,
+  loadDatabasePhase3AccountingAuditRows,
   asPositiveInteger,
   asDecimal,
   type DrizzleTransaction,
-} from "./loadDatabasePhase3AccountingAuditStep1";
+} from "./loadDatabasePhase3AccountingAuditRows";
 
 type PayrollRow = {
   payroll_id: number;
@@ -51,8 +51,8 @@ export async function loadDatabasePhase3AccountingAudit(input: {
   tx: DrizzleTransaction;
   companyId: number;
 }): Promise<Phase3AccountingAuditInput> {
-  const step1Result = await loadDatabasePhase3AccountingAuditStep1(input);
-  const { tx, companyId, vouchers, payments, sales } = step1Result;
+  const databasePhase3AccountingAuditRows = await loadDatabasePhase3AccountingAuditRows(input);
+  const { tx, companyId, vouchers, payments, sales } = databasePhase3AccountingAuditRows;
 
   const payrollResult = await tx.execute(sql`
     WITH payment_vouchers AS (

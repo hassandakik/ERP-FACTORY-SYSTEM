@@ -62,7 +62,7 @@ import {
   LegacyVoucherEditRedirect,
   Vouchers,
 } from "@/lazyPages";
-import { erpRoutesSection1 } from "./erpRoutesSection1";
+import { erpStockReportAndAdminRoutes } from "./erpStockReportAndAdminRoutes";
 
 interface ErpRoutesProps {
   user: ErpRouteUser;
@@ -290,7 +290,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
           <Redirect replace to="/tracking" />
         </Route>
       )}
-      {erpRoutesSection1({ canAccess, erpAccess, G, R })}
+      {erpStockReportAndAdminRoutes({ canAccess, erpAccess, G, R })}
     </Switch>
   );
 }

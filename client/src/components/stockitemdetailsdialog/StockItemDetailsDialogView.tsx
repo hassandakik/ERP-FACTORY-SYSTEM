@@ -12,7 +12,7 @@ import {
   type StockItemDetailsDialogModel,
 } from "./useStockItemDetailsDialogViewState";
 import { StockItemDetailsDialogViewTabsContentSection } from "./StockItemDetailsDialogViewTabsContentSection";
-import { StockItemDetailsDialogViewTabsContentSection2 } from "./StockItemDetailsDialogViewTabsContentSection2";
+import { StockItemDetailsDialogDetailsTab } from "./StockItemDetailsDialogDetailsTab";
 import { StockItemDetailsDialogViewTabsContent } from "./StockItemDetailsDialogViewTabsContent";
 
 export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDialogModel }) {
@@ -109,7 +109,7 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
               </TabsList>
             </div>
 
-            <StockItemDetailsDialogViewTabsContentSection2
+            <StockItemDetailsDialogDetailsTab
               editedCategoryId={editedCategoryId}
               editedCode={editedCode}
               editedName={editedName}

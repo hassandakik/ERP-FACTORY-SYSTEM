@@ -20,11 +20,11 @@ import {
   reportCaptureFailure,
   scheduleCaptureWork,
 } from "./loadScreenFeedCaptureEngine";
-import { screenFeedStep3 } from "./screenFeedStep3";
-import { screenFeedStep4 } from "./screenFeedStep4";
-import { screenFeedStep5 } from "./screenFeedStep5";
-import { screenFeedStep6 } from "./screenFeedStep6";
-import { screenFeedStep7 } from "./screenFeedStep7";
+import { screenFeedPointerLoop } from "./screenFeedPointerLoop";
+import { screenFeedLifecycleControls } from "./screenFeedLifecycleControls";
+import { screenFeedCaptureTimer } from "./screenFeedCaptureTimer";
+import { screenFeedCaptureCompletion } from "./screenFeedCaptureCompletion";
+import { screenFeedInteractionHandlers } from "./screenFeedInteractionHandlers";
 
 export function useScreenFeed() {
   const busyRef = useRef(false);
@@ -51,8 +51,8 @@ export function useScreenFeed() {
     let disposed = false;
     let lastObservedHref = window.location.href;
     let mutationObserver: MutationObserver | null = null;
-    const step5Result = screenFeedStep5(captureTimerRef, captureDueAtRef);
-    const { clickBuffer, trackedScrollElements, clearCaptureTimer } = step5Result;
+    const screenFeedCaptureTimerResult = screenFeedCaptureTimer(captureTimerRef, captureDueAtRef);
+    const { clickBuffer, trackedScrollElements, clearCaptureTimer } = screenFeedCaptureTimerResult;
 
     function scheduleAt(dueAt: number) {
       if (!watchedRef.current || document.visibilityState !== "visible" || disposed || busyRef.current) return;
@@ -101,7 +101,7 @@ export function useScreenFeed() {
       scheduleAt(Math.max(minGapAt, Math.min(settleAt, maxLatencyAt)));
     }
 
-    const step6Result = screenFeedStep6(
+    const screenFeedCaptureCompletionResult = screenFeedCaptureCompletion(
       lastCaptureAtRef,
       lastCaptureDurationRef,
       watchedRef,
@@ -112,7 +112,7 @@ export function useScreenFeed() {
       lastUploadedClickTsRef,
       consecutiveFailuresRef
     );
-    const { completeCaptureCycle } = step6Result;
+    const { completeCaptureCycle } = screenFeedCaptureCompletionResult;
 
     function finishSchedulingAfterCapture(failed: boolean) {
       if (!watchedRef.current || document.visibilityState !== "visible" || disposed) return;
@@ -198,14 +198,15 @@ export function useScreenFeed() {
       }, interactive);
     }
 
-    const step7Result = screenFeedStep7(
+    const screenFeedInteractionHandlersResult = screenFeedInteractionHandlers(
       { clickBuffer, trackedScrollElements },
       watchedRef,
       pointerRef,
       lastInteractionAtRef,
       markDirty
     );
-    const { onPointerMove, onPointerLeave, noteInteraction, onClick, onInput, onScroll } = step7Result;
+    const { onPointerMove, onPointerLeave, noteInteraction, onClick, onInput, onScroll } =
+      screenFeedInteractionHandlersResult;
     const onResize = () => {
       if (!watchedRef.current) return;
       noteInteraction();
@@ -220,8 +221,14 @@ export function useScreenFeed() {
       markDirty({ urgent: true });
     };
 
-    const step3Result = screenFeedStep3(pointerRef, watchedRef, lastSentPointerRef, tabId, pointerTimerRef);
-    const { sendPointerUpdate, startPointerLoop } = step3Result;
+    const screenFeedPointerLoopResult = screenFeedPointerLoop(
+      pointerRef,
+      watchedRef,
+      lastSentPointerRef,
+      tabId,
+      pointerTimerRef
+    );
+    const { sendPointerUpdate, startPointerLoop } = screenFeedPointerLoopResult;
     const stopPointerLoop = () => {
       if (pointerTimerRef.current) clearInterval(pointerTimerRef.current);
       pointerTimerRef.current = null;
@@ -247,7 +254,7 @@ export function useScreenFeed() {
       });
     };
 
-    const step4Result = screenFeedStep4(
+    const screenFeedLifecycleControlsResult = screenFeedLifecycleControls(
       { startPointerLoop, sendPointerUpdate, onPointerMove, onPointerLeave, onClick },
       clearCaptureTimer,
       stopPointerLoop,
@@ -274,7 +281,8 @@ export function useScreenFeed() {
       onResize,
       onNavigation
     );
-    const { stopCapturing, stopFallbackPolling, unsubscribeTransport, onVisibilityChange } = step4Result;
+    const { stopCapturing, stopFallbackPolling, unsubscribeTransport, onVisibilityChange } =
+      screenFeedLifecycleControlsResult;
 
     return () => {
       disposed = true;

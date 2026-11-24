@@ -8,11 +8,11 @@ import {
   type ReplayScopeInternal,
   type ReplayWriteScope,
 } from "./types";
-import { buildHistoricalReplayScopeInternalStep1, sortNumbers } from "./buildHistoricalReplayScopeInternalStep1";
-import { buildHistoricalReplayScopeInternalStep2 } from "./buildHistoricalReplayScopeInternalStep2";
-import { buildHistoricalReplayScopeInternalStep3 } from "./buildHistoricalReplayScopeInternalStep3";
-import { buildHistoricalReplayScopeInternalStep4 } from "./buildHistoricalReplayScopeInternalStep4";
-import { buildHistoricalReplayScopeInternalStep5 } from "./buildHistoricalReplayScopeInternalStep5";
+import { lockHistoricalReplayScopeRows, sortNumbers } from "./lockHistoricalReplayScopeRows";
+import { selectSafeHistoricalReplaySuppliers } from "./selectSafeHistoricalReplaySuppliers";
+import { planHistoricalReplaySupplierCorrections } from "./planHistoricalReplaySupplierCorrections";
+import { collectHistoricalReplayCorrectionTargets } from "./collectHistoricalReplayCorrectionTargets";
+import { assembleHistoricalReplayScope } from "./assembleHistoricalReplayScope";
 export { captureReplaySnapshot } from "./scope";
 
 export function buildNotFinalizedClause(includeFinalizedBales: boolean): string {
@@ -141,16 +141,21 @@ export async function buildHistoricalReplayScopeInternal(params: {
   executor: ReplayQueryExecutor;
   lockRows?: boolean;
 }): Promise<ReplayScopeInternal> {
-  const step1Result = await buildHistoricalReplayScopeInternalStep1(params);
-  if (step1Result.done) return step1Result.value;
+  const historicalReplayScopeRows = await lockHistoricalReplayScopeRows(params);
+  if (historicalReplayScopeRows.done) return historicalReplayScopeRows.value;
   const { companyId, selectedSupplierIds, includeCompletedBatches, includeFinalizedBales, executor, lockRows } =
-    step1Result;
+    historicalReplayScopeRows;
 
-  const step2Result = await buildHistoricalReplayScopeInternalStep2({ executor, companyId, selectedSupplierIds });
-  if (step2Result.done) return step2Result.value;
-  const { fullPreview, safeSupplierRows, safeSupplierIds, sourceInfos, batchInfoMap, expectedRates } = step2Result;
+  const safeHistoricalReplaySuppliers = await selectSafeHistoricalReplaySuppliers({
+    executor,
+    companyId,
+    selectedSupplierIds,
+  });
+  if (safeHistoricalReplaySuppliers.done) return safeHistoricalReplaySuppliers.value;
+  const { fullPreview, safeSupplierRows, safeSupplierIds, sourceInfos, batchInfoMap, expectedRates } =
+    safeHistoricalReplaySuppliers;
 
-  const step3Result = await buildHistoricalReplayScopeInternalStep3({
+  const historicalReplaySupplierCorrections = await planHistoricalReplaySupplierCorrections({
     executor,
     companyId,
     includeCompletedBatches,
@@ -160,9 +165,9 @@ export async function buildHistoricalReplayScopeInternal(params: {
     expectedRates,
   });
   const { canonicals, canonicalRateByContainer, canonicalTotalUsdByContainer, plan, eligibleClosureBatchIds } =
-    step3Result;
+    historicalReplaySupplierCorrections;
 
-  const step4Result = await buildHistoricalReplayScopeInternalStep4({
+  const historicalReplayCorrectionTargets = await collectHistoricalReplayCorrectionTargets({
     plan,
     eligibleClosureBatchIds,
     canonicals,
@@ -178,7 +183,7 @@ export async function buildHistoricalReplayScopeInternal(params: {
     sourceIdsToUpdate,
     containerIdsToUpdate,
     rawStockIdToContainer,
-  } = step4Result;
+  } = historicalReplayCorrectionTargets;
 
   const availableBaleIdsToUpdate: number[] = [];
   const finalizedBaleIdsToUpdate: number[] = [];
@@ -203,7 +208,7 @@ export async function buildHistoricalReplayScopeInternal(params: {
     }
   }
 
-  return await buildHistoricalReplayScopeInternalStep5(
+  return await assembleHistoricalReplayScope(
     {
       lockRows,
       executor,

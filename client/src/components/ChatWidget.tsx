@@ -2,7 +2,7 @@ import { MessageCircle, X, Circle, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import { useChatWidgetModel } from "./ChatWidgetModel";
-import { ChatWidgetSection1 } from "./ChatWidgetSection1";
+import { ChatWidgetOpenPanel } from "./ChatWidgetOpenPanel";
 
 export function ChatWidget() {
   const m = useChatWidgetModel();
@@ -122,7 +122,7 @@ export function ChatWidget() {
           </button>
         </div>
       ) : (
-        <ChatWidgetSection1
+        <ChatWidgetOpenPanel
           m={m}
           pageContext={pageContext}
           displaySuggestions={displaySuggestions}

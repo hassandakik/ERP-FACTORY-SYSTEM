@@ -7,7 +7,7 @@ import { Plus, X } from "lucide-react";
 import type { EditEmployeeDialogProps } from "./EditEmployeeDialog";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
-import type { Company } from "@/contexts/useCompanyProviderPart1";
+import type { Company } from "@/contexts/useCompanySelectionState";
 
 export function EditEmployeeBaleRatesSectionSection1({
   setEditBalePctRates,

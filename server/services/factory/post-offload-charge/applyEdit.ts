@@ -11,14 +11,14 @@ import type { DbTransaction } from "../../../db";
 import type { PostOffloadMutationParams } from "./types";
 import type { FactoryContainer } from "@shared/schema";
 import {
-  applyPostOffloadChargeEditStep1,
+  lockAndUpdatePostOffloadCharge,
   type LoadCostInputsResult,
   type ComputeRemainingFractionResult,
-} from "./applyPostOffloadChargeEditStep1";
-import { applyPostOffloadChargeEditStep2 } from "./applyPostOffloadChargeEditStep2";
-import { applyPostOffloadChargeEditStep3 } from "./applyPostOffloadChargeEditStep3";
-import { applyPostOffloadChargeEditStep4 } from "./applyPostOffloadChargeEditStep4";
-import { applyPostOffloadChargeEditStep5 } from "./applyPostOffloadChargeEditStep5";
+} from "./lockAndUpdatePostOffloadCharge";
+import { computePostOffloadChargeNewCost } from "./computePostOffloadChargeNewCost";
+import { computePostOffloadChargeDelta } from "./computePostOffloadChargeDelta";
+import { cascadePostOffloadChargeSupplierCost } from "./cascadePostOffloadChargeSupplierCost";
+import { syncPostOffloadChargeDaybookEntry } from "./syncPostOffloadChargeDaybookEntry";
 
 export async function applyPostOffloadChargeEdit({
   params,
@@ -53,7 +53,7 @@ export async function applyPostOffloadChargeEdit({
   dReceivedKg: ComputeRemainingFractionResult["dReceivedKg"];
   dRemainingKg: ComputeRemainingFractionResult["dRemainingKg"];
 }) {
-  const step1Result = await applyPostOffloadChargeEditStep1(
+  const lockAndUpdatePostOffloadChargeResult = await lockAndUpdatePostOffloadCharge(
     params,
     companyId,
     tx,
@@ -63,9 +63,9 @@ export async function applyPostOffloadChargeEdit({
     otherChargeRows,
     userId
   );
-  const { chargeId, chargeData, accountingCtx, chargeRow, oldCost } = step1Result;
+  const { chargeId, chargeData, accountingCtx, chargeRow, oldCost } = lockAndUpdatePostOffloadChargeResult;
 
-  const step2Result = await applyPostOffloadChargeEditStep2(
+  const postOffloadChargeNewCost = await computePostOffloadChargeNewCost(
     tx,
     companyId,
     containerId,
@@ -73,11 +73,11 @@ export async function applyPostOffloadChargeEdit({
     commissionRecord,
     otherChargeRows
   );
-  const { newCost } = step2Result;
+  const { newCost } = postOffloadChargeNewCost;
 
-  const step3Result = applyPostOffloadChargeEditStep3({ oldCost, newCost });
-  const { dFullDelta } = step3Result;
-  const step4Result = await applyPostOffloadChargeEditStep4(
+  const postOffloadChargeDelta = computePostOffloadChargeDelta({ oldCost, newCost });
+  const { dFullDelta } = postOffloadChargeDelta;
+  const postOffloadChargeSupplierCost = await cascadePostOffloadChargeSupplierCost(
     { dFullDelta, chargeRow, chargeData, newCost },
     dFraction,
     params,
@@ -88,9 +88,10 @@ export async function applyPostOffloadChargeEdit({
     supplierId,
     companyId
   );
-  const { dSupplierDelta, isLegacyUnknownBaseline, cascadeResult, dAuthKg, supplierValueBeforeUsd } = step4Result;
+  const { dSupplierDelta, isLegacyUnknownBaseline, cascadeResult, dAuthKg, supplierValueBeforeUsd } =
+    postOffloadChargeSupplierCost;
 
-  const step5Result = await applyPostOffloadChargeEditStep5(
+  const postOffloadChargeDaybookEntry = await syncPostOffloadChargeDaybookEntry(
     { chargeRow, chargeData, chargeId },
     supplierId,
     tx,
@@ -99,7 +100,7 @@ export async function applyPostOffloadChargeEdit({
     container,
     containerId
   );
-  const { supplierLockedRateAfter, newDaybookEntryId } = step5Result;
+  const { supplierLockedRateAfter, newDaybookEntryId } = postOffloadChargeDaybookEntry;
 
   // ── Update voucher in-place ─────────────────────────────────────────────
   let newVoucherId: number | null = chargeRow.voucherId;

@@ -6,12 +6,8 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { isClosedPeriodError } from "../../lib/closedPeriodError";
 import { runInCompanyPostingScope, type ScheduledPostingSkip } from "./scheduledPostingScope";
-import {
-  runRecurringJournalInScopeStep1,
-  periodClosedSkip,
-  type RecurringJournalRunResult,
-} from "./runRecurringJournalInScopeStep1";
-export type { RecurringJournalRunResult } from "./runRecurringJournalInScopeStep1";
+import { postRecurringJournalTx, periodClosedSkip, type RecurringJournalRunResult } from "./postRecurringJournalTx";
+export type { RecurringJournalRunResult } from "./postRecurringJournalTx";
 
 /**
  * Posts one recurrence. It runs in the template company's tenant database
@@ -28,7 +24,7 @@ async function runRecurringJournalInScope(recurring: RecurringJournal): Promise<
   const scheduledFor = recurring.nextRunDate;
 
   try {
-    return await runRecurringJournalInScopeStep1(recurring, scheduledFor);
+    return await postRecurringJournalTx(recurring, scheduledFor);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     const closed = isClosedPeriodError(error);

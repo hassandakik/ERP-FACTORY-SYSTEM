@@ -1,12 +1,12 @@
 // Extracted from ./generateInvoicePdf.ts to keep that module under the source-size cap.
 import { CLR_ACCENT, CLR_BRAND, CLR_WHITE, cellText, type InvoiceData } from "./generateInvoicePdfWrapText";
-import { buildPdfStep1 } from "./buildPdfStep1";
-import { buildPdfStep2 } from "./buildPdfStep2";
-import { buildPdfStep3 } from "./buildPdfStep3";
+import { resolveInvoicePdfLayout } from "./resolveInvoicePdfLayout";
+import { drawInvoicePdfHeader } from "./drawInvoicePdfHeader";
+import { drawInvoicePdfItemRows } from "./drawInvoicePdfItemRows";
 
 // ── PDF renderer ──────────────────────────────────────────────────────────────
 export async function buildPdf(d: InvoiceData): Promise<{ buffer: Buffer; pageCount: number }> {
-  const step1Result = await buildPdfStep1(d);
+  const invoicePdfLayout = await resolveInvoicePdfLayout(d);
   const {
     MARGIN_X,
     MARGIN_Y,
@@ -21,7 +21,7 @@ export async function buildPdf(d: InvoiceData): Promise<{ buffer: Buffer; pageCo
     FONT_HDR,
     doc,
     pdfReady,
-  } = step1Result;
+  } = invoicePdfLayout;
 
   let pageCount = 1; // autoFirstPage adds page 1
 
@@ -77,8 +77,8 @@ export async function buildPdf(d: InvoiceData): Promise<{ buffer: Buffer; pageCo
     innerDividers = [X_QTY, X_RATE, X_AMT, X_CFG, X_PLB, X_TPL];
   }
 
-  const step2Result = buildPdfStep2({ doc, HEADER_BAR_H, MARGIN_X, USABLE_W }, d, isMali, isZmwInvoice);
-  let { y } = step2Result;
+  const invoicePdfHeader = drawInvoicePdfHeader({ doc, HEADER_BAR_H, MARGIN_X, USABLE_W }, d, isMali, isZmwInvoice);
+  let { y } = invoicePdfHeader;
 
   // ── Table column header ───────────────────────────────────────────────────────
   function drawTableHeader(atY: number): number {
@@ -109,7 +109,7 @@ export async function buildPdf(d: InvoiceData): Promise<{ buffer: Buffer; pageCo
     return atY + THR_H;
   }
 
-  const step3Result = buildPdfStep3(
+  const invoicePdfItemRows = drawInvoicePdfItemRows(
     { y, doc, FONT_ROW, MAX_DESC_LINES, ROW_H, LINE_H_PT, PDFKIT_LINE_SAFETY, MARGIN_Y, MARGIN_X, USABLE_W },
     drawTableHeader,
     d,
@@ -132,8 +132,8 @@ export async function buildPdf(d: InvoiceData): Promise<{ buffer: Buffer; pageCo
     COL_TPL_W,
     isZmwInvoice
   );
-  y = step3Result.y;
-  pageCount = step3Result.pageCount;
+  y = invoicePdfItemRows.y;
+  pageCount = invoicePdfItemRows.pageCount;
   doc
     .moveTo(MARGIN_X, y)
     .lineTo(MARGIN_X + USABLE_W, y)

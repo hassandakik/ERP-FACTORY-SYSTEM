@@ -1,12 +1,12 @@
 import { useContext, ReactNode } from "react";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import { CurrencyProviderSection1, CurrencyContext, type Currency } from "./CurrencyProviderSection1";
-import { useCurrencyProviderPart1 } from "./useCurrencyProviderPart1";
-export type { Currency } from "./CurrencyProviderSection1";
+import { CurrencyContextValueProvider, CurrencyContext, type Currency } from "./CurrencyContextValueProvider";
+import { useCurrencyProviderState } from "./useCurrencyProviderState";
+export type { Currency } from "./CurrencyContextValueProvider";
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const step1Result = useCurrencyProviderPart1();
+  const currencyProviderState = useCurrencyProviderState();
   const {
     isLoadingCompany,
     baseCurrency,
@@ -17,7 +17,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     exchangeRate,
     hasExchangeRate,
     setCurrency,
-  } = step1Result;
+  } = currencyProviderState;
 
   const toggleCurrency = () => {
     if (!displayCurrency) return;
@@ -143,7 +143,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <CurrencyProviderSection1
+    <CurrencyContextValueProvider
       selectedCurrency={selectedCurrency}
       setCurrency={setCurrency}
       toggleCurrency={toggleCurrency}

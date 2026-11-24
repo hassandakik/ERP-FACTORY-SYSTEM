@@ -3,9 +3,9 @@ import { logger } from "../../lib/logger";
 import { factoryContainers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
 import { ep } from "./progress-quota";
-import { trackViaParcelsAppStep1 } from "./trackViaParcelsAppStep1";
-import { trackViaParcelsAppStep2 } from "./trackViaParcelsAppStep2";
-import { trackViaParcelsAppStep3 } from "./trackViaParcelsAppStep3";
+import { trackViaHttpScraperAndMaersk } from "./trackViaHttpScraperAndMaersk";
+import { trackViaCmaProviders } from "./trackViaCmaProviders";
+import { trackViaScrapersAndParcelsApi } from "./trackViaScrapersAndParcelsApi";
 
 export async function trackViaParcelsApp(
   containerId: number,
@@ -24,10 +24,16 @@ export async function trackViaParcelsApp(
   lastCheckedAt: Date;
   error: string | null;
 }> {
-  const step1Result = await trackViaParcelsAppStep1(containerId, containerNumber, detectedCarrier, now, currentEta);
-  if (step1Result.done) return step1Result.value;
-  const { CMA_PREFIXES } = step1Result;
-  const step2Result = await trackViaParcelsAppStep2(
+  const trackViaHttpScraperAndMaerskResult = await trackViaHttpScraperAndMaersk(
+    containerId,
+    containerNumber,
+    detectedCarrier,
+    now,
+    currentEta
+  );
+  if (trackViaHttpScraperAndMaerskResult.done) return trackViaHttpScraperAndMaerskResult.value;
+  const { CMA_PREFIXES } = trackViaHttpScraperAndMaerskResult;
+  const trackViaCmaProvidersResult = await trackViaCmaProviders(
     { CMA_PREFIXES },
     containerId,
     containerNumber,
@@ -38,9 +44,9 @@ export async function trackViaParcelsApp(
     destinationCountry,
     manualCarrierHint
   );
-  if (step2Result.done) return step2Result.value;
-  const { MAERSK_PREFIXES_FC } = step2Result;
-  const step3Result = await trackViaParcelsAppStep3(
+  if (trackViaCmaProvidersResult.done) return trackViaCmaProvidersResult.value;
+  const { MAERSK_PREFIXES_FC } = trackViaCmaProvidersResult;
+  const trackViaScrapersAndParcelsApiResult = await trackViaScrapersAndParcelsApi(
     { CMA_PREFIXES, MAERSK_PREFIXES_FC },
     containerId,
     containerNumber,
@@ -50,9 +56,9 @@ export async function trackViaParcelsApp(
     destinationCountry,
     manualCarrierHint
   );
-  if (step3Result.done) return step3Result.value;
-  const { finalEta, lastDescription, lastEventDate, lastLocation, lastStatus } = step3Result;
-  await trackViaParcelsAppStep4(
+  if (trackViaScrapersAndParcelsApiResult.done) return trackViaScrapersAndParcelsApiResult.value;
+  const { finalEta, lastDescription, lastEventDate, lastLocation, lastStatus } = trackViaScrapersAndParcelsApiResult;
+  await saveParcelsAppTrackingResult(
     { finalEta, lastDescription, lastEventDate, lastStatus },
     containerId,
     containerNumber,
@@ -63,14 +69,14 @@ export async function trackViaParcelsApp(
   return { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null };
 }
 
-async function trackViaParcelsAppStep4(
+async function saveParcelsAppTrackingResult(
   {
     finalEta,
     lastDescription,
     lastEventDate,
     lastStatus,
   }: Pick<
-    Extract<Awaited<ReturnType<typeof trackViaParcelsAppStep3>>, { done: false }>,
+    Extract<Awaited<ReturnType<typeof trackViaScrapersAndParcelsApi>>, { done: false }>,
     "finalEta" | "lastDescription" | "lastEventDate" | "lastStatus"
   >,
   containerId: number,

@@ -22,13 +22,13 @@ import {
   LIVE,
   check,
   rows,
-  runAccountingIntegrityDiagnosticStep1,
+  runIntegrityVoucherAndLineChecks,
   type IntegrityCheck,
   type IntegrityStatus,
-} from "./runAccountingIntegrityDiagnosticStep1";
-import { runAccountingIntegrityDiagnosticStep2 } from "./runAccountingIntegrityDiagnosticStep2";
-import { runAccountingIntegrityDiagnosticStep3 } from "./runAccountingIntegrityDiagnosticStep3";
-export type { IntegrityCheck, IntegrityStatus } from "./runAccountingIntegrityDiagnosticStep1";
+} from "./runIntegrityVoucherAndLineChecks";
+import { runIntegrityPartyBalanceChecks } from "./runIntegrityPartyBalanceChecks";
+import { runIntegrityGuardChecks } from "./runIntegrityGuardChecks";
+export type { IntegrityCheck, IntegrityStatus } from "./runIntegrityVoucherAndLineChecks";
 
 export interface AccountingIntegrityReport {
   companyId: number;
@@ -47,9 +47,9 @@ export { CANONICAL_ACCOUNT_TYPES };
 const SP_LINK_TABLES = ["sp_containers", "vouchers"] as const;
 
 export async function runAccountingIntegrityDiagnostic(companyId: number): Promise<AccountingIntegrityReport> {
-  const { checks, lineAmount, trialBalance } = await runAccountingIntegrityDiagnosticStep1(companyId);
-  const { accounts } = await runAccountingIntegrityDiagnosticStep2({ checks, lineAmount }, companyId);
-  await runAccountingIntegrityDiagnosticStep3({ accounts, checks }, companyId);
+  const { checks, lineAmount, trialBalance } = await runIntegrityVoucherAndLineChecks(companyId);
+  const { accounts } = await runIntegrityPartyBalanceChecks({ checks, lineAmount }, companyId);
+  await runIntegrityGuardChecks({ accounts, checks }, companyId);
   const { status } = await runAccountingIntegrityDiagnosticStep4({ checks }, companyId);
 
   return {
@@ -66,7 +66,7 @@ export async function runAccountingIntegrityDiagnostic(companyId: number): Promi
 }
 
 async function runAccountingIntegrityDiagnosticStep4(
-  { checks }: Pick<Awaited<ReturnType<typeof runAccountingIntegrityDiagnosticStep1>>, "checks">,
+  { checks }: Pick<Awaited<ReturnType<typeof runIntegrityVoucherAndLineChecks>>, "checks">,
   companyId: number
 ) {
   // 13. Commission held outside the container (wave 14): on a raw-stock row

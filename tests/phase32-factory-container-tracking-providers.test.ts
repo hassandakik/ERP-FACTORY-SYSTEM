@@ -80,7 +80,7 @@ vi.mock("../server/services/factory-container-tracking/progress-quota", () => ({
   ep: harness.ep,
   initProgress: harness.initProgress,
 }));
-vi.mock("../server/services/factory-container-tracking/track-one", () => ({
+vi.mock("../server/services/factory-container-tracking/parcels-app-fallback", () => ({
   trackViaParcelsAppFallback: harness.fallback,
 }));
 

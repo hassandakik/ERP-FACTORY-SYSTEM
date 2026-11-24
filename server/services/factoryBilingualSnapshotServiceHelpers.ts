@@ -1,5 +1,5 @@
 // Extracted from ./factoryBilingualSnapshotService.ts
-import { type FactoryBilingualSnapshotTarget } from "./targetScopeGuardStep1";
+import { type FactoryBilingualSnapshotTarget } from "./snapshotTargetScopeGuard";
 
 const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
 

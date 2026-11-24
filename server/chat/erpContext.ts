@@ -12,8 +12,8 @@ import * as schema from "@shared/schema";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { toMoney } from "../lib/money";
 import { erpContextStep } from "./erpContextStep";
-import { erpContextStep2 } from "./erpContextStep2";
-import { erpContextStep3 } from "./erpContextStep3";
+import { loadErpSalesAndPricingContext } from "./loadErpSalesAndPricingContext";
+import { loadErpBalancesAndInventoryContext } from "./loadErpBalancesAndInventoryContext";
 
 type GetERPContextResult = Awaited<ReturnType<typeof getERPContext>>;
 
@@ -95,7 +95,7 @@ export async function getERPContext(companyId: number) {
     purchaseOrders,
     containerSales,
   } = erc1;
-  const erc2 = await erpContextStep2({ erc1, companyId });
+  const erc2 = await loadErpSalesAndPricingContext({ erc1, companyId });
   const {
     todaysSales,
     thisMonthSales,
@@ -106,7 +106,7 @@ export async function getERPContext(companyId: number) {
     salesByGroupToday,
     salesByGroupThisMonth,
   } = erc2;
-  const erc3 = await erpContextStep3({ erc2, erc1, companyId });
+  const erc3 = await loadErpBalancesAndInventoryContext({ erc2, erc1, companyId });
   const {
     employees,
     filteredSupplierBalances,

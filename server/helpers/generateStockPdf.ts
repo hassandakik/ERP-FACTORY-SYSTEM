@@ -9,11 +9,11 @@
  */
 
 import { pool } from "../db";
-import { generateStockPdfStep1, type StockPdfOptions } from "./generateStockPdfStep1";
-export type { StockPdfOptions } from "./generateStockPdfStep1";
-import { generateStockPdfStep2 } from "./generateStockPdfStep2";
-import { generateStockPdfStep3, X_RIGHT } from "./generateStockPdfStep3";
-import { generateStockPdfStep4, X_LEFT, CONTENT_W, CLR_WHITE, fmtQty, fmtAmt } from "./generateStockPdfStep4";
+import { loadStockPdfRows, type StockPdfOptions } from "./loadStockPdfRows";
+export type { StockPdfOptions } from "./loadStockPdfRows";
+import { computeStockPdfTotalsAndTitles } from "./computeStockPdfTotalsAndTitles";
+import { createStockPdfDocument, X_RIGHT } from "./createStockPdfDocument";
+import { drawStockPdfGrandTotal, X_LEFT, CONTENT_W, CLR_WHITE, fmtQty, fmtAmt } from "./drawStockPdfGrandTotal";
 
 // ── Brand colours ─────────────────────────────────────────────────────────────
 const CLR_BRAND = "#0f172a"; // dark navy  — header bar + group rows
@@ -89,14 +89,15 @@ export async function generateStockPdf(
     params
   );
 
-  const step1Result = generateStockPdfStep1(options, result);
-  const { rows, grouped } = step1Result;
+  const stockPdfRows = loadStockPdfRows(options, result);
+  const { rows, grouped } = stockPdfRows;
 
-  const step2Result = generateStockPdfStep2({ rows }, locationName, companyName, stockGroupId);
+  const stockPdfTotalsAndTitles = computeStockPdfTotalsAndTitles({ rows }, locationName, companyName, stockGroupId);
   const { grandTotalQty, grandTotalValue, uomFirst, dateStr, printedStr, mainTitle, subTitle, COL_UOM_W, COL_NUM_W } =
-    step2Result;
-  const step3Result = await generateStockPdfStep3({ COL_UOM_W, COL_NUM_W }, includeCost);
-  const { X_NUM, COL_RATE_W, COL_VAL_W, X_VAL, X_RATE, HEADER_BAR_H, META_H, COL_HDR_H, doc, pdfReady } = step3Result;
+    stockPdfTotalsAndTitles;
+  const stockPdfDocument = await createStockPdfDocument({ COL_UOM_W, COL_NUM_W }, includeCost);
+  const { X_NUM, COL_RATE_W, COL_VAL_W, X_VAL, X_RATE, HEADER_BAR_H, META_H, COL_HDR_H, doc, pdfReady } =
+    stockPdfDocument;
 
   let pageNum = 1;
   let rowIndex = 0; // used for alternating rows
@@ -272,7 +273,7 @@ export async function generateStockPdf(
     }
   }
 
-  generateStockPdfStep4(
+  drawStockPdfGrandTotal(
     { doc, X_NUM, X_VAL, COL_VAL_W, grandTotalQty, COL_NUM_W, uomFirst, COL_UOM_W, grandTotalValue },
     ensureSpace,
     includeCost,
