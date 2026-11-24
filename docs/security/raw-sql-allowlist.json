@@ -10886,6 +10886,22 @@
         }
       ],
       "reason": "DROP DATABASE of the test's own disposable database during cleanup (line 126). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "c8b2207c84e830499534",
+      "path": "tests/report-builder-sources.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "one",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "one() helper in tests/report-builder-sources.database.test.ts; every caller passes an INSERT ... RETURNING id string literal",
+          "validation": "Literal SQL with $n placeholders and a separate params array of synthetic fixture values; the client is a transaction that is always rolled back."
+        }
+      ],
+      "reason": "Thin INSERT ... RETURNING id helper over a rolled-back test client seeding synthetic report-builder fixtures. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     }
   ]
 }

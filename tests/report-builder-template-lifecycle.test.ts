@@ -72,6 +72,20 @@ const definition = templateDefinitionSchema.parse({
     },
   ],
 });
+function withManualBinding(ownerTemplateId: string) {
+  return templateDefinitionSchema.parse({
+    ...definition,
+    bindings: [
+      {
+        key: "inputs",
+        source: "manual-inputs",
+        companyIds: [1],
+        period: { mode: "report-date" },
+        manualInputs: { templateId: ownerTemplateId, entries: [{ key: "budget", kind: "text" }] },
+      },
+    ],
+  });
+}
 const template = { id, companyId: 1, archived: false, retentionDays: 365, updatedAt: new Date("2026-11-24T10:00:00Z") };
 const version = {
   id: versionId,
@@ -162,6 +176,49 @@ describe("template lifecycle service", () => {
     expect(result.template.id).toBe(newId);
     expect(mocks.insertDraft).toHaveBeenCalledWith(newId, 1, definition, null);
     expect(mocks.disableSchedules).not.toHaveBeenCalled();
+  });
+  it("re-points a duplicated manual-input binding at the copy instead of the original values", async () => {
+    const manual = withManualBinding(id);
+    mocks.getVersion.mockResolvedValue({
+      ...version,
+      id: priorId,
+      versionNo: 2,
+      state: "published",
+      definition: manual,
+    });
+    await scope(() => duplicateReportTemplate({ templateId: id, sourceVersionId: priorId, name: "Copy" }, grant));
+    const copied = mocks.insertDraft.mock.calls.at(-1)?.[2] as typeof manual;
+    expect(copied.bindings[0].manualInputs?.templateId).toBe(newId);
+    expect(manual.bindings[0].manualInputs?.templateId).toBe(id);
+  });
+  it("refuses to save, create or restore a binding that reads another template's manual inputs", async () => {
+    const foreign = withManualBinding(priorId);
+    await expect(scope(() => saveReportTemplateDraft({ ...edit, definition: foreign }, grant))).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
+    await expect(
+      scope(() => createReportTemplate({ name: "New", definition: withManualBinding(id) }, grant))
+    ).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
+    mocks.getVersion.mockResolvedValue({
+      ...version,
+      id: priorId,
+      versionNo: 2,
+      state: "published",
+      definition: foreign,
+    });
+    await expect(
+      scope(() =>
+        restoreReportTemplateVersion(
+          { templateId: id, expectedLatestVersionId: versionId, sourceVersionId: priorId },
+          grant
+        )
+      )
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(mocks.insertDraft).not.toHaveBeenCalled();
+    await scope(() => saveReportTemplateDraft({ ...edit, definition: withManualBinding(id) }, grant));
+    expect(mocks.insertDraft).toHaveBeenCalledTimes(1);
   });
   it("restores an older version by creating a new draft", async () => {
     const result = await scope(() =>

@@ -9,6 +9,7 @@ import {
   TemplateError,
   type TemplateGrant,
   type TemplateContext,
+  assertManualInputsOwnedBy,
 } from "./templateAccess";
 import { TemplateRepository, readDefinition } from "./templateRepository";
 import { authorizeReportSource, type ReportSourceGrant } from "./sourceEngine";
@@ -55,6 +56,7 @@ export async function loadRunTemplate(
       if (command.mode !== "preview" && version.state !== "published")
         throw new TemplateError("NOT_READY", "Manual generation requires published template");
       const definition = readDefinition(version);
+      assertManualInputsOwnedBy(definition, template.id);
       await authorizeDefinition(context, definition);
       await repo.validateArtifact(definition, version.sourceArtifactId);
       const [layout] = version.sourceArtifactId

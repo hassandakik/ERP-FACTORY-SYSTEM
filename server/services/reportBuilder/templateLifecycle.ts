@@ -15,6 +15,8 @@ import {
   templateContext,
   TemplateError,
   type TemplateGrant,
+  assertManualInputsOwnedBy,
+  rebindManualInputs,
 } from "./templateAccess";
 import {
   TemplateRepository,
@@ -46,6 +48,7 @@ export async function createReportTemplate(input: unknown, grant: TemplateGrant)
   const context = await templateContext(grant, "create");
   const definition = command.definition ?? blankTemplateDefinition();
   assertDefinitionSize(definition);
+  assertManualInputsOwnedBy(definition, null);
   await authorizeDefinition(context, definition);
   return db.transaction(async (tx) => {
     const repo = new TemplateRepository(tx, context);
@@ -61,6 +64,7 @@ export async function saveReportTemplateDraft(input: unknown, grant: TemplateGra
   const command = parseCommand(saveTemplateDraftSchema, input);
   const context = await templateContext(grant, "edit", command.templateId);
   assertDefinitionSize(command.definition);
+  assertManualInputsOwnedBy(command.definition, command.templateId);
   await authorizeDefinition(context, command.definition);
   return db.transaction(async (tx) => {
     const repo = new TemplateRepository(tx, context);
@@ -181,10 +185,12 @@ export async function duplicateReportTemplate(input: unknown, grant: TemplateGra
     const repo = new TemplateRepository(tx, context);
     const original = await repo.getTemplate(command.templateId, true);
     const source = await repo.getVersion(original.id, command.sourceVersionId);
-    const definition = readDefinition(source);
-    await authorizeDefinition(context, definition);
-    await repo.validateArtifact(definition, source.sourceArtifactId);
+    const copied = readDefinition(source);
+    await authorizeDefinition(context, copied);
+    await repo.validateArtifact(copied, source.sourceArtifactId);
     const template = await repo.insertTemplate(command.name, command.retentionDays ?? original.retentionDays);
+    // Manual-input bindings are re-pointed at the copy, which starts with no values.
+    const definition = rebindManualInputs(copied, template.id);
     const version = await repo.insertDraft(template.id, 1, definition, source.sourceArtifactId);
     await repo.audit(template.id, "duplicated", {
       sourceTemplateId: original.id,
@@ -208,6 +214,7 @@ export async function restoreReportTemplateVersion(input: unknown, grant: Templa
     await authorizeDefinition(context, readDefinition(latest));
     const source = await repo.getVersion(template.id, command.sourceVersionId);
     const definition = readDefinition(source);
+    assertManualInputsOwnedBy(definition, template.id);
     await authorizeDefinition(context, definition);
     await repo.validateArtifact(definition, source.sourceArtifactId);
     const version = await repo.insertDraft(template.id, latest.versionNo + 1, definition, source.sourceArtifactId);

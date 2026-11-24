@@ -93,3 +93,29 @@ export async function authorizeDefinition(context: TemplateContext, definition: 
     }
   }
 }
+
+/**
+ * Manual inputs are report-only values owned by one template. A binding may
+ * only read the values of the template that holds it; there is no policy for
+ * reading another template's values. `templateId` is null before the template
+ * exists (create), so a new definition cannot carry a manual-input binding.
+ */
+export function assertManualInputsOwnedBy(definition: TemplateDefinition, templateId: string | null): void {
+  for (const binding of definition.bindings) {
+    if (binding.source === "manual-inputs" && (!templateId || binding.manualInputs?.templateId !== templateId)) {
+      throw new TemplateError("INVALID_REQUEST", "Manual inputs must belong to this template");
+    }
+  }
+}
+
+/** A copy reads its own (initially empty) manual values, never the original's. */
+export function rebindManualInputs(definition: TemplateDefinition, templateId: string): TemplateDefinition {
+  return {
+    ...definition,
+    bindings: definition.bindings.map((binding) =>
+      binding.source === "manual-inputs" && binding.manualInputs
+        ? { ...binding, manualInputs: { ...binding.manualInputs, templateId } }
+        : binding
+    ),
+  };
+}
