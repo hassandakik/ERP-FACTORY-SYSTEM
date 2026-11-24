@@ -1,8 +1,8 @@
-import type {Express} from "express";
+import express,{type Express} from "express";
 import {requireAuth} from "../auth";
 import {validateRequest,emptyQuery} from "../lib/validateRequest";
 import {z} from "zod";
-import {reportAction,searchWithCursor,decodeWorkbook,uploadSchema,searchSchema} from "./reportBuilderRouteSupport";
+import {reportAction,searchWithCursor,reportUploadGate,uploadQuerySchema,uploadBodySchema,searchSchema} from "./reportBuilderRouteSupport";
 import {listReportSourceDescriptors} from "../services/reportBuilder/sourceEngine";
 import {listAccountPickerCompanies} from "../services/reportBuilder/accountPicker";
 import {listReportTemplates,listReportTemplateVersions,readReportTemplateVersion} from "../services/reportBuilder/templateQueries";
@@ -42,7 +42,7 @@ export function registerReportBuilderRoutes(app:Express){
   app.post("/api/report-builder/templates/archive",requireAuth,validateRequest(command(archiveTemplateSchema)),reportAction(archiveTemplateSchema,archiveReportTemplate));
   app.post("/api/report-builder/templates/versions",requireAuth,validateRequest(command(versionListSchema)),reportAction(versionListSchema,listReportTemplateVersions));
   app.post("/api/report-builder/templates/read",requireAuth,validateRequest(command(readTemplateVersionSchema)),reportAction(readTemplateVersionSchema,readReportTemplateVersion));
-  app.post("/api/report-builder/templates/import",requireAuth,validateRequest(command(uploadSchema)),reportAction(uploadSchema,async(input,grant)=>importReportTemplateDraft({name:input.name,retentionDays:input.retentionDays},decodeWorkbook(input.base64),grant,await reportApiStore())));
+  app.post("/api/report-builder/templates/import",requireAuth,reportUploadGate,express.raw({type:"application/octet-stream",limit:10*1024*1024,inflate:false}),validateRequest({query:uploadQuerySchema,body:uploadBodySchema}),reportAction(z.strictObject({metadata:uploadQuerySchema,bytes:uploadBodySchema}),async(input,grant)=>importReportTemplateDraft(input.metadata,input.bytes,grant,await reportApiStore()),req=>({metadata:req.query,bytes:req.body})));
   app.post("/api/report-builder/accounts/search",requireAuth,validateRequest(command(searchSchema)),reportAction(searchSchema,searchWithCursor));
   app.post("/api/report-builder/groups/list",requireAuth,validateRequest(command(accountGroupListSchema)),reportAction(accountGroupListSchema,listReportAccountGroups));
   app.post("/api/report-builder/groups/read",requireAuth,validateRequest(command(accountGroupReadSchema)),reportAction(accountGroupReadSchema,readReportAccountGroup));

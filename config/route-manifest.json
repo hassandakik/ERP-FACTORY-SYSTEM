@@ -37,7 +37,7 @@
     "POST /api/report-builder/templates/archive [requireAuth > validateRequest > reportAction]",
     "POST /api/report-builder/templates/versions [requireAuth > validateRequest > reportAction]",
     "POST /api/report-builder/templates/read [requireAuth > validateRequest > reportAction]",
-    "POST /api/report-builder/templates/import [requireAuth > validateRequest > reportAction]",
+    "POST /api/report-builder/templates/import [requireAuth > reportUploadGate > rawParser > validateRequest > reportAction]",
     "POST /api/report-builder/accounts/search [requireAuth > validateRequest > reportAction]",
     "POST /api/report-builder/groups/list [requireAuth > validateRequest > reportAction]",
     "POST /api/report-builder/groups/read [requireAuth > validateRequest > reportAction]",

@@ -226,7 +226,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -246,7 +247,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -266,7 +268,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -286,7 +289,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -306,7 +310,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -326,7 +331,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -346,7 +352,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -366,7 +373,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -386,7 +394,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -406,7 +415,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -426,7 +436,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -436,7 +447,7 @@
     },
     {
       "id": "POST /api/report-builder/templates/import#1",
-      "guards": "requireAuth > validateRequest > reportAction",
+      "guards": "requireAuth > reportUploadGate > rawParser > validateRequest > reportAction",
       "auth": "session",
       "companyScope": "active-company",
       "crossCompany": [
@@ -446,7 +457,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -466,7 +478,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -486,7 +499,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -506,7 +520,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -526,7 +541,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -546,7 +562,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -566,7 +583,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -586,7 +604,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -606,7 +625,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -626,7 +646,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -646,7 +667,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -666,7 +688,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -686,7 +709,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -706,7 +730,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -726,7 +751,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -746,7 +772,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -766,7 +793,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -786,7 +814,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -806,7 +835,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -826,7 +856,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -846,7 +877,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -866,7 +898,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -886,7 +919,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -906,7 +940,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [
@@ -926,7 +961,8 @@
         "company": {
           "allow": [
             "Developer"
-          ]
+          ],
+          "reason": "operational-task"
         }
       },
       "permission": [

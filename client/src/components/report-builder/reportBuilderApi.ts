@@ -1,5 +1,6 @@
 import {apiRequest} from "@/lib/queryClient";
-import {captureCompanyReadSnapshot,assertCompanyReadSnapshot} from "@/lib/companyCacheScope";
+import {ensureCsrfToken,_CAPACITOR_API_BASE} from "@/lib/queryClientGetAppDate";
+import {captureCompanyMutationSnapshot,assertCompanyMutationSnapshot,addCompanyMutationHeaders,captureCompanyReadSnapshot,assertCompanyReadSnapshot} from "@/lib/companyCacheScope";
 import type {TemplateDefinition} from "@shared/reportBuilder/templateDefinition";
 import {REPORT_OUTPUT_LIMITS} from "@shared/reportBuilder/generationCommands";
 import type {MappingCatalog,MappingAdapter} from "./mappingModel";
@@ -57,9 +58,17 @@ export function createReportBuilderApi(companyId:number){
     archive:(template:TemplateSummary)=>call<TemplateSummary>("templates/archive",{templateId:template.id,expectedUpdatedAt:template.updatedAt,archived:!template.archived}),
     importWorkbook:async(name:string,file:File)=>{
       check();if(!file.name.toLowerCase().endsWith(".xlsx")||!file.size||file.size>REPORT_OUTPUT_LIMITS.bytes)throw Error("Invalid XLSX file");
-      const bytes=new Uint8Array(await file.arrayBuffer());check();
-      let text="";for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));
-      return call<{template:TemplateSummary;version:VersionSummary;inspection:unknown}>("templates/import",{name,base64:btoa(text)});
+      const url="/api/report-builder/templates/import?"+new URLSearchParams({name});
+      const mutation=captureCompanyMutationSnapshot("POST","/api/report-builder/templates/import");
+      if(!mutation)throw Error("Company mutation scope unavailable");
+      const csrf=await ensureCsrfToken();check();assertCompanyMutationSnapshot(mutation);
+      if(!csrf)throw Error("CSRF unavailable");
+      const headers=new Headers({"Content-Type":"application/octet-stream","X-CSRF-Token":csrf});
+      addCompanyMutationHeaders(headers,mutation);
+      const response=await fetch(_CAPACITOR_API_BASE+url,{method:"POST",credentials:"include",cache:"no-store",headers,body:file,signal:AbortSignal.timeout(120000)});
+      if(!response.ok)throw Error("Workbook import failed");
+      const result:unknown=await response.json();check();assertCompanyMutationSnapshot(mutation);
+      return result as {template:TemplateSummary;version:VersionSummary;inspection:unknown};
     }
   };
 }

@@ -1,4 +1,4 @@
-import type {RequestHandler,Response} from "express";
+import type {Request,RequestHandler,Response} from "express";
 import {z} from "zod";
 import {makeReportApiGrant,type ReportApiGrant} from "../services/reportBuilder/reportGrant";
 import {TemplateError} from "../services/reportBuilder/templateAccess";
@@ -21,7 +21,7 @@ function rateAllowed(key:string){
   const slot=rate.get(key)??{start:now,count:0};slot.count++;rate.set(key,slot);
   return slot.count<=MAX_REQUESTS;
 }
-export function reportAction<T extends z.ZodType>(schema:T,action:(input:z.output<T>,grant:ReportApiGrant,res:Response)=>Promise<unknown>):RequestHandler{
+export function reportAction<T extends z.ZodType>(schema:T,action:(input:z.output<T>,grant:ReportApiGrant,res:Response)=>Promise<unknown>,readInput:(req:Request)=>unknown=req=>req.body.input):RequestHandler{
   return async function reportAction(req,res){
     res.set({"Cache-Control":"private, no-store","Pragma":"no-cache","X-Content-Type-Options":"nosniff"});
     const actor=req.session?.userId,scope=getDatabaseScopeRuntimeContext();
@@ -31,7 +31,7 @@ export function reportAction<T extends z.ZodType>(schema:T,action:(input:z.outpu
     active.add(key);
     try{
       const grant=await makeReportApiGrant(actor,scope.companyId);
-      const input=schema.parse(req.body.input);
+      const input=schema.parse(readInput(req));
       const result=await action(input,grant,res);
       if(!res.headersSent)res.json(result??null);
     }catch(error){
@@ -43,12 +43,20 @@ export function reportAction<T extends z.ZodType>(schema:T,action:(input:z.outpu
     }finally{active.delete(key);}
   };
 }
-export const uploadSchema=z.strictObject({name:z.string().trim().min(1).max(200),retentionDays:z.number().int().min(1).max(3650).default(365),base64:z.string().min(4).max(Math.ceil(REPORT_OUTPUT_LIMITS.bytes/3)*4)});
-export function decodeWorkbook(encoded:string){
-  if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)||encoded.length%4)throw new TemplateError("INVALID_REQUEST","Invalid workbook encoding");
-  const bytes=Buffer.from(encoded,"base64");
-  if(bytes.length>REPORT_OUTPUT_LIMITS.bytes||bytes.toString("base64")!==encoded)throw new TemplateError("LIMIT","Invalid workbook upload");
-  return bytes;
+export const uploadQuerySchema=z.strictObject({name:z.string().trim().min(1).max(200),retentionDays:z.string().regex(/^[1-9]\d{0,3}$/).transform(Number).refine(v=>v<=3650).optional()});
+export const uploadBodySchema=z.instanceof(Buffer).refine(v=>v.length>0&&v.length<=REPORT_OUTPUT_LIMITS.bytes);
+let uploading=false;
+export async function reportUploadGate(req:Request,res:Response,next:import("express").NextFunction){
+  res.set("Cache-Control","private, no-store");
+  const actor=req.session?.userId,scope=getDatabaseScopeRuntimeContext();
+  if(!actor||!pilotActorEnabled(actor)||!scope||scope.kind!=="tenant"||!req.routeAccess){res.status(404).json({code:"REPORT_BUILDER_UNAVAILABLE"});return;}
+  if(uploading){res.status(429).json({code:"REPORT_BUILDER_BUSY"});return;}
+  uploading=true;
+  let released=false;
+  const release=()=>{if(!released){released=true;uploading=false;}};
+  res.once("finish",release);res.once("close",release);
+  try{await makeReportApiGrant(actor,scope.companyId);next();}
+  catch{release();res.status(403).json({code:"FORBIDDEN"});}
 }
 export const searchSchema=accountSearchSchema.omit({after:true}).extend({cursor:z.string().max(2048).nullable().default(null)}).strict();
 export async function searchWithCursor(input:z.output<typeof searchSchema>,grant:ReportApiGrant){
