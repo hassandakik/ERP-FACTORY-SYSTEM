@@ -1,4 +1,5 @@
-import { and, eq, desc, sql } from "drizzle-orm";
+import { and, eq, desc, sql, type SQL } from "drizzle-orm";
+import type { z } from "zod";
 import { db } from "../../db";
 import { reportRuns, reportArtifacts, reportRunValidations, reportDeliveries } from "@shared/schema";
 import {
@@ -14,6 +15,7 @@ import { TemplateRepository, readDefinition } from "./templateRepository";
 import { authorizeReportSource } from "./sourceEngine";
 import { ReportSourceError } from "@shared/reportBuilder/dataSources";
 import { sha256 } from "./snapshotProvenance";
+import { snapshotRequestCompanyIds } from "./reportRunScope";
 import type { ReportRunGrant } from "./runAccess";
 type Run = typeof reportRuns.$inferSelect;
 type Artifact = typeof reportArtifacts.$inferSelect;
@@ -49,7 +51,7 @@ async function authorizeHistory(run: Run, grant: ReportRunGrant) {
     { accessMode: "read only" }
   );
   const request = compileTemplateSnapshot(definition, String(run.snapshotMetadata.reportingDate), run.timezone);
-  const companies = [...new Set(request?.datasets.flatMap((d) => d.request.companyIds) ?? [])].sort((a, b) => a - b);
+  const companies = snapshotRequestCompanyIds(request);
   if (JSON.stringify(companies) !== JSON.stringify(run.snapshotMetadata.companyIds))
     throw new TemplateError("FORBIDDEN", "Report source commitment unavailable");
   for (const dataset of request?.datasets ?? []) await authorizeReportSource(dataset.request, grant);
@@ -99,6 +101,25 @@ async function summarize(run: Run, grant: ReportRunGrant): Promise<ReportHistory
     artifact,
   };
 }
+type HistoryListCommand = z.output<typeof listReportHistorySchema>;
+function historyFilters(command: HistoryListCommand, companyId: number, stamp: SQL) {
+  return and(
+    eq(reportRuns.companyId, companyId),
+    command.templateId ? eq(reportRuns.templateId, command.templateId) : undefined,
+    command.mode ? eq(reportRuns.mode, command.mode) : undefined,
+    command.state ? eq(reportRuns.state, command.state) : undefined,
+    command.after
+      ? sql`(${stamp}, ${reportRuns.id}) < (${command.after.createdAt}::timestamptz, ${command.after.id}::uuid)`
+      : undefined
+  );
+}
+/** Runs the caller may no longer see are omitted from a page instead of failing it. */
+function isHiddenHistoryError(error: unknown): boolean {
+  return (
+    (error instanceof TemplateError || error instanceof ReportSourceError) &&
+    ["FORBIDDEN", "NOT_FOUND"].includes(error.code)
+  );
+}
 export async function listReportHistory(input: unknown, grant: ReportRunGrant) {
   const command = parseCommand(listReportHistorySchema, input),
     companyId = owner(grant);
@@ -108,17 +129,7 @@ export async function listReportHistory(input: unknown, grant: ReportRunGrant) {
   const rows = await db
     .select()
     .from(reportRuns)
-    .where(
-      and(
-        eq(reportRuns.companyId, companyId),
-        command.templateId ? eq(reportRuns.templateId, command.templateId) : undefined,
-        command.mode ? eq(reportRuns.mode, command.mode) : undefined,
-        command.state ? eq(reportRuns.state, command.state) : undefined,
-        command.after
-          ? sql`(${stamp}, ${reportRuns.id}) < (${command.after.createdAt}::timestamptz, ${command.after.id}::uuid)`
-          : undefined
-      )
-    )
+    .where(historyFilters(command, companyId, stamp))
     .orderBy(desc(stamp), desc(reportRuns.id))
     .limit(command.limit + 1);
   const page = rows.slice(0, command.limit),
@@ -128,11 +139,7 @@ export async function listReportHistory(input: unknown, grant: ReportRunGrant) {
       await authorizeHistory(row, grant);
       items.push(await summarize(row, grant));
     } catch (error) {
-      if (
-        !(error instanceof TemplateError || error instanceof ReportSourceError) ||
-        !["FORBIDDEN", "NOT_FOUND"].includes(error.code)
-      )
-        throw error;
+      if (!isHiddenHistoryError(error)) throw error;
     }
   }
   const last = page.at(-1);

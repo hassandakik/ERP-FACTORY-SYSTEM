@@ -14,6 +14,7 @@ import {
 import { TemplateRepository, readDefinition } from "./templateRepository";
 import { authorizeReportSource, type ReportSourceGrant } from "./sourceEngine";
 import { sha256 } from "./snapshotProvenance";
+import { snapshotRequestCompanyIds } from "./reportRunScope";
 import { qualityMatches } from "@shared/reportBuilder/quality";
 import type { ReportSnapshot } from "@shared/reportBuilder/snapshot";
 import type { WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
@@ -92,35 +93,69 @@ export async function recheckRunTemplate(
     throw new TemplateError("FORBIDDEN", "Report scope or template changed");
   return fresh;
 }
-export async function loadReadableRun(runId: string, grant: ReportRunGrant, download: boolean) {
+type RunRow = typeof reportRuns.$inferSelect;
+type ArtifactRow = typeof reportArtifacts.$inferSelect;
+/** A finished run with an artifact whose stored mode is one of the known run modes. */
+type ReadableRun = RunRow & { artifactId: string; finishedAt: Date; mode: RunMode };
+const RUN_MODES: readonly string[] = ["preview", "manual", "scheduled"] satisfies RunMode[];
+
+async function authorizeRunRead(runId: string, grant: ReportRunGrant, download: boolean) {
   // Obtain owner context without a caller-provided company ID.
   const { getDatabaseScopeRuntimeContext } = await import("../security/databaseScopeRuntimeContext");
   const scope = getDatabaseScopeRuntimeContext();
+  const denied = () => new TemplateError("FORBIDDEN", "Report run access denied");
+  if (!scope || scope.kind !== "tenant" || !grant || typeof grant.canReadRun !== "function") throw denied();
+  if ((await grant.canReadRun(scope.companyId, runId)) !== true) throw denied();
   if (
-    !scope ||
-    scope.kind !== "tenant" ||
-    !grant ||
-    typeof grant.canReadRun !== "function" ||
-    (await grant.canReadRun(scope.companyId, runId)) !== true ||
-    (download &&
-      (typeof grant.canDownloadRun !== "function" || (await grant.canDownloadRun(scope.companyId, runId)) !== true))
+    download &&
+    (typeof grant.canDownloadRun !== "function" || (await grant.canDownloadRun(scope.companyId, runId)) !== true)
   )
-    throw new TemplateError("FORBIDDEN", "Report run access denied");
+    throw denied();
+  return scope;
+}
+
+/** Previews stay private to their principal and must have been marked ready. */
+function isReadablePreview(run: RunRow, actorId: string): boolean {
+  return run.state === "blocked" && run.principalUserId === actorId && run.snapshotMetadata.previewReady === true;
+}
+
+function isReadableRun(run: RunRow | undefined, actorId: string): run is ReadableRun {
+  if (!run || !run.artifactId || !run.finishedAt || !RUN_MODES.includes(run.mode)) return false;
+  return run.mode === "preview" ? isReadablePreview(run, actorId) : run.state === "validated";
+}
+
+function isDownloadableArtifact(artifact: ArtifactRow | undefined, run: ReadableRun): boolean {
+  return (
+    !!artifact &&
+    artifact.kind === "generated" &&
+    !artifact.deletedAt &&
+    !!artifact.expiresAt &&
+    artifact.expiresAt.getTime() > Date.now() &&
+    artifact.sha256 === run.snapshotMetadata.artifactSha256 &&
+    qualityMatches(run.snapshotMetadata, artifact.sha256)
+  );
+}
+
+async function loadRunArtifact(companyId: number, run: ReadableRun, grant: ReportRunGrant): Promise<ArtifactRow> {
+  if (typeof grant.canUseArtifact !== "function" || (await grant.canUseArtifact(companyId, run.artifactId)) !== true)
+    throw new TemplateError("FORBIDDEN", "Report artifact permission denied");
+  const [artifact] = await db
+    .select()
+    .from(reportArtifacts)
+    .where(and(eq(reportArtifacts.companyId, companyId), eq(reportArtifacts.id, run.artifactId)))
+    .limit(1);
+  if (!isDownloadableArtifact(artifact, run)) throw new TemplateError("NOT_FOUND", "Report artifact unavailable");
+  return artifact;
+}
+
+export async function loadReadableRun(runId: string, grant: ReportRunGrant, download: boolean) {
+  const scope = await authorizeRunRead(runId, grant, download);
   const [run] = await db
     .select()
     .from(reportRuns)
     .where(and(eq(reportRuns.companyId, scope.companyId), eq(reportRuns.id, runId)))
     .limit(1);
-  if (
-    !run ||
-    !run.artifactId ||
-    !run.finishedAt ||
-    (run.mode !== "preview" && run.mode !== "manual" && run.mode !== "scheduled") ||
-    (run.mode === "preview"
-      ? run.state !== "blocked" || run.principalUserId !== grant.actorId || run.snapshotMetadata.previewReady !== true
-      : run.state !== "validated")
-  )
-    throw new TemplateError("NOT_FOUND", "Report artifact unavailable");
+  if (!isReadableRun(run, grant.actorId)) throw new TemplateError("NOT_FOUND", "Report artifact unavailable");
   const command: InternalGenerateCommand = {
     templateId: run.templateId,
     versionId: run.versionId,
@@ -131,30 +166,9 @@ export async function loadReadableRun(runId: string, grant: ReportRunGrant, down
   const loaded = await loadRunTemplate(command, grant, { archiveRead: true });
   if (loaded.context.companyId !== scope.companyId || loaded.definitionSha256 !== run.snapshotMetadata.definitionSha256)
     throw new TemplateError("FORBIDDEN", "Report scope changed");
-  const expectedCompanies = [...new Set(loaded.request?.datasets.flatMap((d) => d.request.companyIds) ?? [])].sort(
-    (a, b) => a - b
-  );
+  const expectedCompanies = snapshotRequestCompanyIds(loaded.request);
   if (JSON.stringify(expectedCompanies) !== JSON.stringify(run.snapshotMetadata.companyIds))
     throw new TemplateError("FORBIDDEN", "Report source commitment unavailable");
-  if (
-    typeof grant.canUseArtifact !== "function" ||
-    (await grant.canUseArtifact(scope.companyId, run.artifactId)) !== true
-  )
-    throw new TemplateError("FORBIDDEN", "Report artifact permission denied");
-  const [artifact] = await db
-    .select()
-    .from(reportArtifacts)
-    .where(and(eq(reportArtifacts.companyId, scope.companyId), eq(reportArtifacts.id, run.artifactId)))
-    .limit(1);
-  if (
-    !artifact ||
-    artifact.kind !== "generated" ||
-    artifact.deletedAt ||
-    !artifact.expiresAt ||
-    artifact.expiresAt.getTime() <= Date.now() ||
-    artifact.sha256 !== run.snapshotMetadata.artifactSha256 ||
-    !qualityMatches(run.snapshotMetadata, artifact.sha256)
-  )
-    throw new TemplateError("NOT_FOUND", "Report artifact unavailable");
+  const artifact = await loadRunArtifact(scope.companyId, run, grant);
   return { run, artifact, context: loaded.context as TemplateContext };
 }
