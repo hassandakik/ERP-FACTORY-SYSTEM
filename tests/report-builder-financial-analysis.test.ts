@@ -351,7 +351,10 @@ describe("financial analysis", () => {
   it("fails if a group dataset is absent", () => {
     const def = definition();
     expect(() =>
-      prepareFinancialAnalysis(section(def), "analysis", new Map(def.bindings.map((b) => [b.key, b])), new Map())
+      prepareFinancialAnalysis(section(def), "analysis", {
+        bindings: new Map(def.bindings.map((b) => [b.key, b])),
+        datasets: new Map(),
+      })
     ).toThrow(expect.objectContaining({ code: "FINANCIAL_DATA" }));
   });
 });

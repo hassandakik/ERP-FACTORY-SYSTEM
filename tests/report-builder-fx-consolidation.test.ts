@@ -197,17 +197,15 @@ function dataset(source: ReportSourceResult["source"], rows: ReportSourceRow[]):
   };
 }
 function prepare(def = definition(), rows = accounts, links = [link], reportingDate = day) {
-  return prepareFinancialAnalysis(
-    def.worksheets[0].sections[0] as TemplateFinancial,
-    "summary",
-    new Map(def.bindings.map((b) => [b.key, b])),
-    new Map([
+  return prepareFinancialAnalysis(def.worksheets[0].sections[0] as TemplateFinancial, "summary", {
+    bindings: new Map(def.bindings.map((b) => [b.key, b])),
+    datasets: new Map([
       ["accounts", dataset("account-balances", rows)],
       ["links", dataset("intercompany-links", links)],
     ]),
-    () => {},
-    reportingDate
-  );
+    consume: () => {},
+    reportingDate,
+  });
 }
 describe("explicit reciprocal full-account consolidation", () => {
   it("retains gross group values and records before, adjustment and after", () => {

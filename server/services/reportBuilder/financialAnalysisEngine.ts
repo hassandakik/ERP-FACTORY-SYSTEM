@@ -222,14 +222,18 @@ function financialFields(config: FinancialConfig): ReportSourceColumn[] {
   }));
 }
 
+export interface FinancialAnalysisInputs {
+  bindings: ReadonlyMap<string, TemplateBinding>;
+  datasets: ReadonlyMap<string, ReportSourceResult>;
+  consume?: (accounts: number) => void;
+  reportingDate?: string;
+}
 export function prepareFinancialAnalysis(
   section: TemplateFinancial,
   sheetKey: string,
-  bindings: ReadonlyMap<string, TemplateBinding>,
-  datasets: ReadonlyMap<string, ReportSourceResult>,
-  consume: (accounts: number) => void = () => {},
-  reportingDate?: string
+  inputs: FinancialAnalysisInputs
 ): PreparedFinancial {
+  const { bindings, datasets, consume = () => {}, reportingDate } = inputs;
   const config = section.financial;
   const scan: GroupScan = { seen: new Set<string>(), assumedOpeningSideCount: 0 };
   const rows: DisplayRow[] = [];

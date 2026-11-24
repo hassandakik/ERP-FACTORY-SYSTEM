@@ -84,14 +84,12 @@ function prepareSheetGrids(sheet: TemplateWorksheet, ctx: PlanContext): SheetGri
     if (section.kind === "pending")
       throw new WorksheetLayoutError("UNMAPPED_SECTION", "Imported section still needs mapping");
     if (section.kind === "financial") {
-      const prepared = prepareFinancialAnalysis(
-        section,
-        sheet.key,
-        ctx.bindings,
-        ctx.datasets,
-        ctx.consumeFinancial,
-        ctx.reportingDate
-      );
+      const prepared = prepareFinancialAnalysis(section, sheet.key, {
+        bindings: ctx.bindings,
+        datasets: ctx.datasets,
+        consume: ctx.consumeFinancial,
+        reportingDate: ctx.reportingDate,
+      });
       grids.financial.set(section.key, prepared);
       ctx.financialResults.push(prepared.result);
     } else if (section.kind === "table") grids.tables.set(section.key, prepareTableGrid(section, ctx));
