@@ -1455,12 +1455,16 @@ jobs:
 
   architecture-census:
     name: Architecture census
-    if: github.event_name == 'pull_request' && github.head_ref == 'refactor/system-architecture-god-file-elimination'
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
       contents: read
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -1470,13 +1474,17 @@ jobs:
         with:
           node-version: "24.22.2"
       - run: npm ci --ignore-scripts
-      - run: node --test tests/architecture-census.node.test.mjs tests/file-line-policy.node.test.mjs
+      - run: node --test tests/architecture-census.node.test.mjs tests/file-line-policy.node.test.mjs tests/architecture-ratchet.node.test.mjs
       - run: node scripts/audit-architecture-census.mjs
+      - name: Enforce architectural debt no-growth
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/audit-architecture-ratchet.mjs --compare-ref "$PR_BASE_SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: architecture-census-report
-          path: artifacts/architecture-census/report.json
+          path: artifacts/architecture-census/
           if-no-files-found: error
           retention-days: 30
 

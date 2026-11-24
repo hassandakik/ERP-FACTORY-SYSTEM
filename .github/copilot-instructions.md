@@ -11,3 +11,7 @@ Treat accounting formulas, inventory quantities/valuation, voucher posting, auth
 Use existing repository commands and CI contracts as the validation source of truth. For TypeScript/source changes, run `npm run check` and relevant lint/tests. For database-sensitive behavior, use the PostgreSQL-backed verification path. Preserve existing behavior unless the issue explicitly identifies that behavior as defective.
 
 AI-authored changes must be delivered through a reviewable branch and pull request. Never push directly to `main`, merge your own PR, alter branch protection, or reduce required review/check coverage.
+
+## Architecture optimization guardrails
+
+Respect the 300-line warning and 500-line hard cap. Prefer cohesive responsibilities and descriptive names; do not compress code or create arbitrary numbered fragments. Do not increase function complexity, runtime cycles, cross-layer runtime imports or exact duplicate debt. Preserve business calculations, route order, permissions and transactions. Review census findings and add behavioral evidence before refactoring sensitive paths. Never refresh golden snapshots simply to pass a refactor.

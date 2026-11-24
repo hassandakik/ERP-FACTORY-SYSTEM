@@ -37,6 +37,7 @@ const SELF = "audit-script-inventory.mjs";
  * checkout. Each entry says why. An entry for a script that no longer exists fails.
  */
 export const ENVIRONMENT_DEPENDENT = {
+  "audit-architecture-ratchet.mjs": "Requires Git history and installed TypeScript; runs in the architecture census PR job.",
   "audit-architecture-census.mjs": "Requires a Git checkout with history and installed TypeScript; runs in the dedicated architecture census PR job.",
   "audit-file-lines.mjs":
     "Requires a Git worktree with the frozen baseline commit and history; the dedicated code-file-line-policy workflow checks out full Git history and runs this blocking gate. CI repository audits consume a source-only archive without .git.",

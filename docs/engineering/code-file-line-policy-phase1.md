@@ -104,7 +104,7 @@ feature work, where it can be done without artificial fragmentation.
 7. God-module and dependency restructuring — initial UI state/presentation boundary implemented; dependency census and cycle review pending.
 8. Naming and file organization — initial semantic header rename implemented; repository-wide review pending.
 9. Duplication and unnecessary abstraction cleanup — initial identical ticket recipient access SQL consolidated; broader review pending.
-10. Permanent automated architecture enforcement — pending.
+10. Permanent automated architecture enforcement — merge-base debt gate implemented for main-target PRs; first execution and required-check integration pending.
 11. Full-system regression and performance verification — pending.
 12. Final independent architecture audit — pending.
 
@@ -149,3 +149,9 @@ Renamed FactoryDispatchOrderDashboardSection3 to DispatchDashboardHeader, update
 ### Phase 9 initial slice
 
 Consolidated the duplicated ticket recipient access SQL into one module-local constant after verifying whitespace-insensitive equality. Both channels still issue their own query on the same existing transaction, with unchanged parameter ordering, authorization conditions, suppression behavior and delivery semantics. Existing real database ticket worker tests remain the behavioral evidence target. No general repository-wide duplicate removal is claimed until census and tests complete.
+
+### Phase 10 — permanent architecture no-growth gate
+
+The architecture census job now runs for every main-target pull request, not just this branch. The gate compares the exact head and merge base using the same AST analysis and thresholds. It rejects per-file increases in function length, estimated complexity, nesting and parameter debt (count, sum and maximum excess), newly numbered Part/Step/Section files, new runtime cycle edges, new runtime client/server/shared layer violations and increases in exact clone pair debt per file. Type-only imports do not count as runtime edges. Existing 300/500 policy remains independently enforced. Identifier-normalized clones, fan-in/out and unresolved imports remain review signals, not automatic proof of defects.
+
+No automatic exception or threshold increase is granted. A justified exception needs an explicit separately reviewed policy change; the gate currently offers no bypass list. The report identifies file, metric, before/after and target where relevant. The no-growth gate is intentionally conservative about moved debt and must be validated on real PRs before certification. It does not establish zero existing debt. The job is not yet confirmed as a required branch-protection check. First execution, performance measurement, exception workflow and protection integration remain outstanding.
