@@ -66,13 +66,15 @@ export function checkedBinding(input: unknown, catalog: MappingCatalog): Templat
     throw Error("Source or company unavailable");
   return binding;
 }
-export function makeAccountBinding(
-  key: string,
-  source: "account-balances" | "account-statement" | "account-fx-closing",
-  members: readonly ReportAccountIdentity[],
-  period: TemplateBinding["period"],
-  ...[catalog, fxClosing]: [catalog: MappingCatalog, fxClosing?: TemplateBinding["fxClosing"]]
-): TemplateBinding {
+export interface AccountBindingSelection {
+  key: string;
+  source: "account-balances" | "account-statement" | "account-fx-closing";
+  members: readonly ReportAccountIdentity[];
+  period: TemplateBinding["period"];
+  fxClosing?: TemplateBinding["fxClosing"];
+}
+export function makeAccountBinding(selection: AccountBindingSelection, catalog: MappingCatalog): TemplateBinding {
+  const { key, source, members, period, fxClosing } = selection;
   const selected = checkedMembers(members, catalog);
   const companyIds = [...new Set(selected.map((m) => m.companyId))];
   if (source === "account-statement") {

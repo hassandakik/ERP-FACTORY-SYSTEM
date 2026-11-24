@@ -64,7 +64,10 @@ function accountSourceBinding(input: SourceBindingInput, source: AccountSourceId
         ? { mode: fx.mode, currency: fx.currency }
         : { mode: fx.mode, maxRateAgeDays: Number(fx.age) }
       : undefined;
-  return makeAccountBinding(input.key, source, input.members, input.period, input.catalog, fxClosing);
+  return makeAccountBinding(
+    { key: input.key, source, members: input.members, period: input.period, fxClosing },
+    input.catalog
+  );
 }
 function manualSourceBinding(input: SourceBindingInput): TemplateBinding {
   const { key, source, companyIds, period, templateId, manualEntries } = input;

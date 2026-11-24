@@ -41,23 +41,41 @@ describe("guided report mapping", () => {
     expect(() => checkedMembers([{ ...members[0], companyId: 3 }], catalog)).toThrow();
   });
   it("constructs explicit multi-company balance selections", () => {
-    expect(makeAccountBinding("cash", "account-balances", members, { mode: "month-to-date" }, catalog)).toMatchObject({
+    expect(
+      makeAccountBinding(
+        { key: "cash", source: "account-balances", members, period: { mode: "month-to-date" } },
+        catalog
+      )
+    ).toMatchObject({
       companyIds: [1, 2],
       accountSelections: members,
       maxRows: 2,
     });
   });
   it("requires one account for a statement and validates FX mode", () => {
-    expect(() => makeAccountBinding("x", "account-statement", members, { mode: "report-date" }, catalog)).toThrow();
-    expect(makeAccountBinding("x", "account-statement", [members[0]], { mode: "report-date" }, catalog)).toMatchObject({
+    expect(() =>
+      makeAccountBinding({ key: "x", source: "account-statement", members, period: { mode: "report-date" } }, catalog)
+    ).toThrow();
+    expect(
+      makeAccountBinding(
+        { key: "x", source: "account-statement", members: [members[0]], period: { mode: "report-date" } },
+        catalog
+      )
+    ).toMatchObject({
       recordIds: [7],
       accountKind: "ledger",
     });
     expect(() =>
-      makeAccountBinding("x", "account-fx-closing", members, { mode: "month-to-date" }, catalog, {
-        mode: "native",
-        currency: "USD",
-      })
+      makeAccountBinding(
+        {
+          key: "x",
+          source: "account-fx-closing",
+          members,
+          period: { mode: "month-to-date" },
+          fxClosing: { mode: "native", currency: "USD" },
+        },
+        catalog
+      )
     ).toThrow();
   });
   it("denies unavailable source and historical current-state mappings", () => {
