@@ -5,6 +5,7 @@ import { worksheetFormattingSchema } from "./worksheetFormatting";
 import { reportFormulaSchema } from "./formulaDefinition";
 import { formulaGraphIssues } from "./formulaGraph";
 import { financialConfigSchema } from "./financialAnalysis";
+import { operationalConfigSchema, isLogisticsSource, operationalBindingKeys } from "./operationalConfig";
 import { fxClosingConfigSchema } from "./fxConfig";
 
 export const TEMPLATE_DEFINITION_VERSION = 1;
@@ -58,6 +59,7 @@ const section = z.discriminatedUnion("kind", [
   z.object({ key: templateKey, kind: z.literal("table"), anchor, placement: placement.optional(), bindingKey: templateKey,
     columns: z.array(z.object({ field: templateKey, header: z.string().trim().min(1).max(200) }).strict()).min(1).max(256),
     allowEmpty: z.boolean().default(true),
+    operational: operationalConfigSchema.optional(),
     filters: z.array(filter).max(20).default([]),
     totals: z.array(total).max(32).default([]),
     footerLabel: z.string().trim().min(1).max(200).default("Total"),
@@ -131,6 +133,18 @@ export const templateDefinitionSchema = z.object({
       }
       if (s.kind === "table") {
         if (!keys.has(s.bindingKey) || duplicates(s.columns.map((c) => c.field))) issue("Invalid table binding or duplicate field");
+        if (s.operational) {
+          const config = s.operational;
+          const keys = [s.bindingKey, ...operationalBindingKeys(config)];
+          if (duplicates(keys)) issue("Duplicate operational binding");
+          if ([s.bindingKey, ...config.additionalBindingKeys].some((key) => !isLogisticsSource(value.bindings.find((b) => b.key === key)?.source ?? ""))) issue("Operational table requires logistics sources");
+          if (duplicates(config.deadlineOverrides.map((entry) => entry.transporter.trim().toUpperCase()))) issue("Duplicate deadline override");
+          if (config.mode === "duties") {
+            if (value.bindings.find((b) => b.key === config.balanceBindingKey)?.source !== "account-balances" ||
+                duplicates(config.agents.map((a) => String(a.companyId))) ||
+                !s.columns.some((c) => c.field === "allocationBasis")) issue("Duty estimates require explicit balance mappings and visible allocation basis");
+          }
+        }
         const fields = new Set(s.columns.map((c) => c.field));
         if (duplicates(s.filters.map((f) => f.field))) issue("Duplicate table filter");
         if (duplicates(s.totals.map((t) => t.targetField)) || s.totals.some((t) => !fields.has(t.targetField))) issue("Invalid total target");

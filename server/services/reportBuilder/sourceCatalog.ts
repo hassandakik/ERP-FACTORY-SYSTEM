@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { buildOperationalSources } from "./operationalSourceCatalog";
 import type { ReportColumnType, ReportSourceColumn, ReportSourceDescriptor, ReportSourceId } from "@shared/reportBuilder/dataSources";
 
 type Field = ReportSourceColumn & { expression: string };
@@ -13,13 +14,13 @@ export interface RecordSource {
 }
 
 // All expressions below are server-authored constants, never user input.
-const f = (key: string, expression: string, type: ReportColumnType = "text", nullable = true): Field =>
+export const f = (key: string, expression: string, type: ReportColumnType = "text", nullable = true): Field =>
   ({ key, expression, type, nullable });
 const idFields = [f("companyId", "t.company_id", "integer", false), f("recordId", "t.id", "integer", false)];
-const money = (key: string, expression: string) => f(key, expression + "::text", "decimal");
-const date = (key: string, expression: string) => f(key, expression + "::text", "date");
-const stamp = (key: string, expression: string) => f(key, expression + "::text", "timestamp");
-function source(
+export const money = (key: string, expression: string) => f(key, expression + "::text", "decimal");
+export const date = (key: string, expression: string) => f(key, expression + "::text", "date");
+export const stamp = (key: string, expression: string) => f(key, expression + "::text", "timestamp");
+export function source(
   id: ReportSourceId, label: string, fromSql: string, fields: Field[], notes: string,
   options: { predicate?: string; dateExpression?: string; basis?: ReportSourceDescriptor["basis"] } = {}
 ): RecordSource {
@@ -33,6 +34,7 @@ function source(
 }
 
 export const RECORD_SOURCES = [
+  ...buildOperationalSources({ f, money, date, stamp, source }),
   source("posted-voucher-lines", "Posted voucher lines", "voucher_entries t JOIN vouchers v ON v.id = t.voucher_id AND v.company_id = t.company_id", [
     f("voucherId", "v.id", "integer", false), f("voucherNumber", "v.voucher_number"),
     date("bookedDate", "COALESCE(v.effective_date, v.voucher_date)"), date("voucherDate", "v.voucher_date"),
