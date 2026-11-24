@@ -4,6 +4,7 @@ import { NS, child, children, element, pick, XML_HEADER, type XmlNode } from "./
 export interface ImportedCell {
   address: string; styleId: number; kind: "blank" | "literal" | "formula" | "error";
   formula?: string; formulaType?: string; sharedIndex?: string; formulaRange?: string; cachedError?: boolean;
+  hasCachedValue?:boolean; hiddenRow?:boolean; hiddenColumn?:boolean;
   requiresSecurityReview?: boolean;
 }
 export interface ImportedSheet {
@@ -49,6 +50,7 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
   const rowBands: ImportedSheet["rowBands"] = [];
   const rows: string[] = [];
   let previousRow = 0;
+  const hiddenColumns=children(child(root,"cols")??root,"col").filter(c=>c.attrs.hidden==="1"||c.attrs.hidden==="true").map(c=>({min:Number(c.attrs.min),max:Number(c.attrs.max)}));
   for (const row of children(child(root, "sheetData") ?? root, "row")) {
     const number = boundedInteger(row.attrs.r, L.rows);
     if (number <= previousRow) invalid();
@@ -66,7 +68,7 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
       const formula = child(cell, "f");
       const hasValue = !!(child(cell, "v") || child(cell, "is"));
       const kind = formula ? "formula" : cell.attrs.t === "e" ? "error" : hasValue ? "literal" : "blank";
-      const item: ImportedCell = { address, styleId, kind };
+      const item: ImportedCell = { address, styleId, kind,...(row.attrs.hidden==="1"||row.attrs.hidden==="true"?{hiddenRow:true}:{}),...(hiddenColumns.some(col=>col.min<=c&&col.max>=c)?{hiddenColumn:true}:{}) };
       if (formula) {
         if (formula.text.length > L.formulaChars) limit();
         item.formula = formula.text;
@@ -74,6 +76,7 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
         item.sharedIndex = formula.attrs.si;
         item.formulaRange = formula.attrs.ref;
         item.cachedError = cell.attrs.t === "e";
+        item.hasCachedValue=!!child(cell,"v")?.text;
         item.requiresSecurityReview = /\[|\||(?:HYPERLINK|WEBSERVICE|RTD|DDE|CALL|REGISTER\.ID|IMPORTXML|IMPORTDATA)\s*\(/i.test(formula.text);
       }
       cells.push(item);
