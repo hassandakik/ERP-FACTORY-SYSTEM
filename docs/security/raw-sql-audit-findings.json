@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6596,
+    "scannedFiles": 6602,
     "perRoot": {
-      "server": 3808,
+      "server": 3814,
       "shared": 211,
       "scripts": 286,
       "migrations": 113,
@@ -17460,9 +17460,9 @@
     },
     {
       "findingId": "RSQL-0819",
-      "id": "6c20a460b5a72ccd3c24",
+      "id": "70cbde6d6d73684a07e8",
       "path": "server/services/ticketNotifications.ts",
-      "line": 92,
+      "line": 90,
       "category": "query-text",
       "sink": "client.query",
       "context": "materializeOneEvent",
@@ -17480,7 +17480,7 @@
       "findingId": "RSQL-0820",
       "id": "9456347d75bd1af9d239",
       "path": "server/services/ticketNotifications.ts",
-      "line": 130,
+      "line": 131,
       "category": "query-text",
       "sink": "client.query",
       "context": "claimDelivery",
@@ -17498,7 +17498,7 @@
       "findingId": "RSQL-0821",
       "id": "d768d364dcc0c158bd56",
       "path": "server/services/ticketNotifications.ts",
-      "line": 223,
+      "line": 215,
       "category": "query-text",
       "sink": "client.query",
       "context": "deliverInApp",
