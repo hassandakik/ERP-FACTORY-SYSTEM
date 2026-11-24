@@ -49,7 +49,6 @@ const deleteEmployeeInput = {
   params: employeeIdParams,
   query: z.strictObject({
     forceDelete: z.string().optional(),
-    force: z.unknown().optional(), // sent by client/src/pages/payroll/usePayrollModelPart4.tsx; not used (handler reads forceDelete)
   }),
   body: emptyBody,
 } satisfies RequestSchemas;

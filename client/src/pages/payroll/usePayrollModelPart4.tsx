@@ -4,7 +4,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { Employee } from "@shared/schema";
 import { usePayrollGroupMutations } from "./usePayrollGroupMutations";
 import { usePayrollWorkerMutations } from "./usePayrollWorkerMutations";
-import { decodeLocationOption } from "./payrollUtils";
+import { decodeLocationOption, employeeForceDeleteUrl } from "./payrollUtils";
 import { getThisMonthRange } from "./payrollSchemas";
 import { usePayrollModelPart1 } from "./usePayrollModelPart1";
 import { usePayrollModelPart4EmployeeMutations } from "./usePayrollModelPart4EmployeeMutations";
@@ -191,7 +191,7 @@ export function usePayrollModelPart4({
 
   const handleForceDeleteEmployee = () => {
     if (!deleteConflict || !recordChanges.allowed) return;
-    modeApiRequest("DELETE", `/api/employees/${deleteConflict.employee.id}?force=true`, undefined)
+    modeApiRequest("DELETE", employeeForceDeleteUrl(deleteConflict.employee.id), undefined)
       .then(() => {
         toast({ title: "Deleted", description: "Employee force-deleted" });
         queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });

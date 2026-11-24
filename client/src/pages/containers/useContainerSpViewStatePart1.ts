@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Container, Supplier } from "@shared/schema";
 import type { SpContainerWithLines } from "./types";
+import { buildSpContainerCancelBody } from "./spContainerCancelRequest";
 
 /**
  * Common display shape the SP list and the ERP (PO Import) containers are
@@ -65,7 +66,11 @@ export function useContainerSpViewStatePart1({
   const cancelContainer = useMutation({
     mutationFn: async () => {
       if (!selectedContainer) throw new Error("No container selected");
-      const response = await apiRequest("POST", `/api/sp/containers/${selectedContainer.id}/cancel`, { reason });
+      const response = await apiRequest(
+        "POST",
+        `/api/sp/containers/${selectedContainer.id}/cancel`,
+        buildSpContainerCancelBody(reason)
+      );
       return response.json();
     },
     onSuccess: (data) => {

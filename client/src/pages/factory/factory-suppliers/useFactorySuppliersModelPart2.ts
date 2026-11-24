@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import {
+  factorySupplierStatusRequest,
   responseMessage,
   type FxConversionForm,
   type PaymentForm,
@@ -168,14 +169,16 @@ export function useFactorySuppliersModelPart2({
   const deactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return factoryApiRequest("POST", `/api/factory/suppliers/${id}/deactivate`);
+      const { method, url } = factorySupplierStatusRequest(id, false);
+      return factoryApiRequest(method, url);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] }),
   });
   const reactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return factoryApiRequest("POST", `/api/factory/suppliers/${id}/reactivate`);
+      const { method, url } = factorySupplierStatusRequest(id, true);
+      return factoryApiRequest(method, url);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] }),
   });

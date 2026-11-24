@@ -42,7 +42,8 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
   });
 
   const setParentCompanyMutation = useMutation({
-    mutationFn: async (companyId: number | null) => apiRequest("POST", "/api/system/parent-company", { companyId }),
+    mutationFn: async (parentCompanyId: number | null) =>
+      apiRequest("POST", "/api/system/parent-company", { parentCompanyId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/system/parent-company"] });
       toast({ title: "Saved", description: "Parent company updated." });
