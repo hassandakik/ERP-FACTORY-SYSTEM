@@ -55,6 +55,15 @@ export function prepareOperationalDataset(section: TemplateTable, bindings: Read
     // and formatting are applied only after this whole-cohort calculation.
     output = allocateDutyEstimate(rows, balance, config, reportingDate);
   } else output = rows.filter((row) => config.scope === "all" || row.stage === config.scope);
+  if (config.sortBy !== "source-order") {
+    const field = config.sortBy;
+    output.sort((a,b) => {
+      const x = a[field], y = b[field];
+      if (x === null || x === undefined || x === "") return y === null || y === undefined || y === "" ? 0 : 1;
+      if (y === null || y === undefined || y === "") return -1;
+      return String(x).localeCompare(String(y));
+    });
+  }
   if (output.length > 5000) throw new WorksheetLayoutError("LAYOUT_LIMIT","Operational section exceeds row budget");
   // Mixed source identifiers are intentionally not converted into synthetic
   // database IDs. Ambiguous company/record references fail in formula engine.

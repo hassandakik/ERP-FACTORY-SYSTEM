@@ -39,6 +39,7 @@ export function buildOperationalSources({ f, money, date, stamp, source }: Build
       "factory_containers t JOIN companies c ON c.id = t.company_id LEFT JOIN factory_suppliers s ON s.id = t.supplier_id AND s.company_id = t.company_id LEFT JOIN LATERAL (SELECT v.* FROM factory_container_vessel_tracking v WHERE v.company_id = t.company_id AND v.container_id = t.id ORDER BY v.updated_at DESC NULLS LAST, v.id DESC LIMIT 1) vessel ON true",
       [f("companyName", "c.name", "text", false), f("containerNumber", "t.container_number"), f("supplierName", "s.name"),
         f("status", "t.status"), f("origin", "t.origin"), f("destination", "t.destination"), date("arrivalDate", "t.arrival_date"),
+        f("arrivalYear", "EXTRACT(YEAR FROM t.arrival_date)::integer", "integer"), f("arrivalMonth", "EXTRACT(MONTH FROM t.arrival_date)::integer", "integer"),
         f("vessel", "vessel.vessel_name"), f("voyage", "vessel.voyage_number"), f("carrier", "vessel.carrier"),
         f("aisDestination", "vessel.ais_destination"), stamp("aisEta", "vessel.ais_eta"), stamp("aisUpdatedAt", "vessel.last_ais_update_at"),
         f("trackingStatus", "t.tracking_last_status"), f("location", "t.tracking_last_location"), stamp("trackingCheckedAt", "t.tracking_last_checked_at"),

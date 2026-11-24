@@ -27,6 +27,9 @@ export function prepareLayoutTable(section: TemplateTable, data: ReportSourceRes
       !["currency", "valuationMode", "valuationDate"].every((field) => section.columns.some((c) => c.field === field))) {
     throw new WorksheetLayoutError("INVALID_FIELD", "FX closing requires visible currency, valuation mode and valuation date");
   }
+  if (["erp-logistics", "sp-logistics"].includes(data.source) && section.columns.some((c) => c.field === "storedAmount") && !section.columns.some((c) => c.field === "amountBasis")) {
+    throw new WorksheetLayoutError("INVALID_FIELD", "Stored container amount requires visible source basis");
+  }
   const issues = tableFieldIssues(section, data.columns);
   if (issues.length) throw new WorksheetLayoutError("INVALID_FIELD", "Invalid table fields, filters or totals");
   const descriptors = new Map(data.columns.map((column) => [column.key, column]));
@@ -51,7 +54,7 @@ export function prepareLayoutTable(section: TemplateTable, data: ReportSourceRes
       continue;
     }
     const column = field(total.targetField);
-    if (section.operational && ["storedAmount","transportFee","dutyFee","estimatedClearedUsd","estimatedRemainingUsd"].includes(total.targetField)) {
+    if (["erp-logistics", "sp-logistics"].includes(data.source) && ["storedAmount","transportFee","dutyFee","estimatedClearedUsd","estimatedRemainingUsd"].includes(total.targetField)) {
       if (total.targetField === "storedAmount") {
         throw new WorksheetLayoutError("INVALID_TOTAL", "Stored container amounts have different source bases; use explicit reviewed source-specific calculations");
       }

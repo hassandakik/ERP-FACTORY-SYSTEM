@@ -9,6 +9,7 @@ const common = {
   additionalBindingKeys: z.array(key).max(8).default([]),
   deadlineOverrides: z.array(z.object({ transporter: name, days }).strict()).max(50).default([]),
   defaultDeadlineDays: days.default(14),
+  sortBy: z.enum(["source-order", "eta", "borderDate", "offloadDate", "containerNumber", "companyName", "agent", "status"]).default("source-order"),
 };
 export const operationalConfigSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("logistics"), ...common, scope: z.enum(["all", "active", "completed"]).default("all") }).strict(),
@@ -28,7 +29,7 @@ const column = (key: string, type: ReportSourceColumn["type"], nullable = false)
 export const LOGISTICS_DERIVED_COLUMNS = [
   column("stage", "text"), column("maxOffloadDate", "date", true), column("daysDelayed", "integer", true),
   column("isOverdue", "boolean"), column("docsReadyNotSent", "boolean"), column("etaYear", "integer", true),
-  column("etaMonth", "integer", true), column("reportingDate", "date"),
+  column("etaMonth", "integer", true), column("etaInReportingYear", "boolean"), column("reportingDate", "date"),
 ];
 export const DUTY_DERIVED_COLUMNS = [
   column("allocationStatus", "text"), column("estimatedClearedUsd", "decimal", true),

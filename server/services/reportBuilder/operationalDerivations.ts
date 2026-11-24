@@ -28,5 +28,5 @@ export function deriveLogisticsRow(row: ReportSourceRow, config: OperationalConf
     isOverdue: stage === "active" && max !== null && max < today,
     docsReadyNotSent: row.documentsReceived === true && !row.documentsSentDate,
     etaYear: eta === null ? null : new Date(eta).getUTCFullYear(), etaMonth: eta === null ? null : new Date(eta).getUTCMonth()+1,
-    reportingDate };
+    etaInReportingYear: eta !== null && new Date(eta).getUTCFullYear() === new Date(today).getUTCFullYear(), reportingDate };
 }

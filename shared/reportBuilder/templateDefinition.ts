@@ -139,7 +139,10 @@ export const templateDefinitionSchema = z.object({
           if (duplicates(keys)) issue("Duplicate operational binding");
           if ([s.bindingKey, ...config.additionalBindingKeys].some((key) => !isLogisticsSource(value.bindings.find((b) => b.key === key)?.source ?? ""))) issue("Operational table requires logistics sources");
           if (duplicates(config.deadlineOverrides.map((entry) => entry.transporter.trim().toUpperCase()))) issue("Duplicate deadline override");
+          if (s.columns.some((c) => c.field === "storedAmount") && !s.columns.some((c) => c.field === "amountBasis")) issue("Stored container amounts require visible source basis");
           if (config.mode === "duties") {
+            const cohorts = [s.bindingKey, ...config.additionalBindingKeys].map((key) => value.bindings.find((b) => b.key === key));
+            if (cohorts.some((b) => !b || b.recordIds || b.companyRecords)) issue("Duty allocation requires complete unfiltered source cohorts");
             if (value.bindings.find((b) => b.key === config.balanceBindingKey)?.source !== "account-balances" ||
                 duplicates(config.agents.map((a) => String(a.companyId))) ||
                 !s.columns.some((c) => c.field === "allocationBasis")) issue("Duty estimates require explicit balance mappings and visible allocation basis");
