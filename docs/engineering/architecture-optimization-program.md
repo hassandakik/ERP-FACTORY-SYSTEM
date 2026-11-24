@@ -13,59 +13,62 @@ records were changed.
 | 1 | Unified engineering standards | Implemented, unverified (CI pending on the final commit) |
 | 2 | Repository census | Implemented, unverified |
 | 3 | Regression safety foundation | Implemented, unverified |
-| 4 | Backend God-file elimination | Partial |
-| 5 | Frontend God-file elimination | Partial |
+| 4 | Backend God-file elimination | Implemented, unverified (no backend file over 300 lines; fan-in/fan-out backlog is Phase 7) |
+| 5 | Frontend God-file elimination | Implemented, unverified (no frontend file over 300 lines) |
 | 6 | God-function elimination | Partial |
 | 7 | God-module and dependency restructuring | Partial |
 | 8 | Naming and file organization | Implemented, unverified |
 | 9 | Duplication and unnecessary abstraction cleanup | Partial |
 | 10 | Permanent automated enforcement | Implemented, unverified |
-| 11 | Full-system regression and performance verification | Partial |
+| 11 | Full-system regression and performance verification | Partial (performance not measured) |
 | 12 | Final independent architecture audit | Partial (measured comparison below; no independent reviewer yet) |
 
 "Partial" means work exists and the remaining scope is listed under that phase below.
+"Unverified" means the evidence below was produced locally and in CI runs on earlier heads;
+the final head's CI is the remaining check.
 
 ## Measured before and after
 
-Application source only (`code-line-policy` categories), measured by the census.
-Before: `7580793` (branch head when this round started). After: `57365c7`.
+Application source only (`code-line-policy` categories). Both columns were produced by the
+same census script (this branch's version) so the comparison is like for like:
+**Before** is current `main` (`2183b74`, the merge base). **After** is this branch at
+`21a304f`. The branch contains all of `main`, so the difference is this program's work.
 
-| Metric | Before | After |
+| Metric | Before (main) | After (branch) |
 |---|---:|---:|
-| Application files | 7,352 | 7,341 |
-| Physical lines | 1,125,008 | 1,121,935 |
-| Logical statement lines | 345,112 | 344,654 |
-| Files over 300 lines | 112 | 116 |
+| Application files | 7,514 | 7,567 |
+| Physical lines | 1,129,851 | 1,130,141 |
+| Logical statement lines | 346,420 | 347,594 |
+| Files over 300 lines | 0 | 0 |
 | Files over 500 lines | 0 | 0 |
-| Numbered `PartN`/`StepN`/`SectionN`/`HelperN` modules | 1,308 | 0 |
-| Functions over 75 lines | 5,108 | 5,093 |
-| Functions over 200 lines | 1,416 | 1,409 |
-| Functions over cyclomatic 10 | 3,464 | 3,460 |
-| Functions over cognitive estimate 15 | 2,198 | 2,196 |
-| Functions nested deeper than 4 | 217 | 217 |
-| Functions with more than 5 parameters | 182 | 182 |
+| Numbered `PartN`/`StepN`/`SectionN`/`HelperN` modules | 1,344 | 0 |
+| Functions over 75 lines | 5,172 | 5,043 |
+| Functions over 200 lines | 1,391 | 1,344 |
+| Functions over cyclomatic 10 | 3,481 | 3,340 |
+| Functions over cognitive estimate 15 | 2,203 | 2,133 |
+| Functions nested deeper than 4 | 217 | 211 |
+| Functions with more than 5 parameters | 188 | 180 |
 | Runtime dependency cycles | 13 | 2 (both documented below) |
-| All dependency cycles incl. type-only | 57 | 51 |
+| All dependency cycles incl. type-only | 57 | 55 |
 | Cross-layer runtime imports (client↔server, shared→app) | 0 | 0 |
-| Exact duplicate function groups | 47 | 45 |
-| Identifier-normalized duplicate groups | 132 | 127 |
-| Unreachable modules (dead-code report) | 96 | 85 |
-| Unresolved imports reported by the census | 1,659 | 6 |
+| Exact duplicate function groups | 46 | 43 |
+| Identifier-normalized duplicate groups | 135 | 129 |
+| Unreachable modules (`scripts/report-dead-code.mjs`) | 96 | 85 |
+| Prioritized backlog candidates | 4,969 | 4,584 |
 
-Files over 300 lines rose by four. Three files crossed 300 by a few lines when Prettier
-rewrapped lines after identifiers were renamed (`HistoricalReplaySafetyPanel.tsx` 301,
-`use-screen-feed-state.ts` 306, `useContinuousPressingScannerState.ts` 304).
-`server/services/ticketNotifications.ts` is 401 lines: it was 290 dense lines that the
-changed-file Prettier gate expanded. It remains under the 500-line cap and is in the backlog.
+Files and lines grow slightly because splitting a function into named steps adds
+signatures, and moving code into a module adds its imports. No file was compressed to meet a
+limit.
 
-The 1,659 → 6 drop in unresolved imports is a census accuracy fix, not a code change: Node
-built-ins, stylesheets and packages declared by nested manifests used to be reported as
-unresolved. The six left are browser URLs evaluated inside Playwright pages, a package only
-the desktop/e2e toolchains install, and `dotenv/config` in one maintenance script.
+The census on `main` resolves imports with this branch's resolver fixes; with the old
+census, `main` reported 1,659 unresolved imports (Node built-ins, stylesheets and packages
+declared by nested manifests). Both columns now report 6: browser URLs evaluated inside
+Playwright pages, a package only the desktop/e2e toolchains install, and `dotenv/config` in
+one maintenance script.
 
-Not measured: test coverage, API latency, query counts and plans, bundle sizes, memory,
-startup time and CI duration. No baseline-vs-final run was made for these, so no figures are
-claimed.
+Not measured: test coverage deltas, API latency, query counts and plans, bundle sizes,
+memory, startup time and CI duration. No baseline-vs-final run was made for these, so no
+figures are claimed.
 
 ## Verification evidence
 
@@ -78,12 +81,19 @@ localhost; CI uses PostgreSQL 18).
   - Branch `db1190d`: backend 477/477, frontend 136/136, 0 skipped, 0 missing, protected
     golden artifacts byte-identical to the frozen baseline.
 - Full frontend suite at `db1190d`: 3,666/3,666 passed.
-- Full backend suite: see the PR description for the latest run.
+- Full backend suite before the `main` merge: 14,183 passed, 32 skipped (pre-existing
+  environment-gated suites), 1 local-only failure from agent worktrees inside the checkout
+  (lockfile hygiene test; passes in CI).
+- After merging `main` (26 conflicts): the targeted backend run over every changed area,
+  595 files / 5,632 tests, and the frontend run, 121 files / 1,448 tests, all passed.
+- Final head: PR CI is the record (`.github/workflows/pr-checks.yml`, required context
+  "Check / Build / Lint / Test", which now depends on the architecture census job).
 - `npm run check` (tsc): 0 errors on every merge.
 - `tests/route-manifest.test.ts`: passes; `config/route-manifest.json` is unchanged, so route
   registration order, guard chains and handler names are unchanged.
 - `node scripts/verify-raw-sql-allowlist.mjs`: 0 errors, 0 outstanding.
-- Architecture debt ratchet against `main`: 0 findings.
+- Architecture debt ratchet against `main` at `21a304f`: 0 findings.
+- Untranslated-text PR ratchet against the previous commit: 2,522 → 2,522.
 
 Two source-text tests needed their literals updated (no behaviour change): a call-stack
 filter that named the old `useFactoryContainerLoadingScanModel` module, and a literal call
@@ -136,9 +146,25 @@ container tracking fallback, factory daybook, factory workers, accounts legacy, 
 or by deleting dead code (CreateProformaDrawer).
 
 ### Phases 4, 5 and 6 — files and functions
-No application file exceeds 500 lines. Function-level work done this round:
-`ticketNotifications.materializeOneEvent` and `recordSameChatAlias` were split into named
-steps with byte-identical SQL. The remaining function backlog is the largest open item.
+No application file exceeds 300 lines (`main` also has none; five files the branch's renames
+and splits had pushed to 301–388 lines were brought back by moving cohesive blocks verbatim:
+PO-file spreadsheet input, retail promotion input validation, connectivity sync-log side
+effects, and two single-use locals).
+
+Function splits landed in three reviewed batches, each a separate merge with tsc, the focused
+regression lanes and the ratchet run before merging:
+- 35 page modules (factory, accounting, reports, settings pages), including a
+  financial-snapshot total consolidation whose outputs were checked identical; it only
+  affects client display totals.
+- 14 server infrastructure modules (scheduler, notifications, uploads, chatbot import).
+- 25 shared client modules (hooks, contexts, lib helpers).
+
+A fourth batch (26 server read-route modules) is finished on its own branch but not merged:
+it needs the raw-SQL audit register regenerated, which waits on an owner OK.
+Splits keep every SQL string byte-identical (checked with a literal diff against the base),
+and every split function keeps its signature, so route registration and response shapes are
+unchanged (`config/route-manifest.json` is byte-identical). Costing, rewind, FX valuation,
+dispatch posting and payroll calculations were not split in this program.
 
 ### Phase 9 — duplication and dead code
 - Eleven unreachable modules deleted (CreateProformaDrawer family, Properties container-trading
@@ -154,16 +180,17 @@ steps with byte-identical SQL. The remaining function backlog is the largest ope
 |---|---|---|
 | Runtime cycle `zambiaVoucherRatePolicy → storage → containers-store/purchase-orders → zambiaPurchaseCosting → zambiaVoucherRatePolicy` | Storage is only used inside async function bodies, so there is no load-order hazard. Breaking it means importing the two store functions directly, and four financial tests stub the `storage` facade the policy reads; that change needs its own reviewed PR. | Next accounting refactor |
 | Runtime cycle through `downloadOfflinePrepDatasets.ts` → `() => import("@/pages/factory/FactorySettings")` | Deliberate lazy prefetch of page chunks for offline preparation; the edge is a dynamic import executed on demand. | When offline prefetch is reworked |
-| 45 unreachable modules still in the tree (old Factory Net Position page, production-bonus panels, Intercompany Payments, stock-entry history reports, `universalExcelExport.ts`, `phase8OperatorApply.ts`, four shared components) | Each is still read by a test, script, workflow or doc, or its family root is. Deleting them is a product decision, not a refactor. | Owner decision |
-| `server/services/ticketNotifications.ts` at 401 lines | Prettier expansion of previously dense code; under the cap. | Phase 6 backlog |
+| Voucher-entry party names are looked up by id without a company filter in `server/routes/helpers/auditHelpers.ts` (pre-existing on `main`) | Ids come from rows already loaded under the company scope, so no cross-company data is returned today; adding the filter changes a query and belongs in a reviewed security PR. Splitting the lookup out of the file also trips the file-level company-scope audit, so it stays in place. | Next security pass |
+| Untranslated-text PR ratchet: renamed files move a few existing strings between keyword-classified modules (accounting +1, administration +2, container-purchasing +1; total −1) | The strings are unchanged; only their module bucket moved. Resetting the baseline ceilings is an owner decision (raised on the PR) and was not done here. | Owner decision |
+| 85 unreachable modules still in the tree (most are `server/edge/*.d.mts` declaration shims; the rest include the old Factory Net Position page, production-bonus panels, Intercompany Payments, stock-entry history reports, `universalExcelExport.ts`, `phase8OperatorApply.ts`, four shared components) | Each is still read by a test, script, workflow or doc, or its family root is. Deleting them is a product decision, not a refactor. | Owner decision |
 
 ## Remaining backlog
 
 The census report (`artifacts/architecture-census/report.json`, uploaded by CI for 30 days)
-holds the full prioritized backlog: 4,577 application candidates, 1,789 of them in
-financial or inventory code. By owning phase: Phase 6 functions 4,377, Phase 7 fan-in/fan-out
-128, Phase 9 facade review 122, Phase 4 backend files 68, Phase 5 frontend files 49,
-Phase 8 legacy/version names 17. Highest-scoring entries include `client/src/lib/queryClient.ts`,
+holds the full prioritized backlog: 4,584 application candidates (measured at `21a304f`), 1,824 of them in
+financial or inventory code. By owning phase (an entry can have several): Phase 6 functions
+4,385, Phase 7 fan-in/fan-out 128, Phase 9 facade review 123, Phase 8 legacy/version names 17,
+Phase 5 frontend files 2, Phase 4 backend files 1. Highest-scoring entries include `client/src/lib/queryClient.ts`,
 `server/routes/helpers/auditHelpers.ts`, `client/src/App.tsx`, `server/routes/factoryRoutes.ts`,
 the credit-sales and POS import registrars, `server/auth.ts` and the container costing and
 inventory rewind services. Two `trackViaCmaProviders.ts` implementations (container-tracking
