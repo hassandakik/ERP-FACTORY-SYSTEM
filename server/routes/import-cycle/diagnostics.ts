@@ -11,7 +11,7 @@ import { requireAuth } from "../../auth";
 import { ledgerAccounts, vouchers, voucherEntries, employees } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../lib/money";
-import { handleGetStatsImportCycleDiagnosticsStep1 } from "./handleGetStatsImportCycleDiagnosticsStep1";
+import { findImportCycleIssues } from "./findImportCycleIssues";
 
 export function registerImportCycleDiagnosticRoutes(app: Express) {
   // Import Cycle Diagnostics - analyze and explain what's causing imbalance
@@ -22,8 +22,8 @@ export function registerImportCycleDiagnosticRoutes(app: Express) {
         return res.status(400).json({ message: "No company selected" });
       }
 
-      const step1Result = await handleGetStatsImportCycleDiagnosticsStep1(companyId);
-      const { issues } = step1Result;
+      const importCycleIssuesResult = await findImportCycleIssues(companyId);
+      const { issues } = importCycleIssuesResult;
 
       // 5. Check if opening balance equity is significantly off
       const allLedgerAccounts = await db

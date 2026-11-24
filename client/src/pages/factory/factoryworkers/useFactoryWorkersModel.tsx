@@ -1,8 +1,9 @@
 import { exportFileName } from "@/lib/exportFile";
 import type { FactoryWorker } from "@shared/schema";
 
-import { useFactoryWorkersModelPart1, getErrorMessage } from "./useFactoryWorkersModelPart1";
-export { getErrorMessage } from "./useFactoryWorkersModelPart1";
+import { useFactoryWorkersHandlers } from "./useFactoryWorkersHandlers";
+import { getErrorMessage } from "./factoryWorkerErrors";
+export { getErrorMessage, isHandledGlobally } from "./factoryWorkerErrors";
 export interface FactoryWorkerSettings {
   workersTabCategoriesEnabled?: boolean;
 }
@@ -24,12 +25,8 @@ export type FactoryWorkerRecord = FactoryWorker & {
   pendingAdvanceBalance?: string | null;
 };
 
-export function isHandledGlobally(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "_handledGlobally" in error;
-}
-
 export function useFactoryWorkersModel() {
-  const step1Result = useFactoryWorkersModelPart1();
+  const factoryWorkersHandlers = useFactoryWorkersHandlers();
   const {
     r,
     handleSubmit,
@@ -44,7 +41,7 @@ export function useFactoryWorkersModel() {
     activeFilterCount,
     clearAllFilters,
     filteredWorkers,
-  } = step1Result;
+  } = factoryWorkersHandlers;
 
   const activeCount = r.workers?.filter((w) => w.active).length ?? 0;
   const inactiveCount = r.workers?.filter((w) => !w.active).length ?? 0;

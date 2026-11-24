@@ -15,16 +15,16 @@ import { factoryRawStock, factoryMixBatches, factoryBales } from "@shared/schema
 import { eq, and, sql } from "drizzle-orm";
 
 import { _getKpiCached, _setKpiCached } from "./_helpers";
-import { registerBalesReportRoutesPart1 } from "./registerBalesReportRoutesPart1";
-import { registerBalesReportRoutesPart2 } from "./registerBalesReportRoutesPart2";
+import { registerBaleDailySummaryAndHistoryRoutes } from "./registerBaleDailySummaryAndHistoryRoutes";
+import { registerBaleBarcodeLookupRoute } from "./registerBaleBarcodeLookupRoute";
 
 export function registerBalesReportRoutes(app: Express) {
-  registerBalesReportRoutesPart1(app);
-  registerBalesReportRoutesPart2(app);
-  registerBalesReportRoutesPart3(app);
+  registerBaleDailySummaryAndHistoryRoutes(app);
+  registerBaleBarcodeLookupRoute(app);
+  registerProductionSummaryRoute(app);
 }
 
-function registerBalesReportRoutesPart3(app: Express) {
+function registerProductionSummaryRoute(app: Express) {
   // ───────────────────────────────────────────────
   // 11. Factory Production Summary
   // ───────────────────────────────────────────────

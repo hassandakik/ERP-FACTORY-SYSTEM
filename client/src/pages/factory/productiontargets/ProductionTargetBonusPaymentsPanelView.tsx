@@ -16,14 +16,14 @@ import { Input } from "@/components/ui/input";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { ProductionTargetWeeklyBonusPaymentsPanel } from "./ProductionTargetWeeklyBonusPaymentsPanel";
 import { fmtAmount } from "./ProductionTargetBonusPaymentsPanelTypes";
-import { ProductionTargetBonusPaymentsPanelSection1 } from "./ProductionTargetBonusPaymentsPanelSection1";
-import { ProductionTargetBonusPaymentsPanelSection2 } from "./ProductionTargetBonusPaymentsPanelSection2";
-import { useProductionTargetBonusPaymentsPanelPart1 } from "./useProductionTargetBonusPaymentsPanelPart1";
-import { useProductionTargetBonusPaymentsPanelPart2 } from "./useProductionTargetBonusPaymentsPanelPart2";
+import { ProductionTargetBonusPaymentsTable } from "./ProductionTargetBonusPaymentsTable";
+import { ProductionTargetBonusReverseDialog } from "./ProductionTargetBonusReverseDialog";
+import { useProductionTargetBonusPaymentsState } from "./useProductionTargetBonusPaymentsState";
+import { useProductionTargetBonusPaymentsPosting } from "./useProductionTargetBonusPaymentsPosting";
 
 /** Separate financial confirmation from the Phase 4 approve/reject workflow. */
 export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDate: string }) {
-  const step1Result = useProductionTargetBonusPaymentsPanelPart1(initialDate);
+  const productionTargetBonusPaymentsState = useProductionTargetBonusPaymentsState(initialDate);
   const {
     toast,
     start,
@@ -51,9 +51,9 @@ export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDat
     isLoading,
     accountResponse,
     accountsError,
-  } = step1Result;
+  } = productionTargetBonusPaymentsState;
 
-  const step2Result = useProductionTargetBonusPaymentsPanelPart2({
+  const productionTargetBonusPaymentsPosting = useProductionTargetBonusPaymentsPosting({
     data,
     selected,
     accountResponse,
@@ -69,7 +69,8 @@ export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDat
     setReverseRow,
     setReversalReason,
   });
-  const { rows, payable, chosen, total, allChosen, cashAccounts, canPost, postMutation, reverseMutation } = step2Result;
+  const { rows, payable, chosen, total, allChosen, cashAccounts, canPost, postMutation, reverseMutation } =
+    productionTargetBonusPaymentsPosting;
 
   if (!canViewPayments) return null;
 
@@ -167,7 +168,7 @@ export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDat
               <CheckCircle2 className="mr-2 h-4 w-4" /> Review and Post
             </Button>
           </div>
-          <ProductionTargetBonusPaymentsPanelSection1
+          <ProductionTargetBonusPaymentsTable
             isLoading={isLoading}
             rows={rows}
             selected={selected}
@@ -242,7 +243,7 @@ export function ProductionTargetBonusPaymentsPanel({ initialDate }: { initialDat
           </AlertDialogContent>
         </AlertDialog>
 
-        <ProductionTargetBonusPaymentsPanelSection2
+        <ProductionTargetBonusReverseDialog
           reverseRow={reverseRow}
           setReverseRow={setReverseRow}
           reversalDate={reversalDate}

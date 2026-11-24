@@ -6,15 +6,15 @@ import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
 import { OpenItemsExportMenu } from "./AccountingOpenItemsExportMenu";
 import type { Domain, RentalView, Result } from "./accountingOpenItemsTypes";
-import { useAccountingOpenItemsPart1 } from "./useAccountingOpenItemsPart1";
-import { AccountingOpenItemsSection1 } from "./AccountingOpenItemsSection1";
+import { useAccountingOpenItemsData } from "./useAccountingOpenItemsData";
+import { AccountingOpenItemsMatchingPanel } from "./AccountingOpenItemsMatchingPanel";
 
 function isRental(view: Result): view is RentalView {
   return "totals" in view;
 }
 
 export default function AccountingOpenItems() {
-  const step1Result = useAccountingOpenItemsPart1();
+  const accountingOpenItemsData = useAccountingOpenItemsData();
   const {
     isFactory,
     isProperties,
@@ -40,7 +40,7 @@ export default function AccountingOpenItems() {
     query,
     apply,
     unmatch,
-  } = step1Result;
+  } = accountingOpenItemsData;
   const view = query.data;
   const party = view && !isRental(view) ? view : null;
   const rent = view && isRental(view) ? view : null;
@@ -183,7 +183,7 @@ export default function AccountingOpenItems() {
         </Card>
       )}
       {party && (
-        <AccountingOpenItemsSection1
+        <AccountingOpenItemsMatchingPanel
           party={party}
           voucherHref={voucherHref}
           setChargeId={setChargeId}

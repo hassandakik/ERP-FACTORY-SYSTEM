@@ -2,10 +2,10 @@ import { useCallback, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Plus, Minus, Eye, EyeOff, ExternalLink } from "lucide-react";
 import type { AccountItem, FactoryNetPositionData } from "../detailsTypes";
-import { CustomNetPositionViewSection1 } from "./CustomNetPositionViewSection1";
-import { CustomNetPositionViewSection2 } from "./CustomNetPositionViewSection2";
-import { useCustomNetPositionViewPart1 } from "./useCustomNetPositionViewPart1";
-import { useCustomNetPositionViewPart2 } from "./useCustomNetPositionViewPart2";
+import { CustomNetPositionHeader } from "./CustomNetPositionHeader";
+import { CustomNetPositionPayrollBreakdown } from "./CustomNetPositionPayrollBreakdown";
+import { useCustomNetPositionData } from "./useCustomNetPositionData";
+import { useCustomNetPositionPayrollSplit } from "./useCustomNetPositionPayrollSplit";
 
 /** Reuse name-based saved hide keys except where duplicate names need distinct controls. */
 function rowVisibilityKey(side: "forUs" | "onUs", account: AccountItem, index: number, rows: AccountItem[]) {
@@ -25,11 +25,15 @@ export function CustomNetPositionView({
   asOf: string;
   onFxClick?: (side: "gain" | "loss") => void;
 }) {
-  const step1Result = useCustomNetPositionViewPart1(data, asOf);
-  const { storageKey, hiddenKeys, setHiddenKeys, payrollData, isPayrollError } = step1Result;
+  const customNetPositionData = useCustomNetPositionData(data, asOf);
+  const { storageKey, hiddenKeys, setHiddenKeys, payrollData, isPayrollError } = customNetPositionData;
 
-  const step2Result = useCustomNetPositionViewPart2({ payrollData, hiddenKeys, setHiddenKeys, storageKey }, data, asOf);
-  const { payrollRow, payrollMatchesReport, splitPayroll, payrollEmployees, toggleKey } = step2Result;
+  const customNetPositionPayrollSplit = useCustomNetPositionPayrollSplit(
+    { payrollData, hiddenKeys, setHiddenKeys, storageKey },
+    data,
+    asOf
+  );
+  const { payrollRow, payrollMatchesReport, splitPayroll, payrollEmployees, toggleKey } = customNetPositionPayrollSplit;
 
   const showAll = useCallback(() => {
     setHiddenKeys(new Set());
@@ -84,7 +88,7 @@ export function CustomNetPositionView({
 
   return (
     <Card data-testid="card-custom-net-position">
-      <CustomNetPositionViewSection1
+      <CustomNetPositionHeader
         hiddenShownCount={hiddenShownCount}
         showAll={showAll}
         isPositive={isPositive}
@@ -242,7 +246,7 @@ export function CustomNetPositionView({
 
             {/* Payroll Payable — broken into per-employee rows */}
             {payrollEmployees.length > 0 && (
-              <CustomNetPositionViewSection2
+              <CustomNetPositionPayrollBreakdown
                 payrollEmployees={payrollEmployees}
                 hiddenKeys={hiddenKeys}
                 toggleKey={toggleKey}

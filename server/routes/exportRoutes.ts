@@ -3,19 +3,19 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { pool } from "../db";
 import { logger } from "../lib/logger";
 import { fetchAllCompanies } from "../services/export-data";
-import { registerExportRoutesStep1, registerExportRoutesStep2 } from "./registerExportRoutesStep2";
+import { registerExportRecipientRoutes, registerExportJobRoutes } from "./registerExportRecipientAndJobRoutes";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
 const cleanupStuckRunsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerExportRoutes(app: Express) {
-  const { guard } = registerExportRoutesStep1(app);
-  registerExportRoutesStep2({ guard }, app);
-  registerExportRoutesStep3({ guard }, app);
+  const { guard } = registerExportRecipientRoutes(app);
+  registerExportJobRoutes({ guard }, app);
+  registerExportStatusRoutes({ guard }, app);
 }
 
-function registerExportRoutesStep3(
-  { guard }: Pick<Awaited<ReturnType<typeof registerExportRoutesStep1>>, "guard">,
+function registerExportStatusRoutes(
+  { guard }: Pick<Awaited<ReturnType<typeof registerExportRecipientRoutes>>, "guard">,
   app: Express
 ) {
   // ── Companies list for UI ───────────────────────────────────────────────────

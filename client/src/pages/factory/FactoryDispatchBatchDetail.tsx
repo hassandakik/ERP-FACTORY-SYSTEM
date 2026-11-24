@@ -17,7 +17,7 @@ import { Plus, Package, Eye, AlertTriangle, ArrowLeft, ExternalLink, ChevronDown
 import { fmt } from "./factorydispatchbatchdetail/utils";
 import {
   FactoryDispatchBatchDetailDialogSection,
-  FactoryDispatchBatchDetailDialogSection2,
+  FactoryDispatchBatchDetailReopenDialog,
   FactoryDispatchBatchDetailSection,
 } from "./useFactoryDispatchBatchDetailState";
 import {
@@ -25,7 +25,7 @@ import {
   deriveFactoryDispatchBatchDetailView,
 } from "./FactoryDispatchBatchDetailModel";
 import { FactoryDispatchBatchDetailBody } from "./FactoryDispatchBatchDetailBody";
-import { FactoryDispatchBatchDetailSection1 } from "./FactoryDispatchBatchDetailSection1";
+import { FactoryDispatchInvoicePreviewDialog } from "./FactoryDispatchInvoicePreviewDialog";
 
 export default function FactoryDispatchBatchDetail() {
   const bd = useFactoryDispatchBatchDetailModel();
@@ -160,7 +160,7 @@ export default function FactoryDispatchBatchDetail() {
         setRideForm={bd.setRideForm}
       />
 
-      <FactoryDispatchBatchDetailSection1 bd={bd} view={view} />
+      <FactoryDispatchInvoicePreviewDialog bd={bd} view={view} />
 
       <AlertDialog open={bd.generateOpen} onOpenChange={bd.setGenerateOpen}>
         <AlertDialogContent>
@@ -209,7 +209,7 @@ export default function FactoryDispatchBatchDetail() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <FactoryDispatchBatchDetailDialogSection2
+      <FactoryDispatchBatchDetailReopenDialog
         reopenReason={bd.reopenReason}
         reopenRideId={bd.reopenRideId}
         reopenRideMutation={bd.reopenRideMutation}

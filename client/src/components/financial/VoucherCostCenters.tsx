@@ -15,7 +15,7 @@ import type {
   VoucherExpenseEntries,
 } from "@/api/costCentersApi";
 import { readCostCenterApi, writeCostCenterApi } from "@/api/costCentersApi";
-import { CostCenterEntryEditorSection1, d, money, apiError, type DraftSplit } from "./CostCenterEntryEditorSection1";
+import { CostCenterEntryEditorDialog, d, money, apiError, type DraftSplit } from "./CostCenterEntryEditorDialog";
 
 /** Before the reviewed cost-center migrations are applied the API answers 503. */
 function notInstalled(e: unknown): boolean {
@@ -133,7 +133,7 @@ export function CostCenterEntryEditor({
     onError: (e) => toast({ title: "Cannot save allocation", description: apiError(e), variant: "destructive" }),
   });
   return (
-    <CostCenterEntryEditorSection1
+    <CostCenterEntryEditorDialog
       save={save}
       onClose={onClose}
       entry={entry}

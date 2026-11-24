@@ -8,13 +8,13 @@ import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { Props, Unit } from "./property-rental/types";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
-import { PropertyRentalPageStateSection1 } from "./PropertyRentalPageStateSection1";
-import { PropertyRentalPageStateSection2 } from "./PropertyRentalPageStateSection2";
-import { usePropertyRentalPageStatePart1 } from "./usePropertyRentalPageStatePart1";
-import { usePropertyRentalPageStatePart2 } from "./usePropertyRentalPageStatePart2";
+import { PropertyRentalPhoneHeaderActions } from "./PropertyRentalPhoneHeaderActions";
+import { PropertyRentalHeaderActions } from "./PropertyRentalHeaderActions";
+import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
+import { usePropertyRentalOverview } from "./usePropertyRentalOverview";
 
 export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefix }: Props) {
-  const step1Result = usePropertyRentalPageStatePart1(rentalModule, unitType);
+  const uiState = usePropertyRentalPageUiState(rentalModule, unitType);
   const {
     selectedCompany,
     apiBase,
@@ -40,9 +40,9 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     historicalLoading,
     historicalError,
     cashAccounts,
-  } = step1Result;
+  } = uiState;
 
-  const step2Result = usePropertyRentalPageStatePart2(
+  const overview = usePropertyRentalOverview(
     { units, selectedCompany, showHistoricalPaid, historicalLoading, historicalError, historyReconciliation },
     rentalModule,
     unitType
@@ -57,7 +57,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     summaryGuarantee,
     paidLabel,
     paidFigure,
-  } = step2Result;
+  } = overview;
   const ledgerUsdMoney = (amount: number) => formatMoneyDisplay(amount, { currency: "USD" });
   const summaryMoney = (amount: number) =>
     contractTotalsAreUsd ? ledgerUsdMoney(amount) : "Non-USD or unverified currencies — see contracts";
@@ -198,7 +198,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   // a menu.
   const phoneCards = isPhoneLayout;
   const phoneHeaderActions = (
-    <PropertyRentalPageStateSection1
+    <PropertyRentalPhoneHeaderActions
       selectedContractIds={selectedContractIds}
       setBulkPayOpen={setBulkPayOpen}
       testIdPrefix={testIdPrefix}
@@ -216,7 +216,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     />
   );
   const headerActions = (
-    <PropertyRentalPageStateSection2
+    <PropertyRentalHeaderActions
       selectedContractIds={selectedContractIds}
       setBulkPayOpen={setBulkPayOpen}
       testIdPrefix={testIdPrefix}

@@ -14,16 +14,16 @@ import { resolveRequestCompanyId } from "../../services/security/requestCompanyS
 import type Decimal from "decimal.js";
 import { sumMoney, toMoney } from "../../lib/money";
 import { findOrCreateLedger, sendRouteError } from "./factoryInsuranceRoutesHelpers";
-import { registerFactoryInsuranceRoutesPart1 } from "./registerFactoryInsuranceRoutesPart1";
-import { registerFactoryInsuranceRoutesPart2 } from "./registerFactoryInsuranceRoutesPart2";
+import { registerInsuranceChargesAndImportPreviewRoutes } from "./registerInsuranceChargesAndImportPreviewRoutes";
+import { registerInsuranceImportApplyRoutes } from "./registerInsuranceImportApplyRoutes";
 
 export function registerFactoryInsuranceRoutes(app: Express) {
-  registerFactoryInsuranceRoutesPart1(app);
-  registerFactoryInsuranceRoutesPart2(app);
-  registerFactoryInsuranceRoutesPart3(app);
+  registerInsuranceChargesAndImportPreviewRoutes(app);
+  registerInsuranceImportApplyRoutes(app);
+  registerInsuranceGenerateRoutes(app);
 }
 
-function registerFactoryInsuranceRoutesPart3(app: Express) {
+function registerInsuranceGenerateRoutes(app: Express) {
   app.post(
     "/api/insurance/generate",
     requireAuth,

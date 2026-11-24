@@ -4,105 +4,38 @@ import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { emptyForm } from "./utils";
 import type { FactoryWorkerRecord } from "./useFactoryWorkersModel";
-import { isHandledGlobally, getErrorMessage } from "./useFactoryWorkersModel";
-import { useFactoryWorkersRosterModelPart1 } from "./useFactoryWorkersRosterModelPart1";
-import { useFactoryWorkersRosterModelPart2 } from "./useFactoryWorkersRosterModelPart2";
-import { useFactoryWorkersRosterModelPart3 } from "./useFactoryWorkersRosterModelPart3";
-import { useFactoryWorkersRosterModelPart4 } from "./useFactoryWorkersRosterModelPart4";
+import { isHandledGlobally, getErrorMessage } from "./factoryWorkerErrors";
+import { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
+import { useFactoryWorkersCategoryMutations } from "./useFactoryWorkersCategoryMutations";
+import { useFactoryWorkersCategoryEditor } from "./useFactoryWorkersCategoryEditor";
+import { useFactoryWorkersImportAndReactivate } from "./useFactoryWorkersImportAndReactivate";
 
-export function useFactoryWorkersRosterModel() {
-  const step1Result = useFactoryWorkersRosterModelPart1();
-  const {
-    showWorkersList,
-    showCategories,
-    setLocation,
-    toast,
-    recordChanges,
-    searchQuery,
-    setSearchQuery,
-    statusFilter,
-    setStatusFilter,
-    filtersOpen,
-    setFiltersOpen,
-    positionFilter,
-    setPositionFilter,
-    locationFilter,
-    setLocationFilter,
-    nationalityFilter,
-    setNationalityFilter,
-    salaryTypeFilter,
-    setSalaryTypeFilter,
-    salaryRangeFilter,
-    setSalaryRangeFilter,
-    transportFilter,
-    setTransportFilter,
-    advanceFilter,
-    setAdvanceFilter,
-    createOpen,
-    setCreateOpen,
-    editingWorker,
-    setEditingWorker,
-    formData,
-    setFormData,
-    importLoading,
-    setImportLoading,
-    nationalityOpen,
-    setNationalityOpen,
-    fileInputRef,
-    endContractWorker,
-    setEndContractWorker,
-    endStep,
-    setEndStep,
-    endStart,
-    setEndStart,
-    endEnd,
-    setEndEnd,
-    endCalculating,
-    setEndCalculating,
-    endResult,
-    setEndResult,
-    endCashAccountId,
-    setEndCashAccountId,
-    endSubmitting,
-    setEndSubmitting,
-    cashAccounts,
-    workers,
-    isLoading,
-    docCounts,
-    savedNationalities,
-    amountDue,
-    categoryDialogOpen,
-    setCategoryDialogOpen,
-    editingCategory,
-    setEditingCategory,
-    catName,
-    setCatName,
-    catWorkerIds,
-    setCatWorkerIds,
-    categories,
-  } = step1Result;
+type RosterState = ReturnType<typeof useFactoryWorkersRosterState>;
+type WorkerForm = RosterState["formData"];
+type TextField = Exclude<keyof typeof emptyForm, "numberOfChildren">;
 
-  const step2Result = useFactoryWorkersRosterModelPart2({ setCategoryDialogOpen, toast, recordChanges });
-  const { createCatMutation, updateCatMutation, deleteCatMutation } = step2Result;
+/**
+ * The edit form for a worker: every field falls back to its empty-form default
+ * ("" for text, Monthly / Cash for the pay fields), and children to 0 only when missing.
+ */
+function workerToForm(w: FactoryWorkerRecord): WorkerForm {
+  const textFields = Object.keys(emptyForm).filter((key) => key !== "numberOfChildren") as TextField[];
+  return {
+    ...emptyForm,
+    ...Object.fromEntries(textFields.map((key) => [key, w[key] || emptyForm[key]])),
+    numberOfChildren: w.numberOfChildren ?? 0,
+  };
+}
 
-  const step3Result = useFactoryWorkersRosterModelPart3({
-    setEditingCategory,
-    setCatName,
-    setCatWorkerIds,
-    setCategoryDialogOpen,
-    catName,
-    toast,
-    workers,
-    catWorkerIds,
-    editingCategory,
-    updateCatMutation,
-    createCatMutation,
-  });
-  const { openNewCategory, openEditCategory, toggleCatWorker, handleSaveCategory } = step3Result;
-  // ── End Categories ─────────────────────────────────────────────────────────
-
+function useWorkerSaveMutations({
+  toast,
+  recordChanges,
+  setCreateOpen,
+  setEditingWorker,
+  resetForm,
+}: Pick<RosterState, "toast" | "recordChanges" | "setCreateOpen" | "setEditingWorker"> & { resetForm: () => void }) {
   const createMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
+    mutationFn: async (data: WorkerForm) => {
       const res = await factoryApiRequest("POST", "/api/factory/workers", { ...data });
       if (!res.ok) {
         const err = await res.json();
@@ -122,7 +55,7 @@ export function useFactoryWorkersRosterModel() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: typeof formData }) => {
+    mutationFn: async ({ id, data }: { id: number; data: WorkerForm }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/workers/${id}`, { ...data });
       if (!res.ok) {
@@ -142,126 +75,64 @@ export function useFactoryWorkersRosterModel() {
       toast({ title: "Update failed", description: getErrorMessage(err), variant: "destructive" });
     },
   });
+  return { createMutation, updateMutation };
+}
 
-  const step4Result = useFactoryWorkersRosterModelPart4({ recordChanges, toast, setImportLoading });
-  const { reactivateMutation, handleImportFile } = step4Result;
+export function useFactoryWorkersRosterModel() {
+  const factoryWorkersRosterState = useFactoryWorkersRosterState();
+  // These three setters stay internal; everything else is returned to the page as is.
+  const { setImportLoading, setEditingCategory, setCatWorkerIds, ...rosterState } = factoryWorkersRosterState;
+  const { toast, recordChanges, setCategoryDialogOpen, setCatName, setFormData, setEditingWorker } =
+    factoryWorkersRosterState;
+  const { catName, workers, catWorkerIds, editingCategory } = factoryWorkersRosterState;
+
+  const factoryWorkersCategoryMutations = useFactoryWorkersCategoryMutations({
+    setCategoryDialogOpen,
+    toast,
+    recordChanges,
+  });
+  const { createCatMutation, updateCatMutation, deleteCatMutation } = factoryWorkersCategoryMutations;
+
+  const factoryWorkersCategoryEditor = useFactoryWorkersCategoryEditor({
+    setEditingCategory,
+    setCatName,
+    setCatWorkerIds,
+    setCategoryDialogOpen,
+    catName,
+    toast,
+    workers,
+    catWorkerIds,
+    editingCategory,
+    updateCatMutation,
+    createCatMutation,
+  });
+  const { openNewCategory, openEditCategory, toggleCatWorker, handleSaveCategory } = factoryWorkersCategoryEditor;
+  // ── End Categories ─────────────────────────────────────────────────────────
 
   const resetForm = () => setFormData({ ...emptyForm });
 
+  const { createMutation, updateMutation } = useWorkerSaveMutations({
+    toast,
+    recordChanges,
+    setCreateOpen: factoryWorkersRosterState.setCreateOpen,
+    setEditingWorker,
+    resetForm,
+  });
+
+  const factoryWorkersImportAndReactivate = useFactoryWorkersImportAndReactivate({
+    recordChanges,
+    toast,
+    setImportLoading,
+  });
+  const { reactivateMutation, handleImportFile } = factoryWorkersImportAndReactivate;
+
   const openEdit = (w: FactoryWorkerRecord) => {
     setEditingWorker(w);
-    setFormData({
-      fullName: w.fullName || "",
-      fatherName: w.fatherName || "",
-      motherName: w.motherName || "",
-      nationalId: w.nationalId || "",
-      passportNumber: w.passportNumber || "",
-      dateOfBirth: w.dateOfBirth || "",
-      gender: w.gender || "",
-      nationality: w.nationality || "",
-      maritalStatus: w.maritalStatus || "",
-      numberOfChildren: w.numberOfChildren ?? 0,
-      phone1: w.phone1 || "",
-      phone2: w.phone2 || "",
-      emergencyContactName: w.emergencyContactName || "",
-      emergencyContactPhone: w.emergencyContactPhone || "",
-      address: w.address || "",
-      city: w.city || "",
-      country: w.country || "",
-      position: w.position || "",
-      department: w.department || "",
-      dateJoined: w.dateJoined || "",
-      contractStartDate: w.contractStartDate || "",
-      contractEndDate: w.contractEndDate || "",
-      salaryType: w.salaryType || "Monthly",
-      baseSalary: w.baseSalary || "",
-      perBaleRate: w.perBaleRate || "",
-      perKgRate: w.perKgRate || "",
-      overtimeRate: w.overtimeRate || "",
-      shiftType: w.shiftType || "",
-      payFrequency: w.payFrequency || "Monthly",
-      hourlyRate: w.hourlyRate || "",
-      weeklySalary: w.weeklySalary || "",
-      biWeeklySalary: w.biWeeklySalary || "",
-      transportAllowance: w.transportAllowance || "",
-      visaNumber: w.visaNumber || "",
-      visaExpiry: w.visaExpiry || "",
-      workPermitNumber: w.workPermitNumber || "",
-      workPermitExpiry: w.workPermitExpiry || "",
-      residentialPermit: w.residentialPermit || "",
-      residentialPermitExpiry: w.residentialPermitExpiry || "",
-      bankName: w.bankName || "",
-      bankAccountNumber: w.bankAccountNumber || "",
-      paymentMethod: w.paymentMethod || "Cash",
-      notes: w.notes || "",
-    });
+    setFormData(workerToForm(w));
   };
 
   return {
-    showWorkersList,
-    showCategories,
-    setLocation,
-    toast,
-    recordChanges,
-    searchQuery,
-    setSearchQuery,
-    statusFilter,
-    setStatusFilter,
-    filtersOpen,
-    setFiltersOpen,
-    positionFilter,
-    setPositionFilter,
-    locationFilter,
-    setLocationFilter,
-    nationalityFilter,
-    setNationalityFilter,
-    salaryTypeFilter,
-    setSalaryTypeFilter,
-    salaryRangeFilter,
-    setSalaryRangeFilter,
-    transportFilter,
-    setTransportFilter,
-    advanceFilter,
-    setAdvanceFilter,
-    createOpen,
-    setCreateOpen,
-    editingWorker,
-    setEditingWorker,
-    formData,
-    setFormData,
-    importLoading,
-    nationalityOpen,
-    setNationalityOpen,
-    fileInputRef,
-    endContractWorker,
-    setEndContractWorker,
-    endStep,
-    setEndStep,
-    endStart,
-    setEndStart,
-    endEnd,
-    setEndEnd,
-    endCalculating,
-    setEndCalculating,
-    endResult,
-    setEndResult,
-    endCashAccountId,
-    setEndCashAccountId,
-    endSubmitting,
-    setEndSubmitting,
-    cashAccounts,
-    workers,
-    isLoading,
-    docCounts,
-    savedNationalities,
-    amountDue,
-    categoryDialogOpen,
-    setCategoryDialogOpen,
-    editingCategory,
-    catName,
-    setCatName,
-    catWorkerIds,
-    categories,
+    ...rosterState,
     createCatMutation,
     updateCatMutation,
     deleteCatMutation,

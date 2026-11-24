@@ -1,5 +1,5 @@
 // Request schemas for the production bale write routes
-// (registerProductionBaleRoutesPart2.ts and registerProductionBaleRoutesPart3.ts).
+// (registerProductionBaleFinalizeRoutes.ts and registerProductionBaleCreateRoutes.ts).
 import { z } from "zod";
 import { insertProductionBaleSchema } from "@shared/schema";
 import { emptyBody, emptyQuery, stringParam, type RequestSchemas } from "../lib/validateRequest";

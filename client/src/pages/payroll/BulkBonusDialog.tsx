@@ -8,8 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronRight } from "lucide-react";
 import type { BulkDialogsProps } from "./BulkDialogs";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { BulkBonusDialogSection1 } from "./BulkBonusDialogSection1";
-import { BulkBonusDialogSection2 } from "./BulkBonusDialogSection2";
+import { BulkBonusAutoCalculator } from "./BulkBonusAutoCalculator";
+import { BulkBonusReviewStep } from "./BulkBonusReviewStep";
 
 export function BulkBonusDialog({
   formatAmount,
@@ -116,7 +116,7 @@ export function BulkBonusDialog({
               </div>
             </div>
 
-            <BulkBonusDialogSection1
+            <BulkBonusAutoCalculator
               bulkBonusAutoMonth={bulkBonusAutoMonth}
               setBulkBonusAutoMonth={setBulkBonusAutoMonth}
               bulkBonusAutoStart={bulkBonusAutoStart}
@@ -216,7 +216,7 @@ export function BulkBonusDialog({
             </div>
           </div>
         ) : (
-          <BulkBonusDialogSection2
+          <BulkBonusReviewStep
             employeeStaff={employeeStaff}
             bulkBonusAmounts={bulkBonusAmounts}
             pendingBonuses={pendingBonuses}

@@ -7,8 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DollarSign } from "lucide-react";
-import { useFactoryBrokerVisualStatementStatePart1 } from "./useFactoryBrokerVisualStatementStatePart1";
-export type { BrokerContainer, BrokerPayment } from "./useFactoryBrokerVisualStatementStatePart1";
+import { useFactoryBrokerVisualStatementData } from "./useFactoryBrokerVisualStatementData";
+export type { BrokerContainer, BrokerPayment } from "./useFactoryBrokerVisualStatementData";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -40,7 +40,7 @@ export function useFactoryBrokerVisualStatementState() {
     containerTotals,
     paymentTotals,
     allCurrencies,
-  } = useFactoryBrokerVisualStatementStatePart1();
+  } = useFactoryBrokerVisualStatementData();
   return {
     allCurrencies,
     brokerId,
@@ -191,7 +191,7 @@ export function FactoryBrokerVisualStatementCardSection({
   );
 }
 
-export function FactoryBrokerVisualStatementCardSection2({
+export function FactoryBrokerStatementFilters({
   brokerId,
   brokers,
   from,

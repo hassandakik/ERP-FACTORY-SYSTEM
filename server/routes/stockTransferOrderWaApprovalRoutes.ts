@@ -12,8 +12,8 @@ import { stockTransferOrderWaDeliveryEnabled } from "../services/stockTransferOr
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../services/security/databaseScopeRuntimeContext";
 import { createStockTransferOrderApprovalDraft, assertStockTransferOrderApprovalBatchCurrent } from "../services/stockTransferOrderWhatsAppApprovalBatch";
 import { getWaSettings, getStrictGreenMainInstanceState, fetchStrictGreenMainChats, sendStockTransferOrderApprovalRequest } from "../services/whatsappService";
-import { BATCH_STATE_CHANGED, actor, admins, errorResponse, groupPattern, idOf, makeMessage, phonePattern, registerStockTransferOrderWaApprovalRoutesPart1, senders, setBatchStatus, stockTransferApprovalSqlFailure } from "./registerStockTransferOrderWaApprovalRoutesPart1";
-import { registerStockTransferOrderWaApprovalRoutesPart2 } from "./registerStockTransferOrderWaApprovalRoutesPart2";
+import { BATCH_STATE_CHANGED, actor, admins, errorResponse, groupPattern, idOf, makeMessage, phonePattern, registerStockTransferOrderWaReadinessRoutes, senders, setBatchStatus, stockTransferApprovalSqlFailure } from "./registerStockTransferOrderWaReadinessRoutes";
+import { registerStockTransferOrderWaDeliveryRoutes } from "./registerStockTransferOrderWaDeliveryRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, validatedInput, type RequestSchemas } from "../lib/validateRequest";
 
@@ -57,7 +57,7 @@ export function registerStockTransferOrderWaApprovalRoutes(app: Express) {
         destinations: d.rows, groups: g.rows, canConfigure: ["Admin","Owner","Developer"].includes(a.role), connected: Boolean(wa?.enabled && wa.instanceId && wa.apiToken), webhookConfigured: webhookTokenIsConfigured(), executionEnabled: stockTransferOrderWaExecutionEnabled(), deliveryEnabled: stockTransferOrderWaDeliveryEnabled() });
     } catch(e) { return errorResponse(res, e); }
   });
-  registerStockTransferOrderWaApprovalRoutesPart1(app);
+  registerStockTransferOrderWaReadinessRoutes(app);
 
   app.put("/api/stock-transfer-order/wa-approval/settings", requireAuth, admins, validateRequest(settingsInput), async(req,res) => {
     try {
@@ -81,11 +81,11 @@ export function registerStockTransferOrderWaApprovalRoutes(app: Express) {
       return res.json({ok:true});
     } catch(e) {return errorResponse(res,e);}
   });
-  registerStockTransferOrderWaApprovalRoutesPart2(app);
-  registerStockTransferOrderWaApprovalRoutesPart3(app);
+  registerStockTransferOrderWaDeliveryRoutes(app);
+  registerStockTransferOrderWaRequestRoutes(app);
 }
 
-function registerStockTransferOrderWaApprovalRoutesPart3(app: Express) {
+function registerStockTransferOrderWaRequestRoutes(app: Express) {
   app.post("/api/stock-transfer-order/wa-approval/requests",requireAuth,senders,validateRequest(approvalRequestInput),async(req,res)=>{
     let draftId:number|null=null,accepted=false,sendUncertain=false;
     let stage = "request_validation";

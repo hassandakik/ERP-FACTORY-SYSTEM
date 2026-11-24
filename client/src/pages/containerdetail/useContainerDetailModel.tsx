@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-import { useContainerDetailModelPart1, saleFormSchema } from "./useContainerDetailModelPart1";
+import { useContainerDetailMutations, saleFormSchema } from "./useContainerDetailMutations";
 
 /** Row returned by the container price-import preview endpoint. */
 export interface ContainerPriceImportPreviewRow {
@@ -16,7 +16,7 @@ export interface ContainerPriceImportPreviewRow {
 }
 
 export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string; forceErp?: boolean }) {
-  const step1Result = useContainerDetailModelPart1(idProp, forceErp);
+  const mutations = useContainerDetailMutations(idProp, forceErp);
   const {
     d,
     paymentForm,
@@ -28,7 +28,7 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
     deletePOMutation,
     deleteContainerMutation,
     syncVoucherMutation,
-  } = step1Result;
+  } = mutations;
 
   // Reverse Offload mutation
   const reverseOffloadMutation = useMutation({

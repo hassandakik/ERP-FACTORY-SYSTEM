@@ -8,14 +8,12 @@ import type { ClientErrorLike } from "@/lib/clientError";
  * mutations all keep their original semantics in one place.
  */
 import { type MouseEvent as ReactMouseEvent } from "react";
-import { addDays, format } from "date-fns";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { PeriodFilterValue } from "@/components/ui/period-filter";
 import type { DaybookEntry } from "./types";
 import { VOUCHER_TX_TYPES } from "./daybookUtils";
-import { useFactoryDaybookModelPart1 } from "./useFactoryDaybookModelPart1";
+import { useFactoryDaybookActions } from "./useFactoryDaybookActions";
 
 export interface CondensedRow {
   date: string;
@@ -30,20 +28,10 @@ export interface CondensedRow {
 
 const CONTAINER_COST_TX_TYPES = new Set(["OFFLOAD_RAW_STOCK", "FREIGHT", "COMMISSION", "DUTY", "OTHER_CHARGE"]);
 
-const DATE_FMT = "yyyy-MM-dd";
-
-export function shiftPeriod(prev: PeriodFilterValue, days: number): PeriodFilterValue {
-  return {
-    fromDate: format(addDays(new Date(prev.fromDate + "T00:00:00"), days), DATE_FMT),
-    toDate: format(addDays(new Date(prev.toDate + "T00:00:00"), days), DATE_FMT),
-    preset: "custom",
-  };
-}
-
 export function useFactoryDaybookModel() {
-  const step1Result = useFactoryDaybookModelPart1();
+  const factoryDaybookActions = useFactoryDaybookActions();
   const { fd, clearFilters, handleExportToExcel, handleExportDetailedToExcel, editMutation, voidMutation } =
-    step1Result;
+    factoryDaybookActions;
 
   const deleteMutation = useMutation({
     mutationFn: async (entryId: number) => {

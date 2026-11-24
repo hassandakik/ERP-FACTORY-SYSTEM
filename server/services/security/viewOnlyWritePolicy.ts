@@ -1,8 +1,11 @@
 /**
  * Read-only is enforced at the API boundary, not just by disabled controls.
  * All authenticated business mutations are denied for the active View Only
- * company role. Only transport/session lifecycle operations are exempt.
+ * company role. Only transport/session lifecycle and personal notification
+ * operations are exempt; their handlers still enforce recipient ownership.
  */
+import { isPersonalNotificationWrite } from "@shared/personalNotificationWritePolicy";
+
 const AUTH_LIFECYCLE_WRITES = new Set([
   "POST /api/auth/login",
   "POST /api/auth/logout",
@@ -38,5 +41,6 @@ export function isViewOnlyWriteBlocked(role: string | null | undefined, methodIn
   if (AUTH_LIFECYCLE_WRITES.has(`${method} ${path}`)) return false;
   if (PASSIVE_LIFECYCLE_WRITES.has(`${method} ${path}`)) return false;
   if (isPassiveScreenControlResponse(method, path)) return false;
+  if (isPersonalNotificationWrite(method, path)) return false;
   return true;
 }

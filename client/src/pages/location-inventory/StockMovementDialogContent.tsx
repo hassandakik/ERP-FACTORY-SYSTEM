@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/ui/page-state";
 import { cn } from "@/lib/utils";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import { StockMovementDialogSection, useStockMovementDialogState } from "./useStockMovementDialogState";
-import { StockMovementDialogSection2 } from "./StockMovementDialogSection2";
+import { StockMovementMonthlyTable } from "./StockMovementMonthlyTable";
 
 export function StockMovementDialogContent({
   closingNumberCell,
@@ -218,7 +218,7 @@ export function StockMovementDialogContent({
           className="rounded-none border-0 p-6"
         />
       ) : (
-        <StockMovementDialogSection2
+        <StockMovementMonthlyTable
           closingNumberCell={closingNumberCell}
           fmtA={fmtA}
           fmtN={fmtN}

@@ -16,12 +16,12 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
 import {
-  handleGoldenCoastPosDeleteStep1,
+  loadGoldenCoastSettlementForDelete,
   GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE,
   parseSettlementSourceId,
   isCashTransferRole,
-} from "./handleGoldenCoastPosDeleteStep1";
-import { handleGoldenCoastPosDeleteStep2, isExactClientPrefix } from "./handleGoldenCoastPosDeleteStep2";
+} from "./loadGoldenCoastSettlementForDelete";
+import { deleteGoldenCoastPosSettlement, isExactClientPrefix } from "./deleteGoldenCoastPosSettlement";
 
 type SettlementMarker = {
   id: number;
@@ -141,15 +141,15 @@ async function handleGoldenCoastPosDelete(req: Request, res: Response, next: Nex
     const clientSaleId = anchor.clientSaleId;
 
     const deletion = await runWithAccessibleCompanyScope(companyId, async () => {
-      const step1Result = await handleGoldenCoastPosDeleteStep1(
+      const goldenCoastSettlementForDeleteResult = await loadGoldenCoastSettlementForDelete(
         clientSaleId,
         manualCashTransferDelete,
         anchor,
         companyId
       );
-      const { pairCompanyIds } = step1Result;
+      const { pairCompanyIds } = goldenCoastSettlementForDeleteResult;
 
-      return handleGoldenCoastPosDeleteStep2(
+      return deleteGoldenCoastPosSettlement(
         { pairCompanyIds },
         voucherId,
         companyId,

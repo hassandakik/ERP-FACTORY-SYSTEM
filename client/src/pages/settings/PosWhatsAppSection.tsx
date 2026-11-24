@@ -6,7 +6,7 @@ import { MessageCircle, Loader2, Users, RefreshCw, CheckCircle, XCircle } from "
 import { InstanceStateBadge } from "./PosWhatsAppSectionInstanceStateBadge";
 import { PosWhatsAppSectionCardContentSection, usePosWhatsAppSectionState } from "./usePosWhatsAppSectionState";
 import { PosWhatsAppSectionSection } from "./PosWhatsAppSectionSection";
-import { PosWhatsAppSectionSection1 } from "./PosWhatsAppSectionSection1";
+import { PosWhatsAppGroupDialog } from "./PosWhatsAppGroupDialog";
 
 export function PosWhatsAppSection() {
   const {
@@ -190,7 +190,7 @@ export function PosWhatsAppSection() {
       />
 
       {/* ── Group picker dialog ── */}
-      <PosWhatsAppSectionSection1
+      <PosWhatsAppGroupDialog
         dialogOpen={dialogOpen}
         setDialogOpen={setDialogOpen}
         editingLocation={editingLocation}

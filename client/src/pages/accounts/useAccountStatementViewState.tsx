@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { fxEurStatementUrl } from "./FxAgentEurStatement";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
-import { useAccountStatementViewStatePart1 } from "./useAccountStatementViewStatePart1";
+import { useAccountStatementViewOptions } from "./useAccountStatementViewOptions";
 
 export function useAccountStatementViewState({
   selectedAccount,
@@ -57,7 +57,7 @@ export function useAccountStatementViewState({
     buildPdfUrl,
     canExportExcel,
     downloadStatementExcel,
-  } = useAccountStatementViewStatePart1({
+  } = useAccountStatementViewOptions({
     selectedAccount,
     periodFilter,
     vouchersWithBalance,

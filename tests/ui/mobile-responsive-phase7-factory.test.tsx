@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/factory-mobile";
 import { StockEntryScanner } from "@/pages/factory/bale-stock-entry/StockEntryScanner";
 import { renderWithProviders } from "./helpers";
+import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
@@ -140,7 +141,10 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
   });
 
   it("keeps the stock-entry cart's card list on landscape phones and the table on desktop", () => {
-    const cart = source("client/src/pages/factory/bale-stock-entry/StockEntryCart.tsx");
+    // The cart may be split into sibling modules under the file-size policy; read them together.
+    const cart = readModuleFamily(
+      resolve(process.cwd(), "client/src/pages/factory/bale-stock-entry/StockEntryCart.tsx")
+    );
     // The phone list hides from md but comes back on short coarse-pointer landscape phones.
     expect(cart).toContain('className="md:hidden phone-land:block"');
     expect(cart).toContain("md:block phone-land:hidden");

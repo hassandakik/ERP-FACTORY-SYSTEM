@@ -8,6 +8,7 @@ import {
 } from "../../services/security/databaseScopeRuntimeContext";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
 import { buildManualJournalPostingRequest } from "../../services/accounting/manualJournalPosting";
@@ -188,6 +189,15 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       voucherId,
       durationMs: Date.now() - startedAt,
     });
+    notifyErpCommitted(
+      "ERP_VOUCHER_UPDATED",
+      companyId,
+      "voucher",
+      voucherId,
+      userId,
+      result.voucher.voucherNumber,
+      "ERP voucher updated"
+    );
     res.json({ voucher: result.voucher, entries: result.entries, whatsapp });
   } catch (error: unknown) {
     logger.error("central journal update failed", {

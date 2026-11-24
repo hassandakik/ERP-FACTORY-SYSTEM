@@ -7,7 +7,7 @@ import { requireSpCompany, getSpAccount, parseNum } from "./spHelpers";
 import { resultRows } from "../../lib/queryResult";
 import { getLatestSpProfitCorrection } from "./spProfitManualCorrections";
 import { presentSpMonthlyProfit } from "./spProfitReportPresentation";
-import { registerSpReportRoutesPart1 } from "./registerSpReportRoutesPart1";
+import { registerSpStockAndProfitSplitRoutes } from "./registerSpStockAndProfitSplitRoutes";
 
 // ── Reports + Profit Splits ───────────────────────────────────────────────────
 
@@ -164,5 +164,5 @@ export function registerSpReportRoutes(app: Express) {
     }
   });
 
-  registerSpReportRoutesPart1(app);
+  registerSpStockAndProfitSplitRoutes(app);
 }

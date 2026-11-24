@@ -5,7 +5,7 @@ import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/f
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { focusInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
-import { JournalEntriesEditorSectionSection1 } from "./JournalEntriesEditorSectionSection1";
+import { JournalEntryRowInputs } from "./JournalEntryRowInputs";
 
 export function JournalEntriesEditorSection({
   activeJournalRow,
@@ -85,7 +85,7 @@ export function JournalEntriesEditorSection({
             const displayBalance = entry?.type === "DR" ? currentBalance + entryAmount : currentBalance - entryAmount;
             return (
               <tr key={field.id} className="border-t hover:bg-muted/20 transition-colors">
-                <JournalEntriesEditorSectionSection1
+                <JournalEntryRowInputs
                   journalForm={journalForm}
                   index={index}
                   handleJournalTypeChange={handleJournalTypeChange}

@@ -10,10 +10,9 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { logger } from "../../lib/logger";
-import { stockItems, stockTransferVouchers, stockTransferItems, vouchers, locations } from "@shared/schema";
-import { eq, and, desc, inArray, isNull, gte, lte } from "drizzle-orm";
+import { vouchers } from "@shared/schema";
+import { eq, and, isNull } from "drizzle-orm";
 import { registerFinancialSalesRoutes } from "../financialSalesRoutes";
-import { moneyString, sumMoney } from "../../lib/money";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { posDaybookTransferText } from "@shared/posDaybookTransferText";
 import {
@@ -22,6 +21,14 @@ import {
   getPosTransferScopes,
   posTransferVisibleItems,
 } from "../../services/pos/posDaybookTransferAccess";
+import {
+  listStockTransferVouchers,
+  loadLocationNames,
+  loadTransferItems,
+  transferListRow,
+  transferLocationIds,
+  type TransferListContext,
+} from "./stockTransferListRows";
 
 export function registerStockTransferReadRoutes(app: Express) {
   registerFinancialSalesRoutes(app);
@@ -35,133 +42,40 @@ export function registerStockTransferReadRoutes(app: Express) {
       const endDate = req.query.endDate ? String(req.query.endDate) : null;
 
       // Fetch all stock transfer vouchers for this company via vouchers join
-      const voucherConditions = [
-        eq(vouchers.companyId, companyId),
-        eq(vouchers.voucherType, "Stock Transfer"),
-        isNull(vouchers.deletedAt),
-      ];
-      if (startDate) voucherConditions.push(gte(vouchers.voucherDate, startDate));
-      if (endDate) voucherConditions.push(lte(vouchers.voucherDate, endDate));
-
-      const rows = await db
-        .select({
-          transferId: stockTransferVouchers.id,
-          voucherId: vouchers.id,
-          voucherNumber: vouchers.voucherNumber,
-          voucherDate: vouchers.voucherDate,
-          notes: stockTransferVouchers.notes,
-          inventoryApplied: stockTransferVouchers.inventoryApplied,
-          sourceLocationId: stockTransferVouchers.sourceLocationId,
-          destinationLocationId: stockTransferVouchers.destinationLocationId,
-          createdAt: stockTransferVouchers.createdAt,
-        })
-        .from(stockTransferVouchers)
-        .innerJoin(vouchers, eq(stockTransferVouchers.voucherId, vouchers.id))
-        .where(and(...voucherConditions))
-        .orderBy(desc(vouchers.voucherDate), desc(vouchers.id))
-        .execute();
+      const rows = await listStockTransferVouchers(companyId, startDate, endDate);
 
       if (rows.length === 0) return res.json([]);
 
       // Batch-fetch location names
-      const locationIds = new Set<number>();
-      for (const r of rows) {
-        if (r.sourceLocationId) locationIds.add(r.sourceLocationId);
-        if (r.destinationLocationId) locationIds.add(r.destinationLocationId);
-      }
+      const locationIds = transferLocationIds(rows);
       const access = await getActiveCompanyPermissionContext(req);
       const isPosUserList = access.role === "POS";
       const assignedLocations = isPosUserList ? await getPosDaybookLocations(access) : new Map<number, string>();
       const transferScopes = isPosUserList
-        ? await getPosTransferScopes(companyId, rows.map((row) => row.voucherId), assignedLocations)
+        ? await getPosTransferScopes(
+            companyId,
+            rows.map((row) => row.voucherId),
+            assignedLocations
+          )
         : new Map();
       for (const locationId of assignedLocations.keys()) locationIds.add(locationId);
 
-      const locationRows =
-        locationIds.size > 0
-          ? await db
-              .select({ id: locations.id, name: locations.name })
-              .from(locations)
-              .where(and(eq(locations.companyId, companyId), inArray(locations.id, Array.from(locationIds))))
-              .execute()
-          : [];
-      const locationMap = new Map(locationRows.map((l) => [l.id, l.name]));
+      const locationMap = await loadLocationNames(companyId, locationIds);
+      const { itemsByTransfer, stockItemMap } = await loadTransferItems(
+        companyId,
+        rows.map((r) => r.transferId)
+      );
 
-      // Batch-fetch item counts and totals per transfer
-      const transferIds = rows.map((r) => r.transferId);
-      const itemRows = await db
-        .select({
-          transferId: stockTransferItems.transferId,
-          totalAmount: stockTransferItems.totalAmount,
-          stockItemId: stockTransferItems.stockItemId,
-          quantity: stockTransferItems.quantity,
-          sourceLocationId: stockTransferItems.sourceLocationId,
-        })
-        .from(stockTransferItems)
-        .where(inArray(stockTransferItems.transferId, transferIds))
-        .execute();
+      const context: TransferListContext = {
+        isPosUserList,
+        transferScopes,
+        locationMap,
+        itemsByTransfer,
+        stockItemMap,
+      };
+      const allResult = rows.map((r) => transferListRow(context, r));
 
-      // Batch-fetch stock item names
-      const stockItemIds = [...new Set(itemRows.map((i) => i.stockItemId).filter(Boolean))] as number[];
-      const stockItemRows =
-        stockItemIds.length > 0
-          ? await db
-              .select({ id: stockItems.id, name: stockItems.name })
-              .from(stockItems)
-              .where(and(eq(stockItems.companyId, companyId), inArray(stockItems.id, stockItemIds)))
-              .execute()
-          : [];
-      const stockItemMap = new Map(stockItemRows.map((s) => [s.id, s.name]));
-
-      // Group all items by transfer
-      const itemsByTransfer = new Map<number, typeof itemRows>();
-      for (const item of itemRows) {
-        const arr = itemsByTransfer.get(item.transferId) || [];
-        arr.push(item);
-        itemsByTransfer.set(item.transferId, arr);
-      }
-
-      const allResult = rows.map((r) => {
-        const allItems = itemsByTransfer.get(r.transferId) || [];
-        const posScope = transferScopes.get(r.voucherId);
-        const posLocationIdList = posScope?.displayLocationId ?? null;
-        const isDestUser = posScope?.isDestination ?? false;
-        const myItems = isPosUserList
-          ? posScope
-            ? posTransferVisibleItems(allItems, posScope)
-            : []
-          : allItems;
-        const totalAmount = sumMoney(myItems.map((i) => i.totalAmount));
-        const stockItemNames = [...new Set(myItems.map((i) => stockItemMap.get(i.stockItemId) ?? "").filter(Boolean))];
-        return {
-          transferId: r.transferId,
-          voucherId: r.voucherId,
-          voucherNumber: r.voucherNumber,
-          voucherDate: r.voucherDate,
-          notes: r.notes,
-          inventoryApplied: r.inventoryApplied,
-          sourceLocationId: isDestUser ? r.sourceLocationId : (posLocationIdList ?? r.sourceLocationId),
-          sourceLocationName: isDestUser
-            ? r.sourceLocationId
-              ? (locationMap.get(r.sourceLocationId) ?? "Multi-source")
-              : "Multi-source"
-            : posLocationIdList
-              ? (locationMap.get(posLocationIdList) ?? "Unknown")
-              : r.sourceLocationId
-                ? (locationMap.get(r.sourceLocationId) ?? "Multi-source")
-                : "Multi-source",
-          destinationLocationId: r.destinationLocationId,
-          destinationLocationName: locationMap.get(r.destinationLocationId) ?? "Unknown",
-          itemCount: myItems.length,
-          totalAmount: isPosUserList ? 0 : Number(moneyString(totalAmount)),
-          stockItemNames,
-          createdAt: r.createdAt,
-        };
-      });
-
-      const result = isPosUserList
-        ? allResult.filter((row) => transferScopes.has(row.voucherId))
-        : allResult;
+      const result = isPosUserList ? allResult.filter((row) => transferScopes.has(row.voucherId)) : allResult;
 
       res.json(result);
     } catch (error: unknown) {

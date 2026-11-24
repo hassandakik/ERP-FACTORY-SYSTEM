@@ -66,6 +66,7 @@ afterEach(() => {
   globalThis.EventSource = realEventSource;
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("getRemoteSupportTabId", () => {
@@ -91,6 +92,28 @@ describe("getRemoteSupportTabId", () => {
 });
 
 describe("useRemoteControlSession", () => {
+  it.each([
+    ["missing", undefined],
+    ["unavailable", {}],
+    [
+      "blocked",
+      {
+        getRandomValues: () => {
+          throw new Error("blocked");
+        },
+      },
+    ],
+  ])("keeps the ERP usable without binding remote control when secure entropy is %s", async (_label, cryptoApi) => {
+    vi.stubGlobal("crypto", cryptoApi);
+    const { result } = renderHook(() => useRemoteControlSession());
+    await act(async () => {});
+    expect(result.current.tabId).toBe("");
+    expect(result.current.session).toBeNull();
+    expect(harness.apiRequest).not.toHaveBeenCalled();
+    expect(FakeEventSource.instances).toHaveLength(0);
+    expect(sessionStorage.getItem("remote-support-browser-tab-id")).toBeNull();
+  });
+
   it("reports the active session from its heartbeat, with the tab and route", async () => {
     harness.apiRequest.mockResolvedValue(answer({ session: session() }));
 

@@ -41,7 +41,7 @@ const createRepaymentInput = {
     repaymentDate: text,
     cashAccountId: numeric.nullable().optional(),
     notes: text,
-    advanceId: z.unknown().optional(), // sent by client/src/pages/factory/factoryworkerdetail/useFactoryWorkerDetailModelPart2.ts; not used
+    advanceId: z.unknown().optional(), // sent by client/src/pages/factory/factoryworkerdetail/useFactoryWorkerDetailMutations.ts; not used
     // Request identity: the client fetch guard adds it and operationalVoucherRequestBoundary claims it.
     clientRequestId: z.string().optional(),
   }),

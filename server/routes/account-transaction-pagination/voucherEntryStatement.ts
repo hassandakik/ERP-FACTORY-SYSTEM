@@ -12,8 +12,8 @@ import type {
 import { buildPageResponse, continuousMeta } from "./_helpers";
 import { toMoney } from "../../lib/money";
 import { consolidatedHadiRentLedgerPredicate } from "../../services/rental/hadiRentExpenseConsolidation";
-import { runVoucherEntryStatementStep1 } from "./runVoucherEntryStatementStep1";
-import { runVoucherEntryStatementStep2 } from "./runVoucherEntryStatementStep2";
+import { resolveVoucherEntryStatementCursor } from "./resolveVoucherEntryStatementCursor";
+import { buildVoucherEntryStatementPage } from "./buildVoucherEntryStatementPage";
 
 export function genericFilteredCte(
   kind: AccountKind,
@@ -186,8 +186,15 @@ export async function runVoucherEntryStatement(options: {
     FROM filtered`;
 
   if (continuous) {
-    const step1Result = runVoucherEntryStatementStep1(kind, accountId, companyId, dates, continuous, values);
-    const { scope, cursor, chunkValues, bind } = step1Result;
+    const voucherEntryStatementCursorResult = resolveVoucherEntryStatementCursor(
+      kind,
+      accountId,
+      companyId,
+      dates,
+      continuous,
+      values
+    );
+    const { scope, cursor, chunkValues, bind } = voucherEntryStatementCursorResult;
     let cursorCondition = "TRUE";
     if (cursor) {
       const dateParam = bind(cursor.sortDate);
@@ -220,7 +227,7 @@ export async function runVoucherEntryStatement(options: {
       meta = continuousMeta(summaryResult.rows[0], prePeriodNet);
     }
 
-    return runVoucherEntryStatementStep2({ cursor, scope }, chunkResult, continuous, kind, meta, dates).value;
+    return buildVoucherEntryStatementPage({ cursor, scope }, chunkResult, continuous, kind, meta, dates).value;
   }
 
   const pageValues = [...values, pagination.limit, pagination.offset];

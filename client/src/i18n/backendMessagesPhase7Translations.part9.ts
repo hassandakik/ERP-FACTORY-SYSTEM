@@ -2,6 +2,52 @@ import type { Phase7BackendMessagesEntry } from "./backendMessagesPhase7Translat
 
 export const backendMessagesPhase7TranslationsPart9: readonly Phase7BackendMessagesEntry[] = [
   {
+    en: "Voucher created: ${edited.type} of $${Math.max(...edited.entries.map((e) => e.debit || e.credit))} on ${edited.date}",
+    ar: "تم إنشاء السند: {0} بقيمة ${1} بتاريخ {2}",
+    fr: "Pièce créée : {0} de ${1} le {2}",
+  },
+  {
+    en: "Voucher creation failed: ${getErrorDetails(err).message}",
+    ar: "فشل إنشاء السند: {0}",
+    fr: "Échec de la création de la pièce : {0}",
+  },
+  {
+    en: "Stock transfer failed: ${getErrorDetails(err).message}",
+    ar: "فشل تحويل المخزون: {0}",
+    fr: "Échec du transfert de stock : {0}",
+  },
+  {
+    en: "This draft is incomplete (missing a resolved source/destination location or item quantities), so I didn't submit it. Please provide the exact source location, destination location, and item(s)/quantities.",
+    ar: "هذه المسودة غير مكتملة (لم يُحدَّد موقع المصدر أو الوجهة أو كميات الأصناف)، لذلك لم أرسلها. يرجى تحديد موقع المصدر وموقع الوجهة والأصناف وكمياتها بدقة.",
+    fr: "Ce brouillon est incomplet (emplacement source ou destination non résolu, ou quantités manquantes), je ne l’ai donc pas envoyé. Veuillez préciser les emplacements source et destination ainsi que les articles et leurs quantités.",
+  },
+  {
+    en: "This location is not assigned to you",
+    ar: "هذا الموقع غير مخصص لك",
+    fr: "Cet emplacement ne vous est pas attribué",
+  },
+  {
+    en: "Invalid cash ledger account",
+    ar: "حساب النقد في دفتر الأستاذ غير صالح",
+    fr: "Compte de trésorerie du grand livre invalide",
+  },
+  {
+    en: "Invalid company selected",
+    ar: "الشركة المحددة غير صالحة",
+    fr: "La société sélectionnée est invalide",
+  },
+  {
+    en: "No access to the requested company",
+    ar: "ليس لديك صلاحية الوصول إلى الشركة المطلوبة",
+    fr: "Vous n’avez pas accès à la société demandée",
+  },
+  {
+    en: "${containerNumber} - PO ${nums[0]}",
+    ar: "{0} - أمر شراء {1}",
+    fr: "{0} - BC {1}",
+    opaqueCaptures: true,
+  },
+  {
     en: "start",
     ar: "البداية",
     fr: "début",

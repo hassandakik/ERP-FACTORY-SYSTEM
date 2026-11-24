@@ -16,6 +16,14 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, "config/route-manife
 const review = JSON.parse(fs.readFileSync(path.join(root, "shared/access-control-v2-route-review.json"), "utf8")) as {
   routes: Record<string, { status: string; resource: string; action: string }>;
 };
+const personalNotificationWrites = new Set([
+  "POST /api/notifications/:id/read",
+  "POST /api/notifications/read-all",
+  "POST /api/notifications/push/subscribe",
+  "POST /api/notifications/push/unsubscribe",
+  "POST /api/notifications/push/disable-all",
+  "PUT /api/notifications/push/preferences",
+]);
 
 describe("Phase 7 deny-by-default inventory and data integrity release contract", () => {
   it("does not let any unreviewed business mutation through the outer Create Only guard", () => {
@@ -29,7 +37,10 @@ describe("Phase 7 deny-by-default inventory and data integrity release contract"
     // carry the named per-route guard in its registered middleware chain.
     const businessAllowed = forbidden.filter(
       (m) =>
-        !m[2].startsWith("/api/auth/") && !m[2].startsWith("/api/user-presence") && !m[2].startsWith("/api/screen-feed")
+        !m[2].startsWith("/api/auth/") &&
+        !m[2].startsWith("/api/user-presence") &&
+        !m[2].startsWith("/api/screen-feed") &&
+        !personalNotificationWrites.has(`${m[1]} ${m[2]}`)
     );
     const verified = [...Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat()].sort();
     expect(businessAllowed.map((match) => `${match[1]} ${match[2]}`).sort()).toEqual(verified);

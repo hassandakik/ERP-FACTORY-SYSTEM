@@ -17,7 +17,7 @@ import {
 } from "./factorySheetsRoutesBuildStatusSheet";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { registerFactorySheetsRoutesPart1 } from "./registerFactorySheetsRoutesPart1";
+import { registerFactorySheetImportRoutes } from "./registerFactorySheetImportRoutes";
 
 // No client page calls these routes today.
 const createSheetInput = {
@@ -137,7 +137,7 @@ export function registerFactorySheetsRoutes(app: Express) {
     }
   });
 
-  registerFactorySheetsRoutesPart1(app);
+  registerFactorySheetImportRoutes(app);
 
   // ── Export all sheets as styled .xlsx ─────────────────────────────────────
   app.get("/api/factory/sheets/export", requireAuth, async (req, res) => {

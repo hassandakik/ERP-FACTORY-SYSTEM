@@ -6,19 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiRequest } from "@/lib/queryClient";
-import {
-  Loader2,
-  AlertTriangle,
-  CheckCircle2,
-  ScanSearch,
-  Wrench,
-  Undo2,
-  Building2,
-  ShieldCheck,
-  Link2Off,
-  FileX,
-} from "lucide-react";
+import { Loader2, AlertTriangle, CheckCircle2, ScanSearch, Wrench, Undo2, Building2, Link2Off } from "lucide-react";
 import { IssueBadge, MONTHS, ModuleBadge, fmt, useBalanceRepairState } from "./useBalanceRepairState";
+import { BalanceRepairMissingEntriesCard } from "./BalanceRepairMissingEntriesCard";
+import { BalanceRepairDepositMismatchesCard } from "./BalanceRepairDepositMismatchesCard";
 
 // ── Main ───────────────────────────────────────────────────────────────────
 export default function BalanceRepair() {
@@ -183,57 +174,7 @@ export default function BalanceRepair() {
 
       {/* Section 2: Missing voucher entries */}
       {phase === "scanned" && scan && scan.voucherEntryMissing.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileX className="h-5 w-5" />
-              Missing Debit / Credit Entries
-              <Badge variant="destructive" className="ml-1">
-                {scan.voucherEntryMissing.length}
-              </Badge>
-            </CardTitle>
-            <CardDescription>
-              These rent payments have a voucher linked, but the voucher has no debit/credit entries (or the voucher was
-              deleted). Fix will re-post the correct entries and restore the voucher if needed.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Module</TableHead>
-                  <TableHead>Tenant</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Cash Account</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead>Issue</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {scan.voucherEntryMissing.map((d) => (
-                  <TableRow key={d.voucherId} data-testid={`row-voucher-missing-${d.voucherId}`}>
-                    <TableCell>
-                      <ModuleBadge module={d.module} />
-                    </TableCell>
-                    <TableCell className="font-medium">{d.tenantName}</TableCell>
-                    <TableCell className="text-muted-foreground">{d.unitLabel}</TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {d.unitType === "SHOP" ? "Shop (Expense)" : "Warehouse (Income)"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{d.paymentDate}</TableCell>
-                    <TableCell className="text-muted-foreground">{d.cashAccountName}</TableCell>
-                    <TableCell className="text-right font-mono">{fmt(d.amount)}</TableCell>
-                    <TableCell>
-                      <IssueBadge issue={d.issue} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <BalanceRepairMissingEntriesCard scan={scan} />
       )}
 
       {/* Section 3: Orphaned transfer sides */}
@@ -291,86 +232,7 @@ export default function BalanceRepair() {
 
       {/* Section 4: Deposit flag mismatches */}
       {phase === "scanned" && scan && scan.depositFlagMismatches.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5" />
-              Guarantee / Deposit Mismatches
-              <Badge variant="destructive" className="ml-1">
-                {scan.depositFlagMismatches.length}
-              </Badge>
-            </CardTitle>
-            <CardDescription className="space-y-1">
-              <span className="block">Three types of issues are detected:</span>
-              <span className="block text-amber-600 dark:text-amber-400 font-medium">
-                No ledger entry — guarantee shows green in the UI but no accounting voucher exists (posted without a
-                cash account). Fix resets the flag so you can re-post it properly with a cash account.
-              </span>
-              <span className="block">
-                Flag not set — a GUAR voucher exists in the ledger but the contract flag is still false. Fix sets the
-                flag.
-              </span>
-              <span className="block">
-                Amount mismatch — flag and voucher both exist but the recorded amount on the contract differs from the
-                actual voucher. Fix syncs the contract to match the voucher.
-              </span>
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Module</TableHead>
-                  <TableHead>Tenant</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Issue</TableHead>
-                  <TableHead className="text-right">Contract Amount</TableHead>
-                  <TableHead className="text-right">Voucher Amount</TableHead>
-                  <TableHead className="text-right">Fix Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {scan.depositFlagMismatches.map((d) => (
-                  <TableRow key={d.contractId} data-testid={`row-deposit-${d.contractId}`}>
-                    <TableCell>
-                      <ModuleBadge module={d.module} />
-                    </TableCell>
-                    <TableCell className="font-medium">{d.tenantName}</TableCell>
-                    <TableCell className="text-muted-foreground">{d.unitLabel}</TableCell>
-                    <TableCell>
-                      <IssueBadge issue={d.issue} />
-                    </TableCell>
-                    <TableCell className="text-right font-mono">{fmt(d.guaranteeAmount)}</TableCell>
-                    <TableCell className="text-right font-mono text-muted-foreground">
-                      {d.issue === "AMOUNT_MISMATCH" ? (
-                        fmt(d.voucherAmount ?? 0)
-                      ) : d.issue === "STALE_FLAG" ? (
-                        <span className="text-destructive">None</span>
-                      ) : (
-                        fmt(d.guaranteeAmount)
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right text-sm text-muted-foreground">
-                      {d.issue === "STALE_FLAG" && (
-                        <span className="text-amber-600 dark:text-amber-400 font-medium">
-                          Reset to Unposted — re-post required
-                        </span>
-                      )}
-                      {d.issue === "MISSING_FLAG" && (
-                        <span className="text-green-600 dark:text-green-400">Set flag to Posted</span>
-                      )}
-                      {d.issue === "AMOUNT_MISMATCH" && (
-                        <span>
-                          Sync: {fmt(d.guaranteeAmount)} → {fmt(d.voucherAmount ?? 0)}
-                        </span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <BalanceRepairDepositMismatchesCard scan={scan} />
       )}
     </div>
   );

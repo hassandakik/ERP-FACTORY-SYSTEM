@@ -13,12 +13,12 @@ import {
 } from "./baleCostBasis";
 import { resolveMixSourcePricingBasis } from "./mixSourcePricingBasis";
 import { fixed, type BaleRecostPlan, type RecostBaleLine, type RecostMixLine } from "./baleRecostTypes";
-import { planBaleRecostTxPart1 } from "./planBaleRecostTxPart1";
+import { loadBaleRecostInputs } from "./loadBaleRecostInputs";
 
 /** The plan, computed inside `tx` (read-only). */
 export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Promise<BaleRecostPlan> {
   const { date, unvalued, bales, openMixes, mixIds, mixById, sourcesByMix, loadMixes, mixRate } =
-    await planBaleRecostTxPart1(tx, companyId);
+    await loadBaleRecostInputs(tx, companyId);
   const sourceRate = new Map<number, Decimal | null>();
   const rateOf = async (mixId: number, depth: number): Promise<Decimal | null> => {
     if (mixRate.has(mixId)) return mixRate.get(mixId)!;

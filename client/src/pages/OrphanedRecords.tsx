@@ -7,8 +7,8 @@ import { AlertCircle, RefreshCw, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useOrphanedRecordsPageModel } from "./OrphanedRecordsPageModel";
-import { OrphanedRecordsPageSection1 } from "./OrphanedRecordsPageSection1";
-import { OrphanedRecordsPageSection2 } from "./OrphanedRecordsPageSection2";
+import { OrphanedLocationVouchersSection } from "./OrphanedLocationVouchersSection";
+import { OrphanedArchivedStockGroupsSection } from "./OrphanedArchivedStockGroupsSection";
 
 export default function OrphanedRecordsPage() {
   const orp = useOrphanedRecordsPageModel();
@@ -148,10 +148,10 @@ export default function OrphanedRecordsPage() {
         </Card>
       )}
 
-      <OrphanedRecordsPageSection1 orp={orp} />
+      <OrphanedLocationVouchersSection orp={orp} />
 
       {/* Archived Stock Groups Section */}
-      <OrphanedRecordsPageSection2 orp={orp} />
+      <OrphanedArchivedStockGroupsSection orp={orp} />
 
       <Card className="p-4 bg-muted/50">
         <h3 className="font-semibold mb-2">How this works:</h3>

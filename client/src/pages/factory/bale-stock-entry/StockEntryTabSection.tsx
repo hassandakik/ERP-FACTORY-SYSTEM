@@ -6,7 +6,7 @@ import { DraftRestorePrompt } from "@/components/DraftRestorePrompt";
 import { StockEntryCart } from "./StockEntryCart";
 import { StockEntryScanner } from "./StockEntryScanner";
 import { StockEntryProductionPositions } from "./StockEntryProductionPositions";
-import { capCartToItemLimit, type CartItem } from "./useStockEntryTabStatePart1";
+import { capCartToItemLimit, type CartItem } from "./useStockEntryTabFormState";
 import { useStockEntryTabState } from "./useStockEntryTabState";
 
 export function StockEntryTabSection({

@@ -11,11 +11,8 @@ import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
 import { MoneyDecimal, sumMoney, toMoney } from "../../../lib/money";
-import { handleGetFactoryLocationInventoryExportAllStep1 } from "./handleGetFactoryLocationInventoryExportAllStep1";
-import {
-  handleGetFactoryLocationInventoryExportAllStep2,
-  cents,
-} from "./handleGetFactoryLocationInventoryExportAllStep2";
+import { loadLocationInventoryExportBales } from "./loadLocationInventoryExportBales";
+import { buildLocationInventoryExportWorkbook, cents } from "./buildLocationInventoryExportWorkbook";
 
 /** A stored amount as a number for a worksheet cell. */
 const cell = (value: unknown) => toMoney(value as string).toNumber();
@@ -24,11 +21,15 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
   // Export ALL locations inventory to Excel — summary + bale detail, wipers/garbage on own sheet
   app.get("/api/factory/location-inventory/export/all", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactoryLocationInventoryExportAllStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { companyId, includeCost, bales } = step1Result;
+      const locationInventoryExportBales = await loadLocationInventoryExportBales(req, res);
+      if (locationInventoryExportBales.done) return locationInventoryExportBales.value;
+      const { companyId, includeCost, bales } = locationInventoryExportBales;
 
-      const step2Result = await handleGetFactoryLocationInventoryExportAllStep2({ bales, companyId, includeCost });
+      const locationInventoryExportWorkbook = await buildLocationInventoryExportWorkbook({
+        bales,
+        companyId,
+        includeCost,
+      });
       const {
         locationMap,
         productCategoryNameMap,
@@ -39,7 +40,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         NUM_FMT,
         styleHeaderRow,
         applyDataRow,
-      } = step2Result;
+      } = locationInventoryExportWorkbook;
 
       // Sheet 3: Bale Details (main items only — no wipers/garbage)
       const baleSheet = workbook.addWorksheet("Bale Details");

@@ -8,8 +8,8 @@ import { Loader2 } from "lucide-react";
 import type { SpOffloadContainer } from "./spOffloadDialogTypes";
 import { useSpOffloadDialogModel, deriveSpOffloadDialogView } from "./SpOffloadDialogModel";
 import { SpOffloadDialogPostingPreview } from "./SpOffloadDialogPostingPreview";
-import { SpOffloadDialogSection1, fmt2 } from "./SpOffloadDialogSection1";
-export { fmt2 } from "./SpOffloadDialogSection1";
+import { SpOffloadLandedCharges, fmt2 } from "./SpOffloadLandedCharges";
+export { fmt2 } from "./SpOffloadLandedCharges";
 
 export interface SpOffloadDialogProps {
   open: boolean;
@@ -84,7 +84,7 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
           <Separator />
 
           {/* Landed Charges */}
-          <SpOffloadDialogSection1 costs={costs} sp={sp} container={container} />
+          <SpOffloadLandedCharges costs={costs} sp={sp} container={container} />
 
           {/* Cost Summary */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md border border-border bg-muted/20 p-3">

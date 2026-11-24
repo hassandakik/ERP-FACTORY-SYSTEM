@@ -1,10 +1,10 @@
 // Extracted from ./ChatWidget.tsx: state, queries and handlers for ChatWidget.
-import { useChatWidgetModelPart1 } from "./useChatWidgetModelPart1";
-import { useChatWidgetModelPart2 } from "./useChatWidgetModelPart2";
-import { useChatWidgetModelPart3 } from "./useChatWidgetModelPart3";
+import { useChatWidgetState } from "./useChatWidgetState";
+import { useChatWidgetConfirmHandlers } from "./useChatWidgetConfirmHandlers";
+import { useChatWidgetComposerHandlers } from "./useChatWidgetComposerHandlers";
 
 export function useChatWidgetModel() {
-  const step1Result = useChatWidgetModelPart1();
+  const chatWidgetState = useChatWidgetState();
   const {
     isOpen,
     setIsOpen,
@@ -96,9 +96,9 @@ export function useChatWidgetModel() {
     _handleApplyPatch,
     handleApplyAllPatches,
     _handleGitPush,
-  } = step1Result;
+  } = chatWidgetState;
 
-  const step2Result = useChatWidgetModelPart2({
+  const chatWidgetConfirmHandlers = useChatWidgetConfirmHandlers({
     setVoucherSubmitting,
     _handleConfirmVoucher,
     setStockTransferSubmitting,
@@ -137,9 +137,9 @@ export function useChatWidgetModel() {
     handleApplyPatch,
     handleGitPush,
     handleRestoreFromMinimized,
-  } = step2Result;
+  } = chatWidgetConfirmHandlers;
 
-  const step3Result = useChatWidgetModelPart3({
+  const chatWidgetComposerHandlers = useChatWidgetComposerHandlers({
     message,
     sendMutation,
     setMessage,
@@ -179,7 +179,7 @@ export function useChatWidgetModel() {
     setShowAlerts,
   });
   const { handleSend, handleKeyDown, handleFeedback, handleFileSelect, handleConfirmPOImport, handleClearChat } =
-    step3Result;
+    chatWidgetComposerHandlers;
 
   return {
     isOpen,

@@ -18,16 +18,16 @@ import { eq, and, sql, isNull } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
-import { ZERO, registerRawStockAdjRoutesPart1 } from "./registerRawStockAdjRoutesPart1";
-import { registerRawStockAdjRoutesPart2 } from "./registerRawStockAdjRoutesPart2";
+import { ZERO, registerRawStockAdjustmentReadRoutes } from "./registerRawStockAdjustmentReadRoutes";
+import { registerRawStockAdjustmentDeleteRoute } from "./registerRawStockAdjustmentDeleteRoute";
 
 export function registerRawStockAdjRoutes(app: Express) {
-  registerRawStockAdjRoutesPart1(app);
-  registerRawStockAdjRoutesPart2(app);
-  registerRawStockAdjRoutesPart3(app);
+  registerRawStockAdjustmentReadRoutes(app);
+  registerRawStockAdjustmentDeleteRoute(app);
+  registerRawStockReceiptEditRoutes(app);
 }
 
-function registerRawStockAdjRoutesPart3(app: Express) {
+function registerRawStockReceiptEditRoutes(app: Express) {
   // DELETE a batch source entry for a supplier from a batch (reverses usedKg on raw stock)
   app.delete(
     "/api/factory/raw-stock/batch-source",

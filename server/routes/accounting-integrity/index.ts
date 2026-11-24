@@ -30,7 +30,7 @@ import {
 import { syncFactoryStockJournalTx } from "../../services/accounting/perpetualInventory/factoryStockJournal";
 import { listUnpostedFactoryInvoices } from "../../services/accounting/perpetualInventory/factoryInvoice";
 import { reconcilePerpetualInventory } from "../../services/accounting/perpetualInventory/reconciliation";
-import { registerAccountingIntegrityRoutesStep1, ISO_DATE } from "./registerAccountingIntegrityRoutesStep1";
+import { registerAccountingIntegrityCheckRoutes, ISO_DATE } from "./registerAccountingIntegrityCheckRoutes";
 
 const factoryFxRepairApplyInput = {
   query: emptyQuery,
@@ -47,7 +47,7 @@ const perpetualInventoryApplyInput = {
 } satisfies RequestSchemas;
 
 export function registerAccountingIntegrityRoutes(app: Express) {
-  registerAccountingIntegrityRoutesStep1(app);
+  registerAccountingIntegrityCheckRoutes(app);
 
   // The apply re-derives the plan in its transaction and audits it there (wave 14);
   // it needs the reviewed `planHash` (400 without it, wave 17 C) and refuses a

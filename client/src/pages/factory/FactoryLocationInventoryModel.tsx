@@ -1,5 +1,5 @@
-import { useFactoryLocationInventoryPart1X } from "./useFactoryLocationInventoryPart1X";
-import { useFactoryLocationInventoryPart2X } from "./useFactoryLocationInventoryPart2X";
+import { useFactoryLocationInventoryData } from "./useFactoryLocationInventoryData";
+import { useFactoryLocationInventoryProforma } from "./useFactoryLocationInventoryProforma";
 
 export function useFactoryLocationInventory() {
   const {
@@ -114,7 +114,7 @@ export function useFactoryLocationInventory() {
     specialProducts,
     toast,
     toggleProformaMode,
-  } = useFactoryLocationInventoryPart1X();
+  } = useFactoryLocationInventoryData();
   const {
     applyProductionPrices,
     applySellingPrices,
@@ -137,7 +137,7 @@ export function useFactoryLocationInventory() {
     updateFinalizeQty,
     updateSelectionPrice,
     updateSelectionQty,
-  } = useFactoryLocationInventoryPart2X({
+  } = useFactoryLocationInventoryProforma({
     activeInventoryData,
     autoSaveTimerRef,
     bulkCreateMutation,

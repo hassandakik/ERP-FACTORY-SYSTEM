@@ -341,6 +341,48 @@ describe("factory daybook pagination client", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(harness.invalidateQueries).not.toHaveBeenCalled();
   });
+
+  it("refetches only the daybook transaction list, never its filter options", async () => {
+    harness.previousFetch.mockResolvedValueOnce(page([{ id: 71 }], 1, 2, 2));
+    await window.fetch("/api/factory/daybook?txType=PREDICATE");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(harness.invalidateQueries).toHaveBeenCalledOnce();
+
+    const [{ predicate, refetchType }] = harness.invalidateQueries.mock.calls[0] as [
+      { predicate: (query: { queryKey: unknown }) => boolean; refetchType: string },
+    ];
+    expect(refetchType).toBe("active");
+    expect(predicate({ queryKey: ["/api/factory/daybook", { txType: "SALE" }] })).toBe(true);
+    expect(predicate({ queryKey: ["/api/factory/daybook"] })).toBe(true);
+    expect(predicate({ queryKey: ["/api/factory/daybook", "filter-options"] })).toBe(false);
+    expect(predicate({ queryKey: ["/api/factory/vouchers"] })).toBe(false);
+    expect(predicate({ queryKey: "/api/factory/daybook" })).toBe(false);
+  });
+
+  it("asks for the next page once even when the first page is answered twice", async () => {
+    harness.previousFetch
+      .mockResolvedValueOnce(page([{ id: 81 }], 1, 2, 2))
+      .mockResolvedValueOnce(page([{ id: 81 }], 1, 2, 2));
+
+    // React Query can refetch page 1 before the background timer fires.
+    await window.fetch("/api/factory/daybook?txType=TWICE");
+    await window.fetch("/api/factory/daybook?txType=TWICE");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(harness.invalidateQueries).toHaveBeenCalledOnce();
+  });
+
+  it("does not load further pages once a deep link is opened on the daybook", async () => {
+    harness.previousFetch.mockResolvedValueOnce(page([{ id: 91 }], 1, 3, 205));
+    await window.fetch("/api/factory/daybook?txType=DEEPLINK");
+
+    history.replaceState({}, "", "/factory/daybook?voucherId=12");
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(harness.invalidateQueries).not.toHaveBeenCalled();
+    expect(harness.previousFetch).toHaveBeenCalledOnce();
+  });
 });
 
 function scrollToBottom(): void {

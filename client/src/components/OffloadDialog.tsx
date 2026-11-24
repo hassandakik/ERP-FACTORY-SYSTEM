@@ -14,7 +14,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { useOffloadDialogModel } from "./OffloadDialogModel";
-import { OffloadDialogSection1 } from "./OffloadDialogSection1";
+import { OffloadDialogSpChargeFields } from "./OffloadDialogSpChargeFields";
 
 export interface OffloadDialogProps {
   open: boolean;
@@ -60,7 +60,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Landed Charges</p>
 
             {m.isSpCompany ? (
-              <OffloadDialogSection1 m={m} />
+              <OffloadDialogSpChargeFields m={m} />
             ) : (
               <>
                 {/* ERP — Duties */}

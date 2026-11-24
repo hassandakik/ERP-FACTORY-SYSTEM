@@ -1,6 +1,6 @@
-import { useStockItemsPart1 } from "./useStockItemsPart1";
-import { useStockItemsPart2 } from "./useStockItemsPart2";
-import { useStockItemsPart3 } from "./useStockItemsPart3";
+import { useStockItemsCoreState } from "./useStockItemsCoreState";
+import { useStockItemsCategoryActions } from "./useStockItemsCategoryActions";
+import { useStockItemsExport } from "./useStockItemsExport";
 
 export function useStockItems() {
   const {
@@ -95,7 +95,7 @@ export function useStockItems() {
     totalItems,
     totalPages,
     updateGradeMutation,
-  } = useStockItemsPart1();
+  } = useStockItemsCoreState();
   const {
     allPageSelected,
     deleteCategoryMutation,
@@ -109,7 +109,7 @@ export function useStockItems() {
     handleSelectItem,
     handleStockItemClick,
     updateCategoryMutation,
-  } = useStockItemsPart2({
+  } = useStockItemsCategoryActions({
     adjustLocationId,
     adjustQuantity,
     adjustStockItemId,
@@ -131,7 +131,7 @@ export function useStockItems() {
     stockGroups,
     toast,
   });
-  const { exportToExcel } = useStockItemsPart3({
+  const { exportToExcel } = useStockItemsExport({
     exportingStockItems,
     getCategoryName,
     getGradeName,

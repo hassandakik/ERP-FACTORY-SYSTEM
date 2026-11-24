@@ -17,13 +17,13 @@ import {
 } from "./netProfitExcelSheets";
 import { sumMoney, toMoney } from "../lib/money";
 import { companyStockValue } from "../services/inventory/stockValuation";
-import { handleGetReportsNetProfitExcelStep1 } from "./handleGetReportsNetProfitExcelStep1";
+import { computeNetProfitExcelFigures } from "./computeNetProfitExcelFigures";
 
 export function registerNetProfitExcelRoute(app: Express) {
   app.get("/api/reports/net-profit-excel", requireAuth, async (req, res) => {
     try {
-      const step1Result = await handleGetReportsNetProfitExcelStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const netProfitExcelFiguresResult = await computeNetProfitExcelFigures(req, res);
+      if (netProfitExcelFiguresResult.done) return netProfitExcelFiguresResult.value;
       const {
         companyId,
         companyName,
@@ -40,7 +40,7 @@ export function registerNetProfitExcelRoute(app: Express) {
         salesByMonth,
         totalSalesAll,
         importChargesIds,
-      } = step1Result;
+      } = netProfitExcelFiguresResult;
 
       // Opening and closing stock (wave 11): the one stock valuation
       // (stockValuation.ts, SUM(total_value), negative stock not subtracting).

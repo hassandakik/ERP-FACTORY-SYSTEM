@@ -19,10 +19,10 @@ import { BalesHistoryDialog3 } from "./baleshistory/components/BalesHistoryDialo
 import { BalesHistoryDialog4 } from "./baleshistory/components/BalesHistoryDialog4";
 import { BalesHistoryDialog5 } from "./baleshistory/components/BalesHistoryDialog5";
 import { useBalesHistoryState, type EmbeddablePageProps } from "./useBalesHistoryState";
-import { BalesHistorySection, BalesHistorySection2 } from "./BalesHistorySection";
+import { BalesHistorySection, BalesHistoryRemovalAuthFields } from "./BalesHistorySection";
 import { EmptyState } from "@/components/ui/page-state";
-import { BalesHistorySection1 } from "./BalesHistorySection1";
-import { BalesHistorySection3 } from "./BalesHistorySection3";
+import { BalesHistoryBulkActions } from "./BalesHistoryBulkActions";
+import { BalesHistoryTable } from "./BalesHistoryTable";
 
 /** `embedded`: rendered as the Bales hub "History" tab, whose PageHeader already titles the page. */
 export default function BalesHistory(props: EmbeddablePageProps) {
@@ -141,7 +141,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
 
         {/* Selection action bar */}
         {selectedIds.size > 0 && (
-          <BalesHistorySection1
+          <BalesHistoryBulkActions
             selectedIds={selectedIds}
             canChangeExistingRecords={canChangeExistingRecords}
             bulkStatus={bulkStatus}
@@ -165,7 +165,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
             description={searchTerm ? "Try a different search term" : undefined}
           />
         ) : (
-          <BalesHistorySection3
+          <BalesHistoryTable
             filtered={filtered}
             selectedIds={selectedIds}
             toggleSelectAll={toggleSelectAll}
@@ -237,7 +237,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
               logged.
             </DialogDescription>
           </DialogHeader>
-          <BalesHistorySection2
+          <BalesHistoryRemovalAuthFields
             authError={authError}
             removalReason={removalReason}
             setAuthError={setAuthError}

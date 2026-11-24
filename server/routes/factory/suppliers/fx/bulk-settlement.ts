@@ -16,14 +16,8 @@ import { MoneyDecimal, toMoney } from "../../../../lib/money";
 import { postSupplierFxTransferJournalTx } from "../../../../services/factory/supplierFxTransferJournal";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
-import {
-  handlePostFactorySuppliersBrokerIdBulkFxSettlementStep1,
-  ZERO,
-} from "./handlePostFactorySuppliersBrokerIdBulkFxSettlementStep1";
-import {
-  handlePostFactorySuppliersBrokerIdBulkFxSettlementStep2,
-  TOLERANCE,
-} from "./handlePostFactorySuppliersBrokerIdBulkFxSettlementStep2";
+import { parseBulkFxSettlementRequest, ZERO } from "./parseBulkFxSettlementRequest";
+import { allocateBulkFxSettlement, TOLERANCE } from "./allocateBulkFxSettlement";
 
 // The handler keeps its own required-field and amount checks; amounts are
 // read with parseMoneyInput (string or number). parseId() checks the id.
@@ -53,8 +47,8 @@ export function registerSupplierBulkFxSettlementRoutes(app: Express) {
     validateRequest(bulkFxSettlementInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePostFactorySuppliersBrokerIdBulkFxSettlementStep1(req, res);
-        if (step1Result.done) return step1Result.value;
+        const bulkFxSettlementRequest = await parseBulkFxSettlementRequest(req, res);
+        if (bulkFxSettlementRequest.done) return bulkFxSettlementRequest.value;
         const {
           companyId,
           brokerId,
@@ -70,9 +64,9 @@ export function registerSupplierBulkFxSettlementRoutes(app: Express) {
           allContainers,
           paymentsBySupplier,
           fxOutBySupplier,
-        } = step1Result;
+        } = bulkFxSettlementRequest;
 
-        const step2Result = await handlePostFactorySuppliersBrokerIdBulkFxSettlementStep2(
+        const bulkFxSettlement = await allocateBulkFxSettlement(
           {
             allContainers,
             companyId,
@@ -86,9 +80,9 @@ export function registerSupplierBulkFxSettlementRoutes(app: Express) {
           },
           res
         );
-        if (step2Result.done) return step2Result.value;
-        const { prevAllocByContainer, allocations } = step2Result;
-        let { rem } = step2Result;
+        if (bulkFxSettlement.done) return bulkFxSettlement.value;
+        const { prevAllocByContainer, allocations } = bulkFxSettlement;
+        let { rem } = bulkFxSettlement;
 
         // Any remaining after all suppliers are filled goes to the last supplier as an overpayment
         // (creates a CR balance — the supplier owes the company that amount back)

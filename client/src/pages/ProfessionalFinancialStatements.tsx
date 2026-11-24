@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/button";
 import { ErpReportPrintFooter } from "@/erp-core";
 import { PageHeader } from "@/components/PageHeader";
 import { Figure, SectionTable, number } from "./ProfessionalFinancialStatementsExportedCsv";
-import { ProfessionalFinancialStatementsSection1 } from "./ProfessionalFinancialStatementsSection1";
-import { useProfessionalFinancialStatementsPart1 } from "./useProfessionalFinancialStatementsPart1";
-import { ProfessionalFinancialStatementsSection2 } from "./ProfessionalFinancialStatementsSection2";
-import { ProfessionalFinancialStatementsSection3 } from "./ProfessionalFinancialStatementsSection3";
+import { FinancialStatementsPeriodCard } from "./FinancialStatementsPeriodCard";
+import { useProfessionalFinancialStatementsQuery } from "./useProfessionalFinancialStatementsQuery";
+import { FinancialStatementsCashFlowCard } from "./FinancialStatementsCashFlowCard";
+import { FinancialStatementsControlsCard } from "./FinancialStatementsControlsCard";
 export default function ProfessionalFinancialStatements() {
-  const step1Result = useProfessionalFinancialStatementsPart1();
+  const professionalFinancialStatementsQuery = useProfessionalFinancialStatementsQuery();
   const { selectedCompany, start, setStart, end, setEnd, compare, setCompare, tab, setTab, data, pkg, now, prior } =
-    step1Result;
+    professionalFinancialStatementsQuery;
   const status = useMemo(
     () => (now?.controls.blockers.length ?? 0) + (prior?.controls.blockers.length ?? 0),
     [now, prior]
@@ -28,7 +28,7 @@ export default function ProfessionalFinancialStatements() {
         }
         subtitle="Source accounting vouchers are never modified."
       />
-      <ProfessionalFinancialStatementsSection1
+      <FinancialStatementsPeriodCard
         start={start}
         setStart={setStart}
         end={end}
@@ -241,8 +241,8 @@ export default function ProfessionalFinancialStatements() {
               </CardContent>
             </Card>
           )}
-          {tab === "cash" && <ProfessionalFinancialStatementsSection2 now={now} prior={prior} />}
-          {tab === "notes" && <ProfessionalFinancialStatementsSection3 pkg={pkg} now={now} prior={prior} />}
+          {tab === "cash" && <FinancialStatementsCashFlowCard now={now} prior={prior} />}
+          {tab === "notes" && <FinancialStatementsControlsCard pkg={pkg} now={now} prior={prior} />}
         </>
       )}
       <ErpReportPrintFooter

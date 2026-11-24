@@ -8,19 +8,11 @@ import { searchAny } from "@shared/searchNormalization";
  */
 import { useMemo, useEffect } from "react";
 import { insertBankAccountSchema, updateLedgerAccountSchema } from "@shared/schema";
-import { Account, WaRule } from "../accounts/accountTypes";
+import { Account } from "../accounts/accountTypes";
 import { readNotInLedger } from "./NotInLedgerSection";
 import { buildAccountStatementTabUrl } from "./accountStatementNavigation";
 import { VOUCHER_TAB_MAP } from "./useAccountsLegacyModelConstants";
-import { useAccountsLegacyModelPart1 } from "./useAccountsLegacyModelPart1";
-
-export const DEFAULT_WA_RULE: WaRule = {
-  enabled: false,
-  whatsappChatId: "",
-  sendOnPayment: true,
-  sendOnReceipt: true,
-  sendOnJournal: true,
-};
+import { useAccountsLegacyStatementRows } from "./useAccountsLegacyStatementRows";
 
 export interface GroupOption {
   id: number;
@@ -35,8 +27,8 @@ interface VoucherNavigationRow {
 }
 
 export function useAccountsLegacyModel() {
-  const step1Result = useAccountsLegacyModelPart1();
-  const { st, statementCustomerId, broughtForwardBalance, vouchersWithBalance, closingBalance } = step1Result;
+  const statementRows = useAccountsLegacyStatementRows();
+  const { st, statementCustomerId, broughtForwardBalance, vouchersWithBalance, closingBalance } = statementRows;
 
   const filteredAccounts = useMemo(() => {
     return st.allAccounts.filter((a) => searchAny(st.d.searchTerm, a.name, a.code));

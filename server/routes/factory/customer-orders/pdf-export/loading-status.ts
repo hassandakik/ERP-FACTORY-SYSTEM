@@ -11,9 +11,9 @@ import { contentDisposition } from "../../../../lib/contentDisposition";
 import { requireAuth } from "../../../../auth";
 
 import { buildExportFilename } from "../orderHelpers";
-import { handleGetFactoryCustomerOrdersIdLoadingStatusExportStep1 } from "./handleGetFactoryCustomerOrdersIdLoadingStatusExportStep1";
-import { handleGetFactoryCustomerOrdersIdLoadingStatusExportStep2 } from "./handleGetFactoryCustomerOrdersIdLoadingStatusExportStep2";
-import { handleGetFactoryCustomerOrdersIdLoadingStatusExportStep3 } from "./handleGetFactoryCustomerOrdersIdLoadingStatusExportStep3";
+import { loadOrderLoadingStatus } from "./loadOrderLoadingStatus";
+import { buildLoadingStatusRows } from "./buildLoadingStatusRows";
+import { writeLoadingStatusWorkbook } from "./writeLoadingStatusWorkbook";
 
 export function registerOrderLoadingStatusExportRoutes(app: Express) {
   app.get(
@@ -21,20 +21,20 @@ export function registerOrderLoadingStatusExportRoutes(app: Express) {
     requireAuth,
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handleGetFactoryCustomerOrdersIdLoadingStatusExportStep1(req, res);
-        if (step1Result.done) return step1Result.value;
-        const { orderId, order, proformaMap, baleLinks, loadedMap, productNameMap } = step1Result;
+        const orderLoadingStatus = await loadOrderLoadingStatus(req, res);
+        if (orderLoadingStatus.done) return orderLoadingStatus.value;
+        const { orderId, order, proformaMap, baleLinks, loadedMap, productNameMap } = orderLoadingStatus;
 
-        const step2Result = handleGetFactoryCustomerOrdersIdLoadingStatusExportStep2({
+        const loadingStatusRows = buildLoadingStatusRows({
           proformaMap,
           loadedMap,
           productNameMap,
           order,
         });
-        const { rows } = step2Result;
+        const { rows } = loadingStatusRows;
 
-        const step3Result = await handleGetFactoryCustomerOrdersIdLoadingStatusExportStep3({ order, orderId, rows });
-        const { workbook, DARK_BLUE, WHITE, LIGHT_GRAY, setFill } = step3Result;
+        const loadingStatusWorkbook = await writeLoadingStatusWorkbook({ order, orderId, rows });
+        const { workbook, DARK_BLUE, WHITE, LIGHT_GRAY, setFill } = loadingStatusWorkbook;
 
         // ── Second sheet: individual Bale References ──
         const refSheet = workbook.addWorksheet("Bale References");

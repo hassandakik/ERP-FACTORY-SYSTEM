@@ -13,8 +13,8 @@ import {
   pressingWeeklyScheduleForWeekday,
 } from "./pressingDailySchedule";
 import { context, handleError } from "./factoryPressingReportRoutesConditions";
-import { registerFactoryPressingReportRoutesStep1 } from "./registerFactoryPressingReportRoutesStep1";
-import { registerFactoryPressingReportRoutesStep2 } from "./registerFactoryPressingReportRoutesStep2";
+import { registerPressingReportTargetRoutes } from "./registerPressingReportTargetRoutes";
+import { registerPressingReportViewRoutes } from "./registerPressingReportViewRoutes";
 
 export function registerFactoryPressingReportRoutes(app: Express): void {
   // Team-wide totals are safe for permitted pressing workers to see. Keep the
@@ -185,7 +185,7 @@ export function registerFactoryPressingReportRoutes(app: Express): void {
     }
   });
 
-  registerFactoryPressingReportRoutesStep1(app);
+  registerPressingReportTargetRoutes(app);
 
-  return registerFactoryPressingReportRoutesStep2(app);
+  return registerPressingReportViewRoutes(app);
 }

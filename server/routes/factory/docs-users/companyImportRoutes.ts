@@ -35,8 +35,8 @@ export type CompanyExportPayload = { sourceCompanyId: number; tables: Record<str
 export { IMPORT_UNBALANCED_VOUCHERS_MESSAGE, unbalancedImportedVouchers } from "./companyImportValidation";
 import { companyImportRoutesStep } from "./companyImportRoutesStep";
 import { asDynamicInsert } from "./companyImportRoutesHelpers";
-import { companyImportRoutesStep2 } from "./companyImportRoutesStep2";
-import { companyImportRoutesStep3 } from "./companyImportRoutesStep3";
+import { importCompanyMasterDataTx } from "./importCompanyMasterDataTx";
+import { importCompanyTransactionDataTx } from "./importCompanyTransactionDataTx";
 
 /** Phase 19 C (F7/DI10): Admin/Owner (Developer passes); the import was sign-in only. */
 const adminOrOwner = requireRole("Admin", "Owner");
@@ -73,14 +73,14 @@ export function registerFactoryCompanyImportRoutes(app: Express) {
           if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
           try {
-            const ci1 = await companyImportRoutesStep({ req, res });
-            if (ci1.done) return ci1.value;
-            const { t, fixDates, targetCompanyId, makeUniqueCode, remap, summary, payload, r } = ci1;
+            const importContext = await companyImportRoutesStep({ req, res });
+            if (importContext.done) return importContext.value;
+            const { t, fixDates, targetCompanyId, makeUniqueCode, remap, summary, payload, r } = importContext;
 
             await db.transaction(async (tx) => {
-              const ci2 = await companyImportRoutesStep2({ tx, ci1, r });
-              const { insertAndMap } = ci2;
-              await companyImportRoutesStep3({ ci1, ci2 });
+              const masterDataImport = await importCompanyMasterDataTx({ tx, importContext, r });
+              const { insertAndMap } = masterDataImport;
+              await importCompanyTransactionDataTx({ importContext, masterDataImport });
 
               if (t.customer_orders?.length) {
                 await insertAndMap(
@@ -154,7 +154,7 @@ export function registerFactoryCompanyImportRoutes(app: Express) {
                   if (inserted && oldId != null) remap["vouchers"].set(oldId, inserted.id);
                 }
                 summary["vouchers"] = t.vouchers.length;
-                ci1.totalRecords += t.vouchers.length;
+                importContext.totalRecords += t.vouchers.length;
               }
 
               if (t.voucher_entries?.length) {
@@ -227,7 +227,7 @@ export function registerFactoryCompanyImportRoutes(app: Express) {
                   changes: {
                     sourceCompanyId: { new: payload.sourceCompanyId },
                     fileName: { new: req.file?.originalname ?? null },
-                    totalRecords: { new: ci1.totalRecords },
+                    totalRecords: { new: importContext.totalRecords },
                     tables: { new: summary },
                   },
                 },
@@ -235,7 +235,7 @@ export function registerFactoryCompanyImportRoutes(app: Express) {
               );
             });
 
-            const { totalRecords } = ci1;
+            const { totalRecords } = importContext;
             res.json({
               success: true,
               message: `Successfully imported ${totalRecords} records across ${Object.keys(summary).length} tables`,

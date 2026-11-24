@@ -11,6 +11,14 @@ import { NotificationsCenterPopoverSection } from "./NotificationsCenterPopoverS
 export function NotificationsCenter() {
   const {
     activeTab,
+    history,
+    setHistory,
+    notifError,
+    retryNotifications,
+    hasNextPage,
+    hasPreviousPage,
+    nextPage,
+    previousPage,
     approveMutation,
     approveReq,
     confirmBulkDismiss,
@@ -48,6 +56,14 @@ export function NotificationsCenter() {
     <>
       <NotificationsCenterPopoverSection
         activeTab={activeTab}
+        history={history}
+        setHistory={setHistory}
+        notifError={notifError}
+        retryNotifications={retryNotifications}
+        hasNextPage={hasNextPage}
+        hasPreviousPage={hasPreviousPage}
+        nextPage={nextPage}
+        previousPage={previousPage}
         dismissAllICMutation={dismissAllICMutation}
         handleNotifClick={handleNotifClick}
         icCountData={icCountData}

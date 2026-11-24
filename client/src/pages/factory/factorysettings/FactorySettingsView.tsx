@@ -9,20 +9,20 @@ import { AutomaticPriorityPrintingCard } from "./AutomaticPriorityPrintingCard";
 import { RecalculateBaleCostsCard } from "./components/RecalculateBaleCostsCard";
 import { DeveloperChristmasModePanel } from "@/pages/settings/DeveloperChristmasModePanel";
 import {
-  FactorySettingsViewCardSection,
-  FactorySettingsViewCardSection2,
+  FactorySettingsCostConfigCard,
+  FactorySettingsAttendanceWaGroupCard,
   type Props,
-} from "./FactorySettingsViewCardSection2";
-import { FactorySettingsViewCardSection3 } from "./FactorySettingsViewCardSection3";
-import { useFactorySettingsViewPart1 } from "./useFactorySettingsViewPart1";
-import { FactorySettingsViewSection1 } from "./FactorySettingsViewSection1";
-import { FactorySettingsViewSection2 } from "./FactorySettingsViewSection2";
-import { FactorySettingsViewSection3 } from "./FactorySettingsViewSection3";
-import { FactorySettingsViewSection4 } from "./FactorySettingsViewSection4";
-import { FactorySettingsViewSection5 } from "./FactorySettingsViewSection5";
+} from "./FactorySettingsCostAndAttendanceCards";
+import { FactorySettingsWeeklyReportWaGroupCard } from "./FactorySettingsWaGroupCards";
+import { useFactorySettingsViewBindings } from "./useFactorySettingsViewBindings";
+import { FactorySettingsEnableAllButton } from "./FactorySettingsEnableAllButton";
+import { FactorySettingsLabelBannersCard } from "./FactorySettingsLabelBannersCard";
+import { FactorySettingsProductImagesCard } from "./FactorySettingsProductImagesCard";
+import { FactorySettingsProductionWaGroupPanel } from "./FactorySettingsProductionWaGroupPanel";
+import { FactorySettingsOfflineModeCard } from "./FactorySettingsOfflineModeCard";
 
 export function FactorySettingsView(props: Props) {
-  const step1Result = useFactorySettingsViewPart1(props);
+  const factorySettingsViewBindings = useFactorySettingsViewBindings(props);
   const {
     attendanceWaChats,
     attendanceWaChatsLoading,
@@ -65,7 +65,7 @@ export function FactorySettingsView(props: Props) {
     weeklyWaGroupId,
     weeklyWaPickerOpen,
     weeklyWaSearch,
-  } = step1Result;
+  } = factorySettingsViewBindings;
 
   if (isLoading) {
     return <LoadingState title="Loading factory settings..." className="py-12" data-testid="loading-spinner" />;
@@ -87,7 +87,7 @@ export function FactorySettingsView(props: Props) {
 
   return (
     <div className="space-y-6">
-      <FactorySettingsViewSection1 handleEnableAll={handleEnableAll} mutation={mutation} />
+      <FactorySettingsEnableAllButton handleEnableAll={handleEnableAll} mutation={mutation} />
 
       <DeveloperChristmasModePanel />
 
@@ -214,7 +214,7 @@ export function FactorySettingsView(props: Props) {
           </CardContent>
         </Card>
 
-        <FactorySettingsViewCardSection handleNumberChange={handleNumberChange} settings={settings} />
+        <FactorySettingsCostConfigCard handleNumberChange={handleNumberChange} settings={settings} />
       </div>
 
       {/* One save for the feature switches and cost defaults above: they are one settings record. */}
@@ -229,11 +229,11 @@ export function FactorySettingsView(props: Props) {
 
       <FactorySettingsAdminTools model={model} />
 
-      <FactorySettingsViewSection2 navigate={navigate} />
+      <FactorySettingsLabelBannersCard navigate={navigate} />
 
-      <FactorySettingsViewSection3 navigate={navigate} />
+      <FactorySettingsProductImagesCard navigate={navigate} />
 
-      <FactorySettingsViewSection4
+      <FactorySettingsProductionWaGroupPanel
         filteredWaChats={filteredWaChats}
         prodWaGroupId={prodWaGroupId}
         prodWaPickerOpen={prodWaPickerOpen}
@@ -246,7 +246,7 @@ export function FactorySettingsView(props: Props) {
         waChatsLoading={waChatsLoading}
       />
 
-      <FactorySettingsViewCardSection2
+      <FactorySettingsAttendanceWaGroupCard
         attendanceWaChats={attendanceWaChats}
         attendanceWaChatsLoading={attendanceWaChatsLoading}
         attendanceWaGroupId={attendanceWaGroupId}
@@ -259,7 +259,7 @@ export function FactorySettingsView(props: Props) {
         setAttendanceWaSearch={setAttendanceWaSearch}
       />
 
-      <FactorySettingsViewCardSection3
+      <FactorySettingsWeeklyReportWaGroupCard
         filteredWeeklyWaChats={filteredWeeklyWaChats}
         saveWeeklyWaGroupMutation={saveWeeklyWaGroupMutation}
         setWeeklyWaGroupId={setWeeklyWaGroupId}
@@ -272,7 +272,7 @@ export function FactorySettingsView(props: Props) {
         weeklyWaSearch={weeklyWaSearch}
       />
 
-      <FactorySettingsViewSection5 />
+      <FactorySettingsOfflineModeCard />
 
       <RecalculateBaleCostsCard />
     </div>

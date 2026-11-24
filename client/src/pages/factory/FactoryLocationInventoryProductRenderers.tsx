@@ -5,15 +5,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Package, Trash2, Tag } from "lucide-react";
 import type { FactoryBaleProduct } from "./factorylocationinventory/types";
 import {
-  createFactoryLocationProductRenderersStep1,
+  createFactoryLocationProductRowRenderer,
   type FactoryLocationInventoryModel,
-} from "./createFactoryLocationProductRenderersStep1";
+} from "./createFactoryLocationProductRowRenderer";
 
 export function createFactoryLocationProductRenderers(
   inventory: FactoryLocationInventoryModel,
   nameFor: (articleCode: string | null | undefined, originalName: string) => string
 ) {
-  const step1Result = createFactoryLocationProductRenderersStep1(inventory, nameFor);
+  const productRowRenderer = createFactoryLocationProductRowRenderer(inventory, nameFor);
   const {
     canChangeExistingRecords,
     canReprint,
@@ -32,7 +32,7 @@ export function createFactoryLocationProductRenderers(
     updateSelectionPrice,
     updateSelectionQty,
     renderProductRow,
-  } = step1Result;
+  } = productRowRenderer;
 
   const renderMobileCard = (prod: FactoryBaleProduct, testIdSuffix = "") => {
     const weightPerBale = prod.baleCount > 0 ? prod.totalWeight / prod.baleCount : 0;

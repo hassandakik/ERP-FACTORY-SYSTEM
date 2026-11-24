@@ -13,15 +13,15 @@ import { sql } from "drizzle-orm";
 
 import { DepositFlagMismatch, OrphanedTransfer, ScanResult, parseNum } from "./_helpers";
 import { resultRows } from "../../lib/queryResult";
-import { handleGetAdminRepairBalancesScanStep1 } from "./handleGetAdminRepairBalancesScanStep1";
+import { collectBalanceRepairFindings } from "./collectBalanceRepairFindings";
 
 export function registerBalanceRepairScanRoutes(app: Express) {
   // ── GET /api/admin/repair-balances/scan ──────────────────────────────────
   app.get("/api/admin/repair-balances/scan", requireAuth, requireRole("Admin"), async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetAdminRepairBalancesScanStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { companyId, contracts, unitMap, ledgerDrifts, voucherEntryMissing } = step1Result;
+      const balanceRepairFindingsResult = await collectBalanceRepairFindings(req, res);
+      if (balanceRepairFindingsResult.done) return balanceRepairFindingsResult.value;
+      const { companyId, contracts, unitMap, ledgerDrifts, voucherEntryMissing } = balanceRepairFindingsResult;
 
       // ── 3. Orphaned inter-company transfer sides ──────────────────────────
       // A transfer is orphaned if one of its vouchers is soft-deleted OR has no entries,

@@ -14,7 +14,7 @@ import {
   getProductionBonusTotalsForPayrollIds,
   syncProductionBonusProposalsForPeriod,
 } from "../../../services/payroll/productionBonusPayrollService";
-import { registerPayrollCoreReadRoutesPart1 } from "./registerPayrollCoreReadRoutesPart1";
+import { registerWorkerAmountDueRoutes } from "./registerWorkerAmountDueRoutes";
 import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
 
 const emptyBonusTotals = () => ({
@@ -112,7 +112,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
     }
   });
 
-  registerPayrollCoreReadRoutesPart1(app);
+  registerWorkerAmountDueRoutes(app);
 
   app.get("/api/factory/workers/:id/payrolls", requireAuth, async (req: Request, res: Response) => {
     try {

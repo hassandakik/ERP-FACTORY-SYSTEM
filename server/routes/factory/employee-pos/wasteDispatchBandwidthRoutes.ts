@@ -7,10 +7,10 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import {
-  registerWasteDispatchBandwidthRoutesPart1,
+  registerWasteDispatchHistorySummaryRoutes,
   positiveInt,
   getCompanyId,
-} from "./registerWasteDispatchBandwidthRoutesPart1";
+} from "./registerWasteDispatchHistorySummaryRoutes";
 
 const DEFAULT_GROUP_PAGE_SIZE = 25;
 const MAX_GROUP_PAGE_SIZE = 100;
@@ -246,5 +246,5 @@ export function registerWasteDispatchBandwidthRoutes(app: Express) {
     }
   });
 
-  registerWasteDispatchBandwidthRoutesPart1(app);
+  registerWasteDispatchHistorySummaryRoutes(app);
 }

@@ -1,5 +1,4 @@
 import type { Express } from "express";
-import Decimal from "decimal.js";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -7,14 +6,12 @@ import { getMonetaryFxValuation } from "../../services/accounting/monetaryFxValu
 import { loadNetPositionFxActivity } from "../../services/accounting/netPositionFxActivity";
 import { getMonetaryFxHistoricalRatePreview } from "../../services/accounting/monetaryFxHistoricalRatePreview";
 import { MonetaryFxError } from "../../services/accounting/monetaryFxRates";
-import {
-  applyVerifiedMonetaryFxOverlay,
-  type MonetaryNetPositionPayload,
-} from "../../services/accounting/monetaryFxReportOverlay";
+import type { MonetaryNetPositionPayload } from "../../services/accounting/monetaryFxReportOverlay";
 import {
   getCashBankAccountSummary,
   getCashBankRevaluation,
 } from "../../services/accounting/cashBankRevaluationService";
+import { translateCurrentNetPosition } from "./currentNetPositionTranslation";
 
 /**
  * Registered from statsRoutes only to keep the top-level route registry small.
@@ -32,9 +29,14 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
     if (!companyId) return res.status(400).json({ message: "No company selected" });
     res.setHeader("Cache-Control", "private, no-store");
     try {
-      return res.json(await loadNetPositionFxActivity({
-        companyId, factory: false, from: req.query.from, to: req.query.to,
-      }));
+      return res.json(
+        await loadNetPositionFxActivity({
+          companyId,
+          factory: false,
+          from: req.query.from,
+          to: req.query.to,
+        })
+      );
     } catch (error) {
       if (error instanceof Error && /Invalid history date|History start date/.test(error.message)) {
         return res.status(400).json({ message: error.message });
@@ -43,7 +45,6 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });
-
 
   // Phase 5: audit-friendly effective rates for a selected company-local date.
   // Historical ACCOUNT balances remain booked at their original USD basis.
@@ -85,7 +86,6 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
     }
   });
 
-
   // Register before /api/stats/net-profit. Only the live, unfiltered ERP
   // snapshot is translated; historical/as-of views retain locked posted USD.
   // Group Net Position captures this wrapper too, keeping one projection.
@@ -98,87 +98,14 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
       // Pure reporting valuation. No FX-REVAL vouchers are ever posted here.
       const valuation = await getMonetaryFxValuation(companyId);
       const originalJson = res.json.bind(res);
-      res.json = ((payload: MonetaryNetPositionPayload) => {
-        if (!payload?.forUs || !payload.onUs) return originalJson(payload);
-        // The source report is cached and shared. Clone before overlay so that
-        // repeated reads never apply the same translation a second time.
-        const copy = JSON.parse(JSON.stringify(payload)) as MonetaryNetPositionPayload;
-        const translated = applyVerifiedMonetaryFxOverlay(copy, valuation, { showFxAsRows: true });
-        const adjusted = translated.payload;
-        if (adjusted.equity && adjusted.equity.includedInNetPosition == null) {
-          adjusted.equity.includedInNetPosition = false;
-        }
-        const isCashBankKey = (key: string) => key.startsWith("ledger:") || key.startsWith("bank:");
-        const cashBankApplied = translated.appliedKeys.some(isCashBankKey);
-        if (adjusted.currency) {
-          if (cashBankApplied) adjusted.currency.currentCashBankTranslationApplied = true;
-          else adjusted.currency.currentCashBankTranslationApplied = false;
-          adjusted.currency.currentMonetaryTranslationApplied = translated.appliedKeys.length > 0;
-        }
-        // Compatibility figures of the former cash/bank-only translation: the
-        // company's current CFA / ZMW quotes (foreign per USD) and the cash/bank
-        // share of the translation difference, both read from the same
-        // valuation so no second rate lookup can disagree with it.
-        const quoteForeignPerUsd = (currency: string): string | null => {
-          const quote = valuation.rates.find((rate) => rate.currency === currency);
-          if (!quote) return null;
-          const rate = new Decimal(quote.rate);
-          if (!rate.isFinite() || rate.lte(0)) return null;
-          return (quote.direction === "FOREIGN_PER_USD" ? rate : new Decimal(1).div(rate))
-            .toDecimalPlaces(10).toFixed(10);
-        };
-        const appliedKeySet = new Set(translated.appliedKeys);
-        const cashBankDifference = valuation.accounts
-          .filter((account) => appliedKeySet.has(account.accountKey) && isCashBankKey(account.accountKey))
-          .reduce((sum, account) => sum.plus(account.translationDifferenceUsd ?? 0), new Decimal(0));
-        const unresolvedAccounts = valuation.accounts
-          .filter((account) => account.provisional && account.eligibility !== "needs_review")
-          .map((account) => ({
-            accountKind: account.accountKind,
-            accountKey: account.accountKey,
-            id: account.id,
-            name: account.name,
-            category: account.category,
-            openingBalanceCurrencyUnresolved: account.unresolvedOpening,
-            openingBookMismatch: account.openingBookMismatch,
-            unresolvedLegacyEntryCount: account.unresolvedEntryCount,
-            currentRateMissing: account.unresolvedCurrencies.some(
-              (currency) => valuation.rateErrorsByCurrency[currency] !== undefined
-            ),
-            unresolvedTranslationCurrencies: account.unresolvedCurrencies,
-          }));
-        const previous = adjusted.currencyRevaluation ?? {};
-        adjusted.currencyRevaluation = {
-          ...previous,
-          valuationMode: "CURRENT",
-          currentCfaPerUsd: quoteForeignPerUsd("CFA"),
-          currentZmwPerUsd: quoteForeignPerUsd("ZMW"),
-          currentCashBankTranslationDifference: cashBankDifference.toDecimalPlaces(2).toNumber(),
-          unresolvedAccounts,
-          currentMonetaryTranslationApplied: translated.appliedKeys.length > 0,
-          currentMonetaryTranslationDifferenceUsd: translated.currentMonetaryTranslationDifferenceUsd,
-          appliedAccountKeys: translated.appliedKeys,
-          skippedAccountKeys: translated.skipped,
-          unresolvedAccountCount: valuation.unresolvedAccountCount,
-          needsReviewCount: valuation.needsReviewCount,
-          rateErrorsByCurrency: valuation.rateErrorsByCurrency,
-          appliedToCurrentSnapshotOnly: true,
-          reportTotalsProvisional: Boolean(previous.reportTotalsProvisional) ||
-            valuation.unresolvedAccountCount > 0 || valuation.needsReviewCount > 0,
-          // Compatibility for existing clients that display the monetary
-          // translation status under its former cash/bank-only indicator.
-          currentTranslatedLedgerAccountIds: translated.appliedKeys
-            .filter((key) => key.startsWith("ledger:")).map((key) => Number(key.slice(7))),
-          currentTranslatedBankAccountIds: translated.appliedKeys
-            .filter((key) => key.startsWith("bank:")).map((key) => Number(key.slice(5))),
-        };
-        return originalJson(adjusted);
-      }) as typeof res.json;
+      res.json = ((payload: MonetaryNetPositionPayload) =>
+        originalJson(translateCurrentNetPosition(payload, valuation))) as typeof res.json;
     } catch (error) {
       // A missing/out-of-scope rate cannot modify or corrupt the historical
       // book view. Keep it visible and report the skipped valuation.
       logger.error("Unable to prepare current monetary Net Position translation", {
-        companyId, error,
+        companyId,
+        error,
       });
     }
     return next();

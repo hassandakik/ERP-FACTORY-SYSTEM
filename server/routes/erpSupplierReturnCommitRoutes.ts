@@ -10,9 +10,9 @@ import { validateReturnCommitRows } from "./erpSupplierReturnCommitValidation";
 import { byId, quantity, ReturnError, type Candidate } from "./erpSupplierReturnCandidates";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-import { handlePostErpSupplierReturnsCommitStep1 } from "./handlePostErpSupplierReturnsCommitStep1";
-import { handlePostErpSupplierReturnsCommitStep2 } from "./handlePostErpSupplierReturnsCommitStep2";
-import { handlePostErpSupplierReturnsCommitStep3 } from "./handlePostErpSupplierReturnsCommitStep3";
+import { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitRequest";
+import { lockSupplierReturnInventoryDemand } from "./lockSupplierReturnInventoryDemand";
+import { postSupplierReturnCommit } from "./postSupplierReturnCommit";
 
 // Sent by client/src/pages/factory/useFactorySupplierReturns.ts. Shape only: the
 // handler and validateReturnCommitRows keep the request-key, date, quantity,
@@ -49,8 +49,8 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
   const guards = [requireAuth, requireRole("Admin", "Developer")] as const;
   app.post("/api/erp/supplier-returns/commit", ...guards, validateRequest(commitReturnInput), async (req, res) => {
     try {
-      const step1Result = await handlePostErpSupplierReturnsCommitStep1(req);
-      const { companyId, body } = step1Result;
+      const supplierReturnCommitRequestResult = await readSupplierReturnCommitRequest(req);
+      const { companyId, body } = supplierReturnCommitRequestResult;
       if (body?.supplierId != null && (!Number.isSafeInteger(body.supplierId) || body.supplierId <= 0))
         throw new ReturnError(400, "RETURN_SUPPLIER_INVALID", "Choose a valid supplier");
       if (!/^[a-zA-Z0-9._:-]{8,128}$/.test(body?.requestKey ?? ""))
@@ -137,8 +137,12 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
             );
           matched.push({ source, qty: line.qty });
         }
-        const step2Result = await handlePostErpSupplierReturnsCommitStep2({ body, companyId }, matched, tx);
-        const { orderedDemand } = step2Result;
+        const supplierReturnInventoryDemandResult = await lockSupplierReturnInventoryDemand(
+          { body, companyId },
+          matched,
+          tx
+        );
+        const { orderedDemand } = supplierReturnInventoryDemandResult;
         for (const [key] of orderedDemand) {
           const [locationId, stockItemId] = key.split(":").map(Number);
           const [stock] = resultRows<{ quantity: string; total_value: string }>(
@@ -158,14 +162,7 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
               `Inventory row missing at location ${locationId} for item ${stockItemId}`
             );
         }
-        return await handlePostErpSupplierReturnsCommitStep3(
-          { companyId, body },
-          tx,
-          req,
-          matched,
-          parsedReturnDay,
-          requestedTotal
-        );
+        return await postSupplierReturnCommit({ companyId, body }, tx, req, matched, parsedReturnDay, requestedTotal);
       });
       res.json({ success: true, ...result });
     } catch (error) {

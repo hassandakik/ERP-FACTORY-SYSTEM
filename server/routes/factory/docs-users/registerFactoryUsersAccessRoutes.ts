@@ -20,7 +20,7 @@ import {
   loadCompanyMembership,
   requesterIsDeveloper,
 } from "./usersAccessRoutesLoadCompanyMembership";
-import { registerFactoryUsersAccessRoutesPart1 } from "./registerFactoryUsersAccessRoutesPart1";
+import { registerFactoryUserWriteRoutes } from "./registerFactoryUserWriteRoutes";
 
 export function registerFactoryUsersAccessRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -91,7 +91,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
     }
   });
 
-  registerFactoryUsersAccessRoutesPart1(app);
+  registerFactoryUserWriteRoutes(app);
 
   app.delete(
     "/api/factory/users/:userId",

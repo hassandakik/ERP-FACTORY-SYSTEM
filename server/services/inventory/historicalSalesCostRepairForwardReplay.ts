@@ -8,8 +8,8 @@ import {
 } from "./historicalSalesCostRepairEngine";
 import { RepairCheck, StockItemRow, ValuationCheckpoint } from "./historicalSalesCostRepairTypes";
 import { historicalSalesCostRepairForwardReplayStep } from "./historicalSalesCostRepairForwardReplayStep";
-import { historicalSalesCostRepairForwardReplayStep3 } from "./historicalSalesCostRepairForwardReplayStep3";
-import { historicalSalesCostRepairForwardReplayStep4 } from "./historicalSalesCostRepairForwardReplayStep4";
+import { inferForwardReplayOpeningStates } from "./inferForwardReplayOpeningStates";
+import { acceptForwardReplayCandidate } from "./acceptForwardReplayCandidate";
 
 /** Proves legacy sales by replaying each stock item forward from its pinned opening balance to the checkpoint. */
 export function proveOpeningForwardReplay({
@@ -58,7 +58,7 @@ export function proveOpeningForwardReplay({
     });
     if (hfr1.done) return hfr1.value;
     const { openingQty, openingRate, openingValue } = hfr1;
-    const hfr3 = historicalSalesCostRepairForwardReplayStep3({
+    const hfr3 = inferForwardReplayOpeningStates({
       hfr1,
       checkpoint,
       stockItemId,
@@ -69,7 +69,7 @@ export function proveOpeningForwardReplay({
       checks,
     });
     if (hfr3.done) return hfr3.value;
-    const hfr4 = historicalSalesCostRepairForwardReplayStep4({
+    const hfr4 = acceptForwardReplayCandidate({
       hfr3,
       hfr1,
       checks,

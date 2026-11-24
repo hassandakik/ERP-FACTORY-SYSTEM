@@ -6,8 +6,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import type { RawStockReplayPanelModel } from "./RawStockReplayPanelModel";
-import { RawStockReplayTabSection1 } from "./RawStockReplayTabSection1";
-import { RawStockReplayTabSection2 } from "./RawStockReplayTabSection2";
+import { RawStockReplaySelectionControls } from "./RawStockReplaySelectionControls";
+import { RawStockReplayPrepareControls } from "./RawStockReplayPrepareControls";
 
 export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
   const { replayPreview } = m;
@@ -130,7 +130,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                       .map((s) => s.supplierId);
                     const totalSelectable = safeIds.length + forceableIds.length;
                     return totalSelectable > 0 ? (
-                      <RawStockReplayTabSection1
+                      <RawStockReplaySelectionControls
                         m={m}
                         safeIds={safeIds}
                         forceableIds={forceableIds}
@@ -239,7 +239,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                 replayPreview.supplierRows.some(
                   (s) => !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH"
                 )) && (
-                <RawStockReplayTabSection2
+                <RawStockReplayPrepareControls
                   replayPreview={replayPreview}
                   m={m}
                   selectedSupplierIds={selectedSupplierIds}

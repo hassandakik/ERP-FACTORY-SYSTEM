@@ -7,13 +7,14 @@ import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { getCurrentExchangeRate } from "../_helpers";
 import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import { type InsertVoucher } from "@shared/schema";
 
 import Decimal from "decimal.js";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
-import { handlePostVouchersWithEntriesStep1 } from "./handlePostVouchersWithEntriesStep1";
+import { prepareVoucherWithEntriesCreate } from "./prepareVoucherWithEntriesCreate";
 import { validateRequest } from "../../lib/validateRequest";
 import { createVoucherInput, createVoucherWithEntriesInput } from "./voucherCreateRoutesSchemas";
 
@@ -129,6 +130,15 @@ export function registerVoucherCreateRoutes(app: Express) {
           "create"
         ),
       });
+      notifyErpCommitted(
+        "ERP_VOUCHER_CREATED",
+        companyId,
+        "voucher",
+        voucher.id,
+        req.session.userId,
+        voucher.voucherNumber,
+        "ERP voucher created"
+      );
       res.json(voucher);
     } catch (error: unknown) {
       res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
@@ -152,9 +162,9 @@ export function registerVoucherCreateRoutes(app: Express) {
         companyId: _cid,
       });
       try {
-        const step1Result = await handlePostVouchersWithEntriesStep1(req, res);
-        if (step1Result.done) return step1Result.value;
-        const { createdVoucher, createdEntries } = step1Result;
+        const voucherWithEntriesCreateResult = await prepareVoucherWithEntriesCreate(req, res);
+        if (voucherWithEntriesCreateResult.done) return voucherWithEntriesCreateResult.value;
+        const { createdVoucher, createdEntries } = voucherWithEntriesCreateResult;
 
         const result = { voucher: createdVoucher, entries: createdEntries };
 
@@ -184,6 +194,15 @@ export function registerVoucherCreateRoutes(app: Express) {
           voucherId: createdVoucher.id,
           durationMs: Date.now() - _t,
         });
+        notifyErpCommitted(
+          createdVoucher.optional ? "ERP_VOUCHER_CREATED" : "ERP_VOUCHER_POSTED",
+          req.session.currentCompanyId,
+          "voucher",
+          createdVoucher.id,
+          req.session.userId,
+          createdVoucher.voucherNumber,
+          createdVoucher.optional ? "ERP voucher created" : "ERP voucher posted"
+        );
         res.json(result);
       } catch (error: unknown) {
         logger.error("Voucher with-entries create failed", {

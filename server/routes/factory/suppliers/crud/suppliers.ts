@@ -21,7 +21,7 @@ import {
   FACTORY_SUPPLIER_HAS_HISTORY_MESSAGE,
   factorySupplierHistoryCountsTx,
 } from "./suppliersHelpers";
-import { registerFactorySupplierCrudRoutesStep1, supplierActionInput } from "./registerFactorySupplierCrudRoutesStep1";
+import { registerSupplierRecordRoutes, supplierActionInput } from "./registerSupplierRecordRoutes";
 
 const setBrokerInput = {
   params: stringIdParams,
@@ -36,7 +36,7 @@ export {
 } from "./suppliersHelpers";
 
 export function registerFactorySupplierCrudRoutes(app: Express) {
-  registerFactorySupplierCrudRoutesStep1(app);
+  registerSupplierRecordRoutes(app);
 
   // Mark / unmark a supplier as broker (explicit flag, independent of whether children exist)
   app.patch(

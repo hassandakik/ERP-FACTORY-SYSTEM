@@ -21,7 +21,7 @@ import {
   factoryBaleProductionAttributions,
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { registerBalesMaintenanceRoutesPart1 } from "./registerBalesMaintenanceRoutesPart1";
+import { registerBaleWorkerAndWeightRoutes } from "./registerBaleWorkerAndWeightRoutes";
 
 export function registerBalesMaintenanceRoutes(app: Express) {
   app.patch(
@@ -84,7 +84,7 @@ export function registerBalesMaintenanceRoutes(app: Express) {
     }
   );
 
-  registerBalesMaintenanceRoutesPart1(app);
+  registerBaleWorkerAndWeightRoutes(app);
 
   app.post(
     "/api/factory/bales/:id/repack",

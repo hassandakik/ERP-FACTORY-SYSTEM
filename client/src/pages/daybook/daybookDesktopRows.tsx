@@ -10,11 +10,11 @@ import { isVoucherMutationBlocked, voucherLockLabel } from "@/lib/migratedVouche
 import { Voucher } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
-import { buildDaybookDesktopRowsStep1 } from "./buildDaybookDesktopRowsStep1";
-import { buildDaybookDesktopRowsStep2 } from "./buildDaybookDesktopRowsStep2";
-import { buildDaybookDesktopRowsStep3 } from "./buildDaybookDesktopRowsStep3";
-import { buildDaybookDesktopRowsStep4 } from "./buildDaybookDesktopRowsStep4";
-import { buildDaybookDesktopRowsStep5 } from "./buildDaybookDesktopRowsStep5";
+import { appendDaybookDateSeparator } from "./appendDaybookDateSeparator";
+import { appendDaybookOffloadRow } from "./appendDaybookOffloadRow";
+import { appendDaybookExpandedEntries } from "./appendDaybookExpandedEntries";
+import { createDaybookTableRows } from "./createDaybookTableRows";
+import { appendDaybookBottomSpacer } from "./appendDaybookBottomSpacer";
 
 export function buildDaybookDesktopRows({
   daybookDesktopWindow,
@@ -73,11 +73,11 @@ export function buildDaybookDesktopRows({
 }) {
   /* ── Detailed view ── */
 
-  const step2Result = buildDaybookDesktopRowsStep4(daybookDesktopWindow, hideAmounts);
-  const { tableRows } = step2Result;
+  const tableRowsResult = createDaybookTableRows(daybookDesktopWindow, hideAmounts);
+  const { tableRows } = tableRowsResult;
   let lastDate = "";
   for (const row of desktopRows) {
-    const step1Result = buildDaybookDesktopRowsStep1(
+    const separatorResult = appendDaybookDateSeparator(
       row,
       offloadAlphabetical,
       lastDate,
@@ -87,10 +87,10 @@ export function buildDaybookDesktopRows({
       formatDisplayDate,
       formatAmount
     );
-    lastDate = step1Result.lastDate;
+    lastDate = separatorResult.lastDate;
 
     if (row._type === "offload") {
-      buildDaybookDesktopRowsStep2(
+      appendDaybookOffloadRow(
         row,
         tableRows,
         selectedRowId,
@@ -269,7 +269,7 @@ export function buildDaybookDesktopRows({
           </TableCell>
         </TableRow>
       );
-      buildDaybookDesktopRowsStep3(
+      appendDaybookExpandedEntries(
         isExpanded,
         tableRows,
         dvid,
@@ -282,5 +282,5 @@ export function buildDaybookDesktopRows({
     }
   }
 
-  return buildDaybookDesktopRowsStep5({ tableRows }, daybookDesktopWindow, hideAmounts);
+  return appendDaybookBottomSpacer({ tableRows }, daybookDesktopWindow, hideAmounts);
 }

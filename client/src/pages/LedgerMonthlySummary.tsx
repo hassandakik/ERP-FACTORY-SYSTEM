@@ -17,7 +17,7 @@ import { ErrorState } from "@/components/ui/page-state";
 import { PeriodFilter, PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useDateJump } from "@/hooks/use-date-jump";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { LedgerMonthlySummarySection1, type LedgerMonthlySummaryData } from "./LedgerMonthlySummarySection1";
+import { LedgerMonthlySummaryTable, type LedgerMonthlySummaryData } from "./LedgerMonthlySummaryTable";
 
 function formatSmartNumber(value: number): string {
   if (value === 0) return "0.00";
@@ -115,7 +115,7 @@ export default function LedgerMonthlySummary() {
         ) : data ? (
           <>
             {/* Monthly Table */}
-            <LedgerMonthlySummarySection1
+            <LedgerMonthlySummaryTable
               data={data}
               formatShortDate={formatShortDate}
               formatAmount={formatAmount}

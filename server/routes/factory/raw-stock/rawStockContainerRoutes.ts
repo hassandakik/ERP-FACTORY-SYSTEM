@@ -6,14 +6,14 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryContainerCommissions } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { registerRawStockContainerRoutesPart1 } from "./registerRawStockContainerRoutesPart1";
-import { registerRawStockContainerRoutesPart2 } from "./registerRawStockContainerRoutesPart2";
-import { registerRawStockContainerRoutesPart3 } from "./registerRawStockContainerRoutesPart3";
+import { registerContainerDutyConfirmRoute } from "./registerContainerDutyConfirmRoute";
+import { registerPostOffloadChargeRoutes } from "./registerPostOffloadChargeRoutes";
+import { registerPostOffloadChargeUpdateRoute } from "./registerPostOffloadChargeUpdateRoute";
 
 export function registerRawStockContainerRoutes(app: Express) {
-  registerRawStockContainerRoutesPart1(app);
-  registerRawStockContainerRoutesPart2(app);
-  registerRawStockContainerRoutesPart3(app);
+  registerContainerDutyConfirmRoute(app);
+  registerPostOffloadChargeRoutes(app);
+  registerPostOffloadChargeUpdateRoute(app);
 
   app.get("/api/factory/container-commissions/:containerId", requireAuth, async (req: Request, res: Response) => {
     try {

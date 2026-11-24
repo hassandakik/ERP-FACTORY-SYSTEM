@@ -3,13 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UnifiedRentalAccountingCardSection, UnifiedRentalAccountingSection } from "./useUnifiedRentalAccountingState";
-import { UnifiedRentalAccountingSection1 } from "./UnifiedRentalAccountingSection1";
-import { useUnifiedRentalAccountingPart1 } from "./useUnifiedRentalAccountingPart1";
-import { UnifiedRentalAccountingSection2 } from "./UnifiedRentalAccountingSection2";
-import { UnifiedRentalAccountingSection3 } from "./UnifiedRentalAccountingSection3";
+import { UnifiedRentalAccountingHeader } from "./UnifiedRentalAccountingHeader";
+import { useUnifiedRentalAccountingData } from "./useUnifiedRentalAccountingData";
+import { UnifiedRentalPaymentRow } from "./UnifiedRentalPaymentRow";
+import { UnifiedRentalExpenseRow } from "./UnifiedRentalExpenseRow";
 
 export default function UnifiedRentalAccounting() {
-  const step1Result = useUnifiedRentalAccountingPart1();
+  const unifiedRentalAccountingData = useUnifiedRentalAccountingData();
   const {
     amount,
     asOf,
@@ -34,10 +34,10 @@ export default function UnifiedRentalAccounting() {
     voidReason,
     voucher,
     voucherLink,
-  } = step1Result;
+  } = unifiedRentalAccountingData;
   return (
     <div className="p-3 sm:p-5 space-y-5" data-testid="unified-rental-accounting">
-      <UnifiedRentalAccountingSection1 detail={detail} asOf={asOf} showPayments={showPayments} />
+      <UnifiedRentalAccountingHeader detail={detail} asOf={asOf} showPayments={showPayments} />
       <UnifiedRentalAccountingCardSection
         asOf={asOf}
         detail={detail}
@@ -169,7 +169,7 @@ export default function UnifiedRentalAccounting() {
                     </thead>
                     <tbody>
                       {detail.data.payments.map((p) => (
-                        <UnifiedRentalAccountingSection2 key={p.id} p={p} voucherLink={voucherLink} />
+                        <UnifiedRentalPaymentRow key={p.id} p={p} voucherLink={voucherLink} />
                       ))}
                     </tbody>
                   </table>
@@ -246,7 +246,7 @@ export default function UnifiedRentalAccounting() {
               )}
               <div className="max-h-[360px] overflow-auto">
                 {detail.data.expenses.map((e) => (
-                  <UnifiedRentalAccountingSection3
+                  <UnifiedRentalExpenseRow
                     key={e.id}
                     e={e}
                     voucherLink={voucherLink}

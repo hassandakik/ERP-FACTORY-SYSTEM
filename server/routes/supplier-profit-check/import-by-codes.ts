@@ -17,7 +17,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/vali
 
 const numberish = z.union([z.number(), z.string()]);
 
-// Sent by client/src/pages/supplierprofitcheck/useSupplierProfitCheckModelPart2.ts.
+// Sent by client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts.
 // Codes go through String(); the handler keeps its count and supplier checks.
 const importByCodesInput = {
   query: emptyQuery,

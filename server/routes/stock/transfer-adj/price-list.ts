@@ -19,10 +19,10 @@ import {
   locationPriceGroups,
 } from "@shared/schema";
 import { eq, and, inArray, sql, isNull } from "drizzle-orm";
-import { registerPosPriceListRoutesPart1 } from "./registerPosPriceListRoutesPart1";
+import { registerPosPriceListReadRoutes } from "./registerPosPriceListReadRoutes";
 
 export function registerPosPriceListRoutes(app: Express) {
-  registerPosPriceListRoutesPart1(app);
+  registerPosPriceListReadRoutes(app);
 
   // Price list for All Locations view: one price column per configured master location
   app.get("/api/pos/price-list-by-masters", requireAuth, requireNonPOS, async (req, res) => {

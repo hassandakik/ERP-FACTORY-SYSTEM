@@ -12,10 +12,10 @@ type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 import { CurrencyPools } from "./CurrencyPools";
 import { deriveSupplierStatementView } from "./supplierStatementView";
 import { SupplierStatementTransfers } from "./SupplierStatementTransfers";
-import { SupplierStatementSection1 } from "./SupplierStatementSection1";
-import { SupplierStatementSection2 } from "./SupplierStatementSection2";
-import { SupplierStatementSection3 } from "./SupplierStatementSection3";
-import { SupplierStatementSection4 } from "./SupplierStatementSection4";
+import { SupplierStatementHeader } from "./SupplierStatementHeader";
+import { SupplierStatementActiveTotals } from "./SupplierStatementActiveTotals";
+import { SupplierStatementDetailsCard } from "./SupplierStatementDetailsCard";
+import { SupplierStatementRenameDialog } from "./SupplierStatementRenameDialog";
 
 export interface SupplierStatementProps {
   statementSupplierId: number;
@@ -148,7 +148,7 @@ export function SupplierStatement({
 
   return (
     <div className="space-y-6">
-      <SupplierStatementSection1
+      <SupplierStatementHeader
         statementData={statementData}
         setStatementSupplierId={setStatementSupplierId}
         statementReturnToParent={statementReturnToParent}
@@ -164,7 +164,7 @@ export function SupplierStatement({
         setSupplierIncludeOtw={setSupplierIncludeOtw}
       />
 
-      <SupplierStatementSection2
+      <SupplierStatementActiveTotals
         isBrokerStatement={isBrokerStatement}
         activeContainerCount={activeContainerCount}
         statementData={statementData}
@@ -173,7 +173,7 @@ export function SupplierStatement({
       />
 
       {statementData.supplier && !isBrokerStatement && (
-        <SupplierStatementSection3
+        <SupplierStatementDetailsCard
           toggleStmtSection={toggleStmtSection}
           collapsedStmtSections={collapsedStmtSections}
           statementData={statementData}
@@ -242,7 +242,7 @@ export function SupplierStatement({
       />
 
       {/* Rename dialog */}
-      <SupplierStatementSection4
+      <SupplierStatementRenameDialog
         showRename={showRename}
         setShowRename={setShowRename}
         renameDraft={renameDraft}

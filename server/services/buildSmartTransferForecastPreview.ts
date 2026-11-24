@@ -24,7 +24,7 @@ import {
   dataQualityScore,
   urgencyBand,
 } from "./smartTransferForecastingBuildForecastReason";
-import { buildSmartTransferForecastPreviewStep1 } from "./buildSmartTransferForecastPreviewStep1";
+import { loadForecastPreviewBaseline } from "./loadForecastPreviewBaseline";
 
 /**
  * Phase 1 forecasting layer for the smart transfer generator.
@@ -46,15 +46,15 @@ export async function buildSmartTransferForecastPreview(
   targetQuantity: number,
   options: SmartTransferPreviewOptions = {}
 ): Promise<SmartTransferForecastPreviewResult> {
-  const step1Result = await buildSmartTransferForecastPreviewStep1(
+  const forecastPreviewBaseline = await loadForecastPreviewBaseline(
     targetQuantity,
     companyId,
     sourceLocationIds,
     destinationLocationId,
     options
   );
-  if (step1Result.done) return step1Result.value;
-  const { autoTarget, base, targetCoverageDays, preliminary } = step1Result;
+  if (forecastPreviewBaseline.done) return forecastPreviewBaseline.value;
+  const { autoTarget, base, targetCoverageDays, preliminary } = forecastPreviewBaseline;
 
   const maxForecastRate = Math.max(0.001, ...preliminary.map((candidate) => candidate.sales.forecastRate));
   const candidates: ForecastCandidate[] = preliminary.map((candidate) => {

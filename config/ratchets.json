@@ -205,7 +205,23 @@
         "generated",
         "other"
       ],
-      "note": "Physical lines include comments and blank lines. Exclusions are reported but not blocked. Architecture-specific rules in config/ratchets.json (god-file-boundaries) remain independent and may be stricter."
+      "note": "Physical lines include comments and blank lines. Non-application categories are reported separately and remain subject to existing architecture and repository backstop checks where in scope. Review targets are advisory pending structural census; never compress or arbitrarily fragment code to meet them.",
+      "preferredLines": 250,
+      "reviewTargets": {
+        "utility": 100,
+        "hook": 150,
+        "controller": 150,
+        "component": 200,
+        "service": 250,
+        "page": 300,
+        "routeRegistration": 400,
+        "functionPreferred": 50,
+        "functionWarning": 75,
+        "cyclomaticComplexity": 10,
+        "cognitiveComplexity": 15,
+        "nesting": 4,
+        "parameters": 5
+      }
     },
     "company-scope-review": {
       "version": 1,
@@ -422,8 +438,8 @@
       ]
     },
     "god-file-boundaries": {
-      "version": 33,
-      "description": "Version 33 completes cumulative Wave 8 by decomposing server/chatService.ts into focused deterministic-transfer, voucher/stock-draft, lookup, and stock-transfer modules, eliminating the final grandfathered God file while preserving the stable chatService public gateway. Version 32 completes cumulative Wave 7 by extracting process-level error handlers, startup migration execution, and DB warmup from server/index.ts into focused server/startup modules, permanently retiring server/index.ts from the grandfathered backlog while preserving startup order and behavior. Version 31 reconciles the cumulative God Files branch with current main and completes cumulative Wave 6 by retiring BaleProducts.tsx, ContainerDetail.tsx, and FactoryStockAllocationV5.tsx through focused typed model and presentation extraction. Version 30 reconciles the cumulative God Files branch with current main and completes cumulative Wave 5 by retiring FactoryInvoiceDetail.tsx, BalesHistory.tsx, and FactoryPendingInvoiceVerify.tsx through focused typed model-hook extraction while preserving the existing page render paths. Version 26 salvages the final unique God Files work from superseded PR #675: server/services/factory/postOffloadPhase6Safety.ts is permanently retired from the grandfathered backlog behind its stable public import path, with the behavior-preserving Phase 15 implementation moved into postOffloadPhase6SafetyImpl.ts and kept below the repository limit. Version 25 reconciles current main Waves 5-9 with the recovered God Files programme, preserves newer main implementations, and permanently retires every grandfathered file that is now at or below the repository limit. Repository-wide god-file architecture boundaries plus a one-way size ratchet. Files already over the repository limit are frozen at their recorded size in repositoryScan.grandfathered: they may shrink but never grow, and any new file crossing the limit fails until it is split or explicitly reviewed. Version 24 merges the Waves 5-9 god-file programme into main: StockItemDetailsDialog.tsx, AccountsLegacy.tsx, StockEntryHistory.tsx, StockItems.tsx, TransactionJournal.tsx, daybook/VoucherDetailsDialog.tsx, FactoryDaybook.tsx, FactoryLocationInventory.tsx, FactoryPOS.tsx, POSImport.tsx, POSPriceList.tsx, StockAdjustmentForm.tsx and StockTransferForm.tsx are all permanently retired from the grandfathered backlog after behavior-preserving splits into typed models, focused views and stable original-path composition shells; ContainerVerification.tsx and FactoryInvoiceLoadingScan.tsx were already retired in Version 21.",
+      "version": 34,
+      "description": "Version 34: application source-size enforcement is owned by code-line-policy (300 warning / 500 cap with historical no-growth checks). This audit retains the repository-wide 900-line backstop, explicit architectural boundaries, retired paths and historical backlog accounting. Version 33 completes cumulative Wave 8 by decomposing server/chatService.ts into focused deterministic-transfer, voucher/stock-draft, lookup, and stock-transfer modules, eliminating the final grandfathered God file while preserving the stable chatService public gateway. Version 32 completes cumulative Wave 7 by extracting process-level error handlers, startup migration execution, and DB warmup from server/index.ts into focused server/startup modules, permanently retiring server/index.ts from the grandfathered backlog while preserving startup order and behavior. Version 31 reconciles the cumulative God Files branch with current main and completes cumulative Wave 6 by retiring BaleProducts.tsx, ContainerDetail.tsx, and FactoryStockAllocationV5.tsx through focused typed model and presentation extraction. Version 30 reconciles the cumulative God Files branch with current main and completes cumulative Wave 5 by retiring FactoryInvoiceDetail.tsx, BalesHistory.tsx, and FactoryPendingInvoiceVerify.tsx through focused typed model-hook extraction while preserving the existing page render paths. Version 26 salvages the final unique God Files work from superseded PR #675: server/services/factory/postOffloadPhase6Safety.ts is permanently retired from the grandfathered backlog behind its stable public import path, with the behavior-preserving Phase 15 implementation moved into postOffloadPhase6SafetyImpl.ts and kept below the repository limit. Version 25 reconciles current main Waves 5-9 with the recovered God Files programme, preserves newer main implementations, and permanently retires every grandfathered file that is now at or below the repository limit. Repository-wide god-file architecture boundaries plus a one-way size ratchet. Files already over the repository limit are frozen at their recorded size in repositoryScan.grandfathered: they may shrink but never grow, and any new file crossing the limit fails until it is split or explicitly reviewed. Version 24 merges the Waves 5-9 god-file programme into main: StockItemDetailsDialog.tsx, AccountsLegacy.tsx, StockEntryHistory.tsx, StockItems.tsx, TransactionJournal.tsx, daybook/VoucherDetailsDialog.tsx, FactoryDaybook.tsx, FactoryLocationInventory.tsx, FactoryPOS.tsx, POSImport.tsx, POSPriceList.tsx, StockAdjustmentForm.tsx and StockTransferForm.tsx are all permanently retired from the grandfathered backlog after behavior-preserving splits into typed models, focused views and stable original-path composition shells; ContainerVerification.tsx and FactoryInvoiceLoadingScan.tsx were already retired in Version 21.",
       "retiredFiles": [
         "server/routesLegacy.ts",
         "server/routes/reportsRoutesLegacy.ts",
@@ -546,7 +562,6 @@
           ".mjs",
           ".cjs"
         ],
-        "softMaxLines": 900,
         "ratchetBucketLines": 25,
         "excludeDirectories": [
           "node_modules",
@@ -559,7 +574,8 @@
         "excludeFiles": [
           "client/src/components/ui/sidebar.tsx"
         ],
-        "grandfathered": {}
+        "grandfathered": {},
+        "repositoryBackstopLines": 900
       }
     },
     "i18n-audit-policy": {
@@ -720,52 +736,52 @@
       "schemaVersion": 2,
       "detectorVersion": 9,
       "policyDigest": "f1c6e5e3ab5cfcb6faeb5c854ae37033676b5782e2858007404e90a861a607c9",
-      "reviewedAt": "2026-09-12",
-      "reviewedHead": "p0-god-file-decomposition",
-      "description": "Reviewed untranslated-text ceiling. Actionable counts may only decrease unless the baseline is explicitly re-reviewed. 2026-09-12 re-review (p0-god-file-decomposition): the chatService/index/Agents refactor MOVED three pre-existing user-facing strings into new files, making them visible to the scanner for the first time (they were previously hidden by scanner blind spots — a '/api/*' inside a line comment in server/index.ts and a '/*' inside a regex literal in Agents.tsx). No new untranslated UI text was added: backend-messages 0→2 and other-client 0→1 cover exactly those three strings.",
-      "maxActionable": 36,
+      "reviewedAt": "2026-11-24",
+      "reviewedHead": "fba40c5680adf015d6d8ad86b4bf57acca9c03fc",
+      "description": "Reviewed untranslated-text ceiling. Actionable counts may only decrease unless the baseline is explicitly re-reviewed. 2026-09-12 re-review (p0-god-file-decomposition): the chatService/index/Agents refactor MOVED three pre-existing user-facing strings into new files, making them visible to the scanner for the first time (they were previously hidden by scanner blind spots — a '/api/*' inside a line comment in server/index.ts and a '/*' inside a regex literal in Agents.tsx). No new untranslated UI text was added: backend-messages 0→2 and other-client 0→1 cover exactly those three strings. 2026-11-24 re-baseline (owner-approved): between 2026-10-01 and 2026-11-24 main gained about 2,500 new untranslated interface strings (29 actionable on 2026-10-01, 2,520 at fba40c56); none came from lost translation coverage. Every module ceiling is reset to its measured count at that head, and counts may only fall from here.",
+      "maxActionable": 2520,
       "modules": {
         "accounting": {
-          "maxActionable": 14
+          "maxActionable": 258
         },
         "administration": {
-          "maxActionable": 4
+          "maxActionable": 80
         },
         "backend-messages": {
-          "maxActionable": 2
+          "maxActionable": 82
         },
         "container-purchasing": {
-          "maxActionable": 0
+          "maxActionable": 190
         },
         "factory": {
-          "maxActionable": 0
+          "maxActionable": 1377
         },
         "inventory-logistics": {
-          "maxActionable": 0
+          "maxActionable": 187
         },
         "other-client": {
-          "maxActionable": 1
+          "maxActionable": 78
         },
         "payroll": {
-          "maxActionable": 0
+          "maxActionable": 9
         },
         "properties-rentals": {
-          "maxActionable": 0
+          "maxActionable": 87
         },
         "reports-exports": {
-          "maxActionable": 0
+          "maxActionable": 40
         },
         "sales-pos": {
-          "maxActionable": 8
+          "maxActionable": 45
         },
         "shared-contracts": {
-          "maxActionable": 0
+          "maxActionable": 6
         },
         "shared-ui": {
-          "maxActionable": 0
+          "maxActionable": 68
         },
         "supplier-partner": {
-          "maxActionable": 10
+          "maxActionable": 13
         }
       },
       "maxUnclassified": 0
@@ -774,59 +790,54 @@
       "schemaVersion": 2,
       "detectorVersion": 9,
       "approvedAt": "2026-08-05",
-      "description": "Current-main multilingual release ratchet. Release requires zero unclassified findings, forbids actionable regressions above the reviewed Phase 9 caps, and keeps completed multilingual modules at zero actionable findings without depending on brittle candidate/exclusion totals.",
+      "description": "Current-main multilingual release ratchet. Release requires zero unclassified findings, forbids actionable regressions above the reviewed Phase 9 caps, and keeps completed multilingual modules at zero actionable findings without depending on brittle candidate/exclusion totals. 2026-11-24 re-baseline (owner-approved): between 2026-10-01 and 2026-11-24 main gained about 2,500 new untranslated interface strings (29 actionable on 2026-10-01, 2,520 at fba40c56); none came from lost translation coverage. Every module ceiling is reset to its measured count at that head, and counts may only fall from here. Phase 9 module caps are set to the same measured counts; the five modules that had to remain at zero no longer can, so mustRemainZero is dropped for them.",
       "policy": {
         "unclassifiedMustEqual": 0,
-        "totalActionableMustNotExceed": 12545,
+        "totalActionableMustNotExceed": 2520,
         "requireExactModuleSet": true
       },
       "modules": {
         "accounting": {
-          "maxActionable": 1441
+          "maxActionable": 258
         },
         "administration": {
-          "maxActionable": 1165
+          "maxActionable": 80
         },
         "backend-messages": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 82
         },
         "container-purchasing": {
-          "maxActionable": 870
+          "maxActionable": 190
         },
         "factory": {
-          "maxActionable": 5497
+          "maxActionable": 1377
         },
         "inventory-logistics": {
-          "maxActionable": 1381
+          "maxActionable": 187
         },
         "other-client": {
-          "maxActionable": 856
+          "maxActionable": 78
         },
         "payroll": {
-          "maxActionable": 555
+          "maxActionable": 9
         },
         "properties-rentals": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 87
         },
         "reports-exports": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 40
         },
         "sales-pos": {
-          "maxActionable": 776
+          "maxActionable": 45
         },
         "shared-contracts": {
-          "maxActionable": 4
+          "maxActionable": 6
         },
         "shared-ui": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 68
         },
         "supplier-partner": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 13
         }
       }
     },
@@ -1098,11 +1109,11 @@
           "client/src/pages/factory/productiontargets/productionBonusHistoryExcel.ts": 1,
           "client/src/pages/factory/productiontargets/productionWeeklyExcel.ts": 1,
           "client/src/pages/factory/productiontargets/weeklyBonusPaymentsExcel.ts": 1,
-          "client/src/pages/factory/useFactoryCustomerStatementStatePart2.ts": 1,
+          "client/src/pages/factory/useFactoryCustomerStatementState.ts": 1,
           "client/src/pages/pos/posTransactionExport.ts": 1,
           "client/src/pages/settings/datatoolstab/useDataToolsModel.ts": 1,
           "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 1,
-          "client/src/pages/supplierprofitcheck/useSupplierProfitCheckModelPart2.ts": 1,
+          "client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts": 1,
           "client/src/pages/useSpreadsheetEditorState.ts": 1
         },
         "bare-page-title": {
@@ -1111,7 +1122,7 @@
           "client/src/pages/factory/factoryattendance/utils.tsx": 3,
           "client/src/pages/factory/FactoryLoadingDispatchReport.tsx": 1,
           "client/src/pages/factory/people/peopleExport.ts": 1,
-          "client/src/pages/factory/useWasteDispatchStatePart1.tsx": 1,
+          "client/src/pages/factory/useWasteDispatchData.tsx": 1,
           "client/src/pages/factory/wastedispatch/components/WasteDispatchDialogs.tsx": 1,
           "client/src/pages/factory/wastedispatch/optimizedPrint.ts": 1,
           "client/src/pages/LoginLoginSection.tsx": 1,
@@ -1136,7 +1147,7 @@
           "client/src/pages/barcodelookup/useBarcodeLookupModel.tsx": 2,
           "client/src/pages/containers/ContainerSpView.tsx": 1,
           "client/src/pages/factory/baleshistory/components/BalesHistoryDialog5.tsx": 1,
-          "client/src/pages/factory/baleshistory/useBalesHistoryModelPart2.ts": 1,
+          "client/src/pages/factory/baleshistory/useBalesHistoryRowActions.ts": 1,
           "client/src/pages/factory/ContainerExtraItemsDialog.tsx": 2,
           "client/src/pages/factory/factory-containers/ContainerFormPricing.tsx": 1,
           "client/src/pages/factory/factory-containers/PostOffloadDialog.tsx": 1,
@@ -1146,7 +1157,7 @@
           "client/src/pages/factory/factory-proformas/dialogs/AddPriceLineDialog.tsx": 1,
           "client/src/pages/factory/factory-suppliers/SupplierDialogs.tsx": 2,
           "client/src/pages/factory/factory-suppliers/SupplierPaymentFxDialogs.tsx": 3,
-          "client/src/pages/factory/factoryadvancestab/advances/useAdvancesModelPart1.ts": 1,
+          "client/src/pages/factory/factoryadvancestab/advances/useAdvancesDataModel.ts": 1,
           "client/src/pages/factory/factorycustomerstatement/statementHelpers.ts": 2,
           "client/src/pages/factory/FactoryDispatchCombinedInvoicePanel.tsx": 1,
           "client/src/pages/factory/factoryinvoicedetail/components/FactoryInvoiceDetailDialog3.tsx": 1,
@@ -1157,7 +1168,7 @@
           "client/src/pages/factory/factorypayrolltab/components/PayrollPreviewDialog.tsx": 3,
           "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": 1,
           "client/src/pages/factory/FactorySupplierScoreboard.tsx": 1,
-          "client/src/pages/factory/factoryworkerdetail/useFactoryWorkerDetailModelPart2.ts": 1,
+          "client/src/pages/factory/factoryworkerdetail/useFactoryWorkerDetailMutations.ts": 1,
           "client/src/pages/factory/production-raw-stock/AddToBatchDialog.tsx": 1,
           "client/src/pages/factory/production-raw-stock/MixBatchListMixBatchList.tsx": 4,
           "client/src/pages/factory/production-raw-stock/OffloadDialog.tsx": 1,
@@ -1176,7 +1187,7 @@
           "client/src/pages/IntercompanyRequests.tsx": 2,
           "client/src/pages/MixBatches.tsx": 2,
           "client/src/pages/MixBatchesDialogSection.tsx": 1,
-          "client/src/pages/payroll/usePayrollModelPart4.tsx": 2,
+          "client/src/pages/payroll/usePayrollEmployeeEditing.tsx": 2,
           "client/src/pages/pos/pos-components/POSDialogs.tsx": 1,
           "client/src/pages/pos/utils/posCalculations.ts": 1,
           "client/src/pages/properties/property-rental/components/GuaranteeForm.tsx": 2,

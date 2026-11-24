@@ -2,8 +2,8 @@
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import * as XLSX from "@/lib/excelHelper";
 import type { useGroundScanState } from "./useGroundScanState";
-import { exportGroundScanWorkbookStep1 } from "./exportGroundScanWorkbookStep1";
-import { exportGroundScanWorkbookStep2 } from "./exportGroundScanWorkbookStep2";
+import { fetchGroundScanComparison } from "./fetchGroundScanComparison";
+import { createGroundScanWorkbookStyles } from "./createGroundScanWorkbookStyles";
 
 export async function exportGroundScanWorkbook({
   selectedLocationId,
@@ -12,7 +12,7 @@ export async function exportGroundScanWorkbook({
   selectedLocationId: ReturnType<typeof useGroundScanState>["selectedLocationId"];
   stockLocations: ReturnType<typeof useGroundScanState>["stockLocations"];
 }) {
-  const step1Result = await exportGroundScanWorkbookStep1(selectedLocationId);
+  const groundScanComparison = await fetchGroundScanComparison(selectedLocationId);
   const {
     systemBales,
     scannedBales,
@@ -22,9 +22,9 @@ export async function exportGroundScanWorkbook({
     totalSystemWt,
     totalMissingWt,
     totalWeight,
-  } = step1Result;
+  } = groundScanComparison;
 
-  const step2Result = exportGroundScanWorkbookStep2(
+  const workbookStyles = createGroundScanWorkbookStyles(
     {
       systemBales,
       scannedBales,
@@ -54,7 +54,7 @@ export async function exportGroundScanWorkbook({
     styleHeader,
     styleDataRow,
     styleTotals,
-  } = step2Result;
+  } = workbookStyles;
 
   // ══ Sheet 2 — Missing Bales ════════════════════════════════════════════
   const ws2 = wb.addWorksheet("Missing Bales");

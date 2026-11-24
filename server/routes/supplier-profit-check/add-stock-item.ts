@@ -16,7 +16,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/vali
 /** Ids and prices go through Number(); code and name through String(). The handler keeps its checks. */
 const numberish = z.union([z.number(), z.string()]);
 
-// Sent by client/src/pages/supplierprofitcheck/useSupplierProfitCheckModelPart2.ts.
+// Sent by client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts.
 const addStockItemInput = {
   query: emptyQuery,
   body: z.strictObject({

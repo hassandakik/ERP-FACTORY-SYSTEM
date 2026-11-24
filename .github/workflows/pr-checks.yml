@@ -1,12 +1,5 @@
-# Consolidated workflow. Each job below carries a `----- formerly ... -----`
-# marker naming the workflow file it came from. Job ids and job names (the
-# status-check contexts) are unchanged. Each job's `if:` restates the triggers,
-# branches, schedules and path filters of its former workflow, so it runs under
-# exactly the conditions it ran under before. Former workflow-level
-# permissions/env are now set on each job; the workflow itself grants nothing.
-#
-# PR CI protects changes before merge. The authoritative post-merge suite is
-# .github/workflows/main-certification.yml, which certifies the exact main SHA.
+# Required PR contexts stay available on every PR to main.
+# Maintenance and post-merge validation have separate entry points.
 
 name: PR Checks
 
@@ -14,15 +7,10 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - main
-  schedule:
-    - cron: "37 5 * * 1"
   workflow_dispatch:
     inputs:
       only:
-        description: Run only the jobs that came from this former workflow
+        description: Select a PR validation group
         required: true
         default: all
         type: choice
@@ -33,39 +21,26 @@ on:
           - actions-quality
           - protection-policy
           - code-file-line-policy
-          - loc-size-audit
           - database-migrations
 
 permissions: {}
 
 concurrency:
   group: pr-checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-
-  # ----- formerly .github/workflows/ci.yml (CI) -----
-
   changes:
     name: Detect Changes
-    if: |-
-      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'ci')))
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' &&
+       (inputs.only == 'all' || inputs.only == 'ci' || inputs.only == 'ui-quality' || inputs.only == 'protection-policy'))
     permissions:
       contents: read
       pull-requests: read
-
     runs-on: ubuntu-26.04
     timeout-minutes: 5
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
-      PGSSLMODE: disable
-      NODE_ENV: test
-      SESSION_SECRET: ci-session-secret
-      CSRF_ENFORCE: "0"
-      ENABLE_SCHEDULERS: "false"
-      NODE_OPTIONS: --max-old-space-size=4096
-      PORT: "5000"
     outputs:
       repo_audits: ${{ steps.filter.outputs.repo_audits }}
       typecheck: ${{ steps.filter.outputs.typecheck }}
@@ -73,124 +48,39 @@ jobs:
       build: ${{ steps.filter.outputs.build }}
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      i18n: ${{ steps.filter.outputs.i18n }}
+      rtl: ${{ steps.filter.outputs.rtl }}
+      mobile: ${{ steps.filter.outputs.mobile }}
     steps:
       - name: Harden Runner (audit mode)
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
-
-      - name: Classify changed files
+      - name: Checkout change classifiers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci-path-filter.mjs
+            scripts/ci-classify-changes.mjs
+          sparse-checkout-cone-mode: false
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+      - name: Classify core and UI changes (unknown diff runs all)
         id: filter
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-
-          repo_audits=true
-          typecheck=false
-          lint_format=false
-          build=false
-          backend=false
-          frontend=false
-
-          enable_all() {
-            typecheck=true
-            lint_format=true
-            build=true
-            backend=true
-            frontend=true
-          }
-
-          if [[ "${GITHUB_EVENT_NAME}" != "pull_request" ]]; then
-            enable_all
-            echo "Manual CI dispatch: running the full PR validation suite."
-          else
-            mapfile -t changed_files < <(
-              gh api --paginate \
-                "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
-                --jq '.[].filename'
-            )
-
-            if [[ "${#changed_files[@]}" -eq 0 ]]; then
-              echo "::error::Unable to resolve changed files for PR #${PR_NUMBER}; refusing to skip CI."
-              exit 1
-            fi
-
-            printf 'Changed files (%s):\n' "${#changed_files[@]}"
-            printf ' - %s\n' "${changed_files[@]}"
-
-            for file in "${changed_files[@]}"; do
-              case "$file" in
-                *.md|docs/*)
-                  ;;
-                client/*|public/*)
-                  typecheck=true
-                  lint_format=true
-                  build=true
-                  frontend=true
-                  ;;
-                server/*)
-                  typecheck=true
-                  lint_format=true
-                  build=true
-                  backend=true
-                  ;;
-                shared/*)
-                  typecheck=true
-                  lint_format=true
-                  build=true
-                  backend=true
-                  frontend=true
-                  ;;
-                tests/*)
-                  typecheck=true
-                  lint_format=true
-                  backend=true
-                  frontend=true
-                  ;;
-                scripts/*)
-                  typecheck=true
-                  lint_format=true
-                  ;;
-                migrations/*|migration/*|drizzle/*|db/*|database/*)
-                  build=true
-                  backend=true
-                  ;;
-                package.json|package-lock.json|npm-shrinkwrap.json|.*-version|.nvmrc|tsconfig*.json|vite.config.*|vitest.config.*|eslint.config.*|drizzle.config.*)
-                  enable_all
-                  ;;
-                .github/*)
-                  if [[ "$file" == ".github/workflows/pr-checks.yml" ]]; then
-                    enable_all
-                  fi
-                  ;;
-                *)
-                  echo "Unclassified path '${file}': running all application lanes."
-                  enable_all
-                  ;;
-              esac
-            done
-          fi
-
-          {
-            echo "repo_audits=${repo_audits}"
-            echo "typecheck=${typecheck}"
-            echo "lint_format=${lint_format}"
-            echo "build=${build}"
-            echo "backend=${backend}"
-            echo "frontend=${frontend}"
-          } >> "$GITHUB_OUTPUT"
-
-          echo "Selection: repo_audits=${repo_audits} typecheck=${typecheck} lint_format=${lint_format} build=${build} backend=${backend} frontend=${frontend}"
+        run: node scripts/ci-classify-changes.mjs
 
   repo-audits:
     name: Repository Audits
     needs: changes
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'ci')))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'ci' || inputs.only == 'protection-policy')))
       && (needs.changes.outputs.repo_audits == 'true')
     permissions:
       contents: read
@@ -230,6 +120,12 @@ jobs:
       - name: Install dependencies
         id: install
         run: npm ci --no-audit --bin-links=true
+      - name: CI selection, gate, and protection regression tests
+        if: always() && steps.install.outcome == 'success'
+        run: node --test tests/ci-*.node.test.mjs
+      - name: Verify exact required-context producers and PR triggers
+        if: always() && steps.install.outcome == 'success'
+        run: node scripts/verify-pr-protection-policy.mjs
       - name: Dependency diagnostics
         if: always() && steps.install.outcome == 'success'
         run: |
@@ -372,12 +268,11 @@ jobs:
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
-      - name: Download repository source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --location --header "Authorization: Bearer ${GH_TOKEN}" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" | tar --extract --gzip --strip-components=1
+      - name: Checkout exact source and complete comparison history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Set up Node.js 24.22.2
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -408,17 +303,17 @@ jobs:
         if: always() && steps.install.outcome == 'success'
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PUSH_BASE_SHA: ${{ github.event.before }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          set -o pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then base_sha="$PR_BASE_SHA"; else base_sha="$PUSH_BASE_SHA"; if [ -z "$base_sha" ] || [ "$base_sha" = "0000000000000000000000000000000000000000" ]; then base_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}" --jq '.parents[0].sha // empty')"; fi; fi
-          if [ -z "$base_sha" ]; then echo "No base commit to compare against; skipping the changed-file formatting check." | tee "$RUNNER_TEMP/format-errors-ci.txt"; exit 0; fi
-          mapfile -t changed_files < <(gh api --paginate "repos/${GITHUB_REPOSITORY}/compare/${base_sha}...${GITHUB_SHA}" --jq '.files[] | select(.status != "removed") | .filename' | grep -E '^(client/src|server|shared|tests|scripts)/.*\.(ts|tsx|css|mjs)$' || true)
-          if [ "${#changed_files[@]}" -eq 0 ]; then echo "No changed TypeScript, TSX, or CSS source files require formatting checks." | tee "$RUNNER_TEMP/format-errors-ci.txt"; exit 0; fi
-          printf 'Checking formatting for %s changed source file(s):\n' "${#changed_files[@]}" | tee "$RUNNER_TEMP/format-errors-ci.txt"
-          printf ' - %s\n' "${changed_files[@]}" | tee -a "$RUNNER_TEMP/format-errors-ci.txt"
-          node node_modules/prettier/bin/prettier.cjs --check "${changed_files[@]}" 2>&1 | tee -a "$RUNNER_TEMP/format-errors-ci.txt"
+          set -euo pipefail
+          base_sha="$PR_BASE_SHA"
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            base_sha="$(git rev-parse HEAD^)"
+          fi
+          if [[ -z "$base_sha" ]]; then
+            echo "::error::No exact comparison base; refusing to skip formatting."
+            exit 1
+          fi
+          npm run format:check:changed -- --base "$base_sha" 2>&1 | tee "$RUNNER_TEMP/format-errors-ci.txt"
       - name: Upload format failure log
         if: always() && steps.format_check.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -801,6 +696,8 @@ jobs:
       - backend-tests
       - backend-coverage-merge
       - frontend-tests
+      - architecture-census
+      - architecture-regression
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
@@ -813,6 +710,16 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=4096
       PORT: "5000"
     steps:
+      - name: Checkout CI helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-check-gate.mjs
+          sparse-checkout-cone-mode: false
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
       - name: Evaluate applicable CI jobs
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
@@ -829,134 +736,19 @@ jobs:
           BACKEND_COVERAGE_RESULT: ${{ needs.backend-coverage-merge.result }}
           FRONTEND_SELECTED: ${{ needs.changes.outputs.frontend }}
           FRONTEND_RESULT: ${{ needs.frontend-tests.result }}
-        run: |
-          set -euo pipefail
-
-          if [[ "$CHANGES_RESULT" != "success" ]]; then
-            echo "::error::Change detection did not succeed: ${CHANGES_RESULT}"
-            exit 1
-          fi
-
-          failed=0
-          check_job() {
-            local label="$1"
-            local selected="$2"
-            local result="$3"
-            if [[ "$selected" == "true" ]]; then
-              if [[ "$result" != "success" ]]; then
-                echo "::error::${label} was selected but finished as '${result}'."
-                failed=1
-              else
-                echo "${label}: success"
-              fi
-            else
-              if [[ "$result" != "skipped" ]]; then
-                echo "::error::${label} was not selected but finished as '${result}' instead of 'skipped'."
-                failed=1
-              else
-                echo "${label}: correctly skipped"
-              fi
-            fi
-          }
-
-          check_job "Repository Audits" "$REPO_AUDITS_SELECTED" "$REPO_AUDITS_RESULT"
-          check_job "Type-check" "$TYPECHECK_SELECTED" "$TYPECHECK_RESULT"
-          check_job "Lint / Format" "$LINT_FORMAT_SELECTED" "$LINT_FORMAT_RESULT"
-          check_job "Build" "$BUILD_SELECTED" "$BUILD_RESULT"
-          check_job "Backend / Database Tests" "$BACKEND_SELECTED" "$BACKEND_RESULT"
-          check_job "Backend Coverage Thresholds" "$BACKEND_SELECTED" "$BACKEND_COVERAGE_RESULT"
-          check_job "Frontend Tests" "$FRONTEND_SELECTED" "$FRONTEND_RESULT"
-
-          if [[ "$failed" -ne 0 ]]; then
-            echo "::error::CI Gate rejected this commit."
-            exit 1
-          fi
-
-          echo "CI Gate accepted all applicable jobs."
-
-  # ----- formerly .github/workflows/ui-quality.yml (UI Quality) -----
-
-  ui-changes:
-    name: Detect UI quality changes
-    if: |-
-      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'ui-quality')))
-    permissions:
-      contents: read
-      pull-requests: read
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      mobile: ${{ steps.classify.outputs.mobile }}
-      rtl: ${{ steps.classify.outputs.rtl }}
-      i18n: ${{ steps.classify.outputs.i18n }}
-    steps:
-      - name: Classify specialist paths
-        id: classify
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mobile=false
-          rtl=false
-          i18n=false
-
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            mobile=true
-            rtl=true
-            i18n=true
-          else
-            mapfile -t files < <(
-              gh api --paginate \
-                "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
-                --jq '.[].filename'
-            )
-
-            if [[ "${#files[@]}" -eq 0 ]]; then
-              echo "::error::Could not resolve changed files for PR #${PR_NUMBER}."
-              exit 1
-            fi
-
-            for file in "${files[@]}"; do
-              case "$file" in
-                client/*|scripts/verify-iphone-duo-*.mjs|scripts/lib/iphone-duo-*.mjs|scripts/verify-mobile-responsive-*.mjs|scripts/verify-factory-mobile-*.mjs|scripts/verify-factory-blue-theme-*.mjs|scripts/lib/factory-mobile-*.mjs|tests/ui/factory-mobile-*|docs/navigation/factory-navigation-registry.md|scripts/audit-ux-module-consistency.mjs|scripts/prepare-phase9-browser-smoke-fixture.mjs|scripts/run-phase9-language-browser-smoke.mjs|scripts/lib/browser-smoke-*.mjs|scripts/verify-bandwidth-*.mjs|scripts/verify-phase10-dialog-form-consistency.mjs|tests/ui/mobile-responsive-*.test.ts|tests/ui/*filter*.test.*|docs/ui/mobile-tablet-web-regression.md|docs/archive/mobile-responsive-phase-status.md|tsconfig.mobile.json|package.json|package-lock.json|.github/workflows/pr-checks.yml)
-                  mobile=true
-                  ;;
-              esac
-
-              case "$file" in
-                client/*|shared/applicationLanguageContract.ts|scripts/audit-i18n-*.mjs|scripts/verify-program7d-accessibility-responsive.mjs|scripts/verify-i18n-audit-classifier.mjs|tests/phase8-rtl-responsive-accessibility.test.ts|tests/phase14-i18n-release-gate.test.ts|config/ratchets.json|scripts/lib/ratchets.mjs|vitest.config.i18n-contracts.ts|package.json|package-lock.json|.github/workflows/pr-checks.yml)
-                  rtl=true
-                  ;;
-              esac
-
-              case "$file" in
-                client/*|server/*|shared/*|scripts/audit-i18n-*.mjs|scripts/verify-i18n-audit-classifier.mjs|tests/phase14-i18n-release-gate.test.ts|config/ratchets.json|scripts/lib/ratchets.mjs|docs/archive/translation/*|.github/workflows/pr-checks.yml)
-                  i18n=true
-                  ;;
-              esac
-            done
-          fi
-
-          {
-            echo "mobile=${mobile}"
-            echo "rtl=${rtl}"
-            echo "i18n=${i18n}"
-          } >> "$GITHUB_OUTPUT"
-
-          echo "UI quality selection: mobile=${mobile} rtl=${rtl} i18n=${i18n}"
+          ARCHITECTURE_SELECTED: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+          ARCHITECTURE_RESULT: ${{ needs.architecture-census.result }}
+          ARCHITECTURE_REGRESSION_SELECTED: ${{ github.event_name == 'pull_request' && github.head_ref == 'refactor/system-architecture-god-file-elimination' }}
+          ARCHITECTURE_REGRESSION_RESULT: ${{ needs.architecture-regression.result }}
+        run: node scripts/ci-check-gate.mjs
 
   i18n-audit:
     name: Classified untranslated-text audit
-    needs: ui-changes
+    needs: changes
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'ui-quality')))
-      && (always() && needs.ui-changes.result == 'success')
+      && always()
     permissions:
       contents: read
       pull-requests: read
@@ -964,6 +756,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Require complete change classification
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          I18N_SELECTED: ${{ needs.changes.outputs.i18n }}
+        run: |
+          set -euo pipefail
+          if [[ "$CHANGES_RESULT" != success || ( "$I18N_SELECTED" != true && "$I18N_SELECTED" != false ) ]]; then
+            echo "::error::UI classification failed or returned no explicit selection."
+            exit 1
+          fi
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -977,7 +779,7 @@ jobs:
 
       - name: Run classified i18n gate when relevant
         env:
-          I18N_RELEVANT: ${{ needs.ui-changes.outputs.i18n }}
+          I18N_RELEVANT: ${{ needs.changes.outputs.i18n }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE_SHA: ${{ github.event.before }}
         shell: bash
@@ -1003,7 +805,7 @@ jobs:
           cat artifacts/i18n-audit/report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Phase 5 account-selector audit and regression fixtures
-        if: always() && needs.ui-changes.outputs.i18n == 'true'
+        if: always() && needs.changes.outputs.i18n == 'true'
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
@@ -1017,7 +819,7 @@ jobs:
           node scripts/audit-account-selector-new-code.mjs --base "$base_sha"
 
       - name: Upload classified audit report
-        if: always() && needs.ui-changes.outputs.i18n == 'true'
+        if: always() && needs.changes.outputs.i18n == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: classified-i18n-audit
@@ -1027,11 +829,11 @@ jobs:
 
   rtl-accessibility:
     name: RTL / Accessibility
-    needs: ui-changes
+    needs: changes
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'ui-quality')))
-      && (needs.ui-changes.outputs.rtl == 'true')
+      && (needs.changes.outputs.rtl == 'true')
     permissions:
       contents: read
       pull-requests: read
@@ -1087,11 +889,11 @@ jobs:
 
   mobile-responsive:
     name: Mobile Responsiveness
-    needs: ui-changes
+    needs: changes
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'ui-quality')))
-      && (needs.ui-changes.outputs.mobile == 'true')
+      && (needs.changes.outputs.mobile == 'true')
     permissions:
       contents: read
       pull-requests: read
@@ -1286,15 +1088,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # ----- formerly .github/workflows/actions-quality.yml (GitHub Actions Quality) -----
-
   actionlint:
     name: actionlint
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'schedule' && (github.event.schedule == '37 5 * * 1'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality')))
-      && (github.event_name != 'schedule')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1351,7 +1149,6 @@ jobs:
     name: zizmor
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'schedule' && (github.event.schedule == '37 5 * * 1'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality')))
       && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
@@ -1377,39 +1174,10 @@ jobs:
           min-confidence: medium
           online-audits: true
 
-  # ----- formerly .github/workflows/protection-policy.yml (Protection Policy) -----
-
-  contract:
-    name: Protection policy contract
-    if: |-
-      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'protection-policy')))
-    permissions:
-      contents: read
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up canonical Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: "24.22.2"
-
-      - name: Verify PR protection ownership
-        run: node scripts/verify-pr-protection-policy.mjs
-
-  # ----- formerly .github/workflows/code-file-line-policy.yml (Code file line limits (300 warning, 500 cap)) -----
-
   source-size:
     name: Source file line policy
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'push' && (github.ref == 'refs/heads/main'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'code-file-line-policy')))
     permissions:
       contents: read
@@ -1453,81 +1221,105 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-  # ----- formerly .github/workflows/loc-size-audit.yml (File line count audit (300/500)) -----
-
-  audit:
-    name: Count tracked source file lines
-    if: |-
-      github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'loc-size-audit')
-    runs-on: ubuntu-latest
+  architecture-census:
+    name: Architecture census
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
       contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Generate full file-size and line-count report
-        shell: bash
-        run: |
-          mkdir -p reports
-          python3 - <<'PY'
-          import os, subprocess, json, csv, collections, pathlib
-          files = subprocess.check_output(['git', 'ls-files', '-z']).split(b'\0')
-          extensions = {'.ts','.tsx','.js','.jsx','.mjs','.mts','.cjs','.css','.scss'}
-          rows=[]
-          for item in files:
-              if not item: continue
-              p=os.fsdecode(item)
-              if pathlib.PurePosixPath(p).suffix.lower() not in extensions: continue
-              if not os.path.isfile(p): continue
-              with open(p,'rb') as f: data=f.read()
-              if b'\0' in data: continue
-              lines=len(data.splitlines())
-              if p.startswith(('client/src/i18n/','server/i18n/')): kind='translation'
-              elif p.startswith(('tests/','client/tests/','server/tests/')) or '.test.' in p or '.spec.' in p or '/__tests__/' in p: kind='test'
-              elif p.startswith(('scripts/','.github/')): kind='tooling'
-              elif p.startswith(('server/startup-schema/','drizzle/','migrations/','server/migrations/')): kind='schema_migration'
-              elif p.startswith(('client/src/','server/','shared/','desktop/','build/')): kind='application'
-              else: kind='other'
-              if '.generated.' in p or '/generated/' in p or '/__generated__/' in p: kind='generated'
-              status='hard_cap' if lines>500 else 'warning' if lines>300 else 'ok'
-              rows.append({'path':p,'lines':lines,'bytes':len(data),'category':kind,'status':status})
-          rows.sort(key=lambda r:(-r['lines'],r['path']))
-          categories=collections.defaultdict(lambda:{'files':0,'hard_cap':0,'warning':0,'ok':0})
-          for r in rows:
-              k=categories[r['category']]
-              k['files']+=1
-              k[r['status']]+=1
-          summary={'commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'limits':{'warning_above':300,'hard_cap_above':500},'source_files':len(rows),'groups':dict(categories),'all_hard_cap':sum(r['lines']>500 for r in rows),'all_warning':sum(300<r['lines']<=500 for r in rows)}
-          with open('reports/loc-audit.json','w') as f: json.dump({'summary':summary,'files':rows},f,indent=2)
-          with open('reports/loc-audit-all-files.csv','w',newline='') as f:
-              writer=csv.DictWriter(f,fieldnames=['path','lines','bytes','category','status']);writer.writeheader();writer.writerows(rows)
-          with open('reports/loc-audit-over-300.csv','w',newline='') as f:
-              writer=csv.DictWriter(f,fieldnames=['path','lines','bytes','category','status']);writer.writeheader();writer.writerows(r for r in rows if r['lines']>300)
-          lines=['# Exact lines-of-code audit','',f"Commit: {summary['commit']}",'','| Category | Files | Over 500 | 301-500 | <=300 |','|---|---:|---:|---:|---:|']
-          for kind,d in sorted(categories.items()):
-              lines.append(f"| {kind} | {d['files']} | {d['hard_cap']} | {d['warning']} | {d['ok']} |")
-          lines+=['','## Largest application files','', '| Lines | File |','|---:|---|']
-          app=[r for r in rows if r['category']=='application']
-          for r in app[:150]:lines.append(f"| {r['lines']} | `{r['path']}` |")
-          with open('reports/summary.md','w') as f:f.write('\n'.join(lines)+'\n')
-          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('\n'.join(lines[:165])+'\n')
-          print('AUDIT_SUMMARY_JSON='+json.dumps(summary,separators=(',',':')))
-          print('LARGEST_APPLICATION_FILES_START')
-          for r in app[:120]:print(str(r['lines'])+'\t'+r['path'])
-          print('LARGEST_APPLICATION_FILES_END')
-          PY
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
-          name: file-line-cap-audit-300-500
-          path: reports/
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/architecture-census.node.test.mjs tests/file-line-policy.node.test.mjs tests/architecture-ratchet.node.test.mjs
+      - run: node scripts/audit-architecture-census.mjs
+      - name: Enforce architectural debt no-growth
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/audit-architecture-ratchet.mjs --compare-ref "$PR_BASE_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: architecture-census-report
+          path: artifacts/architecture-census/
+          if-no-files-found: error
           retention-days: 30
 
-  # ----- formerly .github/workflows/database-migration-tests.yml (Database Migrations) -----
+  architecture-regression:
+    name: Architecture regression (${{ matrix.lane }})
+    if: github.event_name == 'pull_request' && github.head_ref == 'refactor/system-architecture-god-file-elimination'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d heliumdb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
+      PGSSLMODE: disable
+      NODE_ENV: test
+      SESSION_SECRET: ci-session-secret
+      CSRF_ENFORCE: "0"
+      ENABLE_SCHEDULERS: "false"
+      NODE_OPTIONS: --max-old-space-size=4096
+      ARCHITECTURE_REGRESSION_DISPOSABLE_DB: "1"
+      PORT: "5000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --no-audit --bin-links=true
+      - run: node --test tests/architecture-regression-plan.node.test.mjs
+      - if: matrix.lane == 'backend'
+        run: |
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
+          npm run db:verify
+      - run: node scripts/run-architecture-regression.mjs --lane "${{ matrix.lane }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: architecture-regression-${{ matrix.lane }}
+          path: artifacts/architecture-regression/
+          if-no-files-found: error
+          retention-days: 30
 
   migrations:
     name: Migrations (fresh install, adoption, no-DDL boot)
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'push' && (github.ref == 'refs/heads/main'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'database-migrations')))
     permissions:
       contents: read

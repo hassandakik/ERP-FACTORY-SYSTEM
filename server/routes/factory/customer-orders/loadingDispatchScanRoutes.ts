@@ -14,17 +14,17 @@ import { logger } from "../../../lib/logger";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkRemoveDispatchScansInput, removeDispatchScanInput } from "./loadingDispatchScanRoutesSchemas";
 import {
-  registerFactoryLoadingDispatchScanRoutesStep1,
+  registerLoadingDispatchScanCaptureRoutes,
   loadingAccess,
   readContext,
-} from "./registerFactoryLoadingDispatchScanRoutesStep1";
+} from "./registerLoadingDispatchScanCaptureRoutes";
 
 function canCorrect(role: string): boolean {
   return ["admin", "owner", "developer"].includes(role.trim().toLowerCase());
 }
 
 export function registerFactoryLoadingDispatchScanRoutes(app: Express): void {
-  registerFactoryLoadingDispatchScanRoutesStep1(app);
+  registerLoadingDispatchScanCaptureRoutes(app);
 
   // Remove many scans in one atomic, audited correction. "all" is resolved on
   // the server under the trip lock, never from a paginated browser snapshot.

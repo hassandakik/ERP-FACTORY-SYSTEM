@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Layers } from "lucide-react";
 import type { SupplierDialogsProps } from "./SupplierDialogsTypes";
-import { SupplierDialogsSection1 } from "./SupplierDialogsSection1";
+import { SupplierBulkFxDialogForm } from "./SupplierBulkFxDialogForm";
 
 export function SupplierDialogs({
   createOpen,
@@ -222,7 +222,7 @@ export function SupplierDialogs({
               </DialogFooter>
             </div>
           ) : (
-            <SupplierDialogsSection1
+            <SupplierBulkFxDialogForm
               bulkFxForm={bulkFxForm}
               setBulkFxForm={setBulkFxForm}
               setBulkFxOpen={setBulkFxOpen}

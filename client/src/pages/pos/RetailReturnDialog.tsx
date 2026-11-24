@@ -6,7 +6,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
 import { makeKey, money, readJson, type RetailSale } from "./retailPosTypes";
 import { paymentFromAccount, type RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
-import { RetailReturnDialogSection1, type Destination, type ReturnLine } from "./RetailReturnDialogSection1";
+import { RetailReturnDialogContent, type Destination, type ReturnLine } from "./RetailReturnDialogContent";
 
 export function RetailReturnDialog({
   open,
@@ -197,7 +197,7 @@ export function RetailReturnDialog({
         if (!submitting && !busy) onOpenChange(next);
       }}
     >
-      <RetailReturnDialogSection1
+      <RetailReturnDialogContent
         lookup={lookup}
         term={term}
         setTerm={setTerm}

@@ -8,121 +8,23 @@ import { loadEmployeeLedgerAmounts } from "../services/accounting/employeeLedger
 
 // Employees
 
+// Name fields fall back to snake_case keys when a row carries them instead.
+type EmployeeRowWithSnakeCaseNames = Employee & { first_name?: unknown; last_name?: unknown };
+
 export async function getAllEmployees(companyId: number): Promise<Employee[]> {
   const employees = await db
     .select()
     .from(schema.employees)
     .where(and(eq(schema.employees.companyId, companyId), isNull(schema.employees.deletedAt)))
     .orderBy(asc(schema.employees.firstName), asc(schema.employees.lastName));
-  return employees.map((emp) => ({
-    ...emp,
-    firstName:
-      (
-        emp as unknown as {
-          id: number;
-          companyId: number;
-          code: string;
-          firstName: string;
-          lastName: string;
-          email: string | null;
-          phone: string | null;
-          joinDate: string;
-          department: string | null;
-          employeeType: string;
-          monthlySalary: string;
-          openingBalance: string | null;
-          currentBalance: string;
-          totalDeposits: string;
-          totalWithdrawals: string;
-          active: boolean;
-          salesBonusPct: string | null;
-          salesBonusPctSourceCompanyId: number | null;
-          salesBonusPctLocationId: number | null;
-          balesBonusRate: string | null;
-          deletedAt: Date | null;
-          createdAt: Date;
-        } & { firstName: unknown }
-      ).firstName ||
-      (
-        emp as unknown as {
-          id: number;
-          companyId: number;
-          code: string;
-          firstName: string;
-          lastName: string;
-          email: string | null;
-          phone: string | null;
-          joinDate: string;
-          department: string | null;
-          employeeType: string;
-          monthlySalary: string;
-          openingBalance: string | null;
-          currentBalance: string;
-          totalDeposits: string;
-          totalWithdrawals: string;
-          active: boolean;
-          salesBonusPct: string | null;
-          salesBonusPctSourceCompanyId: number | null;
-          salesBonusPctLocationId: number | null;
-          balesBonusRate: string | null;
-          deletedAt: Date | null;
-          createdAt: Date;
-        } & { first_name: unknown }
-      ).first_name,
-    lastName:
-      (
-        emp as unknown as {
-          id: number;
-          companyId: number;
-          code: string;
-          firstName: string;
-          lastName: string;
-          email: string | null;
-          phone: string | null;
-          joinDate: string;
-          department: string | null;
-          employeeType: string;
-          monthlySalary: string;
-          openingBalance: string | null;
-          currentBalance: string;
-          totalDeposits: string;
-          totalWithdrawals: string;
-          active: boolean;
-          salesBonusPct: string | null;
-          salesBonusPctSourceCompanyId: number | null;
-          salesBonusPctLocationId: number | null;
-          balesBonusRate: string | null;
-          deletedAt: Date | null;
-          createdAt: Date;
-        } & { lastName: unknown }
-      ).lastName ||
-      (
-        emp as unknown as {
-          id: number;
-          companyId: number;
-          code: string;
-          firstName: string;
-          lastName: string;
-          email: string | null;
-          phone: string | null;
-          joinDate: string;
-          department: string | null;
-          employeeType: string;
-          monthlySalary: string;
-          openingBalance: string | null;
-          currentBalance: string;
-          totalDeposits: string;
-          totalWithdrawals: string;
-          active: boolean;
-          salesBonusPct: string | null;
-          salesBonusPctSourceCompanyId: number | null;
-          salesBonusPctLocationId: number | null;
-          balesBonusRate: string | null;
-          deletedAt: Date | null;
-          createdAt: Date;
-        } & { last_name: unknown }
-      ).last_name,
-  })) as Employee[];
+  return employees.map((emp) => {
+    const row = emp as EmployeeRowWithSnakeCaseNames;
+    return {
+      ...emp,
+      firstName: row.firstName || row.first_name,
+      lastName: row.lastName || row.last_name,
+    };
+  }) as Employee[];
 }
 
 export async function getEmployeesWithBalances(

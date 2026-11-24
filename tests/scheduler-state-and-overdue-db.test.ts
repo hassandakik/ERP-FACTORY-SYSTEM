@@ -206,6 +206,7 @@ describe("loadOverdueCustomerBalances", () => {
       const owing = await customer("Owing", 30);
       await line(owing, "2026-02-01", 100, 0);
       await line(owing, "2026-01-10", 20, 0, { optional: true });
+      await line(owing, "2026-12-31", 20, 0, { optional: true });
       await line(owing, "2026-03-01", 0, 30);
       // An earlier prepayment is not a charge.
       await line(owing, "2026-01-15", 0, 10);
@@ -214,6 +215,11 @@ describe("loadOverdueCustomerBalances", () => {
       const settled = await customer("Settled", 15);
       await line(settled, "2026-01-05", 50, 0);
       await line(settled, "2026-01-20", 0, 50);
+
+      const newlyCharged = await customer("NewChargeAfterSettlement", 30);
+      await line(newlyCharged, "2026-01-05", 50, 0);
+      await line(newlyCharged, "2026-01-20", 0, 50);
+      await line(newlyCharged, "2026-11-20", 30, 0);
 
       const opening = await customer("Opening", 10, { opening: 40 });
       await cached(opening, "2026-01-03", 40);
@@ -226,7 +232,7 @@ describe("loadOverdueCustomerBalances", () => {
 
       const rows = (await loadOverdueCustomerBalances()).filter((row) => row.company_id === companyId);
       const byId = new Map(rows.map((row) => [row.id, row]));
-      expect([...byId.keys()].sort()).toEqual([owing, opening].sort());
+      expect([...byId.keys()].sort()).toEqual([owing, opening, newlyCharged].sort());
       expect(byId.get(owing)).toMatchObject({
         legal_name: "Owing Ltd",
         payment_terms_days: 30,
@@ -234,8 +240,14 @@ describe("loadOverdueCustomerBalances", () => {
       });
       // The optional January voucher does not count; the posted February one does.
       expect(day(byId.get(owing)!.earliest_invoice_date)).toBe("2026-02-01");
+      // Notification dates remain calendar strings regardless of Node's timezone.
+      expect(byId.get(owing)!.latest_posted_debit_date).toBe("2026-02-01");
+      expect(byId.get(newlyCharged)).toMatchObject({ net_balance: "30.00" });
+      expect(day(byId.get(newlyCharged)!.earliest_invoice_date)).toBe("2026-01-05");
+      expect(byId.get(newlyCharged)!.latest_posted_debit_date).toBe("2026-11-20");
       expect(byId.get(opening)).toMatchObject({ net_balance: "40.00" });
       expect(day(byId.get(opening)!.earliest_invoice_date)).toBe("2026-01-03");
+      expect(byId.get(opening)!.latest_posted_debit_date).toBeNull();
       expect(byId.has(settled)).toBe(false);
       expect(byId.has(credit)).toBe(false);
     });

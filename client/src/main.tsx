@@ -15,8 +15,8 @@ import "./phase12-mobile-touch-targets.css";
 import "./voucher-narration-cleanup.css";
 import { installClientObservability } from "./lib/clientObservability";
 import { ObservabilityErrorBoundary } from "./components/ObservabilityErrorBoundary";
-import { showStaleAssetRecoveryMessageStep1 } from "./showStaleAssetRecoveryMessageStep1";
-import { showStaleAssetRecoveryMessageStep2 } from "./showStaleAssetRecoveryMessageStep2";
+import { createStaleAssetRecoveryPanel } from "./createStaleAssetRecoveryPanel";
+import { createStaleAssetRecoveryContent } from "./createStaleAssetRecoveryContent";
 
 const ASSET_RECOVERY_PREFIX = "assetRecovery:";
 const SCREEN_FEED_RECOVERY_PREFIX = "screenFeedAssetRecovery:";
@@ -64,12 +64,12 @@ function removeRecoveryMarkersAfterStableLoad() {
 }
 
 function showStaleAssetRecoveryMessage() {
-  const step1Result = showStaleAssetRecoveryMessageStep1();
-  if (step1Result.done) return step1Result.value;
-  const { panel, content } = step1Result;
+  const staleAssetRecoveryPanel = createStaleAssetRecoveryPanel();
+  if (staleAssetRecoveryPanel.done) return staleAssetRecoveryPanel.value;
+  const { panel, content } = staleAssetRecoveryPanel;
 
-  const step2Result = showStaleAssetRecoveryMessageStep2();
-  const { title, description, button } = step2Result;
+  const staleAssetRecoveryContent = createStaleAssetRecoveryContent();
+  const { title, description, button } = staleAssetRecoveryContent;
   button.addEventListener("click", () => {
     try {
       sessionStorage.removeItem(pathScopedKey(ASSET_RECOVERY_PREFIX));

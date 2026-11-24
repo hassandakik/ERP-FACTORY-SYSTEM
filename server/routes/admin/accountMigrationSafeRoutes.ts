@@ -16,23 +16,23 @@ import {
   idArray,
   lockCompanies,
   positiveInt,
-  registerAccountMigrationSafeRoutesPart1,
+  registerAccountMigrationPendingRoutes,
   resolveAccountMigrationDatabaseScope,
   respondWithError,
   sameIds,
   savedMigration,
-} from "./registerAccountMigrationSafeRoutesPart1";
-import { registerAccountMigrationSafeRoutesPart2 } from "./registerAccountMigrationSafeRoutesPart2";
+} from "./registerAccountMigrationPendingRoutes";
+import { registerAccountMigrationExecuteRoutes } from "./registerAccountMigrationExecuteRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
 
 export function registerAccountMigrationSafeRoutes(app: Express) {
-  registerAccountMigrationSafeRoutesPart1(app);
-  registerAccountMigrationSafeRoutesPart2(app);
-  registerAccountMigrationSafeRoutesPart3(app);
+  registerAccountMigrationPendingRoutes(app);
+  registerAccountMigrationExecuteRoutes(app);
+  registerAccountMigrationUndoRoutes(app);
 }
 
-function registerAccountMigrationSafeRoutesPart3(app: Express) {
+function registerAccountMigrationUndoRoutes(app: Express) {
   app.post(
     "/api/admin/account-migration/undo",
     requireAuth,

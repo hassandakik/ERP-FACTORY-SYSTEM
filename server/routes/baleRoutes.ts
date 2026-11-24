@@ -5,8 +5,8 @@ import { db } from "../db";
 import { requireAuth } from "../auth";
 import { factoryBales, baleLabelPrints, referenceSequences, factoryBaleSequences } from "@shared/schema";
 import { eq, and, inArray, sql } from "drizzle-orm";
-import { LabelPrintRequestError, registerBaleRoutesPart1 } from "./registerBaleRoutesPart1";
-import { registerBaleRoutesPart2 } from "./registerBaleRoutesPart2";
+import { LabelPrintRequestError, registerBaleCrudRoutes } from "./registerBaleCrudRoutes";
+import { registerBaleReprintAndSettingsRoutes } from "./registerBaleReprintAndSettingsRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -33,7 +33,7 @@ const labelPrintsInput = {
 } satisfies RequestSchemas;
 
 export function registerBaleRoutes(app: Express) {
-  registerBaleRoutesPart1(app);
+  registerBaleCrudRoutes(app);
 
   // Helper: generate a reference number that is guaranteed not to clash with any
   // existing factory_bales ref for this company, by taking the max across both
@@ -260,7 +260,7 @@ export function registerBaleRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
-  registerBaleRoutesPart2(app);
+  registerBaleReprintAndSettingsRoutes(app);
 
   // Orphaned Records Cleanup API - Find and reassign vouchers with deleted locations + unbalanced vouchers
 }

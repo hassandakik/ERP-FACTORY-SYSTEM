@@ -20,7 +20,7 @@ import { containerFreightFxRateToUsd } from "../../../services/factory/factoryVo
 import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
 import { toMoney } from "../../../lib/money";
 import { clientRequestId, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { handlePostFactoryContainersStep1 } from "./handlePostFactoryContainersStep1";
+import { prepareContainerCreate } from "./prepareContainerCreate";
 
 // The handler re-parses with the session companyId; the body never carries it.
 // Every key the clients send is a factory_containers column in this schema,
@@ -40,9 +40,9 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
       const _uid = req.session.userId;
       const _cid = req.session.factoryCompanyId || req.session.currentCompanyId;
       try {
-        const step1Result = await handlePostFactoryContainersStep1(_uid, _cid, req, res);
-        if (step1Result.done) return step1Result.value;
-        const { companyId, today, values } = step1Result;
+        const containerCreate = await prepareContainerCreate(_uid, _cid, req, res);
+        if (containerCreate.done) return containerCreate.value;
+        const { companyId, today, values } = containerCreate;
 
         // Ledger accounts the journals below may need are looked up (or created)
         // first; an account is master data, not a posting.

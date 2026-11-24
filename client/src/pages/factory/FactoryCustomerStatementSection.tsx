@@ -4,8 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Trash2 } from "lucide-react";
-import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementStatePart2";
-export { FactoryCustomerStatementSection2 } from "./FactoryCustomerStatementSection2";
+import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
+export { FactoryCustomerPriceListTab } from "./FactoryCustomerPriceListTab";
 
 export function FactoryCustomerStatementSection({
   deletePriceMutation,

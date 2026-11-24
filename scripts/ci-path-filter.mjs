@@ -7,9 +7,9 @@
 // gates itself on the output named after its filter.
 //
 // Safety contract: this script FAILS OPEN. Whenever the changed-file list
-// cannot be determined exactly (API error, unknown event, new branch, diff at
-// the API size cap), every filter is reported as matched, so a job can run
-// more often than before but never less often.
+// cannot be determined exactly (API error, empty response, unknown event, new
+// branch, diff at the API size cap), every filter is reported as matched, so a
+// job can run more often than before but never less often.
 //
 // Filter definitions come from PATH_FILTERS, one block per filter:
 //   [filter-name]
@@ -122,11 +122,11 @@ export function parseFilters(text) {
 
 /**
  * @param {Map<string, {test: (path: string) => boolean}[]>} filters
- * @param {string[] | null} changedFiles null means "unknown": every filter matches.
+ * @param {string[] | null} changedFiles null or empty means "unknown": every filter matches.
  */
 export function evaluate(filters, changedFiles) {
   const result = {};
-  const unknown = !Array.isArray(changedFiles) || changedFiles.includes(SELF);
+  const unknown = !Array.isArray(changedFiles) || changedFiles.length === 0 || changedFiles.includes(SELF);
   for (const [name, patterns] of filters) {
     result[name] = unknown || changedFiles.some((file) => patterns.some((matcher) => matcher.test(file)));
   }
@@ -146,13 +146,35 @@ async function api(url, token) {
 }
 
 function fileNames(entries) {
+  // One malformed record makes the entire diff unreliable; never drop it.
+  if (!Array.isArray(entries)) return null;
   const names = [];
-  for (const entry of entries ?? []) {
-    if (entry?.filename) names.push(entry.filename);
+  for (const entry of entries) {
+    if (typeof entry?.filename !== "string" || !entry.filename.trim()) return null;
+    const previous = entry.previous_filename;
+    if (entry.status === "renamed" || previous !== undefined) {
+      if (typeof previous !== "string" || !previous.trim()) return null;
+    }
+    names.push(entry.filename);
     // A rename touches both paths; GitHub's own filters consider either.
-    if (entry?.previous_filename) names.push(entry.previous_filename);
+    if (previous !== undefined) names.push(previous);
   }
   return names;
+}
+
+function declaredPullFileCount(env) {
+  // The standard event payload supplies this in Actions. An explicit value
+  // also supports callers and fixtures without an event file.
+  let value = env.PR_CHANGED_FILES;
+  if (value === undefined || value === "") {
+    if (!env.GITHUB_EVENT_PATH) return null;
+    const event = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, "utf8"));
+    value = event.pull_request?.changed_files;
+  }
+  if (value === undefined) return null;
+  const count = /^\d+$/.test(String(value)) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(count) || count < 0) throw new Error("invalid declared pull-request changed_files count");
+  return count;
 }
 
 export async function changedFilesForEvent(env) {
@@ -165,11 +187,27 @@ export async function changedFilesForEvent(env) {
   if (eventName === "pull_request") {
     const number = env.PR_NUMBER;
     if (!/^\d+$/.test(String(number ?? ""))) return { files: null, reason: "missing pull request number" };
+    let expectedCount;
+    try {
+      expectedCount = declaredPullFileCount(env);
+    } catch (error) {
+      return { files: null, reason: `unusable pull-request file-count metadata: ${error.message}` };
+    }
     const files = [];
+    let entryCount = 0;
     for (let page = 1; page <= PULL_FILE_CAP / 100; page += 1) {
       const batch = await api(`${apiUrl}/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`, token);
-      files.push(...fileNames(batch));
-      if (batch.length < 100) return { files, reason: "pull request files" };
+      const names = fileNames(batch);
+      if (names === null) return { files: null, reason: "malformed pull-request file records" };
+      files.push(...names);
+      // Count API entries, not expanded old/new paths for renamed files.
+      entryCount += batch.length;
+      if (batch.length < 100) {
+        if (expectedCount !== null && entryCount !== expectedCount) {
+          return { files: null, reason: `pull-request file-count mismatch: expected ${expectedCount}, received ${entryCount}` };
+        }
+        return { files, reason: "pull request files" };
+      }
     }
     return { files: null, reason: `pull request reached the ${PULL_FILE_CAP}-file API cap` };
   }
@@ -183,7 +221,8 @@ export async function changedFilesForEvent(env) {
     const comparison = await api(`${apiUrl}/repos/${repo}/compare/${before}...${after}`, token);
     const entries = comparison.files ?? [];
     if (entries.length >= COMPARE_FILE_CAP) return { files: null, reason: "compare reached the file cap" };
-    return { files: fileNames(entries), reason: "push compare" };
+    const files = fileNames(entries);
+    return { files, reason: files === null ? "malformed push compare file records" : "push compare" };
   }
 
   return { files: null, reason: `event ${eventName} has no path filter` };
@@ -202,8 +241,11 @@ async function main() {
   }
   const result = evaluate(filters, changed);
   console.log(`Changed-file source: ${reason}`);
-  if (Array.isArray(changed)) console.log(`Changed files (${changed.length}):\n${changed.map((f) => ` - ${f}`).join("\n")}`);
-  else console.log("Changed files unknown: every filter reports a match.");
+  if (Array.isArray(changed) && changed.length > 0) {
+    console.log(`Changed files (${changed.length}):\n${changed.map((f) => ` - ${f}`).join("\n")}`);
+  } else {
+    console.log("Changed files unknown or empty: every filter reports a match.");
+  }
   const lines = Object.entries(result).map(([name, matched]) => `${name}=${matched ? "true" : "false"}`);
   for (const line of lines) console.log(line);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);

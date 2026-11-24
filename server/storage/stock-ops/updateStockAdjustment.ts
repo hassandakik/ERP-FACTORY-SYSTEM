@@ -22,9 +22,9 @@ import {
   sameDecimal,
   type UpdatedStockAdjustment,
 } from "./updateStockTransfer";
-import { updateStockAdjustmentStep1 } from "./updateStockAdjustmentStep1";
-import { updateStockAdjustmentStep2 } from "./updateStockAdjustmentStep2";
-import { updateStockAdjustmentStep3 } from "./updateStockAdjustmentStep3";
+import { lockStockAdjustmentVoucher } from "./lockStockAdjustmentVoucher";
+import { replaceStockAdjustmentItems } from "./replaceStockAdjustmentItems";
+import { postStockAdjustmentLedgerUpdate } from "./postStockAdjustmentLedgerUpdate";
 
 export async function updateStockAdjustment(
   id: number,
@@ -50,8 +50,8 @@ export async function updateStockAdjustment(
       .where(eq(schema.stockAdjustmentVouchers.id, id));
     if (!existingAdjustment) throw new Error(`Stock adjustment ${id} not found`);
 
-    const step1Result = await updateStockAdjustmentStep1(tx, existingAdjustment);
-    const { voucher } = step1Result;
+    const stockAdjustmentVoucher = await lockStockAdjustmentVoucher(tx, existingAdjustment);
+    const { voucher } = stockAdjustmentVoucher;
     if (!voucher) throw new Error(`Voucher ${existingAdjustment.voucherId} not found`);
 
     const [lockedAdjustment] = await tx
@@ -61,7 +61,7 @@ export async function updateStockAdjustment(
       .for("update");
     if (!lockedAdjustment) throw new Error(`Stock adjustment ${id} not found`);
     existingAdjustment = lockedAdjustment;
-    const step2Result = await updateStockAdjustmentStep2(
+    const replaceStockAdjustmentItemsResult = await replaceStockAdjustmentItems(
       { voucher },
       tx,
       id,
@@ -80,7 +80,7 @@ export async function updateStockAdjustment(
       updatedAdjustment,
       newLocation,
       productionAccountId,
-    } = step2Result;
+    } = replaceStockAdjustmentItemsResult;
 
     let totalProductionValue = toInventoryDecimal(0);
     let totalConsumptionValue = toInventoryDecimal(0);
@@ -250,7 +250,7 @@ export async function updateStockAdjustment(
       }
     }
 
-    return await updateStockAdjustmentStep3(
+    return await postStockAdjustmentLedgerUpdate(
       { isOptional, productionAccountId, location, reversalDeltas, ledgerBefore, updatedAdjustment, voucher },
       totalProductionValue,
       totalConsumptionValue,

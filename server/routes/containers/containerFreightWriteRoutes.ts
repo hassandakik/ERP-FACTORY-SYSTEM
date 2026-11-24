@@ -1,6 +1,7 @@
 import { HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import type { Express } from "express";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -19,7 +20,7 @@ import { registerPoImportBackfillRoute } from "./poImportBackfillRoute";
 import { syncPurchaseOrderGitTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import { containerFreightWriteRoutesStep } from "./containerFreightWriteRoutesStep";
-import { containerFreightWriteRoutesStep2 } from "./containerFreightWriteRoutesStep2";
+import { updateLockedPurchaseOrder } from "./updateLockedPurchaseOrder";
 import { resyncPurchaseOrderVoucher } from "./containerFreightWriteRoutesVoucherResync";
 
 export function registerContainerFreightWriteRoutes(app: Express) {
@@ -62,8 +63,9 @@ export function registerContainerFreightWriteRoutes(app: Express) {
       // its ledger disagreeing).
       const updatedPO = await runWithVerifiedPoParentScope(existingPO.companyId, (linkedParentCompanyId) =>
         db.transaction(async (tx) => {
-          const cfw2 = await containerFreightWriteRoutesStep2({ cfw1, tx, req, linkedParentCompanyId });
-          const { voucherTotalMismatch, _pfParentId, _isSameCompanyOrNoInterco, _freightNarration, updated } = cfw2;
+          const lockedPurchaseOrderResult = await updateLockedPurchaseOrder({ cfw1, tx, req, linkedParentCompanyId });
+          const { voucherTotalMismatch, _pfParentId, _isSameCompanyOrNoInterco, _freightNarration, updated } =
+            lockedPurchaseOrderResult;
 
           // Update voucher entries when local voucher total, freight payer, or own-account changes,
           // OR when the actual DB voucher total doesn't match the expected total.
@@ -259,6 +261,15 @@ export function registerContainerFreightWriteRoutes(app: Express) {
           }
           return updated;
         })
+      );
+      notifyErpCommitted(
+        "ERP_PURCHASE_ORDER_UPDATED",
+        req.session.currentCompanyId,
+        "purchase_order",
+        updatedPO.id,
+        req.session.userId,
+        String(updatedPO.poNumber ?? updatedPO.id),
+        "ERP purchase order updated"
       );
       res.json(updatedPO);
     } catch (error: unknown) {

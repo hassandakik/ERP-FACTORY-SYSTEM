@@ -8,8 +8,8 @@ import {
   type HistoricalTransferOrder,
   type SmartTransferHistoryOptions,
 } from "./smartTransferHistoryAnalysisTypes";
-import { analyzeLastTwoMultiSourceTransfersStep1 } from "./analyzeLastTwoMultiSourceTransfersStep1";
-import { analyzeLastTwoMultiSourceTransfersStep2 } from "./analyzeLastTwoMultiSourceTransfersStep2";
+import { loadRecentMultiSourceTransferHistory } from "./loadRecentMultiSourceTransferHistory";
+import { computeTransferItemPerformance } from "./computeTransferItemPerformance";
 export type {
   HistoricalTransferItemPerformance,
   HistoricalTransferLine,
@@ -50,13 +50,13 @@ export async function analyzeLastTwoMultiSourceTransfers(
   destinationLocationId: number,
   options: SmartTransferHistoryOptions = {}
 ): Promise<SmartTransferHistoryResult> {
-  const step1Result = await analyzeLastTwoMultiSourceTransfersStep1(
+  const recentMultiSourceTransferHistory = await loadRecentMultiSourceTransferHistory(
     companyId,
     sourceLocationIds,
     destinationLocationId,
     options
   );
-  if (step1Result.done) return step1Result.value;
+  if (recentMultiSourceTransferHistory.done) return recentMultiSourceTransferHistory.value;
   const {
     allLines,
     asOfDate,
@@ -75,8 +75,8 @@ export async function analyzeLastTwoMultiSourceTransfers(
     salesByItem,
     stockItemIds,
     uniqueSourceIds,
-  } = step1Result;
-  const { suppSalesByItem } = await analyzeLastTwoMultiSourceTransfersStep2(
+  } = recentMultiSourceTransferHistory;
+  const { suppSalesByItem } = await computeTransferItemPerformance(
     {
       allLines,
       asOfDate,
@@ -123,8 +123,8 @@ async function analyzeLastTwoMultiSourceTransfersStep3(
     newerTransfer,
     suppSalesByItem,
   }: Pick<
-    Extract<Awaited<ReturnType<typeof analyzeLastTwoMultiSourceTransfersStep1>>, { done: false }> &
-      Awaited<ReturnType<typeof analyzeLastTwoMultiSourceTransfersStep2>>,
+    Extract<Awaited<ReturnType<typeof loadRecentMultiSourceTransferHistory>>, { done: false }> &
+      Awaited<ReturnType<typeof computeTransferItemPerformance>>,
     "itemPerformance" | "latestWindowDays" | "newerTransfer" | "suppSalesByItem"
   >,
   companyId: number,

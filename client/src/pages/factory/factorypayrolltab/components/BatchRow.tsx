@@ -14,7 +14,7 @@ import { ProductionBonusDecisionPanel } from "../../factorypayroll/ProductionBon
 import type { BatchRowProps, PayrollRecord } from "../types";
 import { STATUS_CONFIG, fmt, fmtDate } from "../utils";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { BatchRowSection1 } from "./BatchRowSection1";
+import { BatchRowActions } from "./BatchRowActions";
 
 function pendingProductionBonus(payroll: PayrollRecord): number {
   const value = Number(payroll.pendingProductionBonus ?? 0);
@@ -239,7 +239,7 @@ export function BatchRow({
                     <TableCell className="text-sm text-muted-foreground">
                       {payroll.paidAt ? fmtDate(payroll.paidAt, formatDisplayDate) : "—"}
                     </TableCell>
-                    <BatchRowSection1
+                    <BatchRowActions
                       hasProductionBonusActivity={hasProductionBonusActivity}
                       payroll={payroll}
                       setBonusPayrollId={setBonusPayrollId}

@@ -1,18 +1,15 @@
 // Extracted from ./RetailProductEditor.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import {
-  ALLOWED_IMAGE_TYPES,
   type Brand,
-  buildInternalProductCode,
   type DraftVariant,
   type Location,
-  MAX_IMAGE_BYTES,
   MAX_VARIANT_IMAGES,
-  NO_BRAND,
   type RetailProduct,
 } from "./retailInventoryTypes";
-import { useProductEditorStatePart1 } from "./useProductEditorStatePart1";
+import { checkVariantImages, saveProduct, uploadVariantFiles } from "./productEditorSave";
+import { useProductEditorDraft } from "./useProductEditorDraft";
 
 /** Image order is persisted; the first photo is the inventory cover image. */
 export function putPhotoFirst(images: string[], index: number): string[] {
@@ -20,86 +17,23 @@ export function putPhotoFirst(images: string[], index: number): string[] {
   return [images[index], ...images.filter((_, photoIndex) => photoIndex !== index)];
 }
 
-export function useProductEditorState({
-  open,
-  onOpenChange,
-  product,
-  brands,
-  locations,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  product?: RetailProduct | null;
-  brands: Brand[];
-  locations: Location[];
-}) {
-  const step1Result = useProductEditorStatePart1(product, open);
-  const {
-    toast,
-    isCreateOnly,
-    hideInitialStock,
-    draft,
-    setDraft,
-    addingBrand,
-    setAddingBrand,
-    newBrandName,
-    setNewBrandName,
-    uploadingImages,
-    uploadingVariantIndex,
-    setUploadingVariantIndex,
-    unlockedBarcodes,
-    setUnlockedBarcodes,
-    createBrandMutation,
-    uploadImages,
-  } = step1Result;
+type DraftState = ReturnType<typeof useProductEditorDraft>;
 
-  const uploadVariantImages = async (variantIndex: number, files?: FileList | null) => {
+/** Checks and uploads photos for one variant, then appends them to its draft (up to the variant limit). */
+function variantImageUploader({ draft, setDraft, toast, setUploadingVariantIndex }: DraftState) {
+  return async (variantIndex: number, files?: FileList | null) => {
     if (!files?.length) return;
     const currentImages = draft.variants[variantIndex]?.imageUrls ?? [];
-    const remaining = MAX_VARIANT_IMAGES - currentImages.length;
-    if (remaining <= 0) {
-      toast({
-        title: "Variant image limit reached",
-        description: `You can upload up to ${MAX_VARIANT_IMAGES} images per variant.`,
-      });
+    const checked = checkVariantImages(files, currentImages.length);
+    if ("rejection" in checked) {
+      toast(checked.rejection);
       return;
     }
-
-    const selected = Array.from(files).slice(0, remaining);
-    const invalidType = selected.find((file) => !ALLOWED_IMAGE_TYPES.has(file.type));
-    if (invalidType) {
-      toast({
-        title: "Unsupported image",
-        description: "Use JPG, PNG, WEBP or GIF images.",
-        variant: "destructive",
-      });
-      return;
-    }
-    const tooLarge = selected.find((file) => file.size > MAX_IMAGE_BYTES);
-    if (tooLarge) {
-      toast({
-        title: "Image too large",
-        description: `${tooLarge.name} is larger than 10 MB.`,
-        variant: "destructive",
-      });
-      return;
-    }
+    const { selected } = checked;
 
     setUploadingVariantIndex(variantIndex);
     try {
-      const uploadedUrls: string[] = [];
-      for (const file of selected) {
-        const formData = new FormData();
-        formData.append("file", file);
-        const response = await fetch("/api/files/upload", {
-          method: "POST",
-          body: formData,
-          credentials: "include",
-        });
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok || !body.id) throw new Error(body.message || `Could not upload ${file.name}`);
-        uploadedUrls.push(`/api/retail/media/${body.id}`);
-      }
+      const uploadedUrls = await uploadVariantFiles(selected);
       setDraft((current) => ({
         ...current,
         variants: current.variants.map((variant, index) =>
@@ -119,58 +53,25 @@ export function useProductEditorState({
       setUploadingVariantIndex(null);
     }
   };
+}
 
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      const variants = draft.variants.map((variant) => ({
-        id: variant.id,
-        color: variant.color.trim(),
-        size: variant.size.trim(),
-        imageUrls: variant.imageUrls,
-        barcode: variant.barcode.trim(),
-        sku: variant.sku.trim() || null,
-        cost: Number(variant.cost),
-        sellingPrice: Number(variant.sellingPrice),
-        lowStockThreshold: Number(variant.lowStockThreshold),
-        active: variant.active,
-        stocks: hideInitialStock
-          ? []
-          : variant.stocks
-              .filter((stock) => stock.locationId !== "")
-              .map((stock) => ({
-                locationId: Number(stock.locationId),
-                quantity: Number(stock.quantity),
-                expectedQuantity: stock.expectedQuantity,
-              })),
-      }));
-
-      if (!draft.name.trim()) throw new Error("Item name is required");
-      if (!variants.length || variants.some((variant) => !variant.color || !variant.size)) {
-        throw new Error("Every variant needs a color and size");
-      }
-
-      const selectedBrandName =
-        draft.brandId === "" ? NO_BRAND : brands.find((brand) => brand.id === Number(draft.brandId))?.name || NO_BRAND;
-      const internalCode = draft.code.trim() || buildInternalProductCode(draft.name, selectedBrandName);
-      const payload = {
-        code: internalCode,
-        name: draft.name.trim(),
-        brandId: draft.brandId === "" ? undefined : Number(draft.brandId),
-        brandName: draft.brandId === "" ? NO_BRAND : undefined,
-        category: draft.category.trim() || null,
-        // Description is not edited here; keep whatever the product already has (quick add / import).
-        description: draft.description.trim() || null,
-        imageUrls: draft.imageUrls,
-        active: draft.active,
-        variants,
-      };
-      const response = await apiRequest(
-        product ? "PATCH" : "POST",
-        product ? `/api/retail/products/${product.id}` : "/api/retail/products",
-        payload
-      );
-      return response.json();
-    },
+function useSaveProductMutation({
+  draft,
+  brands,
+  hideInitialStock,
+  product,
+  toast,
+  onOpenChange,
+}: {
+  draft: DraftState["draft"];
+  brands: Brand[];
+  hideInitialStock: boolean;
+  product?: RetailProduct | null;
+  toast: DraftState["toast"];
+  onOpenChange: (open: boolean) => void;
+}) {
+  return useMutation({
+    mutationFn: () => saveProduct({ draft, brands, hideInitialStock, product }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["retail-products"] });
       queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
@@ -183,6 +84,43 @@ export function useProductEditorState({
     onError: (error: Error) =>
       toast({ title: "Could not save product", description: error.message, variant: "destructive" }),
   });
+}
+
+export function useProductEditorState({
+  open,
+  onOpenChange,
+  product,
+  brands,
+  locations,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  product?: RetailProduct | null;
+  brands: Brand[];
+  locations: Location[];
+}) {
+  const draftState = useProductEditorDraft(product, open);
+  const {
+    toast,
+    isCreateOnly,
+    hideInitialStock,
+    draft,
+    setDraft,
+    addingBrand,
+    setAddingBrand,
+    newBrandName,
+    setNewBrandName,
+    uploadingImages,
+    uploadingVariantIndex,
+    unlockedBarcodes,
+    setUnlockedBarcodes,
+    createBrandMutation,
+    uploadImages,
+  } = draftState;
+
+  const uploadVariantImages = variantImageUploader(draftState);
+
+  const saveMutation = useSaveProductMutation({ draft, brands, hideInitialStock, product, toast, onOpenChange });
 
   const updateVariant = (index: number, patch: Partial<DraftVariant>) => {
     setDraft((current) => ({

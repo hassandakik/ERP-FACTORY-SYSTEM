@@ -21,12 +21,7 @@ import { companyRateValueSchema, companyRateDateSchema } from "@shared/companyRa
 import { saveCompanyExchangeRate } from "../services/accounting/exchangeRateWrites";
 import { invalidateCompanyFxRateCaches } from "../services/accounting/invalidateCompanyFxRateCaches";
 import { MonetaryFxError } from "../services/accounting/monetaryFxRates";
-import { postFxRevaluation, type FxRevaluationResult } from "../services/accounting/fxRevaluationPosting";
-import { logger } from "../lib/logger";
-import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
-
-/** Roles that may save a rate for any date and replace an existing one. */
-const RATE_EDITOR_ROLES = ["Admin", "Owner", "Developer"];
+import { rateSaveAccess, rateSaveRefusal, revalueAfterRateSave } from "./exchangeRateSaveSteps";
 
 // Shape only: the handler still parses with insertExchangeRateSchema (rate and date rules)
 // and answers its own "Validation error". `daily` marks the daily popup's save.
@@ -104,6 +99,31 @@ function validRateRow(row: { rate: string } | null | undefined): boolean {
   return !!row && companyRateValueSchema.safeParse(String(row.rate)).success;
 }
 
+/** An asOf query value that is present but not a valid YYYY-MM-DD date. */
+function isInvalidRateAsOf(asOf: Request["query"][string]) {
+  return asOf !== undefined && (typeof asOf !== "string" || !companyRateDateSchema.safeParse(asOf).success);
+}
+
+/**
+ * A company with a configured display currency may only save that pair
+ * (Mali USD/CFA, Zambia USD/ZMW). A company without one keeps the original
+ * contract: any pair quoted against its own accounting base.
+ */
+function saveableRatePair(
+  company: { baseCurrency?: string | null; displayCurrency?: string | null },
+  data: { fromCurrency: string; toCurrency: string }
+) {
+  const configured = configuredRatePair(company);
+  const requestedFrom = normalizeAccountingCurrencyAlias(data.fromCurrency);
+  const requestedTo = normalizeAccountingCurrencyAlias(data.toCurrency);
+  const pair: CompanyCurrencyPair | null =
+    configured ??
+    (requestedFrom === normalizeAccountingCurrencyAlias(company.baseCurrency || "USD") && requestedFrom !== requestedTo
+      ? { fromCurrency: requestedFrom, toCurrency: requestedTo }
+      : null);
+  return { pair, requested: { fromCurrency: requestedFrom, toCurrency: requestedTo } };
+}
+
 export function registerExchangeRateRoutes(app: Express) {
   app.get("/api/exchange-rates/check-today", requireAuth, async (req, res) => {
     try {
@@ -167,7 +187,7 @@ export function registerExchangeRateRoutes(app: Express) {
       const pair = requestedPairMatches(req, res, configuredRatePair(company), true);
       if (!pair) return;
       const asOf = req.query.asOf;
-      if (asOf !== undefined && (typeof asOf !== "string" || !companyRateDateSchema.safeParse(asOf).success)) {
+      if (isInvalidRateAsOf(asOf)) {
         return res
           .status(400)
           .json({ code: "EXCHANGE_RATE_DATE_INVALID", message: "Use a valid YYYY-MM-DD asOf date." });
@@ -198,11 +218,11 @@ export function registerExchangeRateRoutes(app: Express) {
   // into a different company or an unconfigured pair.
   app.post("/api/exchange-rates", requireAuth, validateRequest(saveExchangeRateInput), async (req, res) => {
     try {
-      const role = req.user?.role;
-      if (!role || isExistingRecordReadOnlyRole(role) || req.session.posViewOnly) {
+      const access = rateSaveAccess(req.user?.role, req.session.posViewOnly);
+      if (!access) {
         return res.status(403).json({ message: "Forbidden" });
       }
-      const isRateEditor = RATE_EDITOR_ROLES.includes(role);
+      const { isRateEditor } = access;
       const companyId = activeRateCompanyId(req, res);
       if (companyId === null) return;
       const company = await storage.getCompanyById(companyId);
@@ -211,49 +231,25 @@ export function registerExchangeRateRoutes(app: Express) {
       if (!parsed.success) {
         return res.status(400).json({ message: "Validation error", errors: parsed.error.issues });
       }
-      // A company with a configured display currency may only save that pair
-      // (Mali USD/CFA, Zambia USD/ZMW). A company without one keeps the original
-      // contract: any pair quoted against its own accounting base.
-      const configured = configuredRatePair(company);
-      const requestedFrom = normalizeAccountingCurrencyAlias(parsed.data.fromCurrency);
-      const requestedTo = normalizeAccountingCurrencyAlias(parsed.data.toCurrency);
-      const pair: CompanyCurrencyPair | null =
-        configured ??
-        (requestedFrom === normalizeAccountingCurrencyAlias(company.baseCurrency || "USD") &&
-        requestedFrom !== requestedTo
-          ? { fromCurrency: requestedFrom, toCurrency: requestedTo }
-          : null);
+      const { pair, requested } = saveableRatePair(company, parsed.data);
       if (!pair)
         return res.status(409).json({
           code: "EXCHANGE_RATE_NOT_CONFIGURED",
           message:
             "Rates are quoted against the company's accounting base currency; enable a display currency to use a fixed pair.",
         });
-      // Daily popup submissions must be dated TODAY in the company's own
-      // timezone, even if the popup remained open past midnight. The
-      // historical rate settings form may intentionally save another date.
       const settings = await storage.getCompanySettings(companyId);
       const businessDate = getCompanyBusinessDate(settings?.timezone);
-      if (req.body?.daily === true && parsed.data.effectiveDate !== businessDate) {
-        return res.status(409).json({
-          code: "EXCHANGE_RATE_BUSINESS_DATE_CHANGED",
-          message: "The company's business date changed. Reload the daily rate prompt before saving.",
-          today: businessDate,
-        });
-      }
-      // A non-editor only ever sets or changes today's rate; past and future
-      // dates stay with Admin/Owner/Developer.
-      if (!isRateEditor && parsed.data.effectiveDate !== businessDate) {
-        return res.status(403).json({ message: "Forbidden" });
-      }
-      const fromCurrency = requestedFrom;
-      const toCurrency = requestedTo;
-      if (fromCurrency !== pair.fromCurrency || toCurrency !== pair.toCurrency) {
-        return res.status(400).json({
-          code: "EXCHANGE_RATE_PAIR_MISMATCH",
-          message: "Only the active company's configured currency pair can be updated.",
-        });
-      }
+      const refusal = rateSaveRefusal({
+        daily: req.body?.daily,
+        effectiveDate: parsed.data.effectiveDate,
+        businessDate,
+        isRateEditor,
+        requested,
+        pair,
+      });
+      if (refusal) return res.status(refusal.status).json(refusal.body);
+      const { fromCurrency, toCurrency } = requested;
 
       const rate = await saveCompanyExchangeRate(
         { userId: req.session.userId!, username: req.session.username || "unknown", companyId },
@@ -263,22 +259,7 @@ export function registerExchangeRateRoutes(app: Express) {
       // on validation failures or rolled-back writes. All consumers (Settings,
       // daily popup, API clients) share this one backend event.
       invalidateCompanyFxRateCaches(companyId);
-      // The saved rate stands on its own. The revaluation journal that follows
-      // it (cash and bank, customers, loans at the new rate) is a second
-      // transaction: if it cannot be posted the rate is still saved and the
-      // reason is returned, never a failed save.
-      let fxRevaluation: FxRevaluationResult | { status: "failed"; reason: string };
-      try {
-        fxRevaluation = await postFxRevaluation({
-          companyId,
-          actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
-          reason: `Exchange rate saved: 1 ${fromCurrency} = ${parsed.data.rate} ${toCurrency} from ${parsed.data.effectiveDate}`,
-        });
-        if (fxRevaluation.status === "posted") invalidateCompanyFxRateCaches(companyId);
-      } catch (revaluationError: unknown) {
-        logger.error("Automatic FX revaluation failed after rate save:", { error: revaluationError });
-        fxRevaluation = { status: "failed", reason: getErrorMessage(revaluationError) };
-      }
+      const fxRevaluation = await revalueAfterRateSave(companyId, req.session, requested, parsed);
       res.setHeader("Cache-Control", "private, no-store");
       res.json({ ...rate, fxRevaluation });
     } catch (error: unknown) {

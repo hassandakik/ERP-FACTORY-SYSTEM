@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { BadgeDollarSign, BriefcaseBusiness, Save } from "lucide-react";
 import { EditEmployeeBaleRatesSection } from "./EditEmployeeBaleRatesSection";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
-import { EditEmployeeDialogSection1, type EditEmployeeDialogProps } from "./EditEmployeeDialogSection1";
-export type { EditEmployeeDialogProps } from "./EditEmployeeDialogSection1";
+import { EditEmployeeDetailsFields, type EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
+export type { EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
 
 export function EditEmployeeDialog({
   open,
@@ -57,7 +57,7 @@ export function EditEmployeeDialog({
             className="flex max-h-[calc(92vh-94px)] flex-col"
           >
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-              <EditEmployeeDialogSection1 editEmployeeForm={editEmployeeForm} />
+              <EditEmployeeDetailsFields editEmployeeForm={editEmployeeForm} />
 
               <section className="rounded-xl border bg-card p-5 shadow-xs">
                 <SectionTitle

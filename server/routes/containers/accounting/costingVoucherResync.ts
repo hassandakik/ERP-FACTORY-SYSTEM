@@ -2,7 +2,7 @@
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
-import { vouchers, voucherEntries, purchaseOrders } from "@shared/schema";
+import { vouchers, voucherEntries } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import {
   differsByMoreThanTolerance as differs,
@@ -12,9 +12,7 @@ import {
 import { moneyString, sumMoney, toMoney } from "../../../lib/money";
 import { usdLineAmounts } from "../../../services/factory/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
-import type { calcPoAmountsExact } from "../containerHelpers";
-import type Decimal from "decimal.js";
-import type { Request } from "express";
+import type { ResyncPoVoucherCostingArgs } from "./costingVoucherResyncTypes";
 
 export async function resyncPoVoucherCosting({
   po,
@@ -30,26 +28,7 @@ export async function resyncPoVoucherCosting({
   intercoTotal,
   cNum,
   poCounts,
-}: {
-  po: typeof purchaseOrders.$inferSelect;
-  hasParentFreight: boolean;
-  isSameCompanyPo: boolean;
-  poFreightParentAccountId: number | null;
-  poFreight: ReturnType<typeof toMoney>;
-  grossTotal: ReturnType<typeof calcPoAmountsExact>["grossTotal"];
-  hasOwnFreight: boolean;
-  freightAccountId: number | null;
-  expectedLocalTotal: Decimal;
-  req: Request;
-  intercoTotal: ReturnType<typeof calcPoAmountsExact>["intercoTotal"];
-  cNum: string;
-  poCounts: {
-    scannedPOs: number;
-    updatedLocalVouchers: number;
-    updatedParentVouchers: number;
-    updatedFreightVouchers: number;
-  };
-}) {
+}: ResyncPoVoucherCostingArgs) {
   if (po.voucherId) {
     const [localVoucher] = await db
       .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })

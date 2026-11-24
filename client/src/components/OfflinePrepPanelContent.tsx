@@ -9,12 +9,12 @@ import { OfflineWriteStatusPanel } from "@/components/OfflineWriteStatusPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
 import { formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
-import { OfflinePrepPanelContentSection1 } from "./OfflinePrepPanelContentSection1";
-import { OfflinePrepPanelContentSection2 } from "./OfflinePrepPanelContentSection2";
-import { useOfflinePrepPanelContentPart1 } from "./useOfflinePrepPanelContentPart1";
+import { OfflinePrepPackSummaryGrid } from "./OfflinePrepPackSummaryGrid";
+import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
+import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
 
 export function OfflinePrepPanelContent() {
-  const step1Result = useOfflinePrepPanelContentPart1();
+  const offlinePrepPanelState = useOfflinePrepPanelState();
   const {
     isOnline,
     t,
@@ -32,7 +32,7 @@ export function OfflinePrepPanelContent() {
     handlePrepare,
     handleUnlock,
     statusBadge,
-  } = step1Result;
+  } = offlinePrepPanelState;
 
   return (
     <div className="space-y-4">
@@ -63,7 +63,7 @@ export function OfflinePrepPanelContent() {
 
       {/* Pack status grid (show after first prep) */}
       {readiness && readiness.preparedAt && Object.keys(readiness.packSummary).length > 0 && (
-        <OfflinePrepPanelContentSection1 packs={packs} readiness={readiness} />
+        <OfflinePrepPackSummaryGrid packs={packs} readiness={readiness} />
       )}
 
       {/* Encrypted snapshot vault: never store the passphrase or bypass live auth. */}
@@ -178,7 +178,7 @@ export function OfflinePrepPanelContent() {
 
           {/* Dataset detail list */}
           {progress.results.length > 0 && (
-            <OfflinePrepPanelContentSection2
+            <OfflinePrepDatasetDetails
               detailsOpen={detailsOpen}
               setDetailsOpen={setDetailsOpen}
               packs={packs}

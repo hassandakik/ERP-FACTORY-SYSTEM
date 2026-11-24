@@ -1,0 +1,130 @@
+// Extracted from ./AgentCard.tsx
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { AlertTriangle } from "lucide-react";
+import { formatUsd } from "@/lib/moneyDisplay";
+import type { Dispatch } from "react";
+import type { SetStateAction } from "react";
+import type { ApiPreviewRow } from "@/pages/git-mockup/types";
+import type { UseMutationResult } from "@tanstack/react-query";
+import type { ClientErrorLike } from "@/lib/clientError";
+
+export function ReplacePrepaidContainerDialog({
+  replaceTarget,
+  setReplaceTarget,
+  setReplaceAmountWarning,
+  replaceAmountWarning,
+  remainingTransitRows,
+  replacePrepaidMutation,
+}: {
+  replaceTarget: { id: number; containerNumber: string; dutyFee: number } | null;
+  setReplaceTarget: Dispatch<SetStateAction<{ id: number; containerNumber: string; dutyFee: number } | null>>;
+  setReplaceAmountWarning: Dispatch<
+    SetStateAction<{ oldAmount: number; newAmount: number; newContainerId: number } | null>
+  >;
+  replaceAmountWarning: { oldAmount: number; newAmount: number; newContainerId: number } | null;
+  remainingTransitRows: ApiPreviewRow[];
+  replacePrepaidMutation: UseMutationResult<
+    Response,
+    ClientErrorLike,
+    { oldContainerId: number; newContainerId: number; confirmDifferentAmount?: boolean },
+    unknown
+  >;
+}) {
+  return (
+    <Dialog
+      open={replaceTarget !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          setReplaceTarget(null);
+          setReplaceAmountWarning(null);
+        }
+      }}
+    >
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Replace Prepaid Container</DialogTitle>
+          <DialogDescription>
+            Select an in-transit container to swap in place of{" "}
+            <span className="font-mono font-semibold">{replaceTarget?.containerNumber}</span> (
+            {formatUsd(replaceTarget?.dutyFee ?? 0, 0)} duty).
+          </DialogDescription>
+        </DialogHeader>
+        {replaceAmountWarning && (
+          <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-700 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+            <div className="flex-1">
+              <p className="font-semibold mb-1">Duty amounts differ — click again to confirm</p>
+              <p>
+                Old: <span className="font-mono font-semibold">{formatUsd(replaceAmountWarning.oldAmount, 0)}</span> →
+                New: <span className="font-mono font-semibold">{formatUsd(replaceAmountWarning.newAmount, 0)}</span>
+              </p>
+            </div>
+          </div>
+        )}
+        <div className="max-h-64 overflow-y-auto rounded-md border divide-y text-xs">
+          {remainingTransitRows.length === 0 ? (
+            <p className="py-4 px-3 text-center text-muted-foreground italic">
+              No other in-transit containers available.
+            </p>
+          ) : (
+            remainingTransitRows.map((r) => {
+              const amountsDiffer = Math.abs(r.dutyFee - (replaceTarget?.dutyFee ?? 0)) > 0.01;
+              const isWarned = replaceAmountWarning?.newContainerId === r.id;
+              return (
+                <button
+                  key={r.id}
+                  data-testid={`button-replace-pick-${r.id}`}
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-left hover-elevate ${isWarned ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
+                  onClick={() => {
+                    if (!replaceTarget) return;
+                    if (amountsDiffer && !isWarned) {
+                      setReplaceAmountWarning({
+                        oldAmount: replaceTarget.dutyFee,
+                        newAmount: r.dutyFee,
+                        newContainerId: r.id,
+                      });
+                      return;
+                    }
+                    replacePrepaidMutation.mutate({
+                      oldContainerId: replaceTarget.id,
+                      newContainerId: r.id,
+                      confirmDifferentAmount: amountsDiffer ? true : undefined,
+                    });
+                  }}
+                >
+                  <span className="font-mono font-semibold text-sky-700 dark:text-sky-300 w-36 shrink-0">
+                    {r.containerNumber}
+                  </span>
+                  <span className="text-muted-foreground grow">{r.supplierCode ?? r.supplierName ?? "—"}</span>
+                  <span className="font-mono text-muted-foreground shrink-0">{r.numberPlate ?? ""}</span>
+                  <span className="font-semibold text-right shrink-0 w-20">{formatUsd(r.dutyFee, 0)}</span>
+                  {amountsDiffer && <AlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setReplaceTarget(null);
+              setReplaceAmountWarning(null);
+            }}
+          >
+            Cancel
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

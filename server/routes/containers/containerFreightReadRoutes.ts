@@ -9,21 +9,21 @@ import { getAccessibleCompanyIds, isPrivilegedRole } from "../../security/compan
 import { containers, containerCharges, purchaseOrders, poLineItems, suppliers } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
-import { registerContainerFreightReadRoutesPart1 } from "./registerContainerFreightReadRoutesPart1";
-import { registerContainerFreightReadRoutesPart3 } from "./registerContainerFreightReadRoutesPart3";
+import { registerPurchaseOrderFreightRoutes } from "./registerPurchaseOrderFreightRoutes";
+import { registerContainerPurchaseOrderRoutes } from "./registerContainerPurchaseOrderRoutes";
 
 export function registerContainerFreightReadRoutes(app: Express) {
-  registerContainerFreightReadRoutesPart1(app);
-  registerContainerFreightReadRoutesPart2(app);
+  registerPurchaseOrderFreightRoutes(app);
+  registerPurchaseOrderDetailRoutes(app);
 }
 
-function registerContainerFreightReadRoutesPart2(app: Express) {
+function registerPurchaseOrderDetailRoutes(app: Express) {
   // ── Global PO / Parent JV sync-all endpoint ──────────────────────────────
   // Scans every PO in the current company, recalculates exact amounts, and
   // updates only mismatched local vouchers + mismatched parent INTERCO-PARENT
   // vouchers. Idempotent — safe to run multiple times.
 
-  registerContainerFreightReadRoutesPart3(app);
+  registerContainerPurchaseOrderRoutes(app);
   // Export single container with all details (JSON)
 
   app.get("/api/purchase-orders/:id", requireAuth, async (req, res) => {

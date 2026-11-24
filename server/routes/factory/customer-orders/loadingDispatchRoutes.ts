@@ -5,6 +5,7 @@
  * Option A: create/list/read trips only; no mutations to loaded bales, stock,
  * invoices, proformas or accounting. Scanner/compare/close are later phases.
  */
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import type { Express } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -14,15 +15,15 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 
 import { isUniqueViolation, parseOptionalText, parseTripNumber, resolveOrder } from "./loadingDispatchRouteHelpers";
-import { registerFactoryLoadingDispatchRoutesStep1, loadingAccess } from "./registerFactoryLoadingDispatchRoutesStep1";
-import { registerFactoryLoadingDispatchRoutesStep2 } from "./registerFactoryLoadingDispatchRoutesStep2";
+import { registerLoadingDispatchReadAndEditRoutes, loadingAccess } from "./registerLoadingDispatchReadAndEditRoutes";
+import { registerLoadingDispatchCancelRoute } from "./registerLoadingDispatchCancelRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createDispatchInput } from "./loadingDispatchRoutesSchemas";
 
 export function registerFactoryLoadingDispatchRoutes(app: Express): void {
-  registerFactoryLoadingDispatchRoutesStep1(app);
+  registerLoadingDispatchReadAndEditRoutes(app);
 
-  registerFactoryLoadingDispatchRoutesStep2(app);
+  registerLoadingDispatchCancelRoute(app);
 
   // Phase 1 create endpoint. Serializing by order-row lock assigns unique,
   // gap-safe trip numbers even when multiple dispatchers create at once.
@@ -108,6 +109,15 @@ export function registerFactoryLoadingDispatchRoutes(app: Express): void {
         if (!("dispatch" in created) || !created.dispatch) {
           return res.status(500).json({ message: "Dispatch could not be created" });
         }
+        notifyFactoryCommitted({
+          eventType: "FACTORY_DISPATCH_TRIP_CREATED",
+          companyId: scope.state.companyId,
+          entityType: "factory_loading_dispatch",
+          entityId: Number.isSafeInteger(Number(created.dispatch.id)) ? Number(created.dispatch.id) : undefined,
+          userId: req.session.userId,
+          reference: String(created.dispatch.dispatchNumber),
+          title: "Factory dispatch trip created",
+        });
         return res.status(201).json(created.dispatch);
       } catch (error) {
         logger.error("Error creating Factory loading dispatch", { error });

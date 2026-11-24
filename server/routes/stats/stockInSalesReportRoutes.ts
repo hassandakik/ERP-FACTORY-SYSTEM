@@ -6,7 +6,7 @@ import { logger } from "../../lib/logger";
 import { getStockInSalesComparison } from "../../services/reports/stockInSalesComparisonService";
 import { getStockInSalesMovementDetails } from "../../services/reports/stockInSalesMovementDetailService";
 import {
-  registerStockInSalesReportRoutesPart1,
+  registerStockInSalesSummaryRoutes,
   isoDateSchema,
   idListSchema,
   detailQuerySchema,
@@ -14,7 +14,7 @@ import {
   invalidRange,
   locationAccessResponse,
   resolveRequestLocationIds,
-} from "./registerStockInSalesReportRoutesPart1";
+} from "./registerStockInSalesSummaryRoutes";
 
 const movementQuerySchema = detailQuerySchema.pick({
   startDate: true,
@@ -37,7 +37,7 @@ const comparisonQuerySchema = z.object({
 });
 
 export function registerStockInSalesReportRoutes(app: Express) {
-  const { reportPageAccess } = registerStockInSalesReportRoutesPart1(app);
+  const { reportPageAccess } = registerStockInSalesSummaryRoutes(app);
 
   app.get("/api/reports/stock-in-sales/movements", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;

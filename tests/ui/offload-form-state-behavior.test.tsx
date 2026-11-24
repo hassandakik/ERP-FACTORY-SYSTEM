@@ -27,13 +27,14 @@ vi.mock("@/lib/factoryApi", () => ({
 }));
 
 import { useOffloadFormState } from "@/pages/factory/production-raw-stock/useOffloadFormState";
+import type { OffloadContainer } from "@/pages/factory/production-raw-stock/offloadDialogTypes";
 
 const suppliers = [
   { id: 7, name: "Broker Bob" },
   { id: 8, name: "Freight Co" },
 ];
 
-const containers: any[] = [
+const containers: OffloadContainer[] = [
   {
     id: 1,
     status: "ARRIVED",
@@ -241,5 +242,80 @@ describe("estimated average cost", () => {
     const before = result.current.estimatedAvgCostKg;
     act(() => result.current.handleContainerSelect("2"));
     expect(result.current.estimatedAvgCostKg).not.toEqual(before);
+  });
+});
+
+describe("commission FX defaults and failed lookups", () => {
+  const extraContainers: OffloadContainer[] = [
+    {
+      id: 4,
+      status: "ARRIVED",
+      totalKg: "500",
+      currencyCode: "EUR",
+      fxRateToUsd: "1.15",
+      ratePerKg: "2",
+      freight: "40",
+      freightCurrencyCode: "USD",
+      commissionAmount: "25",
+      commissionCurrencyCode: "usd",
+    },
+    {
+      id: 5,
+      status: "ARRIVED",
+      totalKg: "800",
+      currencyCode: "AUD",
+      fxRateToUsd: "0.66",
+      ratePerKg: "1",
+      commissionAmount: "60",
+      // A stored but unconfirmed rate must not win over the container's own FX.
+      commissionFxRateToUsd: "0.7",
+      commissionFxRateConfirmed: false,
+    },
+  ];
+
+  function setupWith(list: OffloadContainer[]) {
+    return renderHook(() => useOffloadFormState(true, list, suppliers));
+  }
+
+  it("prices a USD commission at 1 and leaves freight without a credit destination when none is named", () => {
+    const { result } = setupWith(extraContainers);
+    act(() => result.current.handleContainerSelect("4"));
+
+    expect(result.current.fields).toMatchObject({
+      freight: "40",
+      freightCurrencyCode: "USD",
+      freightFxRate: "1",
+      freightAccountId: "",
+      containerCommissionCcy: "USD",
+      commissionRate: "25",
+      commissionFxRate: "1",
+      commissionFxEffectiveDate: null,
+    });
+    expect(fx.calls).not.toContain("/api/factory/fx-rates/latest/USD");
+  });
+
+  it("reuses the container FX for a same-currency commission when the stored rate is unconfirmed", () => {
+    const { result } = setupWith(extraContainers);
+    act(() => result.current.handleContainerSelect("5"));
+
+    expect(result.current.fields.containerCommissionCcy).toBe("AUD");
+    expect(result.current.fields.commissionFxRate).toBe("0.66");
+    expect(result.current.fields.commissionFxEffectiveDate).toBeNull();
+  });
+
+  it("keeps the other-charges and commission rates untouched when their lookups fail", async () => {
+    fx.rates = {};
+    const { result } = setup();
+
+    act(() => result.current.setOtherChargesCurrencyCode("GBP"));
+    await waitFor(() => expect(fx.calls).toContain("/api/factory/fx-rates/latest/GBP"));
+    await waitFor(() => expect(result.current.fields.otherChargesFxRateLoading).toBe(false));
+    expect(result.current.fields.otherChargesFxRate).toBe("1");
+
+    act(() => result.current.handleContainerSelect("1"));
+    await waitFor(() => expect(fx.calls).toContain("/api/factory/fx-rates/latest/EUR"));
+    await waitFor(() => expect(result.current.fields.commissionFxRateLoading).toBe(false));
+    // The EUR commission on an AUD container stays unpriced rather than borrowing AUD/USD.
+    expect(result.current.fields.commissionFxRate).toBe("");
   });
 });

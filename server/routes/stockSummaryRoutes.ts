@@ -4,28 +4,25 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { requireAuth } from "../auth";
 import { registerStockSummaryLocationRoutes } from "./stock-summary-location";
-import { registerStockSummaryRoutesStep1 } from "./registerStockSummaryRoutesStep1";
-import { handleGetStockItemsIdVouchersYearMonthStep1 } from "./handleGetStockItemsIdVouchersYearMonthStep1";
+import { registerStockItemMonthlySummaryRoutes } from "./registerStockItemMonthlySummaryRoutes";
+import { buildStockItemMonthVoucherRows } from "./buildStockItemMonthVoucherRows";
 
 export function registerStockSummaryRoutes(app: Express) {
-  registerStockSummaryRoutesStep1(app);
-  registerStockSummaryRoutesStep2(app);
-  registerStockSummaryRoutesStep3(app);
+  registerStockItemMonthlySummaryRoutes(app);
+  registerStockItemMonthlyVoucherRoutes(app);
+  mountStockSummaryLocationRoutes(app);
 
   // Location Summary - Matrix view of all stock groups/items across selected locations
 }
 
-function registerStockSummaryRoutesStep2(app: Express) {
+function registerStockItemMonthlyVoucherRoutes(app: Express) {
   // Stock Item Monthly Vouchers - Get detailed transactions for a specific month
   app.get("/api/stock-items/:id/vouchers/:year/:month", requireAuth, async (req, res) => {
     try {
-      const step1Result = await handleGetStockItemsIdVouchersYearMonthStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { month, opening, stockItem, totals, transactionsWithBalance, year } = step1Result;
-      handleGetStockItemsIdVouchersYearMonthStep2(
-        { month, opening, stockItem, totals, transactionsWithBalance, year },
-        res
-      );
+      const stockItemMonthVoucherRowsResult = await buildStockItemMonthVoucherRows(req, res);
+      if (stockItemMonthVoucherRowsResult.done) return stockItemMonthVoucherRowsResult.value;
+      const { month, opening, stockItem, totals, transactionsWithBalance, year } = stockItemMonthVoucherRowsResult;
+      sendStockItemMonthVouchers({ month, opening, stockItem, totals, transactionsWithBalance, year }, res);
     } catch (error: unknown) {
       logger.error("Stock item monthly vouchers error:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -34,12 +31,12 @@ function registerStockSummaryRoutesStep2(app: Express) {
   return {};
 }
 
-function registerStockSummaryRoutesStep3(app: Express) {
+function mountStockSummaryLocationRoutes(app: Express) {
   registerStockSummaryLocationRoutes(app);
   return {};
 }
 
-function handleGetStockItemsIdVouchersYearMonthStep2(
+function sendStockItemMonthVouchers(
   {
     month,
     opening,
@@ -48,7 +45,7 @@ function handleGetStockItemsIdVouchersYearMonthStep2(
     transactionsWithBalance,
     year,
   }: Pick<
-    Extract<Awaited<ReturnType<typeof handleGetStockItemsIdVouchersYearMonthStep1>>, { done: false }>,
+    Extract<Awaited<ReturnType<typeof buildStockItemMonthVoucherRows>>, { done: false }>,
     "month" | "opening" | "stockItem" | "totals" | "transactionsWithBalance" | "year"
   >,
   res: Response

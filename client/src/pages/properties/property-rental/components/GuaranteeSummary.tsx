@@ -1,0 +1,71 @@
+// Extracted from ./GuaranteeForm.tsx
+import type { ClientErrorLike } from "@/lib/clientError";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import type { Contract } from "../types";
+import { fmtMoneyCurrency } from "../utils";
+import type { UseMutationResult } from "@tanstack/react-query";
+
+export function GuaranteeSummary({
+  contract,
+  resetGuarantee,
+  testIdPrefix,
+  usedAmount,
+  totalGuarantee,
+  hasGuaranteeApplied,
+  remainingGuarantee,
+}: {
+  contract: Contract;
+  resetGuarantee: UseMutationResult<Response, ClientErrorLike, void, unknown>;
+  testIdPrefix: string;
+  usedAmount: number;
+  totalGuarantee: number;
+  hasGuaranteeApplied: boolean;
+  remainingGuarantee: number;
+}) {
+  return (
+    <div className="bg-muted/40 rounded-md p-3 space-y-2">
+      <div className="flex items-center gap-2 flex-wrap text-sm">
+        <span className="text-muted-foreground">Total guarantee:</span>
+        <span className="font-bold">{fmtMoneyCurrency(contract.guaranteeAmount, contract.currency)}</span>
+        <Badge variant={contract.guaranteePostedToStatement ? "default" : "destructive"} className="text-xs">
+          {contract.guaranteePostedToStatement ? "Active" : "Not Posted"}
+        </Badge>
+        {contract.guaranteePostedToStatement && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="ml-auto text-xs"
+            disabled={resetGuarantee.isPending}
+            onClick={() => resetGuarantee.mutate()}
+            data-testid={`button-${testIdPrefix}-guarantee-reset`}
+          >
+            {resetGuarantee.isPending ? "Resetting…" : "Reset Status"}
+          </Button>
+        )}
+      </div>
+      {usedAmount > 0 && (
+        <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/40 text-xs">
+          <div>
+            <p className="text-muted-foreground">Total</p>
+            <p className="font-semibold tabular-nums">{fmtMoneyCurrency(totalGuarantee, contract.currency)}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">{hasGuaranteeApplied ? "Applied as rent" : "Used / Posted"}</p>
+            <p className="font-semibold tabular-nums text-orange-600 dark:text-orange-400">
+              {fmtMoneyCurrency(usedAmount, contract.currency)}
+            </p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Remaining</p>
+            <p
+              className={`font-semibold tabular-nums ${remainingGuarantee <= 0 ? "text-destructive" : "text-green-600 dark:text-green-400"}`}
+            >
+              {fmtMoneyCurrency(remainingGuarantee, contract.currency)}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

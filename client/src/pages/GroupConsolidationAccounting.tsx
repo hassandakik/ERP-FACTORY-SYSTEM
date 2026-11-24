@@ -5,9 +5,9 @@ import {
   GroupConsolidationAccountingCardSection,
   useGroupConsolidationAccountingState,
 } from "./useGroupConsolidationAccountingState";
-import { GroupConsolidationAccountingCardSection2 } from "./GroupConsolidationAccountingCardSection2";
-import { GroupConsolidationAccountingSection1 } from "./GroupConsolidationAccountingSection1";
-import { GroupConsolidationAccountingSection2 } from "./GroupConsolidationAccountingSection2";
+import { GroupConsolidationMemberTrialBalanceCard } from "./GroupConsolidationMemberTrialBalanceCard";
+import { GroupConsolidationAccountingHeader } from "./GroupConsolidationAccountingHeader";
+import { GroupConsolidationScopeCard } from "./GroupConsolidationScopeCard";
 
 export default function GroupConsolidationAccounting() {
   const {
@@ -38,7 +38,7 @@ export default function GroupConsolidationAccounting() {
   // Display reference and owner company; switch to that company to drill in.
   return (
     <div className="space-y-5 p-3 sm:p-5" data-testid="group-accounting-consolidation">
-      <GroupConsolidationAccountingSection1
+      <GroupConsolidationAccountingHeader
         report={report}
         tab={tab}
         from={from}
@@ -48,7 +48,7 @@ export default function GroupConsolidationAccounting() {
         transfers={transfers}
         companyName={companyName}
       />
-      <GroupConsolidationAccountingSection2
+      <GroupConsolidationScopeCard
         companies={companies}
         setChosen={setChosen}
         available={available}
@@ -196,7 +196,7 @@ export default function GroupConsolidationAccounting() {
             </Card>
           )}
           {tab === "trial" && (
-            <GroupConsolidationAccountingCardSection2
+            <GroupConsolidationMemberTrialBalanceCard
               filter={filter}
               financialRows={financialRows}
               includeZero={includeZero}

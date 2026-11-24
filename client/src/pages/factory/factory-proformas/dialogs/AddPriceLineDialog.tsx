@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookOpen, PenLine } from "lucide-react";
-import { AddPriceLineDialogSection1 } from "./AddPriceLineDialogSection1";
+import { AddPriceLineItemFields } from "./AddPriceLineItemFields";
 
 export function AddPriceLineDialog({
   addLineMode,
@@ -162,7 +162,7 @@ export function AddPriceLineDialog({
                   <p className="text-xs text-muted-foreground">{allStockItems.length} items in catalog</p>
                 </div>
               ) : (
-                <AddPriceLineDialogSection1
+                <AddPriceLineItemFields
                   catalogSelectedItem={catalogSelectedItem}
                   setCatalogSelectedItem={setCatalogSelectedItem}
                   setCatalogSearch={setCatalogSearch}

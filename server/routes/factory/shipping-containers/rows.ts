@@ -15,7 +15,7 @@ import { getCompanyId } from "./_helpers";
 import { validateRequest } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
 import { registerShippingContainerRowStatusRoutes } from "./rowStatusRoutes";
-import { registerShippingContainerRowRoutesPart1 } from "./registerShippingContainerRowRoutesPart1";
+import { registerShippingContainerRowCrudRoutes } from "./registerShippingContainerRowCrudRoutes";
 
 export function registerShippingContainerRowRoutes(app: Express) {
   // ── GET available-invoices for dropdown ──────────────────────────────────────
@@ -114,7 +114,7 @@ export function registerShippingContainerRowRoutes(app: Express) {
     }
   );
 
-  registerShippingContainerRowRoutesPart1(app);
+  registerShippingContainerRowCrudRoutes(app);
 
   // Mark done / restore / delete, registered last as before.
   registerShippingContainerRowStatusRoutes(app);

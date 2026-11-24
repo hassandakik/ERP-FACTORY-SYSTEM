@@ -103,7 +103,7 @@ beforeAll(async () => {
   pc = await createPcLocalCompanyCopy("pcsync_local_factory_req_test", ctx.companyId, [ctx.userId]);
   const pcApp = createHttpApp();
   pcApp.use(express.json());
-  pcApp.use(session({ secret: "pc-local-test", resave: false, saveUninitialized: false, cookie: { secure: false } }));
+  pcApp.use(session({ secret: "pc-local-test", resave: false, saveUninitialized: false, cookie: { secure: "auto" } }));
   pcApp.use(
     makePcLocalReadOnlyGuard(
       { OFFLINE_PC_LOCAL_MODE: "entry" },

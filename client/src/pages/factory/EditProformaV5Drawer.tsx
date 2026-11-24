@@ -10,7 +10,7 @@ import { type Props } from "./useEditProformaV5DrawerState";
 import { SearchField } from "@/components/ui/search-field";
 import { useEditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
 import { EditProformaV5LinesTable } from "./EditProformaV5LinesTable";
-import { EditProformaV5DrawerSection1 } from "./EditProformaV5DrawerSection1";
+import { EditProformaV5StockToolbar } from "./EditProformaV5StockToolbar";
 
 export default function EditProformaV5Drawer(props: Props) {
   const m = useEditProformaV5DrawerModel(props);
@@ -161,7 +161,7 @@ export default function EditProformaV5Drawer(props: Props) {
               </Select>
             </div>
           </div>
-          <EditProformaV5DrawerSection1 m={m} />
+          <EditProformaV5StockToolbar m={m} />
 
           {/* Table */}
           <V5ProformaMobileLines

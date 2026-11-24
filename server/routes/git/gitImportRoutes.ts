@@ -14,13 +14,13 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/vali
 import { containers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
 import { importUndoStore, pruneImportUndoStore } from "./_helpers";
-import { registerGitImportRoutesPart1 } from "./registerGitImportRoutesPart1";
-import { registerGitImportRoutesPart2 } from "./registerGitImportRoutesPart2";
+import { registerGitImportTemplateRoutes } from "./registerGitImportTemplateRoutes";
+import { registerGitExcelImportRoutes } from "./registerGitExcelImportRoutes";
 
 export function registerGitImportRoutes(app: Express) {
-  registerGitImportRoutesPart1(app);
-  registerGitImportRoutesPart2(app);
-  registerGitImportRoutesPart3(app);
+  registerGitImportTemplateRoutes(app);
+  registerGitExcelImportRoutes(app);
+  registerGitImportUndoRoutes(app);
 }
 
 // The handler keeps its "importId required" check.
@@ -29,7 +29,7 @@ const importUndoInput = {
   body: z.strictObject({ importId: z.string().optional() }),
 } satisfies RequestSchemas;
 
-function registerGitImportRoutesPart3(app: Express) {
+function registerGitImportUndoRoutes(app: Express) {
   // ─── Undo last Excel import ───────────────────────────────────────────────
   app.post(
     "/api/git/containers/import-excel/undo",

@@ -16,7 +16,7 @@ import {
   proposalFromRecordedRate,
 } from "./historicalSalesCostRepairEvidence";
 import { markAmbiguousTimestampTies } from "./historicalSalesCostRepairRecovery";
-import { classifyCompanySalesStep1 } from "./classifyCompanySalesStep1";
+import { buildCanonicalSalesReplay } from "./buildCanonicalSalesReplay";
 
 /** Builds direct canonical proposals and the canonical replay inputs, and separates the legacy sales the repair must re-cost. */
 export function classifyCompanySales({
@@ -43,9 +43,9 @@ export function classifyCompanySales({
   normalizedCanonicalPosReplay: HistoricalSalesRepairMovement[];
   legacySales: SaleRow[];
 } {
-  const step1Result = classifyCompanySalesStep1(sales, canonicalSaleEvidence, checks, companyId, canonical);
+  const canonicalSalesReplay = buildCanonicalSalesReplay(sales, canonicalSaleEvidence, checks, companyId, canonical);
   const { directCanonicalProposals, saleQuantityByEvidenceKey, canonicalForReplay, normalizedCanonicalPosReplay } =
-    step1Result;
+    canonicalSalesReplay;
   for (const [key, evidence] of canonicalSaleEvidence) {
     const posMovements = evidence.movements.filter((movement) => movement.sourceType === "pos-sale");
     if (posMovements.length === 0) continue;

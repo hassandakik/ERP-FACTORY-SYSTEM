@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { ReferenceLookupResult, ReturnToStockResult, SwapResult } from "./types";
-import { isGloballyHandledError, readError } from "./useBarcodeLookupModelPart3";
-import { useBarcodeLookupModelPart5 } from "./useBarcodeLookupModelPart5";
-import { useBarcodeLookupModelPart6 } from "./useBarcodeLookupModelPart6";
-import { useBarcodeLookupModelPart7 } from "./useBarcodeLookupModelPart7";
+import { isGloballyHandledError, readError } from "./useBarcodeLookupScanActions";
+import { useBarcodeLookupState } from "./useBarcodeLookupState";
+import { useBarcodeLookupActions } from "./useBarcodeLookupActions";
+import { useBarcodeSwapPreview } from "./useBarcodeSwapPreview";
 
 export function useBarcodeLookupModel() {
-  const step5Result = useBarcodeLookupModelPart5();
+  const lookupState = useBarcodeLookupState();
   const {
     searchMode,
     setSearchMode,
@@ -45,7 +45,7 @@ export function useBarcodeLookupModel() {
     modeApiRequest,
     wrapAdminAction,
     AdminDialog,
-  } = step5Result;
+  } = lookupState;
 
   const referenceLookup = useMutation({
     mutationFn: async (refNum: string): Promise<ReferenceLookupResult> => {
@@ -68,7 +68,7 @@ export function useBarcodeLookupModel() {
     },
   });
 
-  const step6Result = useBarcodeLookupModelPart6(
+  const lookupActions = useBarcodeLookupActions(
     {
       modeApiRequest,
       setArticleResult,
@@ -100,7 +100,7 @@ export function useBarcodeLookupModel() {
     isOpenLoading,
     returnToStockOrderInfo,
     orderInfoLoading,
-  } = step6Result;
+  } = lookupActions;
 
   const returnToStockMutation = useMutation({
     mutationFn: async (baleId: number): Promise<ReturnToStockResult> => {
@@ -142,8 +142,8 @@ export function useBarcodeLookupModel() {
     },
   });
 
-  const step7Result = useBarcodeLookupModelPart7({ modeApiRequest, setSwapPreview, toast, swapRef });
-  const { swapPreviewMutation } = step7Result;
+  const swapPreviewActions = useBarcodeSwapPreview({ modeApiRequest, setSwapPreview, toast, swapRef });
+  const { swapPreviewMutation } = swapPreviewActions;
 
   const swapMutation = useMutation({
     mutationFn: async ({

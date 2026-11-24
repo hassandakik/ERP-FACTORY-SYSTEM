@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
 import { useJournalEntriesEditorState, type Model } from "./useJournalEntriesEditorState";
 import { JournalEntriesEditorSection } from "./JournalEntriesEditorSection";
-import { JournalEntriesEditorSection2 } from "./JournalEntriesEditorSection2";
+import { JournalEntriesMobileCards } from "./JournalEntriesMobileCards";
 
 export function JournalEntriesEditor(props: { model: Model }) {
   const {
@@ -49,7 +49,7 @@ export function JournalEntriesEditor(props: { model: Model }) {
 
   return (
     <>
-      <JournalEntriesEditorSection2
+      <JournalEntriesMobileCards
         activeJournalRow={activeJournalRow}
         appendJournal={appendJournal}
         convertToUSD={convertToUSD}

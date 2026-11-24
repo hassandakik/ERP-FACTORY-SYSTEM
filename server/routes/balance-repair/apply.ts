@@ -18,9 +18,9 @@ import { toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { recordRepairRun, RepairRunNotRecordableError, type StoredTransferRow } from "./repairRun";
-import { handlePostAdminRepairBalancesApplyStep1 } from "./handlePostAdminRepairBalancesApplyStep1";
-import { handlePostAdminRepairBalancesApplyStep2 } from "./handlePostAdminRepairBalancesApplyStep2";
-import { handlePostAdminRepairBalancesApplyStep3 } from "./handlePostAdminRepairBalancesApplyStep3";
+import { repairLedgerDrift } from "./repairLedgerDrift";
+import { repairMissingVoucherEntries } from "./repairMissingVoucherEntries";
+import { repairOrphanedTransferSides } from "./repairOrphanedTransferSides";
 
 const applyInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -53,10 +53,10 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
         // Full rows of the transfers deleted below, for the stored run record.
         const deletedTransferRows: StoredTransferRow[] = [];
         await db.transaction(async (tx) => {
-          await handlePostAdminRepairBalancesApplyStep1(tx, companyId, snapshot);
+          await repairLedgerDrift(tx, companyId, snapshot);
 
-          const step2Result = await handlePostAdminRepairBalancesApplyStep2(tx, companyId);
-          const { contracts, paymentsRows } = step2Result;
+          const missingVoucherEntriesResult = await repairMissingVoucherEntries(tx, companyId);
+          const { contracts, paymentsRows } = missingVoucherEntriesResult;
 
           const seenVouchers = new Set<number>();
           for (const row of resultRows<{
@@ -166,14 +166,7 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
             }
           }
 
-          await handlePostAdminRepairBalancesApplyStep3(
-            { contracts },
-            tx,
-            companyId,
-            snapshot,
-            deletedTransferRows,
-            req
-          );
+          await repairOrphanedTransferSides({ contracts }, tx, companyId, snapshot, deletedTransferRows, req);
           voucherEntriesFixed = seenVouchers.size;
 
           // One stored record per run, in the same transaction: undo rebuilds

@@ -9,7 +9,7 @@ import { respondToSpInventoryIntegrityError } from "../../services/sp/spInventor
 import { GoldenCoastPhase6AutoHadiError } from "./goldenCoastPhase6AutoHadi";
 import { requireSpCompany } from "./spHelpers";
 import { GoldenCoastPhase6RouteError } from "./ensureCurrentInventoryLots";
-import { handlePostSaleStep1 } from "./handlePostSaleStep1";
+import { postGoldenCoastPosSale } from "./postGoldenCoastPosSale";
 export { PHASE6_READINESS_PATH, PHASE6_SALE_PATH, phase6RequestBudget } from "./ensureCurrentInventoryLots";
 export { handleReadiness } from "./spGoldenCoastPhase6PosSaleRoutesHandleReadiness";
 
@@ -19,9 +19,9 @@ export async function handlePostSale(req: Request, res: Response): Promise<void>
   const userId = req.session.userId;
   try {
     companyId = await requireSpCompany(req, res);
-    const step1Result = await handlePostSaleStep1(companyId, res, req, userId);
-    if (step1Result.done) return step1Result.value;
-    const { selectedCompany, sale, revenueUsd, result } = step1Result;
+    const goldenCoastPosSaleResult = await postGoldenCoastPosSale(companyId, res, req, userId);
+    if (goldenCoastPosSaleResult.done) return goldenCoastPosSaleResult.value;
+    const { selectedCompany, sale, revenueUsd, result } = goldenCoastPosSaleResult;
 
     logger.info("Golden Coast Phase 6 POS sale posted", {
       module: "golden-coast-phase6",

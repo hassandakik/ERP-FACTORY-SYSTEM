@@ -8,10 +8,10 @@ import { inArray, sql } from "drizzle-orm";
 import { sqlArray } from "../../lib/sqlArray";
 import { resultRows } from "../../lib/queryResult";
 import {
-  registerFactoryStockAllocationV2RoutesPart1,
+  registerStockAllocationV2OverviewRoute,
   type ArticleCountRow,
   type ProductNameRow,
-} from "./registerFactoryStockAllocationV2RoutesPart1";
+} from "./registerStockAllocationV2OverviewRoute";
 
 /** An active loading order row. */
 type LoadingOrderRow = {
@@ -45,7 +45,7 @@ type LoadingOrderRow = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function registerFactoryStockAllocationV2Routes(app: Express) {
-  registerFactoryStockAllocationV2RoutesPart1(app);
+  registerStockAllocationV2OverviewRoute(app);
 
   // Loading-mode: same data structure as v1 but sourced cleanly from backend truth
   app.get("/api/factory/v2/stock-allocation/loading-mode", requireAuth, async (req: Request, res: Response) => {

@@ -1,12 +1,12 @@
 /**
- * server/chat/erpContextStep2.ts: sales summaries, per-item and per-group
+ * server/chat/loadErpSalesAndPricingContext.ts: sales summaries, per-item and per-group
  * profitability, pricing health and low-stock alerts built from step 1's
  * rows plus this company's sales lines. Runs against a company that lives
  * only inside one rolled-back transaction.
  */
 import { describe, expect, it } from "vitest";
 
-import { erpContextStep2 } from "../server/chat/erpContextStep2";
+import { loadErpSalesAndPricingContext } from "../server/chat/loadErpSalesAndPricingContext";
 import type { erpContextStep } from "../server/chat/erpContextStep";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
@@ -29,13 +29,13 @@ function step1(overrides: Partial<Step1>): Step1 {
   } as unknown as Step1;
 }
 
-describe("erpContextStep2", () => {
+describe("loadErpSalesAndPricingContext", () => {
   it("returns zeroed summaries and empty reports for a company with no data", async () => {
     await withRolledBackPool(async (client) => {
       const { rows } = await client.query(
         `INSERT INTO companies (code, name) VALUES ('ECS2E' || floor(random()*1e6)::text, 'ctx empty') RETURNING id`
       );
-      const result = await erpContextStep2({ erc1: step1({}), companyId: rows[0].id });
+      const result = await loadErpSalesAndPricingContext({ erc1: step1({}), companyId: rows[0].id });
       expect(result.todaysSales).toMatchObject({ revenue: 0, transactionCount: 0, margin: "0" });
       expect(result.thisMonthSales).toMatchObject({ revenue: 0, margin: "0" });
       expect(result.itemProfitabilityReport).toEqual([]);
@@ -135,7 +135,7 @@ describe("erpContextStep2", () => {
         ],
       } as unknown as Partial<Step1>);
 
-      const result = await erpContextStep2({ erc1, companyId });
+      const result = await loadErpSalesAndPricingContext({ erc1, companyId });
 
       expect(result.todaysSales).toMatchObject({ revenue: 130, profit: 80, margin: "61.5", transactionCount: 2 });
       expect(result.thisMonthSales).toMatchObject({ revenue: 200, margin: "25.0" });

@@ -8,8 +8,8 @@ import { parseId } from "../lib/parseId";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { MoneyDecimal, toMoney } from "../lib/money";
-import { registerTransporterStatementRoutesPart1 } from "./registerTransporterStatementRoutesPart1";
-import { registerTransporterStatementRoutesPart3 } from "./registerTransporterStatementRoutesPart3";
+import { registerTransporterStatementWhatsappRoutes } from "./registerTransporterStatementWhatsappRoutes";
+import { registerTransporterStatementReadRoutes } from "./registerTransporterStatementReadRoutes";
 
 const reallocateInput = {
   params: z.strictObject({ accountId: stringParam }),
@@ -20,11 +20,11 @@ const reallocateInput = {
 // ── route registration ────────────────────────────────────────────────────────
 
 export function registerTransporterStatementRoutes(app: Express) {
-  registerTransporterStatementRoutesPart1(app);
-  registerTransporterStatementRoutesPart2(app);
+  registerTransporterStatementWhatsappRoutes(app);
+  registerTransporterReallocationRoutes(app);
 }
 
-function registerTransporterStatementRoutesPart2(app: Express) {
+function registerTransporterReallocationRoutes(app: Express) {
   // POST /api/transporter-statement/:accountId/reallocate
   // FIFO allocation: clears existing allocations for account and re-runs
   app.post(
@@ -125,5 +125,5 @@ function registerTransporterStatementRoutesPart2(app: Express) {
     }
   );
 
-  registerTransporterStatementRoutesPart3(app);
+  registerTransporterStatementReadRoutes(app);
 }

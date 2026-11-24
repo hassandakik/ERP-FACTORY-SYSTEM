@@ -17,10 +17,10 @@ import {
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import {
   ReverseOffloadError,
-  handlePostFactoryContainersIdReverseOffloadStep1,
+  validateReverseOffloadRequest,
   type ReverseOffloadOutcome,
 } from "./findConsumingMixBatchCodes";
-import { handlePostFactoryContainersIdReverseOffloadStep2 } from "./handlePostFactoryContainersIdReverseOffloadStep2";
+import { createReverseOffload } from "./createReverseOffload";
 import { validateRequest } from "../../../lib/validateRequest";
 import { reverseOffloadInput } from "./containerChargeRouteSchemas";
 
@@ -40,11 +40,11 @@ export function registerRawStockReverseOffloadRoute(app: Express) {
     validateRequest(reverseOffloadInput),
     async (req, res) => {
       try {
-        const step1Result = await handlePostFactoryContainersIdReverseOffloadStep1(req, res);
-        if (step1Result.done) return step1Result.value;
-        const { companyId, containerId, requestId } = step1Result;
-        const { reverseOffload } = handlePostFactoryContainersIdReverseOffloadStep2({ companyId, containerId }, req);
-        await handlePostFactoryContainersIdReverseOffloadStep3({ companyId, requestId, reverseOffload }, req, res);
+        const reverseOffloadRequest = await validateReverseOffloadRequest(req, res);
+        if (reverseOffloadRequest.done) return reverseOffloadRequest.value;
+        const { companyId, containerId, requestId } = reverseOffloadRequest;
+        const { reverseOffload } = createReverseOffload({ companyId, containerId }, req);
+        await runReverseOffloadOperation({ companyId, requestId, reverseOffload }, req, res);
       } catch (error: unknown) {
         if (error instanceof ReverseOffloadError) {
           return res.status(error.status).json({ message: error.message });
@@ -60,14 +60,14 @@ export function registerRawStockReverseOffloadRoute(app: Express) {
   );
 }
 
-async function handlePostFactoryContainersIdReverseOffloadStep3(
+async function runReverseOffloadOperation(
   {
     companyId,
     requestId,
     reverseOffload,
   }: Pick<
-    Extract<Awaited<ReturnType<typeof handlePostFactoryContainersIdReverseOffloadStep1>>, { done: false }> &
-      Awaited<ReturnType<typeof handlePostFactoryContainersIdReverseOffloadStep2>>,
+    Extract<Awaited<ReturnType<typeof validateReverseOffloadRequest>>, { done: false }> &
+      Awaited<ReturnType<typeof createReverseOffload>>,
     "companyId" | "requestId" | "reverseOffload"
   >,
   req: Request,

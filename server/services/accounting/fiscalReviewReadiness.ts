@@ -3,7 +3,7 @@
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { num, hashes, signoffRowsTx, type Row, type EvidenceRow, type FiscalReadiness } from "./fiscalReviewShared";
-import { fiscalReadinessTxStep1 } from "./fiscalReadinessTxStep1";
+import { assessFiscalCloseReadiness } from "./assessFiscalCloseReadiness";
 
 export async function fiscalReadinessTx(
   tx: DbTransaction,
@@ -14,9 +14,9 @@ export async function fiscalReadinessTx(
     retainedEarningsAccountId: number;
   }
 ): Promise<FiscalReadiness> {
-  const step1Result = await fiscalReadinessTxStep1(input, tx);
+  const fiscalCloseReadiness = await assessFiscalCloseReadiness(input, tx);
   const { companyId, start, end, today, blockers, warnings, closures, last, next, trial, totals, protection } =
-    step1Result;
+    fiscalCloseReadiness;
   const e = resultRows<EvidenceRow>(totals)[0];
   const g = resultRows<
     Row & {

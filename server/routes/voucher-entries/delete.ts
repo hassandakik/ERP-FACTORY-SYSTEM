@@ -18,6 +18,7 @@ import { getClientDate } from "../../lib/dateUtils";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
@@ -254,6 +255,15 @@ export function registerVoucherDeleteRoutes(app: Express) {
           await recalculateIntercompanyForDate(companyId, voucher.voucherDate);
         }
 
+        notifyErpCommitted(
+          "ERP_VOUCHER_DELETED",
+          companyId,
+          "voucher",
+          voucher.id,
+          req.session.userId,
+          voucher.voucherNumber,
+          "ERP voucher deleted"
+        );
         res.json({ message: "Voucher deleted successfully" });
       } catch (error: unknown) {
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });

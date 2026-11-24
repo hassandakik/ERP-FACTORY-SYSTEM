@@ -9,8 +9,14 @@ import {
   formatScreenFeedDelay,
   type ScreenFeedDisplaySize,
 } from "./screen-feed-viewer-layout";
-import type { ScreenFrame, ScreenFeedCursor, DisplayMode, ActivityEvent, RecoveryState } from "./WatchUserDialog";
-import { groupConsecutiveActivity, formatBytes } from "./WatchUserDialog";
+import type { ScreenFrame, ScreenFeedCursor } from "./WatchUserDialog";
+import {
+  groupConsecutiveActivity,
+  formatBytes,
+  type DisplayMode,
+  type ActivityEvent,
+  type RecoveryState,
+} from "./watchUserActivity";
 
 export function useWatchUserDialogModel({
   userId,

@@ -13,8 +13,8 @@ import type { PosItemSelectionOverrides } from "../hooks/usePosRowCalculations";
 import { PosMobileItemSheet, type PosItemRateInfo } from "./PosMobileItemSheet";
 import { usePosMobileLayoutModel } from "./PosMobileLayoutModel";
 import { PosMobileCustomerSection } from "./PosMobileCustomerSection";
-import { PosMobileLayoutSection1 } from "./PosMobileLayoutSection1";
-import { PosMobileLayoutSection2 } from "./PosMobileLayoutSection2";
+import { PosMobileProductPicker } from "./PosMobileProductPicker";
+import { PosMobileCartLines } from "./PosMobileCartLines";
 
 export interface PosMobileLayoutProps {
   posUser?: AuthMe | null;
@@ -113,7 +113,7 @@ export function PosMobileLayout({
       data-pos-mobile-page="true"
       className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain lg:hidden"
     >
-      <PosMobileLayoutSection1
+      <PosMobileProductPicker
         mobileSearchInputRef={mobileSearchInputRef}
         searchTerm={searchTerm}
         m={m}
@@ -148,7 +148,7 @@ export function PosMobileLayout({
         cashLedgerAccounts={cashLedgerAccounts}
       />
 
-      <PosMobileLayoutSection2
+      <PosMobileCartLines
         m={m}
         rows={rows}
         setRows={setRows}

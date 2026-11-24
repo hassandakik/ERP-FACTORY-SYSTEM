@@ -16,7 +16,7 @@ import { validateRequest } from "../lib/validateRequest";
 import { noBodyByIdInput, updateTransferInput } from "./baleTransferRoutesSchemas";
 import { strictIds } from "./helpers/companyOwnership";
 import { baleTransfers, baleTransferItems, productionBales } from "@shared/schema";
-import { registerBaleTransferRoutesPart1, allBalesOwned } from "./registerBaleTransferRoutesPart1";
+import { registerBaleTransferCreateRoutes, allBalesOwned } from "./registerBaleTransferCreateRoutes";
 
 /** The transfer when it belongs to `companyId`; every route by id goes through this. */
 async function ownTransfer(transferId: number, companyId: number) {
@@ -62,7 +62,7 @@ export function registerBaleTransferRoutes(app: Express) {
     }
   });
 
-  registerBaleTransferRoutesPart1(app);
+  registerBaleTransferCreateRoutes(app);
 
   app.patch("/api/bale-transfers/:id/complete", requireAuth, validateRequest(noBodyByIdInput), async (req, res) => {
     try {

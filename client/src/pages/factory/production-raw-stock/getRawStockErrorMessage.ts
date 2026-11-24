@@ -1,15 +1,15 @@
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
 import type { PreparedReplayData } from "./rawstockrecalculate/types";
-import { useRawStockRecalculatePart1Part1 } from "./useRawStockRecalculatePart1Part1";
-import { useRawStockRecalculatePart1Part2 } from "./useRawStockRecalculatePart1Part2";
+import { useRawStockRecalculateState } from "./useRawStockRecalculateState";
+import { useRawStockRecalculateQueries } from "./useRawStockRecalculateQueries";
 
 export function getRawStockErrorMessage(error: unknown, fallback = "An unexpected error occurred"): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-export function useRawStockRecalculatePart1() {
-  const step1Result = useRawStockRecalculatePart1Part1();
+export function useRawStockRecalculateData() {
+  const rawStockRecalculateState = useRawStockRecalculateState();
   const {
     toast,
     wrapAdminAction,
@@ -52,9 +52,9 @@ export function useRawStockRecalculatePart1() {
     isPreviewError,
     previewErrorMsg,
     refetch,
-  } = step1Result;
+  } = rawStockRecalculateState;
 
-  const step2Result = useRawStockRecalculatePart1Part2({
+  const rawStockRecalculateQueries = useRawStockRecalculateQueries({
     rows,
     includeHistoricalContainers,
     selected,
@@ -93,7 +93,7 @@ export function useRawStockRecalculatePart1() {
     isReplayError,
     replayErrorMsg,
     refetchReplay,
-  } = step2Result;
+  } = rawStockRecalculateQueries;
 
   // FIX 12: Three-stage Prepare → Review → Apply flow.
   //

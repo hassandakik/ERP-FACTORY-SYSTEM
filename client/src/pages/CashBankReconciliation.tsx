@@ -4,11 +4,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { exact, fmt } from "./CashBankReconciliationTypes";
 import { CashBankReconciliationSection, useCashBankReconciliationState } from "./useCashBankReconciliationState";
-import { CashBankReconciliationSection1 } from "./CashBankReconciliationSection1";
-import { CashBankReconciliationSection2 } from "./CashBankReconciliationSection2";
-import { CashBankReconciliationSection3 } from "./CashBankReconciliationSection3";
-import { CashBankReconciliationSection4 } from "./CashBankReconciliationSection4";
-import { CashBankReconciliationSection5 } from "./CashBankReconciliationSection5";
+import { CashBankReconciliationHeader } from "./CashBankReconciliationHeader";
+import { CashBankReconciliationAccountCard } from "./CashBankReconciliationAccountCard";
+import { CashBankReconciliationImportCard } from "./CashBankReconciliationImportCard";
+import { CashBankReconciliationStatementsCard } from "./CashBankReconciliationStatementsCard";
+import { CashBankBookEntryStatusCell } from "./CashBankBookEntryStatusCell";
 
 export default function CashBankReconciliation() {
   const {
@@ -53,8 +53,8 @@ export default function CashBankReconciliation() {
 
   return (
     <div className="space-y-5 p-3 sm:p-5" data-testid="cash-bank-reconciliation">
-      <CashBankReconciliationSection1 createPath={createPath} detail={detail} bookEntriesShown={bookEntriesShown} />
-      <CashBankReconciliationSection2
+      <CashBankReconciliationHeader createPath={createPath} detail={detail} bookEntriesShown={bookEntriesShown} />
+      <CashBankReconciliationAccountCard
         accounts={accounts}
         account={account}
         setAccount={setAccount}
@@ -63,7 +63,7 @@ export default function CashBankReconciliation() {
         setPreview={setPreview}
       />
       {current && (
-        <CashBankReconciliationSection3
+        <CashBankReconciliationImportCard
           busy={busy}
           file={file}
           form={form}
@@ -76,7 +76,7 @@ export default function CashBankReconciliation() {
         />
       )}
       {current && (
-        <CashBankReconciliationSection4
+        <CashBankReconciliationStatementsCard
           statements={statements}
           statementId={statementId}
           setStatementId={setStatementId}
@@ -250,7 +250,7 @@ export default function CashBankReconciliation() {
                           <td className="p-2 text-right tabular-nums">
                             {item.amount} {item.currency}
                           </td>
-                          <CashBankReconciliationSection5 item={item} />
+                          <CashBankBookEntryStatusCell item={item} />
                           <td className="p-2">
                             <Button
                               size="sm"

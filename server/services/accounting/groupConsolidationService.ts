@@ -10,20 +10,20 @@
  * have been reviewed. Do not conflate this GL report with Group Net Position.
  */
 import {
-  consolidatedAccountingReportStep1,
+  loadConsolidationMemberBalances,
   decimal,
   money,
   type ConsolidatedRow,
   type ConsolidatedCompany,
-} from "./consolidatedAccountingReportStep1";
-export type { FinancialClass, ConsolidatedRow, ConsolidatedCompany } from "./consolidatedAccountingReportStep1";
+} from "./loadConsolidationMemberBalances";
+export type { FinancialClass, ConsolidatedRow, ConsolidatedCompany } from "./loadConsolidationMemberBalances";
 import {
-  consolidatedAccountingReportStep2,
+  buildConsolidationEliminations,
   absolute,
   type ConsolidationElimination,
   type ConsolidationPair,
-} from "./consolidatedAccountingReportStep2";
-export type { ConsolidationElimination, ConsolidationPair } from "./consolidatedAccountingReportStep2";
+} from "./buildConsolidationEliminations";
+export type { ConsolidationElimination, ConsolidationPair } from "./buildConsolidationEliminations";
 
 export interface ConsolidationReport {
   asOfDate: string;
@@ -131,10 +131,10 @@ export async function consolidatedAccountingReport(input: {
   selectedCompanyIds: readonly number[];
   allowedCompanyIds: ReadonlySet<number>;
 }): Promise<ConsolidationReport> {
-  const step1Result = await consolidatedAccountingReportStep1(input);
-  const { asOfDate, fromDate, rows, origins, balanceByKey, paired } = step1Result;
-  const step2Result = consolidatedAccountingReportStep2({ paired, balanceByKey, rows });
-  const { pairs, blocked, retained } = step2Result;
+  const consolidationMemberBalances = await loadConsolidationMemberBalances(input);
+  const { asOfDate, fromDate, rows, origins, balanceByKey, paired } = consolidationMemberBalances;
+  const consolidationEliminations = buildConsolidationEliminations({ paired, balanceByKey, rows });
+  const { pairs, blocked, retained } = consolidationEliminations;
   const gross = splitDebits(rows, false),
     net = splitDebits(rows, true);
   const summary = statementTotals(rows);

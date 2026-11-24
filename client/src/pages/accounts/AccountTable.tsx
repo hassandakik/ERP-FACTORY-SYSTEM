@@ -1,8 +1,8 @@
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AccountTableSection1 } from "./AccountTableSection1";
-import { useAccountTablePart1, type AccountTableProps } from "./useAccountTablePart1";
-import { AccountTableStep1 } from "./AccountTableStep1";
+import { AccountTableToolbar } from "./AccountTableToolbar";
+import { useAccountTableState, type AccountTableProps } from "./useAccountTableState";
+import { renderAccountTableRowGroup } from "./renderAccountTableRowGroup";
 
 export function AccountTable({
   filteredAccounts,
@@ -20,7 +20,7 @@ export function AccountTable({
   isSavingOrder = false,
   searchActive = false,
 }: AccountTableProps) {
-  const step1Result = useAccountTablePart1(
+  const tableState = useAccountTableState(
     arranging,
     canArrange,
     isSavingOrder,
@@ -38,11 +38,11 @@ export function AccountTable({
     moveButtons,
     parents,
     childMap,
-  } = step1Result;
+  } = tableState;
 
   return (
     <div className="space-y-3">
-      <AccountTableSection1
+      <AccountTableToolbar
         canArrange={canArrange}
         arranging={arranging}
         isSavingOrder={isSavingOrder}
@@ -68,7 +68,7 @@ export function AccountTable({
           </TableHeader>
           <TableBody>
             {parents.map((account) => {
-              return AccountTableStep1(
+              return renderAccountTableRowGroup(
                 { childMap, layoutKey, setDragging, dragging, moveButtons, parents, fmtBalance },
                 account,
                 searchActive,

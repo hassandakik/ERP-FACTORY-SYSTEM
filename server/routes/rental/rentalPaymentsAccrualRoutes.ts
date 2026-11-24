@@ -18,10 +18,10 @@ import { eq, and, sql } from "drizzle-orm";
 import { propertyPayments } from "@shared/schema";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { registerRentalPaymentsAccrualRoutesStep1, requestActor } from "./registerRentalPaymentsAccrualRoutesStep1";
-import { registerRentalPaymentsAccrualRoutesStep2 } from "./registerRentalPaymentsAccrualRoutesStep2";
-import { registerRentalPaymentsAccrualRoutesStep3 } from "./registerRentalPaymentsAccrualRoutesStep3";
-import { registerRentalPaymentsAccrualRoutesStep4 } from "./registerRentalPaymentsAccrualRoutesStep4";
+import { registerRentalPaymentRoutes, requestActor } from "./registerRentalPaymentRoutes";
+import { registerRentalBulkPaymentRoutes } from "./registerRentalBulkPaymentRoutes";
+import { registerRentalUnitDetailRoutes } from "./registerRentalUnitDetailRoutes";
+import { registerRentalPaymentLogRoutes } from "./registerRentalPaymentLogRoutes";
 
 export const RENTAL_POSTING_PERIOD_CLOSED_MESSAGE =
   "The books are closed through this date, so rent cannot be accrued on it.";
@@ -33,17 +33,11 @@ export function registerRentalPaymentsAccrualRoutes(
   incomeAccountName: string,
   shopExpenseAccountName: string = "Rent Expense - Shops"
 ) {
-  const { tag } = registerRentalPaymentsAccrualRoutesStep1(
-    app,
-    module,
-    urlPrefix,
-    incomeAccountName,
-    shopExpenseAccountName
-  );
-  registerRentalPaymentsAccrualRoutesStep2({ tag }, app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
-  registerRentalPaymentsAccrualRoutesStep3({ tag }, app, module, urlPrefix);
-  registerRentalPaymentsAccrualRoutesStep4({ tag }, app, module, urlPrefix);
-  registerRentalPaymentsAccrualRoutesStep5({ tag }, app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
+  const { tag } = registerRentalPaymentRoutes(app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
+  registerRentalBulkPaymentRoutes({ tag }, app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
+  registerRentalUnitDetailRoutes({ tag }, app, module, urlPrefix);
+  registerRentalPaymentLogRoutes({ tag }, app, module, urlPrefix);
+  registerRentalAccrualPostingRoutes({ tag }, app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
 
   // ── RESET + RE-ACCRUE (ERP SHOP only) ────────────────────────────────────
   // Deletes all existing individual accrual vouchers (where no payment has been
@@ -58,8 +52,8 @@ export function registerRentalPaymentsAccrualRoutes(
   //   accrued = number of rows stamped with the new combined voucher
 }
 
-function registerRentalPaymentsAccrualRoutesStep5(
-  { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentsAccrualRoutesStep1>>, "tag">,
+function registerRentalAccrualPostingRoutes(
+  { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
   app: Express,
   module: RentalModule,
   urlPrefix: string,

@@ -1,6 +1,6 @@
 /**
  * GET /api/stock-items/:id/vouchers/:year/:month
- * (server/routes/handleGetStockItemsIdVouchersYearMonthStep1.ts) over HTTP
+ * (server/routes/buildStockItemMonthVoucherRows.ts) over HTTP
  * against PostgreSQL, one rolled-back company per test.
  *
  * Pinned: an unknown item is 404; a month with no history has no opening row

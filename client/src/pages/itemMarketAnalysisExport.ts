@@ -1,15 +1,15 @@
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import {
-  exportItemMarketAnalysisExcelStep1,
+  createItemMarketAnalysisWorkbook,
   type ExcelValue,
   type MarketStatus,
   type ItemMarketExportOptions,
-} from "./exportItemMarketAnalysisExcelStep1";
+} from "./createItemMarketAnalysisWorkbook";
 export type {
   GroupedMarketExportRow,
   SalePriceExportRow,
   ItemMarketExportOptions,
-} from "./exportItemMarketAnalysisExcelStep1";
+} from "./createItemMarketAnalysisWorkbook";
 
 function purchaseAmount(value: number | null, currencies: string[]): ExcelValue {
   return currencies.length > 1 ? "Mixed currencies" : value;
@@ -30,8 +30,8 @@ function safeFilePart(value: string): string {
 }
 
 export async function exportItemMarketAnalysisExcel(options: ItemMarketExportOptions): Promise<void> {
-  const step1Result = await exportItemMarketAnalysisExcelStep1(options);
-  const { writeFile, workbook, addDataSheet } = step1Result;
+  const workbookContext = await createItemMarketAnalysisWorkbook(options);
+  const { writeFile, workbook, addDataSheet } = workbookContext;
 
   addDataSheet(
     "Item Summary",

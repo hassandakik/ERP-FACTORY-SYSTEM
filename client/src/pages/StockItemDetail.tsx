@@ -19,7 +19,7 @@ import {
   type InventoryLocation,
   type Sale,
 } from "./useStockItemDetailState";
-import { StockItemDetailSection1 } from "./StockItemDetailSection1";
+import { StockItemDetailMovementCards } from "./StockItemDetailMovementCards";
 
 function sumField<Row>(rows: readonly Row[] | undefined, key: keyof Row): number {
   return (rows ?? []).reduce((sum, row) => sum + parseFloat(String(row[key] ?? "0") || "0"), 0);
@@ -246,7 +246,7 @@ export default function StockItemDetail() {
           </CardContent>
         </Card>
       ) : (
-        <StockItemDetailSection1
+        <StockItemDetailMovementCards
           itemDetails={itemDetails}
           formatAmount={formatAmount}
           filteredSales={filteredSales}

@@ -15,7 +15,7 @@ import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, vouche
 
 import { getFactoryCompanyId } from "./_helpers";
 import { toMoney } from "../../../lib/money";
-import { registerAdvanceRepaymentAuditRoutesPart1 } from "./registerAdvanceRepaymentAuditRoutesPart1";
+import { registerAdvanceRepaymentVoucherRoutes } from "./registerAdvanceRepaymentVoucherRoutes";
 
 export function registerAdvanceRepaymentAuditRoutes(app: Express) {
   // GET /api/factory/advances/repayment-audit — find salary deduction advances missing cash vouchers
@@ -135,7 +135,7 @@ export function registerAdvanceRepaymentAuditRoutes(app: Express) {
     }
   });
 
-  registerAdvanceRepaymentAuditRoutesPart1(app);
+  registerAdvanceRepaymentVoucherRoutes(app);
 
   // ─── ADVANCE REPAYMENTS ─────────────────────────────────────────
 }

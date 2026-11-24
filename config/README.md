@@ -18,6 +18,8 @@ What does not belong here:
 
 | File | What it is | Removal condition |
 | --- | --- | --- |
+| `architecture-exceptions.json` | Reviewed exceptions to the architectural debt no-growth gate (`scripts/audit-architecture-ratchet.mjs`): one file and one metric per entry, with justification, owner, a different reviewer and an expiry within 180 days. | When the architecture ratchet is retired or no exception remains possible. |
+| `architecture-regression.json` | Focused behavioural regression manifest for architecture refactors: suites per business domain, the frozen baseline commit and the protected golden artifacts (`scripts/run-architecture-regression.mjs`). | When the architecture optimization program no longer refactors sensitive code. |
 | `coverage-thresholds.json` | Backend and frontend coverage floors, read by `vitest.config.ts`, `vitest.config.frontend.ts` and `scripts/audit-coverage-ratchet.mjs`. | When coverage is no longer enforced by Vitest. |
 | `doc-index.json` | Reference/record classification of every doc under `docs/`, and the figures in docs that are bound to a live value (`npm run audit:doc-index`). | When `docs/` is no longer audited. |
 | `mutation-testing.json` | Stryker's mutate list, the tests that must notice mutants, and per-file mutation-score floors (`npm run test:mutation`). | When mutation testing is retired. |

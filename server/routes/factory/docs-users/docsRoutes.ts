@@ -18,7 +18,7 @@ import path from "path";
 import fs from "fs";
 
 import { safeSendFile } from "./_helpers";
-import { registerFactoryDocsRoutesPart1 } from "./registerFactoryDocsRoutesPart1";
+import { registerContainerDocumentUploadRoutes } from "./registerContainerDocumentUploadRoutes";
 
 // client/src/components/AdminOverrideDialog.tsx; the handler keeps its own
 // "Username and password are required." answer for empty values.
@@ -109,7 +109,7 @@ export function registerFactoryDocsRoutes(app: Express) {
     }
   });
 
-  registerFactoryDocsRoutesPart1(app);
+  registerContainerDocumentUploadRoutes(app);
 
   // Authenticated, path-traversal-safe file serving.
   // Only the document's owner company can download a container-doc file.

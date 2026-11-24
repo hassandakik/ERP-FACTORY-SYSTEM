@@ -1,6 +1,6 @@
 /**
  * POST /api/admin/po-supplier-reconciliation
- * (server/routes/admin/registerPoSupplierReconciliationRoutesPart1.ts)
+ * (server/routes/admin/registerPoSupplierReconciliationApplyRoutes.ts)
  * through the real app, one rolled-back transaction per test.
  *
  * Pinned: refusals for a bad or inaccessible company; a dry run classifies and

@@ -15,9 +15,9 @@ import { factoryPayrolls, factoryWorkerAdvances } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { handleGetFactoryWorkersIdStatementPdfStep1 } from "./handleGetFactoryWorkersIdStatementPdfStep1";
-import { handleGetFactoryWorkersIdStatementPdfStep2 } from "./handleGetFactoryWorkersIdStatementPdfStep2";
-import { handleGetFactoryWorkersIdStatementPdfStep3 } from "./handleGetFactoryWorkersIdStatementPdfStep3";
+import { loadWorkerStatementData } from "./loadWorkerStatementData";
+import { buildWorkerStatementEntries } from "./buildWorkerStatementEntries";
+import { renderWorkerStatementPdf } from "./renderWorkerStatementPdf";
 
 export function registerWorkerStatementReadRoutes(app: Express) {
   app.get("/api/factory/workers/:id/statement", requireAuth, async (req: Request, res: Response) => {
@@ -126,14 +126,14 @@ export function registerWorkerStatementReadRoutes(app: Express) {
   // ── Factory Worker Statement PDF ──────────────────────────────────────────
   app.get("/api/factory/workers/:id/statement-pdf", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactoryWorkersIdStatementPdfStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { companyId, startDate, endDate, workerName, advances, payrolls } = step1Result;
+      const workerStatementDataResult = await loadWorkerStatementData(req, res);
+      if (workerStatementDataResult.done) return workerStatementDataResult.value;
+      const { companyId, startDate, endDate, workerName, advances, payrolls } = workerStatementDataResult;
 
-      const step2Result = await handleGetFactoryWorkersIdStatementPdfStep2({ advances, payrolls, companyId });
-      const { rowsWithBalance, co } = step2Result;
-      const step3Result = await handleGetFactoryWorkersIdStatementPdfStep3({ co, startDate, endDate, workerName }, res);
-      const { sym, fmtAmt, fmtDate, doc, wRenderText } = step3Result;
+      const workerStatementEntriesResult = await buildWorkerStatementEntries({ advances, payrolls, companyId });
+      const { rowsWithBalance, co } = workerStatementEntriesResult;
+      const workerStatementPdfResult = await renderWorkerStatementPdf({ co, startDate, endDate, workerName }, res);
+      const { sym, fmtAmt, fmtDate, doc, wRenderText } = workerStatementPdfResult;
 
       const PAGE_H = 841.89;
       const MARGIN_BOTTOM = 60;

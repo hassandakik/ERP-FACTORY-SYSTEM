@@ -13,7 +13,7 @@
   "figures": [
     {
       "id": "godFileBacklogFiles",
-      "description": "Files still over the 900-line repository limit.",
+      "description": "Files still in the historical 900-line repository backstop grandfathered baseline (not the application 500-line backlog).",
       "source": {
         "kind": "auditSummary",
         "audit": "god-files",
@@ -673,13 +673,21 @@
     "docs/universal-excel-export/phase-9-appearance.md": "reference",
     "docs/universal-excel-export/phase-10-release-certification.md": "reference",
     "docs/archive/engineering/code-line-phase2-dead-code-re-audit-20261114.md": "record",
+    "docs/engineering/architecture-optimization-program.md": "reference",
     "docs/engineering/code-file-line-policy-phase1.md": "reference",
     "docs/archive/type-env-phase1-inventory.md": "record",
     "docs/archive/type-env-phase2-progress.md": "record",
     "docs/archive/type-env-phase3-cleanup.md": "record",
     "docs/archive/type-env-phase4-guards.md": "record",
+    "docs/features/factory-notification-phase4.md": "reference",
+    "docs/features/notification-push-preferences-phase5.md": "reference",
+    "docs/features/notification-history-phase6.md": "reference",
+    "docs/features/erp-notification-phase3.md": "reference",
+    "docs/features/web-push-phase2.md": "reference",
     "docs/RUNBOOK.md": "reference",
     "docs/ONBOARDING.md": "reference",
-    "docs/MODULE-MAP.md": "reference"
+    "docs/MODULE-MAP.md": "reference",
+    "docs/operations/ci-workflow-guide.md": "reference",
+    "docs/superpowers/plans/2026-11-24-ci-workflow-simplification.md": "reference"
   }
 }

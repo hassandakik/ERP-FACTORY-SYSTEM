@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RetailSupplierImportPreview } from "./RetailSupplierImportPreview";
 import { useRetailSupplierImportDialogState } from "./useRetailSupplierImportDialogState";
-import { RetailSupplierImportDialogSection1 } from "./RetailSupplierImportDialogSection1";
-import { RetailSupplierImportDialogSection2 } from "./RetailSupplierImportDialogSection2";
+import { RetailSupplierImportDetailsFields } from "./RetailSupplierImportDetailsFields";
+import { RetailSupplierImportFileUploads } from "./RetailSupplierImportFileUploads";
 
 export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const {
@@ -106,7 +106,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             importing supplier purchases.
           </div>
 
-          <RetailSupplierImportDialogSection1
+          <RetailSupplierImportDetailsFields
             supplierId={supplierId}
             setSupplierId={setSupplierId}
             setPurchaseResult={setPurchaseResult}
@@ -139,7 +139,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             validRate={validRate}
           />
 
-          <RetailSupplierImportDialogSection2
+          <RetailSupplierImportFileUploads
             toast={toast}
             importKey={importKey}
             handleSpreadsheet={handleSpreadsheet}

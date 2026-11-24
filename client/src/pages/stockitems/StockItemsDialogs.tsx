@@ -27,8 +27,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MinusCircle, PlusCircle } from "lucide-react";
 
 import type { useStockItems } from "./useStockItems";
-import { StockItemsDialogsSection1 } from "./StockItemsDialogsSection1";
-import { StockItemsDialogsSection2 } from "./StockItemsDialogsSection2";
+import { ManageGradesDialog } from "./ManageGradesDialog";
+import { ManageCategoriesDialog } from "./ManageCategoriesDialog";
 
 type StockItemsModel = ReturnType<typeof useStockItems>;
 
@@ -265,7 +265,7 @@ export function StockItemsDialogs({ stockItems }: { stockItems: StockItemsModel 
         </DialogContent>
       </Dialog>
 
-      <StockItemsDialogsSection1
+      <ManageGradesDialog
         manageGradesOpen={manageGradesOpen}
         setManageGradesOpen={setManageGradesOpen}
         stockGrades={stockGrades}
@@ -280,7 +280,7 @@ export function StockItemsDialogs({ stockItems }: { stockItems: StockItemsModel 
         createGradeMutation={createGradeMutation}
       />
 
-      <StockItemsDialogsSection2
+      <ManageCategoriesDialog
         manageCategoriesOpen={manageCategoriesOpen}
         setManageCategoriesOpen={setManageCategoriesOpen}
         stockCategories={stockCategories}

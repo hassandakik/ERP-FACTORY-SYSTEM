@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -14,9 +15,9 @@ import { writeDaybookEntry } from "../_helpers";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";
 import { toMoney } from "../../../lib/money";
 import { MixRawStockShortageError } from "../../../services/factory/mixRawStockQuantityGuard";
-import { handlePostFactoryMixBatchesStep1 } from "./handlePostFactoryMixBatchesStep1";
-import { handlePostFactoryMixBatchesStep2 } from "./handlePostFactoryMixBatchesStep2";
-import { handlePostFactoryMixBatchesStep3 } from "./handlePostFactoryMixBatchesStep3";
+import { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
+import { insertMixBatchTx } from "./insertMixBatchTx";
+import { consumeMixBatchSourcesTx } from "./consumeMixBatchSourcesTx";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createMixBatchInput } from "./mixBatchWriteSchemas";
 
@@ -27,8 +28,8 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
     validateRequest(createMixBatchInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = handlePostFactoryMixBatchesStep1(req, res);
-        if (step1Result.done) return step1Result.value;
+        const mixBatchCreateRequest = parseMixBatchCreateRequest(req, res);
+        if (mixBatchCreateRequest.done) return mixBatchCreateRequest.value;
         const {
           companyId,
           supplierSources,
@@ -41,17 +42,17 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
           batchDate,
           hasOpeningBatch,
           weightOf,
-        } = step1Result;
+        } = mixBatchCreateRequest;
 
         const result = await db.transaction(async (tx) => {
-          const step2Result = await handlePostFactoryMixBatchesStep2(
+          const mixBatch = await insertMixBatchTx(
             { companyId, hasOpeningBatch, openingBatchId, supplierSources, weightOf, batchDate },
             tx,
             req
           );
-          const { batchCode, mixCost, sourceRecords } = step2Result;
+          const { batchCode, mixCost, sourceRecords } = mixBatch;
 
-          return await handlePostFactoryMixBatchesStep3(
+          return await consumeMixBatchSourcesTx(
             {
               sources,
               companyId,
@@ -83,6 +84,15 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
           amountUsd: toMoney(result.totalCost).toNumber(),
         });
 
+        notifyFactoryCommitted({
+          eventType: "FACTORY_MIX_BATCH_CREATED",
+          companyId,
+          entityType: "factory_mix_batch",
+          entityId: result.id,
+          userId: req.session.userId,
+          reference: result.batchCode,
+          title: "Factory mix batch created",
+        });
         res.json(result);
       } catch (error: unknown) {
         if (error instanceof MixRawStockShortageError) {

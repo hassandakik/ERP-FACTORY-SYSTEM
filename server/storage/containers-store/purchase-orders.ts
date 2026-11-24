@@ -9,10 +9,10 @@ import {
   removePurchaseOrderGitTx,
   syncPurchaseOrderGitTx,
 } from "../../services/accounting/perpetualInventory/stockReceipts";
-import { createPurchaseOrderStep1, poChargesOf } from "./createPurchaseOrderStep1";
-import { createPurchaseOrderStep2 } from "./createPurchaseOrderStep2";
-import { createPurchaseOrderStep3 } from "./createPurchaseOrderStep3";
-import { createPurchaseOrderStep4 } from "./createPurchaseOrderStep4";
+import { insertPurchaseOrderWithLines, poChargesOf } from "./insertPurchaseOrderWithLines";
+import { resolvePurchaseVoucherDescription } from "./resolvePurchaseVoucherDescription";
+import { resolvePurchaseOrderPostingAccounts } from "./resolvePurchaseOrderPostingAccounts";
+import { postPurchaseOrderVouchers } from "./postPurchaseOrderVouchers";
 
 export async function createPurchaseOrder(
   po: InsertPurchaseOrder,
@@ -26,18 +26,18 @@ export async function createPurchaseOrder(
   // The PO, its voucher(s), their lines and the PO's voucher link commit
   // together; they used to be separate autocommit writes.
   return db.transaction(async (tx) => {
-    const step1Result = await createPurchaseOrderStep1(tx, po, nativeLines);
-    if (step1Result.done) return step1Result.value;
-    const { created, poFreight, poTotal } = step1Result;
+    const insertedOrder = await insertPurchaseOrderWithLines(tx, po, nativeLines);
+    if (insertedOrder.done) return insertedOrder.value;
+    const { created, poFreight, poTotal } = insertedOrder;
 
     if (poTotal.gt(0) && po.companyId) {
-      const step2Result = await createPurchaseOrderStep2(po, tx);
-      const { containerNum, descBase } = step2Result;
+      const voucherDescription = await resolvePurchaseVoucherDescription(po, tx);
+      const { containerNum, descBase } = voucherDescription;
 
-      const step3Result = await createPurchaseOrderStep3(tx, po);
-      const { currentCompany, parentCompany, purchasesAccount } = step3Result;
+      const postingAccounts = await resolvePurchaseOrderPostingAccounts(tx, po);
+      const { currentCompany, parentCompany, purchasesAccount } = postingAccounts;
 
-      await createPurchaseOrderStep4(
+      await postPurchaseOrderVouchers(
         { currentCompany, parentCompany, purchasesAccount, poFreight, poTotal, created, descBase, containerNum },
         voucherDateOverride,
         po,

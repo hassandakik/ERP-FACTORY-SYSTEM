@@ -31,7 +31,7 @@ export {
   rateHullBlocks,
 } from "./historicalSalesCostRepairRecoveryHelpers";
 import { historicalSalesCostRepairRecoveryStep } from "./historicalSalesCostRepairRecoveryStep";
-import { historicalSalesCostRepairRecoveryStep2 } from "./historicalSalesCostRepairRecoveryStep2";
+import { splitRecoveredMergeOpenings } from "./splitRecoveredMergeOpenings";
 
 export type MergedRecoveryResult = {
   recoveredKeys: Set<string>;
@@ -94,7 +94,7 @@ export function recoverHistoricalMergedSales(input: {
       sourceTargetKeys,
       merge,
     } = hrr1;
-    const hrr2 = historicalSalesCostRepairRecoveryStep2({
+    const hrr2 = splitRecoveredMergeOpenings({
       hrr1,
       priorCostMemoryRateHints,
       input,

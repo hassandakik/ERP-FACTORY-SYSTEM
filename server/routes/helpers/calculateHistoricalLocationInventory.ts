@@ -22,7 +22,7 @@ import {
   plainNumber,
   type HistoricalLocationInventoryRow,
 } from "./inventoryHistoryHelpersExactMovementValue";
-import { calculateHistoricalLocationInventoryStep1 } from "./calculateHistoricalLocationInventoryStep1";
+import { collectLocationInventoryMovements } from "./collectLocationInventoryMovements";
 
 // ─── Historical inventory ─────────────────────────────────────────────────────
 export async function calculateHistoricalLocationInventory(
@@ -31,9 +31,15 @@ export async function calculateHistoricalLocationInventory(
   asOfDate: string,
   executor: DatabaseOrTransaction = db
 ): Promise<HistoricalLocationInventoryRow[]> {
-  const step1Result = await calculateHistoricalLocationInventoryStep1(asOfDate, executor, locationId, companyId);
-  if (step1Result.done) return step1Result.value;
-  const { cutoffDateStr, currentInventory, evidenceAfterDate, inventoryMap, adjustmentsAfterDate } = step1Result;
+  const locationInventoryMovementsResult = await collectLocationInventoryMovements(
+    asOfDate,
+    executor,
+    locationId,
+    companyId
+  );
+  if (locationInventoryMovementsResult.done) return locationInventoryMovementsResult.value;
+  const { cutoffDateStr, currentInventory, evidenceAfterDate, inventoryMap, adjustmentsAfterDate } =
+    locationInventoryMovementsResult;
 
   // TEMP DEBUG (historical opening-stock audit): show the reversal effect for
   // one sample stock item so a "stock added today, exported for a past range"

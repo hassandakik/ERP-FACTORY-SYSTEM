@@ -16,16 +16,16 @@ import { propertyUnits, propertyContracts, propertyMonthlyLedger, propertyPaymen
 import { computeNextBillingDate } from "./_helpers";
 import { isPropertiesInternalSourceReference, sharedRentalDisplayTab } from "./internalProjection";
 import { sumMoney, toMoney } from "../../../lib/money";
-import { registerRentalUnitsReadRoutesStep1 } from "./registerRentalUnitsReadRoutesStep1";
+import { listRentalUnits } from "./listRentalUnits";
 
 export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, tag } = ctx;
 
   app.get(`${urlPrefix}/units`, requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await registerRentalUnitsReadRoutesStep1(req, res, module);
-      if (step1Result.done) return step1Result.value;
-      const { companyId, unitType, asOf, ownedResults } = step1Result;
+      const rentalUnitsResult = await listRentalUnits(req, res, module);
+      if (rentalUnitsResult.done) return rentalUnitsResult.value;
+      const { companyId, unitType, asOf, ownedResults } = rentalUnitsResult;
 
       // ── Shared contracts: contracts from OTHER companies that link to this company ──
       // Wrapped in its own try/catch — if the column hasn't been migrated yet this

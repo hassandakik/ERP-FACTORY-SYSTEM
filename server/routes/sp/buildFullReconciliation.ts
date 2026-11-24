@@ -1,7 +1,7 @@
 // Extracted from ./spFullReconciliationRoutes.ts to keep that module under the source-size cap.
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { buildFullReconciliationStep1 } from "./buildFullReconciliationStep1";
+import { collectFullReconciliationChecks } from "./collectFullReconciliationChecks";
 
 /**
  * Every accounting surface compares totals derived from different rows, tables,
@@ -262,7 +262,7 @@ export async function buildFullReconciliation(companyId: number) {
       `),
   ]);
 
-  return await buildFullReconciliationStep1(
+  return await collectFullReconciliationChecks(
     companyId,
     stock,
     inventory,

@@ -3,8 +3,11 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { FiscalCloseReviewCardSection, useFiscalCloseReviewState } from "./useFiscalCloseReviewState";
-import { FiscalCloseReviewCardSection2, FiscalCloseReviewCardSection3 } from "./FiscalCloseReviewCardSection2";
-import { FiscalCloseReviewSection1 } from "./FiscalCloseReviewSection1";
+import {
+  FiscalCloseReviewEnforcementCard,
+  FiscalCloseReviewRecordedClosesCard,
+} from "./FiscalCloseReviewEnforcementCard";
+import { FiscalCloseReviewAuthorizationCard } from "./FiscalCloseReviewAuthorizationCard";
 
 export default function FiscalCloseReview() {
   const {
@@ -84,7 +87,7 @@ export default function FiscalCloseReview() {
           />
         )}
       </PageHeader>
-      <FiscalCloseReviewCardSection2
+      <FiscalCloseReviewEnforcementCard
         changePolicy={changePolicy}
         policy={policy}
         policyConfirm={policyConfirm}
@@ -191,7 +194,7 @@ export default function FiscalCloseReview() {
         </Card>
       )}
       {data && tab === "signoffs" && (
-        <FiscalCloseReviewSection1
+        <FiscalCloseReviewAuthorizationCard
           reviewKind={reviewKind}
           setReviewKind={setReviewKind}
           note={note}
@@ -209,7 +212,7 @@ export default function FiscalCloseReview() {
           closeMutation={closeMutation}
         />
       )}
-      {tab === "history" && <FiscalCloseReviewCardSection3 history={history} />}
+      {tab === "history" && <FiscalCloseReviewRecordedClosesCard history={history} />}
       {tab === "audit" && (
         <Card>
           <CardHeader>
