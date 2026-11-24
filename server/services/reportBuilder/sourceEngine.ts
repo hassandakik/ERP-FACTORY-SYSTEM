@@ -7,6 +7,7 @@ import {
   REPORT_ACCOUNT_KINDS,
   ReportSourceError,
   type ReportAccountKind,
+  type ReportSourceColumn,
   type ReportSourceDescriptor,
   type ReportSourceId,
   type ReportSourceRequest,
@@ -17,7 +18,7 @@ import { ACCOUNT_BALANCE_DESCRIPTOR, readAccountBalances, readMixedAccountBalanc
 import { ACCOUNT_STATEMENT_DESCRIPTOR, readAccountStatement } from "./accountStatementSource";
 import { MANUAL_INPUT_DESCRIPTOR, readManualInputs } from "./manualInputSource";
 import { RECORD_SOURCES, RECORD_SOURCE_BY_ID } from "./sourceCatalog";
-import { readRecordSource } from "./readRecordSource";
+import { chargeRowBytes, readRecordSource } from "./readRecordSource";
 import { FX_CLOSING_DESCRIPTOR, readFxClosing } from "./fxClosingSource";
 import { INTERCOMPANY_LINK_DESCRIPTOR, readIntercompanyLinks } from "./intercompanyLinkSource";
 
@@ -42,6 +43,47 @@ export function listReportSourceDescriptors(): readonly ReportSourceDescriptor[]
   }));
 }
 
+// Account-keyed sources identify a row by account kind and record id together.
+const ACCOUNT_KIND_SOURCES: ReadonlySet<ReportSourceId> = new Set<ReportSourceId>([
+  "account-balances",
+  "account-fx-closing",
+]);
+const DECIMAL_TEXT = /^-?\d+(\.\d+)?$/;
+
+function isValidColumnValue(value: ReportSourceRow[string], column: ReportSourceColumn): boolean {
+  if (value === null) return column.nullable;
+  if (column.type === "integer") return typeof value === "number" && Number.isSafeInteger(value);
+  if (column.type === "boolean") return typeof value === "boolean";
+  return typeof value === "string" && (column.type !== "decimal" || DECIMAL_TEXT.test(value));
+}
+
+function assertScopedRowIdentity(
+  row: ReportSourceRow,
+  companyId: number,
+  accountKinds: boolean,
+  seen: Set<string>
+): void {
+  const identity = accountKinds ? String(row.kind) + ":" + row.recordId : String(row.recordId);
+  if (row.companyId !== companyId || !Number.isSafeInteger(row.recordId) || row.recordId <= 0 || seen.has(identity)) {
+    throw new ReportSourceError("SOURCE_CONTRACT", "Invalid or duplicate scoped source identity");
+  }
+  if (accountKinds && !REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind)) {
+    throw new ReportSourceError("SOURCE_CONTRACT", "Invalid account kind");
+  }
+  seen.add(identity);
+}
+
+function assertRowFields(row: ReportSourceRow, descriptor: ReportSourceDescriptor, keys: ReadonlySet<string>): void {
+  if (Object.keys(row).some((key) => !keys.has(key))) {
+    throw new ReportSourceError("SOURCE_CONTRACT", "Unexpected source field");
+  }
+  for (const column of descriptor.columns) {
+    if (!isValidColumnValue(row[column.key], column)) {
+      throw new ReportSourceError("SOURCE_CONTRACT", "Invalid source field value");
+    }
+  }
+}
+
 export function assertReportRows(
   rows: readonly ReportSourceRow[],
   descriptor: ReportSourceDescriptor,
@@ -49,44 +91,23 @@ export function assertReportRows(
 ): void {
   const seen = new Set<string>();
   const keys = new Set(descriptor.columns.map((column) => column.key));
+  const accountKinds = ACCOUNT_KIND_SOURCES.has(descriptor.id);
   for (const row of rows) {
-    const identity =
-      descriptor.id === "account-balances" || descriptor.id === "account-fx-closing"
-        ? String(row.kind) + ":" + row.recordId
-        : String(row.recordId);
-    if (row.companyId !== companyId || !Number.isSafeInteger(row.recordId) || row.recordId <= 0 || seen.has(identity)) {
-      throw new ReportSourceError("SOURCE_CONTRACT", "Invalid or duplicate scoped source identity");
-    }
-    if (
-      (descriptor.id === "account-balances" || descriptor.id === "account-fx-closing") &&
-      !REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind)
-    ) {
-      throw new ReportSourceError("SOURCE_CONTRACT", "Invalid account kind");
-    }
-    seen.add(identity);
-    if (Object.keys(row).some((key) => !keys.has(key))) {
-      throw new ReportSourceError("SOURCE_CONTRACT", "Unexpected source field");
-    }
-    for (const column of descriptor.columns) {
-      const value = row[column.key];
-      const valid =
-        value === null
-          ? column.nullable
-          : column.type === "integer"
-            ? typeof value === "number" && Number.isSafeInteger(value)
-            : column.type === "boolean"
-              ? typeof value === "boolean"
-              : typeof value === "string" && (column.type !== "decimal" || /^-?\d+(\.\d+)?$/.test(value));
-      if (!valid) throw new ReportSourceError("SOURCE_CONTRACT", "Invalid source field value");
-    }
+    assertScopedRowIdentity(row, companyId, accountKinds, seen);
+    assertRowFields(row, descriptor, keys);
   }
 }
 
-export async function authorizeReportSource(request: ReportSourceRequest, grant: ReportSourceGrant): Promise<void> {
+function requireTenantScope(grant: ReportSourceGrant) {
   const scope = getDatabaseScopeRuntimeContext();
   if (!scope || scope.kind !== "tenant" || !grant || typeof grant.canRead !== "function") {
     throw new ReportSourceError("FORBIDDEN", "Authorized report tenant context required");
   }
+  return scope;
+}
+
+export async function authorizeReportSource(request: ReportSourceRequest, grant: ReportSourceGrant): Promise<void> {
+  const scope = requireTenantScope(grant);
   if (
     request.source === "manual-inputs" &&
     (request.companyIds.length !== 1 || request.companyIds[0] !== scope.companyId)
@@ -118,6 +139,81 @@ export function assertIndependentReportTransaction(): void {
   }
 }
 
+const BUILT_IN_DESCRIPTORS: ReadonlyMap<ReportSourceId, ReportSourceDescriptor> = new Map<
+  ReportSourceId,
+  ReportSourceDescriptor
+>([
+  ["account-statement", ACCOUNT_STATEMENT_DESCRIPTOR],
+  ["manual-inputs", MANUAL_INPUT_DESCRIPTOR],
+  ["account-balances", ACCOUNT_BALANCE_DESCRIPTOR],
+  ["account-fx-closing", FX_CLOSING_DESCRIPTOR],
+  ["intercompany-links", INTERCOMPANY_LINK_DESCRIPTOR],
+]);
+
+function explicitSelectionCount(request: ReportSourceRequest): number {
+  if (request.source === "intercompany-links") return request.recordIds?.length ?? 0;
+  return (
+    request.accountSelections?.length ??
+    request.companyIds.reduce(
+      (count, companyId) => count + (reportRecordIdsForCompany(request, companyId)?.length ?? 0),
+      0
+    )
+  );
+}
+
+interface CompanySourceRead {
+  tx: DbTransaction;
+  request: ReportSourceRequest;
+  companyId: number;
+  remaining: number;
+  checkpoint: () => void;
+  pageSize?: number;
+  remainingBytes?: number;
+}
+
+/** One company per read; the request is narrowed to that company's explicit records. */
+async function readCompanyRows(read: CompanySourceRead): Promise<ReportSourceRow[]> {
+  const { tx, request, companyId, remaining, checkpoint } = read;
+  const companyRequest = {
+    ...request,
+    companyIds: [companyId],
+    companyRecords: undefined,
+    recordIds: reportRecordIdsForCompany(request, companyId),
+  };
+  switch (request.source) {
+    case "account-statement":
+      return readAccountStatement(tx, companyRequest, companyId, remaining);
+    case "manual-inputs":
+      return readManualInputs(tx, request, companyId, remaining, checkpoint);
+    case "account-fx-closing":
+      return readFxClosing(tx, request, companyId, checkpoint);
+    case "intercompany-links":
+      return readIntercompanyLinks(tx, request, companyId);
+    case "account-balances":
+      return request.accountSelections
+        ? readMixedAccountBalances(tx, request, companyId, checkpoint)
+        : readAccountBalances(tx, companyRequest, companyId);
+  }
+  const recordSource = RECORD_SOURCE_BY_ID.get(request.source);
+  if (!recordSource) throw new ReportSourceError("SOURCE_UNAVAILABLE", "Unsupported report source");
+  return readRecordSource(tx, recordSource, companyRequest, companyId, {
+    remaining,
+    pageSize: read.pageSize,
+    checkpoint,
+    maxBytes: read.remainingBytes,
+  });
+}
+
+function assertIntercompanyLinksComplete(request: ReportSourceRequest, rows: readonly ReportSourceRow[]): void {
+  if (
+    request.source === "intercompany-links" &&
+    (rows.length !== request.recordIds?.length ||
+      request.recordIds?.some((id) => rows.filter((row) => row.recordId === id).length !== 1))
+  ) {
+    throw new ReportSourceError("MISSING_RECORD", "Required authorized intercompany link unavailable");
+  }
+}
+
 /** Server-internal, authorized source execution within the caller's held transaction. */
 export async function executeReportSource(
   tx: DbTransaction,
@@ -126,29 +222,9 @@ export async function executeReportSource(
   pageSize?: number,
   maxBytes?: number
 ): Promise<ReportSourceResult> {
-  const recordSource = RECORD_SOURCE_BY_ID.get(request.source);
-  const descriptor =
-    request.source === "account-statement"
-      ? ACCOUNT_STATEMENT_DESCRIPTOR
-      : request.source === "manual-inputs"
-        ? MANUAL_INPUT_DESCRIPTOR
-        : request.source === "account-balances"
-          ? ACCOUNT_BALANCE_DESCRIPTOR
-          : request.source === "account-fx-closing"
-            ? FX_CLOSING_DESCRIPTOR
-            : request.source === "intercompany-links"
-              ? INTERCOMPANY_LINK_DESCRIPTOR
-              : recordSource?.descriptor;
+  const descriptor = BUILT_IN_DESCRIPTORS.get(request.source) ?? RECORD_SOURCE_BY_ID.get(request.source)?.descriptor;
   if (!descriptor) throw new ReportSourceError("SOURCE_UNAVAILABLE", "Unsupported report source");
-  const selectedCount =
-    request.source === "intercompany-links"
-      ? (request.recordIds?.length ?? 0)
-      : (request.accountSelections?.length ??
-        request.companyIds.reduce(
-          (count, companyId) => count + (reportRecordIdsForCompany(request, companyId)?.length ?? 0),
-          0
-        ));
-  if (selectedCount > request.maxRows) {
+  if (explicitSelectionCount(request) > request.maxRows) {
     throw new ReportSourceError("SOURCE_LIMIT", "Explicit selection exceeds report row budget");
   }
   const rows: ReportSourceRow[] = [];
@@ -157,51 +233,23 @@ export async function executeReportSource(
   for (const companyId of [...request.companyIds].sort((a, b) => a - b)) {
     checkpoint();
     const remaining = request.maxRows - rows.length;
-    const companyRequest = {
-      ...request,
-      companyIds: [companyId],
-      companyRecords: undefined,
-      recordIds: reportRecordIdsForCompany(request, companyId),
-    };
-    const next =
-      request.source === "account-statement"
-        ? await readAccountStatement(tx, companyRequest, companyId, remaining)
-        : request.source === "manual-inputs"
-          ? await readManualInputs(tx, request, companyId, remaining, checkpoint)
-          : request.source === "account-fx-closing"
-            ? await readFxClosing(tx, request, companyId, checkpoint)
-            : request.source === "intercompany-links"
-              ? await readIntercompanyLinks(tx, request, companyId)
-              : request.source === "account-balances"
-                ? request.accountSelections
-                  ? await readMixedAccountBalances(tx, request, companyId, checkpoint)
-                  : await readAccountBalances(tx, companyRequest, companyId)
-                : await readRecordSource(tx, recordSource!, companyRequest, companyId, remaining, {
-                    pageSize,
-                    checkpoint,
-                    maxBytes: maxBytes === undefined ? undefined : maxBytes - rowBytes,
-                  });
+    const next = await readCompanyRows({
+      tx,
+      request,
+      companyId,
+      remaining,
+      checkpoint,
+      pageSize,
+      remainingBytes: maxBytes === undefined ? undefined : maxBytes - rowBytes,
+    });
     checkpoint();
     if (next.length > remaining) throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds report row budget");
     assertReportRows(next, descriptor, companyId);
-    if (maxBytes !== undefined) {
-      for (const row of next) {
-        rowBytes += Buffer.byteLength(JSON.stringify(row), "utf8");
-        if (rowBytes > maxBytes) {
-          throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds remaining report byte budget");
-        }
-      }
-    }
+    rowBytes = chargeRowBytes(next, rowBytes, maxBytes);
     if (!next.length) emptyCompanyIds.push(companyId);
     rows.push(...next);
   }
-  if (
-    request.source === "intercompany-links" &&
-    (rows.length !== request.recordIds?.length ||
-      request.recordIds?.some((id) => rows.filter((row) => row.recordId === id).length !== 1))
-  ) {
-    throw new ReportSourceError("MISSING_RECORD", "Required authorized intercompany link unavailable");
-  }
+  assertIntercompanyLinksComplete(request, rows);
   return {
     source: request.source,
     companyIds: [...request.companyIds],
