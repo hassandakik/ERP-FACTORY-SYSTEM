@@ -30,7 +30,7 @@ describe("Phase 3 ERP event catalogue and nonblocking emission", () => {
 
   it("exposes all events in service, rules page, and inbox", () => {
     const service = source("server/lib/notificationService.ts");
-    const rules = source("client/src/pages/NotificationSettings.tsx");
+    const rules = source("client/src/pages/NotificationSettingsEventCatalog.ts");
     const inbox = source("client/src/components/useNotificationsCenterState.ts");
     for (const event of events) {
       expect(service).toContain(event);
