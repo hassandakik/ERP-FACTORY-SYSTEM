@@ -9,6 +9,7 @@ const catalog:MappingCatalog={companies:[{companyId:1,name:"Synthetic A",appMode
   {id:"account-statement",label:"Statement",basis:"posted-ledger-usd",notes:"",columns:[column]},
   {id:"erp-containers",label:"Containers",basis:"current-state",notes:"",columns:[column]},
   {id:"account-fx-closing",label:"FX",basis:"monetary-closing",notes:"",columns:[column]},
+  {id:"manual-inputs",label:"Manual",basis:"report-manual-input",notes:"",columns:[column]},
 ]};
 describe("guided report mapping",()=>{
   it("retains full account identity across companies and types",()=>{
@@ -32,6 +33,13 @@ describe("guided report mapping",()=>{
   it("denies unavailable source and historical current-state mappings",()=>{
     expect(()=>checkedBinding({key:"x",source:"stock-item-master",companyIds:[1],period:{mode:"current"}},catalog)).toThrow();
     expect(()=>checkedBinding({key:"x",source:"erp-containers",companyIds:[1],period:{mode:"report-date"}},catalog)).toThrow();
+  });
+  it("requires a single owning company and unique typed manual keys",()=>{
+    const manualInputs={templateId:"00000000-0000-4000-8000-000000000001",entries:[{key:"budget",kind:"money",currency:"USD"}]};
+    const input={key:"manual",source:"manual-inputs",companyIds:[1],period:{mode:"report-date"},manualInputs};
+    expect(checkedBinding(input,catalog).manualInputs).toEqual(manualInputs);
+    expect(()=>checkedBinding({...input,companyIds:[1,2]},catalog)).toThrow();
+    expect(()=>checkedBinding({...input,manualInputs:{...manualInputs,entries:[...manualInputs.entries,...manualInputs.entries]}},catalog)).toThrow();
   });
   it("parses typed exact filters without conflating zero, empty and null",()=>{
     expect(parseFilterValue(column,"0",false)).toBe(0);

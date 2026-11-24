@@ -128,7 +128,7 @@ function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefin
         }}/>
       </details>
     </>}
-    {mappingCatalog&&<SourceMappingEditor definition={definition} catalog={mappingCatalog} adapter={mappingAdapter} disabled={disabled} apply={apply}/>}
+    {mappingCatalog&&<SourceMappingEditor templateId={templateId} definition={definition} catalog={mappingCatalog} adapter={mappingAdapter} disabled={disabled} apply={apply}/>}
     <BindingConfig key={JSON.stringify(definition.bindings)} bindings={definition.bindings} disabled={disabled} apply={apply}/>
   </section>;
 }

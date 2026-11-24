@@ -31,9 +31,10 @@ export function AccountMappingPicker({catalog,adapter,members,onChange,disabled}
     if(!adapter||!catalog.companies.some(c=>c.companyId===Number(company)))return;
     const token=generation.current;
     void run(async()=>{
+      setRows([]);setNext(null);
       const response=await adapter.searchAccounts({companyId:Number(company),accountKind:kind,query:query.trim(),includeInactive:inactive,cursor});
       if(token!==generation.current)return;
-      if(response.items.length>100||response.items.some(r=>r.companyId!==Number(company)||r.accountKind!==kind||(!inactive&&!r.active)))throw Error("Invalid account result");
+      if(response.items.length>100||new Set(response.items.map(accountIdentityKey)).size!==response.items.length||response.items.some(r=>r.companyId!==Number(company)||r.accountKind!==kind||(!inactive&&!r.active)))throw Error("Invalid account result");
       setRows(response.items);setNext(response.next);
     });
   }
