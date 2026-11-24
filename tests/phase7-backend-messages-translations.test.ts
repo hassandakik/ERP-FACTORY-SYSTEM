@@ -24,8 +24,9 @@ describe("Phase 7 backend-message translations", () => {
     // review, lifecycle, finalize/delete/restore and replay guards) (788),
     // plus the 4 refusals of the manifest access boundary (operational role,
     // export center, unknown API route, account migration), for a total of 792.
-    expect(backendMessagesPhase7Translations).toHaveLength(792);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(792);
+    // 8 additional unique reviewed backend phrases retained after notification catalog deduplication.
+    expect(backendMessagesPhase7Translations).toHaveLength(800);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(800);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");
