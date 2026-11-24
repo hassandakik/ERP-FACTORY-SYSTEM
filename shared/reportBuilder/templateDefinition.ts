@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { REPORT_SOURCE_IDS, REPORT_ACCOUNT_KINDS, REPORT_SOURCE_LIMITS, reportSourceRequestSchema } from "./dataSources";
 import { reportSnapshotRequestSchema } from "./snapshot";
+import { worksheetFormattingSchema } from "./worksheetFormatting";
 
 export const TEMPLATE_DEFINITION_VERSION = 1;
 export const TEMPLATE_LIMITS = { sheets: 32, sections: 128, bindings: 64, bytes: 1024 * 1024, versions: 1000 } as const;
@@ -65,6 +66,7 @@ const worksheet = z.object({
     !/[\\/:?*\[\]\x00-\x1f]/.test(value) && !value.startsWith("'") && !value.endsWith("'") && value.toLowerCase() !== "history",
     "Invalid Excel sheet name"),
   sections: z.array(section).max(TEMPLATE_LIMITS.sections),
+  formatting: worksheetFormattingSchema.optional(),
 }).strict();
 
 function duplicates(values: readonly string[]): boolean {
@@ -89,6 +91,19 @@ export const templateDefinitionSchema = z.object({
     if (duplicates(sheet.sections.map((s) => s.key))) issue("Duplicate section");
     if (duplicates(sheet.sections.filter((s) => !s.placement).map((s) => s.anchor.row + ":" + s.anchor.column))) issue("Duplicate fixed section anchor");
     const byKey = new Map(sheet.sections.map((s) => [s.key, s]));
+    const formatting = sheet.formatting;
+    if (formatting) {
+      if (value.origin === "blank" && formatting.imported) issue("Native template cannot reference imported styles");
+      for (const sample of formatting.imported?.samples ?? []) {
+        if (!byKey.has(sample.sectionKey)) issue("Unknown style sample section");
+      }
+      for (const entry of [...formatting.overrides, ...formatting.rules]) {
+        const section = byKey.get(entry.sectionKey);
+        if (!section || section.kind === "pending") { issue("Unknown formatting section"); continue; }
+        if (entry.field && (section.kind !== "table" || !section.columns.some((c) => c.field === entry.field))) issue("Unknown formatting field");
+        if ("conditionField" in entry && (section.kind !== "table" || !section.columns.some((c) => c.field === entry.conditionField))) issue("Unknown condition field");
+      }
+    }
     for (const section of sheet.sections) {
       const seen = new Set([section.key]);
       let target = section.placement?.relativeTo;

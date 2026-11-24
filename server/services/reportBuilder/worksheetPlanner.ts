@@ -103,7 +103,7 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       }
     }
   }
-  return { key: sheet.key, name: sheet.name, sections, cells, merges };
+  return { key: sheet.key, name: sheet.name, sections, cells, merges, formatting: sheet.formatting };
 }
 
 /** Pure in-memory planning; no Excel mutation until every sheet passes. */
@@ -120,5 +120,5 @@ export function planReportWorksheets(input: unknown, snapshot: ReportSnapshot | 
       if (occupiedCells > L.occupiedCells) throw new WorksheetLayoutError("LAYOUT_LIMIT", "Report layout exceeds occupied cell budget");
     });
   });
-  return freezeReportData({ version: 1, origin: definition.origin, snapshotSha256: snapshot?.metadata.sha256 ?? null, sheets, occupiedCells });
+  return freezeReportData({ version: 1, origin: definition.origin, importReview: definition.importReview, snapshotSha256: snapshot?.metadata.sha256 ?? null, sheets, occupiedCells });
 }

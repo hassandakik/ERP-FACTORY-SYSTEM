@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { buildUniversalExcelWorkbook } from "@shared/universal-excel/engine";
 import { WORKSHEET_LAYOUT_LIMITS as L, WorksheetLayoutError, type PlannedCell, type WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
 
-function cellValue(cell: PlannedCell): ExcelJS.CellValue {
+export function cellValue(cell: PlannedCell): ExcelJS.CellValue {
   const value = cell.value;
   if (value === null) return null;
   const invalid = () => { throw new WorksheetLayoutError("UNSAFE_VALUE", "Cell cannot be represented safely in Excel"); };
@@ -40,6 +40,7 @@ function cellValue(cell: PlannedCell): ExcelJS.CellValue {
  */
 export function renderPlannedWorkbook(plan: WorksheetPlan, title: string): ExcelJS.Workbook {
   if (plan.origin === "imported") throw new WorksheetLayoutError("IMPORT_STYLE_PENDING", "Imported style rendering requires formatting integration");
+  if (plan.sheets.some((sheet) => sheet.formatting)) throw new WorksheetLayoutError("FORMAT_CONFIG", "Use formatted workbook renderer for configured styles");
   // Preflight all data before any workbook is constructed.
   const prepared = plan.sheets.map((sheet) => sheet.cells.map((cell) => ({ cell, value: cellValue(cell) })));
   const { workbook } = buildUniversalExcelWorkbook({

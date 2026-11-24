@@ -1,4 +1,5 @@
 import type { ReportColumnType, ReportCellValue } from "./dataSources";
+import type { WorksheetFormatting } from "./worksheetFormatting";
 
 export const WORKSHEET_LAYOUT_LIMITS = { rows: 50000, columns: 512, occupiedCells: 250000, textChars: 32767 } as const;
 
@@ -39,10 +40,12 @@ export interface PlannedWorksheet {
   readonly sections: readonly SectionRange[];
   readonly cells: readonly PlannedCell[];
   readonly merges: readonly CellRectangle[];
+  readonly formatting?: WorksheetFormatting;
 }
 export interface WorksheetPlan {
   readonly version: 1;
   readonly origin: "blank" | "imported";
+  readonly importReview?: "not-required" | "pending" | "reviewed";
   readonly snapshotSha256: string | null;
   readonly sheets: readonly PlannedWorksheet[];
   readonly occupiedCells: number;
@@ -50,7 +53,7 @@ export interface WorksheetPlan {
 export class WorksheetLayoutError extends Error {
   constructor(readonly code: "INVALID_TEMPLATE" | "MISSING_DATASET" | "SNAPSHOT_MISMATCH" |
     "UNMAPPED_SECTION" | "EMPTY_REQUIRED_TABLE" | "INVALID_FIELD" | "INVALID_TOTAL" |
-    "COLLISION" | "LAYOUT_LIMIT" | "UNSAFE_VALUE" | "IMPORT_STYLE_PENDING", message: string) {
+    "COLLISION" | "LAYOUT_LIMIT" | "UNSAFE_VALUE" | "IMPORT_STYLE_PENDING" | "FORMAT_CONFIG" | "FORMAT_LIMIT", message: string) {
     super(message);
     this.name = "WorksheetLayoutError";
   }
