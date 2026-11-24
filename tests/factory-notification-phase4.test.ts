@@ -8,6 +8,7 @@ const { dispatchNotification } = vi.hoisted(() => ({
 vi.mock("../server/lib/notificationService", () => ({ dispatchNotification }));
 
 const eventSources = [
+  ["FACTORY_BALES_FINALIZED", "server/routes/factory/bales/balesFinalizeRoutes.ts"],
   ["FACTORY_MIX_BATCH_CREATED", "server/routes/factory/mix-batches/create.ts"],
   ["FACTORY_MIX_BATCH_COMPLETED", "server/routes/factory/mix-batches/finalize-delete.ts"],
   ["FACTORY_DISPATCH_TRIP_CREATED", "server/routes/factory/customer-orders/loadingDispatchRoutes.ts"],
