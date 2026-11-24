@@ -2,71 +2,29 @@
 import { TabsList } from "@/components/ui/tabs";
 import { useCallback, useEffect } from "react";
 import { Plus } from "lucide-react";
-import { makeId } from "./factorystatusbuilder/utils";
+import { cellNeighbourhood, handleStatusCellKey } from "./statusBuilderCellKeys";
 import { TabLabel } from "./factorystatusbuilder/components/TabLabel";
 import { StatusColumnsMenu } from "./factorystatusbuilder/components/StatusColumnsMenu";
 import { useFactoryStatusBuilderData } from "./useFactoryStatusBuilderData";
 import { useFactoryStatusBuilderSheetEditing } from "./useFactoryStatusBuilderSheetEditing";
 
 export function useFactoryStatusBuilderState() {
+  const data = useFactoryStatusBuilderData();
+  // Internal plumbing stays here; everything else is returned to the page as is.
   const {
-    apiSheets,
-    refetch,
-    isError,
-    activeIdx,
-    activeSheet,
     autosaveTimerRef,
-    canCreateSheet,
-    canEdit,
-    copyLinkValueAsManual,
     createMutation,
-    fileInputRef,
-    fmtLabel,
-    handleSaveLink,
-    hiddenColIds,
     hiddenColumnsBySheet,
-    historyLoading,
-    historyLog,
-    isDirty,
-    isLoading,
-    linkDialog,
-    localSheets,
-    openLinkDialog,
-    pendingDelete,
     recordChanges,
-    savedAt,
-    setActiveIdx,
-    setColumnHidden,
-    setHiddenColumnsBySheet,
     setInitialised,
-    setLinkDialog,
-    setLocalSheets,
-    setPendingDelete,
     setSavedAt,
-    setViewMode,
-    silentSaveRef,
     toast,
-    unlinkCell,
     updateSheet,
-    viewMode,
-  } = useFactoryStatusBuilderData();
-  const {
-    addColumn,
-    addRow,
-    addTab,
-    deleteMutation,
-    deleteTab,
-    focusCell,
-    handleExport,
-    importMutation,
-    removeColumn,
-    removeRow,
-    renameTab,
-    saveMutation,
-    setCellDirect,
-    setColumnHeader,
-    setRowLabel,
-  } = useFactoryStatusBuilderSheetEditing({
+    ...shared
+  } = data;
+  const { activeIdx, canCreateSheet, canEdit, localSheets, setActiveIdx, setLocalSheets, setPendingDelete } = data;
+  const { silentSaveRef } = data;
+  const { focusCell, ...editing } = useFactoryStatusBuilderSheetEditing({
     autosaveTimerRef,
     canCreateSheet,
     canEdit,
@@ -84,61 +42,14 @@ export function useFactoryStatusBuilderState() {
   });
   const { handleCellKeyDown } = useFactoryStatusBuilderCellNavigation({
     activeIdx,
-    addColumn,
+    addColumn: editing.addColumn,
     canEdit,
     focusCell,
     hiddenColumnsBySheet,
     localSheets,
     updateSheet,
   });
-  return {
-    apiSheets,
-    refetch,
-    isError,
-    activeIdx,
-    activeSheet,
-    addColumn,
-    addRow,
-    addTab,
-    canCreateSheet,
-    canEdit,
-    copyLinkValueAsManual,
-    deleteMutation,
-    deleteTab,
-    fileInputRef,
-    fmtLabel,
-    handleCellKeyDown,
-    handleExport,
-    handleSaveLink,
-    hiddenColIds,
-    historyLoading,
-    historyLog,
-    importMutation,
-    isDirty,
-    isLoading,
-    linkDialog,
-    localSheets,
-    openLinkDialog,
-    pendingDelete,
-    removeColumn,
-    removeRow,
-    renameTab,
-    saveMutation,
-    savedAt,
-    setActiveIdx,
-    setCellDirect,
-    setColumnHeader,
-    setColumnHidden,
-    setHiddenColumnsBySheet,
-    setLinkDialog,
-    setLocalSheets,
-    setPendingDelete,
-    setRowLabel,
-    setViewMode,
-    silentSaveRef,
-    unlinkCell,
-    viewMode,
-  };
+  return { ...shared, ...editing, handleCellKeyDown };
 }
 
 function useFactoryStatusBuilderCellNavigation({
@@ -158,57 +69,8 @@ function useFactoryStatusBuilderCellNavigation({
     (e: React.KeyboardEvent<HTMLInputElement>, ri: number, ci: number) => {
       const sheet = localSheets[activeIdx];
       if (!sheet) return;
-      const rowCount = sheet.rows.length;
       const hiddenIds = hiddenColumnsBySheet[sheet.stableId] ?? [];
-      const visibleCols = sheet.columns
-        .map((col, index) => (hiddenIds.includes(col.id) ? -1 : index))
-        .filter((index) => index !== -1);
-      const visiblePosition = visibleCols.indexOf(ci);
-      const previousCol = visiblePosition > 0 ? visibleCols[visiblePosition - 1] : null;
-      const nextCol =
-        visiblePosition >= 0 && visiblePosition < visibleCols.length - 1 ? visibleCols[visiblePosition + 1] : null;
-
-      if (e.key === "Enter") {
-        e.preventDefault();
-        if (ri >= rowCount - 1) {
-          if (!canEdit) return;
-          updateSheet((s) => ({
-            ...s,
-            rows: [
-              ...s.rows,
-              { id: `row_${makeId()}`, label: "", cells: Array(s.columns.length).fill({ value: null }) },
-            ],
-          }));
-          setTimeout(() => focusCell(rowCount, ci), 30);
-        } else focusCell(ri + 1, ci);
-      } else if (e.key === "Tab") {
-        e.preventDefault();
-        if (e.shiftKey) {
-          if (previousCol !== null) focusCell(ri, previousCol);
-          else if (ri > 0 && visibleCols.length > 0) focusCell(ri - 1, visibleCols[visibleCols.length - 1]);
-        } else {
-          if (nextCol !== null) focusCell(ri, nextCol);
-          else if (ri < rowCount - 1 && visibleCols.length > 0) focusCell(ri + 1, visibleCols[0]);
-        }
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        if (ri > 0) focusCell(ri - 1, ci);
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        if (ri < rowCount - 1) focusCell(ri + 1, ci);
-      } else if (e.key === "ArrowLeft") {
-        const input = e.currentTarget;
-        if (input.selectionStart === 0 && input.selectionEnd === 0 && previousCol !== null) {
-          e.preventDefault();
-          focusCell(ri, previousCol);
-        }
-      } else if (e.key === "ArrowRight") {
-        const input = e.currentTarget;
-        if (input.selectionStart === input.value.length && nextCol !== null) {
-          e.preventDefault();
-          focusCell(ri, nextCol);
-        }
-      }
+      handleStatusCellKey(e, { ri, ci, canEdit, focusCell, updateSheet, ...cellNeighbourhood(sheet, hiddenIds, ci) });
     },
     [localSheets, activeIdx, focusCell, updateSheet, hiddenColumnsBySheet, canEdit]
   );
