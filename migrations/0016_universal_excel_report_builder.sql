@@ -115,7 +115,7 @@ CREATE INDEX report_account_group_members_source_idx ON report_account_group_mem
 ALTER TABLE report_account_group_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE report_account_group_members FORCE ROW LEVEL SECURITY;
 CREATE POLICY report_account_group_members_company_scope_policy ON report_account_group_members
-  USING (erp_company_scope_matches(company_id)) WITH CHECK (erp_company_scope_matches(company_id));
+  USING (erp_company_scope_matches(company_id) AND erp_company_scope_matches(source_company_id)) WITH CHECK (erp_company_scope_matches(company_id) AND erp_company_scope_matches(source_company_id));
 
 CREATE TABLE report_manual_input_history (
   company_id integer NOT NULL,
@@ -184,6 +184,7 @@ CREATE TABLE report_schedules (
   CONSTRAINT report_schedules_pkey PRIMARY KEY (company_id, id),
   CONSTRAINT report_schedules_company_fk FOREIGN KEY (company_id) REFERENCES companies(id),
   CONSTRAINT report_schedules_version_fk FOREIGN KEY (company_id, template_id, version_id) REFERENCES report_template_versions(company_id, template_id, id),
+  CONSTRAINT report_schedules_template_id_uq UNIQUE (company_id, template_id, id),
   CONSTRAINT report_schedules_recurrence_ck CHECK (jsonb_typeof(recurrence) = 'object'::text),
   CONSTRAINT report_schedules_next_run_ck CHECK (NOT enabled OR next_run_at IS NOT NULL)
 );
@@ -231,7 +232,7 @@ CREATE TABLE report_runs (
   CONSTRAINT report_runs_pkey PRIMARY KEY (company_id, id),
   CONSTRAINT report_runs_company_fk FOREIGN KEY (company_id) REFERENCES companies(id),
   CONSTRAINT report_runs_version_fk FOREIGN KEY (company_id, template_id, version_id) REFERENCES report_template_versions(company_id, template_id, id),
-  CONSTRAINT report_runs_schedule_fk FOREIGN KEY (company_id, schedule_id) REFERENCES report_schedules(company_id, id),
+  CONSTRAINT report_runs_schedule_fk FOREIGN KEY (company_id, template_id, schedule_id) REFERENCES report_schedules(company_id, template_id, id),
   CONSTRAINT report_runs_artifact_fk FOREIGN KEY (company_id, artifact_id) REFERENCES report_artifacts(company_id, id),
   CONSTRAINT report_runs_occurrence_uq UNIQUE (company_id, schedule_id, scheduled_for),
   CONSTRAINT report_runs_mode_ck CHECK (mode = ANY (ARRAY['preview'::text, 'manual'::text, 'scheduled'::text])),
@@ -262,7 +263,7 @@ CREATE TABLE report_run_sources (
 ALTER TABLE report_run_sources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE report_run_sources FORCE ROW LEVEL SECURITY;
 CREATE POLICY report_run_sources_company_scope_policy ON report_run_sources
-  USING (erp_company_scope_matches(company_id)) WITH CHECK (erp_company_scope_matches(company_id));
+  USING (erp_company_scope_matches(company_id) AND erp_company_scope_matches(source_company_id)) WITH CHECK (erp_company_scope_matches(company_id) AND erp_company_scope_matches(source_company_id));
 
 CREATE TABLE report_run_validations (
   company_id integer NOT NULL,

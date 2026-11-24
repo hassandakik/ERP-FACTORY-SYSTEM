@@ -101,7 +101,7 @@
     "db:deploy": "node scripts/db/migrate.mjs deploy",
     "db:manifest": "node scripts/db/migrate.mjs manifest --disposable",
     "db:manifest:check": "node scripts/db/migrate.mjs manifest --disposable --check",
-    "test:db:migrations": "node --test tests/db/migration-runner.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/database-performance-audit.node.test.mjs tests/database-restore-target.node.test.mjs tests/database-phase9-release.node.test.mjs tests/database-integrity-catalog.node.test.mjs",
+    "test:db:migrations": "node --test tests/db/migration-runner.node.test.mjs tests/db/report-builder-schema.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/database-performance-audit.node.test.mjs tests/database-restore-target.node.test.mjs tests/database-phase9-release.node.test.mjs tests/database-integrity-catalog.node.test.mjs",
     "audit:runtime-ddl": "node scripts/audit-runtime-ddl.mjs",
     "verify:boot-no-ddl": "node scripts/db/verify-boot-no-ddl.mjs",
     "audit:database-integrity": "node scripts/audit-database-integrity.mjs --json",

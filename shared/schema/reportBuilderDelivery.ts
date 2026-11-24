@@ -1,5 +1,19 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { companies } from "./common";
 import { reportTemplateVersions } from "./reportBuilderDefinition";
 
@@ -60,6 +74,7 @@ export const reportSchedules = pgTable(
       columns: [t.companyId, t.templateId, t.versionId],
       foreignColumns: [reportTemplateVersions.companyId, reportTemplateVersions.templateId, reportTemplateVersions.id],
     }),
+    unique("report_schedules_template_id_uq").on(t.companyId, t.templateId, t.id),
     check("report_schedules_recurrence_ck", sql`jsonb_typeof(${t.recurrence}) = 'object'::text`),
     check("report_schedules_next_run_ck", sql`NOT ${t.enabled} OR ${t.nextRunAt} IS NOT NULL`),
     index("report_schedules_due_idx").on(t.enabled, t.nextRunAt),
@@ -95,4 +110,3 @@ export const reportScheduleRecipients = pgTable(
     index("report_schedule_recipients_recipient_idx").on(t.companyId, t.recipientId),
   ]
 );
-

@@ -1,5 +1,19 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { companies } from "./common";
 
 /** SQL authority: numbered report builder migration. No runtime DDL. */
@@ -97,7 +111,10 @@ export const reportTemplateVersions = pgTable(
     check("report_template_versions_version_ck", sql`${t.versionNo} > 0 AND ${t.definitionVersion} > 0`),
     check("report_template_versions_definition_ck", sql`jsonb_typeof(${t.definition}) = 'object'::text`),
     check("report_template_versions_state_ck", sql`${t.state} = ANY (ARRAY['draft'::text, 'published'::text])`),
-    check("report_template_versions_publish_ck", sql`${t.state} = 'draft'::text AND ${t.publishedAt} IS NULL OR ${t.state} = 'published'::text AND ${t.publishedAt} IS NOT NULL`),
+    check(
+      "report_template_versions_publish_ck",
+      sql`${t.state} = 'draft'::text AND ${t.publishedAt} IS NULL OR ${t.state} = 'published'::text AND ${t.publishedAt} IS NOT NULL`
+    ),
   ]
 );
 
@@ -152,7 +169,13 @@ export const reportAccountGroupMembers = pgTable(
       columns: [t.companyId, t.groupId],
       foreignColumns: [reportAccountGroups.companyId, reportAccountGroups.id],
     }),
-    unique("report_account_group_members_account_uq").on(t.companyId, t.groupId, t.sourceCompanyId, t.accountKind, t.accountId),
+    unique("report_account_group_members_account_uq").on(
+      t.companyId,
+      t.groupId,
+      t.sourceCompanyId,
+      t.accountKind,
+      t.accountId
+    ),
     check("report_account_group_members_account_ck", sql`${t.accountId} > 0`),
     check("report_account_group_members_kind_ck", sql`char_length(${t.accountKind}) > 0`),
     index("report_account_group_members_source_idx").on(t.sourceCompanyId, t.accountKind, t.accountId),
@@ -196,4 +219,3 @@ export const reportManualInputHistory = pgTable(
     index("report_manual_input_history_effective_idx").on(t.companyId, t.templateId, t.inputKey, t.effectiveAt),
   ]
 );
-

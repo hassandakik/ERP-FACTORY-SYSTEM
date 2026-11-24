@@ -1,5 +1,18 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { companies } from "./common";
 import { reportTemplateVersions, reportArtifacts } from "./reportBuilderDefinition";
 import { reportSchedules, reportRecipients } from "./reportBuilderDelivery";
@@ -41,8 +54,8 @@ export const reportRuns = pgTable(
     }),
     foreignKey({
       name: "report_runs_schedule_fk",
-      columns: [t.companyId, t.scheduleId],
-      foreignColumns: [reportSchedules.companyId, reportSchedules.id],
+      columns: [t.companyId, t.templateId, t.scheduleId],
+      foreignColumns: [reportSchedules.companyId, reportSchedules.templateId, reportSchedules.id],
     }),
     foreignKey({
       name: "report_runs_artifact_fk",
@@ -51,11 +64,20 @@ export const reportRuns = pgTable(
     }),
     unique("report_runs_occurrence_uq").on(t.companyId, t.scheduleId, t.scheduledFor),
     check("report_runs_mode_ck", sql`${t.mode} = ANY (ARRAY['preview'::text, 'manual'::text, 'scheduled'::text])`),
-    check("report_runs_state_ck", sql`${t.state} = ANY (ARRAY['queued'::text, 'running'::text, 'validated'::text, 'blocked'::text, 'failed'::text])`),
-    check("report_runs_occurrence_ck", sql`${t.mode} = 'scheduled'::text AND ${t.scheduleId} IS NOT NULL AND ${t.scheduledFor} IS NOT NULL OR ${t.mode} <> 'scheduled'::text AND ${t.scheduleId} IS NULL AND ${t.scheduledFor} IS NULL`),
+    check(
+      "report_runs_state_ck",
+      sql`${t.state} = ANY (ARRAY['queued'::text, 'running'::text, 'validated'::text, 'blocked'::text, 'failed'::text])`
+    ),
+    check(
+      "report_runs_occurrence_ck",
+      sql`${t.mode} = 'scheduled'::text AND ${t.scheduleId} IS NOT NULL AND ${t.scheduledFor} IS NOT NULL OR ${t.mode} <> 'scheduled'::text AND ${t.scheduleId} IS NULL AND ${t.scheduledFor} IS NULL`
+    ),
     check("report_runs_snapshot_ck", sql`jsonb_typeof(${t.snapshotMetadata}) = 'object'::text`),
     check("report_runs_validated_ck", sql`${t.state} <> 'validated'::text OR ${t.artifactId} IS NOT NULL`),
-    check("report_runs_lease_ck", sql`${t.claimToken} IS NULL AND ${t.claimExpiresAt} IS NULL OR ${t.claimToken} IS NOT NULL AND ${t.claimExpiresAt} IS NOT NULL`),
+    check(
+      "report_runs_lease_ck",
+      sql`${t.claimToken} IS NULL AND ${t.claimExpiresAt} IS NULL OR ${t.claimToken} IS NOT NULL AND ${t.claimExpiresAt} IS NOT NULL`
+    ),
     index("report_runs_queue_idx").on(t.state, t.claimExpiresAt, t.createdAt),
     index("report_runs_template_idx").on(t.companyId, t.templateId, t.createdAt),
   ]
@@ -114,7 +136,10 @@ export const reportRunValidations = pgTable(
       columns: [t.companyId, t.runId],
       foreignColumns: [reportRuns.companyId, reportRuns.id],
     }),
-    check("report_run_validations_severity_ck", sql`${t.severity} = ANY (ARRAY['pass'::text, 'warning'::text, 'error'::text])`),
+    check(
+      "report_run_validations_severity_ck",
+      sql`${t.severity} = ANY (ARRAY['pass'::text, 'warning'::text, 'error'::text])`
+    ),
     check("report_run_validations_details_ck", sql`jsonb_typeof(${t.details}) = 'object'::text`),
     index("report_run_validations_run_idx").on(t.companyId, t.runId, t.severity),
   ]
@@ -154,8 +179,14 @@ export const reportDeliveries = pgTable(
       foreignColumns: [reportRecipients.companyId, reportRecipients.id],
     }),
     unique("report_deliveries_recipient_uq").on(t.companyId, t.runId, t.recipientId),
-    check("report_deliveries_state_ck", sql`${t.state} = ANY (ARRAY['queued'::text, 'sending'::text, 'accepted'::text, 'delivered'::text, 'failed'::text, 'uncertain'::text, 'blocked'::text])`),
-    check("report_deliveries_lease_ck", sql`${t.claimToken} IS NULL AND ${t.claimExpiresAt} IS NULL OR ${t.claimToken} IS NOT NULL AND ${t.claimExpiresAt} IS NOT NULL`),
+    check(
+      "report_deliveries_state_ck",
+      sql`${t.state} = ANY (ARRAY['queued'::text, 'sending'::text, 'accepted'::text, 'delivered'::text, 'failed'::text, 'uncertain'::text, 'blocked'::text])`
+    ),
+    check(
+      "report_deliveries_lease_ck",
+      sql`${t.claimToken} IS NULL AND ${t.claimExpiresAt} IS NULL OR ${t.claimToken} IS NOT NULL AND ${t.claimExpiresAt} IS NOT NULL`
+    ),
     check("report_deliveries_chat_ck", sql`char_length(${t.chatIdSnapshot}) > 0`),
     index("report_deliveries_queue_idx").on(t.state, t.nextAttemptAt, t.claimExpiresAt),
   ]
@@ -188,7 +219,10 @@ export const reportDeliveryAttempts = pgTable(
     }),
     unique("report_delivery_attempts_attempt_uq").on(t.companyId, t.deliveryId, t.attemptNo),
     check("report_delivery_attempts_attempt_ck", sql`${t.attemptNo} > 0`),
-    check("report_delivery_attempts_outcome_ck", sql`${t.outcome} = ANY (ARRAY['started'::text, 'accepted'::text, 'failed'::text, 'uncertain'::text])`),
+    check(
+      "report_delivery_attempts_outcome_ck",
+      sql`${t.outcome} = ANY (ARRAY['started'::text, 'accepted'::text, 'failed'::text, 'uncertain'::text])`
+    ),
   ]
 );
 
@@ -215,4 +249,3 @@ export const reportAuditEvents = pgTable(
     index("report_audit_events_entity_idx").on(t.companyId, t.entityType, t.entityId, t.createdAt),
   ]
 );
-
