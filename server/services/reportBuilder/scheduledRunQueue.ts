@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and,eq,lte,or,asc,sql } from "drizzle-orm";
 import { db,type DatabaseOrTransaction } from "../../db";
-import {reportSchedules,reportRuns,reportRunSources,reportRunValidations,reportAuditEvents} from "@shared/schema";
+import {reportSchedules,reportRuns,reportRunSources,reportRunValidations,reportAuditEvents,reportScheduleRecipients,reportRecipients} from "@shared/schema";
 import {recurrenceSchema,SCHEDULE_LIMITS as L} from "@shared/reportBuilder/scheduleCommands";
 import {getDatabaseScopeRuntimeContext} from "../security/databaseScopeRuntimeContext";
 import {TemplateRepository,readDefinition} from "./templateRepository";
@@ -49,10 +49,12 @@ export async function enqueueScheduleOccurrence(candidate:Schedule,grant:ReportR
     await authorizeDefinition(context,loaded.definition);
     let runId:string|null=null;
     if(occurrence.scheduledFor){
+      const recipients=await tx.select({id:reportRecipients.id,updatedAt:reportRecipients.updatedAt}).from(reportScheduleRecipients).innerJoin(reportRecipients,and(eq(reportRecipients.companyId,reportScheduleRecipients.companyId),eq(reportRecipients.id,reportScheduleRecipients.recipientId))).where(and(eq(reportScheduleRecipients.companyId,context.companyId),eq(reportScheduleRecipients.scheduleId,schedule.id))).orderBy(reportRecipients.id).limit(51);
+      if(recipients.length>50)throw new TemplateError("LIMIT","Schedule recipient limit exceeded");
       const id=randomUUID();
       const [inserted]=await tx.insert(reportRuns).values({id,companyId:context.companyId,templateId:template.id,versionId:version.id,scheduleId:schedule.id,scheduledFor:occurrence.scheduledFor,
         mode:"scheduled",state:"queued",principalUserId:grant.actorId,cutoffAt:occurrence.scheduledFor,timezone:schedule.timezone,
-        snapshotMetadata:{reportingDate:command.reportingDate,definitionSha256:loaded.definitionSha256,companyIds,scheduleRevision:schedule.updatedAt.toISOString(),generationAttempts:0}}).onConflictDoNothing({target:[reportRuns.companyId,reportRuns.scheduleId,reportRuns.scheduledFor]}).returning({id:reportRuns.id});
+        snapshotMetadata:{reportingDate:command.reportingDate,definitionSha256:loaded.definitionSha256,companyIds,scheduleRevision:schedule.updatedAt.toISOString(),generationAttempts:0,deliveryRecipients:recipients.map(r=>({id:r.id,revision:r.updatedAt.toISOString()}))}}).onConflictDoNothing({target:[reportRuns.companyId,reportRuns.scheduleId,reportRuns.scheduledFor]}).returning({id:reportRuns.id});
       if(inserted){
         runId=inserted.id;
         if(companyIds.length)await tx.insert(reportRunSources).values(companyIds.map(sourceCompanyId=>({companyId:context.companyId,runId:id,sourceCompanyId,sourceMetadata:{}})));
