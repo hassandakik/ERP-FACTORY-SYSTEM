@@ -38,6 +38,7 @@ import {
   isSupplierProfitReconciliationText,
   translateSupplierProfitReconciliationText,
 } from "@/i18n/supplierProfitReconciliationTranslations";
+import { isReportBuilderText, translateReportBuilderText } from "@/i18n/reportBuilderTranslations";
 import {
   isIntercompanyContainerTradingText,
   translateIntercompanyContainerTradingText,
@@ -127,6 +128,7 @@ function isApprovedNonVisualText(value: string): boolean {
     isWave8ReleaseText(value) ||
     isPayrollUiText(value) ||
     isSupplierProfitReconciliationText(value) ||
+    isReportBuilderText(value) ||
     isIntercompanyContainerTradingText(value)
   );
 }
@@ -143,6 +145,7 @@ export function translateApprovedInterfaceText(value: string, language: Applicat
     translateWave8ReleaseText(value, language) ??
     translatePayrollUiText(value, language) ??
     translateSupplierProfitReconciliationText(value, language) ??
+    translateReportBuilderText(value, language) ??
     translateIntercompanyContainerTradingText(value, language) ??
     translateTabsFiltersText(value, language) ??
     translateVoucherKpiText(value, language) ??
