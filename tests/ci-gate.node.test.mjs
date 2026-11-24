@@ -112,6 +112,44 @@ test("missing selection and result objects fail closed without throwing", () => 
   assert.equal(validateGate({}, {}).ok, false);
 });
 
+test("gate diagnostics describe known outcomes without echoing unexpected values", () => {
+  for (const outcome of ["success", "failure", "cancelled", "skipped"]) {
+    const verdict = validateGate(selected, { ...successful, changes: outcome, build: outcome });
+    if (outcome !== "success") assert.ok(verdict.errors.every((error) => error.includes(outcome)));
+  }
+  const unexpected = {
+    toString() {
+      throw new Error("Unexpected results must never be converted to log text");
+    },
+  };
+  for (const component of ["changes", ...lanes, "backend_coverage"]) {
+    const verdict = validateGate(selected, { ...successful, [component]: unexpected });
+    assert.equal(verdict.ok, false);
+    assert.ok(verdict.errors.some((error) => error.includes(component) && error.includes("invalid")));
+  }
+});
+
+test("the CLI rejects arbitrary environment results without disclosing them in logs", () => {
+  const unexpected = "fixture-sensitive-value\n::error::injected-annotation";
+  const env = { CHANGES_RESULT: unexpected, BACKEND_COVERAGE_RESULT: unexpected };
+  for (const lane of lanes) {
+    env[`${lane.toUpperCase()}_SELECTED`] = "true";
+    env[`${lane.toUpperCase()}_RESULT`] = unexpected;
+  }
+  const result = spawnSync(process.execPath, ["scripts/ci-check-gate.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+    env,
+  });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.doesNotMatch(result.stderr, /fixture-sensitive-value|injected-annotation/);
+  assert.equal(result.stderr.trimEnd().split("\n").length, 8);
+  for (const component of ["changes", ...lanes, "backend_coverage"]) {
+    assert.ok(result.stderr.includes(`${component}:`));
+  }
+});
+
 test("the CLI accepts the existing workflow environment contract", () => {
   const result = spawnSync(process.execPath, ["scripts/ci-check-gate.mjs"], {
     cwd: root,

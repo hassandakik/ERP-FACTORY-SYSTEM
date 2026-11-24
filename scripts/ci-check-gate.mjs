@@ -12,11 +12,29 @@ function booleanFlag(value) {
   return null;
 }
 
+// Results come from the environment. Log only fixed labels, never raw input.
+function resultLabel(value) {
+  switch (value) {
+    case "success":
+      return "success";
+    case "failure":
+      return "failure";
+    case "cancelled":
+      return "cancelled";
+    case "skipped":
+      return "skipped";
+    case undefined:
+      return "missing";
+    default:
+      return "invalid";
+  }
+}
+
 /** results additionally requires changes and backend_coverage conclusions. */
 export function validateGate(flags, results) {
   const errors = [];
   if (results?.changes !== "success") {
-    errors.push(`changes: detection did not succeed (${String(results?.changes)})`);
+    errors.push(`changes: detection did not succeed (${resultLabel(results?.changes)})`);
   }
   for (const lane of LANES) {
     const selected = booleanFlag(flags?.[lane]);
@@ -28,7 +46,7 @@ export function validateGate(flags, results) {
     for (const component of lane === "backend" ? [lane, "backend_coverage"] : [lane]) {
       if (results?.[component] !== expected) {
         errors.push(
-          `${component}: ${selected ? "selected" : "unselected"} lane requires ${expected}, got ${String(results?.[component])}`
+          `${component}: ${selected ? "selected" : "unselected"} lane requires ${expected}, got ${resultLabel(results?.[component])}`
         );
       }
     }
