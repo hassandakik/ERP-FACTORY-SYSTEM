@@ -13,14 +13,14 @@ import {
 } from "@shared/schema";
 import { eq, and, or, sql, inArray, isNull } from "drizzle-orm";
 import { amount, plus } from "./locationInventoryRoutesAmount";
-import { registerFactoryLocationInventoryRoutesPart2 } from "./registerFactoryLocationInventoryRoutesPart2";
+import { registerLocationInventoryExcelExportRoute } from "./registerLocationInventoryExcelExportRoute";
 
 export function registerFactoryLocationInventoryRoutes(app: Express) {
-  registerFactoryLocationInventoryRoutesPart1(app);
-  registerFactoryLocationInventoryRoutesPart2(app);
+  registerLocationInventoryReadRoutes(app);
+  registerLocationInventoryExcelExportRoute(app);
 }
 
-function registerFactoryLocationInventoryRoutesPart1(app: Express) {
+function registerLocationInventoryReadRoutes(app: Express) {
   app.get("/api/factory/location-inventory/:locationId", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;

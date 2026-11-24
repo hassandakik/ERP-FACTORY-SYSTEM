@@ -20,7 +20,7 @@ import {
   parseExactUndoEnvelope,
   restoreExactReplayCosts,
 } from "./restoreExactReplayCosts";
-import { registerHistoricalReplayRoutesV4Part1 } from "./registerHistoricalReplayRoutesV4Part1";
+import { registerHistoricalReplayV4ApplyRoute } from "./registerHistoricalReplayV4ApplyRoute";
 
 /**
  * Registers exact replay routes before the preserved legacy raw-stock module.
@@ -171,5 +171,5 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
     }
   );
 
-  registerHistoricalReplayRoutesV4Part1(app);
+  registerHistoricalReplayV4ApplyRoute(app);
 }

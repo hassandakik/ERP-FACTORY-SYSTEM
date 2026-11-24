@@ -8,8 +8,8 @@ import { validateRequest } from "../../lib/validateRequest";
 import { createItemInput, stockMoveInput, updateItemInput } from "./factorySheetsAndSacksRoutesSchemas";
 import { getFactoryCompanyId, hasWriteAccess, insertLog } from "./factorySheetsAndSacksRoutesHelpers";
 import { itemNumbersStep1, stockMoveRequestStep1 } from "./factorySheetsAndSacksRoutesSteps";
-import { registerFactorySheetsAndSacksRoutesPart1 } from "./factorySheetsAndSacksRoutesPart1";
-import { registerFactorySheetsAndSacksRoutesPart2 } from "./factorySheetsAndSacksRoutesPart2";
+import { registerSheetsAndSacksLogRoute } from "./registerSheetsAndSacksLogRoute";
+import { registerSheetsAndSacksDeleteRoute } from "./registerSheetsAndSacksDeleteRoute";
 
 export { insertLog };
 
@@ -22,7 +22,7 @@ const SELECT_COLS = `
 `;
 
 export function registerFactorySheetsAndSacksRoutes(app: Express) {
-  registerFactorySheetsAndSacksRoutesPart1(app);
+  registerSheetsAndSacksLogRoute(app);
 
   // ── GET /api/factory/sheets-sacks ─────────────────────────────────────────
   app.get("/api/factory/sheets-sacks", requireAuth, async (req: Request, res: Response) => {
@@ -295,5 +295,5 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
     }
   );
 
-  registerFactorySheetsAndSacksRoutesPart2(app);
+  registerSheetsAndSacksDeleteRoute(app);
 }

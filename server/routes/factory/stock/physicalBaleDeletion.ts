@@ -14,10 +14,10 @@ import {
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   type PriorityScanTransaction,
 } from "../customer-orders/priorityScanQueue";
-import { deletePhysicalFactoryBalesTxStep1, type PhysicalBaleDeletionArgs } from "./deletePhysicalFactoryBalesTxStep1";
-export { PhysicalBaleDeletionError, type PhysicalBaleDeletionArgs } from "./deletePhysicalFactoryBalesTxStep1";
-import { deletePhysicalFactoryBalesTxStep2, type DeletedPhysicalBale } from "./deletePhysicalFactoryBalesTxStep2";
-export type { DeletedPhysicalBale } from "./deletePhysicalFactoryBalesTxStep2";
+import { prepareBalesForPhysicalDeletionTx, type PhysicalBaleDeletionArgs } from "./prepareBalesForPhysicalDeletionTx";
+export { PhysicalBaleDeletionError, type PhysicalBaleDeletionArgs } from "./prepareBalesForPhysicalDeletionTx";
+import { removePhysicalBalesTx, type DeletedPhysicalBale } from "./removePhysicalBalesTx";
+export type { DeletedPhysicalBale } from "./removePhysicalBalesTx";
 
 /**
  * Queue lock must already be held. Explicitly reject duplicates, deleted
@@ -28,13 +28,10 @@ export async function deletePhysicalFactoryBalesTx(
   tx: PriorityScanTransaction,
   args: PhysicalBaleDeletionArgs
 ): Promise<DeletedPhysicalBale[]> {
-  const step1Result = await deletePhysicalFactoryBalesTxStep1(args, tx);
-  const { companyId, baleIds, actorId, actorName, reason, original, writtenOffCost } = step1Result;
-  const step2Result = await deletePhysicalFactoryBalesTxStep2(
-    { baleIds, original, companyId, actorName, actorId, reason },
-    tx
-  );
-  const { affectedOrderIds, inventoryEffects, removed } = step2Result;
+  const balesForPhysicalDeletion = await prepareBalesForPhysicalDeletionTx(args, tx);
+  const { companyId, baleIds, actorId, actorName, reason, original, writtenOffCost } = balesForPhysicalDeletion;
+  const removedBales = await removePhysicalBalesTx({ baleIds, original, companyId, actorName, actorId, reason }, tx);
+  const { affectedOrderIds, inventoryEffects, removed } = removedBales;
 
   await recordFactoryStockValueEventTx(tx, {
     companyId,

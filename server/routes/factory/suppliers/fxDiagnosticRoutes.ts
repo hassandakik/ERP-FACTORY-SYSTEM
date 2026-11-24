@@ -38,7 +38,7 @@ import {
 import { toMoney } from "../../../lib/money";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { registerFactoryFxDiagnosticRoutesPart1, ADMIN_ROLES } from "./registerFactoryFxDiagnosticRoutesPart1";
+import { registerSupplierFxDiagnosticRoute, ADMIN_ROLES } from "./registerSupplierFxDiagnosticRoute";
 
 const VALID_SOURCES: FxResolutionSource[] = ["container", "offload_additional_charge", "commission"];
 
@@ -71,7 +71,7 @@ interface RepairTokenPayload {
 }
 
 export function registerFactoryFxDiagnosticRoutes(app: Express) {
-  registerFactoryFxDiagnosticRoutesPart1(app);
+  registerSupplierFxDiagnosticRoute(app);
 
   // Safe repair: resolve ONE unresolved row's exchange rate by supplying the real,
   // explicitly-known rate. Admin/Developer-only. Defaults to a dry-run preview (which

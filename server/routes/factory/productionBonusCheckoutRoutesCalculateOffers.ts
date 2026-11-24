@@ -13,7 +13,7 @@ import {
   type Method,
   type Offer,
 } from "./productionBonusCheckoutRoutesCreditedCategories";
-import { calculateOffersPart1 } from "./calculateOffersPart1";
+import { loadProductionBonusOfferInputs } from "./loadProductionBonusOfferInputs";
 
 export async function calculateOffers(
   tx: DatabaseOrTransaction,
@@ -35,7 +35,7 @@ export async function calculateOffers(
     shownWeekly,
     rateForWorker,
     rateForCategory,
-  } = await calculateOffersPart1(tx, companyId, from, to, rosterDate);
+  } = await loadProductionBonusOfferInputs(tx, companyId, from, to, rosterDate);
   const result: Offer[] = [];
   for (const source of daily) {
     if (source.date < from || source.date > to || !rosterWorkerIds.has(source.workerId)) continue;

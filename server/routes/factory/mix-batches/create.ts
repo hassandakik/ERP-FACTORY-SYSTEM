@@ -14,9 +14,9 @@ import { writeDaybookEntry } from "../_helpers";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";
 import { toMoney } from "../../../lib/money";
 import { MixRawStockShortageError } from "../../../services/factory/mixRawStockQuantityGuard";
-import { handlePostFactoryMixBatchesStep1 } from "./handlePostFactoryMixBatchesStep1";
-import { handlePostFactoryMixBatchesStep2 } from "./handlePostFactoryMixBatchesStep2";
-import { handlePostFactoryMixBatchesStep3 } from "./handlePostFactoryMixBatchesStep3";
+import { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
+import { insertMixBatchTx } from "./insertMixBatchTx";
+import { consumeMixBatchSourcesTx } from "./consumeMixBatchSourcesTx";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createMixBatchInput } from "./mixBatchWriteSchemas";
 
@@ -27,8 +27,8 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
     validateRequest(createMixBatchInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = handlePostFactoryMixBatchesStep1(req, res);
-        if (step1Result.done) return step1Result.value;
+        const mixBatchCreateRequest = parseMixBatchCreateRequest(req, res);
+        if (mixBatchCreateRequest.done) return mixBatchCreateRequest.value;
         const {
           companyId,
           supplierSources,
@@ -41,17 +41,17 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
           batchDate,
           hasOpeningBatch,
           weightOf,
-        } = step1Result;
+        } = mixBatchCreateRequest;
 
         const result = await db.transaction(async (tx) => {
-          const step2Result = await handlePostFactoryMixBatchesStep2(
+          const mixBatch = await insertMixBatchTx(
             { companyId, hasOpeningBatch, openingBatchId, supplierSources, weightOf, batchDate },
             tx,
             req
           );
-          const { batchCode, mixCost, sourceRecords } = step2Result;
+          const { batchCode, mixCost, sourceRecords } = mixBatch;
 
-          return await handlePostFactoryMixBatchesStep3(
+          return await consumeMixBatchSourcesTx(
             {
               sources,
               companyId,

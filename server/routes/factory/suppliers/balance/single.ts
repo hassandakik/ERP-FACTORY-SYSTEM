@@ -18,14 +18,14 @@ import {
   loadFactorySupplierLedgerViews,
 } from "./factorySupplierLedger";
 import { loadFxAgentEurSupplierPayable } from "../../../../services/factory/fxAgentEurSupplierPayable";
-import { handleGetFactorySuppliersIdBalanceStep1 } from "./handleGetFactorySuppliersIdBalanceStep1";
+import { loadSupplierBalanceInputs } from "./loadSupplierBalanceInputs";
 
 export function registerSupplierBalanceSingleRoutes(app: Express) {
   app.get("/api/factory/suppliers/:id/balance", requireAuth, async (req: Request, res: Response) => {
     res.set("Cache-Control", "no-store");
     try {
-      const step1Result = await handleGetFactorySuppliersIdBalanceStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const supplierBalanceInputs = await loadSupplierBalanceInputs(req, res);
+      if (supplierBalanceInputs.done) return supplierBalanceInputs.value;
       const {
         companyId,
         supplierId,
@@ -36,7 +36,7 @@ export function registerSupplierBalanceSingleRoutes(app: Express) {
         balanceFxUnresolved,
         allFxTransfers,
         offloadAdditionalChargesForSupplier,
-      } = step1Result;
+      } = supplierBalanceInputs;
 
       // computeBalance: TRUE BROKER BALANCE MODEL.
       // Commission from a supplier's own containers is included in the supplier's balance.

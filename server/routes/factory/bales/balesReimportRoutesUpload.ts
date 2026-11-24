@@ -1,6 +1,6 @@
 /**
  * The spreadsheet upload step of the bale reimport and bulk-rename routes
- * (./registerBalesReimportRoutesPart1.ts, ./balesReimportRoutes.ts), run as
+ * (./registerBaleReimportRoute.ts, ./balesReimportRoutes.ts), run as
  * middleware so validateRequest sees the multipart form fields multer parsed.
  * The size limit depends on the session role, so multer is built per request.
  * A missing file is left to the handlers, which answer "No file uploaded".

@@ -25,10 +25,7 @@ import { eq, and, sql, inArray } from "drizzle-orm";
 import { getProformaCapacitySnapshot } from "../customer-orders/proformaCapacity";
 import { normalizeLoadingArticleCode } from "../customer-orders/bale-scanning/proformaScanPolicy";
 import { normalizeProformaDestination } from "./destination";
-import {
-  registerFactoryCustomerProformaCrudRoutesPart1,
-  type ProformaLineRow,
-} from "./registerFactoryCustomerProformaCrudRoutesPart1";
+import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";
 
 export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
   // Authoritative capacity read contract. Keep the summary list compact; screens
@@ -137,7 +134,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
     }
   });
 
-  registerFactoryCustomerProformaCrudRoutesPart1(app);
+  registerProformaListRoute(app);
 
   app.put(
     "/api/factory/customer-proformas/:id",

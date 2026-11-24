@@ -4,7 +4,7 @@ import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
 
-import { registerEmployeeNetPositionRoutesPart1 } from "./registerEmployeeNetPositionRoutesPart1";
+import { registerNetPositionReportRoute } from "./registerNetPositionReportRoute";
 
 export function registerEmployeeNetPositionRoutes(app: Express) {
   // The Net Position evidence drill-down shares the parent page's Factory
@@ -31,7 +31,7 @@ export function registerEmployeeNetPositionRoutes(app: Express) {
     }
   });
 
-  registerEmployeeNetPositionRoutesPart1(app);
+  registerNetPositionReportRoute(app);
 
   // ─── Payroll Payable Breakdown (view-only, for Net Position page) ────────────
   // GET /api/factory/net-position/payroll-breakdown

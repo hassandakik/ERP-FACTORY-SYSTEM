@@ -15,7 +15,7 @@ import {
   positiveInt,
   writeAllocationAudit,
 } from "./container-plan-allocationsLoadCustomerDemand";
-import { registerV5ContainerPlanAllocationRoutesPart1 } from "./registerV5ContainerPlanAllocationRoutesPart1";
+import { registerV5ContainerAllocationRoutes } from "./registerV5ContainerAllocationRoutes";
 import { z } from "zod";
 import {
   emptyBody,
@@ -33,7 +33,7 @@ const releaseAllocationInput = {
 } satisfies RequestSchemas;
 
 export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
-  registerV5ContainerPlanAllocationRoutesPart1(app);
+  registerV5ContainerAllocationRoutes(app);
 
   // Release a customer's whole reservation on one container.
   app.delete(
