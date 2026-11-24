@@ -93,6 +93,8 @@ export function resolveTemplateBinding(binding: TemplateBinding, reportingDate: 
 /** Compile saved, relative period rules into a validated Phase 5 request. */
 export function compileTemplateSnapshot(definition: TemplateDefinition, reportingDate: string, timezone: string) {
   const value = templateDefinitionSchema.parse(definition);
+  // Static-only layouts have no source read; the renderer must handle this explicitly.
+  if (!value.bindings.length) return null;
   return reportSnapshotRequestSchema.parse({
     reportingDate, timezone,
     datasets: value.bindings.map((b) => ({ key: b.key, request: resolveTemplateBinding(b, reportingDate) })),

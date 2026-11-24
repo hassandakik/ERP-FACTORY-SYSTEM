@@ -1,8 +1,7 @@
 import type { z } from "zod";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
-import { assertIndependentReportTransaction, authorizeReportSource, type ReportSourceGrant } from "./sourceEngine";
-import { reportSourceRequestSchema } from "@shared/reportBuilder/dataSources";
-import { resolveTemplateBinding, type TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
+import { assertIndependentReportTransaction } from "./sourceEngine";
+import type { TemplateBinding, TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 
 export class TemplateError extends Error {
   constructor(readonly code: "INVALID_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "ARCHIVED" |
@@ -18,7 +17,9 @@ export interface TemplateGrant {
   actorId: string;
   canManage(action: TemplateAction, companyId: number, templateId?: string): Promise<boolean>;
   canUseArtifact(companyId: number, artifactId: string): Promise<boolean>;
-  sourceGrant: ReportSourceGrant;
+  // Authorize the saved selection AND its period policy (not a fabricated date).
+  // Runtime source grants still apply separately at each actual capture.
+  canBindSource(companyId: number, binding: TemplateBinding): Promise<boolean>;
   // Required future validation integration; absent means publishing is disabled.
   validateForPublish?(input: { companyId: number; templateId: string; versionId: string;
     definition: TemplateDefinition; sourceArtifactId: string | null }): Promise<{ ok: boolean }>;
@@ -43,11 +44,17 @@ export async function templateContext(grant: TemplateGrant, action: TemplateActi
 }
 
 export async function authorizeDefinition(context: TemplateContext, definition: TemplateDefinition): Promise<void> {
+  const scope = getDatabaseScopeRuntimeContext();
+  if (!scope || scope.kind !== "tenant" || scope.companyId !== context.companyId) {
+    throw new TemplateError("FORBIDDEN", "Template tenant scope changed");
+  }
+  const allowed = new Set([scope.companyId, ...(scope.scopeMode === "authorized-companies" ? scope.authorizedCompanyIds : [])]);
   for (const binding of definition.bindings) {
-    // Authorization applies to the entire saved selection. Actual run dates and
-    // current effective permissions must be checked again during generation.
-    const date = binding.period.mode === "report-date" && binding.period.from ? binding.period.from : "2099-12-31";
-    const request = reportSourceRequestSchema.parse(resolveTemplateBinding(binding, date));
-    await authorizeReportSource(request, context.grant.sourceGrant);
+    for (const companyId of binding.companyIds) {
+      if (!allowed.has(companyId) || typeof context.grant.canBindSource !== "function" ||
+          await context.grant.canBindSource(companyId, structuredClone(binding)) !== true) {
+        throw new TemplateError("FORBIDDEN", "Template source permission denied");
+      }
+    }
   }
 }

@@ -103,7 +103,10 @@ export async function publishReportTemplate(input: unknown, grant: TemplateGrant
 export async function duplicateReportTemplate(input: unknown, grant: TemplateGrant) {
   const command = parseCommand(copyTemplateSchema, input);
   const context = await templateContext(grant, "duplicate", command.templateId);
-  await templateContext(grant, "create");
+  const destination = await templateContext(grant, "create");
+  if (destination.companyId !== context.companyId || destination.actorId !== context.actorId) {
+    throw new TemplateError("FORBIDDEN", "Template principal changed");
+  }
   return db.transaction(async (tx) => {
     const repo = new TemplateRepository(tx, context);
     const original = await repo.getTemplate(command.templateId, true);
