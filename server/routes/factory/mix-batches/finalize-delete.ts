@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -93,6 +94,15 @@ export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
               return record;
             }
           );
+        });
+        notifyFactoryCommitted({
+          eventType: "FACTORY_MIX_BATCH_COMPLETED",
+          companyId,
+          entityType: "factory_mix_batch",
+          entityId: updated.id,
+          userId: req.session.userId,
+          reference: updated.batchCode,
+          title: "Factory mix batch completed",
         });
         res.json(updated);
       } catch (error: unknown) {

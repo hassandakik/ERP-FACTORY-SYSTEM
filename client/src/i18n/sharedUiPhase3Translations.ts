@@ -7,6 +7,7 @@ import { phase3SharedUiTranslationsPart4 } from "./sharedUiPhase3Translations.pa
 import { phase3SharedUiTranslationsPart5 } from "./sharedUiPhase3Translations.part5";
 import { phase3SharedUiTranslationsPart6 } from "./sharedUiPhase3Translations.part6";
 import { phase3SharedUiTranslationsPart7 } from "./sharedUiPhase3Translations.part7";
+import { phase3SharedUiTranslationsPart8 } from "./sharedUiPhase3Translations.part8";
 import { phase3RemainingTranslationsPart01 } from "./phase3RemainingTranslations.part01";
 import { phase3RemainingTranslationsPart02 } from "./phase3RemainingTranslations.part02";
 import { phase3RemainingTranslationsPart03 } from "./phase3RemainingTranslations.part03";
@@ -56,6 +57,7 @@ export const phase3SharedUiTranslations: readonly Phase3SharedUiEntry[] = [
   ...phase3SharedUiTranslationsPart5,
   ...phase3SharedUiTranslationsPart6,
   ...phase3SharedUiTranslationsPart7,
+  ...phase3SharedUiTranslationsPart8,
   ...phase3RemainingTranslationsPart01,
   ...phase3RemainingTranslationsPart02,
   ...phase3RemainingTranslationsPart03,

@@ -1,6 +1,7 @@
 import { HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import type { Express } from "express";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -259,6 +260,15 @@ export function registerContainerFreightWriteRoutes(app: Express) {
           }
           return updated;
         })
+      );
+      notifyErpCommitted(
+        "ERP_PURCHASE_ORDER_UPDATED",
+        req.session.currentCompanyId,
+        "purchase_order",
+        updatedPO.id,
+        req.session.userId,
+        String(updatedPO.poNumber ?? updatedPO.id),
+        "ERP purchase order updated"
       );
       res.json(updatedPO);
     } catch (error: unknown) {

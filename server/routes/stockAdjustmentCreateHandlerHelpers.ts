@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { storage } from "../storage";
 import { logger } from "../lib/logger";
+import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import { companies, locations } from "@shared/schema";
 import { DuplicateStockAdjustmentError } from "../storage/stock-ops/transfers-create";
 import { infrastructurePostingIdentity } from "../services/accounting/infrastructureVoucherIdentity";
@@ -128,6 +129,15 @@ export async function createWithVoucher(
       adjustmentId: created.adjustment.id,
       durationMs: Date.now() - input.startedAt,
     });
+    notifyErpCommitted(
+      "ERP_STOCK_ADJUSTMENT_CREATED",
+      companyId,
+      "stock_adjustment",
+      created.adjustment.id,
+      req.session.userId,
+      created.voucher.voucherNumber,
+      "ERP stock adjustment created"
+    );
     return res.status(201).json(created);
   } catch (error: unknown) {
     if (error instanceof DuplicateStockAdjustmentError) {

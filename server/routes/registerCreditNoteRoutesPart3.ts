@@ -1,5 +1,6 @@
 // Extracted from ./creditNoteRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
+import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import { getErrorMessage, HttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 
@@ -36,6 +37,15 @@ export function registerCreditNoteRoutesPart3(app: Express) {
           return edited;
         });
 
+        notifyErpCommitted(
+          "ERP_CREDIT_NOTE_UPDATED",
+          companyId,
+          "voucher",
+          voucherId,
+          req.session.userId,
+          String(noteType),
+          "ERP credit/debit note updated"
+        );
         res.json({ success: true, voucherId, message: `${noteType} updated successfully` });
       } catch (error: unknown) {
         if (error instanceof CreditNoteRefusal) return res.status(error.status).json(error.body);

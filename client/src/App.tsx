@@ -148,7 +148,7 @@ function ServerRestartWatcher() {
 }
 
 function AuthenticatedRoot() {
-  const { user, isLoading, error, handleLogout } = useAuthenticatedUser();
+  const { user, isLoading, error, handleLogout } = useAuthenticatedUser({ managePushAccount: true });
   // Plan batch 5: with no connection at all, a laptop with a cold-start ticket
   // may open its prepared data read-only instead of waiting to reconnect.
   const coldStartAvailable = useColdStartTicketAvailable(Boolean(error) && !user);

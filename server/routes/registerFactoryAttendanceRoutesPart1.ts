@@ -1,5 +1,6 @@
 // Extracted from ./factoryAttendanceRoutes.ts
 import type { Database } from "../db";
+import { notifyFactoryCommitted } from "../lib/factoryLifecycleNotifications";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { z } from "zod";
@@ -239,6 +240,18 @@ export function registerFactoryAttendanceRoutesPart1(app: Express, requireAuth: 
           }
         });
 
+        if (records.length > 0) {
+          notifyFactoryCommitted({
+            eventType: "FACTORY_ATTENDANCE_UPDATED",
+            companyId,
+            entityType: "factory_attendance",
+            entityId: records[0].workerId,
+            userId: req.session.userId,
+            reference: `${records.length} attendance records saved`,
+            title: "Factory attendance updated",
+            isUpdate: true,
+          });
+        }
         res.json({ success: true, count: records.length });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });

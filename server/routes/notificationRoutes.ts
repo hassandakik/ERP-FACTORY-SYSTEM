@@ -11,9 +11,11 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../lib/validateRequest";
-import { notifications, notificationRules, users, companies, customerOrders } from "@shared/schema";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { notifications, notificationRules, users, userCompanyRoles, companies, customerOrders } from "@shared/schema";
+import { eq, and, desc, sql, inArray, lt } from "drizzle-orm";
 import { NOTIFICATION_EVENT_TYPES } from "../lib/notificationService";
+import { notificationHistoryQuery } from "../lib/notificationHistoryQuery";
+import { registerPushSubscriptionRoutes } from "./notificationPushRoutes";
 
 const ALLOWED_ROLES = ["Developer", "Admin"];
 
@@ -36,6 +38,7 @@ const markNotificationReadInput = {
 const markAllNotificationsReadInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerNotificationRoutes(app: Express) {
+  registerPushSubscriptionRoutes(app);
   // GET /api/notifications — current user's notifications for the active company, enriched with triggered-by username
   app.get(
     "/api/notifications",
@@ -45,20 +48,40 @@ export function registerNotificationRoutes(app: Express) {
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
         if (!userId) return res.status(401).json({ message: "Not authenticated" });
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
 
-        const unreadOnly = req.query.unread === "true";
-        const typeFilter = req.query.type as string | undefined;
-        const limit = Math.min(parseInt((req.query.limit as string) || "60"), 100);
+        const parsed = notificationHistoryQuery.safeParse(req.query);
+        if (!parsed.success) return res.status(400).json({ message: "Invalid notification query" });
+        const { unread, type: typeFilter, limit = 60, beforeId, history } = parsed.data;
+        const unreadOnly = unread === "true";
+        if (beforeId !== undefined && history !== "true") {
+          return res.status(400).json({ message: "History cursor requires history mode" });
+        }
 
         const conditions = [eq(notifications.recipientUserId, userId)];
         // Scope to the currently-selected company
-        if (companyId) conditions.push(eq(notifications.companyId, companyId));
+        conditions.push(eq(notifications.companyId, companyId));
         if (unreadOnly) conditions.push(eq(notifications.isRead, false));
+        if (beforeId !== undefined) conditions.push(lt(notifications.id, beforeId));
         if (typeFilter && typeFilter !== "all") {
           if (typeFilter === "loading") {
             conditions.push(sql`${notifications.eventType} IN ('LOADING_STARTED','LOADING_FINALIZED')`);
           } else if (typeFilter === "invoice") {
             conditions.push(sql`${notifications.eventType} IN ('INVOICE_PENDING','INVOICE_FINALIZED')`);
+          } else if (typeFilter === "factory") {
+            conditions.push(
+              inArray(
+                notifications.eventType,
+                Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("FACTORY_"))
+              )
+            );
+          } else if (typeFilter === "erp") {
+            conditions.push(
+              inArray(
+                notifications.eventType,
+                Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("ERP_"))
+              )
+            );
           } else if (typeFilter === "intercompany") {
             conditions.push(eq(notifications.eventType, "INTERCOMPANY_REQUEST"));
           }
@@ -68,7 +91,7 @@ export function registerNotificationRoutes(app: Express) {
           .select()
           .from(notifications)
           .where(and(...conditions))
-          .orderBy(desc(notifications.createdAt))
+          .orderBy(history === "true" ? desc(notifications.id) : desc(notifications.createdAt), desc(notifications.id))
           .limit(limit);
 
         // Enrich with triggeredBy username
@@ -154,9 +177,9 @@ export function registerNotificationRoutes(app: Express) {
       try {
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
-        if (!userId) return res.json({ count: 0 });
+        if (!userId || !companyId) return res.json({ count: 0 });
         const conds = [eq(notifications.recipientUserId, userId), eq(notifications.isRead, false)];
-        if (companyId) conds.push(eq(notifications.companyId, companyId));
+        conds.push(eq(notifications.companyId, companyId));
         const [row] = await db
           .select({ count: sql<number>`COUNT(*)::int` })
           .from(notifications)
@@ -177,11 +200,18 @@ export function registerNotificationRoutes(app: Express) {
       try {
         const userId = req.session?.userId;
         const id = parseInt(validatedInput(req, markNotificationReadInput).params.id);
-        if (!userId || isNaN(id)) return res.status(400).json({ message: "Invalid request" });
+        const companyId = req.session?.currentCompanyId;
+        if (!userId || !companyId || isNaN(id)) return res.status(400).json({ message: "Invalid request" });
         await db
           .update(notifications)
           .set({ isRead: true, readAt: new Date() })
-          .where(and(eq(notifications.id, id), eq(notifications.recipientUserId, userId)));
+          .where(
+            and(
+              eq(notifications.id, id),
+              eq(notifications.recipientUserId, userId),
+              eq(notifications.companyId, companyId)
+            )
+          );
         res.json({ ok: true });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
@@ -199,6 +229,7 @@ export function registerNotificationRoutes(app: Express) {
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
         if (!userId) return res.status(401).json({ message: "Not authenticated" });
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
         const conds = [eq(notifications.recipientUserId, userId), eq(notifications.isRead, false)];
         if (companyId) conds.push(eq(notifications.companyId, companyId));
         await db
@@ -222,7 +253,13 @@ export function registerNotificationRoutes(app: Express) {
         if (!ALLOWED_ROLES.includes(role ?? "")) {
           return res.status(403).json({ message: "Forbidden" });
         }
-        const rules = await db.select().from(notificationRules).orderBy(notificationRules.eventType);
+        const companyId = req.session?.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
+        const rules = await db
+          .select()
+          .from(notificationRules)
+          .where(eq(notificationRules.companyId, companyId))
+          .orderBy(notificationRules.eventType);
         res.json(rules);
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
@@ -249,18 +286,54 @@ export function registerNotificationRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid eventType" });
         }
 
-        // Replace rules for this event type
-        await db.delete(notificationRules).where(eq(notificationRules.eventType, eventType));
-        if (recipientUserIds.length > 0) {
-          await db.insert(notificationRules).values(
-            recipientUserIds.map((uid: string) => ({
-              eventType,
-              recipientUserId: uid,
-              isEnabled: true,
-            }))
-          );
+        const companyId = req.session?.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
+        const uniqueRecipients = [...new Set(recipientUserIds)];
+        if (uniqueRecipients.length > 200) return res.status(400).json({ message: "Too many recipients" });
+        if (uniqueRecipients.some((id) => typeof id !== "string" || !id.trim())) {
+          return res.status(400).json({ message: "Invalid recipient" });
         }
-        const updated = await db.select().from(notificationRules).where(eq(notificationRules.eventType, eventType));
+        // Never use a global user list for a company-specific event.
+        const eligible =
+          uniqueRecipients.length === 0
+            ? []
+            : await db
+                .select({ userId: userCompanyRoles.userId })
+                .from(userCompanyRoles)
+                .innerJoin(users, eq(users.id, userCompanyRoles.userId))
+                .where(
+                  and(
+                    eq(userCompanyRoles.companyId, companyId),
+                    eq(users.active, true),
+                    inArray(userCompanyRoles.userId, uniqueRecipients)
+                  )
+                );
+        const valid = new Set(eligible.map((r) => r.userId));
+        if (uniqueRecipients.some((id) => !valid.has(id))) {
+          return res.status(400).json({ message: "Recipient is not an active member of this company" });
+        }
+        // Replace is a single atomic operation; a failed insert leaves previous
+        // rules unchanged. Same-company concurrent replacements are serialized.
+        const updated = await db.transaction(async (tx) => {
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${companyId + ":" + eventType}, 0))`);
+          await tx
+            .delete(notificationRules)
+            .where(and(eq(notificationRules.companyId, companyId), eq(notificationRules.eventType, eventType)));
+          if (uniqueRecipients.length > 0) {
+            await tx.insert(notificationRules).values(
+              uniqueRecipients.map((recipientUserId) => ({
+                companyId,
+                eventType,
+                recipientUserId,
+                isEnabled: true,
+              }))
+            );
+          }
+          return tx
+            .select()
+            .from(notificationRules)
+            .where(and(eq(notificationRules.companyId, companyId), eq(notificationRules.eventType, eventType)));
+        });
         res.json(updated);
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });
@@ -278,12 +351,16 @@ export function registerNotificationRoutes(app: Express) {
         if (!ALLOWED_ROLES.includes(role ?? "")) {
           return res.status(403).json({ message: "Forbidden" });
         }
+        const companyId = req.session?.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
         const allUsers = await db
-          .select({ id: users.id, username: users.username })
+          .selectDistinct({ id: users.id, username: users.username })
           .from(users)
+          .innerJoin(userCompanyRoles, eq(users.id, userCompanyRoles.userId))
           .where(
             and(
               eq(users.active, true),
+              eq(userCompanyRoles.companyId, companyId),
               sql`${users.id} NOT IN (SELECT DISTINCT user_id FROM user_company_roles WHERE role = 'Developer')`
             )
           )

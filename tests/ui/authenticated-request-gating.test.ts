@@ -20,7 +20,7 @@ describe("authenticated request gating", () => {
   it("does not mount protected providers or widgets before /api/auth/me succeeds", () => {
     const app = source("client/src/App.tsx");
     const authenticatedRoot = app.indexOf("function AuthenticatedRoot()");
-    const authQuery = app.indexOf("useAuthenticatedUser()", authenticatedRoot);
+    const authQuery = app.indexOf("useAuthenticatedUser(", authenticatedRoot);
     const authLoadingGuard = app.indexOf("if (isLoading || error || !user)", authQuery);
     const companyProvider = app.indexOf("<CompanyProvider>", authLoadingGuard);
 

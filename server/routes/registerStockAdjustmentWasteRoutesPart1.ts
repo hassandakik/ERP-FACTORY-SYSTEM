@@ -6,6 +6,7 @@ import { db } from "../db";
 import { storage } from "../storage";
 import { requireAuth, requireNonPOS } from "../auth";
 import { logger } from "../lib/logger";
+import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import {
   locations,
   stockAdjustmentVouchers,
@@ -151,6 +152,15 @@ export function registerStockAdjustmentWasteRoutesPart1(app: Express) {
           itemsForStorage
         );
 
+        notifyErpCommitted(
+          "ERP_STOCK_ADJUSTMENT_UPDATED",
+          companyId,
+          "stock_adjustment",
+          id,
+          req.session.userId,
+          String(id),
+          "ERP stock adjustment updated"
+        );
         res.json(updated);
       } catch (error: unknown) {
         logger.error("[Stock Adjustment PUT] Error:", { error: getErrorMessage(error) });
