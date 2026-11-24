@@ -40,7 +40,7 @@ export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPe
         <DialogHeader>
           <DialogTitle>Change Broker / Unlink Supplier</DialogTitle>
           <DialogDescription>
-            {supplier.name} is currently linked to {currentBroker?.name ?? "its existing broker"}.
+            {supplier.name} — <span>Current broker</span>: {currentBroker?.name ?? supplier.parentId}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
