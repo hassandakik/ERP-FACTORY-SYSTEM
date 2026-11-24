@@ -9,10 +9,17 @@ const fail = (message: string): never => {
   throw new WorksheetLayoutError("INVALID_FIELD", message);
 };
 const norm = (value: unknown) => (typeof value === "string" ? value.trim().toLowerCase() : "");
+/**
+ * Whole cents only, judged on the value rather than its text: numeric(20,4)
+ * columns render 100.0000, which is exact cents. Sub-cent values are refused,
+ * never rounded.
+ */
 const amount = (value: unknown): Decimal => {
-  if (typeof value !== "string" || !/^-?\d+(\.\d{1,2})?$/.test(value) || value.length > 60)
+  if (typeof value !== "string" || value.length > 60 || !/^-?\d+(\.\d+)?$/.test(value))
     return fail("Missing or invalid duty amount");
-  return new D(value);
+  const parsed = new D(value);
+  if (parsed.decimalPlaces() > 2) return fail("Duty amount must be a whole number of cents");
+  return parsed;
 };
 const validDay = (value: unknown): value is string => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

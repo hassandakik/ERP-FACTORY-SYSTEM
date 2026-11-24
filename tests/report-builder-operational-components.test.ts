@@ -276,6 +276,17 @@ describe("operational components", () => {
     }
     expect(() => allocateDutyEstimate([{ ...rows[0], dutyFee: null }], balance("0"), duties, day)).toThrow();
   });
+  it("accepts scale-four Supplier Partner duty fees that are exact cents and refuses sub-cent fees", () => {
+    const rows = [deriveLogisticsRow(row(1), duties, day)];
+    const exact = allocateDutyEstimate([{ ...rows[0], dutyFee: "100.0000" }], balance("0"), duties, day);
+    const text = allocateDutyEstimate([{ ...rows[0], dutyFee: "100.00" }], balance("0"), duties, day);
+    expect(exact.map((r) => [r.estimatedClearedUsd, r.estimatedRemainingUsd])).toEqual(
+      text.map((r) => [r.estimatedClearedUsd, r.estimatedRemainingUsd])
+    );
+    expect(() => allocateDutyEstimate([{ ...rows[0], dutyFee: "100.0050" }], balance("0"), duties, day)).toThrow(
+      "whole number of cents"
+    );
+  });
   it("prevents duty allocation based on a selected subset of containers", () => {
     const def = definition("duties");
     def.bindings[0].recordIds = [1];
