@@ -29,29 +29,34 @@ const idFields = [f("companyId", "t.company_id", "integer", false), f("recordId"
 export const money = (key: string, expression: string) => f(key, expression + "::text", "decimal");
 export const date = (key: string, expression: string) => f(key, expression + "::text", "date");
 export const stamp = (key: string, expression: string) => f(key, expression + "::text", "timestamp");
+export interface RecordSourceDetails {
+  notes: string;
+  predicate?: string;
+  dateExpression?: string;
+  basis?: ReportSourceDescriptor["basis"];
+}
 export function source(
   id: ReportSourceId,
   label: string,
   fromSql: string,
   fields: Field[],
-  notes: string,
-  options: { predicate?: string; dateExpression?: string; basis?: ReportSourceDescriptor["basis"] } = {}
+  details: RecordSourceDetails
 ): RecordSource {
   const all = [...idFields, ...fields];
   return {
     descriptor: {
       id,
       label,
-      basis: options.basis ?? "current-state",
+      basis: details.basis ?? "current-state",
       columns: all.map(({ key, type, nullable }) => ({ key, type, nullable })),
-      notes,
+      notes: details.notes,
     },
     fromSql,
     company: "t.company_id",
     id: "t.id",
     fields: all,
-    predicate: options.predicate,
-    dateExpression: options.dateExpression,
+    predicate: details.predicate,
+    dateExpression: details.dateExpression,
   };
 }
 
@@ -84,8 +89,8 @@ export const RECORD_SOURCES = [
       money("originalDebit", "t.transaction_debit_amount"),
       money("originalCredit", "t.transaction_credit_amount"),
     ],
-    "Raw posted lines, not a canonical party statement or running balance.",
     {
+      notes: "Raw posted lines, not a canonical party statement or running balance.",
       predicate: "v.deleted_at IS NULL AND v.optional = false",
       dateExpression: "COALESCE(v.effective_date, v.voucher_date)",
       basis: "recorded-transaction",
@@ -119,8 +124,8 @@ export const RECORD_SOURCES = [
       f("carrier", "t.tracking_detected_carrier"),
       stamp("trackingCheckedAt", "t.tracking_last_checked_at"),
     ],
-    "Owner-company records only; stored amounts are not recomputed landed costs or destination GIT totals.",
     {
+      notes: "Owner-company records only; stored amounts are not recomputed landed costs or destination GIT totals.",
       predicate: "t.deleted_at IS NULL",
     }
   ),
@@ -149,8 +154,8 @@ export const RECORD_SOURCES = [
       f("location", "t.tracking_last_location"),
       stamp("trackingCheckedAt", "t.tracking_last_checked_at"),
     ],
-    "Factory amounts retain their original meaning and currency; not equivalent to ERP grand total.",
     {
+      notes: "Factory amounts retain their original meaning and currency; not equivalent to ERP grand total.",
       predicate: "t.deleted_at IS NULL",
     }
   ),
@@ -180,7 +185,7 @@ export const RECORD_SOURCES = [
       f("freightStatus", "g.freight_status"),
       f("trackingLink", "g.tracking_link"),
     ],
-    "Separate source identity; tracking status is not lifecycle status."
+    { notes: "Separate source identity; tracking status is not lifecycle status." }
   ),
   source(
     "supplier-partner-prepayments",
@@ -195,7 +200,7 @@ export const RECORD_SOURCES = [
       money("amountUsedUsd", "t.amount_used_usd"),
       f("voucherId", "t.voucher_id", "integer"),
     ],
-    "Current prepaid register, not an independently reconciled duty settlement."
+    { notes: "Current prepaid register, not an independently reconciled duty settlement." }
   ),
   source(
     "supplier-partner-offloads",
@@ -209,8 +214,8 @@ export const RECORD_SOURCES = [
       money("totalLandedCostUsd", "t.total_landed_cost_usd"),
       money("totalFinalCostUsd", "t.total_final_cost_usd"),
     ],
-    "Recorded offload events, not distinct physical-container counts.",
     {
+      notes: "Recorded offload events, not distinct physical-container counts.",
       dateExpression: "t.offload_date",
       basis: "recorded-transaction",
     }
@@ -220,7 +225,7 @@ export const RECORD_SOURCES = [
     "Transporter due-date overrides",
     "transporter_entry_due_dates t",
     [f("voucherEntryId", "t.voucher_entry_id", "integer"), date("dueDate", "t.due_date")],
-    "Manual due-date overrides; computed payment terms are a later statement adapter."
+    { notes: "Manual due-date overrides; computed payment terms are a later statement adapter." }
   ),
   source(
     "transporter-allocations",
@@ -231,7 +236,7 @@ export const RECORD_SOURCES = [
       f("creditEntryId", "t.credit_entry_id", "integer"),
       money("allocatedAmount", "t.allocated_amount"),
     ],
-    "Stored allocations only; never triggers reallocation or represents actual payment independently."
+    { notes: "Stored allocations only; never triggers reallocation or represents actual payment independently." }
   ),
   source(
     "retail-completed-sales",
@@ -247,8 +252,8 @@ export const RECORD_SOURCES = [
       f("accountingVoucherId", "t.accounting_voucher_id", "integer"),
       stamp("createdAt", "t.created_at"),
     ],
-    "Gross completed sale records only; no net sales, returns, profit or currency conversion.",
     {
+      notes: "Gross completed sale records only; no net sales, returns, profit or currency conversion.",
       predicate: "t.status = 'completed' AND t.canceled_at IS NULL",
     }
   ),
@@ -267,7 +272,7 @@ export const RECORD_SOURCES = [
       money("guaranteeAmount", "t.guarantee_amount"),
       f("isInternal", "t.is_internal", "boolean"),
     ],
-    "Current contract records; not recognized revenue."
+    { notes: "Current contract records; not recognized revenue." }
   ),
   source(
     "property-posted-payments",
@@ -284,8 +289,8 @@ export const RECORD_SOURCES = [
       f("forYear", "t.for_year", "integer"),
       f("forMonth", "t.for_month", "integer"),
     ],
-    "Posted payment register; does not replace ledger reconciliation.",
     {
+      notes: "Posted payment register; does not replace ledger reconciliation.",
       predicate: "t.posting_status = 'POSTED'",
       dateExpression: "t.payment_date",
       basis: "recorded-transaction",
@@ -303,8 +308,7 @@ export const RECORD_SOURCES = [
       f("stockGroupId", "t.stock_group_id", "integer"),
       money("reorderLevel", "t.reorder_level"),
     ],
-    "Master records only, not current stock quantities or valuation.",
-    { predicate: "t.deleted_at IS NULL" }
+    { notes: "Master records only, not current stock quantities or valuation.", predicate: "t.deleted_at IS NULL" }
   ),
   source(
     "factory-bale-records",
@@ -319,8 +323,10 @@ export const RECORD_SOURCES = [
       stamp("pressedAt", "t.pressed_at"),
       stamp("finalizedAt", "t.finalized_at"),
     ],
-    "Current non-deleted bale records; not a certified production or stock report.",
-    { predicate: "t.deleted_at IS NULL" }
+    {
+      notes: "Current non-deleted bale records; not a certified production or stock report.",
+      predicate: "t.deleted_at IS NULL",
+    }
   ),
 ] as const;
 

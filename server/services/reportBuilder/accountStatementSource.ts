@@ -44,18 +44,23 @@ export const ACCOUNT_STATEMENT_DESCRIPTOR: ReportSourceDescriptor = {
     ...["debit", "credit", "runningBalance"].map((key) => ({ key, type: "decimal" as const, nullable: false })),
   ],
 };
-export async function readAccountStatement(
-  tx: DatabaseOrTransaction,
-  request: ReportSourceRequest,
-  companyId: number,
-  remaining: number
-) {
+/** One explicit account and an as-of date, with room for opening and closing rows. */
+function statementSelection(request: ReportSourceRequest, remaining: number) {
   const kind = request.accountKind,
     id = request.recordIds?.[0],
     asOf = request.asOf;
   if (!kind || !id || !asOf || request.recordIds?.length !== 1)
     throw new ReportSourceError("INVALID_REQUEST", "Explicit statement account required");
   if (remaining < 2) throw new ReportSourceError("SOURCE_LIMIT", "Statement requires opening and closing rows");
+  return { kind, id, asOf };
+}
+export async function readAccountStatement(
+  tx: DatabaseOrTransaction,
+  request: ReportSourceRequest,
+  companyId: number,
+  remaining: number
+) {
+  const { kind, id, asOf } = statementSelection(request, remaining);
   const [account] = await readAccountBalances(tx, { ...request, source: "account-balances" }, companyId);
   const column = kind === "customer" ? null : (fields[kind] as PartyTargetColumn);
   let predicate =
