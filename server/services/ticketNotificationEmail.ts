@@ -1,3 +1,4 @@
+// Extracted from ./ticketNotifications.ts
 import nodemailer from "nodemailer";
 
 /** Keep the existing SMTP readiness contract separate from the outbox worker. */

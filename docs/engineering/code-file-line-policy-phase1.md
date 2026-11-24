@@ -98,7 +98,7 @@ feature work, where it can be done without artificial fragmentation.
 1. Unified engineering standards — implementation on dedicated branch; verification pending.
 2. Complete repository census and structural audit — tooling implemented; census execution and candidate review pending.
 3. Regression safety foundation — focused suite manifest and evidence gate implemented; execution and gap review pending.
-4. Backend God-file elimination — started; SMTP provider extraction implemented, financial refactors blocked pending census and regression evidence.
+4. Backend God-file elimination — SMTP and approved WhatsApp workbook/alias extraction implemented; financial refactors blocked pending census and regression evidence.
 5. Frontend God-file elimination — pending.
 6. God-function elimination — pending.
 7. God-module and dependency restructuring — pending.
@@ -125,3 +125,7 @@ List with `npm run test:architecture-regression -- --list`. Run `npm run test:ar
 Extracted ticket SMTP readiness and transport into `server/services/ticketNotificationEmail.ts`; the original scheduler entry point, database queries, authorization, outbox transaction boundaries, provider uncertainty and retry semantics remain in place. Added direct mocked provider tests and included the existing ticket worker database behavior suite in the focused regression manifest. The manifest now covers 12 domains, 54 backend suites and 16 frontend suites. Phase 3 counts above describe the initial snapshot.
 
 The financial/service review queue includes monetary FX valuation, factory stock journal, dispatch posting/reconciliation, account migration, credit sales imports, mix-batch top-up, payroll, container costing and daybook pagination. This list is preliminary, not a completed census. Do not move financial or inventory behavior until the Phase 2 report and Phase 3 baseline lanes pass; individual sensitive candidates need specific characterization evidence before extraction. Phase 4 completion requires a fresh structural census, reviewed exceptions, no unjustified backend over-cap files and successful behavior regression checks.
+
+### Phase 4 continuation — stock transfer WhatsApp delivery
+
+The delivery worker retains scheduling, feature flags, maintenance scope, claim and completion transactions and provider dispatch. Immutable workbook rendering/storage/checksum validation and same-chat alias reconciliation are now separate modules; their bodies are moved without changing SQL, conditions, or retry limits. The retry limit is passed from the original owner. Existing module-family contract checks still see both extracted siblings. The existing database worker and Phase 5/6 contract tests are included in the focused regression manifest (57 backend, 16 frontend). No tests or census results are claimed until execution evidence is available.

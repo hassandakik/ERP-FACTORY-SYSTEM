@@ -155,7 +155,10 @@
       "domain": "notifications",
       "backend": [
         "tests/ticket-notifications-worker-coverage.test.ts",
-        "tests/ticket-notification-email-behavior.test.ts"
+        "tests/ticket-notification-email-behavior.test.ts",
+        "tests/stock-transfer-order-wa-delivery-worker-coverage.test.ts",
+        "tests/stock-transfer-order-wa-phase5-contract.test.ts",
+        "tests/stock-transfer-order-wa-phase6-contract.test.ts"
       ],
       "frontend": []
     }
