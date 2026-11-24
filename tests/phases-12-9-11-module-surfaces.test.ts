@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const root = process.cwd();
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
 describe("translation phases 12, 9 and 11", () => {
   const dictionary = read("client/src/i18n/sharedInterfaceTranslations.ts");
-  const bridge = read("client/src/components/ApplicationInterfaceTranslator.tsx");
+  const bridge = readModuleFamily(resolve(root, "client/src/components/ApplicationInterfaceTranslator.tsx"));
 
   it("covers POS, properties, supplier partner and settings surfaces", () => {
     for (const label of [

@@ -1,20 +1,12 @@
 // Extracted from ./po-import.ts: a stage of the purchase-order import handler.
-import { db } from "../../db";
 import { storage } from "../../storage";
-import { purchaseOrders, type Container } from "@shared/schema";
-import { eq, and, like } from "drizzle-orm";
-import { supplierService } from "../suppliers/supplierService";
-import { collectPreviewItemErrors, findPreviewContainer, type PoImportPreviewItem } from "./po-import-preview";
-import { applyExplicitImportCurrency } from "./poImportCurrency";
+import type { Container } from "@shared/schema";
 import { convertZmwContainerPreview, splitNativeCharges } from "./poImportZambia";
-import { validateFactoryDispatchPoImport } from "./factoryDispatchPoImportGuard";
-import {
-  inspectFactoryTripPoReceipt,
-  reserveFactoryTripPoReceipt,
-  canonicalFactoryTripPayloadFingerprint,
-} from "./factoryDispatchPoImportReceipt";
+import { reserveFactoryTripPoReceipt, canonicalFactoryTripPayloadFingerprint } from "./factoryDispatchPoImportReceipt";
 import type { Request, Response } from "express";
 import { allocatePoCharges } from "./poChargeAllocation";
+import { poImportStepValidation } from "./poImportStepValidation";
+import { poImportStepAccounts } from "./poImportStepAccounts";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
@@ -62,81 +54,17 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
     };
   }
 
-  // SERVER-SIDE VALIDATION - Mandatory before import
-  const validationErrors: string[] = [];
-
-  // Supplier master data may be inherited from the explicitly linked parent
-  // company, but the import records remain owned by the active company.
-  const visibleSuppliers = await supplierService.list(currentCompanyId, "", true);
-  const supplier = visibleSuppliers.find((s) => s.id === supplierId);
-  if (!supplier) {
-    validationErrors.push("Selected supplier not found");
-  }
-
-  // Get all stock items for validation
-  const allStockItems = await storage.getAllStockItems(req.session.currentCompanyId!);
-
-  // Validate all items in the preview. The validation endpoint reports a
-  // missing container as an error and stops; this one used to walk straight
-  // into containerPreview.items and throw a TypeError mid-import, surfacing
-  // as a 500 after partial work. Typing the payload made that visible.
-  const parsedPreview = findPreviewContainer(preview, containerNumber);
-  if (!parsedPreview) {
-    return { done: true as const, value: res.status(400).json({ message: "Container data not found in preview" }) };
-  }
-  const containerPreview = parsedPreview.container;
-  // Currency normalization follows successful structural validation, before any writes.
-  // This endpoint writes these figures, so a payload that did not carry them
-  // as readable numbers is refused rather than summed into NaN.
-  for (const line of parsedPreview.linesWithUnreadableMoney) {
-    validationErrors.push(`Row ${line}: quantity, rate and line total must all be numbers`);
-  }
-  for (const total of parsedPreview.unreadableTotals) {
-    validationErrors.push(`Container total ${total} is missing or not a number`);
-  }
-  // A charge stated as something unreadable is still summed into the
-  // chargesTotal and grandTotal the payload carries, so accepting it would
-  // write a container whose totals do not match its own charge records.
-  for (const charge of parsedPreview.unreadableCharges) {
-    validationErrors.push(`Container charge ${charge} is not a number`);
-  }
-  validationErrors.push(
-    ...(await collectPreviewItemErrors(containerPreview.items, req.session.currentCompanyId!, allStockItems))
-  );
-  // This guard is repeated on the import action itself. Never assume the
-  // client called Validate, or trust previously-resolved stockItemId.
-  const factoryTripCheck = await validateFactoryDispatchPoImport(
+  const validated = await poImportStepValidation({
+    req,
+    res,
     currentCompanyId,
-    containerPreview,
-    supplier,
-    allStockItems
-  );
-  validationErrors.push(...factoryTripCheck.errors);
-  if (factoryTripCheck.identity) {
-    const previous = await inspectFactoryTripPoReceipt(currentCompanyId, factoryTripCheck.identity);
-    if (previous) {
-      validationErrors.push(
-        previous.status === "IMPORTED"
-          ? "This Factory dispatch truck is already imported into ERP."
-          : "An earlier Factory dispatch PO import needs reconciliation; automatic retry is blocked."
-      );
-    }
-  }
-
-  // The explicitly selected invoice currency is stamped on every line (and
-  // checked against the sheet) before any Kwacha conversion or write.
-  validationErrors.push(...applyExplicitImportCurrency(containerPreview.items, req.body.currency, currentCompanyLink));
-
-  // Reject import if validation fails
-  if (validationErrors.length > 0) {
-    return {
-      done: true as const,
-      value: res.status(400).json({
-        message: "Validation failed",
-        errors: validationErrors,
-      }),
-    };
-  }
+    currentCompanyLink,
+    supplierId,
+    preview,
+    containerNumber,
+  });
+  if (validated.done) return validated;
+  const { supplier, containerPreview, factoryTripCheck } = validated;
 
   // Historical ZMW is converted once before container, subsidiary voucher,
   // parent credit or stock writes (409 for a mixed-currency container).
@@ -235,75 +163,17 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
     });
   }
 
-  // Group items by PO
-  const poGroups = containerPreview.items.reduce<Record<string, PoImportPreviewItem[]>>((acc, item) => {
-    if (!acc[item.poNumber]) {
-      acc[item.poNumber] = [];
-    }
-    acc[item.poNumber].push(item);
-    return acc;
-  }, {});
-
-  // Auto-generate a PO number if the Excel PO Number column was blank
-  if (poGroups[""]) {
-    const year = new Date().getFullYear();
-    const prefix = `PO-${year}-`;
-    const companyId = req.session.currentCompanyId!;
-    const existingPoRows = await db
-      .select({ poNumber: purchaseOrders.poNumber })
-      .from(purchaseOrders)
-      .where(and(eq(purchaseOrders.companyId, companyId), like(purchaseOrders.poNumber, `${prefix}%`)));
-    let maxSeq = 0;
-    for (const { poNumber: pn } of existingPoRows) {
-      const n = parseInt(pn.slice(prefix.length), 10);
-      if (!isNaN(n) && n > maxSeq) maxSeq = n;
-    }
-    const generatedPoNumber = `${prefix}${String(maxSeq + 1).padStart(3, "0")}`;
-    poGroups[generatedPoNumber] = poGroups[""];
-    delete poGroups[""];
-  }
-
-  // Get fresh stock items data for barcode lookup during import
-  const freshStockItems = await storage.getAllStockItems(req.session.currentCompanyId!);
-
-  // Get or create "Purchases" ledger account for double-entry bookkeeping
-  let purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", req.session.currentCompanyId!);
-  if (!purchasesAccount) {
-    // Create default Purchases account if it doesn't exist
-    purchasesAccount = await storage.createLedgerAccount({
-      companyId: req.session.currentCompanyId!,
-      code: "PURCHASES",
-      name: "Purchases",
-      accountType: "Expense",
-      openingBalance: "0",
-      openingBalanceSide: "Dr",
-      active: true,
-    });
-  }
-
-  // Get or create "Import Charges" ledger account for container charges
-  const importChargesAccount = await storage.getLedgerAccountByCode("IMPORT_CHARGES", req.session.currentCompanyId!);
-  if (!importChargesAccount) {
-    await storage.createLedgerAccount({
-      companyId: req.session.currentCompanyId!,
-      code: "IMPORT_CHARGES",
-      name: "Import Charges",
-      accountType: "Expense",
-      openingBalance: "0",
-      openingBalanceSide: "Dr",
-      active: true,
-    });
-  }
-
-  // Get charges for this container
-  const charges = containerPreview.charges;
-
-  // Container-level charges
-  const containerFreight = charges.freight || 0;
-  const containerSurcharge = charges.surcharge || 0;
-  const containerFumigation = charges.fumigation || 0;
-  const containerDocumentCharges = charges.documentCharges || 0;
-  const containerDiscount = charges.discount || 0;
+  const {
+    poGroups,
+    freshStockItems,
+    purchasesAccount,
+    charges,
+    containerFreight,
+    containerSurcharge,
+    containerFumigation,
+    containerDocumentCharges,
+    containerDiscount,
+  } = await poImportStepAccounts({ req, containerPreview });
 
   return {
     done: false as const,

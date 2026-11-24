@@ -47,52 +47,20 @@ import { isClosedPeriodError } from "../../../lib/closedPeriodError";
 import { logger } from "../../../lib/logger";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { companyClosedThrough, isDateInClosedPeriod, runInCompanyPostingScope } from "../scheduledPostingScope";
-import { isPerpetualInventoryActive } from "./cutover";
-import { factoryStockValuation } from "./factoryValuation";
+import { systemAccountIdsTx, type LinkedJournalLine } from "./linkedJournal";
 import {
-  claimFactoryStockEventsTx,
-  FACTORY_STOCK_EVENT_ACCOUNT,
-  FACTORY_STOCK_EVENT_KINDS,
-} from "../../factory/factoryStockValueEvents";
-import {
-  isSupplierPartnerCompany,
-  ledgerBalancesByCode,
-  postLinkedJournalTx,
-  removeLinkedJournalTx,
-  systemAccountIdsTx,
-  type LinkedJournalLine,
-} from "./linkedJournal";
+  carriedFromOpeningPlan,
+  clamp,
+  factoryStockPeriodClosedResult,
+  receiptCreditLines,
+  warnFactoryStockJournalGuardRefused,
+  warnFactoryStockJournalPeriodClosed,
+} from "./factoryStockJournalHelpers";
+import { syncFactoryStockJournalStep1, syncFactoryStockJournalStep2 } from "./factoryStockJournalSteps";
+import type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
 
-export const factoryStockJournalNumber = (companyId: number, date: string) => `GL-FACTORY-STOCK-${companyId}-${date}`;
-
-const STOCK_ACCOUNTS = [
-  { code: "FACTORY_RAW_MATERIAL_STOCK", valuation: "raw" },
-  { code: "FACTORY_WIP", valuation: "wip" },
-  { code: "FACTORY_FINISHED_GOODS", valuation: "finished" },
-] as const;
-
-const EXPLAINED_NARRATION: Record<string, string> = {
-  FACTORY_WASTE_WRITE_OFF: "Factory stock written off: waste, removed and deleted bales",
-  FACTORY_REVALUATION: "Factory stock revalued: container cost recalculations and cost cascades",
-  FACTORY_MATERIAL_PRICE_VARIANCE: "Material price variance: mixes at the supplier rate against the landed cost",
-};
-
-export interface FactoryStockJournalResult {
-  companyId: number;
-  date: string;
-  voucherId: number | null;
-  /** Why nothing was posted, when nothing was. */
-  skipped?: "not-active" | "supplier-partner" | "nothing-to-post" | "period-closed";
-  /** The company's closed-books date, when the run was skipped as period-closed. */
-  closedThrough?: string | null;
-  accounts: Array<{ accountCode: string; target: string; ledgerBalance: string; amount: string }>;
-  received: string;
-  /** What is left for Production Variance, once the tagged changes have their own lines. */
-  variance: string;
-  /** The tagged value changes posted to their own accounts (debit positive), by account code. */
-  explained: Record<string, string>;
-  unvalued: number;
-}
+export { factoryStockJournalNumber } from "./factoryStockJournalHelpers";
+export type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
 
 async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
   return (await executor.execute(query)).rows as unknown as T[];
@@ -116,12 +84,7 @@ export async function openingFactoryGoodsInTransitTx(
     sql`SELECT opening_plan -> 'factoryGoodsInTransit' AS carried FROM gl_inventory_cutovers
          WHERE company_id = ${companyId}`
   );
-  const carried = new Map<number, Decimal>();
-  if (!row || !Array.isArray(row.carried)) return carried;
-  for (const entry of row.carried as Array<{ containerId: number; amount: string }>) {
-    carried.set(Number(entry.containerId), toMoney(entry.amount));
-  }
-  return carried;
+  return carriedFromOpeningPlan(row);
 }
 
 /** What the journals of days on or before `through` credited per container (debit negative). */
@@ -142,9 +105,6 @@ async function creditedReceiptsTx(
   );
   return new Map(credited.map((row) => [Number(row.container_id), toMoney(row.amount)]));
 }
-
-const clamp = (value: Decimal, max: Decimal): Decimal =>
-  value.isNegative() ? new MoneyDecimal(0) : value.gt(max) ? max : value;
 
 /**
  * What the ledger holds in Factory Goods in Transit for the containers the
@@ -275,20 +235,7 @@ async function receiptCreditsTx(tx: DbTransaction, companyId: number, through: s
       add(row.ledger_account_id, share);
     });
   }
-  const zero = new MoneyDecimal(0);
-  return [...credits.entries()]
-    .filter(([, amount]) => !amount.isZero())
-    .map(([ledgerAccountId, amount]) => ({
-      ledgerAccountId,
-      debit: amount.isNegative() ? amount.negated() : zero,
-      credit: amount.isNegative() ? zero : amount,
-      narration:
-        ledgerAccountId === transitAccountId
-          ? "Factory goods in transit at the cut-over, received"
-          : amount.isNegative()
-            ? "Raw material receipt reversed: its capitalised cost back to expense"
-            : "Raw material received, capitalised from its expensed cost",
-    }));
+  return receiptCreditLines(credits, transitAccountId);
 }
 
 /** Posts (replacing today's earlier one) the factory stock journal of a company. */
@@ -297,97 +244,19 @@ export async function syncFactoryStockJournalTx(
   companyId: number,
   date: string = todayUtc()
 ): Promise<FactoryStockJournalResult> {
-  const empty = { accounts: [], received: "0.00", variance: "0.00", explained: {}, unvalued: 0 };
-  // One run per company at a time.
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('gl_factory_stock_journal'), ${companyId})`);
-  const number = factoryStockJournalNumber(companyId, date);
-  await removeLinkedJournalTx(tx, companyId, number);
-  if (!(await isPerpetualInventoryActive(tx, companyId, date))) {
-    return { companyId, date, voucherId: null, skipped: "not-active", ...empty };
-  }
-  if (await isSupplierPartnerCompany(tx, companyId)) {
-    return { companyId, date, voucherId: null, skipped: "supplier-partner", ...empty };
-  }
-
-  const valuation = await factoryStockValuation(tx, companyId);
-  const held = await ledgerBalancesByCode(
-    tx,
-    companyId,
-    STOCK_ACCOUNTS.map((account) => account.code),
-    date
-  );
-  const accountIds = await systemAccountIdsTx(tx, companyId, [
-    ...STOCK_ACCOUNTS.map((account) => account.code),
-    "PRODUCTION_VARIANCE",
-    ...FACTORY_STOCK_EVENT_KINDS.map((kind) => FACTORY_STOCK_EVENT_ACCOUNT[kind]),
-  ]);
-  const zero = new MoneyDecimal(0);
-  const accounts = STOCK_ACCOUNTS.map((account) => {
-    const target = valuation[account.valuation];
-    const ledgerBalance = held.get(account.code) ?? zero;
-    return { code: account.code, target, ledgerBalance, amount: target.minus(ledgerBalance).toDecimalPlaces(2) };
-  });
+  const step1 = await syncFactoryStockJournalStep1(tx, companyId, date);
+  if (step1.done) return step1.value;
+  const { number, valuation, accountIds, zero, accounts } = step1;
 
   const receiptLines = await receiptCreditsTx(tx, companyId, date);
-  const received = receiptLines.reduce((sum, line) => sum.plus(line.credit).minus(line.debit), new MoneyDecimal(0));
-
-  // Debits less credits must be zero: the variance closes the journal. A
-  // tagged change of the stock value (a write-off is negative) is the opposite
-  // entry on its own account: a write-off of 100 debits Waste and Write-off 100.
-  const moved = accounts.reduce((sum, account) => sum.plus(account.amount), new MoneyDecimal(0));
-  const events = await claimFactoryStockEventsTx(tx, companyId, date);
-  const explainedLines = FACTORY_STOCK_EVENT_KINDS.map((kind) => ({
-    code: FACTORY_STOCK_EVENT_ACCOUNT[kind],
-    amount: (events.get(kind) ?? zero).negated().toDecimalPlaces(2),
-  }));
-  const explained = explainedLines.reduce((sum, line) => sum.plus(line.amount), new MoneyDecimal(0));
-  const variance = received.minus(moved).minus(explained);
-
-  const lines: LinkedJournalLine[] = [
-    ...accounts.map((account) => ({
-      ledgerAccountId: accountIds.get(account.code)!,
-      debit: account.amount.isPositive() ? account.amount : zero,
-      credit: account.amount.isNegative() ? account.amount.negated() : zero,
-      narration: "Factory stock at its costing value",
-    })),
-    ...receiptLines,
-    ...explainedLines.map((line) => ({
-      ledgerAccountId: accountIds.get(line.code)!,
-      debit: line.amount.isPositive() ? line.amount : zero,
-      credit: line.amount.isNegative() ? line.amount.negated() : zero,
-      narration: EXPLAINED_NARRATION[line.code],
-    })),
-    {
-      ledgerAccountId: accountIds.get("PRODUCTION_VARIANCE")!,
-      debit: variance.isPositive() ? variance : zero,
-      credit: variance.isNegative() ? variance.negated() : zero,
-      narration: "Production variance: mixing and pressing differences not explained by a tagged change",
-    },
-  ];
-  const voucherId = await postLinkedJournalTx(tx, {
-    companyId,
-    voucherNumber: number,
-    voucherDate: date,
-    description: ["Factory stock", date].join(" "),
-    identity: { sourceType: "perpetual-factory-stock", sourceId: `${companyId}:${date}` },
-    lines,
+  return syncFactoryStockJournalStep2(tx, companyId, date, {
+    number,
+    valuation,
+    accountIds,
+    zero,
+    accounts,
+    receiptLines,
   });
-  return {
-    companyId,
-    date,
-    voucherId,
-    ...(voucherId === null ? { skipped: "nothing-to-post" as const } : {}),
-    accounts: accounts.map((account) => ({
-      accountCode: account.code,
-      target: account.target.toFixed(2),
-      ledgerBalance: account.ledgerBalance.toFixed(2),
-      amount: account.amount.toFixed(2),
-    })),
-    received: received.toFixed(2),
-    variance: variance.toFixed(2),
-    explained: Object.fromEntries(explainedLines.map((line) => [line.code, line.amount.toFixed(2)])),
-    unvalued: valuation.unvalued.length,
-  };
 }
 
 /**
@@ -403,18 +272,8 @@ export async function runFactoryStockJournals(date: string = todayUtc()): Promis
     sql`SELECT company_id FROM gl_inventory_cutovers WHERE effective_from <= ${date}::date ORDER BY company_id`
   );
   const results: FactoryStockJournalResult[] = [];
-  const periodClosed = (companyId: number, closedThrough: string | null): FactoryStockJournalResult => ({
-    companyId,
-    date,
-    voucherId: null,
-    skipped: "period-closed",
-    closedThrough,
-    accounts: [],
-    received: "0.00",
-    variance: "0.00",
-    explained: {},
-    unvalued: 0,
-  });
+  const periodClosed = (companyId: number, closedThrough: string | null): FactoryStockJournalResult =>
+    factoryStockPeriodClosedResult(companyId, date, closedThrough);
   for (const { company_id } of companies) {
     try {
       const result = await runInCompanyPostingScope(company_id, () =>
@@ -424,23 +283,13 @@ export async function runFactoryStockJournals(date: string = todayUtc()): Promis
           return syncFactoryStockJournalTx(tx, company_id, date);
         })
       );
-      if (result.skipped === "period-closed") {
-        logger.warn("Factory stock journal skipped: date in a closed period", {
-          module: "perpetual-inventory",
-          companyId: company_id,
-          date,
-          closedThrough: result.closedThrough,
-        });
-      }
+      if (result.skipped === "period-closed")
+        warnFactoryStockJournalPeriodClosed(company_id, date, result.closedThrough);
       results.push(result);
     } catch (error: unknown) {
       if (isClosedPeriodError(error)) {
         results.push(periodClosed(company_id, null));
-        logger.warn("Factory stock journal skipped: the closed-period guard refused it", {
-          module: "perpetual-inventory",
-          companyId: company_id,
-          date,
-        });
+        warnFactoryStockJournalGuardRefused(company_id, date);
         continue;
       }
       logger.error("Factory stock journal failed", { module: "perpetual-inventory", companyId: company_id, error });

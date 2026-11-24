@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const failures = [];
 const read = (file) => {
@@ -7,7 +8,8 @@ const read = (file) => {
     failures.push(`Missing required file: ${file}`);
     return "";
   }
-  return fs.readFileSync(file, "utf8");
+  // Files may be split into sibling modules under the file-size policy; read them together.
+  return readModuleFamily(file);
 };
 
 const responsive = read("client/src/components/ui/responsive-accessibility.tsx");

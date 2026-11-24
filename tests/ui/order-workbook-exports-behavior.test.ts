@@ -235,4 +235,19 @@ describe("bale order sheets", () => {
     const header = ws.getRows(1, ws.rowCount)!.find((row) => (row.values as unknown[]).includes("Bales"))!;
     expect((header.values as unknown[]).includes("Selling Price")).toBe(false);
   });
+
+  it("leaves code, name and category blank in the no-price sheet when a product has none", async () => {
+    const sparse = [
+      { id: 3, articleCode: null, name: null, categoryId: null, weightPerBaleKg: null },
+      { id: 4, articleCode: "A-4", name: "Unfiled Mix", categoryId: 99, weightPerBaleKg: "30" },
+    ] as Parameters<typeof downloadNoPriceBaleOrderSheet>[0]["products"];
+
+    await downloadNoPriceBaleOrderSheet({ products: sparse, categoryMap });
+
+    const ws = await readDownloaded();
+    expect((ws.getRow(7).values as unknown[]).slice(1, 5)).toEqual(["#1", "", "", ""]);
+    expect(ws.getCell("D8").value).toBe("");
+    expect(ws.getCell("E8").value).toBe(30);
+    expect(ws.getCell("F9").formula).toBe("SUM(F7:F8)");
+  });
 });

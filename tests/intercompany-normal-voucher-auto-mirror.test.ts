@@ -109,7 +109,7 @@ describe("Phase 6 normal voucher linked-account auto-mirror", () => {
   });
   it("bounds preview latency and keeps ordinary receipt checking unobtrusive without bypassing safety", () => {
     const client = readFileSync("client/src/pages/vouchers/useNormalIntercompanyVoucher.tsx", "utf8");
-    const route = readFileSync("server/routes/vouchers/normalIntercompanyVoucherRoutes.ts", "utf8");
+    const route = readModuleFamily("server/routes/vouchers/normalIntercompanyVoucherRoutes.ts");
     expect(client).toContain("const PREVIEW_TIMEOUT_MS = 12_000");
     // Formatting-independent: the preview uses the non-queued request path with the bounded timeout.
     const compact = client.replace(/\s+/g, "");

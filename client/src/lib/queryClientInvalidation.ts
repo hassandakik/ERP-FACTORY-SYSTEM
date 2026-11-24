@@ -1,0 +1,44 @@
+// Extracted from ./queryClient.ts
+import { queryClient } from "./queryClientGetQueryFn";
+
+/**
+ * Returns a TanStack Query predicate that matches any query whose first key
+ * starts with the given prefix string.  Use this when the query key is a
+ * URL-with-params (e.g. "/api/factory/customer-orders?status=LOADING") because
+ * a bare prefix key like ["/api/factory/customer-orders"] does NOT match such
+ * keys in TanStack Query v5.
+ *
+ * Usage:
+ *   queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+ */
+export function keyStartsWith(prefix: string) {
+  return (query: { queryKey: readonly unknown[] }) =>
+    typeof query.queryKey[0] === "string" && (query.queryKey[0] as string).startsWith(prefix);
+}
+
+/**
+ * Invalidate the container offload and inventory views. Editing a container's
+ * duty / transport / office charge voucher re-prices the offloaded bales on the
+ * server, so the offload detail and inventory cost per bale must refetch.
+ */
+export function invalidateContainerLandedCostQueries() {
+  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/offloads") });
+  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/containers") });
+  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/inventory") });
+  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/location-inventory") });
+}
+
+export function invalidateCustomerBalances(customerId?: number | string) {
+  // Customers list (factory + ERP)
+  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customers") });
+  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/customers") });
+  // Accounts list / ledger balance / pre-period
+  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/accounts") });
+  // Voucher list (caller may also invalidate detail key directly)
+  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/vouchers") });
+  if (customerId !== undefined && customerId !== null) {
+    queryClient.invalidateQueries({
+      queryKey: ["/api/factory/customers", customerId, "statement"],
+    });
+  }
+}

@@ -1,25 +1,20 @@
-import type { Express, Request, Response } from "express";
+import type { Express } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "crypto";
 
-import { requireAuth, requireLogin } from "../../auth";
+import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { requireSessionUserId } from "../../lib/sessionUser";
-import { emptyBody, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
 import { logger } from "../../lib/logger";
-import { SESSION_COOKIE_NAME } from "../../services/security/sessionCookiePolicy";
 import { storage } from "../../storage";
-import {
-  advanceCurrentSessionAfterPasswordChange,
-  replacePasswordAndRevokeSessions,
-} from "../../services/security/userPasswordChangeService";
-import { companies, loginHistory, users } from "@shared/schema";
+import { companies, loginHistory } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { hashPassword, logAudit, verifyPassword } from "../_helpers";
+import { logAudit, verifyPassword } from "../_helpers";
 import { isMasterPasswordWindowActive } from "../helpers/masterPasswordPolicy";
+import { registerCoreAuthRoutesPart2 } from "./coreAuthRoutesPart2";
 
 const MASTER_PASSWORD = process.env.MASTER_PASSWORD;
 const MASTER_PASSWORD_HASH: Promise<string> | null = MASTER_PASSWORD ? bcrypt.hash(MASTER_PASSWORD, 12) : null;
@@ -62,17 +57,6 @@ const loginRateLimiter = rateLimit({
 // Missing or empty credentials still reach the handler's own messages.
 const loginInput = {
   body: z.strictObject({ username: z.string().optional(), password: z.string().optional() }),
-} satisfies RequestSchemas;
-
-// Logout is public and must always succeed, so only the body shape is checked.
-const logoutInput = { body: emptyBody } satisfies RequestSchemas;
-
-const changeOwnPasswordInput = {
-  body: z.strictObject({
-    currentPassword: z.string().optional(),
-    newPassword: z.string().optional(),
-    confirmPassword: z.string().optional(),
-  }),
 } satisfies RequestSchemas;
 
 const confirmPasswordInput = {
@@ -206,102 +190,7 @@ export function registerCoreAuthRoutes(app: Express) {
     }
   });
 
-  app.post("/api/auth/logout", validateRequest(logoutInput), (req, res) => {
-    const sessionId = req.sessionID;
-    res.setHeader("Cache-Control", "no-store");
-
-    req.session.destroy((error) => {
-      if (error) {
-        logger.error("[Auth] Session store failed to destroy session during logout", {
-          error: getErrorMessage(error),
-          sessionId,
-        });
-        // A failed store delete must still log the browser out. Expire both the
-        // in-memory session cookie and the named browser cookie so rolling
-        // session middleware cannot re-issue a live cookie on this response.
-        if (req.session?.cookie) {
-          req.session.cookie.maxAge = 0;
-          req.session.cookie.expires = new Date(0);
-        }
-        res.clearCookie(SESSION_COOKIE_NAME, { path: "/" });
-        return res.json({ message: "Logged out successfully", sessionCleanupPending: true });
-      }
-
-      // Destroy succeeded: remove the persistent browser cookie as well. This
-      // is what makes logout stay logged out after closing and reopening the browser.
-      res.clearCookie(SESSION_COOKIE_NAME, { path: "/" });
-      res.json({ message: "Logged out successfully" });
-    });
-  });
-
-  app.get("/api/auth/me", requireAuth, async (req, res) => {
-    if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-    let username = req.user.username || req.session.username;
-    if (!username && req.session.userId) {
-      try {
-        const dbUser = await storage.getUser(req.session.userId);
-        if (dbUser?.username) {
-          username = dbUser.username;
-          req.session.username = username;
-        }
-      } catch (error: unknown) {
-        logger.warn("[auth/me] Could not hydrate username from DB:", { error: getErrorMessage(error) });
-      }
-    }
-    const { password: _password, ...userWithoutPassword } = req.user;
-    res.json({
-      ...userWithoutPassword,
-      username,
-      currentRole: req.session.currentRole ?? null,
-      currentCompanyId: req.session.currentCompanyId ?? null,
-      currentLocationId: req.session.currentLocationId ?? null,
-      currentPOSStation: req.session.currentPOSStation ?? null,
-      assignedLocationId: req.session.currentLocationId ?? req.user.assignedLocationId ?? null,
-      posStation: req.session.currentPOSStation ?? req.user.posStation ?? null,
-      cashAccountId: req.session.cashAccountId ?? req.user.cashAccountId ?? null,
-      canSellNegativeStock: req.session.canSellNegativeStock ?? req.user.canSellNegativeStock ?? false,
-      posViewOnly: Boolean(req.session.posViewOnly ?? false),
-      daybookEditDays: req.session.daybookEditDays ?? req.user.daybookEditDays ?? null,
-      canAccessCustomers: req.session.canAccessCustomers ?? req.user.canAccessCustomers ?? false,
-      canDeleteRecords: req.session.canDeleteRecords ?? false,
-    });
-  });
-
-  app.patch(
-    "/api/me/password",
-    requireLogin,
-    validateRequest(changeOwnPasswordInput),
-    async (req: Request, res: Response) => {
-      try {
-        const userId = requireSessionUserId(req);
-        const { currentPassword, newPassword, confirmPassword } = req.body;
-        if (!currentPassword || !newPassword || !confirmPassword)
-          return res.status(400).json({ message: "All password fields are required." });
-        if (newPassword.trim().length < 6)
-          return res.status(400).json({ message: "New password must be at least 6 characters." });
-        if (newPassword !== confirmPassword)
-          return res.status(400).json({ message: "New password and confirmation do not match." });
-
-        const [user] = await db.select().from(users).where(eq(users.id, userId));
-        if (!user) return res.status(404).json({ message: "User not found." });
-        const { valid } = await verifyPassword(currentPassword, user.password);
-        if (!valid) return res.status(400).json({ message: "Current password is incorrect." });
-
-        const credentialVersion = await replacePasswordAndRevokeSessions(userId, await hashPassword(newPassword), {
-          exceptSid: req.sessionID,
-        });
-        advanceCurrentSessionAfterPasswordChange(req.session, credentialVersion);
-        await new Promise<void>((resolve, reject) => {
-          req.session.save((error: unknown) => (error ? reject(error) : resolve()));
-        });
-
-        res.json({ ok: true });
-      } catch (error: unknown) {
-        logger.error("Error changing password:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
+  registerCoreAuthRoutesPart2(app);
 
   app.post("/api/auth/confirm-password", requireAuth, validateRequest(confirmPasswordInput), async (req, res) => {
     try {

@@ -17,8 +17,8 @@ import { RewindAlternate, legacyInverseNotUniqueBlock, traceState } from "./hist
 import { movementKey } from "./historicalSalesCostRepairEvidence";
 import { historicalInventoryStatesEqual } from "./historicalSalesCostRepairRecovery";
 import type { HistoricalSalesRepairMovement } from "./historicalSalesCostRepairEngine";
-import type { RepairCheck } from "./historicalSalesCostRepairTypes";
 import type { historicalSalesCostRepairRewindStep } from "./historicalSalesCostRepairRewindStep";
+import type { RewindCheckpointArgs } from "./historicalSalesCostRepairRewindTypes";
 
 export function historicalSalesCostRepairRewindStep2({
   movement,
@@ -35,157 +35,17 @@ export function historicalSalesCostRepairRewindStep2({
   traceRewind,
 }: {
   movement: HistoricalSalesRepairMovement;
-  checkpointTargetKeys: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["checkpointTargetKeys"];
-  unavailableKeys: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["unavailableKeys"];
-  forwardReplayResolvedKeys: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["forwardReplayResolvedKeys"];
+  checkpointTargetKeys: RewindCheckpointArgs["checkpointTargetKeys"];
+  unavailableKeys: RewindCheckpointArgs["unavailableKeys"];
+  forwardReplayResolvedKeys: RewindCheckpointArgs["forwardReplayResolvedKeys"];
   hrw1: ReturnType<typeof historicalSalesCostRepairRewindStep>;
-  rewindStates: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["rewindStates"];
-  priorCostMemoryRateHints: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["priorCostMemoryRateHints"];
-  forwardResetProvenSaleIds: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["forwardResetProvenSaleIds"];
-  checks: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["checks"];
-  companyId: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["companyId"];
-  proposalsBySaleId: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["proposalsBySaleId"];
-  traceRewind: {
-    companyId: number;
-    traceRewind: (key: string, line: string) => void;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    unavailableKeys: Set<string>;
-    checkpointTargetKeys: Set<string>;
-    rewindStates: Map<string, HistoricalInventoryState>;
-    movementsInCheckpoint: HistoricalSalesRepairMovement[];
-    priorCostMemoryRateHints: Map<string, string>;
-    targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-    forwardReplayResolvedKeys: Set<string>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    forwardResetProvenSaleIds: Set<number>;
-  }["traceRewind"];
+  rewindStates: RewindCheckpointArgs["rewindStates"];
+  priorCostMemoryRateHints: RewindCheckpointArgs["priorCostMemoryRateHints"];
+  forwardResetProvenSaleIds: RewindCheckpointArgs["forwardResetProvenSaleIds"];
+  checks: RewindCheckpointArgs["checks"];
+  companyId: RewindCheckpointArgs["companyId"];
+  proposalsBySaleId: RewindCheckpointArgs["proposalsBySaleId"];
+  traceRewind: RewindCheckpointArgs["traceRewind"];
 }) {
   const {
     rewindBoundaryReached,

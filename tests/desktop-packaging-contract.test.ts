@@ -29,10 +29,13 @@ const included = builderConfig.files.filter((entry) => !entry.startsWith("!"));
 const excluded = builderConfig.files.filter((entry) => entry.startsWith("!")).map((entry) => entry.slice(1));
 
 describe("desktop installer contents", () => {
-  it.each(["main.js", "preload.js", "offline.html", "package.json"])("packages %s, and it exists", (file) => {
-    expect(included).toContain(file);
-    expect(existsSync(path.join(desktopDir, file))).toBe(true);
-  });
+  it.each(["main.js", "mainMenu.js", "preload.js", "offline.html", "package.json"])(
+    "packages %s, and it exists",
+    (file) => {
+      expect(included).toContain(file);
+      expect(existsSync(path.join(desktopDir, file))).toBe(true);
+    }
+  );
 
   it("starts from the packaged main process file", () => {
     expect(manifest.main).toBe("main.js");

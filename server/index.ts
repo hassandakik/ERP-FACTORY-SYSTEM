@@ -28,8 +28,6 @@ import { registerDbHealthRoute } from "./health/dbHealthRoute";
 import { blockErpTesterSettings, blockViewOnlyWrites, blockUnverifiedCreateOnlyWrites } from "./auth";
 import { permissionResponseObserver } from "./middleware/permissionResponseObserver";
 import { registerWebSocketHttpFallback, setupWS } from "./wsServer";
-import { startScheduler } from "./services/scheduler";
-import { pool } from "./db";
 import { readGlobalForceRefreshToken } from "./services/globalForceRefresh";
 import { requestLogger } from "./middleware/requestLogger";
 import { bandwidthDebugMiddleware } from "./middleware/bandwidthDebug";
@@ -43,18 +41,17 @@ import { registerErrorHandler } from "./middleware/errorHandler";
 import { capacitorCors } from "./middleware/capacitorCors";
 import { buildVersionHeader, apiNoCache, slowRequestLogger } from "./middleware/httpConventions";
 import { buildSessionMiddleware } from "./startup/sessionMiddleware";
-import { recordFactoryRowHistoryBaselines } from "./services/audit/factoryRowHistory";
-import { ensureRequiredSystemAccountsForAllCompanies } from "./services/accounting/systemAccounts";
 import { runPostStartupJobs } from "./startup/postStartupJobs";
 import { serveProductionClient } from "./startup/staticServing";
-import { listenWithRetry, registerGracefulShutdown } from "./startup/listenWithRetry";
+import { listenWithRetry } from "./startup/listenWithRetry";
 import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHandlers";
-import { inspectHistoricalProductionBonusExpenseAccounts } from "./services/factory/productionBonusExpenseReclassification";
 import { startStockTransferOrderWaApprovalWorker } from "./services/stockTransferOrderWhatsAppApprovalWorker";
 import { startStockTransferOrderWaDeliveryWorker } from "./services/stockTransferOrderWaDeliveryWorker";
-import { repairCompletedOrderBaleStatuses } from "./startup/repairCompletedOrderBaleStatuses";
 import { warmupDb } from "./startup/warmupDb";
-import { bootstrapRecurringJournalFromEnvironment } from "./services/accounting/recurringJournalBootstrap";
+import { indexStep1 } from "./indexStep1";
+import { indexStep2 } from "./indexStep2";
+import { indexStep3 } from "./indexStep3";
+import { indexStep4 } from "./indexStep4";
 
 registerProcessErrorHandlers();
 // A PC's local read-only copy (desktop app only) runs no background jobs.
@@ -222,16 +219,7 @@ let startupDataReady = false;
   // Valid websocket upgrades are handled by the upgrade path. Plain HTTP GET
   // requests to /ws should fail explicitly instead of falling through to the SPA.
   registerWebSocketHttpFallback(app);
-  if (
-    process.env.ENABLE_SCHEDULERS !== "false" &&
-    !pcLocalReadOnly() &&
-    shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration())
-  ) {
-    startScheduler();
-    logger.info("[Schedulers] Started (ENABLE_SCHEDULERS != false)");
-  } else {
-    logger.info("[Schedulers] Disabled via ENABLE_SCHEDULERS=false");
-  }
+  indexStep1();
 
   registerErrorHandler(app);
 
@@ -248,24 +236,8 @@ let startupDataReady = false;
     serveProductionClient(app);
   }
 
-  // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Other ports are firewalled. Default to 5000 if not specified.
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = parseInt(process.env.PORT || "5000", 10);
-
-  // Keep Puppeteer/Chrome out of production baseline RSS. Development keeps
-  // the old convenience pre-warm so a missing local Chromium can still be
-  // installed automatically; production can opt back in explicitly if needed.
-  if (process.env.NODE_ENV !== "production" || process.env.PUPPETEER_PREWARM === "true") {
-    void import("./lib/parcelsAppScraper")
-      .then(({ ensureChromiumAvailable }) => ensureChromiumAvailable())
-      .catch((error: unknown) => {
-        logger.warn("[Puppeteer] Optional pre-warm failed", { error: getErrorMessage(error) });
-      });
-  }
-
-  registerGracefulShutdown();
+  const step2Result = indexStep2();
+  const { port } = step2Result;
 
   // ── Startup sequence: warmup → boot data operations → listen ─────────────
   // No schema work happens here. migrations/ owns the schema; the preload gate
@@ -284,61 +256,8 @@ let startupDataReady = false;
         markStartupMigrationsComplete();
         return;
       }
-      // Data operations formerly embedded in the (removed) runtime schema
-      // repairs, kept in their original order. None changes the schema.
-      // The payroll daybook pass rewrites the factory daybook mirror only (no
-      // voucher, line or account).
-      const { runPhase3PayrollDaybookRepair } = await import("./services/accounting/phase3PayrollDaybookRepair");
-      await runPhase3PayrollDaybookRepair();
-      // Immutable inventory valuation cutover snapshots, captured after the
-      // daybook pass while startup still blocks traffic to the new instance.
-      const { ensurePhase3InventoryValuationBaselines } =
-        await import("./services/accounting/phase3InventoryValuation");
-      const baselinesCreated = await ensurePhase3InventoryValuationBaselines(pool);
-      logger.info("[startup] ✓ Phase 3 inventory valuation cutovers ensured", { baselinesCreated });
-      // Disabled by default: an explicitly reviewed one-shot historical-sales repair.
-      const { maybeRunHistoricalSalesCostRepairFromEnv } =
-        await import("./services/inventory/historicalSalesCostRepairStartup");
-      await maybeRunHistoricalSalesCostRepairFromEnv();
-      // Factory row history baseline snapshots (historical Net Position). Data
-      // only; the history triggers are part of the schema. Never fatal.
-      await recordFactoryRowHistoryBaselines(pool);
-      await ensureRequiredSystemAccountsForAllCompanies().catch((error: unknown) => {
-        logger.error("[startup] ✗ System account provisioning failed", { error: getErrorMessage(error) });
-      });
-      if (shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration())) {
-        await bootstrapRecurringJournalFromEnvironment();
-      }
-      // The one-time historical bonus reclassification has already been applied.
-      // Never rerun a historical voucher mutation on every server startup.
-      // A later legitimate voucher edit can change a paid amount while its old
-      // claim still reflects the original value. Report that discrepancy for
-      // audited reconciliation; do not change accounting or take ERP offline.
-      if (process.env.RENDER_SERVICE_ID === "srv-d6kibgtactks739u7vl0") {
-        try {
-          const database = await pool.query<{ name: string }>("SELECT current_database() AS name");
-          if (database.rows[0]?.name !== "erp_db_qscj_64lv_e7rz_8744_2lm3") {
-            logger.warn("[startup] Historical bonus inspection skipped on unexpected database");
-          } else {
-            const inspection = await inspectHistoricalProductionBonusExpenseAccounts();
-            if (inspection.inspected !== 9 || inspection.discrepancies.length > 0) {
-              logger.warn("[startup] Historical production bonus claims require manual reconciliation", inspection);
-            } else {
-              logger.info("[startup] Historical production bonus expense accounts reconciled", inspection);
-            }
-          }
-        } catch (inspectionError: unknown) {
-          logger.warn(
-            "[startup] Historical production bonus inspection unavailable; serving without changing posted vouchers",
-            {
-              error: getErrorMessage(inspectionError),
-            }
-          );
-        }
-      }
-      // Before accepting requests, reconcile old completed-order bales still
-      // marked IN_STOCK (audited; the guard trigger is part of the schema).
-      await repairCompletedOrderBaleStatuses(pool);
+      await indexStep3();
+      await indexStep4();
       startupDataReady = true;
       markStartupMigrationsComplete();
     })

@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 
 const viewer = readFileSync("client/src/pages/settings/RemoteSupportWatchDialog.tsx", "utf8");
 const activeUsers = readFileSync("client/src/pages/settings/ActiveUsersSection.tsx", "utf8");
-const transport = readFileSync("client/src/lib/screen-feed-binary-transport.ts", "utf8");
+const transport = readModuleFamily("client/src/lib/screen-feed-binary-transport.ts");
 
 describe("remote support fast viewer", () => {
   it("uses the watcher-readable capability endpoint and unified viewer", () => {
@@ -27,6 +28,6 @@ describe("remote support fast viewer", () => {
     expect(transport).toContain("viewerPollAbort?.abort()");
     expect(transport).toContain("window.clearTimeout(viewerPollTimer)");
     expect(transport).toContain("stopViewerPollingFallback(true)");
-    expect(transport).toContain("current?.close(1000, \"Screen feed idle\")");
+    expect(transport).toContain('current?.close(1000, "Screen feed idle")');
   });
 });

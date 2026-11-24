@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const failures = [];
 
@@ -18,7 +19,7 @@ const pkg = JSON.parse(read("package.json"));
 const serviceWorker = read("client/public/sw.js");
 const serviceWorkerRegistration = read("client/src/registerServiceWorker.ts");
 const main = read("client/src/main.tsx");
-const app = read("client/src/App.tsx");
+const app = readModuleFamily("client/src/App.tsx");
 const indexHtml = read("client/index.html");
 const browserSmoke = read("scripts/run-responsive-browser-smoke.mjs");
 const regressionGuide = read("docs/ui/mobile-tablet-web-regression.md");
