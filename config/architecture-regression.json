@@ -150,6 +150,14 @@
         "tests/ui/order-workbook-exports-behavior.test.ts",
         "tests/ui/container-export-enhancements-behavior.test.ts"
       ]
+    },
+    {
+      "domain": "notifications",
+      "backend": [
+        "tests/ticket-notifications-worker-coverage.test.ts",
+        "tests/ticket-notification-email-behavior.test.ts"
+      ],
+      "frontend": []
     }
   ]
 }

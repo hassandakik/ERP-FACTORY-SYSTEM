@@ -8,7 +8,7 @@ const cwd = process.cwd();
 
 test("every required domain, suite and frozen artifact is present", () => {
   validatePlan(plan, cwd);
-  assert.equal(plan.domains.length, 11);
+  assert.equal(plan.domains.length, 12);
   assert.ok(selectedSuites(plan, "backend").length >= 50);
   assert.ok(selectedSuites(plan, "frontend").length >= 10);
   assert.equal(plan.protectedArtifacts.length, 3);

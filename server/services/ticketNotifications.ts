@@ -3,7 +3,7 @@
  * Delivery contract: in-app inserts are transactional/idempotent. External provider sends
  * are at-most-once; ambiguous results are flagged for review, never blindly resent.
  */
-import nodemailer from "nodemailer";
+import { emailConfigured, sendTicketEmail } from "./ticketNotificationEmail";
 import { pool } from "../db";
 import { logger } from "../lib/logger";
 import { sendWhatsAppTextToChatId } from "./whatsappService";
@@ -184,10 +184,6 @@ async function claimDelivery(channel:"email"|"whatsapp"):Promise<Delivery|{skipp
   finally{client.release();}
 }
 
-function emailConfigured():boolean {
-  return !!(process.env.TICKET_SMTP_HOST && process.env.TICKET_SMTP_USER &&
-    process.env.TICKET_SMTP_PASS && process.env.TICKET_SMTP_FROM);
-}
 async function whatsappConfigured():Promise<boolean> {
   try{
     const r=await pool.query<{enabled:boolean;instance_id:string|null;api_token:string|null}>(
@@ -195,24 +191,6 @@ async function whatsappConfigured():Promise<boolean> {
     );
     return Boolean(r.rows[0]?.enabled && r.rows[0]?.instance_id && r.rows[0]?.api_token);
   }catch{return false;}
-}
-
-async function sendTicketEmail(address:string,title:string,message:string):Promise<void>{
-  const transport=nodemailer.createTransport({
-    host:process.env.TICKET_SMTP_HOST,
-    port:Number(process.env.TICKET_SMTP_PORT||587),
-    secure:process.env.TICKET_SMTP_SECURE==="true",
-    auth:{user:process.env.TICKET_SMTP_USER!,pass:process.env.TICKET_SMTP_PASS!},
-    connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,
-    requireTLS:process.env.TICKET_SMTP_SECURE!=="true",
-    tls:{rejectUnauthorized:true},
-  });
-  try{
-    await transport.sendMail({
-      from:process.env.TICKET_SMTP_FROM!,to:address,subject:title,
-      text:message,
-    });
-  }finally{transport.close();}
 }
 
 async function deliverInApp():Promise<boolean>{

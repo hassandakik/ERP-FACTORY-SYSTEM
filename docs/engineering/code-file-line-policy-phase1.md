@@ -98,7 +98,7 @@ feature work, where it can be done without artificial fragmentation.
 1. Unified engineering standards — implementation on dedicated branch; verification pending.
 2. Complete repository census and structural audit — tooling implemented; census execution and candidate review pending.
 3. Regression safety foundation — focused suite manifest and evidence gate implemented; execution and gap review pending.
-4. Backend God-file elimination — pending.
+4. Backend God-file elimination — started; SMTP provider extraction implemented, financial refactors blocked pending census and regression evidence.
 5. Frontend God-file elimination — pending.
 6. God-function elimination — pending.
 7. God-module and dependency restructuring — pending.
@@ -119,3 +119,9 @@ Scope: tracked JS/TS (including module extensions) and policy source types. CSS/
 The existing route manifest, report-response characterization pins and inventory costing snapshots are byte-pinned to the pre-program main commit. The focused suite in `config/architecture-regression.json` covers 11 risk domains, 52 backend suites and 16 frontend suites. It supplements, never replaces, normal full CI. A dedicated branch PR job runs both lanes and records machine-readable results, exact commit, golden hashes and missing or incomplete suites. Backend execution requires explicit disposable local test DB opt-in; no production database access. No golden refresh or snapshot update is allowed merely to pass a refactor.
 
 List with `npm run test:architecture-regression -- --list`. Run `npm run test:architecture-regression -- --lane frontend` or the backend lane on a freshly migrated local heliumdb with NODE_ENV=test and ARCHITECTURE_REGRESSION_DISPOSABLE_DB=1. Before moving sensitive implementations, inspect individual census candidates and their behavioral tests; add missing characterization fixtures against unchanged behavior. Existing coverage contracts may be structural rather than behavioral. Passing the focused suite does not establish exhaustive behavior equivalence, and source-text assertion cleanup must be justified by replacement behavioral evidence. Phase 3 is not certified until both lanes pass and remaining coverage gaps are reviewed.
+
+## Phase 4 — backend decomposition, initial slice
+
+Extracted ticket SMTP readiness and transport into `server/services/ticketNotificationEmail.ts`; the original scheduler entry point, database queries, authorization, outbox transaction boundaries, provider uncertainty and retry semantics remain in place. Added direct mocked provider tests and included the existing ticket worker database behavior suite in the focused regression manifest. The manifest now covers 12 domains, 54 backend suites and 16 frontend suites. Phase 3 counts above describe the initial snapshot.
+
+The financial/service review queue includes monetary FX valuation, factory stock journal, dispatch posting/reconciliation, account migration, credit sales imports, mix-batch top-up, payroll, container costing and daybook pagination. This list is preliminary, not a completed census. Do not move financial or inventory behavior until the Phase 2 report and Phase 3 baseline lanes pass; individual sensitive candidates need specific characterization evidence before extraction. Phase 4 completion requires a fresh structural census, reviewed exceptions, no unjustified backend over-cap files and successful behavior regression checks.
