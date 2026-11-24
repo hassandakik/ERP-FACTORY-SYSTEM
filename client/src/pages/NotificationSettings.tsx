@@ -17,6 +17,8 @@ const EVENT_TYPES = [
   { id: "FACTORY_MIX_BATCH_CREATED", label: "Mix Batch Created", description: "A Factory mix batch is saved.", icon: Truck, group: "Production", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "FACTORY_MIX_BATCH_COMPLETED", label: "Mix Batch Completed", description: "A Factory mix batch is finalized.", icon: Truck, group: "Production", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "FACTORY_DISPATCH_TRIP_CREATED", label: "Dispatch Trip Created", description: "A new truck dispatch trip is created.", icon: Truck, group: "Dispatch", color: "text-blue-500", bg: "bg-blue-500/10" },
+  { id: "FACTORY_DISPATCH_TRIP_CLOSED", label: "Dispatch Trip Closed", description: "A Factory trip is closed after scan comparison.", icon: Truck, group: "Dispatch", color: "text-emerald-500", bg: "bg-emerald-500/10" },
+  { id: "FACTORY_DISPATCH_TRIP_REOPENED", label: "Dispatch Trip Reopened", description: "A supervisor reopens a closed truck trip.", icon: Truck, group: "Dispatch", color: "text-amber-500", bg: "bg-amber-500/10" },
   { id: "FACTORY_DISPATCH_TRIP_POSTED", label: "Dispatch Trip Posted", description: "A signed trip is posted to Factory accounting.", icon: Truck, group: "Dispatch", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "FACTORY_DISPATCH_TRIP_REVERSED", label: "Dispatch Trip Reversed", description: "A posted Factory dispatch trip is reversed.", icon: Truck, group: "Dispatch", color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "FACTORY_ATTENDANCE_UPDATED", label: "Attendance Updated", description: "Factory worker attendance records are saved.", icon: Truck, group: "Attendance", color: "text-blue-500", bg: "bg-blue-500/10" },
