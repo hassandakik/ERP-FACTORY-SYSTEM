@@ -9,86 +9,7 @@ import type { ContainerWithSupplier } from "../types";
 import { containerCost, num } from "../utils";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
-
-function parseCsvLine(line: string): string[] {
-  const output: string[] = [];
-  let current = "";
-  let inQuotes = false;
-
-  for (let index = 0; index < line.length; index++) {
-    const char = line[index];
-    if (inQuotes) {
-      if (char === '"' && line[index + 1] === '"') {
-        current += '"';
-        index++;
-      } else if (char === '"') {
-        inQuotes = false;
-      } else {
-        current += char;
-      }
-    } else if (char === '"') {
-      inQuotes = true;
-    } else if (char === ",") {
-      output.push(current.trim());
-      current = "";
-    } else {
-      current += char;
-    }
-  }
-
-  output.push(current.trim());
-  return output;
-}
-
-function normaliseDate(raw: string): string | null {
-  const value = raw.trim();
-  if (!value) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-
-  const slashDate = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-  if (slashDate) {
-    const [, month, day, rawYear] = slashDate;
-    const year = rawYear.length === 2 ? "20" + rawYear : rawYear;
-    return year + "-" + month.padStart(2, "0") + "-" + day.padStart(2, "0");
-  }
-
-  const namedDate = value.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2,4})$/);
-  if (namedDate) {
-    const months: Record<string, string> = {
-      jan: "01",
-      feb: "02",
-      mar: "03",
-      apr: "04",
-      may: "05",
-      jun: "06",
-      jul: "07",
-      aug: "08",
-      sep: "09",
-      oct: "10",
-      nov: "11",
-      dec: "12",
-    };
-    const [, day, monthName, rawYear] = namedDate;
-    const month = months[monthName.toLowerCase()];
-    if (month) {
-      const year = rawYear.length === 2 ? "20" + rawYear : rawYear;
-      return year + "-" + month + "-" + day.padStart(2, "0");
-    }
-  }
-
-  // Excel serial date (for example, 46273 = 2026-09-08). CSV exports from
-  // spreadsheets may contain the underlying numeric value instead of the
-  // formatted date displayed in Excel.
-  const serial = Number(value);
-  if (Number.isInteger(serial) && serial > 1000 && serial < 200000) {
-    const date = new Date(Date.UTC(1899, 11, 30) + serial * 24 * 60 * 60 * 1000);
-    if (!Number.isNaN(date.getTime())) {
-      return date.toISOString().slice(0, 10);
-    }
-  }
-
-  return null;
-}
+import { parseOtwEtaImport } from "./otwEtaCsv";
 
 export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers: ContainerWithSupplier[]) {
   const { toast } = useToast();
@@ -128,28 +49,11 @@ export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers:
     setImporting(true);
     try {
       const text = await file.text();
-      const csvLines = text.split(/\r?\n/).filter((line) => line.trim());
-      const headerColumns = parseCsvLine(csvLines[0] || "").map((heading) => heading.toLowerCase());
-      const containerColumn = headerColumns.findIndex((heading) => heading.includes("container"));
-      const etaColumn = headerColumns.findIndex((heading) => heading.includes("eta"));
-      const containerIndex = containerColumn >= 0 ? containerColumn : 0;
-      const etaIndex = etaColumn >= 0 ? etaColumn : 2;
-      const lookup = new Map<string, number>(
-        otwContainers.map((container) => [container.containerNumber?.trim().toUpperCase() ?? "", container.id])
-      );
+      const parsed = parseOtwEtaImport(text, otwContainers);
 
       let updated = 0;
-      let skipped = 0;
-      for (const line of csvLines.slice(1)) {
-        const columns = parseCsvLine(line);
-        const containerNumber = (columns[containerIndex] ?? "").toUpperCase().trim();
-        const eta = normaliseDate((columns[etaIndex] ?? "").trim());
-        const id = lookup.get(containerNumber);
-        if (!containerNumber || !eta || !id) {
-          skipped++;
-          continue;
-        }
-
+      let skipped = parsed.skipped;
+      for (const { id, eta } of parsed.updates) {
         try {
           await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, { arrivalDate: eta });
           updated++;
