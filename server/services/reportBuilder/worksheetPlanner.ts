@@ -6,6 +6,7 @@ import {
   type PlannedWorksheet, type SectionRange, type WorksheetPlan,
 } from "@shared/reportBuilder/worksheetLayout";
 import { resolveLayoutDatasets } from "./layoutSnapshot";
+import { prepareOperationalDataset } from "./operationalDataset";
 import { prepareLayoutTable, type PreparedTable } from "./layoutTable";
 import { freezeReportData } from "./snapshotProvenance";
 import { evaluateReportFormulas } from "./formulaEngine";
@@ -33,7 +34,7 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       continue;
     }
     if (section.kind !== "table") continue;
-    const dataset = datasets.get(section.bindingKey);
+    const dataset = section.operational ? prepareOperationalDataset(section, bindings, datasets, reportingDate, consumeFinancial) : datasets.get(section.bindingKey);
     if (!dataset) throw new WorksheetLayoutError("MISSING_DATASET", "Required table dataset unavailable");
     tables.set(section.key, prepareLayoutTable(section, dataset));
   }

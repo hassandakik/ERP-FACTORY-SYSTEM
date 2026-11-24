@@ -51,6 +51,14 @@ export function prepareLayoutTable(section: TemplateTable, data: ReportSourceRes
       continue;
     }
     const column = field(total.targetField);
+    if (section.operational && ["storedAmount","transportFee","dutyFee","estimatedClearedUsd","estimatedRemainingUsd"].includes(total.targetField)) {
+      if (total.targetField === "storedAmount") {
+        throw new WorksheetLayoutError("INVALID_TOTAL", "Stored container amounts have different source bases; use explicit reviewed source-specific calculations");
+      }
+      if (total.unit.kind !== "currency" || total.unit.code !== "USD" || total.unit.currencyField !== "feeCurrency") {
+        throw new WorksheetLayoutError("INVALID_TOTAL", "Operational estimates require explicit USD fee currency");
+      }
+    }
     if (data.source === "account-fx-closing") {
       const currencyField = total.targetField === "closing" ? "currency" : ["bookClosingUsd", "historicalBaseUsd"].includes(total.targetField) ? "bookCurrency" : null;
       if (!currencyField || total.unit.kind !== "currency" || total.unit.currencyField !== currencyField) {

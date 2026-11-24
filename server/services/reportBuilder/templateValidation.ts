@@ -1,4 +1,5 @@
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
+import { operationalBindingKeys, operationalColumns } from "@shared/reportBuilder/operationalConfig";
 import { tableFieldIssues } from "@shared/reportBuilder/layoutFieldValidation";
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
 import { listReportSourceDescriptors } from "./sourceEngine";
@@ -62,7 +63,9 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
       if (section.kind !== "table") continue;
       used.add(section.bindingKey);
       const binding = bindings.get(section.bindingKey);
-      const fields = binding && descriptors.get(binding.source);
+      const baseFields = binding && descriptors.get(binding.source);
+      if (section.operational) for (const key of operationalBindingKeys(section.operational)) used.add(key);
+      const fields = baseFields && (section.operational ? [...baseFields, ...operationalColumns(section.operational)] : baseFields);
       if (binding?.source === "account-fx-closing" && section.columns.some((c) => c.field === "closing") &&
           !["currency", "valuationMode", "valuationDate"].every((field) => section.columns.some((c) => c.field === field))) {
         issues.push({ code: "FX_BASIS_LABELS_REQUIRED", ...location, bindingKey: section.bindingKey });
