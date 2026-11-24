@@ -24,24 +24,13 @@ export async function processPendingWebPush(): Promise<void> {
         attempts: notificationPushDeliveries.attempts,
         notificationId: notificationPushDeliveries.notificationId,
         subscriptionId: notificationPushDeliveries.subscriptionId,
-        userId: notificationPushSubscriptions.userId,
-        endpoint: notificationPushSubscriptions.endpoint,
-        p256dh: notificationPushSubscriptions.p256dh,
-        auth: notificationPushSubscriptions.auth,
         companyId: notifications.companyId,
         title: notifications.title,
         eventType: notifications.eventType,
         recipientUserId: notifications.recipientUserId,
-        active: users.active,
-        disabledAt: notificationPushSubscriptions.disabledAt,
       })
       .from(notificationPushDeliveries)
-      .innerJoin(
-        notificationPushSubscriptions,
-        eq(notificationPushSubscriptions.id, notificationPushDeliveries.subscriptionId)
-      )
       .innerJoin(notifications, eq(notifications.id, notificationPushDeliveries.notificationId))
-      .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
       .where(
         and(
           inArray(notificationPushDeliveries.status, ["pending", "retry", "sending"]),
@@ -63,7 +52,22 @@ export async function processPendingWebPush(): Promise<void> {
         .returning({ id: notificationPushDeliveries.id });
       if (!claimed) continue;
       try {
-        if (!job.active || job.disabledAt || job.userId !== job.recipientUserId || job.companyId == null) {
+        // Initial batch rows may be minutes old. Read revocation and account state
+        // after claiming this job and immediately before the provider request.
+        const [device] = await db
+          .select({
+            userId: notificationPushSubscriptions.userId,
+            endpoint: notificationPushSubscriptions.endpoint,
+            p256dh: notificationPushSubscriptions.p256dh,
+            auth: notificationPushSubscriptions.auth,
+            disabledAt: notificationPushSubscriptions.disabledAt,
+            active: users.active,
+          })
+          .from(notificationPushSubscriptions)
+          .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
+          .where(eq(notificationPushSubscriptions.id, job.subscriptionId))
+          .limit(1);
+        if (!device || !device.active || device.disabledAt || device.userId !== job.recipientUserId || job.companyId == null) {
           await db
             .update(notificationPushDeliveries)
             .set({ status: "cancelled" })
@@ -73,7 +77,7 @@ export async function processPendingWebPush(): Promise<void> {
         const access = await db
           .select({ id: userCompanyRoles.id })
           .from(userCompanyRoles)
-          .where(and(eq(userCompanyRoles.companyId, job.companyId), eq(userCompanyRoles.userId, job.userId)))
+          .where(and(eq(userCompanyRoles.companyId, job.companyId), eq(userCompanyRoles.userId, device.userId)))
           .limit(1);
         if (!access.length) {
           await db
@@ -92,7 +96,7 @@ export async function processPendingWebPush(): Promise<void> {
           .from(notificationPushPreferences)
           .where(
             and(
-              eq(notificationPushPreferences.userId, job.userId),
+              eq(notificationPushPreferences.userId, device.userId),
               eq(notificationPushPreferences.companyId, job.companyId)
             )
           )
@@ -106,9 +110,9 @@ export async function processPendingWebPush(): Promise<void> {
         }
         const code = await sendBrowserPush(
           {
-            endpoint: job.endpoint,
-            p256dh: job.p256dh,
-            auth: job.auth,
+            endpoint: device.endpoint,
+            p256dh: device.p256dh,
+            auth: device.auth,
           },
           { notificationId: job.notificationId, companyId: job.companyId, title: job.title }
         );

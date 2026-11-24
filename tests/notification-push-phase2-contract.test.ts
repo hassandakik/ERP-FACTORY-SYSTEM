@@ -23,7 +23,9 @@ describe("Phase 2 Web Push security and recovery contracts", () => {
     expect(routes).toMatch(/select\(\{\s*id: notificationPushSubscriptions\.id,\s*\/\/ Do not reveal endpoint/);
     expect(delivery).toContain("eq(userCompanyRoles.companyId, job.companyId)");
     expect(delivery).toContain("eq(userCompanyRoles.userId, job.userId)");
-    expect(delivery).toContain("job.userId !== job.recipientUserId");
+    expect(delivery).toContain("device.userId !== job.recipientUserId");
+    expect(delivery).toContain("device.disabledAt");
+    expect(delivery).toContain("device.active");
   });
 
   it("retry jobs recover after process crash and never silently lose pending records", () => {

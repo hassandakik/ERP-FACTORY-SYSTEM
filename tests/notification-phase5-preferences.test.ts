@@ -36,7 +36,10 @@ describe("Phase 5 company-specific Web Push preferences", () => {
     expect(worker).toContain("isWebPushMuted(job.eventType, preferences)");
     expect(worker).toContain('status: "cancelled"');
     expect(worker).toContain("eq(notificationPushPreferences.companyId, job.companyId)");
-    expect(worker).toContain("eq(notificationPushPreferences.userId, job.userId)");
+    expect(worker).toContain("eq(notificationPushPreferences.userId, device.userId)");
+    expect(worker).toContain("eq(notificationPushSubscriptions.id, job.subscriptionId)");
+    expect(worker).toContain("device.disabledAt");
+    expect(worker).toContain("device.active");
   });
   it("keeps the in-app inbox and has an additive migration and UI", () => {
     expect(read("migrations/0018_notification_push_preferences.sql")).toContain("PRIMARY KEY (user_id, company_id)");

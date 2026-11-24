@@ -27,8 +27,9 @@ company IDs from the session, confirm active company membership, and never accep
 caller-supplied IDs. PUT accepts exactly three required booleans; an atomic upsert
 maintains one row per user/company.
 
-The Web Push retry worker re-checks preferences after its membership check and
-before calling the remote provider. Already-queued muted attempts are cancelled.
+The Web Push retry worker re-checks device revocation and account activity after claiming each
+job, then verifies company membership and current preferences before the provider request.
+Already-queued muted or revoked attempts are cancelled.
 A provider request already in flight when a preference changes cannot be recalled.
 
 ## Verification and rollout
