@@ -223,9 +223,13 @@ export function registerBalesFinalizeRoutes(app: Express) {
         if (result.updated > 0) {
           notifyFactoryCommitted({
             eventType: "FACTORY_BALES_FINALIZED",
-            companyId, entityType: "factory_pressing_batch", entityId: pressingBatchId,
-            userId: req.session.userId, reference: `${result.updated} bales finalized`,
-            title: "Factory bales finalized", isUpdate: true,
+            companyId,
+            entityType: "factory_pressing_batch",
+            entityId: pressingBatchId,
+            userId: req.session.userId,
+            reference: `${result.updated} bales finalized`,
+            title: "Factory bales finalized",
+            isUpdate: true,
           });
         }
         res.json(result);

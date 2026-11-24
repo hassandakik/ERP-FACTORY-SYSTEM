@@ -243,11 +243,13 @@ export function registerFactoryAttendanceRoutesPart1(app: Express, requireAuth: 
         if (records.length > 0) {
           notifyFactoryCommitted({
             eventType: "FACTORY_ATTENDANCE_UPDATED",
-            companyId, entityType: "factory_attendance",
+            companyId,
+            entityType: "factory_attendance",
             entityId: records[0].workerId,
             userId: req.session.userId,
             reference: `${records.length} attendance records saved`,
-            title: "Factory attendance updated", isUpdate: true,
+            title: "Factory attendance updated",
+            isUpdate: true,
           });
         }
         res.json({ success: true, count: records.length });

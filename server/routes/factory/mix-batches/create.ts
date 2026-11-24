@@ -86,8 +86,11 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
 
         notifyFactoryCommitted({
           eventType: "FACTORY_MIX_BATCH_CREATED",
-          companyId, entityType: "factory_mix_batch", entityId: result.id,
-          userId: req.session.userId, reference: result.batchCode,
+          companyId,
+          entityType: "factory_mix_batch",
+          entityId: result.id,
+          userId: req.session.userId,
+          reference: result.batchCode,
           title: "Factory mix batch created",
         });
         res.json(result);

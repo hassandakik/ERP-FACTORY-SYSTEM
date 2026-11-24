@@ -112,10 +112,13 @@ export function registerFactoryLoadingDispatchPostingRoutes(app: Express): void 
         if (!result.replayed) {
           notifyFactoryCommitted({
             eventType: "FACTORY_DISPATCH_TRIP_POSTED",
-            companyId: scope.companyId, entityType: "factory_loading_dispatch",
-            entityId: scope.dispatchId, userId: scope.userId,
+            companyId: scope.companyId,
+            entityType: "factory_loading_dispatch",
+            entityId: scope.dispatchId,
+            userId: scope.userId,
             reference: `Trip ${scope.dispatchId}, revision ${result.revision}`,
-            title: "Factory dispatch trip posted", revision: result.revision,
+            title: "Factory dispatch trip posted",
+            revision: result.revision,
           });
         }
         res.set("Cache-Control", "private, no-store");
@@ -155,10 +158,13 @@ export function registerFactoryLoadingDispatchPostingRoutes(app: Express): void 
         );
         notifyFactoryCommitted({
           eventType: "FACTORY_DISPATCH_TRIP_REVERSED",
-          companyId: scope.companyId, entityType: "factory_loading_dispatch",
-          entityId: scope.dispatchId, userId: scope.userId,
+          companyId: scope.companyId,
+          entityType: "factory_loading_dispatch",
+          entityId: scope.dispatchId,
+          userId: scope.userId,
           reference: `Trip ${scope.dispatchId}, revision ${result.revision}`,
-          title: "Factory dispatch trip reversed", revision: result.revision,
+          title: "Factory dispatch trip reversed",
+          revision: result.revision,
         });
         return res.json(result);
       } catch (error) {

@@ -112,7 +112,8 @@ export function registerFactoryLoadingDispatchRoutes(app: Express): void {
         notifyFactoryCommitted({
           eventType: "FACTORY_DISPATCH_TRIP_CREATED",
           companyId: scope.state.companyId,
-          entityType: "factory_loading_dispatch", entityId: created.dispatch.id,
+          entityType: "factory_loading_dispatch",
+          entityId: created.dispatch.id,
           userId: req.session.userId,
           reference: String(created.dispatch.dispatchNumber),
           title: "Factory dispatch trip created",

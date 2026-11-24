@@ -32,14 +32,32 @@ export const EVENT_META: Record<string, { label: string; className: string }> = 
   INVOICE_PENDING: { label: "Invoice", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
   INVOICE_FINALIZED: { label: "Invoice", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
   INTERCOMPANY_REQUEST: { label: "Intercompany", className: "bg-purple-500/15 text-purple-600 border-purple-300/50" },
-  FACTORY_BALES_FINALIZED: { label: "Production", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
+  FACTORY_BALES_FINALIZED: {
+    label: "Production",
+    className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50",
+  },
   FACTORY_MIX_BATCH_CREATED: { label: "Production", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  FACTORY_MIX_BATCH_COMPLETED: { label: "Production", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
+  FACTORY_MIX_BATCH_COMPLETED: {
+    label: "Production",
+    className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50",
+  },
   FACTORY_DISPATCH_TRIP_CREATED: { label: "Dispatch", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  FACTORY_DISPATCH_TRIP_CLOSED: { label: "Dispatch", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
-  FACTORY_DISPATCH_TRIP_REOPENED: { label: "Dispatch", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
-  FACTORY_DISPATCH_TRIP_POSTED: { label: "Dispatch", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
-  FACTORY_DISPATCH_TRIP_REVERSED: { label: "Dispatch", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
+  FACTORY_DISPATCH_TRIP_CLOSED: {
+    label: "Dispatch",
+    className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50",
+  },
+  FACTORY_DISPATCH_TRIP_REOPENED: {
+    label: "Dispatch",
+    className: "bg-amber-500/15 text-amber-600 border-amber-300/50",
+  },
+  FACTORY_DISPATCH_TRIP_POSTED: {
+    label: "Dispatch",
+    className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50",
+  },
+  FACTORY_DISPATCH_TRIP_REVERSED: {
+    label: "Dispatch",
+    className: "bg-amber-500/15 text-amber-600 border-amber-300/50",
+  },
   FACTORY_ATTENDANCE_UPDATED: { label: "Attendance", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   ERP_FX_REVALUATION_POSTED: { label: "FX Revaluation", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   ERP_INTERCOMPANY_PAYMENT_POSTED: {

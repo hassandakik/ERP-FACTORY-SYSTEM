@@ -263,10 +263,13 @@ export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): voi
       });
       notifyFactoryCommitted({
         eventType: "FACTORY_DISPATCH_TRIP_CLOSED",
-        companyId: scope.companyId, entityType: "factory_loading_dispatch",
-        entityId: scope.dispatchId, userId: scope.userId,
+        companyId: scope.companyId,
+        entityType: "factory_loading_dispatch",
+        entityId: scope.dispatchId,
+        userId: scope.userId,
         reference: `Trip ${result.dispatchNumber}, closure ${result.revision}`,
-        title: "Factory dispatch trip closed", revision: result.revision,
+        title: "Factory dispatch trip closed",
+        revision: result.revision,
       });
       return res.status(200).json(result);
     } catch (error) {
@@ -351,10 +354,13 @@ export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): voi
       });
       notifyFactoryCommitted({
         eventType: "FACTORY_DISPATCH_TRIP_REOPENED",
-        companyId: scope.companyId, entityType: "factory_loading_dispatch",
-        entityId: scope.dispatchId, userId: scope.userId,
+        companyId: scope.companyId,
+        entityType: "factory_loading_dispatch",
+        entityId: scope.dispatchId,
+        userId: scope.userId,
         reference: `Trip ${scope.dispatchId}, revision ${result.revision}`,
-        title: "Factory dispatch trip reopened", revision: result.revision,
+        title: "Factory dispatch trip reopened",
+        revision: result.revision,
       });
       return res.json(result);
     } catch (error) {

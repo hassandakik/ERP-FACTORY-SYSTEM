@@ -97,8 +97,11 @@ export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
         });
         notifyFactoryCommitted({
           eventType: "FACTORY_MIX_BATCH_COMPLETED",
-          companyId, entityType: "factory_mix_batch", entityId: updated.id,
-          userId: req.session.userId, reference: updated.batchCode,
+          companyId,
+          entityType: "factory_mix_batch",
+          entityId: updated.id,
+          userId: req.session.userId,
+          reference: updated.batchCode,
           title: "Factory mix batch completed",
         });
         res.json(updated);

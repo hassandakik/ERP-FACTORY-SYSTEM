@@ -19,8 +19,15 @@ export function notifyFactoryCommitted(input: {
   isUpdate?: boolean;
 }): void {
   const { companyId, entityId } = input;
-  if (!Number.isSafeInteger(companyId) || !companyId || companyId <= 0 ||
-    !Number.isSafeInteger(entityId) || !entityId || entityId <= 0) return;
+  if (
+    !Number.isSafeInteger(companyId) ||
+    !companyId ||
+    companyId <= 0 ||
+    !Number.isSafeInteger(entityId) ||
+    !entityId ||
+    entityId <= 0
+  )
+    return;
   const revision = input.revision;
   if (revision !== undefined && (!Number.isSafeInteger(revision) || revision < 0)) return;
   const message = input.reference.trim().slice(0, 100);
@@ -32,8 +39,9 @@ export function notifyFactoryCommitted(input: {
     triggeredByUserId: input.userId ?? null,
     title: input.title,
     message: message ? `${input.title}: ${message}` : input.title,
-    idempotencyKey: input.isUpdate ? undefined :
-      `${input.entityType}:${entityId}${revision === undefined ? "" : `:${revision}`}`,
+    idempotencyKey: input.isUpdate
+      ? undefined
+      : `${input.entityType}:${entityId}${revision === undefined ? "" : `:${revision}`}`,
   }).catch((error: unknown) => {
     logger.error("[Factory Notifications] dispatch failed", {
       eventType: input.eventType,

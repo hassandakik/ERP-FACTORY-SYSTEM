@@ -389,9 +389,25 @@ export const backendMessagesPhase7TranslationsPart12: readonly Phase7BackendMess
   { en: "Factory mix batch created", ar: "تم إنشاء خلطة المصنع", fr: "Lot de mélange de l'usine créé" },
   { en: "Factory mix batch completed", ar: "تم إكمال خلطة المصنع", fr: "Lot de mélange de l'usine terminé" },
   { en: "Factory dispatch trip created", ar: "تم إنشاء رحلة تحميل المصنع", fr: "Voyage de chargement de l'usine créé" },
-  { en: "Factory dispatch trip closed", ar: "تم إغلاق رحلة تحميل المصنع", fr: "Voyage de chargement de l'usine clôturé" },
-  { en: "Factory dispatch trip reopened", ar: "أعيد فتح رحلة تحميل المصنع", fr: "Voyage de chargement de l'usine rouvert" },
-  { en: "Factory dispatch trip posted", ar: "تم ترحيل رحلة تحميل المصنع", fr: "Voyage de chargement de l'usine comptabilisé" },
-  { en: "Factory dispatch trip reversed", ar: "تم عكس رحلة تحميل المصنع", fr: "Voyage de chargement de l'usine contrepassé" },
+  {
+    en: "Factory dispatch trip closed",
+    ar: "تم إغلاق رحلة تحميل المصنع",
+    fr: "Voyage de chargement de l'usine clôturé",
+  },
+  {
+    en: "Factory dispatch trip reopened",
+    ar: "أعيد فتح رحلة تحميل المصنع",
+    fr: "Voyage de chargement de l'usine rouvert",
+  },
+  {
+    en: "Factory dispatch trip posted",
+    ar: "تم ترحيل رحلة تحميل المصنع",
+    fr: "Voyage de chargement de l'usine comptabilisé",
+  },
+  {
+    en: "Factory dispatch trip reversed",
+    ar: "تم عكس رحلة تحميل المصنع",
+    fr: "Voyage de chargement de l'usine contrepassé",
+  },
   { en: "Factory attendance updated", ar: "تم تحديث حضور المصنع", fr: "Présence de l'usine mise à jour" },
 ];
