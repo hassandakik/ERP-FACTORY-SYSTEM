@@ -3,11 +3,14 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {REPORT_OUTPUT_LIMITS as L,type GenerateReportCommand,type ReportGenerationResult,type ReportPreviewPage,type ReportPreviewPageCommand} from "@shared/reportBuilder/generationCommands";
 import {columnLabel} from "./EditorGrid";
+import {OriginalComparisonPanel} from "./OriginalComparisonPanel";
+import type {BaselineComparisonCommand,BaselineComparisonResult} from "@shared/reportBuilder/baselineCommands";
 import {ReportDeliveryPanel,type ReportDeliveryUiAdapter} from "./ReportDeliveryPanel";
 export interface ReportPreviewAdapter {
   generate(command:GenerateReportCommand):Promise<ReportGenerationResult>;
   readPage(command:ReportPreviewPageCommand):Promise<ReportPreviewPage>;
   download(input:{runId:string}):Promise<{blob:Blob;sha256:string;filename:string}>;
+  compareOriginal?(input:BaselineComparisonCommand,file:File):Promise<BaselineComparisonResult>;
   publish?(input:{templateId:string;expectedLatestVersionId:string;previewRunId:string;acknowledgeWarnings:boolean}):Promise<{id:string;state:string}>;
 }
 interface Props {templateId:string;versionId:string;adapter:ReportPreviewAdapter;disabled:boolean;published?:boolean;deliveryAdapter?:ReportDeliveryUiAdapter;canPublish?:boolean;onPublished?:()=>void}
@@ -109,6 +112,7 @@ export function ReportPreviewPanel({templateId,versionId,adapter,disabled,publis
         </table></div>
       </div>}
     </fieldset>
+    {adapter.compareOriginal&&run?.artifactSha256&&run.quality&&<OriginalComparisonPanel key={run.runId} run={run} compare={adapter.compareOriginal} disabled={disabled||busy}/>}
     {deliveryAdapter&&run?.mode==="manual"&&run.state==="validated"&&run.artifactSha256&&<ReportDeliveryPanel key={run.runId} adapter={deliveryAdapter} target={{kind:"manual",runId:run.runId}} disabled={disabled||busy}/>}
     {busy&&<p role="status">Processing report…</p>}
     {error&&<p role="alert" className="text-destructive">{error}</p>}

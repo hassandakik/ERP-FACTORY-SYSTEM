@@ -3,6 +3,7 @@ import {ensureCsrfToken,_CAPACITOR_API_BASE} from "@/lib/queryClientGetAppDate";
 import {captureCompanyMutationSnapshot,assertCompanyMutationSnapshot,addCompanyMutationHeaders,captureCompanyReadSnapshot,assertCompanyReadSnapshot} from "@/lib/companyCacheScope";
 import type {TemplateDefinition} from "@shared/reportBuilder/templateDefinition";
 import {REPORT_OUTPUT_LIMITS} from "@shared/reportBuilder/generationCommands";
+import {baselineComparisonSchema,BASELINE_METADATA_BYTES,type BaselineComparisonCommand,type BaselineComparisonResult} from "@shared/reportBuilder/baselineCommands";
 import type {MappingCatalog,MappingAdapter} from "./mappingModel";
 import type {ReportPreviewAdapter} from "./ReportPreviewPanel";
 import type {ReportScheduleAdapter} from "./ReportSchedulePanel";
@@ -40,7 +41,27 @@ export function createReportBuilderApi(companyId:number){
     readGroup:async id=>{const result=await call<{group:{archived:boolean};members:Awaited<ReturnType<NonNullable<MappingAdapter["readGroup"]>>>["members"]}>("groups/read",{groupId:id});return {members:result.members,archived:result.group.archived};},
     createGroup:async input=>{const result=await call<{group:{id:string}}>("groups/create",input);return {id:result.group.id};},
   };
-  const preview:ReportPreviewAdapter={generate:input=>call("runs/generate",input),readPage:input=>call("runs/preview",input),download,publish:input=>call("templates/publish",input)};
+  async function compareOriginal(input:BaselineComparisonCommand,file:File):Promise<BaselineComparisonResult>{
+    check();
+    if(!file.name.toLowerCase().endsWith(".xlsx")||!file.size||file.size>REPORT_OUTPUT_LIMITS.bytes)throw Error("Invalid original XLSX");
+    const metadata=new TextEncoder().encode(JSON.stringify(baselineComparisonSchema.parse(input)));
+    if(metadata.length>BASELINE_METADATA_BYTES)throw Error("Comparison metadata too large");
+    const header=new Uint8Array(4);new DataView(header.buffer).setUint32(0,metadata.length);
+    const path="/api/report-builder/runs/compare-original";
+    const mutation=captureCompanyMutationSnapshot("POST",path);
+    if(!mutation)throw Error("Company mutation scope unavailable");
+    const csrf=await ensureCsrfToken();check();assertCompanyMutationSnapshot(mutation);
+    if(!csrf)throw Error("CSRF unavailable");
+    const headers=new Headers({"Content-Type":"application/octet-stream","X-CSRF-Token":csrf});
+    addCompanyMutationHeaders(headers,mutation);
+    const response=await fetch(_CAPACITOR_API_BASE+path,{method:"POST",credentials:"include",cache:"no-store",headers,body:new Blob([header,metadata,file]),signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error("Original comparison failed");
+    const result=await response.json() as BaselineComparisonResult;
+    check();assertCompanyMutationSnapshot(mutation);
+    if(result.runId!==input.runId||result.reportingDate!==input.reportingDate||result.timezone!==input.timezone||result.checks.length!==input.checks.length)throw Error("Comparison response mismatch");
+    return result;
+  }
+  const preview:ReportPreviewAdapter={generate:input=>call("runs/generate",input),readPage:input=>call("runs/preview",input),download,publish:input=>call("templates/publish",input),compareOriginal};
   const schedules:ReportScheduleAdapter={list:input=>call("schedules/list",input),create:input=>call("schedules/create",input),update:input=>call("schedules/update",input),setEnabled:input=>call("schedules/enabled",input)};
   const delivery:ReportDeliveryUiAdapter={
     listRecipients:input=>call("recipients/list",input),createRecipient:input=>call("recipients/create",input),

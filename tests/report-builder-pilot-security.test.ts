@@ -38,7 +38,7 @@ describe("Report Builder pilot boundary",()=>{
   it("declares every pilot endpoint with active owner and authorized company scope",()=>{
     const resolver=new RouteAccessResolver(manifest as unknown as RouteAccessManifest);
     const routes=manifest.routes.filter(r=>r.id.startsWith("POST /api/report-builder/"));
-    expect(routes).toHaveLength(36);
+    expect(routes).toHaveLength(37);
     for(const route of routes){
       const path=route.id.split(" ")[1].split("#")[0],rule=resolver.resolve("POST",path);
       expect(rule?.companyScope).toBe("active-company");

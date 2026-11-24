@@ -44,7 +44,7 @@ export function ImportedMappingReview({definition,sheet,sectionKey,disabled,appl
     {section&&section.kind!=="pending"&&<>
       <label>Original worksheet name<Input value={sourceSheet} maxLength={31} onChange={e=>{setSourceSheet(e.target.value);setReviewed(false);}}/></label>
       <label>First original column number<Input type="number" min={1} max={512} value={sourceColumn} onChange={e=>{setSourceColumn(e.target.value);setReviewed(false);}}/></label>
-      <label>Optional original column numbers, in output order ({width} required)<Input value={columns} onChange={e=>{setColumns(e.target.value);setReviewed(false);}}/></label>
+      <label>Optional original column numbers, in output order ({width} required)<Input value={columns} onChange={e=>{setColumns(e.target.value);setReviewed(false);setReviewed(false);}}/></label>
       {grid?<div className="grid gap-2 sm:grid-cols-2">
         <label>Header row<Input value={header} onChange={e=>{setHeader(e.target.value);setReviewed(false);}}/></label>
         <label>Repeating detail rows (comma separated)<Input value={detail} onChange={e=>{setDetail(e.target.value);setReviewed(false);}}/></label>

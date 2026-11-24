@@ -22,7 +22,7 @@ const sample = z.object({
   sourceColumns:z.array(col).min(1).max(256).optional(),
   // Original vertical/irregular merges may be reviewed and flattened; output
   // geometry always comes from the planned section, never the source merge.
-  flattenSourceMerges:z.boolean().default(false),
+  flattenSourceMerges:z.boolean().optional(),
   labelRow: row.optional(), headerRow: row.optional(),
   detailRows: z.array(row).min(1).max(16).optional(),
   emptyRow: row.optional(), footerRow: row.optional(),

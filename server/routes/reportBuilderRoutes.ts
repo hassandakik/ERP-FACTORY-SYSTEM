@@ -18,6 +18,9 @@ import {listReportRecipients,createReportRecipient,setReportRecipientEnabled,lis
 import {queueManualReportDelivery} from "../services/reportBuilder/deliveryQueue";
 import {listReportDeliveries,retryFailedReportDelivery} from "../services/reportBuilder/deliveryAttempts";
 import {reportApiStore} from "../services/reportBuilder/reportApiStorage";
+import {compareOriginalReport} from "../services/reportBuilder/baselineComparison";
+import {baselineEnvelopeSchema,decodeBaselineEnvelope} from "./reportBaselineEnvelope";
+import {BASELINE_METADATA_BYTES} from "@shared/reportBuilder/baselineCommands";
 import {templateListSchema,createTemplateSchema,saveTemplateDraftSchema,publishTemplateSchema,copyTemplateSchema,restoreTemplateVersionSchema,changeTemplateMetadataSchema,archiveTemplateSchema,versionListSchema,readTemplateVersionSchema} from "@shared/reportBuilder/templateCommands";
 import {accountGroupListSchema,accountGroupReadSchema,createAccountGroupSchema,updateAccountGroupSchema,archiveAccountGroupSchema} from "@shared/reportBuilder/accountGroups";
 import {appendManualInputSchema} from "@shared/reportBuilder/manualInputs";
@@ -53,6 +56,7 @@ export function registerReportBuilderRoutes(app:Express){
   app.post("/api/report-builder/runs/generate",requireAuth,validateRequest(command(generateReportSchema)),reportAction(generateReportSchema,async(input,grant)=>generateReport(input,grant,await reportApiStore())));
   app.post("/api/report-builder/runs/preview",requireAuth,validateRequest(command(reportPreviewPageSchema)),reportAction(reportPreviewPageSchema,async(input,grant)=>readReportPreviewPage(input,grant,await reportApiStore())));
   app.post("/api/report-builder/runs/download",requireAuth,validateRequest(command(reportRunReadSchema)),reportAction(reportRunReadSchema,async(input,grant,res)=>{const file=await downloadGeneratedReport(input,grant,await reportApiStore());res.set({"Content-Type":file.contentType,"Content-Disposition":'attachment; filename="'+file.filename+'"',"X-Report-Sha256":file.sha256,"Cache-Control":file.cacheControl});res.send(file.bytes);}));
+  app.post("/api/report-builder/runs/compare-original",requireAuth,reportUploadGate,express.raw({type:"application/octet-stream",limit:10*1024*1024+BASELINE_METADATA_BYTES+4,inflate:false}),validateRequest({query:emptyQuery,body:baselineEnvelopeSchema}),reportAction(baselineEnvelopeSchema,async(body,grant)=>{const {command,bytes}=decodeBaselineEnvelope(body);return compareOriginalReport(command,bytes,grant,await reportApiStore());},req=>req.body));
   app.post("/api/report-builder/history/list",requireAuth,validateRequest(command(listReportHistorySchema)),reportAction(listReportHistorySchema,listReportHistory));
   app.post("/api/report-builder/history/detail",requireAuth,validateRequest(command(reportHistoryDetailSchema)),reportAction(reportHistoryDetailSchema,readReportHistory));
   app.post("/api/report-builder/schedules/list",requireAuth,validateRequest(command(listSchedulesSchema)),reportAction(listSchedulesSchema,listReportSchedules));
