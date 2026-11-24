@@ -222,14 +222,17 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const [existing] = await db.select().from(customers).where(eq(customers.id, customerId));
+        // Another company's customer answers exactly like a missing one.
+        const [existing] = await db
+          .select()
+          .from(customers)
+          .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
         if (!existing) return res.status(404).json({ message: "Customer not found" });
-        if (existing.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
 
         const [deleted] = await db
           .update(customers)
           .set({ deletedAt: new Date() })
-          .where(eq(customers.id, customerId))
+          .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)))
           .returning();
 
         res.json(deleted);
@@ -252,14 +255,17 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const [existing] = await db.select().from(customers).where(eq(customers.id, customerId));
+        // Another company's customer answers exactly like a missing one.
+        const [existing] = await db
+          .select()
+          .from(customers)
+          .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
         if (!existing) return res.status(404).json({ message: "Customer not found" });
-        if (existing.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
 
         const [restored] = await db
           .update(customers)
           .set({ deletedAt: null })
-          .where(eq(customers.id, customerId))
+          .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)))
           .returning();
 
         res.json(restored);

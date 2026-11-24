@@ -92,9 +92,9 @@ export const bulkPayWorkersInput = {
     payments: z
       .array(
         z.strictObject({
-          employeeId: id,
+          // Required: a line without it would pay nobody (Number(undefined) is NaN).
+          employeeId: numberOrString,
           amount: money,
-          workerId: z.unknown().optional(), // sent by client/src/pages/payroll/usePayrollModelPart3.ts; not used
         })
       )
       .nullable()

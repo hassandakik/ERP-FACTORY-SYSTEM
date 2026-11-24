@@ -24,27 +24,15 @@ export function useFactoryStockAllocationV5ModelPart1() {
     containerName: string;
     status: "DRAFT" | "LOADING";
   } | null>(null);
-  const [, setCancelSuperUser] = useState("");
-  const [, setCancelSuperPass] = useState("");
 
   const cancelContainerMut = useMutation({
-    mutationFn: ({
-      orderId,
-      supervisorUsername,
-      supervisorPassword,
-    }: {
-      orderId: number;
-      supervisorUsername?: string;
-      supervisorPassword?: string;
-    }) =>
-      apiRequest("POST", `/api/factory/customer-orders/${orderId}/cancel`, {
-        ...(supervisorUsername ? { supervisorUsername, supervisorPassword } : {}),
-      }),
+    // The cancel dialogs are a plain confirmation: the route takes no
+    // supervisor step-up, so no credentials are collected or sent.
+    mutationFn: ({ orderId }: { orderId: number }) =>
+      apiRequest("POST", `/api/factory/customer-orders/${orderId}/cancel`, {}),
     onSuccess: () => {
       hs.toast({ title: "Container cancelled." });
       setCancelDialog(null);
-      setCancelSuperUser("");
-      setCancelSuperPass("");
       queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
@@ -172,8 +160,6 @@ export function useFactoryStockAllocationV5ModelPart1() {
     hs,
     cancelDialog,
     setCancelDialog,
-    setCancelSuperUser,
-    setCancelSuperPass,
     cancelContainerMut,
     query,
     garbageWipersCount,

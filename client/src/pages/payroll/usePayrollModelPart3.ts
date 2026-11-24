@@ -2,6 +2,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { BulkPaymentFormData } from "./payrollSchemas";
+import { bulkPayWorkerLines } from "./payrollUtils";
 import { usePayrollModelPart1 } from "./usePayrollModelPart1";
 import { usePayrollModelPart7 } from "./usePayrollModelPart7";
 
@@ -166,10 +167,7 @@ export function usePayrollModelPart3({
   const bulkPaymentMutation = useMutation({
     mutationFn: async (data: BulkPaymentFormData) => {
       assertCanChangeRecords();
-      const payments = selectedPayments.map((w) => ({
-        workerId: w.id,
-        amount: workerPayments[w.id]?.amount || "0",
-      }));
+      const payments = bulkPayWorkerLines(selectedPayments, workerPayments);
       return modeApiRequest("POST", "/api/payroll/bulk-pay-workers", {
         payments,
         paymentAccountType: data.paymentAccountType,

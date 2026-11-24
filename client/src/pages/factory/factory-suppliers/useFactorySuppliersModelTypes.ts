@@ -102,3 +102,14 @@ export function responseMessage(body: unknown, fallback: string): string {
     ? body.message
     : fallback;
 }
+
+/**
+ * Deactivate is the soft DELETE /api/factory/suppliers/:id; reactivate is
+ * PATCH .../reactivate. The server serves no POST .../deactivate or
+ * .../reactivate, which the directory's buttons used to call.
+ */
+export function factorySupplierStatusRequest(id: number, active: boolean): { method: string; url: string } {
+  return active
+    ? { method: "PATCH", url: `/api/factory/suppliers/${id}/reactivate` }
+    : { method: "DELETE", url: `/api/factory/suppliers/${id}` };
+}

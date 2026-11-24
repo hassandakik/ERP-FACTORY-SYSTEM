@@ -1,3 +1,24 @@
+# Render Blueprint: the INTENDED production settings, not a copy of what runs.
+#
+# Status (checked against the Render API on 2026-11-23):
+# - This file is not what is deployed. The live web service is "HMD SYSTEM"
+#   (srv-d6kibgtactks739u7vl0, plan standard) and the live database is
+#   "database" (dpg-d75mfh0ule4c73ctksfg-a, PostgreSQL 18, plan basic_1gb).
+#   The names, plans and build command below differ from those.
+# - The settings here are the ones the repository enforces and wants live:
+#   autoDeployTrigger: checksPass (tests/render-safe-deploy-gate.test.ts), the
+#   /api/health/ready health check, the public-registry `npm ci`, and the memory
+#   and pool budgets pinned by scripts/verify-program6f-export-resource-controls.mjs.
+#   The live service currently auto-deploys on every commit; switch it to
+#   "after CI checks pass" in the Render dashboard.
+# - The memory values were sized for a 512 MB starter instance. Re-size them,
+#   together with the verify-program6f pins, before applying this file to the
+#   standard-plan service.
+# - Do not rename the service or database here without first checking whether a
+#   Render Blueprint is linked to this repository: a renamed resource can be
+#   created as a new, separately billed one.
+# See docs/RUNBOOK.md, "What runs in production".
+
 services:
   - type: web
     name: erp-pos-system
