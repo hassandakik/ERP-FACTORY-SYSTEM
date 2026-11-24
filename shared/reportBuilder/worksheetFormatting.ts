@@ -18,6 +18,11 @@ export type StylePatch = z.output<typeof stylePatchSchema>;
 
 const sample = z.object({
   sectionKey: key, sourceColumn: col,
+  // Optional explicit mapping of each output column to an original style column.
+  sourceColumns:z.array(col).min(1).max(256).optional(),
+  // Original vertical/irregular merges may be reviewed and flattened; output
+  // geometry always comes from the planned section, never the source merge.
+  flattenSourceMerges:z.boolean().default(false),
   labelRow: row.optional(), headerRow: row.optional(),
   detailRows: z.array(row).min(1).max(16).optional(),
   emptyRow: row.optional(), footerRow: row.optional(),

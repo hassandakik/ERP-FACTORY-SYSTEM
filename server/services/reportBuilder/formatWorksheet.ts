@@ -4,9 +4,9 @@ import { WorksheetLayoutError, type PlannedWorksheet, type PlannedCell, type Sec
 import { sourceColumn, sourceStyleId, type SourceStyleSheet } from "./importedStyleSource";
 import { conditionalPatch } from "./formatRuleEngine";
 import { StyleRegistry } from "./styleRegistry";
-import { rectanglesOverlap } from "./worksheetPlanner";
 import { child, element, formatTree, NS, pick, XML_HEADER } from "./importXml";
 import { cellValue } from "./worksheetRenderer";
+import {validateStyleSampleWidth} from "@shared/reportBuilder/importReview";
 
 type Role = PlannedCell["role"];
 const key = (r: number, c: number) => r + ":" + c;
@@ -98,6 +98,7 @@ export function formatWorksheet(sheet: PlannedWorksheet, styles: StyleRegistry, 
   for (const section of sheet.sections) {
     const sample = samples.get(section.key);
     if (source && !sample) fail("Every imported section requires a style sample");
+    if(sample&&!validateStyleSampleWidth(sample,section.bounds.right-section.bounds.left+1))fail("Style column mapping width mismatch");
     safeRuleTypes(config?.rules ?? [], section);
     if (source && sample) {
       if ((section.kind === "label" || section.kind === "formula") && !sample.labelRow ||
@@ -109,14 +110,17 @@ export function formatWorksheet(sheet: PlannedWorksheet, styles: StyleRegistry, 
       const sr = source && sample ? sampleRow(sample, section, role, row) : 0;
       if (source && sample) {
         setDimension(heights, row, source.rows.get(sr)?.attrs.ht, 409, explicitHeights);
-        const region = { top: sr, bottom: sr, left: sample.sourceColumn, right: sample.sourceColumn + section.bounds.right - section.bounds.left };
+        const mappedColumns=sample.sourceColumns??Array.from({length:section.bounds.right-section.bounds.left+1},(_,i)=>sample.sourceColumn+i);
+        const region = { top: sr, bottom: sr, left: Math.min(...mappedColumns), right: Math.max(...mappedColumns) };
         // Source merges cannot silently change the planned geometry. A label or
         // empty row may inherit an exactly matching horizontal merge.
         const sampleKey = role + ":" + sr;
         if (!checkedSamples.has(sampleKey)) {
           for (const merge of source.merges) {
-            if (rectanglesOverlap(region, merge) &&
-                !((role === "label" || role === "empty") && rangeRef(region) === rangeRef(merge))) {
+            const intersects=sr>=merge.top&&sr<=merge.bottom&&mappedColumns.some(c=>c>=merge.left&&c<=merge.right);
+            const contiguous=mappedColumns.every((c,i)=>c===mappedColumns[0]+i);
+            if (intersects && !sample.flattenSourceMerges &&
+                !((role === "label" || role === "empty") && contiguous && rangeRef(region) === rangeRef(merge))) {
               fail("Imported sample intersects an unsupported merged region");
             }
           }
@@ -126,7 +130,7 @@ export function formatWorksheet(sheet: PlannedWorksheet, styles: StyleRegistry, 
       for (let col = section.bounds.left; col <= section.bounds.right; col++) {
         if (++occupied > 250000) throw new WorksheetLayoutError("FORMAT_LIMIT", "Worksheet style budget exceeded");
         const cell = lookup(row, col);
-        const sc = sample ? sample.sourceColumn + col - section.bounds.left : 0;
+        const sc = sample ? sample.sourceColumns?.[col-section.bounds.left]??sample.sourceColumn + col - section.bounds.left : 0;
         if (source && sample && sc > 512) fail("Style sample outside supported columns");
         const base = source && sample ? sourceStyleId(source, sr, sc, sample.allowDefaultStyle) : 0;
         if (source && sample) setDimension(widths, col, sourceColumn(source, sc)?.attrs.width, 255, explicitWidths);

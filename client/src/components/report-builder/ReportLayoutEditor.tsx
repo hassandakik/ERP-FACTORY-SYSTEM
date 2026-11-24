@@ -7,6 +7,7 @@ import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLay
 import { EditorGrid } from "./EditorGrid";
 import { SectionEditor } from "./SectionEditor";
 import { FormattingEditor } from "./FormattingEditor";
+import {ImportedMappingReview} from "./ImportedMappingReview";
 import { ReportPreviewPanel, type ReportPreviewAdapter } from "./ReportPreviewPanel";
 import { ReportSchedulePanel, type ReportScheduleAdapter } from "./ReportSchedulePanel";
 import {ReportDeliveryPanel,type ReportDeliveryUiAdapter} from "./ReportDeliveryPanel";
@@ -125,6 +126,7 @@ function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefin
           {section.kind==="pending"&&<Button type="button" variant="outline" disabled={disabled||!definition.bindings.some(b=>b.key===bindingKey)} onClick={()=>apply({kind:"put-section",sheetKey:sheet.key,section:{key:section.key,kind:"table",anchor:section.anchor,placement:section.placement,bindingKey,columns:[{field:"recordId",header:"Record ID"}]}})}>Map placeholder to selected table source</Button>}
           <Button type="button" variant="destructive" disabled={disabled} onClick={()=>{if(apply({kind:"remove-section",sheetKey:sheet.key,sectionKey:section.key}))setSectionKey(null);}}>Remove selected section</Button>
         </div>}
+        {definition.origin==="imported"&&<ImportedMappingReview key={JSON.stringify([sheet.key,section?.key,sheet.formatting])} definition={definition} sheet={sheet} sectionKey={section?.key??null} disabled={disabled} apply={apply}/>}
         <FormattingEditor key={JSON.stringify([sheet.key,sheet.formatting,section?.key])} sheet={sheet} sectionKey={section?.kind==="pending"?null:section?.key??null} disabled={disabled} apply={apply}/>
       </div>
       <details className="space-y-2 rounded border p-3">

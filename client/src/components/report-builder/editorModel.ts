@@ -1,6 +1,7 @@
 import { TEMPLATE_LIMITS, templateDefinitionSchema, type TemplateDefinition, type TemplateSection, type TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { saveTemplateDraftSchema } from "@shared/reportBuilder/templateCommands";
 import { WORKSHEET_LAYOUT_LIMITS as L, type CellRectangle } from "@shared/reportBuilder/worksheetLayout";
+import {importReviewReady} from "@shared/reportBuilder/importReview";
 import { worksheetFormattingSchema } from "@shared/reportBuilder/worksheetFormatting";
 
 export type EditorCommand =
@@ -11,7 +12,8 @@ export type EditorCommand =
   | { kind: "put-section"; sheetKey: string; section: unknown }
   | { kind: "remove-section"; sheetKey: string; sectionKey: string }
   | { kind: "set-formatting"; sheetKey: string; formatting: unknown }
-  | { kind: "replace-bindings"; bindings: unknown };
+  | { kind: "replace-bindings"; bindings: unknown }
+  | { kind:"complete-import-review" };
 export interface EditorHistory {
   readonly past: readonly TemplateDefinition[];
   readonly present: TemplateDefinition;
@@ -44,6 +46,11 @@ export function newEditorKey(prefix: string, existing: readonly string[]): strin
 }
 export function applyEditorCommand(definition: TemplateDefinition,command: EditorCommand): TemplateDefinition {
   const next=structuredClone(definition);
+  if(command.kind==="complete-import-review"){
+    if(!importReviewReady(next))throw Error("Review every worksheet and provide complete style samples first");
+    return checkedDefinition({...next,importReview:"reviewed"});
+  }
+  if(next.origin==="imported")next.importReview="pending";
   if(command.kind==="add-sheet") {
     next.worksheets.push({key:command.key,name:command.name,sections:[]});
   } else if(command.kind==="replace-bindings") {

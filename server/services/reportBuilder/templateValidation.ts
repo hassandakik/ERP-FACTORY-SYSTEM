@@ -1,3 +1,4 @@
+import {missingImportSamples,validateStyleSampleWidth} from "@shared/reportBuilder/importReview";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import { statementBindingKeys, STATEMENT_DERIVED_COLUMNS } from "@shared/reportBuilder/statementConfig";
 import { operationalBindingKeys, operationalColumns } from "@shared/reportBuilder/operationalConfig";
@@ -19,11 +20,10 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
   for (const sheet of definition.worksheets) {
     if (definition.origin === "imported") {
       const imported = sheet.formatting?.imported;
-      if (!imported || sheet.sections.some((s) => {
-        const sample = imported.samples.find((entry) => entry.sectionKey === s.key);
-        return !sample || ((s.kind === "label" || s.kind === "formula") && !sample.labelRow) ||
-          (s.kind === "table" && (!sample.headerRow || !sample.detailRows?.length || (!!s.totals.length && !sample.footerRow))) ||
-          (s.kind === "financial" && (!sample.headerRow || !sample.detailRows?.length || (s.financial.grandTotal && !sample.footerRow)));
+      if (!imported || missingImportSamples(sheet).length || sheet.sections.some(s=>{
+        const sample=imported.samples.find(v=>v.sectionKey===s.key);
+        const width=s.kind==="table"?s.columns.length:s.kind==="financial"?s.financial.columns.length:s.kind==="label"?s.span:1;
+        return !sample||!validateStyleSampleWidth(sample,width);
       })) {
         issues.push({ code: "IMPORTED_STYLE_MAPPING_REQUIRED", sheetKey: sheet.key });
       }
