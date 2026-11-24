@@ -1,24 +1,13 @@
 // Extracted from ./itemMarketAnalysisRoutes.ts to keep that module under the source-size cap.
-import type { Express } from "express";
-import { pool } from "../../db";
+import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
-import { buildPermissionMap, canAccess } from "../../lib/permissionHelpers";
 import {
   assertCompaniesAccess,
   CompanyAccessError,
   sendCompanyAccessError,
 } from "../../security/companyAccessBoundary";
-import { getItemMarketAnalysis } from "../../services/reports/itemMarketAnalysisService";
-import {
-  resolveStockInSalesLocationIds,
-  StockInSalesLocationAccessError,
-} from "../../services/reports/stockInSalesLocationAccess";
-import {
-  createTenantDatabaseScope,
-  runWithDatabaseScopeRuntimeContext,
-} from "../../services/security/databaseScopeRuntimeContext";
-import { storage } from "../../storage";
+import { StockInSalesLocationAccessError } from "../../services/reports/stockInSalesLocationAccess";
 import {
   first,
   marginPct,
@@ -27,6 +16,32 @@ import {
   querySchema,
 } from "./itemMarketAnalysisRoutesParseStockGroupNames";
 import { registerItemSalePriceRoutes } from "./registerItemSalePriceRoutes";
+import {
+  analyzeItemMarketCompanies,
+  selectItemMarketCompanies,
+  summarizeItemMarketSections,
+  type ItemMarketAnalysisContext,
+} from "./itemMarketAnalysisCompanySections";
+
+/** Item market filters from the query string, or the 400 body for invalid filters. */
+function parseItemMarketAnalysisQuery(query: Request["query"]) {
+  const parsed = querySchema.safeParse({
+    startDate: first(query.startDate),
+    endDate: first(query.endDate),
+    search: first(query.search),
+    stockGroupId: first(query.stockGroupId),
+    stockGroupName: first(query.stockGroupName),
+    stockGroupNames: first(query.stockGroupNames),
+    companyIds: first(query.companyIds),
+  });
+  if (!parsed.success) {
+    return { error: { message: "Invalid item market analysis filters", errors: parsed.error.flatten() } };
+  }
+  if (parsed.data.startDate && parsed.data.endDate && parsed.data.startDate > parsed.data.endDate) {
+    return { error: { message: "Start date cannot be after end date" } };
+  }
+  return { data: parsed.data };
+}
 
 export function registerItemMarketAnalysisRoutes(app: Express) {
   const { reportPageAccess } = registerItemSalePriceRoutes(app);
@@ -39,170 +54,35 @@ export function registerItemMarketAnalysisRoutes(app: Express) {
       return res.status(400).json({ message: "An active company session is required" });
     }
 
-    const parsed = querySchema.safeParse({
-      startDate: first(req.query.startDate),
-      endDate: first(req.query.endDate),
-      search: first(req.query.search),
-      stockGroupId: first(req.query.stockGroupId),
-      stockGroupName: first(req.query.stockGroupName),
-      stockGroupNames: first(req.query.stockGroupNames),
-      companyIds: first(req.query.companyIds),
-    });
-    if (!parsed.success) {
-      return res.status(400).json({ message: "Invalid item market analysis filters", errors: parsed.error.flatten() });
+    const parsed = parseItemMarketAnalysisQuery(req.query);
+    if ("error" in parsed) {
+      return res.status(400).json(parsed.error);
     }
-    if (parsed.data.startDate && parsed.data.endDate && parsed.data.startDate > parsed.data.endDate) {
-      return res.status(400).json({ message: "Start date cannot be after end date" });
-    }
+    const filters = parsed.data;
 
     try {
-      const companyIds = parseCompanyIds(parsed.data.companyIds, activeCompanyId);
-      const stockGroupNames = parseStockGroupNames(parsed.data.stockGroupNames ?? parsed.data.stockGroupName);
+      const companyIds = parseCompanyIds(filters.companyIds, activeCompanyId);
+      const stockGroupNames = parseStockGroupNames(filters.stockGroupNames ?? filters.stockGroupName);
       await assertCompaniesAccess(userId, companyIds);
 
-      const companyResult = await pool.query(
-        `SELECT id, code, name, COALESCE(company_type, 'erp') AS company_type
-         FROM companies
-         WHERE id = ANY($1::int[]) AND active = true`,
-        [companyIds]
-      );
-      const companiesById = new Map<number, { id: number; code: string; name: string; companyType: string }>(
-        companyResult.rows.map((row) => [
-          Number(row.id),
-          {
-            id: Number(row.id),
-            code: String(row.code || ""),
-            name: String(row.name || ""),
-            companyType: String(row.company_type || "erp"),
-          },
-        ])
-      );
-
-      if (companiesById.size !== companyIds.length) {
-        return res.status(404).json({ message: "One or more selected companies could not be found" });
+      const selection = await selectItemMarketCompanies(companyIds);
+      if ("status" in selection) {
+        return res.status(selection.status).json({ message: selection.message });
       }
+      const { selectedCompanies } = selection;
 
-      const selectedCompanies = companyIds.map((id) => companiesById.get(id)!);
-      if (selectedCompanies.some((company) => company.companyType !== "erp")) {
-        return res.status(403).json({ message: "Item Market Analysis can only compare ERP companies" });
-      }
+      const context: ItemMarketAnalysisContext = {
+        activeCompanyId,
+        userId,
+        activeRole,
+        session: req.session,
+        filters,
+        companyIds,
+        stockGroupNames,
+      };
+      const { sections, stockGroups } = await analyzeItemMarketCompanies(context, selectedCompanies);
 
-      const { sections, stockGroups } = await runWithDatabaseScopeRuntimeContext(
-        createTenantDatabaseScope(activeCompanyId, companyIds, "authorized-companies"),
-        async () => {
-          const [sections, stockGroupResult] = await Promise.all([
-            Promise.all(
-              selectedCompanies.map(async (company) => {
-                const assignment =
-                  company.id === activeCompanyId ? undefined : await storage.getUserCompanyRole(userId, company.id);
-                const role =
-                  company.id === activeCompanyId
-                    ? activeRole
-                    : (assignment?.role ?? (activeRole === "Developer" ? "Developer" : null));
-
-                if (!role || role === "POS") {
-                  throw new CompanyAccessError(
-                    403,
-                    `You do not have report access to ${company.name}`,
-                    "COMPANY_REPORT_ACCESS_DENIED"
-                  );
-                }
-
-                if (role !== "Developer" && role !== "Admin") {
-                  const permissionRows = await storage.getRoleFeaturePermissions(company.id);
-                  const permissionMap = buildPermissionMap(permissionRows, role);
-                  if (!canAccess(role, "page_sales_report", permissionMap)) {
-                    throw new CompanyAccessError(
-                      403,
-                      `You do not have Sales Report access in ${company.name}`,
-                      "COMPANY_REPORT_ACCESS_DENIED"
-                    );
-                  }
-                }
-
-                const locationIds = await resolveStockInSalesLocationIds({
-                  companyId: company.id,
-                  userId,
-                  role,
-                  currentLocationId:
-                    company.id === activeCompanyId
-                      ? req.session.currentLocationId
-                      : (assignment?.assignedLocationId ?? null),
-                  requestedLocationIds: [],
-                });
-
-                const analysis = await getItemMarketAnalysis({
-                  companyId: company.id,
-                  locationIds,
-                  startDate: parsed.data.startDate,
-                  endDate: parsed.data.endDate,
-                  search: parsed.data.search || undefined,
-                  stockGroupId: companyIds.length === 1 ? parsed.data.stockGroupId : undefined,
-                  stockGroupNames,
-                });
-
-                return { company, analysis };
-              })
-            ),
-            pool.query<{ name: string }>(
-              `SELECT DISTINCT BTRIM(sg.name) AS name
-               FROM stock_groups sg
-               WHERE sg.company_id = ANY($1::int[])
-                 AND sg.deleted_at IS NULL
-                 AND COALESCE(sg.active, true) = true
-                 AND EXISTS (
-                   SELECT 1
-                   FROM stock_items si
-                   WHERE si.company_id = sg.company_id
-                     AND si.stock_group_id = sg.id
-                     AND si.deleted_at IS NULL
-                 )
-               ORDER BY BTRIM(sg.name)`,
-              [companyIds]
-            ),
-          ]);
-
-          return {
-            sections,
-            stockGroups: stockGroupResult.rows.map((row) => row.name).filter(Boolean),
-          };
-        }
-      );
-
-      const rows = sections.flatMap(({ company, analysis }) =>
-        analysis.rows.map((row) => ({
-          ...row,
-          companyId: company.id,
-          companyCode: company.code,
-          companyName: company.name,
-        }))
-      );
-
-      const totals = rows.reduce(
-        (acc, row) => ({
-          importedQty: acc.importedQty + row.importedQty,
-          soldQty: acc.soldQty + row.soldQty,
-          revenue: acc.revenue + row.revenue,
-          profit: acc.profit + row.profit,
-        }),
-        { importedQty: 0, soldQty: 0, revenue: 0, profit: 0 }
-      );
-
-      const companySummaries = sections.map(({ company, analysis }) => ({
-        companyId: company.id,
-        companyCode: company.code,
-        companyName: company.name,
-        ...analysis.summary,
-      }));
-
-      const salesReportTotals = sections.reduce(
-        (acc, { analysis }) => ({
-          soldQty: acc.soldQty + analysis.salesReportTotals.soldQty,
-          revenue: acc.revenue + analysis.salesReportTotals.revenue,
-          profit: acc.profit + analysis.salesReportTotals.profit,
-        }),
-        { soldQty: 0, revenue: 0, profit: 0 }
-      );
+      const { rows, totals, companySummaries, salesReportTotals, itemCount } = summarizeItemMarketSections(sections);
 
       res.setHeader("Cache-Control", "private, no-store");
       return res.json({
@@ -212,9 +92,7 @@ export function registerItemMarketAnalysisRoutes(app: Express) {
         stockGroups,
         companySummaries,
         summary: {
-          itemCount: new Set(
-            rows.map((row) => row.code.trim().toLocaleUpperCase() || `ID:${row.companyId}:${row.stockItemId}`)
-          ).size,
+          itemCount,
           ...totals,
           marginPct: marginPct(totals.profit, totals.revenue),
         },
