@@ -35,8 +35,8 @@ describe("Phase 3 shared interface translations", () => {
     // 667 -> 669 for the Help & Training tab list and Quick access group (2026-11-06);
     // 669 -> 696 for the FX revaluation correction screens (#3380 +17, #3381 +10).
     // 82 reviewed notification and ERP/Factory UI phrases added in Phases 1–4.
-    expect(reviewedPhase3SharedUiTranslations).toHaveLength(778);
-    expect(new Set(reviewedPhase3SharedUiTranslations.map((entry) => entry.en)).size).toBe(778);
+    expect(reviewedPhase3SharedUiTranslations).toHaveLength(783);
+    expect(new Set(reviewedPhase3SharedUiTranslations.map((entry) => entry.en)).size).toBe(783);
 
     for (const entry of reviewedPhase3SharedUiTranslations) {
       expect(entry.en.trim()).not.toBe("");
