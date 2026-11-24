@@ -30,139 +30,177 @@ function decimal(value: ReportCellValue): Decimal {
   return new ExactDecimal(value);
 }
 
-export function prepareLayoutTable(section: TemplateTable, data: ReportSourceResult): PreparedTable {
+type TableTotal = TemplateTable["totals"][number];
+type SumTotal = Extract<TableTotal, { operation: "sum" }>;
+type FieldResolver = (name: string) => ReportSourceColumn;
+const LOGISTICS_SOURCES = ["erp-logistics", "sp-logistics"];
+const LOGISTICS_ESTIMATE_FIELDS = [
+  "storedAmount",
+  "transportFee",
+  "dutyFee",
+  "estimatedClearedUsd",
+  "estimatedRemainingUsd",
+];
+
+const hasColumn = (section: TemplateTable, field: string) => section.columns.some((c) => c.field === field);
+const hasColumns = (section: TemplateTable, fields: string[]) => fields.every((field) => hasColumn(section, field));
+
+function assertFxClosingColumns(section: TemplateTable, data: ReportSourceResult): void {
   if (
     data.source === "account-fx-closing" &&
-    section.columns.some((c) => c.field === "closing") &&
-    !["currency", "valuationMode", "valuationDate"].every((field) => section.columns.some((c) => c.field === field))
+    hasColumn(section, "closing") &&
+    !hasColumns(section, ["currency", "valuationMode", "valuationDate"])
   ) {
     throw new WorksheetLayoutError(
       "INVALID_FIELD",
       "FX closing requires visible currency, valuation mode and valuation date"
     );
   }
+}
+function assertLogisticsBasisColumn(section: TemplateTable, data: ReportSourceResult): void {
   if (
-    ["erp-logistics", "sp-logistics"].includes(data.source) &&
-    section.columns.some((c) => c.field === "storedAmount") &&
-    !section.columns.some((c) => c.field === "amountBasis")
+    LOGISTICS_SOURCES.includes(data.source) &&
+    hasColumn(section, "storedAmount") &&
+    !hasColumn(section, "amountBasis")
   ) {
     throw new WorksheetLayoutError("INVALID_FIELD", "Stored container amount requires visible source basis");
   }
-  if (data.source === "account-statement") {
-    if (
-      section.filters.length ||
-      !["rowKind", "runningBalance", "currency"].every((field) => section.columns.some((c) => c.field === field)) ||
-      section.totals.some(
-        (t) =>
-          t.operation !== "sum" ||
-          !["debit", "credit"].includes(t.targetField) ||
-          t.unit.kind !== "currency" ||
-          t.unit.code !== "USD" ||
-          t.unit.currencyField !== "currency"
-      )
-    ) {
-      throw new WorksheetLayoutError(
-        "INVALID_FIELD",
-        "Statement requires complete chronological rows, visible balance basis and only USD movement sums"
-      );
-    }
+}
+function isUsdMovementSum(t: TableTotal): boolean {
+  return (
+    t.operation === "sum" &&
+    ["debit", "credit"].includes(t.targetField) &&
+    t.unit.kind === "currency" &&
+    t.unit.code === "USD" &&
+    t.unit.currencyField === "currency"
+  );
+}
+function assertStatementShape(section: TemplateTable, data: ReportSourceResult): void {
+  if (data.source !== "account-statement") return;
+  if (
+    section.filters.length ||
+    !hasColumns(section, ["rowKind", "runningBalance", "currency"]) ||
+    section.totals.some((t) => !isUsdMovementSum(t))
+  ) {
+    throw new WorksheetLayoutError(
+      "INVALID_FIELD",
+      "Statement requires complete chronological rows, visible balance basis and only USD movement sums"
+    );
   }
+}
+function assertManualInputColumns(section: TemplateTable, data: ReportSourceResult): void {
   if (
     data.source === "manual-inputs" &&
-    section.columns.some((c) => c.field === "amount") &&
-    !["inputKey", "kind", "currency", "unit", "revision"].every((field) =>
-      section.columns.some((c) => c.field === field)
-    )
+    hasColumn(section, "amount") &&
+    !hasColumns(section, ["inputKey", "kind", "currency", "unit", "revision"])
   ) {
     throw new WorksheetLayoutError("INVALID_FIELD", "Manual amounts require visible key, type, unit and revision");
   }
-  const issues = tableFieldIssues(section, data.columns);
-  if (issues.length) throw new WorksheetLayoutError("INVALID_FIELD", "Invalid table fields, filters or totals");
+}
+
+function fieldResolver(data: ReportSourceResult): FieldResolver {
   const descriptors = new Map(data.columns.map((column) => [column.key, column]));
-  const field = (name: string): ReportSourceColumn => {
+  return (name) => {
     const column = descriptors.get(name);
     if (!column) throw new WorksheetLayoutError("INVALID_FIELD", "Table references an unavailable source field");
     return column;
   };
-  const fields = section.columns.map((column) => field(column.field));
+}
+function assertFilterFieldsPresent(section: TemplateTable, data: ReportSourceResult): void {
   for (const filter of section.filters) {
     if (data.rows.some((row) => !Object.hasOwn(row, filter.field) || row[filter.field] === undefined)) {
       throw new WorksheetLayoutError("INVALID_FIELD", "Filter source field missing");
     }
   }
+}
+
+function manualTotalUnitsMismatch(t: SumTotal, rows: readonly ReportSourceRow[]): boolean {
+  const unit = t.unit;
+  if (t.targetField !== "amount") return true;
+  if (unit.kind === "currency") return unit.currencyField !== "currency" || rows.some((r) => r.kind !== "money");
+  return rows.some((r) => r.kind !== "quantity" || r.unit !== unit.label);
+}
+function assertManualInputRows(section: TemplateTable, rows: readonly ReportSourceRow[]): void {
+  if (!rows.length) throw new WorksheetLayoutError("EMPTY_REQUIRED_TABLE", "Selected manual input unavailable");
+  for (const t of section.totals) {
+    if (t.operation === "sum" && manualTotalUnitsMismatch(t, rows))
+      throw new WorksheetLayoutError("INVALID_TOTAL", "Manual input total requires explicit matching units");
+  }
+}
+
+function assertLogisticsTotal(total: SumTotal, source: string): void {
+  if (!LOGISTICS_SOURCES.includes(source) || !LOGISTICS_ESTIMATE_FIELDS.includes(total.targetField)) return;
+  if (total.targetField === "storedAmount") {
+    throw new WorksheetLayoutError(
+      "INVALID_TOTAL",
+      "Stored container amounts have different source bases; use explicit reviewed source-specific calculations"
+    );
+  }
+  if (total.unit.kind !== "currency" || total.unit.code !== "USD" || total.unit.currencyField !== "feeCurrency") {
+    throw new WorksheetLayoutError("INVALID_TOTAL", "Operational estimates require explicit USD fee currency");
+  }
+}
+function fxCurrencyField(targetField: string): string | null {
+  if (targetField === "closing") return "currency";
+  return ["bookClosingUsd", "historicalBaseUsd"].includes(targetField) ? "bookCurrency" : null;
+}
+function assertFxTotal(total: SumTotal, source: string): void {
+  if (source !== "account-fx-closing") return;
+  const currencyField = fxCurrencyField(total.targetField);
+  if (!currencyField || total.unit.kind !== "currency" || total.unit.currencyField !== currencyField) {
+    throw new WorksheetLayoutError(
+      "INVALID_TOTAL",
+      "FX amounts require an explicit matching monetary basis and currency"
+    );
+  }
+}
+function assertSingleCurrency(total: SumTotal, rows: readonly ReportSourceRow[], field: FieldResolver): void {
+  if (total.unit.kind !== "currency") return;
+  const currency = total.unit;
+  if (
+    field(currency.currencyField).type !== "text" ||
+    rows.some((row) => row[currency.currencyField] !== currency.code)
+  ) {
+    throw new WorksheetLayoutError("INVALID_TOTAL", "Missing or mixed currency in table total");
+  }
+}
+function tableTotal(
+  total: TableTotal,
+  rows: readonly ReportSourceRow[],
+  source: string,
+  field: FieldResolver
+): ReportCellValue {
+  if (total.operation === "count") return rows.length;
+  const column = field(total.targetField);
+  assertLogisticsTotal(total, source);
+  assertFxTotal(total, source);
+  if (column.type !== "decimal" && column.type !== "integer") {
+    throw new WorksheetLayoutError("INVALID_TOTAL", "Sum requires a numeric source field");
+  }
+  assertSingleCurrency(total, rows, field);
+  // This is an explicitly configured same-unit column sum, not a canonical
+  // accounting balance or a currency conversion. Publication must validate the unit.
+  const sum = rows.reduce((acc, row) => acc.plus(decimal(row[total.targetField])), new ExactDecimal(0));
+  return sum.toFixed();
+}
+
+export function prepareLayoutTable(section: TemplateTable, data: ReportSourceResult): PreparedTable {
+  assertFxClosingColumns(section, data);
+  assertLogisticsBasisColumn(section, data);
+  assertStatementShape(section, data);
+  assertManualInputColumns(section, data);
+  const issues = tableFieldIssues(section, data.columns);
+  if (issues.length) throw new WorksheetLayoutError("INVALID_FIELD", "Invalid table fields, filters or totals");
+  const field = fieldResolver(data);
+  const fields = section.columns.map((column) => field(column.field));
+  assertFilterFieldsPresent(section, data);
   // No coercion: a decimal string is not a number; null is not empty text.
   const rows = data.rows.filter((row) => section.filters.every((filter) => row[filter.field] === filter.equals));
-  if (data.source === "manual-inputs") {
-    if (!rows.length) throw new WorksheetLayoutError("EMPTY_REQUIRED_TABLE", "Selected manual input unavailable");
-    for (const t of section.totals)
-      if (t.operation === "sum") {
-        const unit = t.unit;
-        if (
-          t.targetField !== "amount" ||
-          (unit.kind === "currency"
-            ? unit.currencyField !== "currency" || rows.some((r) => r.kind !== "money")
-            : rows.some((r) => r.kind !== "quantity" || r.unit !== unit.label))
-        ) {
-          throw new WorksheetLayoutError("INVALID_TOTAL", "Manual input total requires explicit matching units");
-        }
-      }
-  }
+  if (data.source === "manual-inputs") assertManualInputRows(section, rows);
   if (!rows.length && !section.allowEmpty)
     throw new WorksheetLayoutError("EMPTY_REQUIRED_TABLE", "Required table has no matching records");
   const totals = new Map<string, ReportCellValue>();
-  for (const total of section.totals) {
-    if (total.operation === "count") {
-      totals.set(total.targetField, rows.length);
-      continue;
-    }
-    const column = field(total.targetField);
-    if (
-      ["erp-logistics", "sp-logistics"].includes(data.source) &&
-      ["storedAmount", "transportFee", "dutyFee", "estimatedClearedUsd", "estimatedRemainingUsd"].includes(
-        total.targetField
-      )
-    ) {
-      if (total.targetField === "storedAmount") {
-        throw new WorksheetLayoutError(
-          "INVALID_TOTAL",
-          "Stored container amounts have different source bases; use explicit reviewed source-specific calculations"
-        );
-      }
-      if (total.unit.kind !== "currency" || total.unit.code !== "USD" || total.unit.currencyField !== "feeCurrency") {
-        throw new WorksheetLayoutError("INVALID_TOTAL", "Operational estimates require explicit USD fee currency");
-      }
-    }
-    if (data.source === "account-fx-closing") {
-      const currencyField =
-        total.targetField === "closing"
-          ? "currency"
-          : ["bookClosingUsd", "historicalBaseUsd"].includes(total.targetField)
-            ? "bookCurrency"
-            : null;
-      if (!currencyField || total.unit.kind !== "currency" || total.unit.currencyField !== currencyField) {
-        throw new WorksheetLayoutError(
-          "INVALID_TOTAL",
-          "FX amounts require an explicit matching monetary basis and currency"
-        );
-      }
-    }
-    if (column.type !== "decimal" && column.type !== "integer") {
-      throw new WorksheetLayoutError("INVALID_TOTAL", "Sum requires a numeric source field");
-    }
-    if (total.unit.kind === "currency") {
-      const currency = total.unit;
-      if (
-        field(currency.currencyField).type !== "text" ||
-        rows.some((row) => row[currency.currencyField] !== currency.code)
-      ) {
-        throw new WorksheetLayoutError("INVALID_TOTAL", "Missing or mixed currency in table total");
-      }
-    }
-    // This is an explicitly configured same-unit column sum, not a canonical
-    // accounting balance or a currency conversion. Publication must validate the unit.
-    const sum = rows.reduce((acc, row) => acc.plus(decimal(row[total.targetField])), new ExactDecimal(0));
-    totals.set(total.targetField, sum.toFixed());
-  }
+  for (const total of section.totals) totals.set(total.targetField, tableTotal(total, rows, data.source, field));
   return {
     section,
     fields,
