@@ -10,6 +10,8 @@ import { writeAuditEvent } from "../../services/audit";
 import { accountingPostingRequests, fiscalPeriodClosures, voucherEntries, vouchers } from "@shared/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
+import { canonicalId } from "../../lib/canonicalId";
+import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { resetCompanyDataInput, setParentCompanyInput } from "./companySettingsWriteSchemas";
 import { closedBooksResetRefusal } from "./registerCompanySettingsRoutesPart1Helpers";
 export { closedBooksResetRefusal, softResetMarker } from "./registerCompanySettingsRoutesPart1Helpers";
@@ -246,27 +248,28 @@ export function registerCompanySettingsRoutesPart1(app: Express) {
       }
 
       const { parentCompanyId } = req.body;
-
-      // Validate parentCompanyId is null or a valid number
-      if (parentCompanyId !== null && parentCompanyId !== undefined) {
-        const numericId = typeof parentCompanyId === "string" ? parseInt(parentCompanyId, 10) : parentCompanyId;
-        if (typeof numericId !== "number" || isNaN(numericId)) {
-          return res.status(400).json({ message: "Invalid parent company ID: must be a number or null" });
-        }
-
-        // Validate the company exists
-        const company = await storage.getCompanyById(numericId);
-        if (!company) {
-          return res.status(400).json({ message: "Company not found" });
-        }
-
-        await storage.setParentCompanyId(numericId);
-        res.json({ success: true, parentCompanyId: numericId });
-      } else {
-        // Setting to null (clear the parent company)
+      if (parentCompanyId === null || parentCompanyId === undefined) {
         await storage.setParentCompanyId(null);
-        res.json({ success: true, parentCompanyId: null });
+        return res.json({ success: true, parentCompanyId: null });
       }
+
+      // Canonical ids only (server/lib/canonicalId.ts), and only a company
+      // this user can already reach.
+      const numericId = canonicalId(parentCompanyId);
+      if (numericId === null) {
+        return res.status(400).json({ message: "Invalid parent company ID: must be a number or null" });
+      }
+      const accessible = await getAccessibleCompanyIds(String(req.session.userId));
+      if (!accessible.has(numericId)) {
+        return res.status(403).json({ message: "No access to this company" });
+      }
+      const company = await storage.getCompanyById(numericId);
+      if (!company) {
+        return res.status(400).json({ message: "Company not found" });
+      }
+
+      await storage.setParentCompanyId(numericId);
+      res.json({ success: true, parentCompanyId: numericId });
     } catch (error: unknown) {
       logger.error("Set parent company error:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

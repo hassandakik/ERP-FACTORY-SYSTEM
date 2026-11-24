@@ -31,13 +31,11 @@ type CustomerOrder = typeof customerOrders.$inferSelect;
 const cancelOrderInput = {
   params: idParams,
   query: emptyQuery,
-  body: z
-    .strictObject({
-      txDate: z.string().optional(),
-      supervisorUsername: z.unknown().optional(), // sent by client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx; not used
-      supervisorPassword: z.unknown().optional(), // sent by client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx; not used
-    })
-    .optional(),
+  // No supervisor step-up: cancelling is gated by the factory module/page
+  // access policies, and the client never collects credentials. A body that
+  // carries supervisor credentials is refused rather than silently ignored,
+  // so nobody can believe a password was checked when it was not.
+  body: z.strictObject({ txDate: z.string().optional() }).optional(),
 } satisfies RequestSchemas;
 
 const restoreLoadingInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;

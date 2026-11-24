@@ -141,8 +141,6 @@ export function FactoryStockAllocationV5TableSection1({
                       title={`Cancel ${c.containerName}`}
                       data-testid={`button-v5-cancel-container-${c.orderId}`}
                       onClick={() => {
-                        model.setCancelSuperUser("");
-                        model.setCancelSuperPass("");
                         model.setCancelDialog({
                           orderId: c.orderId,
                           containerName: c.containerName,

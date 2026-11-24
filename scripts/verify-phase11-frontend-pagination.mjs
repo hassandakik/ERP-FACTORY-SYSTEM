@@ -29,7 +29,8 @@ const [
     // The page keeps its data wiring in extracted siblings (see ./lib/readModuleFamily.mjs).
     readModuleFamily(path.join(ROOT, "client/src/pages/StockEntryHistory.tsx")),
     read("client/src/pages/stockentryhistory/reports.ts"),
-    read("client/src/pages/stockentryhistory/reportsLegacy.ts"),
+    // Split under the source-size policy; the export code lives in extracted siblings.
+    readModuleFamily(path.join(ROOT, "client/src/pages/stockentryhistory/reportsLegacy.ts")),
     read("server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts"),
   ]);
 

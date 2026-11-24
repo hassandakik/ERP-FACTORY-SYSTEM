@@ -30,8 +30,6 @@ export function FactoryStockAllocationV5MobileList({ model }: { model: Model }) 
     openAddContainers,
     openEditDraft,
     setCancelDialog,
-    setCancelSuperPass,
-    setCancelSuperUser,
     setLinkDialog,
     setLinkSelected,
   } = model;
@@ -264,8 +262,6 @@ export function FactoryStockAllocationV5MobileList({ model }: { model: Model }) 
                                       aria-label={`Cancel ${container.containerName}`}
                                       data-testid={`button-v5-mobile-cancel-container-${container.orderId}`}
                                       onClick={() => {
-                                        setCancelSuperUser("");
-                                        setCancelSuperPass("");
                                         setCancelDialog({
                                           orderId: container.orderId,
                                           containerName: container.containerName,
