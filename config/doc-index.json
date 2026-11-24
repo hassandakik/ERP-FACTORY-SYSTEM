@@ -706,6 +706,8 @@
     "docs/archive/engineering/universal-excel-report-builder-phase23-quality-validation-20261124.md": "record",
     "docs/archive/engineering/universal-excel-report-builder-phase24-original-mapping-20261124.md": "record",
     "docs/archive/engineering/universal-excel-report-builder-phase25-certification-20261124.md": "record",
-    "docs/archive/engineering/universal-excel-report-builder-phase25-certification-handoff-20261124.md": "record"
+    "docs/archive/engineering/universal-excel-report-builder-phase25-certification-handoff-20261124.md": "record",
+    "docs/operations/ci-workflow-guide.md": "reference",
+    "docs/superpowers/plans/2026-11-24-ci-workflow-simplification.md": "reference"
   }
 }
