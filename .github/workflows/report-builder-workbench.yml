@@ -1,0 +1,62 @@
+# Temporary read-only development bundle; remove before final merge.
+name: Report Builder Workbench
+
+on:
+  push:
+    branches:
+      - feature/universal-excel-report-builder
+    paths:
+      - .github/workflows/report-builder-workbench.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: report-builder-workbench
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a
+        with:
+          egress-policy: audit
+      - name: Checkout reviewed source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up repository Node version
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Install locked development dependencies
+        run: npm ci --no-audit --bin-links=true
+      - name: Export public source and isolated development toolchain
+        env:
+          EXPORT_DIR: ${{ runner.temp }}/report-builder-workbench
+        run: |
+          set -euo pipefail
+          mkdir -p "$EXPORT_DIR"
+          git rev-parse HEAD origin/main "$(git merge-base HEAD origin/main)" > "$EXPORT_DIR/revisions.txt"
+          git archive --format=tar.gz HEAD > "$EXPORT_DIR/feature-source.tar.gz"
+          git archive --format=tar.gz origin/main > "$EXPORT_DIR/main-source.tar.gz"
+          git archive --format=tar.gz "$(git merge-base HEAD origin/main)" > "$EXPORT_DIR/base-source.tar.gz"
+          # Only tracked public source and locked tools are exported. No .git,
+          # runner environment, credentials, database, customer files or secrets.
+          tar -czf "$EXPORT_DIR/dependencies.tar.gz" node_modules
+          cp "$(command -v node)" "$EXPORT_DIR/node"
+          sha256sum "$EXPORT_DIR"/*.tar.gz "$EXPORT_DIR/node" > "$EXPORT_DIR/SHA256SUMS"
+          du -h "$EXPORT_DIR"/*
+      - name: Upload temporary verification inputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: report-builder-workbench
+          path: ${{ runner.temp }}/report-builder-workbench
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
