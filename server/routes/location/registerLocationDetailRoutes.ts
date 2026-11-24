@@ -2,16 +2,18 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { logger } from "../../lib/logger";
-import { db, pool } from "../../db";
+import { pool } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, checkPOSLocation } from "../../auth";
-import { logAudit } from "../_helpers";
-import { locations } from "@shared/schema";
-import { eq } from "drizzle-orm";
-import { parseMoneyInput } from "../../lib/money";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import * as schema from "./locationWriteSchemas";
+import {
+  assignLocationCode,
+  createLocationWithAudit,
+  locationCreateFailure,
+  locationPatchPayload,
+  updateLocationWithAudit,
+} from "./locationDetailWrites";
 
 export type LocationWhatsAppSettings = {
   whatsappGroupChatId: string | null;
@@ -68,86 +70,15 @@ export function registerLocationDetailRoutes(app: Express) {
       const { body } = validatedInput(req, schema.createLocationInput);
       const parsed = { ...body, companyId: req.session.currentCompanyId };
 
-      // `locations.code` is globally unique, but a tenant-scoped connection
-      // must not read another company's locations to find a free code.
-      // Namespace generated codes by the authenticated company ID, preserve
-      // historic codes, and still check collisions inside this company.
-      if (!parsed.code) {
-        const sanitized = parsed.name.trim().replace(/[^a-zA-Z0-9]/g, "");
-        const baseCode = `C${req.session.currentCompanyId}-${sanitized.substring(0, 6).toUpperCase() || "LOC"}`;
-        let code = baseCode;
-        let suffix = 1;
-        while (await storage.getLocationByCode(code, req.session.currentCompanyId)) {
-          code = `${baseCode}${suffix}`;
-          suffix++;
-        }
-        parsed.code = code;
-      } else {
-        const existing = await storage.getLocationByCode(parsed.code, req.session.currentCompanyId);
-        if (existing) {
-          return res.status(409).json({ message: "Location code already exists. Choose another code or name." });
-        }
+      if (!(await assignLocationCode(req, parsed))) {
+        return res.status(409).json({ message: "Location code already exists. Choose another code or name." });
       }
 
-      // Provide defaults for optional fields
-      const locationData = {
-        ...parsed,
-        code: parsed.code!,
-        city: parsed.city || "",
-        state: parsed.state || "",
-        country: parsed.country || "",
-      };
-
-      // Phase 21 (B): the write and its audit commit together.
-      const location = await db.transaction(async (tx) => {
-        const written = await storage.createLocation(locationData, tx);
-        await logAudit(
-          {
-            userId: req.session.userId!,
-            username: req.session.username || "unknown",
-            companyId: req.session.currentCompanyId!,
-            action: "create",
-            tableName: "locations",
-            recordId: written.id,
-            recordIdentifier: written.name,
-            changes: {
-              name: { old: null, new: written.name },
-              code: { old: null, new: written.code },
-              city: { old: null, new: written.city || null },
-              state: { old: null, new: written.state || null },
-              country: { old: null, new: written.country || null },
-            },
-          },
-          tx
-        );
-        return written;
-      });
+      const location = await createLocationWithAudit(req.session, parsed);
       res.status(201).json(location);
     } catch (error: unknown) {
-      // Drizzle wraps PostgreSQL errors in `cause`. Keep SQL and parameter
-      // values in the server logs, never in the browser toast/HTTP response.
-      const details = getErrorDetails(error);
-      const cause =
-        typeof error === "object" && error !== null && "cause" in error ? getErrorDetails(error.cause) : undefined;
-      const pgCode = cause?.code ?? details.code;
-      logger.error("[POST /api/locations] Location creation failed", {
-        error,
-        companyId: req.session.currentCompanyId,
-        pgCode,
-      });
-      if (pgCode === "23505") {
-        return res.status(409).json({ message: "That location code is already in use. Try again." });
-      }
-      if (pgCode === "42703" || pgCode === "42P01") {
-        return res.status(503).json({
-          message: "The location database schema needs an administrator update.",
-          code: "LOCATION_SCHEMA_OUTDATED",
-        });
-      }
-      return res.status(500).json({
-        message: "Location could not be created. Please contact an administrator.",
-        code: "LOCATION_CREATE_FAILED",
-      });
+      const failure = locationCreateFailure(error, req.session.currentCompanyId);
+      return res.status(failure.status).json(failure.body);
     }
   });
 
@@ -192,54 +123,10 @@ export function registerLocationDetailRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      if (
-        req.body.whatsappGroupChatId !== undefined ||
-        req.body.whatsappGroupName !== undefined ||
-        req.body.whatsappStockReportsEnabled !== undefined
-      ) {
-        return res.status(400).json({
-          message: "Use the location WhatsApp settings endpoint to change WhatsApp reporting configuration",
-        });
-      }
+      const patch = locationPatchPayload(req.body);
+      if ("error" in patch) return res.status(400).json({ message: patch.error });
 
-      const { name, transferWaGroupChatId, supplierPartnerPayableDeductionPerQty } = req.body;
-      if (!name || typeof name !== "string" || !name.trim()) {
-        return res.status(400).json({ message: "name is required" });
-      }
-
-      const updatePayload: Record<string, unknown> = { name: name.trim() };
-      if (transferWaGroupChatId !== undefined) {
-        updatePayload.transferWaGroupChatId = transferWaGroupChatId || null;
-      }
-      if (supplierPartnerPayableDeductionPerQty !== undefined) {
-        const deductionVal = parseMoneyInput(supplierPartnerPayableDeductionPerQty)?.toNumber() ?? NaN;
-        if (isNaN(deductionVal) || deductionVal < 0) {
-          return res.status(400).json({ message: "supplierPartnerPayableDeductionPerQty must be >= 0" });
-        }
-        updatePayload.supplierPartnerPayableDeductionPerQty = deductionVal.toFixed(4);
-      }
-
-      // Phase 21 (B): the write and its audit commit together.
-      const updated = await db.transaction(async (tx) => {
-        const [written] = await tx.update(locations).set(updatePayload).where(eq(locations.id, locationId)).returning();
-
-        const _locChanges: Record<string, { old?: unknown; new?: unknown }> = {};
-        if (location.name !== written.name) _locChanges.name = { old: location.name, new: written.name };
-        await logAudit(
-          {
-            userId: req.session.userId!,
-            username: req.session.username || "unknown",
-            companyId: req.session.currentCompanyId!,
-            action: "update",
-            tableName: "locations",
-            recordId: written.id,
-            recordIdentifier: written.name,
-            changes: _locChanges,
-          },
-          tx
-        );
-        return written;
-      });
+      const updated = await updateLocationWithAudit(req.session, location, locationId, patch.payload);
       res.json(updated);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

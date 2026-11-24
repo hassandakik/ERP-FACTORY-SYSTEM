@@ -53,7 +53,74 @@ const deleteEmployeeInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
-export function registerEmployeeUpdateRoutes(app: Express) {
+type EmployeeUpdateBody = z.infer<typeof updateEmployeeInput.body>;
+type LooseId = string | number | null | undefined;
+
+function parseEmployeeGroupId(employeeGroupId: LooseId) {
+  return employeeGroupId === null || employeeGroupId === "" || employeeGroupId === "none"
+    ? null
+    : parseInt(employeeGroupId as string);
+}
+
+/** A blank or null id clears the field; anything else is parsed as an integer. */
+function blankIdToNull(value: LooseId) {
+  return value === "" || value === null ? null : parseInt(value as string);
+}
+
+/** A blank or null amount clears the field; anything else is stored as sent. */
+function blankAmountToNull(value: LooseId) {
+  return value === "" || value === null ? null : value;
+}
+
+/** The plain profile fields of the body that were sent. */
+function employeeProfileUpdates(body: EmployeeUpdateBody) {
+  const { firstName, lastName, code, monthlySalary, department, active, joinDate } = body;
+  const updates: Record<string, unknown> = {};
+  if (firstName !== undefined) updates.firstName = firstName;
+  if (lastName !== undefined) updates.lastName = lastName;
+  if (code !== undefined) updates.code = code;
+  if (monthlySalary !== undefined) updates.monthlySalary = monthlySalary;
+  if (department !== undefined) updates.department = department;
+  if (active !== undefined) updates.active = active;
+  if (joinDate !== undefined) updates.joinDate = joinDate;
+  return updates;
+}
+
+/** Profile fields, then the group and bonus fields that were sent (blank clears them). */
+function employeeUpdateFields(body: EmployeeUpdateBody) {
+  const { employeeGroupId, salesBonusPct, salesBonusPctSourceCompanyId, salesBonusPctLocationId, balesBonusRate } =
+    body;
+  const updates = employeeProfileUpdates(body);
+  if (employeeGroupId !== undefined) updates.employeeGroupId = parseEmployeeGroupId(employeeGroupId);
+  if (salesBonusPct !== undefined) updates.salesBonusPct = blankAmountToNull(salesBonusPct);
+  if (salesBonusPctSourceCompanyId !== undefined)
+    updates.salesBonusPctSourceCompanyId = blankIdToNull(salesBonusPctSourceCompanyId);
+  if (salesBonusPctLocationId !== undefined) updates.salesBonusPctLocationId = blankIdToNull(salesBonusPctLocationId);
+  if (balesBonusRate !== undefined) updates.balesBonusRate = blankAmountToNull(balesBonusRate);
+  return updates;
+}
+
+/**
+ * A failed balance check answers 409 Conflict with the balance details; other
+ * refusals (salary advances, transaction history) answer 400.
+ */
+function employeeDeleteFailure(result: { message?: string; employeeBalance?: unknown; ledgerBalance?: unknown }) {
+  if (result.employeeBalance !== undefined || result.ledgerBalance !== undefined) {
+    return {
+      status: 409,
+      body: {
+        message: result.message,
+        employeeBalance: result.employeeBalance,
+        ledgerBalance: result.ledgerBalance,
+        requiresConfirmation: true,
+      },
+    };
+  }
+  return { status: 400, body: { message: result.message } };
+}
+
+/** Per-location bale rate and bale percentage routes of one employee. */
+function registerEmployeeBaleRateRoutes(app: Express) {
   app.put("/api/employees/:id/bale-rates", requireAuth, validateRequest(baleRatesInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
@@ -107,6 +174,10 @@ export function registerEmployeeUpdateRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(e) });
     }
   });
+}
+
+export function registerEmployeeUpdateRoutes(app: Express) {
+  registerEmployeeBaleRateRoutes(app);
 
   app.patch("/api/employees/:id", requireAuth, validateRequest(updateEmployeeInput), async (req, res) => {
     try {
@@ -116,46 +187,7 @@ export function registerEmployeeUpdateRoutes(app: Express) {
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
 
-      const {
-        firstName,
-        lastName,
-        code,
-        monthlySalary,
-        department,
-        active,
-        joinDate,
-        employeeGroupId,
-        salesBonusPct,
-        salesBonusPctSourceCompanyId,
-        salesBonusPctLocationId,
-        balesBonusRate,
-      } = req.body;
-
-      const updates: Record<string, unknown> = {};
-      if (firstName !== undefined) updates.firstName = firstName;
-      if (lastName !== undefined) updates.lastName = lastName;
-      if (code !== undefined) updates.code = code;
-      if (monthlySalary !== undefined) updates.monthlySalary = monthlySalary;
-      if (department !== undefined) updates.department = department;
-      if (active !== undefined) updates.active = active;
-      if (joinDate !== undefined) updates.joinDate = joinDate;
-      if (employeeGroupId !== undefined)
-        updates.employeeGroupId =
-          employeeGroupId === null || employeeGroupId === "" || employeeGroupId === "none"
-            ? null
-            : parseInt(employeeGroupId);
-      if (salesBonusPct !== undefined)
-        updates.salesBonusPct = salesBonusPct === "" || salesBonusPct === null ? null : salesBonusPct;
-      if (salesBonusPctSourceCompanyId !== undefined)
-        updates.salesBonusPctSourceCompanyId =
-          salesBonusPctSourceCompanyId === "" || salesBonusPctSourceCompanyId === null
-            ? null
-            : parseInt(salesBonusPctSourceCompanyId);
-      if (salesBonusPctLocationId !== undefined)
-        updates.salesBonusPctLocationId =
-          salesBonusPctLocationId === "" || salesBonusPctLocationId === null ? null : parseInt(salesBonusPctLocationId);
-      if (balesBonusRate !== undefined)
-        updates.balesBonusRate = balesBonusRate === "" || balesBonusRate === null ? null : balesBonusRate;
+      const updates = employeeUpdateFields(req.body);
 
       if (Object.keys(updates).length === 0) {
         return res.status(400).json({ message: "No fields to update" });
@@ -209,17 +241,8 @@ export function registerEmployeeUpdateRoutes(app: Express) {
       const result = await storage.deleteEmployee(employeeId, forceDelete);
 
       if (!result.success) {
-        // If balance check failed, return 409 Conflict with balance details
-        if (result.employeeBalance !== undefined || result.ledgerBalance !== undefined) {
-          return res.status(409).json({
-            message: result.message,
-            employeeBalance: result.employeeBalance,
-            ledgerBalance: result.ledgerBalance,
-            requiresConfirmation: true,
-          });
-        }
-        // Other errors (salary advances, transaction history)
-        return res.status(400).json({ message: result.message });
+        const failure = employeeDeleteFailure(result);
+        return res.status(failure.status).json(failure.body);
       }
 
       res.json({ message: "Employee deleted successfully" });
