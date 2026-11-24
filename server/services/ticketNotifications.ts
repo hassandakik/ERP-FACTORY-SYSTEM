@@ -116,6 +116,21 @@ async function materializeOneEvent():Promise<boolean> {
   finally{client.release();}
 }
 
+/** Both channels recheck the same ticket access rule on their existing transaction. */
+const TICKET_RECIPIENT_ACCESS_SQL = `SELECT 1 WHERE $1=$2 OR $1=$3 OR EXISTS(
+        SELECT 1 FROM support_ticket_participants
+        WHERE company_id=$4 AND ticket_id=$5 AND user_id=$1
+       ) OR EXISTS(
+        SELECT 1 FROM user_company_roles r
+        WHERE r.user_id=$1 AND r.company_id=$4
+         AND r.role IN ('Admin','Developer','Owner','Manager')
+         AND (r.role IN ('Admin','Developer') OR NOT EXISTS(
+           SELECT 1 FROM role_feature_permissions p WHERE p.company_id=r.company_id
+            AND p.role=r.role AND p.feature_key IN ('act_ticket_manage_all','page_ticket_management')
+            AND p.enabled=false
+         ))
+       )`;
+
 type Delivery={
  id:number;company_id:number;ticket_id:number;recipient_user_id:string;
  channel:"in_app"|"email"|"whatsapp";event_type:string;ticket_number:string;
@@ -145,21 +160,7 @@ async function claimDelivery(channel:"email"|"whatsapp"):Promise<Delivery|{skipp
     const d=result.rows[0];
     if(!d){await client.query("COMMIT");return null;}
     // Recheck access at send time so reassigned/removed participants cannot receive stale notifications.
-    const allowed=await client.query(
-      `SELECT 1 WHERE $1=$2 OR $1=$3 OR EXISTS(
-        SELECT 1 FROM support_ticket_participants
-        WHERE company_id=$4 AND ticket_id=$5 AND user_id=$1
-       ) OR EXISTS(
-        SELECT 1 FROM user_company_roles r
-        WHERE r.user_id=$1 AND r.company_id=$4
-         AND r.role IN ('Admin','Developer','Owner','Manager')
-         AND (r.role IN ('Admin','Developer') OR NOT EXISTS(
-           SELECT 1 FROM role_feature_permissions p WHERE p.company_id=r.company_id
-            AND p.role=r.role AND p.feature_key IN ('act_ticket_manage_all','page_ticket_management')
-            AND p.enabled=false
-         ))
-       )`,[d.recipient_user_id,d.created_by,d.assigned_to,d.company_id,d.ticket_id]
-    );
+    const allowed=await client.query(TICKET_RECIPIENT_ACCESS_SQL,[d.recipient_user_id,d.created_by,d.assigned_to,d.company_id,d.ticket_id]);
     if(!allowed.rowCount || (d.event_type==="ticket_overdue"&&d.status==="finalized") ||
       (channel==="email"&&(!d.email_enabled||!d.email)) ||
       (channel==="whatsapp"&&(!d.whatsapp_enabled||!d.whatsapp_chat_id))) {
@@ -213,19 +214,7 @@ async function deliverInApp():Promise<boolean>{
     );
     const d=result.rows[0];
     if(!d){await client.query("COMMIT");return false;}
-    const access=await client.query(
-      `SELECT 1 WHERE $1=$2 OR $1=$3 OR EXISTS(
-       SELECT 1 FROM support_ticket_participants
-       WHERE company_id=$4 AND ticket_id=$5 AND user_id=$1) OR EXISTS(
-       SELECT 1 FROM user_company_roles r WHERE r.user_id=$1 AND r.company_id=$4
-        AND r.role IN ('Admin','Developer','Owner','Manager')
-        AND (r.role IN ('Admin','Developer') OR NOT EXISTS(
-         SELECT 1 FROM role_feature_permissions p WHERE p.company_id=r.company_id
-          AND p.role=r.role AND p.feature_key IN ('act_ticket_manage_all','page_ticket_management')
-          AND p.enabled=false
-        )))`,
-      [d.recipient_user_id,d.created_by,d.assigned_to,d.company_id,d.ticket_id]
-    );
+    const access=await client.query(TICKET_RECIPIENT_ACCESS_SQL,[d.recipient_user_id,d.created_by,d.assigned_to,d.company_id,d.ticket_id]);
     if(!access.rowCount || d.event_type==="ticket_overdue"&&d.status==="finalized"){
       await client.query("UPDATE support_ticket_notifications SET delivery_status='suppressed' WHERE id=$1",[d.id]);
     }else{

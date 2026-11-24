@@ -103,7 +103,7 @@ feature work, where it can be done without artificial fragmentation.
 6. God-function elimination — initial same-chat delivery function decomposition implemented; census and regression verification pending.
 7. God-module and dependency restructuring — initial UI state/presentation boundary implemented; dependency census and cycle review pending.
 8. Naming and file organization — initial semantic header rename implemented; repository-wide review pending.
-9. Duplication and unnecessary abstraction cleanup — pending.
+9. Duplication and unnecessary abstraction cleanup — initial identical ticket recipient access SQL consolidated; broader review pending.
 10. Permanent automated architecture enforcement — pending.
 11. Full-system regression and performance verification — pending.
 12. Final independent architecture audit — pending.
@@ -145,3 +145,7 @@ Dispatch dashboard state now owns queries and state only. History and trip row p
 ### Phase 8 initial slice
 
 Renamed FactoryDispatchOrderDashboardSection3 to DispatchDashboardHeader, updated the dashboard's direct import and JSX reference, retained extraction-family attribution, and made the header's state-hook dependency explicitly type-only. No compatibility wrapper added. Repository-wide numbered names and legitimate versioned interfaces still require review and verification.
+
+### Phase 9 initial slice
+
+Consolidated the duplicated ticket recipient access SQL into one module-local constant after verifying whitespace-insensitive equality. Both channels still issue their own query on the same existing transaction, with unchanged parameter ordering, authorization conditions, suppression behavior and delivery semantics. Existing real database ticket worker tests remain the behavioral evidence target. No general repository-wide duplicate removal is claimed until census and tests complete.
