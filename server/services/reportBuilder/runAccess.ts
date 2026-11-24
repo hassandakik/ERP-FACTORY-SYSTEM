@@ -10,7 +10,7 @@ import { sha256 } from "./snapshotProvenance";
 import type { ReportSnapshot } from "@shared/reportBuilder/snapshot";
 import type { WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
 import type { ReportGenerationIssue } from "@shared/reportBuilder/generationCommands";
-export type RunMode="preview"|"manual";
+export type RunMode="preview"|"manual"|"scheduled";
 export interface ReportRunGrant extends TemplateGrant,ReportSourceGrant {
   canGenerate(companyId:number,templateId:string,mode:RunMode):Promise<boolean>;
   canReadRun(companyId:number,runId:string):Promise<boolean>;
