@@ -73,18 +73,30 @@ function validStyle(style: number, styleCount: number) {
   return Number.isSafeInteger(style) && style >= 0 && style < styleCount;
 }
 
+/** Cells sit directly in the current row, strictly left to right, once each, within the cell budget. */
+function cellPlacementValid(
+  scan: SheetScan,
+  parent: string | undefined,
+  [r, c]: readonly [number, number],
+  address: string
+) {
+  return (
+    parent === "row" &&
+    r === scan.row &&
+    c > scan.lastCol &&
+    !scan.current &&
+    !scan.seen.has(address) &&
+    scan.seen.size < L.occupiedCells
+  );
+}
+
 function openCell(scan: SheetScan, tag: SaxesTagNS, parent: string | undefined) {
   const address = attr(tag, "r") ?? "",
     [r, c] = cellPosition(address),
     type = attr(tag, "t") ?? "n",
     style = Number(attr(tag, "s") ?? 0);
   if (
-    parent !== "row" ||
-    r !== scan.row ||
-    c <= scan.lastCol ||
-    scan.current ||
-    scan.seen.has(address) ||
-    scan.seen.size >= L.occupiedCells ||
+    !cellPlacementValid(scan, parent, [r, c], address) ||
     !CELL_TYPES.includes(type) ||
     !validStyle(style, scan.styleCount)
   )
