@@ -22,7 +22,7 @@ describe("Phase 2 Web Push security and recovery contracts", () => {
   it("keeps subscription secrets out of device listing and checks current recipient company", () => {
     expect(routes).toMatch(/select\(\{\s*id: notificationPushSubscriptions\.id,\s*\/\/ Do not reveal endpoint/);
     expect(delivery).toContain("eq(userCompanyRoles.companyId, job.companyId)");
-    expect(delivery).toContain("eq(userCompanyRoles.userId, job.userId)");
+    expect(delivery).toContain("eq(userCompanyRoles.userId, device.userId)");
     expect(delivery).toContain("device.userId !== job.recipientUserId");
     expect(delivery).toContain("device.disabledAt");
     expect(delivery).toContain("device.active");

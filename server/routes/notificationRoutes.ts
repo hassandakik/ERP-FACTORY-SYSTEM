@@ -12,8 +12,9 @@ import {
   type RequestSchemas,
 } from "../lib/validateRequest";
 import { notifications, notificationRules, users, userCompanyRoles, companies, customerOrders } from "@shared/schema";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, inArray, lt } from "drizzle-orm";
 import { NOTIFICATION_EVENT_TYPES } from "../lib/notificationService";
+import { notificationHistoryQuery } from "../lib/notificationHistoryQuery";
 import { registerPushSubscriptionRoutes } from "./notificationPushRoutes";
 
 const ALLOWED_ROLES = ["Developer", "Admin"];
@@ -49,14 +50,19 @@ export function registerNotificationRoutes(app: Express) {
         if (!userId) return res.status(401).json({ message: "Not authenticated" });
         if (!companyId) return res.status(400).json({ message: "Select a company first" });
 
-        const unreadOnly = req.query.unread === "true";
-        const typeFilter = req.query.type as string | undefined;
-        const limit = Math.min(parseInt((req.query.limit as string) || "60"), 100);
+        const parsed = notificationHistoryQuery.safeParse(req.query);
+        if (!parsed.success) return res.status(400).json({ message: "Invalid notification query" });
+        const { unread, type: typeFilter, limit = 60, beforeId, history } = parsed.data;
+        const unreadOnly = unread === "true";
+        if (beforeId !== undefined && history !== "true") {
+          return res.status(400).json({ message: "History cursor requires history mode" });
+        }
 
         const conditions = [eq(notifications.recipientUserId, userId)];
         // Scope to the currently-selected company
         conditions.push(eq(notifications.companyId, companyId));
         if (unreadOnly) conditions.push(eq(notifications.isRead, false));
+        if (beforeId !== undefined) conditions.push(lt(notifications.id, beforeId));
         if (typeFilter && typeFilter !== "all") {
           if (typeFilter === "loading") {
             conditions.push(sql`${notifications.eventType} IN ('LOADING_STARTED','LOADING_FINALIZED')`);
@@ -85,7 +91,7 @@ export function registerNotificationRoutes(app: Express) {
           .select()
           .from(notifications)
           .where(and(...conditions))
-          .orderBy(desc(notifications.createdAt))
+          .orderBy(history === "true" ? desc(notifications.id) : desc(notifications.createdAt), desc(notifications.id))
           .limit(limit);
 
         // Enrich with triggeredBy username

@@ -164,7 +164,23 @@ export function useNotificationsCenterState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>("all");
+  const [activeTab, setActiveTabState] = useState<TabId>("all");
+  const [history, setHistoryState] = useState(false);
+  const [pageState, setPageState] = useState<{ companyId: typeof companyId; cursors: (number | null)[] }>({
+    companyId,
+    cursors: [null],
+  });
+  const cursors = pageState.companyId === companyId ? pageState.cursors : [null];
+  const beforeId = cursors[cursors.length - 1];
+  const resetPage = () => setPageState({ companyId, cursors: [null] });
+  const setActiveTab = (tab: TabId) => {
+    setActiveTabState(tab);
+    resetPage();
+  };
+  const setHistory = (value: boolean) => {
+    setHistoryState(value);
+    resetPage();
+  };
 
   useEffect(() => {
     const showPushInbox = (eventCompanyId: number | null) => {
@@ -175,7 +191,9 @@ export function useNotificationsCenterState() {
         });
         return;
       }
-      setActiveTab("all");
+      setActiveTabState("all");
+      setHistoryState(true);
+      setPageState({ companyId, cursors: [null] });
       setOpen(true);
       void queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/notifications", companyId) });
     };
@@ -225,21 +243,40 @@ export function useNotificationsCenterState() {
 
   const totalBadge = (unreadData?.count ?? 0) + (icCountData?.count ?? 0);
 
-  // ── Notifications list — always unread only, scoped to current company ────────
+  // ── Notifications list — unread or history, scoped to current company ─────────
   const typeParam = activeTab === "all" || activeTab === "intercompany" ? undefined : activeTab;
 
-  const qKey = companyQueryKey("/api/notifications", companyId, activeTab);
-  const { data: notifList = [], isLoading: notifLoading } = useQuery<NotificationItem[]>({
+  const pageSize = 30;
+  const qKey = companyQueryKey("/api/notifications", companyId, activeTab, history, beforeId);
+  const {
+    data: notificationRows = [],
+    isLoading: notifLoading,
+    isError: notifError,
+    refetch: retryNotifications,
+  } = useQuery<NotificationItem[]>({
     queryKey: qKey,
-    queryFn: async () => {
-      const params = new URLSearchParams({ unread: "true" });
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ unread: String(!history), history: "true", limit: String(pageSize + 1) });
       if (typeParam) params.set("type", typeParam);
-      const r = await fetch(`/api/notifications?${params}`, { credentials: "include" });
-      return r.ok ? r.json() : [];
+      if (beforeId != null) params.set("beforeId", String(beforeId));
+      const r = await fetch(`/api/notifications?${params}`, { credentials: "include", signal });
+      if (!r.ok) throw new Error("Unable to load notifications");
+      return r.json();
     },
     ...liveCountQueryPolicy(60_000),
     enabled: open && activeTab !== "intercompany" && !!companyId,
   });
+
+  const notifList = notificationRows.slice(0, pageSize);
+  const hasNextPage = notificationRows.length > pageSize;
+  const hasPreviousPage = cursors.length > 1;
+  const nextPage = () => {
+    const last = notifList[notifList.length - 1];
+    if (hasNextPage && last) setPageState({ companyId, cursors: [...cursors, last.id] });
+  };
+  const previousPage = () => {
+    if (hasPreviousPage) setPageState({ companyId, cursors: cursors.slice(0, -1) });
+  };
 
   // ── IC requests ───────────────────────────────────────────────────────────────
   const { data: icRequests = [], isLoading: icLoading } = useQuery<ICRequest[]>({
@@ -356,11 +393,18 @@ export function useNotificationsCenterState() {
   };
 
   // ── Render ────────────────────────────────────────────────────────────────────
-  const showNotifEmpty = !notifLoading && notifList.length === 0 && activeTab !== "intercompany";
-  // All items in notifList are unread (we always fetch unread=true)
-  const unreadInView = notifList.length;
+  const showNotifEmpty = !notifLoading && !notifError && notifList.length === 0 && activeTab !== "intercompany";
+  const unreadInView = notifList.filter((item) => !item.isRead).length;
   return {
     activeTab,
+    history,
+    setHistory,
+    notifError,
+    retryNotifications,
+    hasNextPage,
+    hasPreviousPage,
+    nextPage,
+    previousPage,
     approveMutation,
     approveReq,
     confirmBulkDismiss,
