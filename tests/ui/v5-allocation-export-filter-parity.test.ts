@@ -1,34 +1,56 @@
-import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import ExcelJS from "exceljs";
+import { renderHook } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { useFactoryStockAllocationV5Model } from "@/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model";
 
-// Source-level regression guard: the V5 workbook loads all server pages, then
-// must apply the same UI-only category and text filters as the visible grid.
-// Full browser/Excel verification remains a separate release gate.
-const source = readFileSync(
-  resolve(process.cwd(), "client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx"),
-  "utf8"
-);
+const io = vi.hoisted(() => ({ fetchAll: vi.fn(), save: vi.fn() }));
+vi.mock("@/lib/v5AllocationPaginationClient", () => ({ fetchAllV5AllocationData: io.fetchAll }));
+vi.mock("@/lib/excelHelper", () => ({ writeFile: io.save }));
+vi.mock("@/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5ModelPart1", () => ({
+  useFactoryStockAllocationV5ModelPart1: () => ({
+    hs: {
+      searchQuery: "blue",
+      debouncedSearch: "old search",
+      categoryFilter: ["Shirts"],
+      showNegativeOnly: true,
+      showGarbageWipers: true,
+      exportIncludeNegative: true,
+      setExportDialogOpen: vi.fn(),
+    },
+  }),
+}));
 
-describe("Factory V5 allocation Excel filter parity", () => {
-  const exportBody =
-    source.split("async function handleExportExcel() {")[1]?.split("/* ── Category multi-select helpers")[0] ?? "";
-
-  it("loads the complete server-filtered allocation before building a workbook", () => {
-    expect(exportBody).toContain("fetchAllV5AllocationData(exportParams)");
+it("downloads the full filtered allocation with matching totals, search metadata and negative styling", async () => {
+  const match = {
+    articleCode: "B1",
+    productName: "Blue shirt",
+    categoryName: "Shirts",
+    stockAvailable: 3,
+    expectedToLoad: 5,
+    totalLoaded: 0,
+    freeToPromise: -2,
+  };
+  io.fetchAll.mockResolvedValue({
+    rows: [
+      match,
+      { ...match, articleCode: "B2", freeToPromise: -3 },
+      { ...match, productName: "Red shirt" },
+      { ...match, categoryName: "Sacks" },
+      { ...match, freeToPromise: 1 },
+    ],
   });
-
-  it("applies category, search, and negative-only UI filters to exported rows", () => {
-    expect(exportBody).toContain('hs.categoryFilter.includes(row.categoryName ?? "")');
-    expect(exportBody).toContain("searchAny(hs.searchQuery, row.productName, row.articleCode)");
-    expect(exportBody).toContain("row.freeToPromise < 0");
-    expect(exportBody).toContain("hs.exportIncludePositive");
-    expect(exportBody).toContain("hs.exportIncludeNegative");
-    expect(exportBody).toContain("hs.exportIncludeZero");
-  });
-
-  it("records selected category and negative-only mode in workbook metadata", () => {
-    expect(exportBody).toContain('label: "Categories"');
-    expect(exportBody).toContain('label: "Negative only"');
-  });
+  const { result } = renderHook(useFactoryStockAllocationV5Model);
+  await result.current.handleExportExcel();
+  expect(io.fetchAll.mock.calls[0][0].get("search")).toBe("blue");
+  const [workbook, filename] = io.save.mock.calls[0];
+  expect(filename).toMatch(/^stock_allocation_\d{8}\.xlsx$/);
+  const downloaded = new ExcelJS.Workbook();
+  await downloaded.xlsx.load(await workbook.xlsx.writeBuffer());
+  const sheet = downloaded.getWorksheet("Stock Allocation")!;
+  expect(sheet.getCell("A6").value).toBe("B1");
+  expect(sheet.getCell("A7").value).toBe("B2");
+  expect(sheet.getCell("F6").fill).toMatchObject({ fgColor: { argb: "FFFEE2E2" } });
+  expect(sheet.getCell("A8").value).toBe("TOTALS");
+  expect(sheet.getCell("F8").value).toBe(-5);
+  expect(JSON.stringify(sheet.getSheetValues())).toContain("blue");
 });

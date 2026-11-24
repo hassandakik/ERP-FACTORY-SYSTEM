@@ -12,7 +12,7 @@ This phase covers customers, suppliers, staff/worker identities, payroll referen
 |---|---|---|---|
 | ERP customer master | `server/routes/customers/customerService.ts` | Shared create/update/delete transaction services and audit. Live and PC replay already converge. | Verify company ownership and ledger link in both routes and direct service calls |
 | Retail POS customers | `server/routes/pos/retailCustomerRoutes.ts` | Creates customers using canonical customer service; customer balance uses existing ERP ledger. | Verify role-specific retail POS permission boundaries and customer histories |
-| Factory customers | `server/routes/factory/customers-core/crud.ts` | Separate direct DB insert/update/delete/restore; create does not automatically use canonical creation service and ledger linking. | **Blocked:** before migration, compare voucher/ledger side effects, deleted/restored behavior, company scope, audit/offline capture and exact response shape in disposable DB |
+| Factory customers | `server/routes/factory/customers-core/crud.ts` | New Factory customers use the shared customer creation transaction and receive a company-owned receivables ledger. Edit, delete and restore retain the Factory lifecycle. | The Factory API fixture checks the linked account, company ownership and a nonzero customer opening with a zero ledger opening. |
 | Supplier master | `server/routes/suppliers/supplierService.ts` | Shared live and PC replay create/update/delete, with company-scoped supplier storage. Parent supplier lookup is explicitly opt-in and report listings include historical cross-company posted payables. | Verify code uniqueness and group ownership, parent inheritance and old payable behavior |
 | Factory Workers & ERP Employees | `docs/ui-unification/plan.md` and Factory Workers hubs | Intentional separate pages but aligned affordances; no universal employee identity or payroll replacement approved. | Trace references, access and payroll/attendance behavior before any shared writer |
 | Approval and exceptions | `docs/security/program-8b-approval-exception-workflows.md` | **No universal approval engine**. Existing approvals distributed by workflow; adding one would change approval semantics. | Preserve seven control classes, actor/company/scope, transaction and audit evidence |
@@ -22,7 +22,7 @@ This phase covers customers, suppliers, staff/worker identities, payroll referen
 
 1. `updateCustomerTx` now verifies that a requested non-null linked ledger account belongs to the customer company **inside the same transaction**, so callers of the shared service cannot bypass the live HTTP wrapper.
 2. `updateSupplierTx` now verifies supplier code uniqueness within the company and ownership of a non-null stock group **inside the same transaction**. The existing route-level checks remain; recorded finance and supplier balance logic is untouched.
-3. Added source-contract regression tests for both guards, shared Retail/live/offline entry points and the documented Factory direct-writer exception.
+3. Added source-contract regression tests for both guards, shared Retail/live/offline entry points and the Factory creation entry point.
 
 ## Remaining required steps before Phase 4 DONE
 

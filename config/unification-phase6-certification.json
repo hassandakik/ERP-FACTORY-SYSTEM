@@ -35,7 +35,9 @@
       "testPaths": [
         "tests/pc-sync-offline-customer-edits.test.ts",
         "tests/pc-sync-offline-suppliers.test.ts",
-        "tests/unification-phase4-party-service-contracts.test.ts"
+        "tests/unification-phase4-party-service-contracts.test.ts",
+        "tests/backend-coverage-phase2-factory-deep-reads.test.ts",
+        "tests/pc-sync-offline-customers.test.ts"
       ],
       "sourcePaths": [
         "server/routes/customers/customerService.ts",
@@ -123,6 +125,7 @@
       "id": "documents",
       "label": "POS receipt and Factory Excel parity",
       "testPaths": [
+        "tests/pdf-invoice.test.ts",
         "tests/ui/pos-receipt-pdf-unification.test.ts",
         "tests/ui/v5-allocation-export-filter-parity.test.ts"
       ],

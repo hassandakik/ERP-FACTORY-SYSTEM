@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { searchAny } from "@shared/searchNormalization";
 import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";
 import type { V5Row } from "./types";
 import { useFactoryStockAllocationV5ModelPart1, isGarbageOrWipers } from "./useFactoryStockAllocationV5ModelPart1";
@@ -24,7 +25,7 @@ export function useFactoryStockAllocationV5Model() {
     // Export every matching article across pages, not just the visible grid.
     const exportParams = new URLSearchParams();
     if (hs.hideZero) exportParams.set("hideZero", "true");
-    if (hs.debouncedSearch.trim()) exportParams.set("search", hs.debouncedSearch.trim());
+    if (hs.searchQuery.trim()) exportParams.set("search", hs.searchQuery.trim());
 
     let exportRows: V5Row[];
     try {
@@ -81,7 +82,7 @@ export function useFactoryStockAllocationV5Model() {
         mode: "report",
         title: "Factory Stock Allocation",
         filters: [
-          { label: "Search", value: hs.debouncedSearch.trim() || "All" },
+          { label: "Search", value: hs.searchQuery.trim() || "All" },
           { label: "Include positive", value: String(hs.exportIncludePositive) },
           { label: "Include negative", value: String(hs.exportIncludeNegative) },
           { label: "Include zero", value: String(hs.exportIncludeZero) },

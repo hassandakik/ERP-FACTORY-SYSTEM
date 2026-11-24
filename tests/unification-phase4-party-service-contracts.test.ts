@@ -45,12 +45,11 @@ describe("Phase 4 — shared party workflow boundaries", () => {
     expect(offlineSupplier).toContain("updateSupplierTx(txOf(client),");
   });
 
-  it("tracks Factory direct mutation paths as a migration gate rather than silently altering accounting", () => {
+  it("routes Factory creation through the audited customer and receivables transaction", () => {
     expect(factory).toContain('"/api/factory/customers"');
     expect(factory).toContain('"/api/factory/customers/:id"');
-    // Direct writers stay until ledger creation, restore semantics and tenant
-    // permission parity have been verified on a disposable database.
-    expect(factory).toContain(".insert(customers)");
+    expect(factory).toContain("customerService.create(companyId, req.body, getCustomerAuditActor(req))");
+    expect(factory).not.toContain(".insert(customers)");
     expect(factory).toContain(".update(customers)");
   });
 });
