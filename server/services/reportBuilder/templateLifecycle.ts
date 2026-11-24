@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import { db } from "../../db";
 import {
   createTemplateSchema,
@@ -14,6 +15,7 @@ import {
   parseCommand,
   templateContext,
   TemplateError,
+  type TemplateContext,
   type TemplateGrant,
   assertManualInputsOwnedBy,
   rebindManualInputs,
@@ -90,6 +92,9 @@ export async function saveReportTemplateDraft(input: unknown, grant: TemplateGra
   });
 }
 
+type PublishCommand = z.output<typeof publishTemplateSchema>;
+type PublishCandidate = Awaited<ReturnType<typeof readPublishCandidate>>;
+
 export async function publishReportTemplate(input: unknown, grant: TemplateGrant) {
   const command = parseCommand(publishTemplateSchema, input);
   const context = await templateContext(grant, "publish", command.templateId);
@@ -98,7 +103,26 @@ export async function publishReportTemplate(input: unknown, grant: TemplateGrant
   const validate = grant.validateForPublish;
   // External validation must run outside a write transaction. Recheck the same
   // latest version under lock afterwards; drafts are append-only via this service.
-  const candidate = await db.transaction(
+  const candidate = await readPublishCandidate(context, command);
+  const verdict = await validate({
+    companyId: context.companyId,
+    templateId: command.templateId,
+    versionId: candidate.latest.id,
+    definition: structuredClone(candidate.definition),
+    sourceArtifactId: candidate.latest.sourceArtifactId,
+    previewRunId: candidate.proof.runId,
+    artifactSha256: candidate.proof.artifactSha256,
+  });
+  if (verdict?.ok !== true) throw new TemplateError("NOT_READY", "Template did not pass publication validation");
+  const freshContext = await templateContext(grant, "publish", command.templateId);
+  if (freshContext.companyId !== context.companyId || freshContext.actorId !== context.actorId)
+    throw new TemplateError("FORBIDDEN", "Template principal changed");
+  return commitPublication(freshContext, command, candidate);
+}
+
+/** Read-only snapshot of the draft to publish and its preview evidence. */
+function readPublishCandidate(context: TemplateContext, command: PublishCommand) {
+  return db.transaction(
     async (tx) => {
       const repo = new TemplateRepository(tx, context);
       const template = await repo.getTemplate(command.templateId);
@@ -123,19 +147,10 @@ export async function publishReportTemplate(input: unknown, grant: TemplateGrant
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }
   );
-  const verdict = await validate({
-    companyId: context.companyId,
-    templateId: command.templateId,
-    versionId: candidate.latest.id,
-    definition: structuredClone(candidate.definition),
-    sourceArtifactId: candidate.latest.sourceArtifactId,
-    previewRunId: candidate.proof.runId,
-    artifactSha256: candidate.proof.artifactSha256,
-  });
-  if (verdict?.ok !== true) throw new TemplateError("NOT_READY", "Template did not pass publication validation");
-  const freshContext = await templateContext(grant, "publish", command.templateId);
-  if (freshContext.companyId !== context.companyId || freshContext.actorId !== context.actorId)
-    throw new TemplateError("FORBIDDEN", "Template principal changed");
+}
+
+/** Re-verifies the validated candidate under lock and publishes it. */
+function commitPublication(freshContext: TemplateContext, command: PublishCommand, candidate: PublishCandidate) {
   return db.transaction(async (tx) => {
     const repo = new TemplateRepository(tx, freshContext);
     const template = await repo.getTemplate(command.templateId, true);
