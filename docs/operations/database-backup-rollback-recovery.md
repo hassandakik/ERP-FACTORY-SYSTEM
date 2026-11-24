@@ -18,7 +18,7 @@ It does not authorize a production restore, destructive migration, or manual dat
 
 The repository continuously proves the mechanics needed for recovery without touching production data:
 
-- the `backup-restore-rehearsal` job in `.github/workflows/nightly.yml` runs a weekly disposable restore rehearsal every Sunday at 03:17 UTC, and on manual dispatch with `only: resilience-rehearsal`;
+- the `backup-restore-rehearsal` job in `.github/workflows/resilience-rehearsal.yml` runs a weekly disposable restore rehearsal every Sunday at 03:17 UTC, and on manual dispatch (no `only` input);
 - each rehearsal creates a PostgreSQL custom-format dump, verifies the catalog and backup signature, restores into a fresh database, and re-runs schema checks;
 - a critical-row fingerprint is captured before backup and after restore for `companies`, `vouchers`, `voucher_entries`, `inventory`, and `ledger_accounts`, and the rehearsal fails if the counts differ;
 - restore duration is measured against a five-minute rehearsal recovery-time budget (`DR_REHEARSAL_RTO_SECONDS=300` by default in CI);
@@ -61,7 +61,7 @@ What still proves recovery:
    **new** Render database (never over production). That timing is the input
    to "Production RPO and RTO" above.
 2. **The weekly disposable rehearsal** (`backup-restore-rehearsal` in
-   `.github/workflows/nightly.yml`, above) proves the `pg_dump` /
+   `.github/workflows/resilience-rehearsal.yml`, above) proves the `pg_dump` /
    `pg_restore` mechanics and the schema on every change to the restore path.
 
 `.github/workflows/backup-restore-verification.yml` stays **disabled** in

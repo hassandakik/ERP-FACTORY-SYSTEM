@@ -1,5 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { changedFilesForEvent, evaluate, compileGlob, parseFilters } from "../scripts/ci-path-filter.mjs";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const pullEnv = {
+  GITHUB_REPOSITORY: "o/r",
+  GH_TOKEN: "fixture-token",
+  GITHUB_EVENT_NAME: "pull_request",
+  PR_NUMBER: "1",
+};
+
+function apiPages(...pages: unknown[]) {
+  let index = 0;
+  vi.stubGlobal("fetch", async () => Response.json(pages[index++]));
+}
 
 describe("consolidated-workflow path filter", () => {
   it("follows GitHub filter semantics for * and **", () => {
@@ -50,7 +67,12 @@ describe("consolidated-workflow path filter", () => {
   it("matches only filters whose patterns cover a changed file", () => {
     const filters = parseFilters("[ui]\nclient/**\n[db]\nmigrations/**\n");
     expect(evaluate(filters, ["client/src/App.tsx", "README.md"])).toEqual({ ui: true, db: false });
-    expect(evaluate(filters, [])).toEqual({ ui: false, db: false });
+    expect(evaluate(filters, ["README.md"])).toEqual({ ui: false, db: false });
+  });
+
+  it("fails open when an empty API result cannot establish a safe diff", () => {
+    const filters = parseFilters("[ui]\nclient/**\n[db]\nmigrations/**\n");
+    expect(evaluate(filters, [])).toEqual({ ui: true, db: true });
   });
 
   it("fails open when the changed files are unknown or the filter itself changed", () => {
@@ -77,5 +99,74 @@ describe("consolidated-workflow path filter", () => {
       (await changedFilesForEvent({ ...base, GITHUB_EVENT_NAME: "push", PUSH_BEFORE: "", PUSH_AFTER: "" })).files
     ).toBeNull();
     expect((await changedFilesForEvent({ GITHUB_EVENT_NAME: "pull_request", PR_NUMBER: "1" })).files).toBeNull();
+  });
+
+  it.each([
+    ["missing filename", { status: "modified" }],
+    ["empty filename", { filename: "", status: "modified" }],
+    ["non-string filename", { filename: 42, status: "modified" }],
+    ["missing previous rename path", { filename: "docs/new.md", status: "renamed" }],
+    ["empty previous rename path", { filename: "docs/new.md", previous_filename: "", status: "renamed" }],
+    ["non-string previous path", { filename: "docs/new.md", previous_filename: 42, status: "renamed" }],
+    ["null file record", null],
+  ])("invalidates the whole pull diff for %s", async (_label, malformed) => {
+    apiPages([{ filename: "README.md", status: "modified" }, malformed]);
+    expect((await changedFilesForEvent(pullEnv)).files).toBeNull();
+  });
+
+  it("invalidates malformed compare records rather than silently dropping them", async () => {
+    apiPages({ files: [{ filename: "README.md", status: "modified" }, { status: "removed" }] });
+    expect(
+      (
+        await changedFilesForEvent({
+          ...pullEnv,
+          GITHUB_EVENT_NAME: "push",
+          PUSH_BEFORE: "a".repeat(40),
+          PUSH_AFTER: "b".repeat(40),
+        })
+      ).files
+    ).toBeNull();
+  });
+
+  it("rejects a short page that disagrees with the declared pull-request file count", async () => {
+    apiPages([{ filename: "README.md", status: "modified" }]);
+    expect((await changedFilesForEvent({ ...pullEnv, PR_CHANGED_FILES: "2" })).files).toBeNull();
+  });
+
+  it("rejects counts smaller than the returned file list", async () => {
+    apiPages([{ filename: "README.md", status: "modified" }]);
+    expect((await changedFilesForEvent({ ...pullEnv, PR_CHANGED_FILES: "0" })).files).toBeNull();
+  });
+
+  it("checks the event payload count when no explicit count is supplied", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "ci-event-"));
+    const eventPath = join(directory, "event.json");
+    writeFileSync(eventPath, JSON.stringify({ pull_request: { changed_files: 2 } }));
+    try {
+      apiPages([{ filename: "README.md", status: "modified" }]);
+      expect((await changedFilesForEvent({ ...pullEnv, GITHUB_EVENT_PATH: eventPath })).files).toBeNull();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("counts raw rename entries instead of counting both resulting paths", async () => {
+    apiPages([{ filename: "docs/new.md", previous_filename: "server/old.ts", status: "renamed" }]);
+    expect((await changedFilesForEvent({ ...pullEnv, PR_CHANGED_FILES: "1" })).files).toEqual([
+      "docs/new.md",
+      "server/old.ts",
+    ]);
+  });
+
+  it("accepts a complete multi-page response with the declared raw entry count", async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({ filename: `docs/${index}.md`, status: "modified" }));
+    apiPages(firstPage, [{ filename: "server/last.ts", status: "modified" }]);
+    const result = await changedFilesForEvent({ ...pullEnv, PR_CHANGED_FILES: "101" });
+    expect(result.files).toEqual([...firstPage.map((entry) => entry.filename), "server/last.ts"]);
+  });
+
+  it("rejects an invalid declared count instead of treating it as unavailable", async () => {
+    apiPages([{ filename: "README.md", status: "modified" }]);
+    expect((await changedFilesForEvent({ ...pullEnv, PR_CHANGED_FILES: "unknown" })).files).toBeNull();
   });
 });
