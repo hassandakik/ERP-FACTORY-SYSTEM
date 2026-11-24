@@ -32,6 +32,7 @@ export const EVENT_META: Record<string, { label: string; className: string }> = 
   INVOICE_PENDING: { label: "Invoice", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
   INVOICE_FINALIZED: { label: "Invoice", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
   INTERCOMPANY_REQUEST: { label: "Intercompany", className: "bg-purple-500/15 text-purple-600 border-purple-300/50" },
+  FACTORY_BALES_FINALIZED: { label: "Production", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
   FACTORY_MIX_BATCH_CREATED: { label: "Production", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   FACTORY_MIX_BATCH_COMPLETED: { label: "Production", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
   FACTORY_DISPATCH_TRIP_CREATED: { label: "Dispatch", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
@@ -94,6 +95,7 @@ export function getNavPath(item: NotificationItem, isFactory: boolean): string |
     case "ERP_PURCHASE_ORDER_DELETED":
     case "ERP_PURCHASE_ORDER_IMPORTED":
       return "/daybook";
+    case "FACTORY_BALES_FINALIZED":
     case "FACTORY_MIX_BATCH_CREATED":
     case "FACTORY_MIX_BATCH_COMPLETED":
       return "/factory/raw-stock";
