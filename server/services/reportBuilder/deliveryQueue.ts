@@ -2,6 +2,7 @@ import {and,eq,inArray,asc,sql} from "drizzle-orm";
 import {db,type DatabaseOrTransaction} from "../../db";
 import {reportRuns,reportRecipients,reportSchedules,reportScheduleRecipients,reportDeliveries,reportRunValidations,reportAuditEvents} from "@shared/schema";
 import {queueManualDeliverySchema,DELIVERY_LIMITS as L} from "@shared/reportBuilder/deliveryCommands";
+import {qualityEvidenceSchema,qualityMatches} from "@shared/reportBuilder/quality";
 import {parseCommand,TemplateError} from "./templateAccess";
 import {loadReadableRun} from "./runAccess";
 import {TemplateRepository} from "./templateRepository";
@@ -21,6 +22,8 @@ export async function assertDeliveryRunLocked(tx:DatabaseOrTransaction,loaded:Aw
     run.snapshotMetadata.artifactSha256!==artifact.sha256||run.versionId!==original.versionId||
     JSON.stringify(run.snapshotMetadata.companyIds)!==JSON.stringify(original.snapshotMetadata.companyIds)||
     !artifact.expiresAt||artifact.expiresAt<=new Date())throw new TemplateError("FORBIDDEN","Validated report unavailable");
+  const quality=qualityEvidenceSchema.safeParse(run.snapshotMetadata.quality);
+  if(!qualityMatches(run.snapshotMetadata,artifact.sha256)||!quality.success||quality.data.warningCount!==0)throw new TemplateError("NOT_READY","Delivery requires current warning-free validation");
   const errors=await tx.select({id:reportRunValidations.id}).from(reportRunValidations).where(and(eq(reportRunValidations.companyId,run.companyId),eq(reportRunValidations.runId,run.id),eq(reportRunValidations.severity,"error"))).limit(1);
   if(errors.length)throw new TemplateError("NOT_READY","Report has validation errors");
   return run;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type {QualityEvidence} from "./quality";
 const uuid=z.string().uuid();
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{
   const d=new Date(v+"T00:00:00Z");
@@ -19,7 +20,7 @@ export interface ReportGenerationIssue {code:string;severity:"warning"|"error";s
 export interface ReportGenerationResult {
   runId:string;templateId:string;versionId:string;mode:"preview"|"manual";
   state:"blocked"|"validated"|"failed";previewReady:boolean;artifactSha256:string|null;
-  reportingDate:string;timezone:string;issues:readonly ReportGenerationIssue[];
+  reportingDate:string;timezone:string;issues:readonly ReportGenerationIssue[];quality?:QualityEvidence|null;
 }
 export interface ReportPreviewCell {
   row:number;column:number;value:string|number|boolean|null;styleId:number;truncated:boolean;

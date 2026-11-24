@@ -12,7 +12,7 @@ function number(value:unknown):Decimal{
   if((typeof value!=="string"&&typeof value!=="number")||!/^-?\d+(?:\.\d+)?$/.test(String(value))||String(value).length>60)throw Error("Invalid numeric evidence");
   return new D(value);
 }
-const fail=()=>{throw Error("Reconciliation failed");};
+const fail=():never=>{throw Error("Reconciliation failed");};
 function balance(row:ReportSourceRow){
   const opening=number(row.opening),debit=number(row.periodDebit),credit=number(row.periodCredit),closing=number(row.closing);
   if(row.currency!=="USD"||debit.lt(0)||credit.lt(0)||!opening.plus(debit).minus(credit).eq(closing))fail();
@@ -20,6 +20,32 @@ function balance(row:ReportSourceRow){
 }
 export function reconcileDataset(data:ReportSourceResult){
   if(data.source==="account-balances")for(const row of data.rows)balance(row);
+  if(data.source==="account-fx-closing")for(const row of data.rows){
+    if(typeof row.nativeBalances!=="string"||typeof row.rateEvidence!=="string"||row.valuationDate!==data.asOf||row.bookCurrency!=="USD")fail();
+    const native=JSON.parse(row.nativeBalances as string) as Record<string,unknown>;
+    const quotes=JSON.parse(row.rateEvidence as string) as {currency:string;baseCurrency:string;effectiveDate:string;source:string;rateId:number;rateUnitPerBase:string;rateBasePerUnit:string}[];
+    if(!native||typeof native!=="object"||Array.isArray(native)||!Array.isArray(quotes)||Object.keys(native).length>100||quotes.length>100)fail();
+    for(const [currency,value] of Object.entries(native)){if(!/^[A-Z]{3}$/.test(currency))fail();number(value);}
+    if(row.valuationMode==="native"){
+      if(typeof row.currency!=="string"||quotes.length||!number(native[row.currency]??"0").eq(number(row.closing)))fail();
+    }else{
+      if(row.valuationMode!=="translated-usd"||row.currency!=="USD")fail();
+      const byCurrency=new Map(quotes.map(quote=>[quote.currency,quote]));
+      if(byCurrency.size!==quotes.length||quotes.length!==Object.keys(native).filter(c=>c!=="USD").length)fail();
+      let sum=new D(0);
+      for(const [currency,value] of Object.entries(native)){
+        const amount=number(value);
+        if(currency==="USD"){sum=sum.plus(amount);continue;}
+        const quote=byCurrency.get(currency);
+        if(!quote||quote.baseCurrency!=="USD"||typeof quote.effectiveDate!=="string"||!data.asOf||quote.effectiveDate>data.asOf||!Number.isSafeInteger(quote.rateId)||quote.rateId<=0)fail();
+        if(quote.source==="DIRECT_RECORDED"){const rate=number(quote.rateUnitPerBase);if(rate.lte(0))fail();sum=sum.plus(amount.div(rate));}
+        else if(quote.source==="INVERSE_RECORDED"){const rate=number(quote.rateBasePerUnit);if(rate.lte(0))fail();sum=sum.plus(amount.times(rate));}
+        else fail();
+      }
+      if(!sum.toDecimalPlaces(6,Decimal.ROUND_HALF_UP).eq(number(row.closing)))fail();
+    }
+    number(row.bookClosingUsd);number(row.historicalBaseUsd);
+  }
   if(data.source==="account-statement"){
     const rows=data.rows,first=rows[0],last=rows.at(-1);
     if(rows.length<2||first.rowKind!=="opening"||last?.rowKind!=="closing")return fail();
@@ -75,7 +101,11 @@ export function reconcilePlan(definition:TemplateDefinition,snapshot:ReportSnaps
               if(!range.data||get(range.data.top+i,column.column)!==row[column.field])fail();
           }
           if(!range.rowCount)add("EMPTY_ALLOWED_TABLE","warning",loc);
-          if(section.operational)add("OPERATIONAL_ESTIMATE_REVIEW","warning",loc);
+          if(section.operational?.mode==="duties")add("OPERATIONAL_ESTIMATE_REVIEW","warning",loc);
+          if(section.statement&&range.data){
+            if(range.rowCount!==data.rows.length)fail();
+            for(const [i,row] of data.rows.entries())for(const col of range.columns)if(Object.hasOwn(row,col.field)&&get(range.data.top+i,col.column)!==row[col.field])fail();
+          }
           for(const total of section.totals){
             const column=range.columns.find(c=>c.field===total.targetField);
             if(!column||!range.footer)return fail();
