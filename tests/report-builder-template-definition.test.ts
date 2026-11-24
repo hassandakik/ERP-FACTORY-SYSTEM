@@ -56,7 +56,7 @@ describe("template definition", () => {
         { key: "unmapped", kind: "pending", anchor: { row: 1, column: 1 }, label: "Unmapped" },
       ] }], bindings: [],
     });
-    expect(templateReadinessIssues(draft).map((issue) => issue.code)).toEqual(["IMPORT_REVIEW_REQUIRED", "UNMAPPED_SECTION"]);
+    expect(templateReadinessIssues(draft).map((issue) => issue.code)).toEqual(["IMPORT_REVIEW_REQUIRED", "IMPORTED_STYLE_MAPPING_REQUIRED", "UNMAPPED_SECTION"]);
     const wrong = templateDefinitionSchema.parse({ ...definition, worksheets: [
       { ...definition.worksheets[0], sections: [{ ...definition.worksheets[0].sections[0], columns: [{ field: "unknown", header: "Unknown" }] }] },
     ] });

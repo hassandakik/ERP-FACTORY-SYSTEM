@@ -10,7 +10,7 @@ export function cellValue(cell: PlannedCell): ExcelJS.CellValue {
   switch (cell.type) {
     case "text":
     case "timestamp":
-      if (typeof value !== "string" || value.length > L.textChars || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value)) return invalid() as never;
+      if (typeof value !== "string" || value.length > L.textChars || /[\x00-\x08\x0b\x0c\x0e-\x1f\uFFFE\uFFFF\uD800-\uDFFF]/u.test(value)) return invalid() as never;
       // ExcelJS strings are string cells, never formula or hyperlink objects.
       return value;
     case "boolean":

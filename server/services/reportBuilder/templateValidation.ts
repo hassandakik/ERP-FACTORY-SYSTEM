@@ -15,7 +15,11 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
   for (const sheet of definition.worksheets) {
     if (definition.origin === "imported") {
       const imported = sheet.formatting?.imported;
-      if (!imported || sheet.sections.some((s) => !imported.samples.some((sample) => sample.sectionKey === s.key))) {
+      if (!imported || sheet.sections.some((s) => {
+        const sample = imported.samples.find((entry) => entry.sectionKey === s.key);
+        return !sample || (s.kind === "label" && !sample.labelRow) ||
+          (s.kind === "table" && (!sample.headerRow || !sample.detailRows?.length || (!!s.totals.length && !sample.footerRow)));
+      })) {
         issues.push({ code: "IMPORTED_STYLE_MAPPING_REQUIRED", sheetKey: sheet.key });
       }
     }

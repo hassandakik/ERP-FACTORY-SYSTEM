@@ -43,7 +43,7 @@ function sampleRow(sample: ImportedStyleSample, section: SectionRange, role: Rol
 function defaultStyle(role: Role, cell?: PlannedCell): Partial<StylePatch> {
   const type = cell?.type;
   const patch: Partial<StylePatch> = type === "date" ? { numberFormat: "date" } :
-    type === "integer" ? { numberFormat: "integer" } : {};
+    type === "integer" ? { numberFormat: "integer" } : type === "decimal" ? { numberFormat: "decimal" } : {};
   if (role === "header") return { ...patch, fill: hex(palette.primary), fontColor: hex(palette.onPrimary), bold: true, wrapText: true };
   if (role === "footer") return { ...patch, fill: hex(palette.grandTotal), bold: true };
   if (role === "label") return { ...patch, bold: true };
@@ -103,6 +103,7 @@ export function formatWorksheet(sheet: PlannedWorksheet, styles: StyleRegistry, 
       if (section.kind === "label" && !sample.labelRow ||
           section.kind === "table" && (!sample.headerRow || !sample.detailRows?.length || (section.footer && !sample.footerRow))) fail("Incomplete imported style sample");
     }
+    const checkedSamples = new Set<string>();
     for (let row = section.bounds.top; row <= section.bounds.bottom; row++) {
       const role = roleAt(section, row);
       const sr = source && sample ? sampleRow(sample, section, role, row) : 0;
@@ -111,11 +112,15 @@ export function formatWorksheet(sheet: PlannedWorksheet, styles: StyleRegistry, 
         const region = { top: sr, bottom: sr, left: sample.sourceColumn, right: sample.sourceColumn + section.bounds.right - section.bounds.left };
         // Source merges cannot silently change the planned geometry. A label or
         // empty row may inherit an exactly matching horizontal merge.
-        for (const merge of source.merges) {
-          if (rectanglesOverlap(region, merge) &&
-              !((role === "label" || role === "empty") && rangeRef(region) === rangeRef(merge))) {
-            fail("Imported sample intersects an unsupported merged region");
+        const sampleKey = role + ":" + sr;
+        if (!checkedSamples.has(sampleKey)) {
+          for (const merge of source.merges) {
+            if (rectanglesOverlap(region, merge) &&
+                !((role === "label" || role === "empty") && rangeRef(region) === rangeRef(merge))) {
+              fail("Imported sample intersects an unsupported merged region");
+            }
           }
+          checkedSamples.add(sampleKey);
         }
       }
       for (let col = section.bounds.left; col <= section.bounds.right; col++) {

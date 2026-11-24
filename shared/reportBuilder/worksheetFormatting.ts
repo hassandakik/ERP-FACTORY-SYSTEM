@@ -12,7 +12,7 @@ export const stylePatchSchema = z.object({
   vertical: z.enum(["top", "center", "bottom"]).optional(),
   wrapText: z.boolean().optional(),
   border: z.object({ color, weight: z.enum(["thin", "medium", "double"]) }).strict().optional(),
-  numberFormat: z.enum(["general", "integer", "decimal2", "decimal3", "percent2", "date", "text"]).optional(),
+  numberFormat: z.enum(["general", "integer", "decimal", "decimal2", "decimal3", "percent2", "date", "text"]).optional(),
 }).strict().refine((v) => Object.keys(v).length > 0, "Empty style patch");
 export type StylePatch = z.output<typeof stylePatchSchema>;
 

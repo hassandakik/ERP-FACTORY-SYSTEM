@@ -3,7 +3,7 @@ import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 import { NS, XML_HEADER, child, children, element, formatTree, parseXml, type XmlNode } from "./importXml";
 
 const MAX_STYLES = 4096;
-const formats = { general: 0, integer: 3, decimal2: 4, decimal3: "#,##0.000", percent2: 10, date: "dd/mm/yyyy", text: 49 } as const;
+const formats = { general: 0, integer: 3, decimal: "0.###############", decimal2: 4, decimal3: "#,##0.000", percent2: 10, date: "dd/mm/yyyy", text: 49 } as const;
 const node = (name: string, attrs: Record<string, string> = {}, children: XmlNode[] = []): XmlNode =>
   ({ name, uri: NS, attrs, children, text: "" });
 const argb = (color: string) => "FF" + color.slice(1);
@@ -21,6 +21,7 @@ export class StyleRegistry {
   private readonly root: XmlNode;
   private readonly cache = new Map<string, number>();
   private readonly originalCount: number;
+  private readonly indexes = new Map<XmlNode, Map<string, number>>();
   constructor(xml?: string) {
     this.root = parseXml(Buffer.from(xml ?? DEFAULT_STYLES));
     if (this.root.name !== "styleSheet" || this.root.uri !== NS) fail();
@@ -33,13 +34,20 @@ export class StyleRegistry {
     return entry;
   }
   private append(collection: XmlNode, item: XmlNode): number {
-    if (collection.children.length >= MAX_STYLES) throw new WorksheetLayoutError("FORMAT_LIMIT", "Too many style variants");
+    let index = this.indexes.get(collection);
+    if (!index) {
+      index = new Map(collection.children.map((n, i) => [formatTree(n, NS), i]));
+      this.indexes.set(collection, index);
+    }
     const serialized = formatTree(item, NS);
-    const existing = collection.children.findIndex((n) => formatTree(n, NS) === serialized);
-    if (existing >= 0) return existing;
+    const existing = index.get(serialized);
+    if (existing !== undefined) return existing;
+    if (collection.children.length >= MAX_STYLES) throw new WorksheetLayoutError("FORMAT_LIMIT", "Too many style variants");
     collection.children.push(item);
     collection.attrs.count = String(collection.children.length);
-    return collection.children.length - 1;
+    const next = collection.children.length - 1;
+    index.set(serialized, next);
+    return next;
   }
   private formatId(value: NonNullable<StylePatch["numberFormat"]>): number {
     const format = formats[value];
