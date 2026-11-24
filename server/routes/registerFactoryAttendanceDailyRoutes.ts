@@ -1,4 +1,5 @@
 // Extracted from ./factoryAttendanceRoutes.ts
+import { notifyFactoryCommitted } from "../lib/factoryLifecycleNotifications";
 import type { Database } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
@@ -15,6 +16,13 @@ import {
 
 export function getFactoryCompanyId(req: import("express").Request): number | undefined {
   return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+
+function attendanceChangeAudit(req: Request) {
+  const now = new Date();
+  const requesterId = String(req.session.userId || req.user?.id || "");
+  const requesterName = String((req.user as { username?: string } | undefined)?.username || requesterId);
+  return { now, requesterId, requesterName };
 }
 
 // The handler keeps its own record checks (status values, lengths, dates).
@@ -89,11 +97,20 @@ export function registerFactoryAttendanceDailyRoutes(app: Express, requireAuth: 
         const conflict = await attendanceWorkerConflict(db, companyId, records);
         if (conflict) return res.status(conflict.status).json({ message: conflict.message });
 
-        const now = new Date();
-        const requesterId = String(req.session.userId || req.user?.id || "");
-        const requesterName = String((req.user as { username?: string } | undefined)?.username || requesterId);
-        await saveAttendanceBatch(db, { companyId, records, approvedBy, requesterId, requesterName, now });
+        await saveAttendanceBatch(db, { companyId, records, approvedBy, ...attendanceChangeAudit(req) });
 
+        if (records.length > 0) {
+          notifyFactoryCommitted({
+            eventType: "FACTORY_ATTENDANCE_UPDATED",
+            companyId,
+            entityType: "factory_attendance",
+            entityId: records[0].workerId,
+            userId: req.session.userId,
+            reference: `${records.length} attendance records saved`,
+            title: "Factory attendance updated",
+            isUpdate: true,
+          });
+        }
         res.json({ success: true, count: records.length });
       } catch (err: unknown) {
         res.status(500).json({ message: getErrorMessage(err) });

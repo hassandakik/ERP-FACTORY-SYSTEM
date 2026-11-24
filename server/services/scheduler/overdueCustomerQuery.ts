@@ -10,6 +10,7 @@ export interface OverdueCustomerBalanceRow {
   company_id: number;
   net_balance: string;
   earliest_invoice_date: string | Date | null;
+  latest_posted_debit_date: string | Date | null;
 }
 
 type OverdueCandidateRow = {
@@ -18,6 +19,7 @@ type OverdueCandidateRow = {
   payment_terms_days: number;
   company_id: number;
   earliest_invoice_date: string | Date | null;
+  latest_posted_debit_date: string | Date | null;
 };
 
 /**
@@ -52,7 +54,17 @@ export const OVERDUE_CUSTOMER_CANDIDATES_SQL = `
           AND cb.company_id = c.company_id
           AND COALESCE(cb.debit_amount, 0)::numeric > 0
       )
-    ) AS earliest_invoice_date
+    ) AS earliest_invoice_date,
+    (
+      SELECT MAX(COALESCE(v.effective_date, v.voucher_date))::text
+      FROM voucher_entries ve
+      JOIN vouchers v ON v.id = ve.voucher_id
+      WHERE v.company_id = c.company_id
+        AND v.optional = false
+        AND v.deleted_at IS NULL
+        AND COALESCE(ve.debit_amount, 0)::numeric > COALESCE(ve.credit_amount, 0)::numeric
+        AND ${customerOwnedLinePredicate("ve", "c.company_id", "c.id")}
+    ) AS latest_posted_debit_date
   FROM customers c
   WHERE c.payment_terms_days IS NOT NULL
     AND c.deleted_at IS NULL
@@ -86,6 +98,7 @@ export async function loadOverdueCustomerBalances(): Promise<OverdueCustomerBala
         company_id: candidate.company_id,
         net_balance: signed.toFixed(2),
         earliest_invoice_date: candidate.earliest_invoice_date,
+        latest_posted_debit_date: candidate.latest_posted_debit_date,
       });
     }
   }

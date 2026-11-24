@@ -1,5 +1,6 @@
 // Extracted from ./exchangeRateRoutes.ts (who may save a rate, for which date and pair, and the revaluation after it).
 import type { Request } from "express";
+import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { postFxRevaluation, type FxRevaluationResult } from "../services/accounting/fxRevaluationPosting";
 import { invalidateCompanyFxRateCaches } from "../services/accounting/invalidateCompanyFxRateCaches";
@@ -83,7 +84,18 @@ export async function revalueAfterRateSave(
       actor: { userId: session.userId!, username: session.username || "unknown" },
       reason: `Exchange rate saved: 1 ${fromCurrency} = ${parsed.data.rate} ${toCurrency} from ${parsed.data.effectiveDate}`,
     });
-    if (fxRevaluation.status === "posted") invalidateCompanyFxRateCaches(companyId);
+    if (fxRevaluation.status === "posted") {
+      invalidateCompanyFxRateCaches(companyId);
+      notifyErpCommitted(
+        "ERP_FX_REVALUATION_POSTED",
+        companyId,
+        "voucher",
+        fxRevaluation.voucherId,
+        session.userId,
+        String(fxRevaluation.voucherId),
+        "ERP FX revaluation posted"
+      );
+    }
   } catch (revaluationError: unknown) {
     logger.error("Automatic FX revaluation failed after rate save:", { error: revaluationError });
     fxRevaluation = { status: "failed", reason: getErrorMessage(revaluationError) };

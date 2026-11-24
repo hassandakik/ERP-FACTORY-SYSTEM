@@ -116,7 +116,7 @@ function useColdStartFallbackAvailable(error: unknown, user: AuthenticatedUser |
 }
 
 function AuthenticatedRoot() {
-  const { user, isLoading, error, handleLogout } = useAuthenticatedUser();
+  const { user, isLoading, error, handleLogout } = useAuthenticatedUser({ managePushAccount: true });
   const coldStartAvailable = useColdStartFallbackAvailable(error, user);
 
   // fetchAuthenticatedUser returns null only for a confirmed 401. Temporary

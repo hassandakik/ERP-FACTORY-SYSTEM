@@ -8,6 +8,9 @@ import { EVENT_META, formatAmount, getNavPath, useNotificationsCenterState } fro
 
 export function NotificationsCenterPopoverSectionContent({
   activeTab,
+  history,
+  notifError,
+  retryNotifications,
   handleNotifClick,
   icLoading,
   icRequests,
@@ -24,6 +27,9 @@ export function NotificationsCenterPopoverSectionContent({
   Pick<
     ReturnType<typeof useNotificationsCenterState>,
     | "activeTab"
+    | "history"
+    | "notifError"
+    | "retryNotifications"
     | "dismissAllICMutation"
     | "handleNotifClick"
     | "icCountData"
@@ -49,6 +55,9 @@ export function NotificationsCenterPopoverSectionContent({
     | "unreadInView"
   >,
   | "activeTab"
+  | "history"
+  | "notifError"
+  | "retryNotifications"
   | "handleNotifClick"
   | "icLoading"
   | "icRequests"
@@ -132,10 +141,19 @@ export function NotificationsCenterPopoverSectionContent({
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
+        ) : notifError ? (
+          <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground" role="alert">
+            <p className="text-sm">Unable to load notifications</p>
+            <Button size="sm" variant="outline" onClick={() => void retryNotifications()}>
+              Retry
+            </Button>
+          </div>
         ) : showNotifEmpty ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
             <CheckCircle className="h-6 w-6 text-emerald-500" />
-            <p className="text-sm">All caught up — no notifications</p>
+            <p className="text-sm">
+              {history ? "No notifications on this page" : "All caught up — no unread notifications"}
+            </p>
           </div>
         ) : (
           <div className="divide-y">

@@ -1,5 +1,6 @@
 // Extracted from ./creditNoteRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
+import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import { getErrorMessage, HttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 
@@ -31,6 +32,15 @@ export function registerCreditNoteCreateRoutes(app: Express) {
           return created;
         });
 
+        notifyErpCommitted(
+          "ERP_CREDIT_NOTE_CREATED",
+          companyId,
+          "voucher",
+          voucher.id,
+          req.session.userId,
+          voucher.voucherNumber,
+          "ERP credit/debit note created"
+        );
         res.json({
           success: true,
           voucherId: voucher.id,

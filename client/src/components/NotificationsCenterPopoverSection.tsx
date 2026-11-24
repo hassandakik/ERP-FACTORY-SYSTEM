@@ -5,9 +5,18 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Bell, CheckCheck, ExternalLink, Loader2 } from "lucide-react";
 import { TABS, useNotificationsCenterState } from "./useNotificationsCenterState";
 import { NotificationsCenterPopoverSectionContent } from "./NotificationsCenterPopoverSectionContent";
+import { PushNotificationControl } from "./PushNotificationControl";
 
 export function NotificationsCenterPopoverSection({
   activeTab,
+  history,
+  setHistory,
+  notifError,
+  retryNotifications,
+  hasNextPage,
+  hasPreviousPage,
+  nextPage,
+  previousPage,
   dismissAllICMutation,
   handleNotifClick,
   icCountData,
@@ -34,6 +43,14 @@ export function NotificationsCenterPopoverSection({
 }: Pick<
   ReturnType<typeof useNotificationsCenterState>,
   | "activeTab"
+  | "history"
+  | "setHistory"
+  | "notifError"
+  | "retryNotifications"
+  | "hasNextPage"
+  | "hasPreviousPage"
+  | "nextPage"
+  | "previousPage"
   | "dismissAllICMutation"
   | "handleNotifClick"
   | "icCountData"
@@ -84,7 +101,7 @@ export function NotificationsCenterPopoverSection({
             <p className="text-xs text-muted-foreground">{totalBadge > 0 ? `${totalBadge} unread` : "All caught up"}</p>
           </div>
           <div className="flex items-center gap-1">
-            {unreadInView > 0 && activeTab !== "intercompany" && (
+            {(unreadData?.count ?? unreadInView) > 0 && activeTab !== "intercompany" && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -132,6 +149,8 @@ export function NotificationsCenterPopoverSection({
           </div>
         </div>
 
+        <PushNotificationControl />
+
         {/* Tab bar */}
         <div className="erp-mobile-scroll-tabs pb-1">
           <TabsList className="w-max max-w-full" aria-label="Notifications">
@@ -158,9 +177,35 @@ export function NotificationsCenterPopoverSection({
           </TabsList>
         </div>
 
+        {activeTab !== "intercompany" && (
+          <div className="flex gap-2 px-4 py-2 border-t" aria-label="Notification visibility">
+            <Button
+              size="sm"
+              variant={history ? "outline" : "default"}
+              aria-pressed={!history}
+              onClick={() => setHistory(false)}
+              data-testid="button-notification-unread"
+            >
+              Unread
+            </Button>
+            <Button
+              size="sm"
+              variant={history ? "default" : "outline"}
+              aria-pressed={history}
+              onClick={() => setHistory(true)}
+              data-testid="button-notification-history"
+            >
+              History
+            </Button>
+          </div>
+        )}
+
         {/* Body */}
         <NotificationsCenterPopoverSectionContent
           activeTab={activeTab}
+          history={history}
+          notifError={notifError}
+          retryNotifications={retryNotifications}
           handleNotifClick={handleNotifClick}
           icLoading={icLoading}
           icRequests={icRequests}
@@ -174,6 +219,21 @@ export function NotificationsCenterPopoverSection({
           setSelectedAccountId={setSelectedAccountId}
           showNotifEmpty={showNotifEmpty}
         />
+        {activeTab !== "intercompany" && (hasPreviousPage || hasNextPage) && (
+          <div className="flex justify-between gap-2 border-t px-4 py-2">
+            <Button size="sm" variant="outline" disabled={!hasPreviousPage || notifLoading} onClick={previousPage}>
+              Newer
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!hasNextPage || notifLoading || notifError}
+              onClick={nextPage}
+            >
+              Older
+            </Button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

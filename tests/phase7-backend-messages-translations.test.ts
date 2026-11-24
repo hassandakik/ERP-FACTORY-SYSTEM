@@ -24,10 +24,13 @@ describe("Phase 7 backend-message translations", () => {
     // plus the 25 reviewed Factory mix cost-integrity refusals (source-edit
     // review, lifecycle, finalize/delete/restore and replay guards) (788),
     // plus the 4 refusals of the manifest access boundary (operational role,
-    // export center, unknown API route, account migration) (792), plus 9 chat,
-    // route and journal messages surfaced by the architecture refactor (801).
-    expect(backendMessagesPhase7Translations).toHaveLength(801);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(801);
+    // export center, unknown API route, account migration), for a total of 792.
+    // Notification Phases 1–4 and the latest-main catalog bring the total to 836;
+    // 5 preference and history validation phrases from Phases 5–6 bring it to 841.
+    // The 9 chat, route and journal messages surfaced by the architecture
+    // refactor bring the combined catalog to 850.
+    expect(backendMessagesPhase7Translations).toHaveLength(850);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(850);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");

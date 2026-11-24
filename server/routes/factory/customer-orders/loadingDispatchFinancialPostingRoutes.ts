@@ -1,5 +1,6 @@
 /** Phase 4 financial finalization/reversal of individually closed truck trips. */
 import type { Express, Request, Response } from "express";
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -108,6 +109,18 @@ export function registerFactoryLoadingDispatchPostingRoutes(app: Express): void 
             postingDate: getClientDate(req),
           })
         );
+        if (!result.replayed) {
+          notifyFactoryCommitted({
+            eventType: "FACTORY_DISPATCH_TRIP_POSTED",
+            companyId: scope.companyId,
+            entityType: "factory_loading_dispatch",
+            entityId: scope.dispatchId,
+            userId: scope.userId,
+            reference: `Trip ${scope.dispatchId}, revision ${result.revision}`,
+            title: "Factory dispatch trip posted",
+            revision: result.revision,
+          });
+        }
         res.set("Cache-Control", "private, no-store");
         return res.json(result);
       } catch (error) {
@@ -143,6 +156,16 @@ export function registerFactoryLoadingDispatchPostingRoutes(app: Express): void 
             date: getClientDate(req),
           })
         );
+        notifyFactoryCommitted({
+          eventType: "FACTORY_DISPATCH_TRIP_REVERSED",
+          companyId: scope.companyId,
+          entityType: "factory_loading_dispatch",
+          entityId: scope.dispatchId,
+          userId: scope.userId,
+          reference: `Trip ${scope.dispatchId}, revision ${result.revision}`,
+          title: "Factory dispatch trip reversed",
+          revision: result.revision,
+        });
         return res.json(result);
       } catch (error) {
         return errorResponse(res, error);

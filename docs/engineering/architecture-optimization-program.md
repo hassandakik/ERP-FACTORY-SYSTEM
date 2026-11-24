@@ -107,7 +107,7 @@ that Prettier now prints with a space after the comma.
 
 ## Completion review — 24 November 2026
 
-The merge candidate includes current `main` (`d244d19be`) and preserves its CI workflow
+The first integration candidate included `main` at `d244d19be` and preserves its CI workflow
 separation. Both architecture census and the branch-specific focused regression matrix are
 now dependencies of the required **Check / Build / Lint / Test** gate. Selected jobs must
 succeed; missing, skipped, cancelled and failed results are rejected. The 296 CI contract
@@ -155,6 +155,34 @@ Both builds produced 509 JavaScript chunks. Their uncompressed JavaScript totals
 21,042,438 and 21,042,161 bytes; gzip totals were 5,480,843 and 5,489,075 bytes (+0.15%).
 The server bundle changed from 18,269,580 to 18,268,077 bytes. The final post-review build
 and full release checks remain tied to the PR revision, not to these diagnostic samples.
+
+### Integration with the notifications release
+
+Candidate `e200bfd3` passed all 48 executed GitHub checks, including the mobile browser
+suite; two bot jobs were skipped by their normal conditions. As the final job completed,
+notifications PR #3419 advanced `main` to `ce9ec6aaf`. The branch then integrated that
+release before attempting the merge.
+
+The new notification calls were carried into the renamed FX and attendance handlers,
+preserving their success guards and post-write ordering. The application keeps push-account
+ownership and notification startup intent handling alongside the extracted cold-start helper.
+Notification presentation and Factory/ERP event catalogs were split by responsibility, with
+their original entries and ordering retained. Financial and inventory formulas remain unchanged.
+
+The frozen regression baseline advances to the independently merged `ce9ec6aaf` release:
+the route and access manifests are byte-identical to that commit, while both financial and
+inventory golden artifacts are byte-identical to both that commit and the original
+`fba40c568` baseline. This adopts the notification release's new routes using the existing
+pinning mechanism; no snapshot was regenerated and no new override or exception was added.
+The combined candidate must pass the same required checks and regression lanes again.
+
+The integrated source tree has 7,612 application files, none over 300 lines. Reviewed
+extractions keep all 37 lifecycle emission sites, notification rule guards, transaction
+boundaries, and payment/receipt prompt fallbacks intact. Local verification passes 44
+ERP/Factory notification cases, 110 notification/authorization/scheduler cases, 56 notification
+UI cases, the 137-case focused frontend lane, and 43 translation cases. The production build
+and runtime dependency checks pass. Full TypeScript and the clean-commit architecture
+comparison remain release gates for the final integrated revision.
 
 ## What changed, by phase
 
@@ -204,10 +232,11 @@ container tracking fallback, factory daybook, factory workers, accounts legacy, 
 or by deleting dead code (CreateProformaDrawer).
 
 ### Phases 4, 5 and 6 — files and functions
-No application file exceeds 300 lines (`main` also has none; five files the branch's renames
+At `e200bfd3`, no application file exceeded 300 lines. Five files the branch's renames
 and splits had pushed to 301–388 lines were brought back by moving cohesive blocks verbatim:
 PO-file spreadsheet input, retail promotion input validation, connectivity sync-log side
-effects, and two single-use locals).
+effects, and two single-use locals. The subsequent notifications integration retains the same
+file policy and applies cohesive splits where the incoming release exceeds the warning.
 
 Function splits landed in four reviewed batches, each a separate merge with tsc, the focused
 regression lanes and the ratchet run before merging:
@@ -217,7 +246,7 @@ regression lanes and the ratchet run before merging:
 - 14 server infrastructure modules (scheduler, notifications, uploads, chatbot import).
 - 25 shared client modules (hooks, contexts, lib helpers).
 
-- 26 server read-route modules (reports, stats, employee and staff-tracking updates,
+- 26 server modules containing both reads and writes (reports, stats, employee and staff-tracking updates,
   exchange rates, sheets and sacks, transporter statements). Merged after the owner approved
   regenerating the raw-SQL audit register; the allowlist of reviewed approvals is unchanged,
   0 outstanding. The restock and deduct handlers for sheets and sacks ran a byte-identical

@@ -29,6 +29,15 @@ const MISSING_ID = 2_147_483_000;
 
 const VERIFIED = new Set<string>(Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat());
 const LIFECYCLE = [/^\/api\/auth\//, /^\/api\/user-presence/, /^\/api\/screen-feed/];
+// Personal inbox and device controls are not business mutations.
+const PERSONAL_NOTIFICATION_WRITES = new Set([
+  "POST /api/notifications/:id/read",
+  "POST /api/notifications/read-all",
+  "POST /api/notifications/push/subscribe",
+  "POST /api/notifications/push/unsubscribe",
+  "POST /api/notifications/push/disable-all",
+  "PUT /api/notifications/push/preferences",
+]);
 
 // Company-scoped business tables whose rows must not change when writes are refused.
 const FINGERPRINTED_TABLES = [
@@ -73,7 +82,12 @@ function writeRoutes(): Array<{ method: string; path: string }> {
     // CONNECT and similar verbs, which the pure boundary suite covers.
     if (!match || !["POST", "PUT", "PATCH", "DELETE"].includes(match[1])) continue;
     const [, method, routePath] = match;
-    if (VERIFIED.has(`${method} ${routePath}`) || LIFECYCLE.some((pattern) => pattern.test(routePath))) continue;
+    if (
+      VERIFIED.has(`${method} ${routePath}`) ||
+      PERSONAL_NOTIFICATION_WRITES.has(`${method} ${routePath}`) ||
+      LIFECYCLE.some((pattern) => pattern.test(routePath))
+    )
+      continue;
     if (routePath.includes("*")) continue;
     const key = `${method} ${routePath}`;
     if (seen.has(key)) continue;
@@ -134,7 +148,7 @@ describe("Create Only enforcement over HTTP", () => {
     expect(me.body.currentRole).toBe("Create Only");
   });
 
-  it("refuses every unverified write route with 403 and changes no business data", async () => {
+  it("refuses unverified business write routes with 403 and changes no business data", async () => {
     const routes = writeRoutes();
     expect(routes.length).toBeGreaterThan(1000);
     const before = await fingerprint(ctx.companyId);

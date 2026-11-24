@@ -1,5 +1,6 @@
 // Extracted from ./loadingDispatchLifecycleRoutes.ts
 import type { Express } from "express";
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -221,6 +222,16 @@ export function registerLoadingDispatchCloseRoute(
           issues: evaluation.issues,
           approvedWithDiscrepancies: evaluation.needsApproval,
         };
+      });
+      notifyFactoryCommitted({
+        eventType: "FACTORY_DISPATCH_TRIP_CLOSED",
+        companyId: scope.companyId,
+        entityType: "factory_loading_dispatch",
+        entityId: scope.dispatchId,
+        userId: scope.userId,
+        reference: `Trip ${result.dispatchNumber}, closure ${result.revision}`,
+        title: "Factory dispatch trip closed",
+        revision: typeof result.revision === "number" ? result.revision : undefined,
       });
       return res.status(200).json(result);
     } catch (error) {

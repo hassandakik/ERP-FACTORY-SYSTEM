@@ -5,6 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -219,6 +220,18 @@ export function registerBalesFinalizeRoutes(app: Express) {
           amountCurrency: 0,
         });
 
+        if (result.updated > 0) {
+          notifyFactoryCommitted({
+            eventType: "FACTORY_BALES_FINALIZED",
+            companyId,
+            entityType: "factory_pressing_batch",
+            entityId: pressingBatchId,
+            userId: req.session.userId,
+            reference: `${result.updated} bales finalized`,
+            title: "Factory bales finalized",
+            isUpdate: true,
+          });
+        }
         res.json(result);
       } catch (error: unknown) {
         if (sendFactoryCostBasisRefusal(res, error)) return;

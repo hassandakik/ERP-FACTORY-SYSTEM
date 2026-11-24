@@ -214,6 +214,9 @@ export function startScheduler() {
     createSchedulerTick("overdueCheck", async () => {
       const { checkOverdueCustomers } = await import("./net-position");
       await checkOverdueCustomers();
+      // Browser notifications are independent of whether WhatsApp is enabled.
+      const { runErpOverdueNotifications } = await import("./erpOverdueNotifications");
+      await runErpOverdueNotifications();
     }),
     {
       timezone: "America/New_York",

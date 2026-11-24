@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6651,
+    "scannedFiles": 6689,
     "perRoot": {
-      "server": 3850,
-      "shared": 211,
-      "scripts": 294,
-      "migrations": 113,
-      "tests": 2180
+      "server": 3860,
+      "shared": 213,
+      "scripts": 298,
+      "migrations": 116,
+      "tests": 2199
     },
     "totalSites": 1295,
     "byCategory": {
@@ -16962,7 +16962,7 @@
       "findingId": "RSQL-0792",
       "id": "065bcab936a482055e0c",
       "path": "server/services/scheduler/overdueCustomerQuery.ts",
-      "line": 63,
+      "line": 75,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "loadOverdueCustomerBalances",
@@ -18191,7 +18191,7 @@
       "findingId": "RSQL-0847",
       "id": "cc41f81cd5b3cad81a09",
       "path": "tests/access-control-v2-create-only-http.test.ts",
-      "line": 54,
+      "line": 63,
       "category": "query-text",
       "sink": "pool.query",
       "context": "fingerprint",
