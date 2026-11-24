@@ -18,7 +18,7 @@ import {
 import { eq, and, sql } from "drizzle-orm";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
-import { registerContainerCrudRoutesPart1 } from "./registerContainerCrudRoutesPart1";
+import { registerContainerListCreateRoutes } from "./registerContainerListCreateRoutes";
 import {
   emptyBody,
   emptyQuery,
@@ -31,7 +31,7 @@ import {
 const deleteContainerInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerContainerCrudRoutes(app: Express) {
-  registerContainerCrudRoutesPart1(app);
+  registerContainerListCreateRoutes(app);
 
   // ── Bulk OTW line-items (replaces N individual /api/containers/:id fan-out) ─
   // MUST be registered BEFORE the /:id route to avoid being swallowed by it.

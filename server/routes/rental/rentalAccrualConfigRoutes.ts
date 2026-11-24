@@ -25,9 +25,9 @@ import { createAutoTransferConfigInput, reverseAccrualInput } from "./rentalWrit
 import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
 import { toMoney } from "../../lib/money";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
-import { registerRentalAccrualConfigRoutesStep1 } from "./correctedLedgerRowNarrations";
-import { registerRentalAccrualConfigRoutesStep2 } from "./registerRentalAccrualConfigRoutesStep2";
-import { registerRentalAccrualConfigRoutesStep4 } from "./rentalAccrualConfigRoutesHelpers";
+import { createRentalLogTag } from "./correctedLedgerRowNarrations";
+import { registerRentalReaccrueRoutes } from "./registerRentalReaccrueRoutes";
+import { registerAutoTransferRuleDeleteRoutes } from "./rentalAccrualConfigRoutesHelpers";
 
 export function registerRentalAccrualConfigRoutes(
   app: Express,
@@ -36,14 +36,14 @@ export function registerRentalAccrualConfigRoutes(
   incomeAccountName: string,
   shopExpenseAccountName: string = "Rent Expense - Shops"
 ) {
-  const { tag } = registerRentalAccrualConfigRoutesStep1(module);
-  registerRentalAccrualConfigRoutesStep2({ tag }, app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
-  registerRentalAccrualConfigRoutesStep3({ tag }, app, module, urlPrefix, shopExpenseAccountName);
-  registerRentalAccrualConfigRoutesStep4(app, urlPrefix);
+  const { tag } = createRentalLogTag(module);
+  registerRentalReaccrueRoutes({ tag }, app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
+  registerRentalAccrualReversalRoutes({ tag }, app, module, urlPrefix, shopExpenseAccountName);
+  registerAutoTransferRuleDeleteRoutes(app, urlPrefix);
 }
 
-function registerRentalAccrualConfigRoutesStep3(
-  { tag }: Pick<Awaited<ReturnType<typeof registerRentalAccrualConfigRoutesStep1>>, "tag">,
+function registerRentalAccrualReversalRoutes(
+  { tag }: Pick<Awaited<ReturnType<typeof createRentalLogTag>>, "tag">,
   app: Express,
   module: RentalModule,
   urlPrefix: string,

@@ -25,14 +25,14 @@ import {
   sourceKinds,
   transaction,
 } from "./costCenterRoutesSourceInCompany";
-import { registerCostCenterPrefixPart1 } from "./registerCostCenterPrefixPart1";
-import { registerCostCenterPrefixPart2Step1 } from "./registerCostCenterPrefixPart2Step1";
-import { registerCostCenterPrefixPart2Step2 } from "./registerCostCenterPrefixPart2Step2";
-import { registerCostCenterPrefixPart2Step3 } from "./registerCostCenterPrefixPart2Step3";
+import { registerCostCenterCatalogRoutes } from "./registerCostCenterCatalogRoutes";
+import { validateCostCenterAllocationSplits } from "./validateCostCenterAllocationSplits";
+import { snapshotCostCenterAllocations } from "./snapshotCostCenterAllocations";
+import { recordCostCenterAllocationReplacement } from "./recordCostCenterAllocationReplacement";
 
 function registerCostCenterPrefix(app: Express, prefix: string) {
-  registerCostCenterPrefixPart1(app, prefix);
-  registerCostCenterPrefixPart2(app, prefix);
+  registerCostCenterCatalogRoutes(app, prefix);
+  registerCostCenterAllocationRoutes(app, prefix);
 }
 
 export function registerCostCenterRoutes(app: Express): void {
@@ -40,7 +40,7 @@ export function registerCostCenterRoutes(app: Express): void {
   registerCostCenterPrefix(app, "/api/factory/cost-centers");
 }
 
-function registerCostCenterPrefixPart2(app: Express, prefix: string) {
+function registerCostCenterAllocationRoutes(app: Express, prefix: string) {
   // A single atomic replace is the supported edit, split and remove operation.
   // It never modifies the original journal, voucher or factory daybook amount.
   app.put(
@@ -62,8 +62,14 @@ function registerCostCenterPrefixPart2(app: Express, prefix: string) {
           throw new ApiError(400, "Duplicate cost center in split");
         }
         const changed = await transaction(async (client) => {
-          const step1Result = await registerCostCenterPrefixPart2Step1(client, actor, kind, sourceId, input);
-          const { source, native, base, totalNative, totalBase } = step1Result;
+          const costCenterAllocationSplitsResult = await validateCostCenterAllocationSplits(
+            client,
+            actor,
+            kind,
+            sourceId,
+            input
+          );
+          const { source, native, base, totalNative, totalBase } = costCenterAllocationSplitsResult;
           // Explicit user changes, including CLEAR ALL, permanently take priority
           // over the deferred auto-allocation trigger.
           const overrideCol = sourceColumn(kind);
@@ -77,8 +83,8 @@ function registerCostCenterPrefixPart2(app: Express, prefix: string) {
               ",reason,overridden_by) VALUES($1,$2,$3,$4)",
             [actor.companyId, sourceId, input.reason, actor.userId]
           );
-          const step2Result = await registerCostCenterPrefixPart2Step2(client, actor, kind, sourceId);
-          const { before } = step2Result;
+          const costCenterAllocationsResult = await snapshotCostCenterAllocations(client, actor, kind, sourceId);
+          const { before } = costCenterAllocationsResult;
           const column = sourceColumn(kind);
           await client.query("DELETE FROM cost_center_allocations WHERE company_id=$1 AND " + column + "=$2", [
             actor.companyId,
@@ -106,7 +112,7 @@ function registerCostCenterPrefixPart2(app: Express, prefix: string) {
               ]
             );
           }
-          return await registerCostCenterPrefixPart2Step3(
+          return await recordCostCenterAllocationReplacement(
             { before, native, base, totalNative, totalBase },
             client,
             actor,

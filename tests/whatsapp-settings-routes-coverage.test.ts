@@ -1,6 +1,6 @@
 /**
  * General WhatsApp settings and manual Net Position sends
- * (registerWhatsAppRoutesPart1.ts / registerWhatsAppRoutesPart2.ts) through
+ * (registerWhatsAppSettingsRoutes.ts / registerWhatsAppReportTriggerRoutes.ts) through
  * the real HTTP app in one rolled-back transaction per test, so the singleton
  * settings rows never leak. GREEN API, the e-mail transport, the scheduler
  * entry point and the Net Position workbook renderer are mocked at their

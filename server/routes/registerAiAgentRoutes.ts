@@ -6,7 +6,7 @@ import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../auth";
 import { assertTaskOwner, executeStep, type TaskPlan } from "./aiAgentRoutesGenerateTaskPlan";
-import { registerAiAgentRoutesPart1 } from "./registerAiAgentRoutesPart1";
+import { registerAiAgentTaskRoutes } from "./registerAiAgentTaskRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -19,7 +19,7 @@ const aiAgentIdActionInput = {
 
 // ── Route registration ────────────────────────────────────────────────────────
 export function registerAiAgentRoutes(app: Express) {
-  registerAiAgentRoutesPart1(app);
+  registerAiAgentTaskRoutes(app);
 
   // ── DELETE /api/ai-agent/tasks/:id — cancel task ─────────────────────────
   app.delete(

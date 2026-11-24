@@ -19,13 +19,10 @@ import { DuplicateStockTransferError, StockTransferPolicyError } from "../../sto
 import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { StockDocumentIdempotencyError } from "../../services/inventory/stockDocumentIdempotency";
-import { registerStockTransferCreateRoutesStep1 } from "./registerStockTransferCreateRoutesStep1";
+import { readStockTransferCreateBody } from "./readStockTransferCreateBody";
 import { validateRequest } from "../../lib/validateRequest";
 import { createStockTransferInput } from "./createSchemas";
-import {
-  registerStockTransferCreateRoutesStep2,
-  resolvePosTransferRecipientLocationId,
-} from "./registerStockTransferCreateRoutesStep2";
+import { executeStockTransferCreate, resolvePosTransferRecipientLocationId } from "./executeStockTransferCreate";
 
 // Built once; mounted after requireAuth on both create paths.
 const validateCreate = validateRequest(createStockTransferInput);
@@ -37,8 +34,8 @@ export function registerStockTransferCreateRoutes(app: Express) {
     const _uid = req.session.userId;
     const _cid = req.session.currentCompanyId;
     try {
-      const step1Result = registerStockTransferCreateRoutesStep1(_uid, _cid, req, res);
-      if (step1Result.done) return step1Result.value;
+      const stockTransferCreateBodyResult = readStockTransferCreateBody(_uid, _cid, req, res);
+      if (stockTransferCreateBodyResult.done) return stockTransferCreateBodyResult.value;
       const {
         voucherId,
         sourceLocationId,
@@ -49,8 +46,8 @@ export function registerStockTransferCreateRoutes(app: Express) {
         voucherDate,
         optional,
         clientRequestId,
-      } = step1Result;
-      const step2Result = await registerStockTransferCreateRoutesStep2(
+      } = stockTransferCreateBodyResult;
+      const stockTransferCreateResult = await executeStockTransferCreate(
         {
           clientRequestId,
           allowNegativeInventory,
@@ -66,8 +63,8 @@ export function registerStockTransferCreateRoutes(app: Express) {
         res,
         _uid
       );
-      if (step2Result.done) return step2Result.value;
-      const { companyId } = step2Result;
+      if (stockTransferCreateResult.done) return stockTransferCreateResult.value;
+      const { companyId } = stockTransferCreateResult;
 
       // Original flow: Use existing voucher (voucherId required). The factory
       // LAN server records new transfers only; this form stays cloud-only.

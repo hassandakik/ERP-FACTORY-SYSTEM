@@ -4,7 +4,7 @@ import { sqlArray } from "../../lib/sqlArray";
 import { loadStockItemMap, pn } from "./spMigrationPhase2Common";
 import { resultRows, firstRow } from "../../lib/queryResult";
 import { resolveTargetLocation } from "./spMigrationCutoverReadinessHelpers";
-import { buildCutoverReadinessStep1 } from "./spMigrationCutoverReadinessStep1";
+import { buildCutoverReadinessChecks } from "./buildCutoverReadinessChecks";
 import type { CutoverReadiness } from "./spMigrationCutoverReadinessTypes";
 
 export { resolveTargetLedgerAccount, resolveTargetLocation } from "./spMigrationCutoverReadinessHelpers";
@@ -159,7 +159,7 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
     unbalancedCount,
     targetLiveCount,
     unmappablePosUsers,
-  } = await buildCutoverReadinessStep1(sourceId, targetId, blockers, deltas);
+  } = await buildCutoverReadinessChecks(sourceId, targetId, blockers, deltas);
 
   return {
     sourceCompanyId: sourceId,

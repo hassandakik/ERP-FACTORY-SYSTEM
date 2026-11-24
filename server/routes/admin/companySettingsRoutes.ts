@@ -5,18 +5,18 @@ import { logger } from "../../lib/logger";
 import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
-import { registerCompanySettingsRoutesPart1 } from "./registerCompanySettingsRoutesPart1";
-import { registerCompanySettingsRoutesPart2 } from "./registerCompanySettingsRoutesPart2";
+import { registerCompanySoftResetRoutes } from "./registerCompanySoftResetRoutes";
+import { registerCompanyResetUndoRoutes } from "./registerCompanyResetUndoRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { applyMissingMigrationsInput } from "./companySettingsWriteSchemas";
 
 export function registerCompanySettingsRoutes(app: Express) {
-  registerCompanySettingsRoutesPart1(app);
-  registerCompanySettingsRoutesPart2(app);
-  registerCompanySettingsRoutesPart3(app);
+  registerCompanySoftResetRoutes(app);
+  registerCompanyResetUndoRoutes(app);
+  registerCompanyDataResetRoutes(app);
 }
 
-function registerCompanySettingsRoutesPart3(app: Express) {
+function registerCompanyDataResetRoutes(app: Express) {
   app.get("/api/admin/deployment-diagnostics", requireAuth, requireRole("Admin", "Developer"), async (_req, res) => {
     try {
       const VALID_ROLES = `'Developer','Admin','Owner','Manager','POS','Normal User','View Only','ERP Tester'`;

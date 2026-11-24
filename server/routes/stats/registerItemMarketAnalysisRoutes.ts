@@ -26,10 +26,10 @@ import {
   parseStockGroupNames,
   querySchema,
 } from "./itemMarketAnalysisRoutesParseStockGroupNames";
-import { registerItemMarketAnalysisRoutesPart1 } from "./registerItemMarketAnalysisRoutesPart1";
+import { registerItemSalePriceRoutes } from "./registerItemSalePriceRoutes";
 
 export function registerItemMarketAnalysisRoutes(app: Express) {
-  const { reportPageAccess } = registerItemMarketAnalysisRoutesPart1(app);
+  const { reportPageAccess } = registerItemSalePriceRoutes(app);
 
   app.get("/api/reports/item-market-analysis", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const activeCompanyId = req.session.currentCompanyId;

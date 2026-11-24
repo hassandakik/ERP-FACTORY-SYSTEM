@@ -16,7 +16,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
-import { registerWorkerAdvanceAdminRoutesStep1, numeric, text } from "./registerWorkerAdvanceAdminRoutesStep1";
+import { registerWorkerAdvanceBulkRoutes, numeric, text } from "./registerWorkerAdvanceBulkRoutes";
 
 const updateAdvanceInput = {
   params: idParams,
@@ -30,7 +30,7 @@ const updateAdvanceInput = {
 } satisfies RequestSchemas;
 
 export function registerWorkerAdvanceAdminRoutes(app: Express) {
-  registerWorkerAdvanceAdminRoutesStep1(app);
+  registerWorkerAdvanceBulkRoutes(app);
 
   // PATCH /api/factory/advances/:id - Edit advance (admin/owner only)
   app.patch(

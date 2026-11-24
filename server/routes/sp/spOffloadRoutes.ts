@@ -13,10 +13,10 @@ import { resultRows, firstRow } from "../../lib/queryResult";
 import { SP_CONTAINER_INVOICE_CHARGE_TYPE } from "@shared/spContainerInvoiceCharges";
 import { validateRequest } from "../../lib/validateRequest";
 import { createSpOffloadInput } from "./spOffloadRequestSchemas";
-import { handlePostSpOffloadStep1 } from "./handlePostSpOffloadStep1";
-import { handlePostSpOffloadStep2, SpOffloadRouteError } from "./handlePostSpOffloadStep2";
-import { handlePostSpOffloadStep3 } from "./handlePostSpOffloadStep3";
-import { handlePostSpOffloadStep4 } from "./handlePostSpOffloadStep4";
+import { readSpOffloadRequest } from "./readSpOffloadRequest";
+import { lockSpOffloadContainer, SpOffloadRouteError } from "./lockSpOffloadContainer";
+import { postSpOffloadJournals } from "./postSpOffloadJournals";
+import { recordSpOffload } from "./recordSpOffload";
 
 // ── Parent Company Agents + Offload ──────────────────────────────────────────
 
@@ -55,8 +55,8 @@ export function registerSpOffloadRoutes(app: Express) {
     validateRequest(createSpOffloadInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePostSpOffloadStep1(req, res);
-        if (step1Result.done) return step1Result.value;
+        const spOffloadRequestResult = await readSpOffloadRequest(req, res);
+        if (spOffloadRequestResult.done) return spOffloadRequestResult.value;
         const {
           companyId,
           offloadDate,
@@ -68,13 +68,16 @@ export function registerSpOffloadRoutes(app: Express) {
           stockAcct,
           costClrAcct,
           requestedCharges,
-        } = step1Result;
+        } = spOffloadRequestResult;
 
         const result = await db.transaction(async (tx) => {
-          const step2Result = await handlePostSpOffloadStep2({ parsedContainerId, companyId, requestedCharges }, tx);
-          const { container, containerLines, charges } = step2Result;
+          const spOffloadContainerResult = await lockSpOffloadContainer(
+            { parsedContainerId, companyId, requestedCharges },
+            tx
+          );
+          const { container, containerLines, charges } = spOffloadContainerResult;
 
-          const step3Result = await handlePostSpOffloadStep3(
+          const spOffloadJournalsResult = await postSpOffloadJournals(
             { container, containerLines, charges, companyId, offloadDate, otwClrAcct, otwAcct },
             tx
           );
@@ -88,7 +91,7 @@ export function registerSpOffloadRoutes(app: Express) {
             totalFinalCost,
             spSource,
             voucherA,
-          } = step3Result;
+          } = spOffloadJournalsResult;
 
           // The stock voucher: Cr base supplier cost and each charge (cents); Dr
           // stock for exactly their sum.
@@ -203,7 +206,7 @@ export function registerSpOffloadRoutes(app: Express) {
               });
             }
           }
-          return await handlePostSpOffloadStep4(
+          return await recordSpOffload(
             {
               companyId,
               offloadDate,

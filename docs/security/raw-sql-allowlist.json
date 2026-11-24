@@ -338,7 +338,7 @@
       "id": "081db60aabee16e7ad52",
       "path": "server/routes/whatsappRoutes.ts",
       "kind": "assembled-sql-text",
-      "context": "registerWhatsAppRoutesPart3",
+      "context": "registerWhatsAppRecipientRoutes",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -1163,7 +1163,7 @@
       "id": "1bf4140706dd48db3786",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -1698,7 +1698,7 @@
       "id": "28f2e64e066cc5e87910",
       "path": "server/routes/offloadRoutes.ts",
       "kind": "assembled-sql-text",
-      "context": "registerOffloadRoutesPart3",
+      "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -2698,7 +2698,7 @@
       "id": "3f40ca2494cf4b36c8e0",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -2714,7 +2714,7 @@
       "id": "3fa91ec9cac0a42fcd1a",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -3133,7 +3133,7 @@
       "id": "4af927f7c2f2e5974f2c",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -3215,9 +3215,9 @@
     },
     {
       "id": "4d6b8ec0be9612bf5aae",
-      "path": "server/routes/registerCostCenterPrefixPart1.ts",
+      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart1",
+      "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -3852,7 +3852,7 @@
       "id": "5d24dfb51dd5a8d4e8ec",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -5048,7 +5048,7 @@
       "id": "7ab83415a8a0190026df",
       "path": "server/routes/offloadRoutes.ts",
       "kind": "assembled-sql-text",
-      "context": "registerOffloadRoutesPart3",
+      "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -5864,7 +5864,7 @@
       "id": "9d4cb7e65960a7892f96",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -6784,7 +6784,7 @@
       "id": "a527cca209ee3426b135",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -7865,7 +7865,7 @@
       "id": "c01c889ac75c2f9d26c7",
       "path": "server/routes/offloadRoutes.ts",
       "kind": "assembled-sql-text",
-      "context": "registerOffloadRoutesPart3",
+      "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -8536,9 +8536,9 @@
     },
     {
       "id": "d4fc299229bc6db9a1b2",
-      "path": "server/routes/registerCostCenterPrefixPart1.ts",
+      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
       "kind": "sql-array-join",
-      "context": "registerCostCenterPrefixPart1",
+      "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -8967,7 +8967,7 @@
       "id": "e08858ab43d037959a76",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -9447,9 +9447,9 @@
     },
     {
       "id": "ec6898079ba081978712",
-      "path": "server/routes/registerCostCenterPrefixPart1.ts",
+      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart1",
+      "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -9718,9 +9718,9 @@
     },
     {
       "id": "f62b98a46867a241ac24",
-      "path": "server/routes/registerExportRoutesStep2.ts",
+      "path": "server/routes/registerExportRecipientAndJobRoutes.ts",
       "kind": "query-text",
-      "context": "registerExportRoutesStep1",
+      "context": "registerExportRecipientRoutes",
       "classification": "placeholder-text",
       "userControlled": "no",
       "dynamicInputs": [

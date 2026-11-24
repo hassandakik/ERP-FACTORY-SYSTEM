@@ -14,7 +14,7 @@ import { FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
 import { requireAuth, checkPOSLocation } from "../auth";
 import { ledgerAccounts, salesItems, stockItems, voucherEntries, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
-import { registerFinancialSalesRoutesPart1 } from "./registerFinancialSalesRoutesPart1";
+import { registerFiscalReopenAndSalesRoutes } from "./registerFiscalReopenAndSalesRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -113,7 +113,7 @@ export function registerFinancialSalesRoutes(app: Express) {
     }
   });
 
-  registerFinancialSalesRoutesPart1(app);
+  registerFiscalReopenAndSalesRoutes(app);
 
   // Get individual POS transactions for a specific location
   app.get(

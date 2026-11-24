@@ -13,13 +13,13 @@ import { stockItems, stockGroups, vouchers, salesItems, locations, stockItemLoca
 import { eq, and, sql, isNull } from "drizzle-orm";
 
 import {
-  registerStatsDataRoutesPart1,
+  registerStatsMonthlyDataRoutes,
   enhanceSalesReportItem,
   effectiveSalesPriceLocation,
-} from "./registerStatsDataRoutesPart1";
+} from "./registerStatsMonthlyDataRoutes";
 
 export function registerStatsDataRoutes(app: Express) {
-  registerStatsDataRoutesPart1(app);
+  registerStatsMonthlyDataRoutes(app);
 
   app.get("/api/sales-report/cogs-reconciliation", requireAuth, requireNonPOS, async (req, res) => {
     try {

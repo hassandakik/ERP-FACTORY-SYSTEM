@@ -21,7 +21,7 @@ import { firstRow } from "../../lib/queryResult";
 import { z } from "zod";
 import { idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { spWriteFields } from "./spRequestSchemas";
-import { registerSpLifecycleRoutesStep1, lifecycleDate } from "./registerSpLifecycleRoutesStep1";
+import { registerSpContainerCancelRoutes, lifecycleDate } from "./registerSpContainerCancelRoutes";
 
 const reverseSaleInput = {
   params: idParams,
@@ -216,5 +216,5 @@ export function registerSpLifecycleRoutes(app: Express) {
     }
   );
 
-  return registerSpLifecycleRoutesStep1(app);
+  return registerSpContainerCancelRoutes(app);
 }

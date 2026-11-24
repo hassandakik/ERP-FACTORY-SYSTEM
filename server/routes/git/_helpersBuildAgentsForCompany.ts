@@ -9,7 +9,7 @@ import {
   type PreviewRow,
   type WarningCode,
 } from "./_helpersFifoAllocate";
-import { buildAgentsForCompanyStep1 } from "./buildAgentsForCompanyStep1";
+import { loadAgentDutyContainers } from "./loadAgentDutyContainers";
 
 // ─── Per-company FIFO summary builder ────────────────────────────────────────
 // Runs all steps (container fetch → mapping resolution → FIFO allocation)
@@ -18,9 +18,9 @@ import { buildAgentsForCompanyStep1 } from "./buildAgentsForCompanyStep1";
 // Read-only: no DB mutations of any kind.
 
 export async function buildAgentsForCompany(cid: number) {
-  const step1Result = await buildAgentsForCompanyStep1(cid);
-  if (step1Result.done) return step1Result.value;
-  const { allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance } = step1Result;
+  const agentDutyContainersResult = await loadAgentDutyContainers(cid);
+  if (agentDutyContainersResult.done) return agentDutyContainersResult.value;
+  const { allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance } = agentDutyContainersResult;
 
   // ── 7. Build per-agent summaries ──
   return Promise.all(

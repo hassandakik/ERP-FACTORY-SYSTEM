@@ -12,7 +12,7 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { inventory, vouchers, voucherEntries, salesItems } from "@shared/schema";
 import { eq, and, inArray, sql, isNotNull } from "drizzle-orm";
 import { plusMoney } from "../../../lib/money";
-import { registerAdminOrphanedPosRoutesPart1 } from "./registerAdminOrphanedPosRoutesPart1";
+import { registerOrphanedPosSalesRoutes } from "./registerOrphanedPosSalesRoutes";
 
 /** This repair takes no input. */
 const noInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -174,7 +174,7 @@ export function registerAdminOrphanedPosRoutes(app: Express) {
     }
   );
 
-  registerAdminOrphanedPosRoutesPart1(app);
+  registerOrphanedPosSalesRoutes(app);
 
   // Role Feature Permissions API
   // Get all role permissions for the current company

@@ -7,14 +7,14 @@ import { VoucherCorrectionError } from "../../services/factory/factoryVoucherCor
 import type Decimal from "decimal.js";
 import { toMoney, type MoneyInput } from "../../lib/money";
 import {
-  containerHelpersStep1,
+  resolveIntercoParentVoucher,
   type LegacyPoJournalMatch,
   type IntercoFreightOpts,
   type SyncIntercoResult,
-} from "./containerHelpersStep1";
-export type { LegacyPoJournalMatch } from "./containerHelpersStep1";
-import { containerHelpersStep2 } from "./containerHelpersStep2";
-export { differsByMoreThanTolerance } from "./containerHelpersStep2";
+} from "./resolveIntercoParentVoucher";
+export type { LegacyPoJournalMatch } from "./resolveIntercoParentVoucher";
+import { updateIntercoParentVoucherAmount } from "./updateIntercoParentVoucherAmount";
+export { differsByMoreThanTolerance } from "./updateIntercoParentVoucherAmount";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Centralised PO amount calculator — single source of truth for gross/interco
@@ -140,7 +140,7 @@ async function syncIntercoParentVoucherOn(
   // Always a transaction here (syncIntercoParentVoucher opens one).
   const tx = dbOrTx as DbTransaction;
   try {
-    const step1Result = await containerHelpersStep1(
+    const intercoParentVoucherResult = await resolveIntercoParentVoucher(
       verifiedParentCompanyId,
       amountStr,
       poNumbers,
@@ -153,10 +153,10 @@ async function syncIntercoParentVoucherOn(
       hasFreight,
       freight
     );
-    if (step1Result.done) return step1Result.value;
-    const { parentVoucher, nums, parentCompanyId, recoveredUnnamedLegacy } = step1Result;
+    if (intercoParentVoucherResult.done) return intercoParentVoucherResult.value;
+    const { parentVoucher, nums, parentCompanyId, recoveredUnnamedLegacy } = intercoParentVoucherResult;
 
-    return await containerHelpersStep2(
+    return await updateIntercoParentVoucherAmount(
       { parentVoucher, recoveredUnnamedLegacy, nums, parentCompanyId },
       dbOrTx,
       gross,

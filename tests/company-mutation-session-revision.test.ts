@@ -80,9 +80,13 @@ describe("Phase 5 server company mutation scope", () => {
 
   it("keeps untagged legacy clients and explicit global/session endpoints compatible", async () => {
     expect((await request(appForSession(2, revision)).post("/api/vouchers").send({ amount: 1 })).status).toBe(200);
-    const companySwitch = await request(appForSession(2, revision)).post("/api/auth/set-company").send({ companyId: 1 });
+    const companySwitch = await request(appForSession(2, revision))
+      .post("/api/auth/set-company")
+      .send({ companyId: 1 });
     expect(companySwitch.status).toBe(200);
-    const accountPreferences = await request(appForSession(2, revision)).post("/api/user-preferences").send({ view: "table" });
+    const accountPreferences = await request(appForSession(2, revision))
+      .post("/api/user-preferences")
+      .send({ view: "table" });
     expect(accountPreferences.status).toBe(200);
     expect(isCompanyScopedMutation("POST", "/api/auth/set-company")).toBe(false);
     expect(isCompanyScopedMutation("POST", "/api/vouchers")).toBe(true);
@@ -106,7 +110,7 @@ describe("Phase 5 server company mutation scope", () => {
 
   it("rotates revisions at password login, passkey login and each committed company switch", () => {
     const companyRoute = readFileSync("server/routes/auth/companyAccessRoutes.ts", "utf8");
-    const sessionRoute = readFileSync("server/routes/auth/registerCompanyAccessRoutesPart1.ts", "utf8");
+    const sessionRoute = readFileSync("server/routes/auth/registerCompanyCrudRoutes.ts", "utf8");
     const passwordLogin = readFileSync("server/routes/auth/coreAuthRoutes.ts", "utf8");
     const passkeyLogin = readFileSync("server/routes/passkeyRoutes.ts", "utf8");
     expect(companyRoute).toContain("req.session.companyRevision = randomUUID()");

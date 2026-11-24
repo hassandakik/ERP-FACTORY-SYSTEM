@@ -1,5 +1,5 @@
 /**
- * GET /api/reports/containers (server/routes/stats/registerStatsReportsRoutesPart2.ts)
+ * GET /api/reports/containers (server/routes/stats/registerContainerReportRoutes.ts)
  * over HTTP against PostgreSQL, one rolled-back company per test.
  *
  * Pinned: the report is scoped to the active company by default; a specific

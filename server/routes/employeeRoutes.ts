@@ -7,7 +7,7 @@ import { insertEmployeeSchema } from "@shared/schema";
 import { registerEmployeeGroupRoutes } from "./employeeGroupRoutes";
 import { registerPayrollRoutes } from "./erp-payroll";
 import { toMoney } from "../lib/money";
-import { registerEmployeeRoutesPart1 } from "./registerEmployeeRoutesPart1";
+import { registerEmployeeUpdateRoutes } from "./registerEmployeeUpdateRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -200,7 +200,7 @@ export function registerEmployeeRoutes(app: Express) {
     }
   });
 
-  registerEmployeeRoutesPart1(app);
+  registerEmployeeUpdateRoutes(app);
 
   registerEmployeeGroupRoutes(app);
 

@@ -14,7 +14,7 @@ import { inventory, stockItems, locations } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
 import { toMoney } from "../../lib/money";
-import { registerChatbotTransactionRoutesPart1 } from "./registerChatbotTransactionRoutesPart1";
+import { registerChatbotTransactionSearchRoutes } from "./registerChatbotTransactionSearchRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -200,5 +200,5 @@ export function registerChatbotTransactionRoutes(app: Express) {
     }
   );
 
-  registerChatbotTransactionRoutesPart1(app);
+  registerChatbotTransactionSearchRoutes(app);
 }

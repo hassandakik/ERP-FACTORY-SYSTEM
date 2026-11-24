@@ -12,12 +12,12 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { containers, purchaseOrders, vouchers } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
-import { registerLocationSummaryRoutesPart1 } from "./registerLocationSummaryRoutesPart1";
+import { registerLocationSummaryReadRoutes } from "./registerLocationSummaryReadRoutes";
 
 const cleanupOrphanedChargesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerLocationSummaryRoutes(app: Express) {
-  registerLocationSummaryRoutesPart1(app);
+  registerLocationSummaryReadRoutes(app);
 
   // Cleanup endpoint to remove orphaned charge vouchers - admin only (destructive)
   app.post(

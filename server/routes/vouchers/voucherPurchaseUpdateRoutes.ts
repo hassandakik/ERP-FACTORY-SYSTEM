@@ -13,7 +13,7 @@ import {
   type Voucher,
 } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { registerVoucherPurchaseUpdateRoutesPart1, parseItemAmounts } from "./registerVoucherPurchaseUpdateRoutesPart1";
+import { registerVoucherPurchaseEditRoutes, parseItemAmounts } from "./registerVoucherPurchaseEditRoutes";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { optionalNumeric, optionalText } from "./voucherWriteInputSchemas";
@@ -40,7 +40,7 @@ const updateAdjustmentInput = {
  */
 
 export function registerVoucherPurchaseUpdateRoutes(app: Express) {
-  registerVoucherPurchaseUpdateRoutesPart1(app);
+  registerVoucherPurchaseEditRoutes(app);
 
   app.patch(
     "/api/vouchers/:id/adjustment",

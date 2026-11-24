@@ -5,10 +5,10 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { eq, and, inArray, gte, lte } from "drizzle-orm";
 import PDFDocument from "pdfkit";
 import { factoryAttendance, factoryWorkers } from "@shared/schema";
-import { registerFactoryAttendanceRoutesPart1, getFactoryCompanyId } from "./registerFactoryAttendanceRoutesPart1";
+import { registerFactoryAttendanceDailyRoutes, getFactoryCompanyId } from "./registerFactoryAttendanceDailyRoutes";
 
 export function registerFactoryAttendanceRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
-  registerFactoryAttendanceRoutesPart1(app, requireAuth, db);
+  registerFactoryAttendanceDailyRoutes(app, requireAuth, db);
 
   // GET /api/factory/attendance/worker/:workerId?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
   // Returns all attendance records for a single worker across a date range.

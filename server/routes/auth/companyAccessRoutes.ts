@@ -10,7 +10,7 @@ import { storage } from "../../storage";
 import { companies } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { registerCompanyAccessRoutesPart1 } from "./registerCompanyAccessRoutesPart1";
+import { registerCompanyCrudRoutes } from "./registerCompanyCrudRoutes";
 import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
 
 declare module "express-session" {
@@ -38,11 +38,11 @@ const setCompanyInput = {
 } satisfies RequestSchemas;
 
 export function registerCompanyAccessRoutes(app: Express) {
-  registerCompanyAccessRoutesPart1(app);
-  registerCompanyAccessRoutesPart2(app);
+  registerCompanyCrudRoutes(app);
+  registerCompanySelectionRoutes(app);
 }
 
-function registerCompanyAccessRoutesPart2(app: Express) {
+function registerCompanySelectionRoutes(app: Express) {
   app.post("/api/auth/set-company", requireAuth, validateRequest(setCompanyInput), async (req, res) => {
     try {
       const { companyId } = req.body;

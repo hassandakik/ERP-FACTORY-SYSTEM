@@ -314,10 +314,14 @@ reviewed build/database/network dependency in `ENVIRONMENT_DEPENDENT` inside
 audit. There is no known-failing exception list and no orphan allowance: both
 reached zero, so an orphaned script or a failing wired gate fails outright.
 
-The existing untranslated-text release debt remains classified as a **manual
-release finding**, not an automatically-green gate. Final verification must fix
-that debt or leave the release blocked; increasing translation caps is not a
-valid repair.
+The untranslated-text release gates (`i18n-phase14-baseline` and
+`i18n-phase9-final-release` in `config/ratchets.json`) run in the manual release
+workflow and in `npm run audit:ratchets`. Between October and 2026-11-24 main
+gained about 2,500 untranslated interface strings (29 → 2,520 actionable), so on
+2026-11-24 the owner approved re-baselining both to the counts measured that
+day. That was a one-time, reviewed reset, not a repair to repeat: from here the
+counts may only fall, the per-PR ratchet still fails any increase, and raising a
+cap again needs the same explicit owner review.
 
 `tests/script-inventory-contract.test.ts` pins the automatic/manual distinction,
 zero orphans, and the rule that the known translation debt stays out of

@@ -15,10 +15,10 @@ import { validateRequest, validatedInput } from "../lib/validateRequest";
 import { retailActiveInput, retailLabelsInput } from "./retailFashionRouteSchemas";
 import { currentUserId, requireRetailCompany } from "./pos/retailPosContext";
 import { labelRequestSchema, loadLabelRows, toNumber } from "./validateQuickAddVariants";
-import { registerRetailFashionRoutesPart1 } from "./registerRetailFashionRoutesPart1";
+import { registerRetailQuickAddRoutes } from "./registerRetailQuickAddRoutes";
 
 export function registerRetailFashionRoutes(app: Express): void {
-  registerRetailFashionRoutesPart1(app);
+  registerRetailQuickAddRoutes(app);
 
   /** Existing styles for a brand, so quick add can extend a style instead of re-creating it. */
   app.get("/api/retail/styles", requireAuth, async (req, res) => {

@@ -1,6 +1,6 @@
 /**
  * Request schemas for the stock item bulk routes in ./bulk-ops.ts and
- * ./registerStockItemBulkRoutesPart1.ts. The handlers keep their own
+ * ./registerStockItemBulkUpdateRoutes.ts. The handlers keep their own
  * required-field checks and messages.
  */
 import { z } from "zod";

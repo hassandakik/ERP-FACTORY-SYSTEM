@@ -1,0 +1,246 @@
+// Extracted from ./calculateHistoricalLocationInventory.ts
+import { type DatabaseOrTransaction } from "../../db";
+import {
+  containerOffloadItems,
+  containerOffloads,
+  containers,
+  creditNoteItems,
+  inventory,
+  inventoryValueMovements,
+  salesItems,
+  stockAdjustmentItems,
+  stockAdjustmentVouchers,
+  stockTransferItems,
+  stockTransferVouchers,
+  vouchers,
+} from "@shared/schema";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { toMoney } from "../../lib/money";
+import {
+  applyHistoricalMovement,
+  emptyHistoricalStock,
+  exactMovementValue,
+  type HistoricalLocationInventoryRow,
+  type HistoricalStock,
+} from "./inventoryHistoryHelpersExactMovementValue";
+
+export async function collectLocationInventoryMovements(
+  asOfDate: string,
+  executor: DatabaseOrTransaction,
+  locationId: number,
+  companyId: number
+) {
+  const cutoffDateStr = asOfDate;
+
+  const seedStockItemIds = new Set<number>();
+
+  const currentInventory = await executor
+    .select({
+      stockItemId: inventory.stockItemId,
+      quantity: inventory.quantity,
+      averageRate: inventory.averageRate,
+      totalValue: inventory.totalValue,
+    })
+    .from(inventory)
+    .where(and(eq(inventory.locationId, locationId), eq(inventory.companyId, companyId)))
+    .execute();
+
+  for (const inv of currentInventory) seedStockItemIds.add(inv.stockItemId);
+
+  const salesStockItems = await executor
+    .selectDistinct({ stockItemId: salesItems.stockItemId })
+    .from(salesItems)
+    .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
+    .where(and(eq(vouchers.companyId, companyId), eq(vouchers.locationId, locationId), isNull(vouchers.deletedAt)))
+    .execute();
+  for (const item of salesStockItems) seedStockItemIds.add(item.stockItemId);
+
+  const offloadStockItems = await executor
+    .selectDistinct({ stockItemId: containerOffloadItems.stockItemId })
+    .from(containerOffloadItems)
+    .innerJoin(containerOffloads, eq(containerOffloadItems.offloadId, containerOffloads.id))
+    .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
+    .where(and(eq(containers.companyId, companyId), eq(containerOffloads.locationId, locationId)))
+    .execute();
+  for (const item of offloadStockItems) seedStockItemIds.add(item.stockItemId);
+
+  const adjustmentStockItems = await executor
+    .selectDistinct({ stockItemId: stockAdjustmentItems.stockItemId })
+    .from(stockAdjustmentItems)
+    .innerJoin(stockAdjustmentVouchers, eq(stockAdjustmentItems.adjustmentId, stockAdjustmentVouchers.id))
+    .innerJoin(vouchers, eq(stockAdjustmentVouchers.voucherId, vouchers.id))
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        eq(stockAdjustmentVouchers.locationId, locationId),
+        isNull(vouchers.deletedAt)
+      )
+    )
+    .execute();
+  for (const item of adjustmentStockItems) seedStockItemIds.add(item.stockItemId);
+
+  const transfersInStockItems = await executor
+    .selectDistinct({ stockItemId: stockTransferItems.stockItemId })
+    .from(stockTransferItems)
+    .innerJoin(stockTransferVouchers, eq(stockTransferItems.transferId, stockTransferVouchers.id))
+    .innerJoin(vouchers, eq(stockTransferVouchers.voucherId, vouchers.id))
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        eq(stockTransferVouchers.destinationLocationId, locationId),
+        isNull(vouchers.deletedAt)
+      )
+    )
+    .execute();
+  for (const item of transfersInStockItems) seedStockItemIds.add(item.stockItemId);
+
+  const transfersOutStockItems = await executor
+    .selectDistinct({ stockItemId: stockTransferItems.stockItemId })
+    .from(stockTransferItems)
+    .innerJoin(stockTransferVouchers, eq(stockTransferItems.transferId, stockTransferVouchers.id))
+    .innerJoin(vouchers, eq(stockTransferVouchers.voucherId, vouchers.id))
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        eq(stockTransferItems.sourceLocationId, locationId),
+        isNull(vouchers.deletedAt)
+      )
+    )
+    .execute();
+  for (const item of transfersOutStockItems) seedStockItemIds.add(item.stockItemId);
+
+  // Credit/Debit notes — the monthly-summary route's per-month buckets fold these
+  // in (Credit Note = inward, Debit Note = outward), so the historical opening
+  // reconstruction must seed and reverse them too or opening balances drift.
+  const creditDebitNoteStockItems = await executor
+    .selectDistinct({ stockItemId: creditNoteItems.stockItemId })
+    .from(creditNoteItems)
+    .innerJoin(vouchers, eq(creditNoteItems.voucherId, vouchers.id))
+    .where(
+      and(eq(vouchers.companyId, companyId), eq(creditNoteItems.locationId, locationId), isNull(vouchers.deletedAt))
+    )
+    .execute();
+  for (const item of creditDebitNoteStockItems) seedStockItemIds.add(item.stockItemId);
+
+  // Movements that leave no document line (quick adjustments, archive and
+  // restore, location imports, cost corrections, readiness write-offs): their
+  // dated evidence (inventory_value_movements, wave 15) is replayed like a
+  // document line.
+  const evidenceAfterDate = await executor
+    .select({
+      stockItemId: inventoryValueMovements.stockItemId,
+      quantityDelta: inventoryValueMovements.quantityDelta,
+      valueDelta: inventoryValueMovements.valueDelta,
+    })
+    .from(inventoryValueMovements)
+    .where(
+      and(
+        eq(inventoryValueMovements.companyId, companyId),
+        eq(inventoryValueMovements.locationId, locationId),
+        sql`${inventoryValueMovements.stockItemId} IS NOT NULL`,
+        sql`${inventoryValueMovements.movementDate} > ${cutoffDateStr}::date`
+      )
+    )
+    .execute();
+  for (const movement of evidenceAfterDate) {
+    if (movement.stockItemId !== null) seedStockItemIds.add(movement.stockItemId);
+  }
+
+  if (seedStockItemIds.size === 0)
+    return { done: true as const, value: [] satisfies Awaited<Promise<HistoricalLocationInventoryRow[]>> };
+
+  const inventoryMap = new Map<number, HistoricalStock>();
+  for (const stockItemId of Array.from(seedStockItemIds)) {
+    inventoryMap.set(stockItemId, emptyHistoricalStock());
+  }
+
+  // Seed the backward reconstruction from the exact stored asset value, as
+  // stored: a short row's negative value (the negative-stock policy) is part
+  // of the sub-ledger and is replayed like any other. The average_rate is
+  // cost memory only and never regenerates value (wave 11).
+  for (const inv of currentInventory) {
+    const quantity = toMoney(inv.quantity);
+    const totalValue = toMoney(inv.totalValue);
+    inventoryMap.set(inv.stockItemId, {
+      quantity,
+      totalValue,
+      rate:
+        quantity.gt(0) && totalValue.gt(0)
+          ? totalValue.dividedBy(quantity).toNumber()
+          : Math.max(toMoney(inv.averageRate).toNumber(), 0),
+    });
+  }
+
+  const salesAfterDate = await executor
+    .select({
+      stockItemId: salesItems.stockItemId,
+      quantity: salesItems.quantity,
+      costPrice: salesItems.costPrice,
+      totalCost: salesItems.totalCost,
+      valueMoved: salesItems.valueMoved,
+    })
+    .from(salesItems)
+    .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        eq(vouchers.locationId, locationId),
+        eq(vouchers.optional, false),
+        isNull(vouchers.deletedAt),
+        sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) > ${cutoffDateStr}`
+      )
+    )
+    .execute();
+
+  for (const sale of salesAfterDate) {
+    const qty = toMoney(sale.quantity);
+    const value = exactMovementValue(sale.totalCost, qty, toMoney(sale.costPrice), sale.valueMoved);
+    applyHistoricalMovement(inventoryMap, sale.stockItemId, qty, value);
+  }
+
+  const adjustmentsAfterDate = await executor
+    .select({
+      stockItemId: stockAdjustmentItems.stockItemId,
+      quantity: stockAdjustmentItems.quantity,
+      rate: stockAdjustmentItems.rate,
+      totalAmount: stockAdjustmentItems.totalAmount,
+      valueMoved: stockAdjustmentItems.valueMoved,
+      adjustmentType: stockAdjustmentVouchers.adjustmentType,
+    })
+    .from(stockAdjustmentItems)
+    .innerJoin(stockAdjustmentVouchers, eq(stockAdjustmentItems.adjustmentId, stockAdjustmentVouchers.id))
+    .innerJoin(vouchers, eq(stockAdjustmentVouchers.voucherId, vouchers.id))
+    .where(
+      and(
+        eq(vouchers.companyId, companyId),
+        eq(stockAdjustmentVouchers.locationId, locationId),
+        eq(vouchers.optional, false),
+        isNull(vouchers.deletedAt),
+        sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) > ${cutoffDateStr}`
+      )
+    )
+    .execute();
+
+  for (const adj of adjustmentsAfterDate) {
+    // The line's direction is the writer's: a Production receives, a
+    // Consumption issues (its quantity is stored as entered, unsigned), and a
+    // Mixed line moves by the sign of its quantity. Reverse both quantity and
+    // the exact stored line value in that direction so historical value is not
+    // reconstructed from the rounded rate.
+    const rawQty = toMoney(adj.quantity);
+    const adjustmentType = (adj.adjustmentType ?? "").trim().toLowerCase();
+    const inward = adjustmentType === "production" || (adjustmentType !== "consumption" && !rawQty.lessThan(0));
+    const qty = inward ? rawQty.abs() : rawQty.abs().negated();
+    const absoluteValue = exactMovementValue(adj.totalAmount, qty, toMoney(adj.rate), adj.valueMoved);
+    const signedValue = inward ? absoluteValue : absoluteValue.negated();
+    applyHistoricalMovement(inventoryMap, adj.stockItemId, qty.negated(), signedValue.negated());
+  }
+  return {
+    done: false as const,
+    cutoffDateStr,
+    currentInventory,
+    evidenceAfterDate,
+    inventoryMap,
+    adjustmentsAfterDate,
+  };
+}

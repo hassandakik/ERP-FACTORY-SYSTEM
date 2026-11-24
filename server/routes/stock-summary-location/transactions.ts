@@ -9,20 +9,18 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
-import { handleGetLocationsLocationIdStockItemsStockItemIdTransactStep1 } from "./handleGetLocationsLocationIdStockItemsStockItemIdTransactStep1";
-import {
-  handleGetLocationsLocationIdStockItemsStockItemIdTransactStep2,
-  finite,
-} from "./handleGetLocationsLocationIdStockItemsStockItemIdTransactStep2";
-import { handleGetLocationsLocationIdStockItemsStockItemIdTransactStep3 } from "./handleGetLocationsLocationIdStockItemsStockItemIdTransactStep3";
+import { computeLocationTransactionsOpening } from "./computeLocationTransactionsOpening";
+import { collectLocationTransferAdjustmentRows, finite } from "./collectLocationTransferAdjustmentRows";
+import { collectLocationSaleNoteOffloadRows } from "./collectLocationSaleNoteOffloadRows";
 
 export function registerLocationStockTransactionRoutes(app: Express) {
   // Location transactions for a date range (used by "Show all months" feature)
   app.get("/api/locations/:locationId/stock-items/:stockItemId/transactions", requireAuth, async (req, res) => {
     try {
-      const step1Result = await handleGetLocationsLocationIdStockItemsStockItemIdTransactStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { locationId, stockItemId, companyId, startDate, endDate, stockItem, location, openingRow } = step1Result;
+      const locationTransactionsOpeningResult = await computeLocationTransactionsOpening(req, res);
+      if (locationTransactionsOpeningResult.done) return locationTransactionsOpeningResult.value;
+      const { locationId, stockItemId, companyId, startDate, endDate, stockItem, location, openingRow } =
+        locationTransactionsOpeningResult;
       const openingQty = finite(openingRow?.quantity);
       const openingValue = Math.max(finite(openingRow?.totalValue), 0);
       const storedOpeningRate = Math.max(finite(openingRow?.averageRate), 0);
@@ -44,16 +42,16 @@ export function registerLocationStockTransactionRoutes(app: Express) {
         posSellingRate?: number;
         posSellingValue?: number;
       };
-      const step2Result = await handleGetLocationsLocationIdStockItemsStockItemIdTransactStep2({
+      const locationTransferAdjustmentRowsResult = await collectLocationTransferAdjustmentRows({
         stockItemId,
         companyId,
         startDate,
         endDate,
         locationId,
       });
-      const { txns } = step2Result;
+      const { txns } = locationTransferAdjustmentRowsResult;
 
-      await handleGetLocationsLocationIdStockItemsStockItemIdTransactStep3({
+      await collectLocationSaleNoteOffloadRows({
         stockItemId,
         companyId,
         locationId,

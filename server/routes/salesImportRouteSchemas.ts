@@ -1,5 +1,5 @@
 // Request schemas for the POS sales import and credit sales import routes
-// (registerPosImportRoutes.ts, registerCreditSalesImportRoutesPart1/2.ts).
+// (registerPosImportRoutes.ts, registerCreditSalesImportPreviewRoutes/2.ts).
 //
 // The client (client/src/pages/pos/posimport) round-trips lines: the parse
 // endpoint emits them, validate echoes them back annotated, and import receives

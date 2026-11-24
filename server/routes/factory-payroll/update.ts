@@ -21,10 +21,10 @@ import { factoryPayrolls, factoryDaybookEntries, factoryWorkers } from "@shared/
 import { writeDaybookEntry } from "./_helpers";
 import type Decimal from "decimal.js";
 import { parseMoneyInput, toMoney } from "../../lib/money";
-import { handlePatchFactoryPayrollIdStep1 } from "./handlePatchFactoryPayrollIdStep1";
-import { handlePatchFactoryPayrollIdStep2 } from "./handlePatchFactoryPayrollIdStep2";
-import { handlePatchFactoryPayrollIdStep3 } from "./handlePatchFactoryPayrollIdStep3";
-import { registerFactoryPayrollUpdateRoutesStep1 } from "./registerFactoryPayrollUpdateRoutesStep1";
+import { loadFactoryPayrollForUpdate } from "./loadFactoryPayrollForUpdate";
+import { resolveFactoryPayrollProductionBonus } from "./resolveFactoryPayrollProductionBonus";
+import { computeFactoryPayrollUpdate } from "./computeFactoryPayrollUpdate";
+import { registerFactoryPayrollUndoRoutes } from "./registerFactoryPayrollUndoRoutes";
 
 export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.patch(
@@ -33,8 +33,8 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
     validateRequest(updateFactoryPayrollInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePatchFactoryPayrollIdStep1(req, res, db);
-        if (step1Result.done) return step1Result.value;
+        const factoryPayrollForUpdateResult = await loadFactoryPayrollForUpdate(req, res, db);
+        if (factoryPayrollForUpdateResult.done) return factoryPayrollForUpdateResult.value;
         const {
           id,
           companyId,
@@ -52,11 +52,11 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
           effectiveDate,
           cashAccountId,
           current,
-        } = step1Result;
+        } = factoryPayrollForUpdateResult;
 
-        const step2Result = await handlePatchFactoryPayrollIdStep2({ id, status }, db, res);
-        if (step2Result.done) return step2Result.value;
-        const { productionTotals, approvedProductionBonus, approvedBonusExact } = step2Result;
+        const factoryPayrollProductionBonusResult = await resolveFactoryPayrollProductionBonus({ id, status }, db, res);
+        if (factoryPayrollProductionBonusResult.done) return factoryPayrollProductionBonusResult.value;
+        const { productionTotals, approvedProductionBonus, approvedBonusExact } = factoryPayrollProductionBonusResult;
         let updatedBonuses: Decimal | null;
         if (otherBonuses !== undefined) {
           const parsedOther = parseMoneyInput(otherBonuses);
@@ -76,13 +76,14 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
           updatedBonuses = toMoney(current.bonuses);
         }
 
-        const step3Result = handlePatchFactoryPayrollIdStep3(
+        const factoryPayrollUpdateResult = computeFactoryPayrollUpdate(
           { current, deductions, advances, overtimeHours, overtimePay, notes, status, approvedBonusExact },
           updatedBonuses,
           res
         );
-        if (step3Result.done) return step3Result.value;
-        const { updatedDeductions, netSalaryExact, netSalary, otherBonusExact, updateData } = step3Result;
+        if (factoryPayrollUpdateResult.done) return factoryPayrollUpdateResult.value;
+        const { updatedDeductions, netSalaryExact, netSalary, otherBonusExact, updateData } =
+          factoryPayrollUpdateResult;
 
         const financialChanged =
           bonuses !== undefined ||
@@ -261,5 +262,5 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
     }
   );
 
-  return registerFactoryPayrollUpdateRoutesStep1(app, requireAuth, db);
+  return registerFactoryPayrollUndoRoutes(app, requireAuth, db);
 }

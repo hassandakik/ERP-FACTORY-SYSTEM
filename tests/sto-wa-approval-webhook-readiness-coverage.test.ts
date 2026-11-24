@@ -1,6 +1,6 @@
 /**
  * Stock Transfer Order WhatsApp approval webhook readiness and SQL-failure
- * metadata (server/routes/registerStockTransferOrderWaApprovalRoutesPart1.ts).
+ * metadata (server/routes/registerStockTransferOrderWaReadinessRoutes.ts).
  * The readiness route runs through the real HTTP app in a rolled-back
  * company; the GREEN API reads are mocked at the whatsappService boundary.
  *
@@ -20,10 +20,7 @@ vi.mock("../server/services/whatsappService", async (importOriginal) => ({
   getStrictGreenMainWebhookReadiness: wa.readiness,
 }));
 
-import {
-  stockTransferApprovalSqlFailure,
-  idOf,
-} from "../server/routes/registerStockTransferOrderWaApprovalRoutesPart1";
+import { stockTransferApprovalSqlFailure, idOf } from "../server/routes/registerStockTransferOrderWaReadinessRoutes";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const URL = "/api/stock-transfer-order/wa-approval/webhook-readiness";

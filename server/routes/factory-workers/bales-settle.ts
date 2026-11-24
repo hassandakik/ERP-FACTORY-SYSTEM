@@ -13,7 +13,7 @@ import { eq, and, desc, sql } from "drizzle-orm";
 import { factoryBales } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
-import { registerFactoryWorkerBaleSettleRoutesPart1 } from "./registerFactoryWorkerBaleSettleRoutesPart1";
+import { registerFactoryWorkerSettleRoutes } from "./registerFactoryWorkerSettleRoutes";
 
 export function registerFactoryWorkerBaleSettleRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // GET /api/factory/workers/:id/bales - Get bales associated with worker
@@ -49,7 +49,7 @@ export function registerFactoryWorkerBaleSettleRoutes(app: Express, requireAuth:
     }
   });
 
-  registerFactoryWorkerBaleSettleRoutesPart1(app, requireAuth, db);
+  registerFactoryWorkerSettleRoutes(app, requireAuth, db);
 
   // (payroll routes already registered above, before /:id)
 }

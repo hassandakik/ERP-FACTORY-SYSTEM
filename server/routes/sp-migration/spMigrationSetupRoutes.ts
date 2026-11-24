@@ -12,7 +12,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { pn, getCompanyRow } from "./_helpers";
 import { parseMoneyInput, toMoney } from "../../lib/money";
-import { registerSpMigrationSetupRoutesPart1 } from "./registerSpMigrationSetupRoutesPart1";
+import { registerSpMigrationGcAccountRoutes } from "./registerSpMigrationGcAccountRoutes";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // The handlers keep their own "... is required" checks, so every field is optional here.
@@ -67,7 +67,7 @@ export function registerSpMigrationSetupRoutes(app: Express) {
     }
   );
 
-  registerSpMigrationSetupRoutesPart1(app);
+  registerSpMigrationGcAccountRoutes(app);
 
   // ── GET /api/sp/migration/cash-accounts ─────────────────────────────────
   // Returns Cash/Bank ledger accounts for a given SP target company.

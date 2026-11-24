@@ -8,7 +8,7 @@ import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from ".
 import { z } from "zod";
 import { userCompanyRoles, userLocationCashAccounts, userLocations, userPreferences } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
-import { registerUserAccessRoutesPart1 } from "./registerUserAccessRoutesPart1";
+import { registerUserLocationPreferenceRoutes } from "./registerUserLocationPreferenceRoutes";
 
 // requireAuth has already refused a :companyId that is not a positive integer.
 const userCompanyParams = z.strictObject({ userId: stringParam, companyId: stringParam });
@@ -109,7 +109,7 @@ export function registerUserAccessRoutes(app: Express) {
     }
   });
 
-  registerUserAccessRoutesPart1(app);
+  registerUserLocationPreferenceRoutes(app);
 
   const MHD_PREFERENCE_ERROR = "Invalid Factory MHD view preference";
   app.put("/api/user-preferences", requireAuth, validateRequest(updateUserPreferencesInput), async (req, res) => {

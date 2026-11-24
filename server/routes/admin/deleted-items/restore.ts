@@ -34,8 +34,8 @@ import { eq, and, sql } from "drizzle-orm";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
 import { MixLifecycleRefusal } from "../../../services/factory/mixLifecyclePhase6";
-import { handlePostDeletedItemsTypeIdRestoreStep1 } from "./handlePostDeletedItemsTypeIdRestoreStep1";
-import { handlePostDeletedItemsTypeIdRestoreStep2 } from "./handlePostDeletedItemsTypeIdRestoreStep2";
+import { restoreDeletedVoucher } from "./restoreDeletedVoucher";
+import { restoreDeletedMixBatch } from "./restoreDeletedMixBatch";
 
 const restoreInput = {
   // The handler parses the id itself (parseInt + isNaN).
@@ -115,8 +115,8 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
               .where(and(eq(bankAccounts.id, itemId), eq(bankAccounts.companyId, companyId)));
             break;
           case "voucher": {
-            const step1Result = await handlePostDeletedItemsTypeIdRestoreStep1(req, res, itemId, companyId, type);
-            if (step1Result.done) return step1Result.value;
+            const deletedVoucherResult = await restoreDeletedVoucher(req, res, itemId, companyId, type);
+            if (deletedVoucherResult.done) return deletedVoucherResult.value;
             break;
           }
           // === Wave 1 restores ===
@@ -164,8 +164,8 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
               );
             break;
           case "factoryMixBatch": {
-            const step2Result = await handlePostDeletedItemsTypeIdRestoreStep2(itemId, companyId, res);
-            if (step2Result.done) return step2Result.value;
+            const deletedMixBatchResult = await restoreDeletedMixBatch(itemId, companyId, res);
+            if (deletedMixBatchResult.done) return deletedMixBatchResult.value;
             break;
           }
           case "factoryBale": {

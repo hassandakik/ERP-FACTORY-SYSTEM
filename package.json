@@ -272,7 +272,10 @@
     },
     "minimatch@>=7.0.0 <11.0.1": "^11.0.1",
     "glob@>=9.0.0 <14.0.2": "^14.0.2",
-    "deepmerge": "file:vendor/secure-deepmerge"
+    "deepmerge": "file:vendor/secure-deepmerge",
+    "typed-rest-client": {
+      "qs": "6.16.1"
+    }
   },
   "engines": {
     "node": ">=24.0.0"
