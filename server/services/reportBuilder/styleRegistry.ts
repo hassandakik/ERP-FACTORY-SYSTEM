@@ -36,6 +36,29 @@ const DEFAULT_STYLES =
   '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
+const flag = (value: boolean) => (value ? "1" : "0");
+function replaceChild(parent: XmlNode, name: string, value: XmlNode): void {
+  const i = parent.children.findIndex((n) => n.name === name && n.uri === NS);
+  if (i < 0) parent.children.push(value);
+  else parent.children[i] = value;
+}
+const hasFontPatch = (patch: Partial<StylePatch>) =>
+  patch.fontColor !== undefined ||
+  patch.bold !== undefined ||
+  patch.italic !== undefined ||
+  patch.fontSize !== undefined;
+function applyAlignmentPatch(xf: XmlNode, patch: Partial<StylePatch>): void {
+  if (patch.horizontal === undefined && patch.vertical === undefined && patch.wrapText === undefined) return;
+  const alignment = structuredClone(child(xf, "alignment") ?? node("alignment"));
+  if (patch.horizontal !== undefined) alignment.attrs.horizontal = patch.horizontal;
+  if (patch.vertical !== undefined) alignment.attrs.vertical = patch.vertical;
+  if (patch.wrapText !== undefined) alignment.attrs.wrapText = flag(patch.wrapText);
+  replaceChild(xf, "alignment", alignment);
+  // OOXML alignment precedes protection/extLst in a cell XF.
+  xf.children.sort((a, b) => (a.name === "alignment" ? -1 : b.name === "alignment" ? 1 : 0));
+  xf.attrs.applyAlignment = "1";
+}
+
 export class StyleRegistry {
   private readonly root: XmlNode;
   private readonly cache = new Map<string, number>();
@@ -94,67 +117,11 @@ export class StyleRegistry {
     if (cached !== undefined) return cached;
     const list = this.collection("cellXfs");
     const xf = structuredClone(list.children[baseId]);
-    const replace = (parent: XmlNode, name: string, value: XmlNode) => {
-      const i = parent.children.findIndex((n) => n.name === name && n.uri === NS);
-      if (i < 0) parent.children.push(value);
-      else parent.children[i] = value;
-    };
-    if (
-      patch.fontColor !== undefined ||
-      patch.bold !== undefined ||
-      patch.italic !== undefined ||
-      patch.fontSize !== undefined
-    ) {
-      const fonts = this.collection("fonts");
-      const original = fonts.children[Number(xf.attrs.fontId ?? 0)];
-      if (!original) return fail();
-      const font = structuredClone(original);
-      if (patch.fontColor) replace(font, "color", node("color", { rgb: argb(patch.fontColor) }));
-      if (patch.bold !== undefined) replace(font, "b", node("b", { val: patch.bold ? "1" : "0" }));
-      if (patch.italic !== undefined) replace(font, "i", node("i", { val: patch.italic ? "1" : "0" }));
-      if (patch.fontSize !== undefined) replace(font, "sz", node("sz", { val: String(patch.fontSize) }));
-      xf.attrs.fontId = String(this.append(fonts, font));
-      xf.attrs.applyFont = "1";
-    }
-    if (patch.fill) {
-      xf.attrs.fillId = String(
-        this.append(
-          this.collection("fills"),
-          node("fill", {}, [
-            node("patternFill", { patternType: "solid" }, [
-              node("fgColor", { rgb: argb(patch.fill) }),
-              node("bgColor", { indexed: "64" }),
-            ]),
-          ])
-        )
-      );
-      xf.attrs.applyFill = "1";
-    }
-    if (patch.border) {
-      const borders = this.collection("borders");
-      const original = borders.children[Number(xf.attrs.borderId ?? 0)];
-      if (!original) return fail();
-      const border = structuredClone(original);
-      for (const side of ["left", "right", "top", "bottom"]) {
-        replace(
-          border,
-          side,
-          node(side, { style: patch.border.weight }, [node("color", { rgb: argb(patch.border.color) })])
-        );
-      }
-      xf.attrs.borderId = String(this.append(borders, border));
-      xf.attrs.applyBorder = "1";
-    }
-    if (patch.horizontal !== undefined || patch.vertical !== undefined || patch.wrapText !== undefined) {
-      const alignment = structuredClone(child(xf, "alignment") ?? node("alignment"));
-      if (patch.horizontal !== undefined) alignment.attrs.horizontal = patch.horizontal;
-      if (patch.vertical !== undefined) alignment.attrs.vertical = patch.vertical;
-      if (patch.wrapText !== undefined) alignment.attrs.wrapText = patch.wrapText ? "1" : "0";
-      replace(xf, "alignment", alignment);
-      // OOXML alignment precedes protection/extLst in a cell XF.
-      xf.children.sort((a, b) => (a.name === "alignment" ? -1 : b.name === "alignment" ? 1 : 0));
-      xf.attrs.applyAlignment = "1";
-    }
+    // Order matters: each collection appends in this sequence, which fixes the generated ids.
+    this.applyFontPatch(xf, patch);
+    this.applyFillPatch(xf, patch);
+    this.applyBorderPatch(xf, patch);
+    applyAlignmentPatch(xf, patch);
     if (patch.numberFormat) {
       xf.attrs.numFmtId = String(this.formatId(patch.numberFormat));
       xf.attrs.applyNumberFormat = "1";
@@ -162,6 +129,50 @@ export class StyleRegistry {
     const id = this.append(list, xf);
     this.cache.set(key, id);
     return id;
+  }
+  private applyFontPatch(xf: XmlNode, patch: Partial<StylePatch>): void {
+    if (!hasFontPatch(patch)) return;
+    const fonts = this.collection("fonts");
+    const original = fonts.children[Number(xf.attrs.fontId ?? 0)];
+    if (!original) return fail();
+    const font = structuredClone(original);
+    if (patch.fontColor) replaceChild(font, "color", node("color", { rgb: argb(patch.fontColor) }));
+    if (patch.bold !== undefined) replaceChild(font, "b", node("b", { val: flag(patch.bold) }));
+    if (patch.italic !== undefined) replaceChild(font, "i", node("i", { val: flag(patch.italic) }));
+    if (patch.fontSize !== undefined) replaceChild(font, "sz", node("sz", { val: String(patch.fontSize) }));
+    xf.attrs.fontId = String(this.append(fonts, font));
+    xf.attrs.applyFont = "1";
+  }
+  private applyFillPatch(xf: XmlNode, patch: Partial<StylePatch>): void {
+    if (!patch.fill) return;
+    xf.attrs.fillId = String(
+      this.append(
+        this.collection("fills"),
+        node("fill", {}, [
+          node("patternFill", { patternType: "solid" }, [
+            node("fgColor", { rgb: argb(patch.fill) }),
+            node("bgColor", { indexed: "64" }),
+          ]),
+        ])
+      )
+    );
+    xf.attrs.applyFill = "1";
+  }
+  private applyBorderPatch(xf: XmlNode, patch: Partial<StylePatch>): void {
+    if (!patch.border) return;
+    const borders = this.collection("borders");
+    const original = borders.children[Number(xf.attrs.borderId ?? 0)];
+    if (!original) return fail();
+    const border = structuredClone(original);
+    for (const side of ["left", "right", "top", "bottom"]) {
+      replaceChild(
+        border,
+        side,
+        node(side, { style: patch.border.weight }, [node("color", { rgb: argb(patch.border.color) })])
+      );
+    }
+    xf.attrs.borderId = String(this.append(borders, border));
+    xf.attrs.applyBorder = "1";
   }
   xml(): string {
     return XML_HEADER + element("styleSheet", { xmlns: NS }, this.root.children.map((n) => formatTree(n, NS)).join(""));
