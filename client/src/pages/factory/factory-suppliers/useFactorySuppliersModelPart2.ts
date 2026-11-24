@@ -152,7 +152,11 @@ export function useFactorySuppliersModelPart2({
     onSuccess: () => {
       setEditingSupplier(null);
       queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
     },
+    onError: (error: Error) =>
+      toast({ title: "Failed to update supplier", description: error.message, variant: "destructive" }),
   });
   const obEditMutation = useMutation({
     mutationFn: async (data: { id: number; openingBalance: string }) => {

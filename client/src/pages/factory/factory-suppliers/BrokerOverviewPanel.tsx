@@ -40,6 +40,7 @@ interface BrokerOverviewPanelProps {
   onAddLinkedSupplier: () => void;
   /** Open the "Assign Containers" dialog targeting a specific linked supplier */
   onAssignContainersTo: (supplierId: number, supplierName: string) => void;
+  onManageSupplierLink: (supplier: SupplierWithBalance) => void;
   /** Read-only company roles get none of these actions (all default to true). */
   canAddLinkedSupplier?: boolean;
   canChangeExistingRecords?: boolean;
@@ -65,6 +66,7 @@ export function BrokerOverviewPanel({
   directContainersLoading,
   onAddLinkedSupplier,
   onAssignContainersTo,
+  onManageSupplierLink,
   canAddLinkedSupplier = true,
   canChangeExistingRecords = true,
   canRecordFxTransfer = true,
@@ -222,6 +224,7 @@ export function BrokerOverviewPanel({
         canChangeExistingRecords={canChangeExistingRecords}
         directContainers={directContainers}
         onAssignContainersTo={onAssignContainersTo}
+        onManageSupplierLink={onManageSupplierLink}
         canRecordFxTransfer={canRecordFxTransfer}
         openFxConversionDialog={openFxConversionDialog}
         canRecordPayment={canRecordPayment}

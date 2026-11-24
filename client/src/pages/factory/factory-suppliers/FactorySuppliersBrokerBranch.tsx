@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import type { SupplierWithBalance } from "./factorySupplierTypes";
+import { SupplierBrokerLinkDialog } from "./SupplierBrokerLinkDialog";
 import { AssignContainersDialog } from "./AssignContainersDialog";
 import { BrokerOverviewPanel } from "./BrokerOverviewPanel";
 import { FactorySuppliersDialogBundle } from "./FactorySuppliersDialogBundle";
@@ -6,6 +10,8 @@ import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 
 export function FactorySuppliersBrokerBranch({ model }: { model: SuppliersModel }) {
+  const [linkSupplier, setLinkSupplier] = useState<SupplierWithBalance | null>(null);
+  const { toast } = useToast();
   if (!model.parentViewSupplierId) return null;
   return (
     <>
@@ -57,11 +63,34 @@ export function FactorySuppliersBrokerBranch({ model }: { model: SuppliersModel 
         onAssignContainersTo={(supplierId, supplierName) =>
           model.setAssignTarget({ id: supplierId, name: supplierName })
         }
+        onManageSupplierLink={setLinkSupplier}
         canAddLinkedSupplier={model.canCreateSupplier}
         canChangeExistingRecords={model.canChangeExistingRecords}
         canRecordFxTransfer={model.canRecordFxTransfer}
         canRecordPayment={model.canRecordSupplierPayment}
       />
+      {linkSupplier && model.canChangeExistingRecords && (
+        <SupplierBrokerLinkDialog
+          key={linkSupplier.id}
+          supplier={linkSupplier}
+          allSuppliers={model.allSuppliers}
+          onClose={() => setLinkSupplier(null)}
+          isPending={model.updateMutation.isPending}
+          onConfirm={(parentId) =>
+            model.wrapAdminAction(() => {
+              model.updateMutation.mutate(
+                { id: linkSupplier.id, parentId, isBroker: false },
+                {
+                  onSuccess: () => {
+                    setLinkSupplier(null);
+                    toast({ title: parentId === null ? "Supplier unlinked" : "Supplier moved to another broker" });
+                  },
+                }
+              );
+            }, "Change Supplier Broker")
+          }
+        />
+      )}
       <AssignContainersDialog
         open={!!model.assignTarget}
         onClose={() => model.setAssignTarget(null)}
