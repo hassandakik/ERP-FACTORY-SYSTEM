@@ -94,6 +94,15 @@ export function getNavPath(item: NotificationItem, isFactory: boolean): string |
     case "ERP_PURCHASE_ORDER_DELETED":
     case "ERP_PURCHASE_ORDER_IMPORTED":
       return "/daybook";
+    case "FACTORY_MIX_BATCH_CREATED":
+    case "FACTORY_MIX_BATCH_COMPLETED":
+      return "/factory/production/raw-stock";
+    case "FACTORY_DISPATCH_TRIP_CREATED":
+    case "FACTORY_DISPATCH_TRIP_POSTED":
+    case "FACTORY_DISPATCH_TRIP_REVERSED":
+      return "/factory/invoicing";
+    case "FACTORY_ATTENDANCE_UPDATED":
+      return "/factory/attendance";
     case "LOADING_STARTED":
       return "/factory/sales/loadings";
     case "LOADING_FINALIZED":
