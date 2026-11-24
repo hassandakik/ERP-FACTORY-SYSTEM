@@ -11,9 +11,9 @@ import { requireAuth, requireRole } from "../../../auth";
 
 import { baleWriteErrorResponse, deletePreStockBalesTx, lockPriorityScanQueueTx } from "./baleStatusWriteGuards";
 import { registerBalesMaintenanceRoutes } from "./balesMaintenanceRoutes";
-import { registerBalesCrudRoutesPart1 } from "./registerBalesCrudRoutesPart1";
-import { registerBalesCrudRoutesPart2 } from "./registerBalesCrudRoutesPart2";
-import { registerBalesCrudRoutesPart4 } from "./registerBalesCrudRoutesPart4";
+import { registerBaleBulkUpdateRoutes } from "./registerBaleBulkUpdateRoutes";
+import { registerBaleStatusRoute } from "./registerBaleStatusRoute";
+import { registerBaleRestoreToStockRoute } from "./registerBaleRestoreToStockRoute";
 import {
   emptyBody,
   emptyQuery,
@@ -26,13 +26,13 @@ import {
 const deleteBaleInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerBalesCrudRoutes(app: Express) {
-  registerBalesCrudRoutesPart1(app);
-  registerBalesCrudRoutesPart2(app);
-  registerBalesCrudRoutesPart3(app);
+  registerBaleBulkUpdateRoutes(app);
+  registerBaleStatusRoute(app);
+  registerBaleRestoreAndDeleteRoutes(app);
 }
 
-function registerBalesCrudRoutesPart3(app: Express) {
-  registerBalesCrudRoutesPart4(app);
+function registerBaleRestoreAndDeleteRoutes(app: Express) {
+  registerBaleRestoreToStockRoute(app);
 
   // Phase 19 C (F3): Admin/Owner; only a pre-stock bale (no value) is deleted
   // here; a valued or sold bale is removed or written off through Stock Removal

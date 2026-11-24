@@ -19,7 +19,7 @@ import { eq, and } from "drizzle-orm";
 
 import { ADMIN_ROLES } from "./_helpers";
 import { toMoney } from "../../../../lib/money";
-import { registerRawStockSupplierRateRoutesPart1 } from "./registerRawStockSupplierRateRoutesPart1";
+import { registerSupplierRateAuditRoutes } from "./registerSupplierRateAuditRoutes";
 
 export function registerRawStockSupplierRateRoutes(app: Express) {
   // ──────────────────────────────────────────────────────────────────────────
@@ -193,5 +193,5 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
     }
   );
 
-  registerRawStockSupplierRateRoutesPart1(app);
+  registerSupplierRateAuditRoutes(app);
 }

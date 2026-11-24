@@ -14,10 +14,7 @@ import { customerProformaLines, insertCustomerProformaLineSchema } from "@shared
 import { eq, and, sql } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createProformaLineInput, deleteProformaLineInput } from "./customerProformaRouteSchemas";
-import {
-  registerFactoryCustomerProformaLineRoutesPart1,
-  proformaInCompany,
-} from "./registerFactoryCustomerProformaLineRoutesPart1";
+import { registerProformaLineUpdateRoute, proformaInCompany } from "./registerProformaLineUpdateRoute";
 
 export function registerFactoryCustomerProformaLineRoutes(app: Express) {
   app.post(
@@ -102,7 +99,7 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
     }
   );
 
-  registerFactoryCustomerProformaLineRoutesPart1(app);
+  registerProformaLineUpdateRoute(app);
 
   app.delete(
     "/api/factory/customer-proforma-lines/:id",

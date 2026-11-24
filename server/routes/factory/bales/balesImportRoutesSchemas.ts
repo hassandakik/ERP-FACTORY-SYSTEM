@@ -1,7 +1,7 @@
 /**
  * Request schemas for the factory import routes registered by
- * ./balesImportRoutes.ts, ./registerBalesImportRoutesPart1.ts and
- * ./registerBalesImportRoutesPart2.ts. The row shapes are the ones the Factory
+ * ./balesImportRoutes.ts, ./registerSupplierAndRawStockImportRoutes.ts and
+ * ./registerBaleImportBatchRoutes.ts. The row shapes are the ones the Factory
  * Import screens build (client/src/pages/factory/factoryimport/types.ts), all
  * strings; numeric cells are also accepted as numbers because the handlers
  * convert them (parseMoneyInput, toMoney, String) and the tests send both.

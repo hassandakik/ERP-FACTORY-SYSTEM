@@ -21,9 +21,9 @@ import { getCompanyId } from "./_helpers";
 import { firstRow } from "../../../lib/queryResult";
 import { FactoryInvoiceRateRefusalError } from "../../../services/accounting/perpetualInventory/factoryInvoice";
 import { handleGetDispatchBatchInvoicePreview } from "./invoicingPreview";
-import { generateDispatchInvoiceStep1 } from "./invoicingStep1";
-import { generateDispatchInvoiceStep2 } from "./invoicingStep2";
-import { generateDispatchInvoiceStep3 } from "./invoicingStep3";
+import { loadDispatchInvoiceBatchTx } from "./loadDispatchInvoiceBatchTx";
+import { insertDispatchInvoiceOrderTx } from "./insertDispatchInvoiceOrderTx";
+import { settleDispatchInvoiceTx } from "./settleDispatchInvoiceTx";
 
 const generateInvoiceInput = {
   params: idParams,
@@ -53,9 +53,9 @@ export function registerDispatchInvoiceRoutes(app: Express) {
         const { invoiceDate } = body;
 
         const result = await db.transaction(async (tx) => {
-          const { batch, proforma, proformaLines, scans } = await generateDispatchInvoiceStep1(tx, companyId, batchId);
+          const { batch, proforma, proformaLines, scans } = await loadDispatchInvoiceBatchTx(tx, companyId, batchId);
           const { invoiceNumber, lines, grandTotal, totalQtyBales, orderDate, orderId } =
-            await generateDispatchInvoiceStep2(tx, { req, companyId, batchId, invoiceDate, batch, scans });
+            await insertDispatchInvoiceOrderTx(tx, { req, companyId, batchId, invoiceDate, batch, scans });
 
           // 8. Insert customerOrderLines (grouped by article)
           for (const line of lines) {
@@ -83,7 +83,7 @@ export function registerDispatchInvoiceRoutes(app: Express) {
           `);
           }
 
-          await generateDispatchInvoiceStep3(tx, {
+          await settleDispatchInvoiceTx(tx, {
             companyId,
             batchId,
             batch,

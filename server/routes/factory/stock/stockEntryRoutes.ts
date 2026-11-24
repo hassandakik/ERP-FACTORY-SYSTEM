@@ -17,16 +17,16 @@ import { factoryBaleProducts, factoryBales, stockItems } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import type Decimal from "decimal.js";
-import { registerFactoryStockEntryRoutesPart1 } from "./registerFactoryStockEntryRoutesPart1";
+import { registerStockEntryRoute } from "./registerStockEntryRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { baleImportInput } from "./stockEntryRoutesSchemas";
 
 export function registerFactoryStockEntryRoutes(app: Express) {
-  registerFactoryStockEntryRoutesPart1(app);
-  registerFactoryStockEntryRoutesPart2(app);
+  registerStockEntryRoute(app);
+  registerBaleStockImportRoute(app);
 }
 
-function registerFactoryStockEntryRoutesPart2(app: Express) {
+function registerBaleStockImportRoute(app: Express) {
   // ───────────────────────────────────────────────
   // BALE IMPORT - Historical bales from Excel
   // ───────────────────────────────────────────────

@@ -70,7 +70,7 @@ export async function findConsumingMixBatchCodes(
   return usedBatches.map((batch) => batch.batchCode);
 }
 
-export async function handlePostFactoryContainersIdReverseOffloadStep1(req: Request, res: Response) {
+export async function validateReverseOffloadRequest(req: Request, res: Response) {
   // factoryCompanyId is not declared on SessionData; the cast stays until it is.
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };

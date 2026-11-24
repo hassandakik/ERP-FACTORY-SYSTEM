@@ -3,15 +3,10 @@ import { toMoney, sumMoney } from "../../../../lib/money";
 import type Decimal from "decimal.js";
 import { supplierUsdEquivalent } from "./supplierUsdEquivalent";
 import { FACTORY_SUPPLIER_OPERATIONAL_MEMO_LABEL } from "./factorySupplierLedger";
-import {
-  ZERO,
-  addTo,
-  handleGetFactorySuppliersWithBalancesStep1,
-  type MoneyBucket,
-} from "./handleGetFactorySuppliersWithBalancesStep1";
-import { handleGetFactorySuppliersWithBalancesStep3 } from "./handleGetFactorySuppliersWithBalancesStep3";
+import { ZERO, addTo, loadSuppliersWithBalancesData, type MoneyBucket } from "./loadSuppliersWithBalancesData";
+import { computeSupplierAndBrokerStats } from "./computeSupplierAndBrokerStats";
 
-export function handleGetFactorySuppliersWithBalancesStep4({
+export function buildSuppliersWithBalances({
   brokerParentIds,
   brokerStmtMap,
   configuredFxRates,
@@ -21,8 +16,8 @@ export function handleGetFactorySuppliersWithBalancesStep4({
   statsById,
   suppliersList,
 }: Pick<
-  Extract<Awaited<ReturnType<typeof handleGetFactorySuppliersWithBalancesStep1>>, { done: false }> &
-    Awaited<ReturnType<typeof handleGetFactorySuppliersWithBalancesStep3>>,
+  Extract<Awaited<ReturnType<typeof loadSuppliersWithBalancesData>>, { done: false }> &
+    Awaited<ReturnType<typeof computeSupplierAndBrokerStats>>,
   | "brokerParentIds"
   | "brokerStmtMap"
   | "configuredFxRates"

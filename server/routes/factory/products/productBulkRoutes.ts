@@ -16,10 +16,10 @@ import { eq, and, sql, inArray } from "drizzle-orm";
 import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdatePricesInput, mergeProductsInput } from "./factoryProductRouteSchemas";
-import { registerFactoryProductBulkRoutesStep1 } from "./registerFactoryProductBulkRoutesStep1";
+import { registerProductBulkEditRoutes } from "./registerProductBulkEditRoutes";
 
 export function registerFactoryProductBulkRoutes(app: Express) {
-  registerFactoryProductBulkRoutesStep1(app);
+  registerProductBulkEditRoutes(app);
 
   // POST /api/factory/bale-products/merge — merge source products into target
   app.post(

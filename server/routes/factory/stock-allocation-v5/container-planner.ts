@@ -14,7 +14,7 @@ import {
   positiveInt,
   writePlannerAudit,
 } from "./container-plannerLoadPlanDetail";
-import { registerV5ContainerPlannerRoutesPart1 } from "./registerV5ContainerPlannerRoutesPart1";
+import { registerV5ContainerPlanCrudRoutes } from "./registerV5ContainerPlanCrudRoutes";
 import { z } from "zod";
 import {
   emptyBody,
@@ -38,11 +38,11 @@ const rebalancePlanInput = { params: planIdParams, query: emptyQuery, body: empt
 const deletePlanInput = { params: planIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerV5ContainerPlannerRoutes(app: Express): void {
-  registerV5ContainerPlannerRoutesPart1(app);
-  registerV5ContainerPlannerRoutesPart2(app);
+  registerV5ContainerPlanCrudRoutes(app);
+  registerV5ContainerPlanLockAndRebalanceRoutes(app);
 }
 
-function registerV5ContainerPlannerRoutesPart2(app: Express) {
+function registerV5ContainerPlanLockAndRebalanceRoutes(app: Express) {
   app.patch(
     "/api/factory/v5/container-plans/:planId/containers/:containerId/lock",
     requireAuth,

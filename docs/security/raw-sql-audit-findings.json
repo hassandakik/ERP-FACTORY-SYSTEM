@@ -5402,12 +5402,12 @@
     },
     {
       "findingId": "RSQL-0232",
-      "id": "bdd5262b11f7c0343397",
-      "path": "server/routes/factory/customer-orders/bale-scanning/handlePostFactoryCustomerOrdersIdBalesStep2Step2.ts",
-      "line": 81,
+      "id": "ad49ef1678e3b6fb1d21",
+      "path": "server/routes/factory/customer-orders/bale-scanning/lockScannedBaleTx.ts",
+      "line": 76,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
-      "context": "handlePostFactoryCustomerOrdersIdBalesStep2Step2",
+      "context": "lockScannedBaleTx",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",
@@ -5420,12 +5420,12 @@
     },
     {
       "findingId": "RSQL-0233",
-      "id": "81325030bbd5eb836835",
-      "path": "server/routes/factory/customer-orders/bale-scanning/handlePostFactoryCustomerOrdersIdBalesStep2Step2.ts",
-      "line": 87,
+      "id": "794511a1f96ae7b28b1d",
+      "path": "server/routes/factory/customer-orders/bale-scanning/lockScannedBaleTx.ts",
+      "line": 82,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
-      "context": "handlePostFactoryCustomerOrdersIdBalesStep2Step2",
+      "context": "lockScannedBaleTx",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",
@@ -5438,12 +5438,12 @@
     },
     {
       "findingId": "RSQL-0234",
-      "id": "e29881b73433d14fc0fd",
-      "path": "server/routes/factory/customer-orders/bale-scanning/registerOrderBaleRemovalRoutesPart1.ts",
+      "id": "1a4e71a23043a3556896",
+      "path": "server/routes/factory/customer-orders/bale-scanning/registerOrderEmptyBalesRoute.ts",
       "line": 159,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
-      "context": "registerOrderBaleRemovalRoutesPart1",
+      "context": "registerOrderEmptyBalesRoute",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",
@@ -5570,8 +5570,8 @@
     },
     {
       "findingId": "RSQL-0240",
-      "id": "e2a6f061e14a5828b2d3",
-      "path": "server/routes/factory/employee-pos/computeNetPositionInventoryPart1.ts",
+      "id": "83789a62d19745a7b256",
+      "path": "server/routes/factory/employee-pos/loadNetPositionInventoryInputs.ts",
       "line": 43,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -6342,24 +6342,6 @@
     },
     {
       "findingId": "RSQL-0277",
-      "id": "47bb94e83c5589209e56",
-      "path": "server/routes/factory/factorySheetsAndSacksRoutesPart1.ts",
-      "line": 50,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerFactorySheetsAndSacksRoutesPart1",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0278",
       "id": "6f8d0bcb089864fc543c",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 92,
@@ -6377,7 +6359,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0279",
+      "findingId": "RSQL-0278",
       "id": "67b37018992a6abfa2b7",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 97,
@@ -6395,7 +6377,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0280",
+      "findingId": "RSQL-0279",
       "id": "d6f9e2135de4ace81769",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 98,
@@ -6413,7 +6395,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0281",
+      "findingId": "RSQL-0280",
       "id": "0243235aa7ba6f0cee44",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 109,
@@ -6437,7 +6419,7 @@
       "reason": "The text is a comma list of bind()-generated $n placeholders; the request's category ids are bound parameters."
     },
     {
-      "findingId": "RSQL-0282",
+      "findingId": "RSQL-0281",
       "id": "52096c22fbb09f5fb38a",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 130,
@@ -6455,7 +6437,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0283",
+      "findingId": "RSQL-0282",
       "id": "56f6c0ace39c64e4601d",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 142,
@@ -6473,7 +6455,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0284",
+      "findingId": "RSQL-0283",
       "id": "57ba8e28f70dcaff5ba1",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 154,
@@ -6491,7 +6473,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0285",
+      "findingId": "RSQL-0284",
       "id": "4afd72342bcc63514ea9",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 174,
@@ -6509,7 +6491,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0286",
+      "findingId": "RSQL-0285",
       "id": "3d34280337dfd6496014",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 258,
@@ -6533,7 +6515,7 @@
       "reason": "Each condition is code-owned literal SQL around $n placeholders; all query-string filters (including free-text search and statuses) are bound values."
     },
     {
-      "findingId": "RSQL-0287",
+      "findingId": "RSQL-0286",
       "id": "ef612251f509ce27f55c",
       "path": "server/routes/factory/pressingHourlyTargetRules.ts",
       "line": 76,
@@ -6551,7 +6533,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0288",
+      "findingId": "RSQL-0287",
       "id": "887cb53aa8373f700040",
       "path": "server/routes/factory/pressingHourlyTargetRules.ts",
       "line": 99,
@@ -6569,7 +6551,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0289",
+      "findingId": "RSQL-0288",
       "id": "88da96f603d95e77dc37",
       "path": "server/routes/factory/products/productHistoryRoutes.ts",
       "line": 77,
@@ -6587,7 +6569,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0290",
+      "findingId": "RSQL-0289",
       "id": "98b4855b542c97791c8f",
       "path": "server/routes/factory/products/productHistoryRoutes.ts",
       "line": 86,
@@ -6605,7 +6587,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0291",
+      "findingId": "RSQL-0290",
       "id": "37f90e1f5d2dc1adbb14",
       "path": "server/routes/factory/products/productHistoryRoutes.ts",
       "line": 94,
@@ -6623,7 +6605,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0292",
+      "findingId": "RSQL-0291",
       "id": "fdead619699b6f521a10",
       "path": "server/routes/factory/products/productHistoryRoutes.ts",
       "line": 105,
@@ -6641,7 +6623,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0293",
+      "findingId": "RSQL-0292",
       "id": "0d30fb5fd5d753840a1d",
       "path": "server/routes/factory/products/productHistoryRoutes.ts",
       "line": 130,
@@ -6659,7 +6641,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0294",
+      "findingId": "RSQL-0293",
       "id": "07ae80899cbe20eabd2b",
       "path": "server/routes/factory/products/productHistoryRoutes.ts",
       "line": 135,
@@ -6677,7 +6659,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0295",
+      "findingId": "RSQL-0294",
       "id": "2483747127d6c5f43aa4",
       "path": "server/routes/factory/products/productHistoryRoutes.ts",
       "line": 140,
@@ -6695,7 +6677,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0296",
+      "findingId": "RSQL-0295",
       "id": "bd5eb9824e687675ab6c",
       "path": "server/routes/factory/registerFactoryPressingReportRoutes.ts",
       "line": 42,
@@ -6719,7 +6701,7 @@
       "reason": "The only interpolated value is the shared literal constant \"Asia/Beirut\"; the Zod-regex-validated day and company id are bound params."
     },
     {
-      "findingId": "RSQL-0297",
+      "findingId": "RSQL-0296",
       "id": "db1ddcc7082a2844e125",
       "path": "server/routes/factory/registerFactoryPressingReportRoutes.ts",
       "line": 88,
@@ -6737,7 +6719,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0298",
+      "findingId": "RSQL-0297",
       "id": "ff655ee145b5a4063129",
       "path": "server/routes/factory/registerFactoryPressingReportRoutes.ts",
       "line": 98,
@@ -6755,7 +6737,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0299",
+      "findingId": "RSQL-0298",
       "id": "8d77d46b77fd9197f21e",
       "path": "server/routes/factory/registerFactoryPressingReportRoutes.ts",
       "line": 139,
@@ -6779,97 +6761,7 @@
       "reason": "The only interpolated value is the shared literal constant \"Asia/Beirut\"; request day/company values are bound ($1/$2)."
     },
     {
-      "findingId": "RSQL-0300",
-      "id": "d19a004615dbe272f93c",
-      "path": "server/routes/factory/registerFactoryPressingReportRoutesStep1.ts",
-      "line": 93,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerFactoryPressingReportRoutesStep1",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0301",
-      "id": "1b1d09691ec09901e323",
-      "path": "server/routes/factory/registerFactoryPressingReportRoutesStep1.ts",
-      "line": 103,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerFactoryPressingReportRoutesStep1",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0302",
-      "id": "5423a24d91a8f07a8c0e",
-      "path": "server/routes/factory/registerFactoryPressingReportRoutesStep2.ts",
-      "line": 27,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerFactoryPressingReportRoutesStep2",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0303",
-      "id": "dbd10d31f3e79b9bdb4b",
-      "path": "server/routes/factory/registerFactoryPressingReportRoutesStep2.ts",
-      "line": 46,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerFactoryPressingReportRoutesStep2",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0304",
-      "id": "b70766ab3c6b135e5d17",
-      "path": "server/routes/factory/registerFactoryStatusBuilderSheetsRoutesPart1.ts",
-      "line": 216,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerFactoryStatusBuilderSheetsRoutesPart1",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0305",
+      "findingId": "RSQL-0299",
       "id": "e76c36895d08e719afe6",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 26,
@@ -6887,7 +6779,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0306",
+      "findingId": "RSQL-0300",
       "id": "9e47c0352a74b35ea172",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 27,
@@ -6905,7 +6797,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0307",
+      "findingId": "RSQL-0301",
       "id": "1fe4a30815693024b0a2",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 32,
@@ -6923,7 +6815,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0308",
+      "findingId": "RSQL-0302",
       "id": "97bed1af1d5b033d1ea8",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 66,
@@ -6941,7 +6833,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0309",
+      "findingId": "RSQL-0303",
       "id": "f0d345509b21fdec726b",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 76,
@@ -6959,7 +6851,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0310",
+      "findingId": "RSQL-0304",
       "id": "b4306df5daf96c9a3358",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 91,
@@ -6977,7 +6869,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0311",
+      "findingId": "RSQL-0305",
       "id": "fbf6583bfa16613e8b45",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 105,
@@ -6995,7 +6887,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0312",
+      "findingId": "RSQL-0306",
       "id": "ad99491d90c8c6572508",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 123,
@@ -7013,7 +6905,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0313",
+      "findingId": "RSQL-0307",
       "id": "8a981b41c7a421a7b476",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 146,
@@ -7031,7 +6923,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0314",
+      "findingId": "RSQL-0308",
       "id": "e62d69035afd3fe2beb5",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 294,
@@ -7049,7 +6941,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0315",
+      "findingId": "RSQL-0309",
       "id": "fec4b49eb1f4a402a288",
       "path": "server/routes/factory/registerFactoryStockAllocationV5PaginationRoutesHelpers.ts",
       "line": 64,
@@ -7067,13 +6959,121 @@
       "reason": null
     },
     {
+      "findingId": "RSQL-0310",
+      "id": "45380bd3afbb6f4a32c0",
+      "path": "server/routes/factory/registerPressingReportTargetRoutes.ts",
+      "line": 93,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerPressingReportTargetRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0311",
+      "id": "4e9d9c215a7c4e88f923",
+      "path": "server/routes/factory/registerPressingReportTargetRoutes.ts",
+      "line": 103,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerPressingReportTargetRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0312",
+      "id": "ae7514f30bf2e6ce2f7a",
+      "path": "server/routes/factory/registerPressingReportViewRoutes.ts",
+      "line": 27,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerPressingReportViewRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0313",
+      "id": "712e8e0dee582862ef46",
+      "path": "server/routes/factory/registerPressingReportViewRoutes.ts",
+      "line": 46,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerPressingReportViewRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0314",
+      "id": "1afed8586293f2bf60fa",
+      "path": "server/routes/factory/registerSheetsAndSacksLogRoute.ts",
+      "line": 50,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerSheetsAndSacksLogRoute",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0315",
+      "id": "d0f46b66834cb3588915",
+      "path": "server/routes/factory/registerStatusBuilderSheetRoutes.ts",
+      "line": 216,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerStatusBuilderSheetRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
       "findingId": "RSQL-0316",
-      "id": "031788d8d0f0094b7a0e",
-      "path": "server/routes/factory/shipping-containers/registerShippingContainerRowRoutesPart1.ts",
+      "id": "8ed730cb49364fd181f3",
+      "path": "server/routes/factory/shipping-containers/registerShippingContainerRowCrudRoutes.ts",
       "line": 58,
       "category": "query-text",
       "sink": "pool.query",
-      "context": "registerShippingContainerRowRoutesPart1",
+      "context": "registerShippingContainerRowCrudRoutes",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",
@@ -7086,12 +7086,12 @@
     },
     {
       "findingId": "RSQL-0317",
-      "id": "5619689542004ee42c3a",
-      "path": "server/routes/factory/shipping-containers/registerShippingContainerRowRoutesPart1.ts",
+      "id": "a3c70a89febb94fea08a",
+      "path": "server/routes/factory/shipping-containers/registerShippingContainerRowCrudRoutes.ts",
       "line": 68,
       "category": "query-text",
       "sink": "pool.query",
-      "context": "registerShippingContainerRowRoutesPart1",
+      "context": "registerShippingContainerRowCrudRoutes",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",

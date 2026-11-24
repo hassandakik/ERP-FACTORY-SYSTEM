@@ -10,7 +10,7 @@ import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import path from "path";
 import fs from "fs";
-import { handleGetFactoryWeeklyReportExportStep1 } from "./handleGetFactoryWeeklyReportExportStep1";
+import { exportWeeklyReportExcel } from "./exportWeeklyReportExcel";
 
 export function registerFactoryWeeklyReportExportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -18,8 +18,8 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
   // ───────────────────────────────────────────────
   app.get("/api/factory/weekly-report/export", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactoryWeeklyReportExportStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const weeklyReportExcel = await exportWeeklyReportExcel(req, res);
+      if (weeklyReportExcel.done) return weeklyReportExcel.value;
       const {
         format,
         mondayOfWeek,
@@ -34,7 +34,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
         weekStockIn,
         allCatKeys,
         weekConsumption,
-      } = step1Result;
+      } = weeklyReportExcel;
 
       // PDF format
       if (format === "pdf") {

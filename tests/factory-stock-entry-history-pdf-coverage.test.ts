@@ -1,6 +1,6 @@
 /**
  * Stock Entry History PDF export
- * (server/routes/factory/bales/registerBalesReportRoutesPart3.ts) over HTTP in
+ * (server/routes/factory/bales/registerBaleStockEntryHistoryPdfRoute.ts) over HTTP in
  * one rolled-back factory company per test: date-range and default-today
  * periods, every filter, privileged reference search across all dates (which
  * includes deleted bales), the non-privileged search (which does not), the

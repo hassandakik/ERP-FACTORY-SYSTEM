@@ -1,5 +1,5 @@
 import {
-  compareFactoryLoadingDispatchStep1,
+  scopeLoadingDispatchComparison,
   articleKey,
   type ComparisonBale,
   type ComparisonScan,
@@ -9,7 +9,7 @@ import {
   type ComparisonBaleFinding,
   type LoadingDispatchComparison,
   type ComparisonExpectedArticle,
-} from "./compareFactoryLoadingDispatchStep1";
+} from "./scopeLoadingDispatchComparison";
 export type {
   ComparisonBale,
   ComparisonScan,
@@ -19,7 +19,7 @@ export type {
   ComparisonBaleFinding,
   LoadingDispatchComparison,
   ComparisonExpectedArticle,
-} from "./compareFactoryLoadingDispatchStep1";
+} from "./scopeLoadingDispatchComparison";
 
 function weight(n: number): number {
   return Number.isFinite(n) ? n : 0;
@@ -36,7 +36,7 @@ export function compareFactoryLoadingDispatch(input: {
   trips: ComparisonTrip[];
   selectedDispatchId?: string;
 }): LoadingDispatchComparison {
-  const step1Result = compareFactoryLoadingDispatchStep1(input);
+  const loadingDispatchComparison = scopeLoadingDispatchComparison(input);
   const {
     scans,
     trips,
@@ -52,7 +52,7 @@ export function compareFactoryLoadingDispatch(input: {
     unexpectedBales,
     crossTripBales,
     duplicateBales,
-  } = step1Result;
+  } = loadingDispatchComparison;
 
   type Accumulator = {
     articleCode: string;

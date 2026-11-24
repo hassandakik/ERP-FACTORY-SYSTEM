@@ -22,12 +22,12 @@ import {
 import { logAudit } from "../helpers/auditHelpers";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import {
-  registerFactoryPressingCorrectionRoutesStep1,
+  registerPressingConfirmationVoidRoute,
   CorrectionError,
   fail,
   requireSupervisor,
   validId,
-} from "./registerFactoryPressingCorrectionRoutesStep1";
+} from "./registerPressingConfirmationVoidRoute";
 
 const listParams = z
   .object({
@@ -40,7 +40,7 @@ const listParams = z
 const restoreInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerFactoryPressingCorrectionRoutes(app: Express): void {
-  registerFactoryPressingCorrectionRoutesStep1(app);
+  registerPressingConfirmationVoidRoute(app);
 
   // One-click Return: restore a voided pressing result without rescanning or
   // editing historical evidence. A linked replacement keeps the original

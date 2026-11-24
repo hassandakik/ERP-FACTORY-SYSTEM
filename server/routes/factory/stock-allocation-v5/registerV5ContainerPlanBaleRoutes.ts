@@ -26,12 +26,12 @@ import {
 } from "./container-plan-balesLoadAssignmentState";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../../lib/validateRequest";
-import { registerV5ContainerPlanBaleRoutesStep1 } from "./registerV5ContainerPlanBaleRoutesStep1";
+import { registerV5ContainerPlanBaleReadRoutes } from "./registerV5ContainerPlanBaleReadRoutes";
 import {
-  registerV5ContainerPlanBaleRoutesStep2,
+  registerV5ContainerBaleRemovalRoutes,
   containerParams,
   baleTokens,
-} from "./registerV5ContainerPlanBaleRoutesStep2";
+} from "./registerV5ContainerBaleRemovalRoutes";
 
 const assignBalesInput = {
   params: containerParams,
@@ -40,7 +40,7 @@ const assignBalesInput = {
 } satisfies RequestSchemas;
 
 export function registerV5ContainerPlanBaleRoutes(app: Express): void {
-  registerV5ContainerPlanBaleRoutesStep1(app);
+  registerV5ContainerPlanBaleReadRoutes(app);
 
   // Assign scanned / selected bales to one container.
   app.post(
@@ -212,5 +212,5 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
     }
   );
 
-  return registerV5ContainerPlanBaleRoutesStep2(app);
+  return registerV5ContainerBaleRemovalRoutes(app);
 }
