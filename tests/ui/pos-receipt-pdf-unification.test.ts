@@ -5,9 +5,12 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("POS receipt PDF unification", () => {
   it("opens the authenticated server-rendered receipt in a new tab", () => {
-    const open = vi.spyOn(window, "open").mockReturnValue({} as Window);
+    const receipt = { opener: window, location: { replace: vi.fn() } };
+    const open = vi.spyOn(window, "open").mockReturnValue(receipt as unknown as Window);
     expect(openPosReceiptPdf(42)).toBe(true);
-    expect(open).toHaveBeenCalledWith("/api/pos/invoice/42/pdf", "_blank", "noopener,noreferrer");
+    expect(open).toHaveBeenCalledWith("", "_blank");
+    expect(receipt.opener).toBeNull();
+    expect(receipt.location.replace).toHaveBeenCalledWith("/api/pos/invoice/42/pdf");
   });
 
   it("does not open invalid voucher IDs", () => {

@@ -35,7 +35,8 @@ describe("POS Daybook assigned-location receipt actions", () => {
       totalAmount: "0",
     };
     const setSelectedVoucher = vi.fn();
-    const openReceipt = vi.spyOn(window, "open").mockReturnValue(null);
+    const replace = vi.fn();
+    const openReceipt = vi.spyOn(window, "open").mockReturnValue({ location: { replace } } as unknown as Window);
     const resend = vi.fn();
     render(
       <POSDaybookDaybookResultsSection
@@ -85,7 +86,8 @@ describe("POS Daybook assigned-location receipt actions", () => {
     const print = screen.getByRole("button", { name: "Print receipt SV-21" });
     expect(print).toBeEnabled();
     fireEvent.click(print);
-    expect(openReceipt).toHaveBeenCalledWith("/api/pos/invoice/21/pdf", "_blank", "noopener,noreferrer");
+    expect(openReceipt).toHaveBeenCalledWith("", "_blank");
+    expect(replace).toHaveBeenCalledWith("/api/pos/invoice/21/pdf");
     openReceipt.mockRestore();
 
     const resendButton = screen.getByRole("button", { name: "Resend SV-21 on WhatsApp" });
