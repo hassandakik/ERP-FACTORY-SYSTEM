@@ -1,0 +1,104 @@
+import { z } from "zod";
+import { REPORT_SOURCE_IDS, REPORT_ACCOUNT_KINDS, REPORT_SOURCE_LIMITS, reportSourceRequestSchema } from "./dataSources";
+import { reportSnapshotRequestSchema } from "./snapshot";
+
+export const TEMPLATE_DEFINITION_VERSION = 1;
+export const TEMPLATE_LIMITS = { sheets: 32, sections: 128, bindings: 64, bytes: 1024 * 1024, versions: 1000 } as const;
+export const templateKey = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,79}$/);
+const id = z.number().int().min(1).max(2147483647);
+const calendar = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return !value.startsWith("0000") && Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+});
+const period = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("current") }).strict(),
+  z.object({ mode: z.literal("report-date"), from: calendar.optional() }).strict(),
+  z.object({ mode: z.literal("month-to-date") }).strict(),
+  z.object({ mode: z.literal("year-to-date") }).strict(),
+  z.object({ mode: z.literal("fixed"), asOf: calendar, from: calendar.optional() }).strict(),
+]);
+const binding = z.object({
+  key: templateKey,
+  source: z.enum(REPORT_SOURCE_IDS),
+  companyIds: z.array(id).min(1).max(REPORT_SOURCE_LIMITS.companies),
+  recordIds: z.array(id).min(1).max(REPORT_SOURCE_LIMITS.ids).optional(),
+  companyRecords: z.array(z.object({ companyId: id, recordIds: z.array(id).min(1).max(REPORT_SOURCE_LIMITS.ids) }).strict())
+    .min(1).max(REPORT_SOURCE_LIMITS.companies).optional(),
+  accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional(),
+  period,
+  maxRows: z.number().int().min(1).max(REPORT_SOURCE_LIMITS.rows).default(REPORT_SOURCE_LIMITS.rows),
+}).strict();
+
+const anchor = z.object({ row: z.number().int().min(1).max(1048576), column: z.number().int().min(1).max(16384) }).strict();
+const section = z.discriminatedUnion("kind", [
+  z.object({ key: templateKey, kind: z.literal("label"), anchor, text: z.string().max(500) }).strict(),
+  z.object({ key: templateKey, kind: z.literal("table"), anchor, bindingKey: templateKey,
+    columns: z.array(z.object({ field: templateKey, header: z.string().trim().min(1).max(200) }).strict()).min(1).max(256),
+    allowEmpty: z.boolean().default(true),
+  }).strict(),
+  z.object({ key: templateKey, kind: z.literal("pending"), anchor, label: z.string().trim().min(1).max(200) }).strict(),
+]);
+
+const worksheet = z.object({
+  key: templateKey,
+  name: z.string().trim().min(1).max(31).refine((value) =>
+    !/[\\/:?*\[\]\x00-\x1f]/.test(value) && !value.startsWith("'") && !value.endsWith("'") && value.toLowerCase() !== "history",
+    "Invalid Excel sheet name"),
+  sections: z.array(section).max(TEMPLATE_LIMITS.sections),
+}).strict();
+
+function duplicates(values: readonly string[]): boolean {
+  return new Set(values).size !== values.length;
+}
+
+export const templateDefinitionSchema = z.object({
+  version: z.literal(TEMPLATE_DEFINITION_VERSION),
+  origin: z.enum(["blank", "imported"]),
+  worksheets: z.array(worksheet).max(TEMPLATE_LIMITS.sheets),
+  bindings: z.array(binding).max(TEMPLATE_LIMITS.bindings),
+  // Imported workbooks may remain drafts until Phase 7 completes compatibility checks.
+  importReview: z.enum(["not-required", "pending", "reviewed"]),
+}).strict().superRefine((value, ctx) => {
+  const issue = (message: string) => ctx.addIssue({ code: "custom", message });
+  if ((value.origin === "blank") !== (value.importReview === "not-required")) issue("Invalid import review state");
+  if (duplicates(value.worksheets.map((s) => s.key)) || duplicates(value.worksheets.map((s) => s.name.toLowerCase()))) issue("Duplicate worksheet");
+  if (duplicates(value.bindings.map((b) => b.key))) issue("Duplicate binding");
+  if (value.worksheets.reduce((n, s) => n + s.sections.length, 0) > TEMPLATE_LIMITS.sections) issue("Too many sections");
+  const keys = new Set(value.bindings.map((b) => b.key));
+  for (const sheet of value.worksheets) {
+    if (duplicates(sheet.sections.map((s) => s.key))) issue("Duplicate section");
+    if (duplicates(sheet.sections.map((s) => s.anchor.row + ":" + s.anchor.column))) issue("Duplicate section anchor");
+    for (const s of sheet.sections) {
+      if (s.kind === "table" && (!keys.has(s.bindingKey) || duplicates(s.columns.map((c) => c.field)))) issue("Invalid table binding or duplicate field");
+    }
+  }
+  // Validate source contracts independently of the future run date.
+  for (const b of value.bindings) {
+    const date = b.period.mode === "report-date" && b.period.from ? b.period.from : "2099-12-31";
+    if (!reportSourceRequestSchema.safeParse(resolveTemplateBinding(b, date)).success) issue("Invalid source binding");
+  }
+});
+export type TemplateDefinition = z.output<typeof templateDefinitionSchema>;
+export type TemplateBinding = z.output<typeof binding>;
+
+export function resolveTemplateBinding(binding: TemplateBinding, reportingDate: string) {
+  const { key: _key, period, ...selection } = binding;
+  if (period.mode === "current") return selection;
+  if (period.mode === "fixed") return { ...selection, asOf: period.asOf, from: period.from };
+  const from = period.mode === "month-to-date" ? reportingDate.slice(0, 7) + "-01"
+    : period.mode === "year-to-date" ? reportingDate.slice(0, 4) + "-01-01" : period.from;
+  return { ...selection, asOf: reportingDate, from };
+}
+
+/** Compile saved, relative period rules into a validated Phase 5 request. */
+export function compileTemplateSnapshot(definition: TemplateDefinition, reportingDate: string, timezone: string) {
+  const value = templateDefinitionSchema.parse(definition);
+  return reportSnapshotRequestSchema.parse({
+    reportingDate, timezone,
+    datasets: value.bindings.map((b) => ({ key: b.key, request: resolveTemplateBinding(b, reportingDate) })),
+  });
+}
+
+export function blankTemplateDefinition(): TemplateDefinition {
+  return { version: 1, origin: "blank", importReview: "not-required", worksheets: [], bindings: [] };
+}
