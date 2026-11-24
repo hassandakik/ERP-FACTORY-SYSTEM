@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { manualInputSelectionSchema } from "./manualInputs";
-import { fxClosingConfigSchema, isFxAccountKind } from "./fxConfig";
+import { fxClosingConfigSchema } from "./fxConfig";
+import {
+  validateAccountScope,
+  validateFxClosingScope,
+  validateIntercompanyScope,
+  validateManualInputScope,
+  validateRecordSelection,
+  validateSourcePeriod,
+  type SourceRequestIssue,
+} from "./sourceRequestChecks";
 
 export const REPORT_SOURCE_LIMITS = { companies: 20, ids: 200, rows: 5000 } as const;
 
@@ -112,125 +121,13 @@ export const reportSourceRequestSchema = z
     if (request.from && (!request.asOf || request.from > request.asOf)) {
       context.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid date range", path: ["from"] });
     }
-    if (request.recordIds && request.companyRecords) {
-      context.addIssue({ code: z.ZodIssueCode.custom, message: "Select either common IDs or company-qualified IDs" });
-    }
-    if (request.companyRecords) {
-      const companyIds = request.companyRecords.map((selection) => selection.companyId);
-      if (
-        new Set(companyIds).size !== companyIds.length ||
-        companyIds.length !== request.companyIds.length ||
-        companyIds.some((id) => !request.companyIds.includes(id))
-      ) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Company-qualified selections must match the requested scope",
-        });
-      }
-    }
-    if (request.source === "account-balances" || request.source === "account-fx-closing") {
-      if (request.accountSelections) {
-        const selectedCompanies = new Set(request.accountSelections.map((a) => a.companyId));
-        if (
-          request.accountKind ||
-          request.recordIds ||
-          request.companyRecords ||
-          selectedCompanies.size !== request.companyIds.length ||
-          request.companyIds.some((companyId) => !selectedCompanies.has(companyId)) ||
-          request.accountSelections.length > request.maxRows
-        ) {
-          context.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid mixed account selection or scope" });
-        }
-      }
-      if (
-        (!request.accountSelections && (!request.accountKind || (!request.recordIds && !request.companyRecords))) ||
-        !request.asOf
-      ) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Balances require account kind, explicit IDs and as-of date",
-        });
-      }
-    } else if (request.source === "account-statement") {
-      if (
-        request.companyIds.length !== 1 ||
-        !request.accountKind ||
-        request.recordIds?.length !== 1 ||
-        request.companyRecords ||
-        request.accountSelections ||
-        !request.asOf ||
-        request.maxRows < 2
-      )
-        context.addIssue({
-          code: "custom",
-          message: "Statement requires one explicit canonical account, as-of date and at least two rows",
-        });
-    } else if (request.accountKind || request.accountSelections) {
-      context.addIssue({ code: z.ZodIssueCode.custom, message: "Account kind is only supported for balances" });
-    }
-    if (request.source === "manual-inputs") {
-      if (
-        !request.manualInputs ||
-        request.companyIds.length !== 1 ||
-        !request.asOf ||
-        request.from ||
-        request.recordIds ||
-        request.companyRecords ||
-        request.manualInputs.entries.length > request.maxRows
-      )
-        context.addIssue({
-          code: "custom",
-          message: "Manual inputs require one owning company, explicit typed keys and date",
-        });
-    } else if (request.manualInputs)
-      context.addIssue({ code: "custom", message: "Manual selection requires manual-inputs source" });
-    if (request.source === "account-fx-closing") {
-      if (
-        !request.fxClosing ||
-        !request.accountSelections ||
-        request.from ||
-        request.accountSelections.some((a) => !isFxAccountKind(a.accountKind))
-      ) {
-        context.addIssue({
-          code: "custom",
-          message:
-            "FX closing requires explicit eligible monetary accounts and an as-of date, without a movement period",
-        });
-      }
-    } else if (request.fxClosing)
-      context.addIssue({ code: "custom", message: "FX closing configuration requires FX source" });
-    if (
-      request.source === "intercompany-links" &&
-      (!request.recordIds ||
-        request.companyRecords ||
-        request.companyIds.length < 2 ||
-        request.recordIds.length > request.maxRows)
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "Intercompany links require explicit link IDs and both company scopes",
-      });
-    }
-    if (
-      [
-        "posted-voucher-lines",
-        "property-posted-payments",
-        "supplier-partner-offloads",
-        "account-statement",
-        "manual-inputs",
-      ].includes(request.source)
-    ) {
-      if (!request.asOf) context.addIssue({ code: z.ZodIssueCode.custom, message: "As-of date required" });
-    } else if (
-      request.source !== "account-balances" &&
-      request.source !== "account-fx-closing" &&
-      (request.from || request.asOf)
-    ) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Current-state source does not support historical periods",
-      });
-    }
+    const issue: SourceRequestIssue = (message) => context.addIssue({ code: z.ZodIssueCode.custom, message });
+    validateRecordSelection(request, issue);
+    validateAccountScope(request, issue);
+    validateManualInputScope(request, issue);
+    validateFxClosingScope(request, issue);
+    validateIntercompanyScope(request, issue);
+    validateSourcePeriod(request, issue);
   });
 export type ReportSourceRequest = z.output<typeof reportSourceRequestSchema>;
 
