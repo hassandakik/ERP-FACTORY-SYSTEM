@@ -1,5 +1,5 @@
-// Name lookups for the parties a voucher entry can reference, used by the
-// voucher audit snapshot in ./auditHelpers.ts.
+// Extracted from ./auditHelpers.ts: name lookups for the parties a voucher
+// entry can reference, used by the voucher audit snapshot.
 import { type DatabaseOrTransaction } from "../../db";
 import { ledgerAccounts, bankAccounts, suppliers, employees, customers, factorySuppliers } from "@shared/schema";
 import { inArray } from "drizzle-orm";

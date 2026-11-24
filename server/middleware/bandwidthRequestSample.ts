@@ -1,5 +1,5 @@
-// Folds one finished response into the per-endpoint bandwidth aggregates and
-// flags large responses. Used by ./bandwidthDebug.ts.
+// Extracted from ./bandwidthDebug.ts: folds one finished response into the
+// per-endpoint bandwidth aggregates and flags large responses.
 import type { Request, Response } from "express";
 import {
   normalizePath,

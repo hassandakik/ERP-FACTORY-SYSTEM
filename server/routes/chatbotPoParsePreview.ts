@@ -1,6 +1,6 @@
-// Builds the purchase-order preview returned by POST /api/chatbot/parse-po-file
-// (./registerChatbotPoParseRoutes.ts): file reading, column mapping, catalogue
-// matching and the preview payload.
+// Extracted from ./registerChatbotPoParseRoutes.ts: builds the purchase-order
+// preview returned by POST /api/chatbot/parse-po-file (file reading, column
+// mapping, catalogue matching and the preview payload).
 import type Decimal from "decimal.js";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { storage } from "../storage";

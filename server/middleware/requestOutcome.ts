@@ -1,4 +1,4 @@
-// Describes and logs how an API request completed. Used by ./requestLogger.ts.
+// Extracted from ./requestLogger.ts: describes and logs how an API request completed.
 import type { Request, Response } from "express";
 import { logger } from "../lib/logger";
 import { getExpectedClientResponseCode } from "../lib/expectedClientResponse";
