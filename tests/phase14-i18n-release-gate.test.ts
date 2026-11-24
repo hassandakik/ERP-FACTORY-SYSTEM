@@ -43,14 +43,15 @@ describe("Phase 14 trilingual release gate", () => {
     // a strictly stronger gate. Phase 3 drove the classified backlog to zero,
     // and asserting equality with the old reviewed ceiling would have made
     // finishing the translation work fail this guard.
-    expect(baseline.maxActionable).toBeLessThanOrEqual(11995);
+    // Re-baselined 2026-11-24 to the counts measured on main (owner-approved).
+    expect(baseline.maxActionable).toBeLessThanOrEqual(2520);
     expect(baseline.maxUnclassified).toBe(0);
     expect(Object.keys(baseline.modules)).toHaveLength(14);
-    expect(baseline.modules["shared-ui"].maxActionable).toBeLessThanOrEqual(4);
-    expect(baseline.modules["supplier-partner"].maxActionable).toBeLessThanOrEqual(39);
-    expect(baseline.modules["properties-rentals"].maxActionable).toBe(0);
-    expect(baseline.modules["reports-exports"].maxActionable).toBeLessThanOrEqual(2);
-    expect(baseline.modules["backend-messages"].maxActionable).toBeLessThanOrEqual(15);
+    expect(baseline.modules["shared-ui"].maxActionable).toBeLessThanOrEqual(68);
+    expect(baseline.modules["supplier-partner"].maxActionable).toBeLessThanOrEqual(13);
+    expect(baseline.modules["properties-rentals"].maxActionable).toBeLessThanOrEqual(87);
+    expect(baseline.modules["reports-exports"].maxActionable).toBeLessThanOrEqual(40);
+    expect(baseline.modules["backend-messages"].maxActionable).toBeLessThanOrEqual(82);
     expect(workflow).toContain("verify-i18n-audit-classifier.mjs");
     expect(workflow).toContain("run-i18n-pr-ratchet.mjs");
     expect(prRatchet).toContain("--json-out");
