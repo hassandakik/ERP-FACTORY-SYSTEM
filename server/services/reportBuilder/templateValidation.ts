@@ -13,6 +13,12 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
   const bindings = new Map(definition.bindings.map((b) => [b.key, b]));
   const used = new Set<string>();
   for (const sheet of definition.worksheets) {
+    if (definition.origin === "imported") {
+      const imported = sheet.formatting?.imported;
+      if (!imported || sheet.sections.some((s) => !imported.samples.some((sample) => sample.sectionKey === s.key))) {
+        issues.push({ code: "IMPORTED_STYLE_MAPPING_REQUIRED", sheetKey: sheet.key });
+      }
+    }
     if (!sheet.sections.length) issues.push({ code: "EMPTY_WORKSHEET", sheetKey: sheet.key });
     for (const section of sheet.sections) {
       const location = { sheetKey: sheet.key, sectionKey: section.key };
