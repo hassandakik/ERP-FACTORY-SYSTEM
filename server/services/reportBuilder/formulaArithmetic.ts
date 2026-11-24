@@ -30,55 +30,64 @@ export function checked(amount: Decimal, unit: FormulaUnit): NumericFormulaValue
   }
   return { amount, unit };
 }
+type UnaryInstruction = Extract<FormulaInstruction, { input: string }>;
+type BinaryInstruction = Extract<FormulaInstruction, { left: string }>;
+type Comparison = Extract<FormulaInstruction, { op: "if" }>["comparison"];
+
+function inputValue(values: ReadonlyMap<string, NumericFormulaValue>, key: string): NumericFormulaValue {
+  const v = values.get(key);
+  if (!v) throw new WorksheetLayoutError("FORMULA_REFERENCE", "Formula instruction input missing");
+  return v;
+}
+function unaryAmount(node: UnaryInstruction, a: NumericFormulaValue): Decimal {
+  if (node.op === "abs") return a.amount.abs();
+  if (node.op === "negate") return a.amount.neg();
+  return a.amount.toDecimalPlaces("scale" in node ? node.scale : 0, Decimal.ROUND_HALF_UP);
+}
+function comparisonHolds(comparison: Comparison, order: number): boolean {
+  if (comparison === "eq") return order === 0;
+  if (comparison === "ne") return order !== 0;
+  if (comparison === "lt") return order < 0;
+  if (comparison === "lte") return order <= 0;
+  if (comparison === "gt") return order > 0;
+  return order >= 0;
+}
+function divideAmount(a: NumericFormulaValue, b: NumericFormulaValue, scale: number): Decimal {
+  if (b.amount.isZero()) throw new WorksheetLayoutError("FORMULA_VALUE", "Division by zero");
+  return a.amount.div(b.amount).toDecimalPlaces(scale, Decimal.ROUND_HALF_UP);
+}
+function binaryResult(
+  node: BinaryInstruction,
+  values: ReadonlyMap<string, NumericFormulaValue>,
+  unit: FormulaUnit
+): NumericFormulaValue {
+  const a = inputValue(values, node.left);
+  const b = inputValue(values, node.right);
+  switch (node.op) {
+    case "add":
+      return checked(a.amount.plus(b.amount), unit);
+    case "subtract":
+      return checked(a.amount.minus(b.amount), unit);
+    case "multiply":
+      return checked(a.amount.times(b.amount), unit);
+    case "divide":
+      return checked(divideAmount(a, b, node.scale), unit);
+    case "if": {
+      const match = comparisonHolds(node.comparison, a.amount.cmp(b.amount));
+      return checked(inputValue(values, match ? node.whenTrue : node.whenFalse).amount, unit);
+    }
+  }
+}
 export function applyArithmetic(
   node: FormulaInstruction,
   values: ReadonlyMap<string, NumericFormulaValue>
 ): NumericFormulaValue {
-  const get = (key: string) => {
-    const v = values.get(key);
-    if (!v) throw new WorksheetLayoutError("FORMULA_REFERENCE", "Formula instruction input missing");
-    return v;
-  };
   const unit = arithmeticUnit(node, new Map([...values].map(([key, value]) => [key, value.unit])));
   if (!unit) throw new WorksheetLayoutError("FORMULA_UNIT", "Incompatible formula units");
   if ("input" in node) {
-    const a = get(node.input);
-    const amount =
-      node.op === "abs"
-        ? a.amount.abs()
-        : node.op === "negate"
-          ? a.amount.neg()
-          : a.amount.toDecimalPlaces("scale" in node ? node.scale : 0, Decimal.ROUND_HALF_UP);
-    return checked(amount, a.unit);
+    const a = inputValue(values, node.input);
+    return checked(unaryAmount(node, a), a.unit);
   }
   if (!("left" in node)) throw new WorksheetLayoutError("FORMULA_REFERENCE", "Unexpected arithmetic instruction");
-  const a = get(node.left);
-  const b = get(node.right);
-  switch (node.op) {
-    case "add":
-    case "subtract":
-      return checked(node.op === "add" ? a.amount.plus(b.amount) : a.amount.minus(b.amount), unit);
-    case "multiply":
-      return checked(a.amount.times(b.amount), unit);
-    case "divide": {
-      if (b.amount.isZero()) throw new WorksheetLayoutError("FORMULA_VALUE", "Division by zero");
-      return checked(a.amount.div(b.amount).toDecimalPlaces(node.scale, Decimal.ROUND_HALF_UP), unit);
-    }
-    case "if": {
-      const order = a.amount.cmp(b.amount);
-      const match =
-        node.comparison === "eq"
-          ? order === 0
-          : node.comparison === "ne"
-            ? order !== 0
-            : node.comparison === "lt"
-              ? order < 0
-              : node.comparison === "lte"
-                ? order <= 0
-                : node.comparison === "gt"
-                  ? order > 0
-                  : order >= 0;
-      return checked(get(match ? node.whenTrue : node.whenFalse).amount, unit);
-    }
-  }
+  return binaryResult(node, values, unit);
 }
