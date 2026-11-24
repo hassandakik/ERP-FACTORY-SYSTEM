@@ -16,6 +16,7 @@ import {
 } from "./ConnectivityContextHelpers";
 export type { ConnectivityStatus } from "./ConnectivityContextHelpers";
 import { loadOfflineQueueCounts } from "./offlineQueueCounts";
+import { loadInitialSyncState, logConnectivityChange } from "./connectivitySyncState";
 
 const ConnectivityContext = createContext<ConnectivityContextValue>({
   status: "online",
@@ -51,37 +52,6 @@ function StubConnectivityProvider({ children }: Props) {
       {children}
     </ConnectivityContext.Provider>
   );
-}
-
-function appendLog(status: "online" | "offline", message: string) {
-  import("@/lib/db").then(({ appendSyncLog }) => appendSyncLog(status, message)).catch(() => {});
-}
-
-/** Log a connectivity change; a restored connection also syncs and refills the reference pool. */
-function logConnectivityChange(alive: boolean, source: string, triggerSync: () => void) {
-  if (alive) {
-    appendLog("online", `Connection restored (${source})`);
-    triggerSync();
-    import("@/lib/refPool").then(({ ensurePoolReady }) => ensurePoolReady()).catch(() => {});
-  } else {
-    appendLog("offline", `Connection lost (${source})`);
-  }
-}
-
-/** Restore the last sync time and, when online, warm the reference pool. */
-function loadInitialSyncState(isMountedRef: MutableRefObject<boolean>, setLastSyncedAt: (at: number) => void) {
-  import("@/lib/db").then(({ getGlobalSyncState }) =>
-    getGlobalSyncState()
-      .then((state) => {
-        if (isMountedRef.current && state?.lastSyncedAt) {
-          setLastSyncedAt(state.lastSyncedAt);
-        }
-      })
-      .catch(() => {})
-  );
-  if (navigator.onLine) {
-    import("@/lib/refPool").then(({ ensurePoolReady }) => ensurePoolReady()).catch(() => {});
-  }
 }
 
 interface ConnectivityWatch {

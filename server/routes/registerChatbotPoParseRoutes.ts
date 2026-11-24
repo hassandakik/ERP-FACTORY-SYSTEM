@@ -9,19 +9,21 @@ import { extractPOFromText } from "../chatService";
 import { requireAIActionPermission } from "../lib/aiActionPermission";
 import { validateRequest } from "../lib/validateRequest";
 import {
-  flattenRowsForExtraction,
   loadPoCatalogue,
-  mapColumnLines,
-  mergeColumnHeader,
   parsePoFileInput,
   poPreviewPayload,
   previewFromExtraction,
+  type PoCatalogue,
+} from "./chatbotPoParseHelpers";
+import {
+  flattenRowsForExtraction,
+  mapColumnLines,
+  mergeColumnHeader,
   readPdfText,
   readPoColumnCharges,
   readPoColumnHeader,
   readSpreadsheetRows,
-  type PoCatalogue,
-} from "./chatbotPoParseHelpers";
+} from "./chatbotPoSpreadsheetInput";
 
 export { amountOrZero } from "./chatbotPoParseHelpers";
 

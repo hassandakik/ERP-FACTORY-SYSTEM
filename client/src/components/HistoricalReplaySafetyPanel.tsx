@@ -22,9 +22,8 @@ function number(value: number): string {
 }
 
 export function HistoricalReplaySafetyPanel() {
-  const historicalReplayPreview = useHistoricalReplayPreview();
   const { basisEvidenceByAdjustment, setBasisEvidenceByAdjustment, previewQuery, classifyMutation } =
-    historicalReplayPreview;
+    useHistoricalReplayPreview();
 
   if (previewQuery.isLoading) {
     return (

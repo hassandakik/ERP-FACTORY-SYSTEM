@@ -35,9 +35,9 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
     requireRole("Admin"),
     validateRequest(poSupplierReconciliationInput),
     async (req, res) => {
-      const reconciliationRequest = await resolvePoReconciliationRequest(req, res);
-      if (reconciliationRequest.done) return reconciliationRequest.value;
-      const { apply, requestContext, authorizedCompanyIds } = reconciliationRequest;
+      const resolved = await resolvePoReconciliationRequest(req, res);
+      if (resolved.done) return resolved.value;
+      const { apply, requestContext, authorizedCompanyIds } = resolved;
 
       return runWithCompanyRequestRuntimeContext({ ...requestContext, authorizedCompanyIds }, () =>
         runWithDatabaseScopeRuntimeContext(
@@ -45,7 +45,7 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
           async () => {
             const client = await pool.connect();
             try {
-              const loaded = await loadReconciliationPoRows(client, res, reconciliationRequest);
+              const loaded = await loadReconciliationPoRows(client, res, resolved);
               if (loaded.done) return loaded.value;
               const { companyIds, poRows } = loaded;
 
@@ -284,11 +284,7 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                 });
               }
 
-              return await finishPoReconciliation(client, req, res, reconciliationRequest, {
-                companyIds,
-                results,
-                repaired,
-              });
+              return await finishPoReconciliation(client, req, res, resolved, { companyIds, results, repaired });
             } catch (error: unknown) {
               return await failPoSupplierReconciliation(client, res, error);
             } finally {
