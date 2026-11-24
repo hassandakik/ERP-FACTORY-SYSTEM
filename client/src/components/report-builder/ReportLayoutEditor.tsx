@@ -7,6 +7,11 @@ import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLay
 import { EditorGrid } from "./EditorGrid";
 import { SectionEditor } from "./SectionEditor";
 import { FormattingEditor } from "./FormattingEditor";
+import { SourceMappingEditor } from "./SourceMappingEditor";
+import { TableMappingEditor } from "./TableMappingEditor";
+import { FinancialMappingEditor } from "./FinancialMappingEditor";
+import { FormulaMappingEditor } from "./FormulaMappingEditor";
+import type { MappingCatalog, MappingAdapter } from "./mappingModel";
 import { buildEditorSave, initEditor, newEditorKey, recordEditorCommand, redoEditor, undoEditor, type EditorCommand } from "./editorModel";
 
 export interface ReportLayoutEditorProps {
@@ -14,6 +19,8 @@ export interface ReportLayoutEditorProps {
   initialDefinition:TemplateDefinition; readOnly?:boolean;
   // Workspace must change this key when the authenticated principal or company changes.
   sessionScopeKey:string;
+  mappingCatalog?:MappingCatalog;
+  mappingAdapter?:MappingAdapter;
   // Supplied only by a future authenticated workspace adapter; this component
   // does not construct grants, call a raw data endpoint or store private data.
   onSave?:(command:ReturnType<typeof buildEditorSave>)=>Promise<{id:string}>;
@@ -22,7 +29,7 @@ export function ReportLayoutEditor(props:ReportLayoutEditorProps) {
   // Remount on template/version selection, never carry unsaved state between tenants/templates.
   return <EditorSession key={JSON.stringify([props.sessionScopeKey,props.templateId,props.latestVersionId,props.sourceArtifactId])} {...props}/>;
 }
-function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefinition,readOnly,onSave}:ReportLayoutEditorProps) {
+function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefinition,readOnly,onSave,mappingCatalog,mappingAdapter}:ReportLayoutEditorProps) {
   const [history,setHistory]=useState(()=>initEditor(initialDefinition));
   const [saved,setSaved]=useState(()=>JSON.stringify(history.present));
   const [version,setVersion]=useState(latestVersionId);
@@ -102,11 +109,26 @@ function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefin
       <div className="grid gap-3 lg:grid-cols-2">
         {section&&<div className="space-y-2">
           <SectionEditor key={JSON.stringify([sheet.key,section])} sheet={sheet} section={section} disabled={disabled} apply={apply}/>
+          {mappingCatalog&&section.kind==="table"&&<TableMappingEditor key={JSON.stringify([sheet.key,section,definition.bindings])} table={section} definition={definition} catalog={mappingCatalog} disabled={disabled} onApply={table=>apply({kind:"put-section",sheetKey:sheet.key,section:table})}/>}
+          {section.kind==="financial"&&<FinancialMappingEditor key={JSON.stringify([sheet.key,section])} definition={definition} section={section} disabled={disabled} onApply={financial=>apply({kind:"put-section",sheetKey:sheet.key,section:{...section,financial}})}/>}
+          {section.kind==="pending"&&<Button type="button" variant="outline" disabled={disabled||!definition.bindings.some(b=>b.key===bindingKey)} onClick={()=>apply({kind:"put-section",sheetKey:sheet.key,section:{key:section.key,kind:"table",anchor:section.anchor,placement:section.placement,bindingKey,columns:[{field:"recordId",header:"Record ID"}]}})}>Map placeholder to selected table source</Button>}
           <Button type="button" variant="destructive" disabled={disabled} onClick={()=>{if(apply({kind:"remove-section",sheetKey:sheet.key,sectionKey:section.key}))setSectionKey(null);}}>Remove selected section</Button>
         </div>}
         <FormattingEditor key={JSON.stringify([sheet.key,sheet.formatting,section?.key])} sheet={sheet} sectionKey={section?.kind==="pending"?null:section?.key??null} disabled={disabled} apply={apply}/>
       </div>
+      <details className="space-y-2 rounded border p-3">
+        <summary className="cursor-pointer font-medium">Insert financial analysis or formula</summary>
+        <FinancialMappingEditor key={JSON.stringify([sheet.key,definition.bindings])} definition={definition} disabled={disabled} onApply={financial=>{
+          const key=newEditorKey("section",sheet.sections.map(s=>s.key));
+          const ok=apply({kind:"put-section",sheetKey:sheet.key,section:{key,kind:"financial",anchor:{row,column},financial}});if(ok)setSectionKey(key);return ok;
+        }}/>
+        <FormulaMappingEditor key={JSON.stringify(definition.worksheets)} definition={definition} disabled={disabled} onApply={formula=>{
+          const key=newEditorKey("section",sheet.sections.map(s=>s.key));
+          const ok=apply({kind:"put-section",sheetKey:sheet.key,section:{key,kind:"formula",anchor:{row,column},formula}});if(ok)setSectionKey(key);return ok;
+        }}/>
+      </details>
     </>}
+    {mappingCatalog&&<SourceMappingEditor definition={definition} catalog={mappingCatalog} adapter={mappingAdapter} disabled={disabled} apply={apply}/>}
     <BindingConfig key={JSON.stringify(definition.bindings)} bindings={definition.bindings} disabled={disabled} apply={apply}/>
   </section>;
 }
