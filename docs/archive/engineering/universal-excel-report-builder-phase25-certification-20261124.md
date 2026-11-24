@@ -1,0 +1,55 @@
+# Universal Excel Report Builder — Phase 25 certification record
+
+Date: 2026-11-24. Branch: feature/universal-excel-report-builder (draft PR #3438). Main at certification: 2183b7453a74e64c0015c77dfb779f69721da14a (the branch contains it; no newer main commit at the time of writing). No merge, deployment, production migration, schedule activation, real WhatsApp send, secret or private workbook in this phase.
+
+Status: code and test certification complete on the branch, subject to the CI results recorded in the PR for the final SHA. Production integration remains blocked (see Residual blockers) and needs owner approval in Phase 26.
+
+## Toolchain and environment
+
+Node 24.22.2 (the PR workflow version), `npm ci` from the committed lockfile, no dependency changes. Local disposable PostgreSQL 16 (the container could not reach the PostgreSQL 18 package mirror); CI repeats every database step on PostgreSQL 18. No production or customer connection string was used.
+
+## Defects found and fixed
+
+1. Typecheck: 13 errors. `const fail = (): never => ...` arrow helpers do not narrow control flow; `formatWorksheet`, `qualityReconciliation` now use function declarations and `formatRuleEngine` narrows the ordered-rule operator explicitly.
+2. Lint: 5 errors (control-character regexes, useless escapes, dead assignment). Control-character checks moved to `shared/reportBuilder/textSafety.ts` with code-unit comparisons that keep the same semantics (tab/LF/CR allowed in cells, lone surrogates and U+FFFE/U+FFFF rejected).
+3. Formatting: 152 feature files failed the changed-file Prettier gate; formatted mechanically. `ReportLayoutEditor.tsx` then exceeded the 500-line hard cap; `SheetControls` and `BindingConfig` moved to `ReportLayoutSheetControls.tsx`.
+4. UI unification ratchet: native `window.confirm` (5 sites) replaced by `confirmAction`; hand-built blob anchors (2) by `downloadBlob`; bare `<h1>` by `PageHeader`.
+5. Raw SQL review gate: 28 unreviewed sites. Each received an individual source-bound allowlist entry (code-owned `MASTERS`/`RECORD_SOURCES` constants selected by validated enums, `intLiteral`-validated ids, test-generated identifiers); register regenerated. One later entry for the new database test's literal-only insert helper, matching the existing `rolledBackFactoryApp` precedent.
+6. Documentation index: route count figures updated 2,469 -> 2,506 (+37 Report Builder routes).
+7. Manual-input ownership (financial/data isolation). A `manual-inputs` binding carried an explicit `templateId` that nothing tied to the owning template: a duplicated template kept reading the original template's manual values, and a saved or restored definition could reference any template in the company. Now create rejects manual-input bindings, save/restore/generation require `binding.manualInputs.templateId` to equal the template, and duplicate re-points the copy at itself (the copy starts with no values, so generation fails explicitly until values are entered).
+8. Security (Semgrep, blocking): AES-256-GCM decipher in the private report store and the account cursor did not pin the authentication tag length. Both now pass `authTagLength: 16` (the length already written, so existing files and cursors remain readable).
+
+## New executable coverage
+
+- `tests/report-builder-sources.database.test.ts` (real migrated schema, rolled back): all 17 record sources; account picker for all 7 account kinds with search, ids and cross-company refusal; customer-linked ledger hidden and refused as an independent balance row; balances and statements for every kind; synthetic balanced vouchers prove opening + debits - credits = closing (100.25 + 40.10 - 15.05 = 125.30) and the statement closing equals the canonical balance.
+- `tests/report-builder-api.database.test.ts` (real app, authentication, route-access layer, rolled back): flags off and non-listed actor -> 404; non-Developer -> 403 before the grant; strict input schemas; create/list/read/save/duplicate; stale and replayed optimistic revisions -> 409; account search; other-company search -> 403 without data; forged cursor refused; revocation by list removal (404) and by role change (403); malformed upload refused without creating a template; publication and manual generation stay closed without the validated-output flag; preview generation, preview paging and a download whose bytes hash to the recorded artifact digest.
+- `tests/report-builder-template-lifecycle.test.ts`: manual-input rebinding on duplicate; foreign bindings refused on save, create and restore.
+- `tests/ui/report-builder-history-panel.test.tsx`: archived download released only after digest verification; tampered bytes and hostile filenames refused; other-template rows not rendered; disabled panel makes no request.
+
+## Local results on the candidate
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | 0 errors |
+| `npm run lint` | 7,820 files, 0 errors, 0 warnings |
+| Prettier on changed sources | clean |
+| `npm run build` | passed, runtime dependency check passed |
+| Report Builder Vitest (`tests/report-builder*`) | 25 files, 238 passed, 0 skipped |
+| `npm run test:frontend:coverage` | 417 files, 3,704 passed, thresholds met |
+| New UI suite | 4 passed |
+| `npm run test:db:migrations` (with `MIGRATION_TEST_ADMIN_URL`) | 69 passed, 0 skipped (report schema RLS/immutability case executed) |
+| Fresh migrate + `db:verify` | 16/16 applied, catalog unchanged |
+| `npm run db:manifest:check` | baseline 9,927 and schema 10,948 objects OK |
+| `verify:boot-no-ddl` | 0 DDL with Report Builder flags off and on |
+| Repo audits (env docs, type escapes, doc index, write routes/evidence/validation, toolchain, scripts, UI unification, route access coverage, raw SQL, readable logging, file-line policy) | all pass |
+| Semgrep (registry JS/TS/Node/secrets rules on feature paths) | 0 findings after fix |
+
+The full backend suite (8 shards) and the remaining CI jobs are recorded from the PR's checks for the final SHA.
+
+## Residual blockers (not completed by design; require owner decision)
+
+- Production integration: only the explicit unrestricted Developer pilot grant exists. Broader roles, all-authorized-companies mode, recipient/audience policy, worker adapter registration, sender resolution, delivery-status reconciliation, maintenance registration and production navigation are not operational. Scheduling and delivery grants return false; no flag was enabled to pass a test.
+- Private archive provisioning: persistent encrypted volume, key custody, backups, quotas and multi-instance behaviour are Phase 26 work.
+- Original workbook mapping: real account identities, business definitions, exact style comparison, formula conversions, historical snapshot and user-approved differences remain private and unexecuted. No account ids, values or tolerances were invented.
+- Historical capture: current operational and link states are not historical reconstructions; baseline comparison is not a ledger audit.
+- Worker concurrency (two workers claiming one occurrence under real PostgreSQL), DST/month-end catch-up and archive crash/tombstone races are covered by unit tests with mocks only; real-Postgres worker tests should be added before workers are enabled.
