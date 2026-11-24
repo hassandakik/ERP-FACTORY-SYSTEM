@@ -17,3 +17,16 @@ export function qualityMatches(metadata:Record<string,unknown>,artifactSha256:st
   return parsed.success&&parsed.data.artifactSha256===artifactSha256&&metadata.artifactSha256===artifactSha256&&
     parsed.data.definitionSha256===metadata.definitionSha256&&parsed.data.snapshotSha256===snapshotSha256;
 }
+
+export interface PublicationPreviewInput {
+  templateId:string;versionId:string;previewRunId:string;definitionSha256:string;acknowledgeWarnings:boolean;
+}
+export const PUBLICATION_PREVIEW_MAX_AGE_MS=24*60*60*1000;
+export function publicationPreviewEligible(input:{mode:string;state:string;principalUserId:string;templateId:string;versionId:string;finishedAt:Date|null;metadata:Record<string,unknown>},
+  expected:PublicationPreviewInput&{actorId:string},now:Date):boolean{
+  const quality=qualityEvidenceSchema.safeParse(input.metadata.quality);
+  return input.mode==="preview"&&input.state==="blocked"&&input.principalUserId===expected.actorId&&input.templateId===expected.templateId&&input.versionId===expected.versionId&&
+    !!input.finishedAt&&input.finishedAt<=now&&now.getTime()-input.finishedAt.getTime()<PUBLICATION_PREVIEW_MAX_AGE_MS&&input.metadata.previewReady===true&&
+    input.metadata.definitionSha256===expected.definitionSha256&&quality.success&&qualityMatches(input.metadata,quality.data.artifactSha256)&&
+    (quality.data.warningCount===0||expected.acknowledgeWarnings);
+}

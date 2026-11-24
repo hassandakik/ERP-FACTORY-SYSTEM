@@ -1,20 +1,8 @@
 import {and,eq} from "drizzle-orm";
 import type {DatabaseOrTransaction} from "../../db";
 import {reportRuns,reportArtifacts,reportRunValidations} from "@shared/schema";
-import {qualityEvidenceSchema,qualityMatches} from "@shared/reportBuilder/quality";
+import {qualityEvidenceSchema,publicationPreviewEligible,type PublicationPreviewInput} from "@shared/reportBuilder/quality";
 import {TemplateError,type TemplateContext} from "./templateAccess";
-export interface PublicationPreviewInput {
-  templateId:string;versionId:string;previewRunId:string;definitionSha256:string;acknowledgeWarnings:boolean;
-}
-export const PUBLICATION_PREVIEW_MAX_AGE_MS=24*60*60*1000;
-export function publicationPreviewEligible(input:{mode:string;state:string;principalUserId:string;templateId:string;versionId:string;finishedAt:Date|null;metadata:Record<string,unknown>},
-  expected:PublicationPreviewInput&{actorId:string},now:Date):boolean{
-  const quality=qualityEvidenceSchema.safeParse(input.metadata.quality);
-  return input.mode==="preview"&&input.state==="blocked"&&input.principalUserId===expected.actorId&&input.templateId===expected.templateId&&input.versionId===expected.versionId&&
-    !!input.finishedAt&&input.finishedAt<=now&&now.getTime()-input.finishedAt.getTime()<PUBLICATION_PREVIEW_MAX_AGE_MS&&input.metadata.previewReady===true&&
-    input.metadata.definitionSha256===expected.definitionSha256&&quality.success&&qualityMatches(input.metadata,quality.data.artifactSha256)&&
-    (quality.data.warningCount===0||expected.acknowledgeWarnings);
-}
 /** Final transaction rechecks the same persisted preview under row locks.
  * Call after the parent template lock; no filesystem/network work here.
  */

@@ -118,7 +118,10 @@ export function reconcilePlan(definition:TemplateDefinition,snapshot:ReportSnaps
       const range=planned.sections.find(s=>s.key===section.key);
       if(!range){add("SECTION_MISSING","error",loc);continue;}
       try{
-        if(section.kind==="table"){
+        if(section.kind==="label"){
+          if(range.kind!=="label"||get(range.bounds.top,range.bounds.left)!==section.text||range.bounds.right-range.bounds.left+1!==section.span)fail();
+        }else if(section.kind==="table"){
+          if(range.kind!=="table"||!range.header||range.columns.length!==section.columns.length||section.columns.some((c,i)=>range.columns[i]?.field!==c.field||get(range.header!.top,range.columns[i].column)!==c.header))fail();
           const data=datasets.get(section.bindingKey);
           if(!data)return fail();
           if(!section.operational&&!section.statement){
@@ -127,7 +130,7 @@ export function reconcilePlan(definition:TemplateDefinition,snapshot:ReportSnaps
             for(const [i,row] of rows.entries())for(const column of range.columns)
               if(!range.data||get(range.data.top+i,column.column)!==row[column.field])fail();
           }
-          if(!range.rowCount)add("EMPTY_ALLOWED_TABLE","warning",loc);
+          if(!range.rowCount){if(!section.allowEmpty||!range.empty||get(range.empty.top,range.empty.left)!==section.emptyLabel)fail();add("EMPTY_ALLOWED_TABLE","warning",loc);}
           if(section.operational?.mode==="duties")add("OPERATIONAL_ESTIMATE_REVIEW","warning",loc);
           if(section.statement&&range.data){
             if(range.rowCount!==data.rows.length)fail();
@@ -142,6 +145,13 @@ export function reconcilePlan(definition:TemplateDefinition,snapshot:ReportSnaps
             if(!sum.eq(number(get(range.footer.top,column.column))))fail();
           }
         }else if(section.kind==="financial"){
+          if(range.kind!=="financial"||!range.header||!range.data||range.columns.length!==section.financial.columns.length||section.financial.columns.some((c,i)=>range.columns[i]?.field!==c.field||get(range.header!.top,range.columns[i].column)!==c.header))fail();
+          let displayRow=range.data.top;
+          const compareDisplay=(values:Record<string,unknown>)=>{
+            if(!range.data||displayRow>range.data.bottom)fail();
+            for(const col of range.columns){const v=values[col.field];const actual=get(displayRow,col.column);if(FINANCIAL_METRICS.some(m=>m===col.field)){if(!number(v).eq(number(actual)))fail();}else if(actual!==v)fail();}
+            displayRow++;
+          };
           const result=plan.financialResults?.find(r=>r.sheetKey===sheet.key&&r.sectionKey===section.key);
           if(!result||result.currency!=="USD"||result.groups.length!==section.financial.groups.length)return fail();
           const groupsByKey=new Map(result.groups.map(g=>[g.key,g]));
@@ -150,14 +160,25 @@ export function reconcilePlan(definition:TemplateDefinition,snapshot:ReportSnaps
             if(!group||!data||group.sign!==config.sign||group.members.length!==data.rows.length)return fail();
             const sums=Object.fromEntries(FINANCIAL_METRICS.map(m=>[m,new D(0)])) as Record<typeof FINANCIAL_METRICS[number],Decimal>;
             const identities=new Set(group.members.map(accountIdentityKey)),factor=config.sign==="credit-positive"?-1:1;
+            const detailRows:Record<string,unknown>[]=[];
+            const companySums=new Map<number,Record<typeof FINANCIAL_METRICS[number],Decimal>>();
             for(const row of data.rows){
               if(!REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind)||!identities.delete(accountIdentityKey({companyId:row.companyId,accountId:row.recordId,accountKind:row.kind as ReportAccountKind})))fail();
               const b=balance(row);
               const values={opening:b.opening.times(factor),debit:b.debit,credit:b.credit,movement:b.debit.minus(b.credit).times(factor),closing:b.closing.times(factor),debitBalance:D.max(b.closing,0),creditBalance:D.max(b.closing.neg(),0)};
-              for(const metric of FINANCIAL_METRICS)sums[metric]=sums[metric].plus(values[metric]);
+              const company=companySums.get(row.companyId)??Object.fromEntries(FINANCIAL_METRICS.map(m=>[m,new D(0)])) as Record<typeof FINANCIAL_METRICS[number],Decimal>;
+              for(const metric of FINANCIAL_METRICS){sums[metric]=sums[metric].plus(values[metric]);company[metric]=company[metric].plus(values[metric]);}
+              companySums.set(row.companyId,company);
+              detailRows.push({label:row.name,group:config.label,sign:config.sign,rowType:"account",currency:"USD",companyId:row.companyId,accountKind:row.kind,accountId:row.recordId,...Object.fromEntries(FINANCIAL_METRICS.map(m=>[m,values[m].toFixed(2)]))});
             }
             if(identities.size||FINANCIAL_METRICS.some(m=>!sums[m].eq(number(group.values[m]))))fail();
+            const common={group:config.label,sign:config.sign,currency:"USD",companyId:null,accountKind:null,accountId:null};
+            if(["combined","both"].includes(section.financial.presentation))compareDisplay({...common,label:config.label,rowType:"group-total",...group.values});
+            if(["detailed","both"].includes(section.financial.presentation))for(const detail of detailRows)compareDisplay(detail);
+            if(section.financial.presentation==="by-company")for(const [companyId,values] of [...companySums].sort(([a],[b])=>a-b))compareDisplay({...common,companyId,label:config.label+" / Company "+companyId,rowType:"company-total",...Object.fromEntries(FINANCIAL_METRICS.map(m=>[m,values[m].toFixed(2)]))});
           }
+          if(result.elimination)compareDisplay({label:"Intercompany elimination adjustment",group:"",sign:section.financial.groups[0].sign,rowType:"elimination-adjustment",currency:"USD",companyId:null,accountId:null,accountKind:null,...result.elimination.adjustment});
+          if(!range.data||displayRow!==range.data.bottom+1)fail();
           if(section.financial.grandTotal){
             if(!result.grandTotal||!range.footer)return fail();
             for(const metric of FINANCIAL_METRICS){

@@ -26,6 +26,8 @@ export async function assertDeliveryRunLocked(tx:DatabaseOrTransaction,loaded:Aw
   if(!qualityMatches(run.snapshotMetadata,artifact.sha256)||!quality.success||quality.data.warningCount!==0)throw new TemplateError("NOT_READY","Delivery requires current warning-free validation");
   const errors=await tx.select({id:reportRunValidations.id}).from(reportRunValidations).where(and(eq(reportRunValidations.companyId,run.companyId),eq(reportRunValidations.runId,run.id),eq(reportRunValidations.severity,"error"))).limit(1);
   if(errors.length)throw new TemplateError("NOT_READY","Report has validation errors");
+  const passes=await tx.select({id:reportRunValidations.id}).from(reportRunValidations).where(and(eq(reportRunValidations.companyId,run.companyId),eq(reportRunValidations.runId,run.id),eq(reportRunValidations.severity,"pass"),eq(reportRunValidations.code,"QUALITY_GATE_PASSED"))).limit(2);
+  if(passes.length!==1)throw new TemplateError("NOT_READY","Mandatory quality pass record unavailable");
   return run;
 }
 async function insertRecipients(tx:DatabaseOrTransaction,run:DeliveryRun,ids:readonly string[],grant:DeliveryGrant,scheduled:boolean){
