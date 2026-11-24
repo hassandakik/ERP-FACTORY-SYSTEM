@@ -52,7 +52,15 @@ export async function withNotificationWorld(work: (world: NotificationWorld) => 
       const identity: NotificationWorld["identity"] = { userId, currentCompanyId: companyId, currentRole: "Admin" };
       const app = express();
       app.use(express.json());
-      app.use(session({ secret: "notification-test-session", resave: false, saveUninitialized: true }));
+      // Identity is injected below; the HTTP fixture never needs to issue a browser session cookie.
+      app.use(
+        session({
+          secret: "notification-test-session",
+          resave: false,
+          saveUninitialized: true,
+          cookie: { secure: true },
+        })
+      );
       app.use((req, _res, next) => {
         Object.assign(req.session, identity);
         next();
