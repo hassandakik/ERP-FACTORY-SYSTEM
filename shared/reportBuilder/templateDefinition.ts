@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { statementConfigSchema, statementBindingKeys } from "./statementConfig";
+import { statementConfigSchema } from "./statementConfig";
 import { manualInputSelectionSchema } from "./manualInputs";
 import {
   REPORT_SOURCE_IDS,
@@ -13,9 +13,10 @@ import { worksheetFormattingSchema } from "./worksheetFormatting";
 import { reportFormulaSchema } from "./formulaDefinition";
 import { formulaGraphIssues } from "./formulaGraph";
 import { financialConfigSchema } from "./financialAnalysis";
-import { operationalConfigSchema, isLogisticsSource, operationalBindingKeys } from "./operationalConfig";
+import { operationalConfigSchema } from "./operationalConfig";
 import { fxClosingConfigSchema } from "./fxConfig";
 import { hasC0Control } from "./textSafety";
+import { duplicates, validateWorksheet, type TemplateIssue } from "./templateDefinitionChecks";
 
 export const TEMPLATE_DEFINITION_VERSION = 1;
 export const TEMPLATE_LIMITS = { sheets: 32, sections: 128, bindings: 64, bytes: 1024 * 1024, versions: 1000 } as const;
@@ -171,10 +172,6 @@ const worksheet = z
   })
   .strict();
 
-function duplicates(values: readonly string[]): boolean {
-  return new Set(values).size !== values.length;
-}
-
 export const templateDefinitionSchema = z
   .object({
     version: z.literal(TEMPLATE_DEFINITION_VERSION),
@@ -186,142 +183,11 @@ export const templateDefinitionSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const issue = (message: string) => ctx.addIssue({ code: "custom", message });
-    if ((value.origin === "blank") !== (value.importReview === "not-required")) issue("Invalid import review state");
-    if (duplicates(value.worksheets.map((s) => s.key)) || duplicates(value.worksheets.map((s) => s.name.toLowerCase())))
-      issue("Duplicate worksheet");
-    if (duplicates(value.bindings.map((b) => b.key))) issue("Duplicate binding");
-    if (value.worksheets.reduce((n, s) => n + s.sections.length, 0) > TEMPLATE_LIMITS.sections)
-      issue("Too many sections");
-    const keys = new Set(value.bindings.map((b) => b.key));
-    for (const sheet of value.worksheets) {
-      if (duplicates(sheet.sections.map((s) => s.key))) issue("Duplicate section");
-      if (duplicates(sheet.sections.filter((s) => !s.placement).map((s) => s.anchor.row + ":" + s.anchor.column)))
-        issue("Duplicate fixed section anchor");
-      const byKey = new Map(sheet.sections.map((s) => [s.key, s]));
-      const formatting = sheet.formatting;
-      if (formatting) {
-        if (value.origin === "blank" && formatting.imported) issue("Native template cannot reference imported styles");
-        for (const sample of formatting.imported?.samples ?? []) {
-          if (!byKey.has(sample.sectionKey)) issue("Unknown style sample section");
-        }
-        for (const entry of [...formatting.overrides, ...formatting.rules]) {
-          const section = byKey.get(entry.sectionKey);
-          if (!section || section.kind === "pending") {
-            issue("Unknown formatting section");
-            continue;
-          }
-          const columns =
-            section.kind === "table" ? section.columns : section.kind === "financial" ? section.financial.columns : [];
-          if (entry.field && !columns.some((c) => c.field === entry.field)) issue("Unknown formatting field");
-          if ("conditionField" in entry && !columns.some((c) => c.field === entry.conditionField))
-            issue("Unknown condition field");
-        }
-      }
-      for (const section of sheet.sections) {
-        const seen = new Set([section.key]);
-        let target = section.placement?.relativeTo;
-        while (target) {
-          const parent = byKey.get(target);
-          if (!parent || seen.has(target)) {
-            issue("Missing or cyclic section dependency");
-            break;
-          }
-          seen.add(target);
-          target = parent.placement?.relativeTo;
-        }
-      }
-      for (const s of sheet.sections) {
-        if (s.kind === "financial") {
-          if (
-            s.financial.groups.some(
-              (g) => value.bindings.find((b) => b.key === g.bindingKey)?.source !== "account-balances"
-            )
-          )
-            issue("Financial analysis requires account balance bindings");
-          const elimination = s.financial.elimination;
-          if (
-            elimination &&
-            value.bindings.find((b) => b.key === elimination.bindingKey)?.source !== "intercompany-links"
-          )
-            issue("Elimination requires explicit intercompany link binding");
-        }
-        if (s.kind === "table") {
-          if (!keys.has(s.bindingKey) || duplicates(s.columns.map((c) => c.field)))
-            issue("Invalid table binding or duplicate field");
-          if (s.statement) {
-            const config = s.statement;
-            const base = value.bindings.find((b) => b.key === s.bindingKey);
-            if (
-              base?.source !== "account-statement" ||
-              s.operational ||
-              duplicates([s.bindingKey, ...statementBindingKeys(config)])
-            )
-              issue("Invalid statement enrichment binding");
-            for (const [key, source] of [
-              [config.containerBindingKey, "erp-containers"],
-              [config.dueDateBindingKey, "transporter-due-dates"],
-            ] as const) {
-              if (!key) continue;
-              const binding = value.bindings.find((b) => b.key === key);
-              if (
-                !binding ||
-                binding.source !== source ||
-                binding.companyIds.length !== 1 ||
-                binding.companyIds[0] !== base?.companyIds[0]
-              )
-                issue("Statement enrichment requires matching company scope");
-            }
-            if (
-              !s.columns.some((c) => c.field === "mappingBasis") ||
-              (s.columns.some((c) => c.field === "dueDate") && !s.columns.some((c) => c.field === "dueDateBasis"))
-            )
-              issue("Statement enrichment requires visible provenance");
-          }
-          if (s.operational) {
-            const config = s.operational;
-            const keys = [s.bindingKey, ...operationalBindingKeys(config)];
-            if (duplicates(keys)) issue("Duplicate operational binding");
-            if (
-              [s.bindingKey, ...config.additionalBindingKeys].some(
-                (key) => !isLogisticsSource(value.bindings.find((b) => b.key === key)?.source ?? "")
-              )
-            )
-              issue("Operational table requires logistics sources");
-            if (duplicates(config.deadlineOverrides.map((entry) => entry.transporter.trim().toUpperCase())))
-              issue("Duplicate deadline override");
-            if (s.columns.some((c) => c.field === "storedAmount") && !s.columns.some((c) => c.field === "amountBasis"))
-              issue("Stored container amounts require visible source basis");
-            if (config.mode === "duties") {
-              const cohorts = [s.bindingKey, ...config.additionalBindingKeys].map((key) =>
-                value.bindings.find((b) => b.key === key)
-              );
-              if (cohorts.some((b) => !b || b.recordIds || b.companyRecords))
-                issue("Duty allocation requires complete unfiltered source cohorts");
-              if (
-                value.bindings.find((b) => b.key === config.balanceBindingKey)?.source !== "account-balances" ||
-                duplicates(config.agents.map((a) => String(a.companyId))) ||
-                !s.columns.some((c) => c.field === "allocationBasis")
-              )
-                issue("Duty estimates require explicit balance mappings and visible allocation basis");
-            }
-          }
-          const fields = new Set(s.columns.map((c) => c.field));
-          if (duplicates(s.filters.map((f) => f.field))) issue("Duplicate table filter");
-          if (duplicates(s.totals.map((t) => t.targetField)) || s.totals.some((t) => !fields.has(t.targetField)))
-            issue("Invalid total target");
-          if (s.totals.length && s.totals.some((t) => t.targetField === s.columns[0].field))
-            issue("First column is reserved for the footer label");
-        }
-      }
-    }
+    const issue: TemplateIssue = (message) => ctx.addIssue({ code: "custom", message });
+    validateTemplateStructure(value, issue);
+    for (const sheet of value.worksheets) validateWorksheet(value, sheet, issue);
     for (const message of formulaGraphIssues(value.worksheets)) issue(message);
-    // Validate source contracts independently of the future run date.
-    for (const b of value.bindings) {
-      const date = b.period.mode === "report-date" && b.period.from ? b.period.from : "2099-12-31";
-      if (!reportSourceRequestSchema.safeParse(resolveTemplateBinding(b, date)).success)
-        issue("Invalid source binding");
-    }
+    validateSourceBindings(value.bindings, issue);
   });
 export type TemplateDefinition = z.output<typeof templateDefinitionSchema>;
 export type TemplateBinding = z.output<typeof binding>;
@@ -329,6 +195,23 @@ export type TemplateSection = z.output<typeof section>;
 export type TemplateWorksheet = z.output<typeof worksheet>;
 export type TemplateTable = Extract<TemplateSection, { kind: "table" }>;
 export type TemplateFinancial = Extract<TemplateSection, { kind: "financial" }>;
+
+function validateTemplateStructure(value: TemplateDefinition, issue: TemplateIssue): void {
+  if ((value.origin === "blank") !== (value.importReview === "not-required")) issue("Invalid import review state");
+  if (duplicates(value.worksheets.map((s) => s.key)) || duplicates(value.worksheets.map((s) => s.name.toLowerCase())))
+    issue("Duplicate worksheet");
+  if (duplicates(value.bindings.map((b) => b.key))) issue("Duplicate binding");
+  if (value.worksheets.reduce((n, s) => n + s.sections.length, 0) > TEMPLATE_LIMITS.sections)
+    issue("Too many sections");
+}
+
+// Validate source contracts independently of the future run date.
+function validateSourceBindings(bindings: readonly TemplateBinding[], issue: TemplateIssue): void {
+  for (const b of bindings) {
+    const date = b.period.mode === "report-date" && b.period.from ? b.period.from : "2099-12-31";
+    if (!reportSourceRequestSchema.safeParse(resolveTemplateBinding(b, date)).success) issue("Invalid source binding");
+  }
+}
 
 export function resolveTemplateBinding(binding: TemplateBinding, reportingDate: string) {
   const { key: _key, period, ...selection } = binding;
