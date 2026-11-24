@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const source = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const dispatchNotification = vi.fn(async (_opts: Record<string, unknown>) => {});
+const { dispatchNotification } = vi.hoisted(() => ({
+  dispatchNotification: vi.fn(async (_opts: Record<string, unknown>) => {}),
+}));
 vi.mock("../server/lib/notificationService", () => ({ dispatchNotification }));
 
 const eventSources = [
