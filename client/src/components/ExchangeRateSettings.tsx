@@ -5,10 +5,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { RefreshCw, Plus, TrendingUp } from "lucide-react";
-import { useExchangeRateSettingsPart1, type ExchangeRateFormData } from "./useExchangeRateSettingsPart1";
+import { useExchangeRateSettingsData, type ExchangeRateFormData } from "./useExchangeRateSettingsData";
 
 export function ExchangeRateSettings() {
-  const step1Result = useExchangeRateSettingsPart1();
+  const exchangeRateSettingsData = useExchangeRateSettingsData();
   const {
     toast,
     formatDisplayDate,
@@ -24,7 +24,7 @@ export function ExchangeRateSettings() {
     isLoading,
     latestRate,
     createRateMutation,
-  } = step1Result;
+  } = exchangeRateSettingsData;
 
   if (!company?.displayCurrency || company.displayCurrency === "none") {
     return (

@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import { getTopProfitCompanyByItem, groupMarketRows } from "./itemMarketAnalysisGrouping";
 import { fetchSalePriceExportRows } from "./itemMarketAnalysisSalePrices";
 import { normalizeItemCode } from "./itemMarketAnalysisParts";
-import { useItemMarketAnalysisModelPart1 } from "./useItemMarketAnalysisModelPart1";
+import { useItemMarketAnalysisData } from "./useItemMarketAnalysisData";
 
 export function useItemMarketAnalysisModel() {
-  const step1Result = useItemMarketAnalysisModelPart1();
+  const itemMarketAnalysisData = useItemMarketAnalysisData();
   const {
     selectedCompany,
     formatAmount,
@@ -48,7 +48,7 @@ export function useItemMarketAnalysisModel() {
     salesReportReconciliation,
     stockGroups,
     rows,
-  } = step1Result;
+  } = itemMarketAnalysisData;
 
   const summary = useMemo(() => {
     const totals = rows.reduce(

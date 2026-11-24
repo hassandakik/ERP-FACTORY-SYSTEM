@@ -22,7 +22,7 @@ import {
 import { effectivePricePerBale } from "./utils";
 import type { Proforma, ProformaLine } from "./types";
 import type { FactoryRecordChangeAccess } from "../factoryRecordChangeAccess";
-import { ProformaCardSection1, type ProformaMutationLike } from "./ProformaCardSection1";
+import { ProformaCardDetails, type ProformaMutationLike } from "./ProformaCardDetails";
 
 interface ProformaCardProps {
   /** View Only / Create Only access: hides or disables proforma changes. */
@@ -245,7 +245,7 @@ export function ProformaCard(props: ProformaCardProps) {
 
       {/* Expanded content */}
       {isExpanded && (
-        <ProformaCardSection1
+        <ProformaCardDetails
           canEdit={canEdit}
           onAssignDestination={onAssignDestination}
           proforma={proforma}

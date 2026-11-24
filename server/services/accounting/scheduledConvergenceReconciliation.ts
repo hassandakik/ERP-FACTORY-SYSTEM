@@ -1,5 +1,6 @@
 import { db, pool } from "../../db";
 import { logger } from "../../lib/logger";
+import { dispatchNotification } from "../../lib/notificationService";
 import { loadDatabaseStockConvergenceSnapshots } from "../inventory/databaseStockConvergenceSnapshots";
 import {
   ConvergenceReconciliationError,
@@ -28,6 +29,7 @@ interface ScheduledConvergenceDependencies {
   info(message: string, context: Record<string, unknown>): void;
   warn(message: string, context: Record<string, unknown>): void;
   error(message: string, context: Record<string, unknown>): void;
+  notifyReconciliation?(companyId: number, discrepancyCount: number): Promise<void>;
 }
 
 const defaultDependencies: ScheduledConvergenceDependencies = {
@@ -76,6 +78,18 @@ const defaultDependencies: ScheduledConvergenceDependencies = {
   error(message, context) {
     logger.error(message, context);
   },
+  notifyReconciliation(companyId, discrepancyCount) {
+    return dispatchNotification({
+      eventType: "ERP_RECONCILIATION_ISSUE",
+      companyId,
+      entityType: "company_reconciliation",
+      entityId: companyId,
+      triggeredByUserId: null,
+      idempotencyKey: `convergence:${new Date().toISOString().slice(0, 10)}`,
+      title: "ERP reconciliation discrepancy",
+      message: `${discrepancyCount} accounting/inventory reconciliation discrepancy(s) detected`,
+    });
+  },
 };
 
 function discrepancyCodes(result: ConvergenceReconciliationResult): string[] {
@@ -122,6 +136,14 @@ export async function runScheduledConvergenceReconciliation(
         discrepancyCount: result.discrepancies.length,
         discrepancyCodes: discrepancyCodes(result),
       });
+      try {
+        await dependencies.notifyReconciliation?.(companyId, result.discrepancies.length);
+      } catch (notifyError: unknown) {
+        dependencies.warn("ERP reconciliation notification failed", {
+          companyId,
+          error: String(notifyError),
+        });
+      }
     } catch (error: unknown) {
       if (error instanceof ConvergenceReconciliationError) {
         summary.rejected += 1;

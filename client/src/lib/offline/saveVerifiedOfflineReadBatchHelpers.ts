@@ -6,19 +6,42 @@ import {
   type OfflineVaultKey,
   openOfflineVaultBody,
   sealOfflineVaultBody,
+  vaultCheckScope,
 } from "./secureSnapshotVault";
-import { db, type OfflineReadGrant, type OfflineReadSnapshot } from "../db";
+import { db, type OfflineColdStartTicket, type OfflineReadGrant, type OfflineReadSnapshot } from "../db";
 import { normalizeOfflineReadUrl, offlineReadinessKey, offlineReadKey } from "./offlineReadPolicy";
 import {
   COLD_START_IDENTITY_URLS,
   COLD_START_TICKET_MARKER,
   COLD_START_WINDOW_MS,
+  VAULT_CHECK_VALUE,
   coldStartTicketScope,
   type ColdStartIdentity,
   type OfflineReadActor,
   type findColdStartTicket,
   type ReadBatchInput,
 } from "./offlineReadCacheFindColdStartTicket";
+
+function readIdentityUserId(user: unknown): string {
+  return user && typeof user === "object" && "id" in user ? String(user.id ?? "") : "";
+}
+
+function readIdentityUserActive(user: unknown): boolean {
+  return user && typeof user === "object" && "active" in user ? user.active !== false : true;
+}
+
+function readSelectedCompanyId(selected: unknown): number {
+  return selected && typeof selected === "object" && "companyId" in selected ? Number(selected.companyId) : 0;
+}
+
+function isActivelyAssignedToCompany(assignments: unknown, companyId: number): boolean {
+  return (
+    Array.isArray(assignments) &&
+    assignments.some(
+      (item) => item && typeof item === "object" && Number(item.companyId) === companyId && item.companyActive !== false
+    )
+  );
+}
 
 /** The live identity responses, read without trusting their shape. */
 export function parseVerifiedIdentityResponses(
@@ -27,20 +50,21 @@ export function parseVerifiedIdentityResponses(
   assignments: unknown,
   companyId: number
 ) {
-  const userId = user && typeof user === "object" && "id" in user ? String(user.id ?? "") : "";
-  const selectedId =
-    selected && typeof selected === "object" && "companyId" in selected ? Number(selected.companyId) : 0;
-  const userActive = user && typeof user === "object" && "active" in user ? user.active !== false : true;
-  const assigned =
-    Array.isArray(assignments) &&
-    assignments.some(
-      (item) => item && typeof item === "object" && Number(item.companyId) === companyId && item.companyActive !== false
-    );
-  return { userId, selectedId, userActive, assigned };
+  return {
+    userId: readIdentityUserId(user),
+    selectedId: readSelectedCompanyId(selected),
+    userActive: readIdentityUserActive(user),
+    assigned: isActivelyAssignedToCompany(assignments, companyId),
+  };
 }
 
-/** One snapshot row per downloaded URL; throws on a duplicate, unnormalized or non-JSON entry. */
+export type VerifiedIdentityFacts = ReturnType<typeof parseVerifiedIdentityResponses>;
+
+/** One snapshot row per downloaded URL; throws on an incomplete dataset or a duplicate, unnormalized or non-JSON entry. */
 export function buildOfflineReadRows(input: ReadBatchInput, now: number, lifetime: number): OfflineReadSnapshot[] {
+  if (input.snapshots.length !== input.total || input.total === 0) {
+    throw offlineError("OFFLINE_READ_DATASET_INCOMPLETE");
+  }
   const seen = new Set<string>();
   return input.snapshots.map(({ url, body }) => {
     if (normalizeOfflineReadUrl(url) !== url || seen.has(url)) {
@@ -61,13 +85,40 @@ export function buildOfflineReadRows(input: ReadBatchInput, now: number, lifetim
   });
 }
 
+export interface SealedReadBatch {
+  vault: OfflineVaultKey | null;
+  vaultCheck: string | undefined;
+}
+
+/**
+ * Perform all expensive PBKDF2 and AES-GCM work BEFORE the IndexedDB
+ * transaction; Dexie transactions must not wait on unrelated async crypto.
+ */
+export async function sealOfflineReadRows(
+  rows: OfflineReadSnapshot[],
+  passphrase: string | undefined,
+  input: ReadBatchInput,
+  now: number,
+  lifetime: number
+): Promise<SealedReadBatch> {
+  let vault: OfflineVaultKey | null = null;
+  let vaultCheck: string | undefined;
+  if (passphrase !== undefined) {
+    vault = await deriveOfflineVaultKey(passphrase);
+    for (const row of rows) {
+      row.body = await sealOfflineVaultBody(row.body, vault, row);
+    }
+    vaultCheck = await sealOfflineVaultBody(VAULT_CHECK_VALUE, vault, vaultCheckScope(input, now, now + lifetime));
+  }
+  return { vault, vaultCheck };
+}
+
 export function buildOfflineReadGrant(
   input: ReadBatchInput,
   rows: OfflineReadSnapshot[],
+  { vault, vaultCheck }: SealedReadBatch,
   now: number,
-  lifetime: number,
-  vault: OfflineVaultKey | null,
-  vaultCheck: string | undefined
+  lifetime: number
 ): OfflineReadGrant {
   return {
     key: offlineReadinessKey(input.companyId, input.userId),
@@ -84,6 +135,22 @@ export function buildOfflineReadGrant(
     vaultSalt: vault?.salt,
     vaultCheck,
   };
+}
+
+/** Promote the rows and grant atomically; an encrypted cache is never replaced by a plain one. */
+export async function storeOfflineReadBatch(
+  rows: OfflineReadSnapshot[],
+  grant: OfflineReadGrant,
+  vault: OfflineVaultKey | null
+): Promise<void> {
+  await db.transaction("rw", db.offlineReadSnapshots, db.offlineReadGrants, async () => {
+    const previous = await db.offlineReadGrants.get(grant.key);
+    if (previous?.protection && !vault) {
+      throw offlineError("OFFLINE_VAULT_PROTECTION_REQUIRED");
+    }
+    await db.offlineReadSnapshots.bulkPut(rows);
+    await db.offlineReadGrants.put(grant);
+  });
 }
 
 /** Seal and store the ticket for an account whose grant matches the unlocked vault. */
@@ -108,13 +175,11 @@ export async function writeColdStartTicket(
   await db.offlineColdStartTickets.put({ ...ticket, sealed });
 }
 
-/** Open a ticket with the passphrase; null when it does not hold this account's sealed identity. */
-export async function openColdStartTicket(
-  passphrase: string,
-  ticket: NonNullable<Awaited<ReturnType<typeof findColdStartTicket>>>
-): Promise<{ vault: OfflineVaultKey; identity: Partial<ColdStartIdentity> } | null> {
-  const vault = await deriveOfflineVaultKey(passphrase, ticket.vaultSalt);
-  const opened: unknown = JSON.parse(await openOfflineVaultBody(ticket.sealed, vault, coldStartTicketScope(ticket)));
+/** The identity sealed in an opened ticket, or null when the ticket body is not this account's. */
+function readColdStartTicketIdentity(
+  opened: unknown,
+  ticket: Pick<OfflineColdStartTicket, "userId">
+): Partial<ColdStartIdentity> | null {
   const body = opened as { marker?: unknown; identity?: Partial<ColdStartIdentity> };
   const identity = body?.identity;
   const me = identity?.["/api/auth/me"] as { id?: unknown } | undefined;
@@ -125,6 +190,18 @@ export async function openColdStartTicket(
     String(me?.id ?? "") !== ticket.userId
   )
     return null;
+  return identity;
+}
+
+/** Open a ticket with the passphrase; null when it does not hold this account's sealed identity. */
+export async function openColdStartTicket(
+  passphrase: string,
+  ticket: NonNullable<Awaited<ReturnType<typeof findColdStartTicket>>>
+): Promise<{ vault: OfflineVaultKey; identity: Partial<ColdStartIdentity> } | null> {
+  const vault = await deriveOfflineVaultKey(passphrase, ticket.vaultSalt);
+  const opened: unknown = JSON.parse(await openOfflineVaultBody(ticket.sealed, vault, coldStartTicketScope(ticket)));
+  const identity = readColdStartTicketIdentity(opened, ticket);
+  if (!identity) return null;
   return { vault, identity };
 }
 

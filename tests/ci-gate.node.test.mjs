@@ -1,13 +1,33 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import YAML from "yaml";
 
 import { validateGate } from "../scripts/ci-check-gate.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const lanes = ["repo_audits", "typecheck", "lint_format", "build", "backend", "frontend"];
-const selected = { repo_audits: true, typecheck: true, lint_format: true, build: true, backend: true, frontend: true };
+const lanes = [
+  "repo_audits",
+  "typecheck",
+  "lint_format",
+  "build",
+  "backend",
+  "frontend",
+  "architecture",
+  "architecture_regression",
+];
+const selected = {
+  repo_audits: true,
+  typecheck: true,
+  lint_format: true,
+  build: true,
+  backend: true,
+  frontend: true,
+  architecture: true,
+  architecture_regression: true,
+};
 const successful = {
   changes: "success",
   repo_audits: "success",
@@ -17,7 +37,25 @@ const successful = {
   backend: "success",
   backend_coverage: "success",
   frontend: "success",
+  architecture: "success",
+  architecture_regression: "success",
 };
+
+test("the required aggregate waits for and validates both architecture jobs", () => {
+  const workflow = YAML.parse(readFileSync(new URL("../.github/workflows/pr-checks.yml", import.meta.url), "utf8"));
+  const gate = workflow.jobs["ci-gate"];
+  const evaluate = gate.steps.find((step) => step.run === "node scripts/ci-check-gate.mjs");
+  for (const [job, prefix] of [
+    ["architecture-census", "ARCHITECTURE"],
+    ["architecture-regression", "ARCHITECTURE_REGRESSION"],
+  ]) {
+    assert.ok(gate.needs.includes(job), `${job} must finish before the required gate`);
+    assert.equal(evaluate.env[`${prefix}_RESULT`], `\u0024{{ needs.${job}.result }}`);
+    assert.ok(evaluate.env[`${prefix}_SELECTED`]);
+    assert.notEqual(workflow.jobs[job]["continue-on-error"], true);
+    assert.ok(workflow.jobs[job].steps.every((step) => step["continue-on-error"] !== true));
+  }
+});
 
 test("a selected core suite succeeds only when every component succeeds", () => {
   assert.deepEqual(validateGate(selected, successful), { ok: true, errors: [] });
@@ -31,6 +69,8 @@ test("explicitly unselected lanes may skip without weakening selected repository
     build: false,
     backend: false,
     frontend: false,
+    architecture: true,
+    architecture_regression: true,
   };
   const results = {
     changes: "success",
@@ -41,6 +81,8 @@ test("explicitly unselected lanes may skip without weakening selected repository
     backend: "skipped",
     backend_coverage: "skipped",
     frontend: "skipped",
+    architecture: "success",
+    architecture_regression: "success",
   };
   assert.deepEqual(validateGate(flags, results), { ok: true, errors: [] });
 });
@@ -53,6 +95,8 @@ test("workflow boolean strings obey the same contract as exported boolean flags"
     build: "true",
     backend: "true",
     frontend: "false",
+    architecture: "true",
+    architecture_regression: "true",
   };
   const results = { ...successful, lint_format: "skipped", frontend: "skipped" };
   assert.deepEqual(validateGate(flags, results), { ok: true, errors: [] });
@@ -144,7 +188,7 @@ test("the CLI rejects arbitrary environment results without disclosing them in l
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.doesNotMatch(result.stderr, /fixture-sensitive-value|injected-annotation/);
-  assert.equal(result.stderr.trimEnd().split("\n").length, 8);
+  assert.equal(result.stderr.trimEnd().split("\n").length, lanes.length + 2);
   for (const component of ["changes", ...lanes, "backend_coverage"]) {
     assert.ok(result.stderr.includes(`${component}:`));
   }
@@ -170,6 +214,10 @@ test("the CLI accepts the existing workflow environment contract", () => {
       BACKEND_COVERAGE_RESULT: "skipped",
       FRONTEND_SELECTED: "false",
       FRONTEND_RESULT: "skipped",
+      ARCHITECTURE_SELECTED: "false",
+      ARCHITECTURE_RESULT: "skipped",
+      ARCHITECTURE_REGRESSION_SELECTED: "false",
+      ARCHITECTURE_REGRESSION_RESULT: "skipped",
     },
   });
   assert.equal(result.status, 0, result.stderr);
@@ -195,6 +243,10 @@ test("the CLI rejects a missing selection instead of interpreting it as false", 
       BACKEND_COVERAGE_RESULT: "skipped",
       FRONTEND_SELECTED: "false",
       FRONTEND_RESULT: "skipped",
+      ARCHITECTURE_SELECTED: "false",
+      ARCHITECTURE_RESULT: "skipped",
+      ARCHITECTURE_REGRESSION_SELECTED: "false",
+      ARCHITECTURE_REGRESSION_RESULT: "skipped",
     },
   });
   assert.equal(result.status, 1);

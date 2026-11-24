@@ -1,6 +1,6 @@
 // Extracted from ./NotificationsCenter.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -10,59 +10,11 @@ import { dismissIntercompanyRequestsInBatches } from "@/lib/bulkDismissIntercomp
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { liveCountQueryPolicy, stableReferenceQueryPolicy } from "@/lib/queryPolicies";
 import { useToast } from "@/hooks/use-toast";
-import { formatUsd } from "@/lib/moneyDisplay";
 import type { NotificationItem, ICRequest, LedgerAccount, TabId } from "./useNotificationsCenterStateTypes";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+import { getNavPath } from "./notificationsCenterPresentation";
 
-// ── Constants ─────────────────────────────────────────────────────────────────
-
-export const TABS: { id: TabId; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "loading", label: "Loading" },
-  { id: "invoice", label: "Invoice" },
-  { id: "intercompany", label: "Intercompany" },
-];
-
-export const EVENT_META: Record<string, { label: string; className: string }> = {
-  LOADING_STARTED: { label: "Loading", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  LOADING_FINALIZED: { label: "Loading", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  INVOICE_PENDING: { label: "Invoice", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
-  INVOICE_FINALIZED: { label: "Invoice", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
-  INTERCOMPANY_REQUEST: { label: "Intercompany", className: "bg-purple-500/15 text-purple-600 border-purple-300/50" },
-  TICKET_CREATED: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_SEEN: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_START: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_FINALIZE: { label: "Ticket", className: "bg-emerald-500/15 text-emerald-600 border-emerald-300/50" },
-  TICKET_REOPEN: { label: "Ticket", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
-  TICKET_COMMENT: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_ATTACHMENT: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_OVERDUE: { label: "Overdue", className: "bg-amber-500/15 text-amber-600 border-amber-300/50" },
-};
-
-export function getNavPath(item: NotificationItem, isFactory: boolean): string | null {
-  if (item.entityType === "support_ticket" && item.entityId && item.entityId > 0) {
-    return `${isFactory ? "/factory/tickets" : "/tickets"}?ticketId=${item.entityId}`;
-  }
-  switch (item.eventType) {
-    case "LOADING_STARTED":
-      return "/factory/sales/loadings";
-    case "LOADING_FINALIZED":
-      return "/factory/invoicing";
-    case "INVOICE_PENDING":
-      return "/factory/invoicing";
-    case "INVOICE_FINALIZED":
-      return "/factory/invoicing";
-    default:
-      return null;
-  }
-}
-
-export function formatAmount(amount: string) {
-  const n = parseFloat(amount);
-  const decimals = Number.isInteger(n) ? 0 : 2;
-  return formatUsd(n, decimals);
-}
+export { TABS, EVENT_META, getNavPath, formatAmount } from "./notificationsCenterPresentation";
 
 export function useNotificationsCenterState() {
   const [, navigate] = useLocation();
@@ -71,7 +23,54 @@ export function useNotificationsCenterState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>("all");
+  const [activeTab, setActiveTabState] = useState<TabId>("all");
+  const [history, setHistoryState] = useState(false);
+  const [pageState, setPageState] = useState<{ companyId: typeof companyId; cursors: (number | null)[] }>({
+    companyId,
+    cursors: [null],
+  });
+  const cursors = pageState.companyId === companyId ? pageState.cursors : [null];
+  const beforeId = cursors[cursors.length - 1];
+  const resetPage = () => setPageState({ companyId, cursors: [null] });
+  const setActiveTab = (tab: TabId) => {
+    setActiveTabState(tab);
+    resetPage();
+  };
+  const setHistory = (value: boolean) => {
+    setHistoryState(value);
+    resetPage();
+  };
+
+  useEffect(() => {
+    const showPushInbox = (eventCompanyId: number | null) => {
+      if (eventCompanyId && companyId !== eventCompanyId) {
+        toast({
+          title: "Notification from another company",
+          description: "Switch to that company to view its notifications.",
+        });
+        return;
+      }
+      setActiveTabState("all");
+      setHistoryState(true);
+      setPageState({ companyId, cursors: [null] });
+      setOpen(true);
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/notifications", companyId) });
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== "DAKZO_PUSH_OPEN") return;
+      showPushInbox(typeof event.data.companyId === "number" ? event.data.companyId : null);
+    };
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    const query = new URL(window.location.href);
+    if (query.searchParams.has("dakzoNotification")) {
+      const companyHint = Number(query.searchParams.get("dakzoCompany"));
+      query.searchParams.delete("dakzoNotification");
+      query.searchParams.delete("dakzoCompany");
+      window.history.replaceState(window.history.state, "", query.pathname + query.search + query.hash);
+      showPushInbox(Number.isSafeInteger(companyHint) && companyHint > 0 ? companyHint : null);
+    }
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, [companyId, queryClient, toast]);
 
   // Intercompany approve/dismiss state
   const [approveReq, setApproveReq] = useState<ICRequest | null>(null);
@@ -103,21 +102,40 @@ export function useNotificationsCenterState() {
 
   const totalBadge = (unreadData?.count ?? 0) + (icCountData?.count ?? 0);
 
-  // ── Notifications list — always unread only, scoped to current company ────────
+  // ── Notifications list — unread or history, scoped to current company ─────────
   const typeParam = activeTab === "all" || activeTab === "intercompany" ? undefined : activeTab;
 
-  const qKey = companyQueryKey("/api/notifications", companyId, activeTab);
-  const { data: notifList = [], isLoading: notifLoading } = useQuery<NotificationItem[]>({
+  const pageSize = 30;
+  const qKey = companyQueryKey("/api/notifications", companyId, activeTab, history, beforeId);
+  const {
+    data: notificationRows = [],
+    isLoading: notifLoading,
+    isError: notifError,
+    refetch: retryNotifications,
+  } = useQuery<NotificationItem[]>({
     queryKey: qKey,
-    queryFn: async () => {
-      const params = new URLSearchParams({ unread: "true" });
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ unread: String(!history), history: "true", limit: String(pageSize + 1) });
       if (typeParam) params.set("type", typeParam);
-      const r = await fetch(`/api/notifications?${params}`, { credentials: "include" });
-      return r.ok ? r.json() : [];
+      if (beforeId != null) params.set("beforeId", String(beforeId));
+      const r = await fetch(`/api/notifications?${params}`, { credentials: "include", signal });
+      if (!r.ok) throw new Error("Unable to load notifications");
+      return r.json();
     },
     ...liveCountQueryPolicy(60_000),
     enabled: open && activeTab !== "intercompany" && !!companyId,
   });
+
+  const notifList = notificationRows.slice(0, pageSize);
+  const hasNextPage = notificationRows.length > pageSize;
+  const hasPreviousPage = cursors.length > 1;
+  const nextPage = () => {
+    const last = notifList[notifList.length - 1];
+    if (hasNextPage && last) setPageState({ companyId, cursors: [...cursors, last.id] });
+  };
+  const previousPage = () => {
+    if (hasPreviousPage) setPageState({ companyId, cursors: cursors.slice(0, -1) });
+  };
 
   // ── IC requests ───────────────────────────────────────────────────────────────
   const { data: icRequests = [], isLoading: icLoading } = useQuery<ICRequest[]>({
@@ -234,11 +252,18 @@ export function useNotificationsCenterState() {
   };
 
   // ── Render ────────────────────────────────────────────────────────────────────
-  const showNotifEmpty = !notifLoading && notifList.length === 0 && activeTab !== "intercompany";
-  // All items in notifList are unread (we always fetch unread=true)
-  const unreadInView = notifList.length;
+  const showNotifEmpty = !notifLoading && !notifError && notifList.length === 0 && activeTab !== "intercompany";
+  const unreadInView = notifList.filter((item) => !item.isRead).length;
   return {
     activeTab,
+    history,
+    setHistory,
+    notifError,
+    retryNotifications,
+    hasNextPage,
+    hasPreviousPage,
+    nextPage,
+    previousPage,
     approveMutation,
     approveReq,
     confirmBulkDismiss,

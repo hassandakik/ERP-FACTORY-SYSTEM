@@ -3,16 +3,16 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
-import { handleGetFactoryCustomersIdStatementExportPdfStep6 } from "./handleGetFactoryCustomersIdStatementExportPdfStep6";
-import { handleGetFactoryCustomersIdStatementExportPdfStep7 } from "./handleGetFactoryCustomersIdStatementExportPdfStep7";
-import { handleGetFactoryCustomersIdStatementExportPdfStep8 } from "./handleGetFactoryCustomersIdStatementExportPdfStep8";
+import { writeStatementCustomerLegalName } from "./writeStatementCustomerLegalName";
+import { startCustomerStatementPdf } from "./startCustomerStatementPdf";
+import { createStatementCellHelpers } from "./createStatementCellHelpers";
 
 export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
   // ── Customer Statement: PDF Export ──────────────────────────────────────
   app.get("/api/factory/customers/:id/statement/export-pdf", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step6Result = await handleGetFactoryCustomersIdStatementExportPdfStep7(req, res);
-      if (step6Result.done) return step6Result.value;
+      const statementPdf = await startCustomerStatementPdf(req, res);
+      if (statementPdf.done) return statementPdf.value;
       const {
         doc,
         custHasArabicFont,
@@ -44,18 +44,15 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
         colAlignArr,
         CP,
         ROW_PAD,
-      } = step6Result;
+      } = statementPdf;
       const MIN_ROW = 14; // minimum row height
       const HDR_H = 16; // table column-header height
       const FS = 7.5; // body font size
 
       let y = MARGIN;
 
-      const step7Result = handleGetFactoryCustomersIdStatementExportPdfStep8(
-        { custHasArabicFont, custHasAr, doc, custShape },
-        FS
-      );
-      const { cellRender, cellH } = step7Result;
+      const statementCellHelpers = createStatementCellHelpers({ custHasArabicFont, custHasAr, doc, custShape }, FS);
+      const { cellRender, cellH } = statementCellHelpers;
 
       // ── Helper: draw table column header (updates y) ──
       const drawTableHdr = () => {
@@ -108,7 +105,7 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
 
       // ── Customer info line ──
       doc.fillColor("#000000").font("Helvetica").fontSize(9).text("Customer:  ", MARGIN, y, { continued: true });
-      handleGetFactoryCustomersIdStatementExportPdfStep6({ customer, custHasArabicFont, custHasAr, doc, custShape });
+      writeStatementCustomerLegalName({ customer, custHasArabicFont, custHasAr, doc, custShape });
       y += 14;
 
       // ── Period / filter info ──

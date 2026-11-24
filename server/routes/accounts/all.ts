@@ -11,8 +11,8 @@ import { requireAuth } from "../../auth";
 import { requireFactoryPageAccess } from "../../lib/factoryAccessControl";
 import { getMonetaryFxValuation } from "../../services/accounting/monetaryFxValuationService";
 import { applyCurrentAccountsFxOverlay } from "../../services/accounting/monetaryFxReportOverlay";
-import { serveAccountListForCompanyStep1 } from "./serveAccountListForCompanyStep1";
-import { serveAccountListForCompanyStep2 } from "./serveAccountListForCompanyStep2";
+import { loadAccountListBalances } from "./loadAccountListBalances";
+import { buildAccountListEntries } from "./buildAccountListEntries";
 
 export async function serveAccountListForCompany(
   req: Request,
@@ -21,7 +21,7 @@ export async function serveAccountListForCompany(
   attempt = 0
 ): Promise<unknown> {
   try {
-    const step1Result = await serveAccountListForCompanyStep1(req, companyId);
+    const accountListBalancesResult = await loadAccountListBalances(req, companyId);
     const {
       analyticsProfile,
       bookBalanceRequested,
@@ -39,8 +39,8 @@ export async function serveAccountListForCompany(
       customerByLedger,
       displayedCustomerFigures,
       engineFigures,
-    } = step1Result;
-    const step2Result = await serveAccountListForCompanyStep2(
+    } = accountListBalancesResult;
+    const accountListEntriesResult = await buildAccountListEntries(
       {
         engineFigures,
         ledgers,
@@ -58,7 +58,7 @@ export async function serveAccountListForCompany(
       },
       companyId
     );
-    const { accounts, supplierAccountsList } = step2Result;
+    const { accounts, supplierAccountsList } = accountListEntriesResult;
 
     // Phase 4: current USD presentation only. Never restate the accounting
     // opening, historical book movement, date-filtered closing, or memo.

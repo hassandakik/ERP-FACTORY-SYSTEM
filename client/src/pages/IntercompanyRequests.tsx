@@ -10,9 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { CheckCircle, ArrowRight } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { IntercompanyRequestsSection1 } from "./IntercompanyRequestsSection1";
-import { IntercompanyRequestsSection2 } from "./IntercompanyRequestsSection2";
-import { useIntercompanyRequestsPart1 } from "./useIntercompanyRequestsPart1";
+import { IntercompanyRequestActions } from "./IntercompanyRequestActions";
+import { IntercompanyRequestDismissDialog } from "./IntercompanyRequestDismissDialog";
+import { useIntercompanyRequestsData } from "./useIntercompanyRequestsData";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "approved")
@@ -23,7 +23,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function IntercompanyRequests() {
-  const step1Result = useIntercompanyRequestsPart1();
+  const intercompanyRequestsData = useIntercompanyRequestsData();
   const {
     statusFilter,
     setStatusFilter,
@@ -46,7 +46,7 @@ export default function IntercompanyRequests() {
     dismissMutation,
     handleApprove,
     handleDismiss,
-  } = step1Result;
+  } = intercompanyRequestsData;
 
   return (
     <div className="space-y-4 max-w-5xl mx-auto sm:p-6">
@@ -141,7 +141,7 @@ export default function IntercompanyRequests() {
                 )}
 
                 {req.status === "pending" && (
-                  <IntercompanyRequestsSection1
+                  <IntercompanyRequestActions
                     setApproveDialogRequest={setApproveDialogRequest}
                     req={req}
                     setSelectedAccountId={setSelectedAccountId}
@@ -244,7 +244,7 @@ export default function IntercompanyRequests() {
       </Dialog>
 
       {/* Dismiss Dialog */}
-      <IntercompanyRequestsSection2
+      <IntercompanyRequestDismissDialog
         dismissDialogRequest={dismissDialogRequest}
         setDismissDialogRequest={setDismissDialogRequest}
         dismissNote={dismissNote}

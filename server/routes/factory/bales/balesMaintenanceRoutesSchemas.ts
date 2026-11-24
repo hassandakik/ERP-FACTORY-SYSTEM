@@ -1,6 +1,6 @@
 /**
  * Request schemas for the bale maintenance routes in ./balesMaintenanceRoutes.ts
- * and ./registerBalesMaintenanceRoutesPart1.ts. The handlers keep parseId,
+ * and ./registerBaleWorkerAndWeightRoutes.ts. The handlers keep parseId,
  * their Number()/parseMoneyInput conversions and their own 400 messages; the
  * schemas pin the shape the factory screens send.
  */

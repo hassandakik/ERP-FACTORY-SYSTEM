@@ -1,10 +1,10 @@
 // Extracted from ./CreditNoteTab.tsx to keep that module under the source-size cap.
 import { type CreditNoteFormData, type CreditNoteTabProps } from "./CreditNoteTabTypes";
-import { useCreditNoteTabStatePart1 } from "./useCreditNoteTabStatePart1";
-import { useCreditNoteTabStatePart2 } from "./useCreditNoteTabStatePart2";
+import { useCreditNoteFormState } from "./useCreditNoteFormState";
+import { useCreditNoteCartActions } from "./useCreditNoteCartActions";
 
 export function useCreditNoteTabState({ allAccounts, editVoucherId }: CreditNoteTabProps) {
-  const step1Result = useCreditNoteTabStatePart1(editVoucherId);
+  const creditNoteFormState = useCreditNoteFormState(editVoucherId);
   const {
     toast,
     items,
@@ -32,9 +32,9 @@ export function useCreditNoteTabState({ allAccounts, editVoucherId }: CreditNote
     editLoading,
     noteCurrency,
     noteRate,
-  } = step1Result;
+  } = creditNoteFormState;
 
-  const step2Result = useCreditNoteTabStatePart2({
+  const creditNoteCartActions = useCreditNoteCartActions({
     locationInventory,
     allStockItems,
     searchTerm,
@@ -58,7 +58,8 @@ export function useCreditNoteTabState({ allAccounts, editVoucherId }: CreditNote
     locations,
     searchInputRef,
   });
-  const { filteredItems, createCreditNoteMutation, updateCreditNoteMutation, resetForm, addItemToCart } = step2Result;
+  const { filteredItems, createCreditNoteMutation, updateCreditNoteMutation, resetForm, addItemToCart } =
+    creditNoteCartActions;
 
   const removeItem = (index: number) => setItems((previous) => previous.filter((_, itemIndex) => itemIndex !== index));
   const updateItemInventoryCost = (index: number, newCost: string) =>

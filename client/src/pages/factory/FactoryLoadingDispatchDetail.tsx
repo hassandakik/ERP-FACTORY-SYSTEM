@@ -9,7 +9,7 @@ import FactoryLoadingDispatchFinance from "./FactoryLoadingDispatchFinance";
 import FactoryLoadingDispatchPostingPanel from "./FactoryLoadingDispatchPostingPanel";
 import { fromTrip, numberValue, printNumber, TripStatusBadge, tripPath } from "./FactoryLoadingDispatchTripEditor";
 import { useFactoryLoadingDispatchState } from "./useFactoryLoadingDispatchState";
-import { FactoryLoadingDispatchDetailSection1 } from "./FactoryLoadingDispatchDetailSection1";
+import { FactoryLoadingDispatchTripSummary } from "./FactoryLoadingDispatchTripSummary";
 
 type State = ReturnType<typeof useFactoryLoadingDispatchState>;
 
@@ -124,7 +124,7 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
         </CardContent>
       </Card>
 
-      <FactoryLoadingDispatchDetailSection1
+      <FactoryLoadingDispatchTripSummary
         selectedTrip={selectedTrip}
         formatDisplayDateTime={formatDisplayDateTime}
         tripsQuery={tripsQuery}

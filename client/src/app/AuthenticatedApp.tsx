@@ -14,6 +14,7 @@ import { AppLoadingState } from "./AppLoadingState";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
 import { useErpScrollRestoration } from "./useErpScrollRestoration";
+import { preservePushNotificationIntent } from "@/lib/pushNotificationIntent";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -47,7 +48,6 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
   if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
-
   const isAdminOwner = user.role === "Admin" || user.role === "Owner" || user.role === "Developer";
   const routeState = resolveAuthenticatedAppRoute({
     currentLocation,
@@ -61,10 +61,10 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   });
 
   if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
-  if (routeState.decision.kind === "bootstrap-error") {
+  if (routeState.decision.kind === "bootstrap-error")
     return <AppLoadingState message="Loading Factory access" showRecovery />;
-  }
-  if (routeState.decision.kind === "redirect") return <Redirect replace to={routeState.decision.to} />;
+  if (routeState.decision.kind === "redirect")
+    return <Redirect replace to={preservePushNotificationIntent(routeState.decision.to, window.location.search)} />;
 
   const leaveConfirmDialog = (
     <AppLeaveConfirmDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm} onConfirm={handleConfirmLeave} />

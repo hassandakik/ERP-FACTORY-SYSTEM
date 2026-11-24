@@ -24,12 +24,12 @@
  */
 
 import {
-  priceRetailCartPart1,
+  prepareRetailCartPricing,
   roundRetailMoney,
   type RetailLinePricingInput,
   type RetailOrderDiscountInput,
   type RetailTaxInput,
-} from "./priceRetailCartPart1";
+} from "./prepareRetailCartPricing";
 export {
   roundRetailMoney,
   type RetailLineDiscountInputType,
@@ -39,7 +39,7 @@ export {
   type RetailLinePricingInput,
   type RetailOrderDiscountInput,
   type RetailTaxInput,
-} from "./priceRetailCartPart1";
+} from "./prepareRetailCartPricing";
 
 export type RetailLineDiscountSnapshotType = "none" | "percent" | "fixed" | "override" | "promotion";
 
@@ -98,7 +98,7 @@ export function priceRetailCart(
   orderDiscount: RetailOrderDiscountInput | null | undefined,
   tax: RetailTaxInput
 ): RetailPricedCart {
-  const { taxRate, taxDivisor, working, orderDiscountCents } = priceRetailCartPart1(inputLines, orderDiscount, tax);
+  const { taxRate, taxDivisor, working, orderDiscountCents } = prepareRetailCartPricing(inputLines, orderDiscount, tax);
 
   // ── Tax ────────────────────────────────────────────────────────────────────
   for (const line of working) {

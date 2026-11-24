@@ -1,9 +1,9 @@
-import { useFactoryWorkerDetailModelPart1 } from "./useFactoryWorkerDetailModelPart1";
-import { useFactoryWorkerDetailModelPart2 } from "./useFactoryWorkerDetailModelPart2";
-import { useFactoryWorkerDetailModelPart3 } from "./useFactoryWorkerDetailModelPart3";
+import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
+import { useFactoryWorkerDetailMutations } from "./useFactoryWorkerDetailMutations";
+import { useFactoryWorkerDetailSettlement } from "./useFactoryWorkerDetailSettlement";
 import { buildFactoryWorkerDetailModelResult } from "./useFactoryWorkerDetailModelResult";
 export function useFactoryWorkerDetailModel() {
-  const part1 = useFactoryWorkerDetailModelPart1();
+  const part1 = useFactoryWorkerDetailState();
   const {
     docInputRef,
     endCashAccountId,
@@ -45,7 +45,7 @@ export function useFactoryWorkerDetailModel() {
     workerAdvances,
     workerId,
   } = part1;
-  const part2 = useFactoryWorkerDetailModelPart2({
+  const part2 = useFactoryWorkerDetailMutations({
     docInputRef,
     recordChanges,
     setAdvanceAmount,
@@ -71,7 +71,7 @@ export function useFactoryWorkerDetailModel() {
     worker,
     workerId,
   });
-  const part3 = useFactoryWorkerDetailModelPart3({
+  const part3 = useFactoryWorkerDetailSettlement({
     endCashAccountId,
     endEnd,
     endResult,

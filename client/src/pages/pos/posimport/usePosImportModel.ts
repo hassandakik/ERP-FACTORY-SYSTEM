@@ -1,5 +1,5 @@
-import { usePosImportModelPart1 } from "./usePosImportModelPart1";
-import { usePosImportModelPart2 } from "./usePosImportModelPart2";
+import { usePosImportState } from "./usePosImportState";
+import { usePosImportSubmission } from "./usePosImportSubmission";
 
 export function usePosImportModel() {
   const {
@@ -51,7 +51,7 @@ export function usePosImportModel() {
     toast,
     validateMutation,
     validationResult,
-  } = usePosImportModelPart1();
+  } = usePosImportState();
   const {
     creditImportMutation,
     downloadTemplate,
@@ -65,7 +65,7 @@ export function usePosImportModel() {
     isValidated,
     skipPrint,
     toggleCreditSale,
-  } = usePosImportModelPart2({
+  } = usePosImportSubmission({
     applicableExchangeRate,
     clientRequestIdRef,
     customers,

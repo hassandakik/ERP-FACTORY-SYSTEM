@@ -1,6 +1,6 @@
 /**
  * GET /api/factory/staff-tracking and /production-target-defaults
- * (registerFactoryStaffTrackingRoutesPart1) through the real app in one
+ * (registerStaffTrackingReadRoutes) through the real app in one
  * rolled-back transaction: period and tab refusals, attendance daily and
  * weekly pages, Production Targets daily rows (defaults, day overrides,
  * linked workers sharing output, new joiners, absences), finalized days that

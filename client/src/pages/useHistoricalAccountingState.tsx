@@ -139,7 +139,7 @@ export function HistoricalAccountingSection({
   );
 }
 
-export function HistoricalAccountingSection2({
+export function HistoricalTrialBalanceTable({
   accounts,
 }: Pick<ReturnType<typeof useHistoricalAccountingState>, "accounts">) {
   return (

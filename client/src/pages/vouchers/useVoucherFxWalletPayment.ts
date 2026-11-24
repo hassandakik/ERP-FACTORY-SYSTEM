@@ -11,8 +11,8 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { format } from "date-fns";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
-import { useVoucherFxWalletPaymentPart1 } from "./useVoucherFxWalletPaymentPart1";
-import { useVoucherFxWalletPaymentPart2 } from "./useVoucherFxWalletPaymentPart2";
+import { useVoucherFxWallets } from "./useVoucherFxWallets";
+import { useVoucherFxWalletSelection } from "./useVoucherFxWalletSelection";
 
 type ApiRequest = (method: string, url: string, body?: unknown) => Promise<Response>;
 type Toast = (options: { title: string; description?: string; variant?: "destructive" }) => unknown;
@@ -42,7 +42,7 @@ export function useVoucherFxWalletPayment({
   form: UseFormReturn<VoucherFormData>;
   payFromAccounts: CombinedAccount[];
 }) {
-  const step1Result = useVoucherFxWalletPaymentPart1(selectedCompany, isFactoryMode, isFactoryCompany, isPOS);
+  const fxWalletData = useVoucherFxWallets(selectedCompany, isFactoryMode, isFactoryCompany, isPOS);
   const {
     fxPaymentRate,
     setFxPaymentRate,
@@ -51,8 +51,8 @@ export function useVoucherFxWalletPayment({
     fxPaymentRequestRef,
     fxWallets,
     fxWalletsLoading,
-  } = step1Result;
-  const step2Result = useVoucherFxWalletPaymentPart2(
+  } = fxWalletData;
+  const fxSelection = useVoucherFxWalletSelection(
     { fxWallets },
     activeTab,
     voucherIdToEdit,
@@ -70,7 +70,7 @@ export function useVoucherFxWalletPayment({
     fxSupplierBalance,
     fxSupplierBalancePending,
     fxSupplierBalanceError,
-  } = step2Result;
+  } = fxSelection;
   const fxSupplierEurBalance = fxSupplierBalance?.fxEurPayable?.eligible
     ? Math.max(0, Number(fxSupplierBalance.fxEurPayable.balance))
     : 0;

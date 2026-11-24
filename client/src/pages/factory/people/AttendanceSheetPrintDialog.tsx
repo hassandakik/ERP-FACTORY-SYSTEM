@@ -62,17 +62,17 @@ export function AttendanceSheetPrintDialog({
       });
     } else if (kind === "excel-blank" || kind === "excel-results") {
       const results = kind === "excel-results";
-      void exportWeeklyExcel(
-        rows,
+      void exportWeeklyExcel({
+        workers: rows,
         weekDays,
-        "",
+        shift: "",
         lang,
-        results ? "results" : "blank",
-        results ? attendanceMap : {},
-        results ? notesMap : {},
+        type: results ? "results" : "blank",
+        attendanceMap: results ? attendanceMap : {},
+        notesMap: results ? notesMap : {},
         selectedDate,
-        "employee"
-      ).catch((error: unknown) =>
+        kind: "employee",
+      }).catch((error: unknown) =>
         toast({
           title: "Export failed",
           description: error instanceof Error ? error.message : "Please try again.",

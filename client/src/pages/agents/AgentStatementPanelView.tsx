@@ -6,8 +6,8 @@ import { drCrClass } from "@/lib/formatNumber";
 import { useReactToPrint } from "react-to-print";
 import { balanceSideLabel } from "./agentStatementMath";
 import { type AgentStatementPanelProps } from "./AgentStatementPanelTypes";
-import { AgentStatementPanelSection1 } from "./AgentStatementPanelSection1";
-import { AgentStatementPanelSection2 } from "./AgentStatementPanelSection2";
+import { AgentStatementPanelHeader } from "./AgentStatementPanelHeader";
+import { AgentStatementTransactionsTable } from "./AgentStatementTransactionsTable";
 
 export function AgentStatementPanel({
   companyName,
@@ -57,7 +57,7 @@ export function AgentStatementPanel({
       data-testid="agent-statement-panel"
     >
       {/* Header */}
-      <AgentStatementPanelSection1
+      <AgentStatementPanelHeader
         phone={phone}
         onClearAccount={onClearAccount}
         selectedAccount={selectedAccount}
@@ -200,7 +200,7 @@ export function AgentStatementPanel({
           </div>
         </div>
 
-        <AgentStatementPanelSection2
+        <AgentStatementTransactionsTable
           transactionsLoading={transactionsLoading}
           selectedAccount={selectedAccount}
           openingBalance={openingBalance}

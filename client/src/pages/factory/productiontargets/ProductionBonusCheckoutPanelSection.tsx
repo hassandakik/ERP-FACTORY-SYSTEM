@@ -88,7 +88,7 @@ export function ProductionBonusCheckoutPanelSection({
   );
 }
 
-export function ProductionBonusCheckoutPanelSection2({
+export function ProductionBonusCheckoutFilters({
   allSelected,
   manualMode,
   search,
@@ -168,7 +168,7 @@ export function ProductionBonusCheckoutPanelSection2({
   );
 }
 
-export function ProductionBonusCheckoutPanelSection3({
+export function ProductionBonusCheckoutPeriodControls({
   from,
   method,
   setFrom,
@@ -246,7 +246,7 @@ export function ProductionBonusCheckoutPanelSection3({
   );
 }
 
-export function ProductionBonusCheckoutPanelSection4({
+export function ProductionBonusCheckoutModeToggle({
   manualMode,
   setManualMode,
   setShowAll,

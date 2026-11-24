@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { fmtNum } from "./transporterstatement/utils";
 import { SettingsPopover } from "./transporterstatement/components/SettingsPopover";
 import { useTransporterStatementModel } from "./TransporterStatementModel";
-import { TransporterStatementSection1 } from "./TransporterStatementSection1";
+import { TransporterStatementTable } from "./TransporterStatementTable";
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export default function TransporterStatement({ embedded }: { embedded?: boolean }) {
@@ -200,7 +200,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
         )}
 
         {/* ── Table ────────────────────────────────────── */}
-        <TransporterStatementSection1 m={m} />
+        <TransporterStatementTable m={m} />
 
         {/* Print footer */}
         <div className="print-footer hidden print:block">

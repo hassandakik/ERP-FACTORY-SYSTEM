@@ -1,6 +1,6 @@
-import { useFactoryPendingInvoiceVerifyModelPart1 } from "./useFactoryPendingInvoiceVerifyModelPart1";
-import { useFactoryPendingInvoiceVerifyModelPart2 } from "./useFactoryPendingInvoiceVerifyModelPart2";
-import { useFactoryPendingInvoiceVerifyModelPart3 } from "./useFactoryPendingInvoiceVerifyModelPart3";
+import { useFactoryPendingInvoiceVerifyData } from "./useFactoryPendingInvoiceVerifyData";
+import { useFactoryPendingInvoiceVerifyMutations } from "./useFactoryPendingInvoiceVerifyMutations";
+import { useFactoryPendingInvoiceVerifyExports } from "./useFactoryPendingInvoiceVerifyExports";
 
 export function useFactoryPendingInvoiceVerifyModel() {
   const {
@@ -79,7 +79,7 @@ export function useFactoryPendingInvoiceVerifyModel() {
     verificationLoading,
     verifyMutation,
     viewedMasterProforma,
-  } = useFactoryPendingInvoiceVerifyModelPart1();
+  } = useFactoryPendingInvoiceVerifyData();
   const {
     applyProductionPricesMutation,
     applyProformaMutation,
@@ -92,7 +92,7 @@ export function useFactoryPendingInvoiceVerifyModel() {
     recoverBalesMutation,
     removeChargeMutation,
     repairPerKgMutation,
-  } = useFactoryPendingInvoiceVerifyModelPart2({
+  } = useFactoryPendingInvoiceVerifyMutations({
     addChargeMutation,
     chargeAmount,
     chargeLedgerAccountId,
@@ -129,7 +129,7 @@ export function useFactoryPendingInvoiceVerifyModel() {
     isVerified,
     totalNotLoadedBales,
     totalNotLoadedWeight,
-  } = useFactoryPendingInvoiceVerifyModelPart3({
+  } = useFactoryPendingInvoiceVerifyExports({
     orderDetail,
     orderId,
     orderLoading,

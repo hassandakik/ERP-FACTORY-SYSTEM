@@ -31,7 +31,7 @@ import { DashboardKPICard } from "./dashboard/components/DashboardKPICard";
 import { FactoryProductionPanel } from "./dashboard/components/FactoryProductionPanel";
 import { useDashboard } from "./dashboard/useDashboard";
 import { getGreeting } from "./dashboard/utils";
-import { DashboardSection1 } from "./DashboardSection1";
+import { DashboardCycleBreakdownPanel } from "./DashboardCycleBreakdownPanel";
 
 export default function Dashboard() {
   const dashboard = useDashboard();
@@ -235,7 +235,7 @@ export default function Dashboard() {
 
       {/* ── Import Cycle Breakdown (expandable, only when imbalanced) ── */}
       {importCycleData && importCycleExpanded && (
-        <DashboardSection1
+        <DashboardCycleBreakdownPanel
           setImportCycleExpanded={setImportCycleExpanded}
           importCycleData={importCycleData}
           formatAmount={formatAmount}

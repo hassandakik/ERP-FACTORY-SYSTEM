@@ -1,6 +1,6 @@
 /**
  * Request schemas for the order pricing routes in ./registerOrderPricingRoutes.ts
- * and ./registerOrderPricingRoutesPart1.ts. The handlers keep their own
+ * and ./registerOrderRepricingRoutes.ts. The handlers keep their own
  * required-field and price checks; these pin the shape.
  */
 import { z } from "zod";

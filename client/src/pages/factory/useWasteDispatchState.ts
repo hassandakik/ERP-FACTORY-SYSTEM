@@ -2,7 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useWasteDispatchStatePart1 } from "./useWasteDispatchStatePart1";
+import { useWasteDispatchData } from "./useWasteDispatchData";
 
 export function useWasteDispatchState() {
   const {
@@ -46,8 +46,8 @@ export function useWasteDispatchState() {
     toggleHistoryItem,
     totalCost,
     totalWeight,
-  } = useWasteDispatchStatePart1();
-  const { deleteDispatchMutation, submitMutation } = useWasteDispatchStatePart2({
+  } = useWasteDispatchData();
+  const { deleteDispatchMutation, submitMutation } = useWasteDispatchMutations({
     dispatchDate,
     notes,
     selected,
@@ -103,7 +103,7 @@ export function useWasteDispatchState() {
   };
 }
 
-function useWasteDispatchStatePart2({
+function useWasteDispatchMutations({
   dispatchDate,
   notes,
   selected,
@@ -114,7 +114,7 @@ function useWasteDispatchStatePart2({
   setSelected,
   toast,
 }: Pick<
-  Awaited<ReturnType<typeof useWasteDispatchStatePart1>>,
+  Awaited<ReturnType<typeof useWasteDispatchData>>,
   | "dispatchDate"
   | "notes"
   | "selected"

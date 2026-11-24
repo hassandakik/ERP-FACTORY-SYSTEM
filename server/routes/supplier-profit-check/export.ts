@@ -11,7 +11,7 @@ import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { NAVY, LIGHT_GOLD, WHITE, applyHeader, sendWorkbook } from "./exportHelpers";
-import { registerSupplierProfitExportRoutesPart1 } from "./registerSupplierProfitExportRoutesPart1";
+import { registerSupplierProfitInternalExportRoutes } from "./registerSupplierProfitInternalExportRoutes";
 
 export function registerSupplierProfitExportRoutes(app: Express, requireAuth: RequestHandler) {
   app.get(
@@ -160,5 +160,5 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
     }
   );
 
-  registerSupplierProfitExportRoutesPart1(app, requireAuth);
+  registerSupplierProfitInternalExportRoutes(app, requireAuth);
 }

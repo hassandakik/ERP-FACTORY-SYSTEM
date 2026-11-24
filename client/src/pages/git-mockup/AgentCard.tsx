@@ -6,9 +6,9 @@ import { AgentCardTransit } from "./AgentCardTransit";
 import type { AgentDutySummary } from "./types";
 import { WARNING_META } from "./types";
 import { useAgentCardState } from "./useAgentCardState";
-import { AgentCardSection, AgentCardSection2 } from "./AgentCardSection";
-import { AgentCardSection1 } from "./AgentCardSection1";
-import { AgentCardSection4 } from "./AgentCardSection4";
+import { AgentCardSection, AgentCardStats } from "./AgentCardSection";
+import { AgentCardNote } from "./AgentCardNote";
+import { ReplacePrepaidContainerDialog } from "./ReplacePrepaidContainerDialog";
 
 export function AgentCard(props: { agent: AgentDutySummary; companyId: number; waGroupChatId?: string }) {
   const {
@@ -124,7 +124,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
             </div>
           </div>
 
-          <AgentCardSection2
+          <AgentCardStats
             activePreviewRows={activePreviewRows}
             agentName={agentName}
             balanceKind={balanceKind}
@@ -145,7 +145,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
           })}
 
           {(editingNote || note) && (
-            <AgentCardSection1
+            <AgentCardNote
               editingNote={editingNote}
               agentName={agentName}
               cancelNote={cancelNote}
@@ -251,7 +251,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
         </div>
       </div>
 
-      <AgentCardSection4
+      <ReplacePrepaidContainerDialog
         replaceTarget={replaceTarget}
         setReplaceTarget={setReplaceTarget}
         setReplaceAmountWarning={setReplaceAmountWarning}

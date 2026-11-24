@@ -16,9 +16,9 @@ import { LoadingCreatedView } from "./entry-views/LoadingCreatedView";
 import { OpenContainerButton } from "./entry-views/OpenContainerButton";
 import { useViewEntryModalModel } from "./ViewEntryModalModel";
 import { ViewEntryVoucherView } from "./ViewEntryVoucherView";
-import { ViewEntryModalSection1 } from "./ViewEntryModalSection1";
-import { ViewEntryModalSection2 } from "./ViewEntryModalSection2";
-import { ViewEntryModalSection3 } from "./ViewEntryModalSection3";
+import { ViewEntryBaleStockSection } from "./ViewEntryBaleStockSection";
+import { ViewEntryOffloadRawStockSection } from "./ViewEntryOffloadRawStockSection";
+import { ViewEntryTransactionDetailsSection } from "./ViewEntryTransactionDetailsSection";
 
 export function ViewEntryModal({
   entry,
@@ -134,7 +134,7 @@ export function ViewEntryModal({
     }, {});
     const sortedGroups = Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
     return (
-      <ViewEntryModalSection1
+      <ViewEntryBaleStockSection
         badgeVariant={badgeVariant}
         badgeClass={badgeClass}
         formatDisplayDate={formatDisplayDate}
@@ -151,7 +151,7 @@ export function ViewEntryModal({
   if (isOffloadRawStock) {
     const c = metaContainerDetail;
     return (
-      <ViewEntryModalSection2
+      <ViewEntryOffloadRawStockSection
         badgeVariant={badgeVariant}
         badgeClass={badgeClass}
         formatDisplayDate={formatDisplayDate}
@@ -280,7 +280,7 @@ export function ViewEntryModal({
   }
 
   return (
-    <ViewEntryModalSection3
+    <ViewEntryTransactionDetailsSection
       badgeVariant={badgeVariant}
       badgeClass={badgeClass}
       entry={entry}

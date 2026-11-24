@@ -17,7 +17,7 @@ import {
 import { and, eq, like, sql } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./userManagementWriteSchemas";
-import { registerUserManagementRoutesPart1 } from "./registerUserManagementRoutesPart1";
+import { registerEmployeeMigrationAndPermissionRoutes } from "./registerEmployeeMigrationAndPermissionRoutes";
 
 export function registerUserManagementRoutes(app: Express) {
   app.get("/api/admin/legacy-employee-accounts", requireAuth, requireRole("Admin"), async (req, res) => {
@@ -80,7 +80,7 @@ export function registerUserManagementRoutes(app: Express) {
     }
   });
 
-  registerUserManagementRoutesPart1(app);
+  registerEmployeeMigrationAndPermissionRoutes(app);
 
   // ==========================================
   // Test Data Import API (for testing Net Profit)

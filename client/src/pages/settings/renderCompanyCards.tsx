@@ -1,0 +1,154 @@
+// Extracted from ./CompaniesTabCompaniesTab.tsx
+import { Edit, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { useCompaniesTabModel } from "./useCompaniesTabModel";
+
+export function renderCompanyCards({
+  companySearch,
+  companies,
+  showInactive,
+  handleEditCompany,
+  setCompanyToDelete,
+  setDeleteConfirmationCode,
+  setForceDeleteWithHistory,
+}: Pick<
+  ReturnType<typeof useCompaniesTabModel>,
+  | "companySearch"
+  | "companies"
+  | "showInactive"
+  | "handleEditCompany"
+  | "setCompanyToDelete"
+  | "setDeleteConfirmationCode"
+  | "setForceDeleteWithHistory"
+>) {
+  const q = companySearch.toLowerCase();
+  const filtered = companies.filter(
+    (c) =>
+      (showInactive ? !c.active : c.active) &&
+      (!q || c.name?.toLowerCase().includes(q) || c.code?.toLowerCase().includes(q))
+  );
+
+  if (filtered.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground text-center py-10">
+        {showInactive ? "No inactive companies match the search." : "No active companies match the search."}
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {filtered.map((company) => {
+        const isFactory = company.companyType === "factory" || company.companyType === "factory_v2";
+        const isProperties = company.companyType === "properties";
+        const isSupplierPartner = company.companyType === "supplier_partner";
+        const isRetail = company.companyType === "retail";
+        const parentCompany = companies.find((candidate) => Number(candidate.id) === Number(company.parentCompanyId));
+        const typeLabel = isFactory
+          ? "Factory"
+          : isProperties
+            ? "Properties"
+            : isSupplierPartner
+              ? "Supplier Partner"
+              : isRetail
+                ? "Retail"
+                : "ERP";
+
+        const accentClass = isFactory
+          ? "bg-orange-500"
+          : isProperties
+            ? "bg-green-500"
+            : isSupplierPartner
+              ? "bg-rose-500"
+              : isRetail
+                ? "bg-sky-500"
+                : "bg-indigo-500";
+
+        const typeBadgeClass = isFactory
+          ? "border-orange-200 text-orange-700 bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:bg-orange-950"
+          : isProperties
+            ? "border-green-200 text-green-700 bg-green-50 dark:border-green-800 dark:text-green-300 dark:bg-green-950"
+            : isSupplierPartner
+              ? "border-rose-200 text-rose-700 bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:bg-rose-950"
+              : isRetail
+                ? "border-sky-200 text-sky-700 bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:bg-sky-950"
+                : "border-indigo-200 text-indigo-700 bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:bg-indigo-950";
+
+        return (
+          <div
+            key={company.id}
+            className="rounded-md border bg-card flex flex-col overflow-hidden"
+            data-testid={`card-company-${company.id}`}
+          >
+            <div className={`h-1.5 w-full ${accentClass}`} />
+
+            <div className="flex flex-col gap-3 p-4 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold text-base leading-tight" data-testid={`text-company-name-${company.id}`}>
+                  {company.name}
+                </p>
+                <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                  <span
+                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${typeBadgeClass}`}
+                    data-testid={`text-company-type-${company.id}`}
+                  >
+                    {typeLabel}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                      company.active
+                        ? "border-emerald-200 text-emerald-700 bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:bg-emerald-950"
+                        : "border-border text-muted-foreground bg-muted"
+                    }`}
+                    data-testid={`text-company-status-${company.id}`}
+                  >
+                    {company.active ? "Active" : "Inactive"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-xs text-muted-foreground space-y-1">
+                <p>
+                  {company.baseCurrency || "USD"}
+                  {company.displayCurrency && company.displayCurrency !== "none" ? ` · ${company.displayCurrency}` : ""}
+                </p>
+                {!isProperties && (
+                  <p data-testid={`text-company-parent-${company.id}`}>
+                    Parent: {parentCompany ? `${parentCompany.name} (${parentCompany.code})` : "Standalone / No Parent"}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="border-t px-4 py-2 flex justify-end gap-1">
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => handleEditCompany(company)}
+                data-testid={`button-edit-company-${company.id}`}
+                title="Edit company"
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              {!company.active && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => {
+                    setCompanyToDelete(company);
+                    setDeleteConfirmationCode("");
+                    setForceDeleteWithHistory(false);
+                  }}
+                  data-testid={`button-delete-company-${company.id}`}
+                  title="Delete company"
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

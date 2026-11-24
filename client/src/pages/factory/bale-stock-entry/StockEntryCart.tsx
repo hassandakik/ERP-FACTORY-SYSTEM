@@ -17,12 +17,7 @@ import {
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BaleLogoPickerPopover } from "./BaleLogoPickerPopover";
-import {
-  StockEntryCartSection1,
-  type CartItem,
-  type WorkerOption,
-  type CustomerOption,
-} from "./StockEntryCartSection1";
+import { StockEntryCartTable, type CartItem, type WorkerOption, type CustomerOption } from "./StockEntryCartTable";
 
 export function StockEntryCart({
   cart,
@@ -231,7 +226,7 @@ export function StockEntryCart({
           )}
         </div>
       ) : (
-        <StockEntryCartSection1
+        <StockEntryCartTable
           cart={cart}
           onUpdateQty={onUpdateQty}
           onSetQty={onSetQty}

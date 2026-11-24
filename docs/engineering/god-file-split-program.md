@@ -5,8 +5,7 @@ The repository carried 136 files of 1,000+ lines when this started — about
 program for splitting them and, more importantly, the safety harness that makes
 those splits verifiable rather than hopeful.
 
-Phases 0, 1 and 2 are complete. Phases 3 and 4 are in progress; 3b and 5 have
-not been started.
+This document records the historical 900-line split program. Its older phase tables and measurements below are historical snapshots, not current backlog. The current application source-size policy is 300/500; see [the application policy](code-file-line-policy-phase1.md). The 900-line repository backstop and explicit architecture boundaries remain additional safeguards.
 
 **Backlog: 0 files, 0 lines over the limit** (from 162 and 102,337).
 `npm run audit:god-files` prints the current figure; the ceiling is asserted in
@@ -152,7 +151,7 @@ npm run audit:god-files
 | 3b | Services, storage, `server/index.ts` | **Not started** — 16 files, 7,227 lines. Not routes, so the manifest does not cover them. |
 | 4 | Page components | **Stalled by design — 54 files, 31,109 lines.** Every compiler-verifiable seam has been taken; the rest is component-boundary design. |
 | 5 | `shared/schema/*.ts` | **Not started** — 2 files, 3,622 lines. Highest blast radius, lowest urgency. Barrel must preserve every export name. |
-| 6 | Tighten the ratchet | Lower `softMaxLines` as the backlog empties. |
+| 6 | Tighten the ratchet | Historical backstop tightening; application thresholds are now owned by code-line-policy. |
 | — | Oversized test files | **Not started** — 4 files, 1,207 lines. Unassigned in the original plan but ratcheted like everything else, so they block reaching zero. |
 
 The backlog started at **162 files and 102,337 excess lines**. It now stands at

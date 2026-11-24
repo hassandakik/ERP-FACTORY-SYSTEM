@@ -20,7 +20,7 @@ import {
   sendPriorityConflict,
   uniqueConstraint,
 } from "./disableStalePriorityScanConfigs";
-import { registerPriorityScanConfigRoutesPart1 } from "./registerPriorityScanConfigRoutesPart1";
+import { registerPriorityPrintPreflightRoutes } from "./registerPriorityPrintPreflightRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 
@@ -39,11 +39,11 @@ const savePriorityScanConfigInput = {
 const clearPriorityScanConfigInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerPriorityScanConfigRoutes(app: Express) {
-  registerPriorityScanConfigRoutesPart1(app);
-  registerPriorityScanConfigRoutesPart2(app);
+  registerPriorityPrintPreflightRoutes(app);
+  registerPriorityScanOrderConfigRoutes(app);
 }
 
-function registerPriorityScanConfigRoutesPart2(app: Express) {
+function registerPriorityScanOrderConfigRoutes(app: Express) {
   app.put(
     PRIORITY_SCAN_ORDER_PATH,
     requireAuth,

@@ -14,5 +14,5 @@
  * file may load before index.css.
  */
 @layer theme, base, components, utilities;
-@import "./mobile-browser-compatPart1.css";
-@import "./mobile-browser-compatPart2.css";
+@import "./mobile-browser-compat-layout.css";
+@import "./mobile-browser-compat-phone-fixes.css";

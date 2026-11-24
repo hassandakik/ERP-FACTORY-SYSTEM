@@ -24,8 +24,8 @@ import { sendWhatsAppFileToChatId } from "../services/whatsappService";
 import { generateNetPositionExcel } from "../helpers/generateNetPositionExcel";
 import { generateStockPdf } from "../helpers/generateStockPdf";
 import { getClientDate } from "../lib/dateUtils";
-import { registerWhatsAppRoutesPart1 } from "./registerWhatsAppRoutesPart1";
-import { registerWhatsAppRoutesPart2 } from "./registerWhatsAppRoutesPart2";
+import { registerWhatsAppSettingsRoutes } from "./registerWhatsAppSettingsRoutes";
+import { registerWhatsAppReportTriggerRoutes } from "./registerWhatsAppReportTriggerRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -40,12 +40,12 @@ const sendStockReportInput = {
 } satisfies RequestSchemas;
 
 export function registerWhatsAppRoutes(app: Express) {
-  registerWhatsAppRoutesPart1(app);
-  registerWhatsAppRoutesPart2(app);
-  registerWhatsAppRoutesPart3(app);
+  registerWhatsAppSettingsRoutes(app);
+  registerWhatsAppReportTriggerRoutes(app);
+  registerWhatsAppRecipientRoutes(app);
 }
 
-function registerWhatsAppRoutesPart3(app: Express) {
+function registerWhatsAppRecipientRoutes(app: Express) {
   // ── Send Stock + Net Position to one specific group ─────────────────────────
 
   app.post(

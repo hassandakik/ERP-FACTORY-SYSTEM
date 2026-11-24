@@ -21,7 +21,7 @@ import {
 import { fmt } from "../utils";
 
 import type { AuditAdvance } from "../types";
-import { RepaymentAuditDialogSection1 } from "./RepaymentAuditDialogSection1";
+import { RepaymentAuditSummary } from "./RepaymentAuditSummary";
 export function RepaymentAuditDialog({
   auditCashBalance,
   auditData,
@@ -94,7 +94,7 @@ export function RepaymentAuditDialog({
             }
 
             return (
-              <RepaymentAuditDialogSection1
+              <RepaymentAuditSummary
                 summary={summary}
                 auditAdvances={auditAdvances}
                 cashAccounts={cashAccounts}

@@ -1,8 +1,8 @@
 // Extracted from ./FactoryWorkerAttendanceReportSection.tsx
 import {
-  useFactoryWorkerAttendanceReportStatePart1,
-  useFactoryWorkerAttendanceReportStatePart2,
-} from "./useFactoryWorkerAttendanceReportStatePart1";
+  useFactoryWorkerAttendanceReportModel,
+  useFactoryWorkerAttendanceReportStats,
+} from "./useFactoryWorkerAttendanceReportModel";
 
 export function useFactoryWorkerAttendanceReportState() {
   const {
@@ -36,7 +36,7 @@ export function useFactoryWorkerAttendanceReportState() {
     setHideFullAbsent,
     setMode,
     setPending,
-  } = useFactoryWorkerAttendanceReportStatePart1();
+  } = useFactoryWorkerAttendanceReportModel();
   const {
     absentCount,
     filteredWorkers,
@@ -46,7 +46,7 @@ export function useFactoryWorkerAttendanceReportState() {
     rangeLabel,
     salaryKpi,
     sortedWorkers,
-  } = useFactoryWorkerAttendanceReportStatePart2({ customEnd, customStart, data, filter, hideFullAbsent, mode });
+  } = useFactoryWorkerAttendanceReportStats({ customEnd, customStart, data, filter, hideFullAbsent, mode });
   return {
     absentCount,
     approvalDates,

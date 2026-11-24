@@ -12,7 +12,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { getCompanyRow, logRun, ensureTargetStockItems } from "./_helpers";
-import { registerSpMigrationStockRoutesPart1 } from "./registerSpMigrationStockRoutesPart1";
+import { registerSpMigrationStockOpeningRoutes } from "./registerSpMigrationStockOpeningRoutes";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // Requires { sourceCompanyId, targetCompanyId, companyNameConfirm, confirmation: "MIGRATE" };
@@ -108,5 +108,5 @@ export function registerSpMigrationStockRoutes(app: Express) {
     }
   );
 
-  registerSpMigrationStockRoutesPart1(app);
+  registerSpMigrationStockOpeningRoutes(app);
 }

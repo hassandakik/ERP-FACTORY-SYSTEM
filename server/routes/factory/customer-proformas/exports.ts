@@ -19,7 +19,7 @@ import { eq, and, inArray } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
 import { toMoney } from "../../../lib/money";
-import { registerFactoryCustomerProformaExportRoutesPart1 } from "./registerFactoryCustomerProformaExportRoutesPart1";
+import { registerProformaPdfExportRoute } from "./registerProformaPdfExportRoute";
 
 export function registerFactoryCustomerProformaExportRoutes(app: Express) {
   app.get("/api/factory/customer-proformas/:id/export/excel", requireAuth, async (req: Request, res: Response) => {
@@ -223,5 +223,5 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
     }
   });
 
-  registerFactoryCustomerProformaExportRoutesPart1(app);
+  registerProformaPdfExportRoute(app);
 }

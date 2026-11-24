@@ -4,7 +4,7 @@ import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { collectContainerOffloadParentAgentIds } from "../../services/containers/containerOffloadLifecyclePolicy";
-import { guardContainerOffloadStep1 } from "./guardContainerOffloadStep1";
+import { validateContainerOffloadRequest } from "./validateContainerOffloadRequest";
 
 function uniquePositiveIds(values: unknown[]): number[] {
   return [...new Set(values.map(Number).filter((value) => Number.isInteger(value) && value > 0))].sort(
@@ -85,9 +85,17 @@ async function guardContainerOffload(req: Request, res: Response, next: NextFunc
     await client.query("BEGIN");
     transactionOpen = true;
 
-    const step1Result = await guardContainerOffloadStep1(res, release, client, containerId, companyId, locationId, req);
-    if (step1Result.done) return step1Result.value;
-    const { purchaseOrders } = step1Result;
+    const containerOffloadRequestResult = await validateContainerOffloadRequest(
+      res,
+      release,
+      client,
+      containerId,
+      companyId,
+      locationId,
+      req
+    );
+    if (containerOffloadRequestResult.done) return containerOffloadRequestResult.value;
+    const { purchaseOrders } = containerOffloadRequestResult;
 
     const ownFreightAccountIds = uniquePositiveIds(
       purchaseOrders.rows.filter((row) => row.freight_paid_by === "own").map((row) => row.freight_own_account_id)

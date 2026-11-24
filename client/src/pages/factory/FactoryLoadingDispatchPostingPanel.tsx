@@ -19,11 +19,11 @@ import {
 } from "@/components/ui/dialog";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import {
-  useFactoryLoadingDispatchPostingPanelPart1,
+  useFactoryLoadingDispatchPosting,
   roleCanPost,
   errorText,
   type Props,
-} from "./useFactoryLoadingDispatchPostingPanelPart1";
+} from "./useFactoryLoadingDispatchPosting";
 
 const dollars = (n: string | undefined) => {
   const value = Number(n ?? "");
@@ -32,7 +32,7 @@ const dollars = (n: string | undefined) => {
     : "—";
 };
 export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId, companyId, status, role }: Props) {
-  const step1Result = useFactoryLoadingDispatchPostingPanelPart1(orderId, dispatchId, companyId, role, status);
+  const dispatchPosting = useFactoryLoadingDispatchPosting(orderId, dispatchId, companyId, role, status);
   const {
     mode,
     setMode,
@@ -49,7 +49,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
     submitDisabled,
     exportingInvoice,
     exportTripInvoice,
-  } = step1Result;
+  } = dispatchPosting;
   const existingPostings = history.data?.postings ?? [];
 
   if (!roleCanPost(role)) return null;

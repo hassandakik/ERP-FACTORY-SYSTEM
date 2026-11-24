@@ -21,14 +21,18 @@ import {
   styleData,
   type MixBatchCostSourceRow,
 } from "./mixBatchCostExportGroupDailySupplierCosts";
-import { exportMixBatchCostAnalysisStep1 } from "./exportMixBatchCostAnalysisStep1";
+import { createMixBatchCostAnalysisWorkbook } from "./createMixBatchCostAnalysisWorkbook";
 
 export async function exportMixBatchCostAnalysis(
   batches: MixBatchRow[],
   requestedMonth: string,
   sources: MixBatchCostSourceRow[] = []
 ): Promise<void> {
-  const step1Result = await exportMixBatchCostAnalysisStep1(batches, requestedMonth, sources);
+  const createMixBatchCostAnalysisWorkbookResult = await createMixBatchCostAnalysisWorkbook(
+    batches,
+    requestedMonth,
+    sources
+  );
   const {
     writeFile,
     workbook,
@@ -50,7 +54,7 @@ export async function exportMixBatchCostAnalysis(
     sourceKg,
     sourceCost,
     sourceReview,
-  } = step1Result;
+  } = createMixBatchCostAnalysisWorkbookResult;
   styleData(bySupplier, bySupplier.rowCount, 9);
   for (let r = 5; r <= bySupplier.rowCount; r++) {
     for (const c of [2, 3, 8, 9]) bySupplier.getRow(r).getCell(c).alignment = { horizontal: "left" };

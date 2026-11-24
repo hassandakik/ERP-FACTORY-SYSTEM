@@ -69,7 +69,7 @@ import {
   VoucherDetail,
   LegacyVoucherEditRedirect,
 } from "@/lazyPages";
-import { factoryRoutesPart2 } from "./FactoryRoutesPart2";
+import { factoryPartiesAndAdminRoutes } from "./FactoryPartiesAndAdminRoutes";
 
 const FactoryOptionalVouchers = lazy(() => import("@/pages/OptionalVouchers"));
 const FactoryStockQueryWorkspace = lazy(() => import("@/pages/factory/FactoryStockQueryWorkspace"));
@@ -247,7 +247,14 @@ export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRou
       <Route path="/factory/stock-allocation-v5/proformas/new" component={FactoryStockAllocationV5CreateProforma} />
       <Route path="/factory/stock-allocation-v5/proformas/:id/edit" component={FactoryStockAllocationV5EditProforma} />
       <Route path="/factory/stock-allocation-v5" component={FactoryStockAllocationV5} />
-      {factoryRoutesPart2({ user, myAccess, factoryDefaultPage, isDeveloper, isAdminOrDev, isAdminOwnerOrDev })}
+      {factoryPartiesAndAdminRoutes({
+        user,
+        myAccess,
+        factoryDefaultPage,
+        isDeveloper,
+        isAdminOrDev,
+        isAdminOwnerOrDev,
+      })}
     </Switch>
   );
 }

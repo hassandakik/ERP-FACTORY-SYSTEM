@@ -9,9 +9,9 @@ import { shouldSettleAccruedRentPayable } from "./rentalPaymentClassification";
 import { isRentRecognitionHeld } from "./rentRecognitionHold";
 import { postAccrualPassTx } from "../../routes/rental/shared/accrual-posting";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
-import { rentalPaymentPostingServicePostGroupCoreStep1 } from "./rentalPaymentPostingServicePostGroupCoreStep1";
-import { rentalPaymentPostingServicePostGroupCoreStep2 } from "./rentalPaymentPostingServicePostGroupCoreStep2";
-import { rentalPaymentPostingServicePostGroupCoreStep3 } from "./rentalPaymentPostingServicePostGroupCoreStep3";
+import { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
+import { postShopRentPaymentGroup } from "./shopRentPaymentGroupPosting";
+import { postRentIncomeReceiptGroup } from "./postRentIncomeReceiptGroup";
 
 // ── Core accounting engine ────────────────────────────────────────────────────
 
@@ -47,7 +47,7 @@ export async function postGroupCore(
     groupId: string;
   }
 ): Promise<number | null> {
-  const step1Result = await rentalPaymentPostingServicePostGroupCoreStep1(opts, tx);
+  const rentalPaymentGroupForPosting = await loadRentalPaymentGroupForPosting(opts, tx);
   const {
     companyId,
     mod,
@@ -64,7 +64,7 @@ export async function postGroupCore(
     line,
     post,
     isShop,
-  } = step1Result;
+  } = rentalPaymentGroupForPosting;
 
   if (isShop) {
     const billingDay = contract ? getRentalBillingDay(contract.startDate as string) : 1;
@@ -243,7 +243,7 @@ export async function postGroupCore(
       }
     }
 
-    return await rentalPaymentPostingServicePostGroupCoreStep2(
+    return await postShopRentPaymentGroup(
       { totalAmountStr, paymentDate, groupId, line, cashAccountId, narration, companyId, post, shopExpenseAccountName },
       accrualAmt,
       advanceAmt,
@@ -255,7 +255,7 @@ export async function postGroupCore(
       accrualLedgerIds
     );
   } else {
-    return await rentalPaymentPostingServicePostGroupCoreStep3(
+    return await postRentIncomeReceiptGroup(
       {
         companyId,
         incomeAccountName,

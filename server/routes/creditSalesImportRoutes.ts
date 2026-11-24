@@ -10,16 +10,16 @@ import { requireAuth } from "../auth";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { createWorkbook, jsonToSheet, writeWorkbook } from "../excelHelper";
-import { registerCreditSalesImportRoutesPart1 } from "./registerCreditSalesImportRoutesPart1";
-import { registerCreditSalesImportRoutesPart2 } from "./registerCreditSalesImportRoutesPart2";
+import { registerCreditSalesImportPreviewRoutes } from "./registerCreditSalesImportPreviewRoutes";
+import { registerCreditSalesImportCommitRoutes } from "./registerCreditSalesImportCommitRoutes";
 
 export function registerCreditSalesImportRoutes(app: Express) {
-  registerCreditSalesImportRoutesPart1(app);
-  registerCreditSalesImportRoutesPart2(app);
-  registerCreditSalesImportRoutesPart3(app);
+  registerCreditSalesImportPreviewRoutes(app);
+  registerCreditSalesImportCommitRoutes(app);
+  registerCreditSalesImportTemplateRoutes(app);
 }
 
-function registerCreditSalesImportRoutesPart3(app: Express) {
+function registerCreditSalesImportTemplateRoutes(app: Express) {
   // Download sample Credit Sales import template
   app.get("/api/credit-sales-import/template", requireAuth, async (_req, res) => {
     try {

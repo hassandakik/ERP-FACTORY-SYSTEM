@@ -26,7 +26,7 @@ export async function correctedLedgerRowNarrations(companyId: number, narrations
   return new Set(rows.map((row) => row.narration ?? ""));
 }
 
-export function registerRentalAccrualConfigRoutesStep1(module: RentalModule) {
+export function createRentalLogTag(module: RentalModule) {
   const tag = `[${module}/rental]`;
   return { tag };
 }

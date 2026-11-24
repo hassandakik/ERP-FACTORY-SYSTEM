@@ -12,10 +12,10 @@ import { getPartyBalance } from "../../services/accounting/balances/ledgerBalanc
 import { getFxAgentWalletSnapshot, loadFxAgentWallets } from "../../services/factory/fxAgentWalletDb";
 import { conversionPreview } from "../../services/factory/fxAgentWalletState";
 import { ROLES, company, positive, rate, dateOf } from "./fxAgentWalletRoutesHelpers";
-import { registerFactoryFxAgentWalletRoutesStep1 } from "./registerFactoryFxAgentWalletRoutesStep1";
+import { registerFxAgentWalletListAndCreateRoutes } from "./registerFxAgentWalletListAndCreateRoutes";
 
 export function registerFactoryFxAgentWalletRoutes(app: Express) {
-  registerFactoryFxAgentWalletRoutesStep1(app);
+  registerFxAgentWalletListAndCreateRoutes(app);
   // An unused wallet is just a snapshot. If the USD ledger changed after
   // activation, explicitly restart its baseline rather than mislabeling the
   // difference as EUR or silently ignoring posted vouchers.

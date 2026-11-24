@@ -11,14 +11,14 @@ import {
   type ScreenFeedCaptureResult,
   type ScreenFeedClickEvent,
   type ScreenFeedCursorEvent,
-} from "./screen-feed-capture-engineSanitizeClone";
+} from "./screen-feed-sanitize-clone";
 import { encodeWithFallback, runCaptureAttempt } from "./screen-feed-capture-engine-helpers";
 export type {
   ScreenFeedCaptureResult,
   ScreenFeedClickEvent,
   ScreenFeedCursorEvent,
   ScreenFeedFailureStage,
-} from "./screen-feed-capture-engineSanitizeClone";
+} from "./screen-feed-sanitize-clone";
 const SIGNATURE_HEIGHT = 18;
 // Once an unsupported CSS color is observed, recover future frames directly.
 let captureNeedsColorCompatibility = false;

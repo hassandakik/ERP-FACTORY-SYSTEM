@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { subtractInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
@@ -13,20 +13,14 @@ import { stockItems, stockGroups, vouchers, salesItems, locations, stockItemLoca
 import { eq, and, sql, isNull } from "drizzle-orm";
 
 import {
-  registerStatsDataRoutesPart1,
+  registerStatsMonthlyDataRoutes,
   enhanceSalesReportItem,
   effectiveSalesPriceLocation,
-} from "./registerStatsDataRoutesPart1";
+} from "./registerStatsMonthlyDataRoutes";
 
-export function registerStatsDataRoutes(app: Express) {
-  registerStatsDataRoutesPart1(app);
-
-  app.get("/api/sales-report/cogs-reconciliation", requireAuth, requireNonPOS, async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-      const result = await db.execute(sql`
+/** Opening stock, stock received, note and adjustment nets and sales totals of the company's real vouchers. */
+async function loadCogsReconciliationTotals(companyId: number) {
+  const result = await db.execute(sql`
         WITH opening AS (
           SELECT COALESCE(SUM(COALESCE(si.opening_value, 0)::numeric), 0) AS value
           FROM stock_items si
@@ -86,8 +80,87 @@ export function registerStatsDataRoutes(app: Express) {
           sales.stored_cogs
         FROM opening, offloads, notes, adjustments, sales
       `);
+  return result.rows[0] as Record<string, string | number | null> | undefined;
+}
 
-      const row = result.rows[0] as Record<string, string | number | null> | undefined;
+/** The accessible companies whose code is in the comma-separated filter (all of them without a filter). */
+function filterCompaniesByCode(
+  companyIds: number[],
+  companyMap: Map<number, { code: string }>,
+  companyFilter: Request["query"][string]
+) {
+  let filteredCompanyIds = companyIds;
+  if (companyFilter && typeof companyFilter === "string" && companyFilter.length > 0) {
+    const filterCodes = companyFilter.split(",");
+    filteredCompanyIds = companyIds.filter((id) => {
+      const company = companyMap.get(id);
+      return company && filterCodes.includes(company.code);
+    });
+  }
+  return filteredCompanyIds;
+}
+
+/** One company's real sales lines in the report filters, with the configured selling price. */
+async function loadCompanySalesReportRows(
+  companyId: number,
+  filters: Record<"startDate" | "endDate" | "locationId" | "stockItemId" | "stockGroupName", Request["query"][string]>
+) {
+  const { startDate, endDate, locationId, stockItemId, stockGroupName } = filters;
+  const conditions = [eq(vouchers.companyId, companyId), eq(vouchers.optional, false), isNull(vouchers.deletedAt)];
+  if (startDate) conditions.push(sql`${vouchers.voucherDate} >= ${startDate}`);
+  if (endDate) conditions.push(sql`${vouchers.voucherDate} <= ${endDate}`);
+  if (locationId) conditions.push(eq(vouchers.locationId, parseInt(locationId as string)));
+  if (stockItemId) conditions.push(eq(salesItems.stockItemId, parseInt(stockItemId as string)));
+
+  return db
+    .select({
+      id: salesItems.id,
+      voucherId: salesItems.voucherId,
+      voucherNumber: vouchers.voucherNumber,
+      voucherDate: vouchers.voucherDate,
+      locationId: vouchers.locationId,
+      locationName: sql<string>`COALESCE(${locations.name}, ${vouchers.locationName})`.as("location_name"),
+      stockItemId: salesItems.stockItemId,
+      stockItemCode: stockItems.code,
+      stockItemName: stockItems.name,
+      stockGroupId: stockItems.stockGroupId,
+      stockGroupName: stockGroups.name,
+      quantity: salesItems.quantity,
+      actualSellingPrice: salesItems.sellingPrice,
+      configuredSellingPrice: sql<
+        string | null
+      >`COALESCE(${stockItemLocationPrices.sellingPrice}, ${stockItems.sellingPrice})`,
+      costPrice: salesItems.costPrice,
+      totalSales: salesItems.totalSales,
+      totalCost: salesItems.totalCost,
+      costProfit: salesItems.profit,
+      createdAt: salesItems.createdAt,
+    })
+    .from(salesItems)
+    .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
+    .innerJoin(stockItems, eq(salesItems.stockItemId, stockItems.id))
+    .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
+    .leftJoin(locations, eq(vouchers.locationId, locations.id))
+    .leftJoin(
+      stockItemLocationPrices,
+      and(
+        eq(stockItemLocationPrices.stockItemId, salesItems.stockItemId),
+        eq(stockItemLocationPrices.locationId, effectiveSalesPriceLocation)
+      )
+    )
+    .where(and(...conditions, ...(stockGroupName ? [eq(stockGroups.name, stockGroupName as string)] : [])))
+    .orderBy(vouchers.voucherDate);
+}
+
+export function registerStatsDataRoutes(app: Express) {
+  registerStatsMonthlyDataRoutes(app);
+
+  app.get("/api/sales-report/cogs-reconciliation", requireAuth, requireNonPOS, async (req, res) => {
+    try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+
+      const row = await loadCogsReconciliationTotals(companyId);
       // Parse the SQL numerics as decimals and only convert to JSON numbers at the
       // edge, so the reconciliation and profit differences carry no float drift.
       const dec = (value: string | number | null | undefined) => toInventoryDecimal(value ?? 0);
@@ -145,66 +218,18 @@ export function registerStatsDataRoutes(app: Express) {
       const companyMap = new Map(allCompanies.map((company) => [company.id, company]));
       const { startDate, endDate, locationId, stockItemId, companyFilter, stockGroupName } = req.query;
 
-      let filteredCompanyIds = companyIds;
-      if (companyFilter && typeof companyFilter === "string" && companyFilter.length > 0) {
-        const filterCodes = companyFilter.split(",");
-        filteredCompanyIds = companyIds.filter((id) => {
-          const company = companyMap.get(id);
-          return company && filterCodes.includes(company.code);
-        });
-      }
+      const filteredCompanyIds = filterCompaniesByCode(companyIds, companyMap, companyFilter);
 
       const allSalesData = [];
       for (const companyId of filteredCompanyIds) {
         const company = companyMap.get(companyId);
-        const conditions = [
-          eq(vouchers.companyId, companyId),
-          eq(vouchers.optional, false),
-          isNull(vouchers.deletedAt),
-        ];
-        if (startDate) conditions.push(sql`${vouchers.voucherDate} >= ${startDate}`);
-        if (endDate) conditions.push(sql`${vouchers.voucherDate} <= ${endDate}`);
-        if (locationId) conditions.push(eq(vouchers.locationId, parseInt(locationId as string)));
-        if (stockItemId) conditions.push(eq(salesItems.stockItemId, parseInt(stockItemId as string)));
-
-        const salesData = await db
-          .select({
-            id: salesItems.id,
-            voucherId: salesItems.voucherId,
-            voucherNumber: vouchers.voucherNumber,
-            voucherDate: vouchers.voucherDate,
-            locationId: vouchers.locationId,
-            locationName: sql<string>`COALESCE(${locations.name}, ${vouchers.locationName})`.as("location_name"),
-            stockItemId: salesItems.stockItemId,
-            stockItemCode: stockItems.code,
-            stockItemName: stockItems.name,
-            stockGroupId: stockItems.stockGroupId,
-            stockGroupName: stockGroups.name,
-            quantity: salesItems.quantity,
-            actualSellingPrice: salesItems.sellingPrice,
-            configuredSellingPrice: sql<
-              string | null
-            >`COALESCE(${stockItemLocationPrices.sellingPrice}, ${stockItems.sellingPrice})`,
-            costPrice: salesItems.costPrice,
-            totalSales: salesItems.totalSales,
-            totalCost: salesItems.totalCost,
-            costProfit: salesItems.profit,
-            createdAt: salesItems.createdAt,
-          })
-          .from(salesItems)
-          .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
-          .innerJoin(stockItems, eq(salesItems.stockItemId, stockItems.id))
-          .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
-          .leftJoin(locations, eq(vouchers.locationId, locations.id))
-          .leftJoin(
-            stockItemLocationPrices,
-            and(
-              eq(stockItemLocationPrices.stockItemId, salesItems.stockItemId),
-              eq(stockItemLocationPrices.locationId, effectiveSalesPriceLocation)
-            )
-          )
-          .where(and(...conditions, ...(stockGroupName ? [eq(stockGroups.name, stockGroupName as string)] : [])))
-          .orderBy(vouchers.voucherDate);
+        const salesData = await loadCompanySalesReportRows(companyId, {
+          startDate,
+          endDate,
+          locationId,
+          stockItemId,
+          stockGroupName,
+        });
 
         for (const item of salesData) {
           allSalesData.push({

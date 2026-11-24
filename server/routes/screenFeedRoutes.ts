@@ -24,8 +24,8 @@ import {
   serializeFailure,
   serializeFrame,
 } from "./screenFeedRoutesHelpers";
-import { registerScreenFeedAdminRoutes } from "./screenFeedRoutesPart1";
-import { registerScreenFeedFrameRoutes } from "./screenFeedRoutesPart2";
+import { registerScreenFeedAdminRoutes } from "./registerScreenFeedAdminRoutes";
+import { registerScreenFeedFrameRoutes } from "./registerScreenFeedFrameRoutes";
 
 type FlushableResponse = Response & { flush?: () => void };
 

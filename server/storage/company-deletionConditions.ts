@@ -10,7 +10,7 @@ import {
   type ForeignKey,
   type NullableReference,
   type PendingCondition,
-} from "./company-deletionLoadSchemaMetadata";
+} from "./company-deletion-schema-metadata";
 
 export function buildDeletionConditions(
   columnsByTable: Map<string, Map<string, { notNull: boolean }>>,

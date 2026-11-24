@@ -7,11 +7,8 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import { localDateStr } from "../factoryProductionTargetsModel";
-import {
-  ProductionTargetWeeklyBonusPaymentsPanelSectionSection1,
-  type WeeklyRow,
-} from "./ProductionTargetWeeklyBonusPaymentsPanelSectionSection1";
-export { usd } from "./ProductionTargetWeeklyBonusPaymentsPanelSectionSection1";
+import { ProductionTargetWeeklyBonusPaymentsTable, type WeeklyRow } from "./ProductionTargetWeeklyBonusPaymentsTable";
+export { usd } from "./ProductionTargetWeeklyBonusPaymentsTable";
 
 type WeeklyHistory = { start: string; end: string; currency: "USD"; payments: WeeklyRow[] };
 
@@ -227,7 +224,7 @@ export function ProductionTargetWeeklyBonusPaymentsPanelSection({
   | "setSelected"
 >) {
   return (
-    <ProductionTargetWeeklyBonusPaymentsPanelSectionSection1
+    <ProductionTargetWeeklyBonusPaymentsTable
       isLoading={isLoading}
       rows={rows}
       selected={selected}

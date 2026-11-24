@@ -1,15 +1,15 @@
-import { AlertTriangle, FileText, Loader2, Package, ShieldCheck, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, Loader2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { fmtAmount, fmtCount, headerButton, type Props } from "./FactoryDispatchOrderDashboardTypes";
-import {
-  FactoryDispatchOrderDashboardSection2,
-  useFactoryDispatchOrderDashboardState,
-} from "./useFactoryDispatchOrderDashboardState";
-import { FactoryDispatchOrderDashboardSection3 } from "./FactoryDispatchOrderDashboardSection3";
-import { FactoryDispatchOrderDashboardSection1 } from "./FactoryDispatchOrderDashboardSection1";
-import { FactoryDispatchOrderDashboardSection4 } from "./FactoryDispatchOrderDashboardSection4";
-import { FactoryDispatchOrderDashboardSection5 } from "./FactoryDispatchOrderDashboardSection5";
+import { headerButton, type Props } from "./FactoryDispatchOrderDashboardTypes";
+import { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
+import { DispatchDashboardHistoryPanel } from "./DispatchDashboardHistoryPanel";
+import { DispatchDashboardTripRows } from "./DispatchDashboardTripRows";
+import { DispatchDashboardHeader } from "./DispatchDashboardHeader";
+
+import { DispatchDashboardCharges } from "./DispatchDashboardCharges";
+import { DispatchDashboardPoFiles } from "./DispatchDashboardPoFiles";
+import { DispatchDashboardSummary } from "./DispatchDashboardSummary";
 
 export default function FactoryDispatchOrderDashboard(props: Props) {
   const {
@@ -45,7 +45,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
       data-testid="factory-dispatch-order-financial-dashboard"
     >
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <FactoryDispatchOrderDashboardSection3
+        <DispatchDashboardHeader
           exportOrderExcel={exportOrderExcel}
           exportingExcel={exportingExcel}
           info={info}
@@ -66,45 +66,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
         )}
         {value && (
           <>
-            <div className="flex flex-wrap gap-2 text-xs">
-              {value.order.customerName && <Badge variant="outline">{value.order.customerName}</Badge>}
-              <Badge variant="outline">{value.order.containerNumber ?? "No container number"}</Badge>
-              <Badge variant="secondary">{label(value.order.status)}</Badge>
-              {value.summary.signed && <Badge variant="outline">Signed reconciliation</Badge>}
-              {value.summary.finalized && (
-                <Badge variant="outline">Invoice {value.invoice?.invoiceNumber ?? value.order.invoiceNumber}</Badge>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-              {(
-                [
-                  [
-                    "Trucks closed",
-                    fmtCount(value.summary.closedTrips) + " / " + fmtCount(value.summary.tripCount),
-                    Truck,
-                  ],
-                  ["Physically scanned", fmtCount(value.summary.uniqueScannedBales) + " bales", Package],
-                  [
-                    "Posted trip receivable",
-                    value.schemaReady ? "$ " + fmtAmount(value.summary.tripCustomerTotal) : "Not installed",
-                    Wallet,
-                  ],
-                  [
-                    "One final invoice",
-                    value.summary.finalized ? "$ " + fmtAmount(value.summary.invoiceTotal) : "Not finalized",
-                    FileText,
-                  ],
-                ] as const
-              ).map(([heading, number, Icon]) => (
-                <div key={heading} className="flex min-w-0 gap-2 rounded-xl border border-border bg-muted/30 p-3">
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-300" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-muted-foreground">{heading}</p>
-                    <p className="mt-1 break-words font-mono text-sm font-semibold">{number}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <DispatchDashboardSummary value={value} label={label} />
             {/* Accounting integrity is checked automatically in the background.
               Healthy/pending checks are not a user task or an operational card. */}
             {(gate.isError ||
@@ -225,7 +187,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
               ))}
             </div>
             {section === "TRIPS" && (
-              <FactoryDispatchOrderDashboardSection2
+              <DispatchDashboardTripRows
                 date={date}
                 filteredTrips={filteredTrips}
                 label={label}
@@ -234,23 +196,21 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
                 setSearch={setSearch}
               />
             )}
-            {section === "CHARGES" && <FactoryDispatchOrderDashboardSection1 value={value} label={label} />}
-            {section === "PO_FILES" && (
-              <FactoryDispatchOrderDashboardSection4 value={value} date={date} onOpenTrip={onOpenTrip} />
-            )}
+            {section === "CHARGES" && <DispatchDashboardCharges value={value} label={label} />}
+            {section === "PO_FILES" && <DispatchDashboardPoFiles value={value} date={date} onOpenTrip={onOpenTrip} />}
             {section === "HISTORY" && (
-              <FactoryDispatchOrderDashboardSection5
-                source={source}
-                setSource={setSource}
-                setExpanded={setExpanded}
-                filterTrip={filterTrip}
-                setFilterTrip={setFilterTrip}
-                value={value}
-                history={history}
-                historyRows={historyRows}
+              <DispatchDashboardHistoryPanel
                 date={date}
                 expanded={expanded}
+                filterTrip={filterTrip}
+                history={history}
+                historyRows={historyRows}
                 label={label}
+                setExpanded={setExpanded}
+                setFilterTrip={setFilterTrip}
+                setSource={setSource}
+                source={source}
+                value={value}
               />
             )}
             <p className="flex items-start gap-1.5 border-t border-border pt-3 text-[11px] text-muted-foreground">

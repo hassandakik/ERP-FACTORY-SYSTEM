@@ -28,7 +28,7 @@ import {
 } from "@/lib/offline/browserOutbox";
 import { isBrowserSyncPaused } from "@/lib/offline/browserSync";
 import { getVerifiedOfflineReadScope } from "@/lib/offline/offlineReadCache";
-import { OfflineModePanelSection1 } from "./OfflineModePanelSection1";
+import { OfflineModePanelView } from "./OfflineModePanelView";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 
@@ -150,7 +150,7 @@ export function OfflineModePanel() {
   };
 
   return (
-    <OfflineModePanelSection1
+    <OfflineModePanelView
       t={t}
       isOnline={isOnline}
       paused={paused}

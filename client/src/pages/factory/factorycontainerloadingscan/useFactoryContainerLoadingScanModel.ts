@@ -1,10 +1,10 @@
-import { useFactoryContainerLoadingScanModelPart3 } from "./useFactoryContainerLoadingScanModelPart3";
-import { useFactoryContainerLoadingScanModelPart5 } from "./useFactoryContainerLoadingScanModelPart5";
+import { useFactoryContainerLoadingScanHandlers } from "./useFactoryContainerLoadingScanHandlers";
+import { useFactoryContainerLoadingScanSession } from "./useFactoryContainerLoadingScanSession";
 
 export type { BaleGroup } from "./loadedBales";
 
 export function useFactoryContainerLoadingScanModel() {
-  const step1Result = useFactoryContainerLoadingScanModelPart5();
+  const factoryContainerLoadingScanSession = useFactoryContainerLoadingScanSession();
   const {
     activeProformas,
     baleRemovals,
@@ -86,7 +86,7 @@ export function useFactoryContainerLoadingScanModel() {
     finalizeMutation,
     removeBaleMutation,
     saveNoteMutation,
-  } = step1Result;
+  } = factoryContainerLoadingScanSession;
   const {
     bales,
     closeImportDialog,
@@ -111,7 +111,7 @@ export function useFactoryContainerLoadingScanModel() {
     toggleGroup,
     totalLines,
     totalWeight,
-  } = useFactoryContainerLoadingScanModelPart3({
+  } = useFactoryContainerLoadingScanHandlers({
     addBaleMutation,
     bulkImportMutation,
     canCreateLoading,

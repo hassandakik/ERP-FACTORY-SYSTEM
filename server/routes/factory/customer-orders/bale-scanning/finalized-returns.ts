@@ -27,16 +27,16 @@ import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priorityScanQueue";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import {
-  registerFinalizedLoadingReturnRoutesPart1,
+  registerFinalizedReturnReadRoutes,
   gate,
   company,
   id,
   returnMessage,
-} from "./registerFinalizedLoadingReturnRoutesPart1";
+} from "./registerFinalizedReturnReadRoutes";
 import { applyInput, ReturnBlocked, fail } from "./finalized-returns-helpers";
 
 export function registerFinalizedLoadingReturnRoutes(app: Express): void {
-  registerFinalizedLoadingReturnRoutesPart1(app);
+  registerFinalizedReturnReadRoutes(app);
 
   app.post(
     "/api/factory/finalized-sale-returns/apply",

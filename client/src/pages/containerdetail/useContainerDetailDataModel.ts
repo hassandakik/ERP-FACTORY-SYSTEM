@@ -3,7 +3,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useContainerDetailDataModelPart1 } from "./useContainerDetailDataModelPart1";
+import { useContainerDetailDataState } from "./useContainerDetailDataState";
 
 export type PaymentFormValues = { paymentDate: string; amount: string; method: string; reference: string };
 
@@ -14,7 +14,7 @@ export function useContainerDetailDataModel({
   idProp: { id?: string; forceErp?: boolean }["id"];
   forceErp: { id?: string; forceErp?: boolean }["forceErp"];
 }) {
-  const step1Result = useContainerDetailDataModelPart1(idProp, forceErp);
+  const dataState = useContainerDetailDataState(idProp, forceErp);
   const {
     formatDisplayDate,
     containerId,
@@ -68,7 +68,7 @@ export function useContainerDetailDataModel({
     priceApplyMutation,
     handlePriceImportFile,
     uploadDocMutation,
-  } = step1Result;
+  } = dataState;
 
   type FreightFormValues = {
     vendorName: string;

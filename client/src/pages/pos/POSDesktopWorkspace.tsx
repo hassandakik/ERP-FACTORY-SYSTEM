@@ -5,7 +5,7 @@ import { InventoryPicker } from "./pos-components/InventoryPicker";
 import { PosWorkspaceColumns } from "./pos-components/PosWorkspaceColumns";
 import { PosSaleGridWrap, PosSaleNotes, PosSalePanel } from "./pos-components/PosSaleLayout";
 import { POS_COLUMNS } from "./utils/posCalculations";
-import { POS_PICKER_LIST_ID } from "./POSUsePOSStatePart1Part1";
+import { POS_PICKER_LIST_ID } from "./usePOSSaleState";
 import type { usePOSState } from "./POSUsePOSState";
 
 type POSState = ReturnType<typeof usePOSState>;

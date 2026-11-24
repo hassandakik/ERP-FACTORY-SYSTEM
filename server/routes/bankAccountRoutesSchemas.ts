@@ -1,5 +1,5 @@
 // Request schemas for the bank account write routes (bankAccountRoutes.ts and
-// registerBankAccountRoutesPart1.ts).
+// registerBankAccountListCreateRoutes.ts).
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, type RequestSchemas } from "../lib/validateRequest";
 

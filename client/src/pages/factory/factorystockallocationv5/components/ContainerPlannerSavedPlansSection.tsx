@@ -86,7 +86,7 @@ export function ContainerPlannerSavedPlansSection({
   );
 }
 
-export function ContainerPlannerSavedPlansSection2({
+export function ContainerPlanSaveForm({
   planName,
   previewTotal,
   saveMutation,

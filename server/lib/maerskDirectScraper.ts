@@ -27,8 +27,8 @@ import { logger } from "./logger";
 import type { CarrierTrackResult, TrackingEvent } from "./trackingProviders/types";
 import { getSharedBrowser, invalidateSharedBrowser, scheduleBrowserIdleShutdown } from "./maerskDirectBrowser";
 import { deepScanForEta, extractFromJson } from "./maerskDirectParsing";
-import { scrapeMaerskDirectStep1, emptyResult } from "./scrapeMaerskDirectStep1";
-import { scrapeMaerskDirectStep2 } from "./scrapeMaerskDirectStep2";
+import { acquireMaerskScraperSlot, emptyResult } from "./acquireMaerskScraperSlot";
+import { readMaerskEtaFromDom } from "./readMaerskEtaFromDom";
 
 export { isMaerskDirectScraperAvailable } from "./maerskDirectBrowser";
 export { deepScanForEta, extractFromJson, formatEtaDate } from "./maerskDirectParsing";
@@ -38,9 +38,9 @@ const NAV_TIMEOUT_MS = 30_000;
 const API_WAIT_MS = 20_000;
 
 export async function scrapeMaerskDirect(containerNumber: string): Promise<CarrierTrackResult> {
-  const step1Result = await scrapeMaerskDirectStep1(containerNumber);
-  if (step1Result.done) return step1Result.value;
-  const { release } = step1Result;
+  const maerskScraperSlot = await acquireMaerskScraperSlot(containerNumber);
+  if (maerskScraperSlot.done) return maerskScraperSlot.value;
+  const { release } = maerskScraperSlot;
 
   let page: Page | null = null;
   const hardStop = setTimeout(() => {
@@ -258,7 +258,7 @@ export async function scrapeMaerskDirect(containerNumber: string): Promise<Carri
       logger.info(`[MaerskDirect] ${containerNumber}: no __NEXT_DATA__ found`);
     }
 
-    return await scrapeMaerskDirectStep2(page, containerNumber);
+    return await readMaerskEtaFromDom(page, containerNumber);
   } catch (err: unknown) {
     const msg = getErrorMessage(err) ?? String(err);
     logger.error(`[MaerskDirect] ${containerNumber}: unexpected error`, { error: msg });

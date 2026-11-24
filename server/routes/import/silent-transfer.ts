@@ -27,7 +27,7 @@ import {
 import { sumDecimals } from "../../services/inventory/valueExactReversal";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
-import { registerSilentTransferRoutesPart1 } from "./registerSilentTransferRoutesPart1";
+import { registerSilentTransferUploadRoutes } from "./registerSilentTransferUploadRoutes";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -61,7 +61,7 @@ const silentTransferApplyInput = {
 } satisfies RequestSchemas;
 
 export function registerSilentTransferRoutes(app: Express) {
-  registerSilentTransferRoutesPart1(app);
+  registerSilentTransferUploadRoutes(app);
 
   // Apply the silent transfer — directly updates inventory, no voucher created
   app.post(

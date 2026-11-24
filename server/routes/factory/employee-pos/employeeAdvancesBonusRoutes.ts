@@ -10,7 +10,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { findOrCreateLedger } from "../../payroll/core/_helpers";
 import { moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
 import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
-import { employeeAdvancesBonusRoutesStep2 } from "./employeeAdvancesBonusRoutesStep2";
+import { registerEmployeeBonusRoutes } from "./registerEmployeeBonusRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 
@@ -44,7 +44,7 @@ const payWorkerBonusInput = {
 const deleteWorkerBonusInput = { params: bonusParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerEmployeeAdvancesBonusRoutes(app: Express) {
-  employeeAdvancesBonusRoutesStep2({ app });
+  registerEmployeeBonusRoutes({ app });
 
   app.post(
     "/api/factory/worker-bonuses",

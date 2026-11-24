@@ -13,11 +13,11 @@ import { TradingImportError } from "./containerTradingWorkbook";
 import { tradingProvisioningMessages } from "./tradingProvisioningMessages";
 import { propertiesSupplierCode, uniquePropertiesSupplier } from "./tradingProvisioningPlan";
 import {
-  autoProvisionTradingRelationshipStep1,
+  provisionTradingRelationshipAccounts,
   invalid,
   supplierForPolicy,
   type SupplierRow,
-} from "./autoProvisionTradingRelationshipStep1";
+} from "./provisionTradingRelationshipAccounts";
 
 export async function autoProvisionTradingRelationship(args: {
   sourceCompanyId: number;
@@ -34,9 +34,13 @@ export async function autoProvisionTradingRelationship(args: {
 
   return withinTrustedPair(sourceCompanyId, [destinationCompanyId], () =>
     db.transaction(async (tx) => {
-      const step1Result = await autoProvisionTradingRelationshipStep1(tx, sourceCompanyId, destinationCompanyId);
-      if (step1Result.done) return step1Result.value;
-      const { source, existing, suppliers, resolved, created, reusedAccounts } = step1Result;
+      const tradingRelationshipAccounts = await provisionTradingRelationshipAccounts(
+        tx,
+        sourceCompanyId,
+        destinationCompanyId
+      );
+      if (tradingRelationshipAccounts.done) return tradingRelationshipAccounts.value;
+      const { source, existing, suppliers, resolved, created, reusedAccounts } = tradingRelationshipAccounts;
 
       let destinationSupplier: SupplierRow | undefined;
       if (existing?.destinationSupplierId != null) {

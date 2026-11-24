@@ -1,5 +1,5 @@
-import { useAdvancesModelPart1 } from "./useAdvancesModelPart1";
-import { useAdvancesModelPart2 } from "./useAdvancesModelPart2";
+import { useAdvancesDataModel } from "./useAdvancesDataModel";
+import { useAdvancesMutations } from "./useAdvancesMutations";
 
 export function useAdvancesModel() {
   const {
@@ -65,7 +65,7 @@ export function useAdvancesModel() {
     unvouchered,
     unvoucheredLoading,
     workers,
-  } = useAdvancesModelPart1();
+  } = useAdvancesDataModel();
   const {
     bulkMutation,
     bulkUpdateCashAccountMutation,
@@ -80,7 +80,7 @@ export function useAdvancesModel() {
     reverseMutation,
     setReconcileOpen,
     stats,
-  } = useAdvancesModelPart2({
+  } = useAdvancesMutations({
     advances,
     bulkAmounts,
     bulkCashAccountId,
@@ -186,7 +186,7 @@ export function useAdvancesModel() {
 
 function useAdvancesModelPart3({
   formatDisplayDate,
-}: Pick<Awaited<ReturnType<typeof useAdvancesModelPart1>>, "formatDisplayDate">) {
+}: Pick<Awaited<ReturnType<typeof useAdvancesDataModel>>, "formatDisplayDate">) {
   const formatDate = (val: string | null | undefined) => {
     if (!val) return "\u2014";
     try {

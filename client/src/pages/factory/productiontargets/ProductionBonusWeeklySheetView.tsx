@@ -2,7 +2,7 @@
 import { BarChart3, UsersRound } from "lucide-react";
 import {
   ProductionBonusWeeklySheetSection,
-  ProductionBonusWeeklySheetSection2,
+  ProductionBonusWeeklySheetDateHeader,
   dollars,
   legacyWeeklyHint,
   linkedDailyProgress,
@@ -12,10 +12,10 @@ import {
 } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
 import {
   ProductionBonusWeeklySheetProductionBonusMobileWorkers,
-  ProductionBonusWeeklySheetSection3,
+  ProductionBonusWeeklySheetHeader,
 } from "./ProductionBonusWeeklySheetProductionBonusMobileWorkers";
-import { ProductionBonusWeeklySheetSection1 } from "./ProductionBonusWeeklySheetSection1";
-import { ProductionBonusWeeklySheetSection4 } from "./ProductionBonusWeeklySheetSection4";
+import { ProductionBonusWeeklySheetTeamCell } from "./ProductionBonusWeeklySheetTeamCell";
+import { ProductionBonusWeeklySheetDayCell } from "./ProductionBonusWeeklySheetDayCell";
 
 export function ProductionBonusWeeklySheet(props: Props) {
   const {
@@ -48,7 +48,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
       aria-label={t("sheetView")}
       data-testid="production-bonus-daily-sheet"
     >
-      <ProductionBonusWeeklySheetSection3 rangeLabel={rangeLabel} t={t} totalWorkdays={totalWorkdays} />
+      <ProductionBonusWeeklySheetHeader rangeLabel={rangeLabel} t={t} totalWorkdays={totalWorkdays} />
       <ProductionBonusWeeklySheetProductionBonusMobileWorkers
         arrangedWorkers={arrangedWorkers}
         dates={dates}
@@ -74,7 +74,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
         data-testid="production-daily-sheet-scroll-area"
       >
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
-          <ProductionBonusWeeklySheetSection2 dates={dates} t={t} />
+          <ProductionBonusWeeklySheetDateHeader dates={dates} t={t} />
           <tbody>
             {loading && (
               <tr>
@@ -100,7 +100,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                 return (
                   <tr key={worker.workerId} className="group hover:bg-muted/20">
                     {first && (
-                      <ProductionBonusWeeklySheetSection1
+                      <ProductionBonusWeeklySheetTeamCell
                         members={members}
                         manualMode={manualMode}
                         manuallyPaidIds={manuallyPaidIds}
@@ -148,7 +148,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                       ];
                       const issue = issues.join(" · ");
                       return (
-                        <ProductionBonusWeeklySheetSection4
+                        <ProductionBonusWeeklySheetDayCell
                           key={date}
                           span={span}
                           day={day}

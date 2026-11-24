@@ -25,14 +25,14 @@ import {
   voucherEntryCurrencyColumns,
   type VoucherEntryCurrencyRow,
 } from "../../../../services/factory/voucherEntryCurrency";
-import { handleGetFactorySuppliersIdBrokerVisualStatementStep1 } from "./handleGetFactorySuppliersIdBrokerVisualStatementStep1";
+import { loadBrokerVisualStatement } from "./loadBrokerVisualStatement";
 
 export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
   // ── Broker Visual Statement (container-centric view for the new dedicated page) ──
   app.get("/api/factory/suppliers/:id/broker-visual-statement", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactorySuppliersIdBrokerVisualStatementStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const brokerVisualStatement = await loadBrokerVisualStatement(req, res);
+      if (brokerVisualStatement.done) return brokerVisualStatement.value;
       const {
         companyId,
         brokerId,
@@ -45,7 +45,7 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
         containerRows,
         payments,
         fxTransfers,
-      } = step1Result;
+      } = brokerVisualStatement;
 
       // Voucher payments (non-optional only)
       type VoucherPaymentRow = VoucherEntryCurrencyRow & {

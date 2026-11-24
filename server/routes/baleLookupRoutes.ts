@@ -15,7 +15,7 @@ import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from ".
 import { z } from "zod";
 import { registerBaleLookupArticleRoutes } from "./baleLookupArticleRoutes";
 import { baleLabelPrints, customerOrderBales, customerOrders, factoryBaleProducts, factoryBales } from "@shared/schema";
-import { registerBaleLookupRoutesPart1 } from "./registerBaleLookupRoutesPart1";
+import { registerBaleReferenceLookupRoutes } from "./registerBaleReferenceLookupRoutes";
 
 // The handler keeps its own message for a missing or non-numeric newProductId.
 const changeReferenceProductInput = {
@@ -27,7 +27,7 @@ const changeReferenceProductInput = {
 export function registerBaleLookupRoutes(app: Express) {
   registerBaleLookupArticleRoutes(app);
 
-  registerBaleLookupRoutesPart1(app);
+  registerBaleReferenceLookupRoutes(app);
 
   // Admin: Change the linked bale product (article code / product name) for a reference
   app.patch(

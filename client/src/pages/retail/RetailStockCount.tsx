@@ -11,7 +11,7 @@ import {
   RetailStockCountCardSection2,
   RetailStockCountSection3,
 } from "./RetailStockCountCardSection";
-import { RetailStockCountSection1 } from "./RetailStockCountSection1";
+import { RetailStockCountSessionCard } from "./RetailStockCountSessionCard";
 
 /**
  * Physical stock count workspace.
@@ -93,7 +93,7 @@ export default function RetailStockCount() {
               </CardContent>
             </Card>
           ) : (
-            <RetailStockCountSection1
+            <RetailStockCountSessionCard
               session={session}
               canChangeCounts={canChangeCounts}
               transitionMutation={transitionMutation}

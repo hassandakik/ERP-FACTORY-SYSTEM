@@ -12,19 +12,19 @@ import { V3LoadFinalizeRefusalError, finalizeV3LoadTx } from "../../services/fac
 import {
   getCompanyId,
   getUserInfo,
-  registerFactoryStockAllocationV3RoutesPart1,
+  registerStockAllocationV3LoadRoutes,
   v3LoadActionInput,
-} from "./registerFactoryStockAllocationV3RoutesPart1";
+} from "./registerStockAllocationV3LoadRoutes";
 import { validateRequest } from "../../lib/validateRequest";
-import { registerFactoryStockAllocationV3RoutesPart3 } from "./registerFactoryStockAllocationV3RoutesPart3";
+import { registerStockAllocationV3LoadBaleRoutes } from "./registerStockAllocationV3LoadBaleRoutes";
 
 export function registerFactoryStockAllocationV3Routes(app: Express) {
-  registerFactoryStockAllocationV3RoutesPart1(app);
-  registerFactoryStockAllocationV3RoutesPart2(app);
+  registerStockAllocationV3LoadRoutes(app);
+  registerStockAllocationV3LoadFinalizeRoutes(app);
 }
 
-function registerFactoryStockAllocationV3RoutesPart2(app: Express) {
-  registerFactoryStockAllocationV3RoutesPart3(app);
+function registerStockAllocationV3LoadFinalizeRoutes(app: Express) {
+  registerStockAllocationV3LoadBaleRoutes(app);
 
   // ──────────────────────────────────────────────────────────────
   // POST /api/factory/v3/loads/:id/finalize

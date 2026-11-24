@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -39,17 +40,6 @@ const optimizeApplyInput = {
   query: emptyQuery,
   body: z.union([z.undefined(), z.strictObject({ customerPriorities })]),
 } satisfies RequestSchemas;
-
-function companyIdFor(req: Request): number | null {
-  const value = req.session.factoryCompanyId || req.session.currentCompanyId;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-function positiveInt(value: unknown): number | null {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
 
 function parsePriorities(value: unknown): Map<number, number> {
   const priorities = new Map<number, number>();

@@ -19,12 +19,8 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { getStableSupplierCost } from "./rawStockStableCost";
 import { supplierLockedUsdRate } from "./baleCostBasis";
 import { mixEditReviewHash, type MixEditSelection } from "./mixBatchEditRequest";
-import {
-  prepareMixSourceEditReviewPart1,
-  type MixBatchForSourceReview,
-  type MixSourceForReview,
-} from "./prepareMixSourceEditReviewPart1";
-export type { MixBatchForSourceReview, MixSourceForReview } from "./prepareMixSourceEditReviewPart1";
+import { diffMixSourceEdit, type MixBatchForSourceReview, type MixSourceForReview } from "./diffMixSourceEdit";
+export type { MixBatchForSourceReview, MixSourceForReview } from "./diffMixSourceEdit";
 
 export interface MixSourceEditReview {
   changed: boolean;
@@ -48,8 +44,11 @@ export async function prepareMixSourceEditReview(
   reason: string,
   opts: { forUpdate?: boolean; proposedBatchDate?: string | null } = {}
 ): Promise<MixSourceEditReview> {
-  const { changed, warnings, snapshot, recordedCost, oldByContainer, oldBySupplier, oldByBatch } =
-    prepareMixSourceEditReviewPart1(batch, oldSources, proposed);
+  const { changed, warnings, snapshot, recordedCost, oldByContainer, oldBySupplier, oldByBatch } = diffMixSourceEdit(
+    batch,
+    oldSources,
+    proposed
+  );
   if (!changed) {
     return {
       changed: false,

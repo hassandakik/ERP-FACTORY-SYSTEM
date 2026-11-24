@@ -10,8 +10,8 @@ import { parseMoneyInput, toMoney } from "../../lib/money";
 import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
 import { sendVoucherCorrectionRefusal } from "../../services/factory/factoryVoucherCorrection";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
-import { registerSpContainerRoutesPart1 } from "./registerSpContainerRoutesPart1";
-import { registerSpContainerRoutesPart2 } from "./registerSpContainerRoutesPart2";
+import { registerSpContainerImportValidateRoutes } from "./registerSpContainerImportValidateRoutes";
+import { registerSpContainerDetailRoutes } from "./registerSpContainerDetailRoutes";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "./spRequestSchemas";
@@ -33,12 +33,12 @@ const createPrepaidInput = {
 // ── Containers + Prepaid Charges ─────────────────────────────────────────────
 
 export function registerSpContainerRoutes(app: Express) {
-  registerSpContainerRoutesPart1(app);
-  registerSpContainerRoutesPart2(app);
-  registerSpContainerRoutesPart3(app);
+  registerSpContainerImportValidateRoutes(app);
+  registerSpContainerDetailRoutes(app);
+  registerSpContainerUpdateRoutes(app);
 }
 
-function registerSpContainerRoutesPart3(app: Express) {
+function registerSpContainerUpdateRoutes(app: Express) {
   // ── Prepaid Charges ───────────────────────────────────────────────────────
 
   app.get("/api/sp/prepaid", requireAuth, async (req: Request, res: Response) => {

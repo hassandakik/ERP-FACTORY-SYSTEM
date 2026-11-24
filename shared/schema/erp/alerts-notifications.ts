@@ -12,6 +12,7 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 
 export const businessAlerts = pgTable(
@@ -119,28 +120,103 @@ export const supplierProfitPoOverrides = pgTable(
   })
 );
 
-export const notifications = pgTable("notifications", {
-  id: serial("id").primaryKey(),
-  recipientUserId: varchar("recipient_user_id").notNull(),
-  eventType: text("event_type").notNull(),
-  title: text("title").notNull(),
-  message: text("message").notNull(),
-  entityType: text("entity_type"),
-  entityId: integer("entity_id"),
-  triggeredByUserId: varchar("triggered_by_user_id"),
-  companyId: integer("company_id"),
-  isRead: boolean("is_read").notNull().default(false),
-  readAt: timestamp("read_at"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: serial("id").primaryKey(),
+    // Stable identity for retried business events; nullable for legacy producers.
+    idempotencyKey: text("idempotency_key"),
+    recipientUserId: varchar("recipient_user_id").notNull(),
+    eventType: text("event_type").notNull(),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    entityType: text("entity_type"),
+    entityId: integer("entity_id"),
+    triggeredByUserId: varchar("triggered_by_user_id"),
+    companyId: integer("company_id"),
+    isRead: boolean("is_read").notNull().default(false),
+    readAt: timestamp("read_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    companyRecipientKeyUnique: uniqueIndex("notifications_company_recipient_idempotency_uidx")
+      .on(t.companyId, t.recipientUserId, t.idempotencyKey)
+      .where(sql`${t.idempotencyKey} IS NOT NULL`),
+    recipientCompanyCreatedIdx: index("notifications_recipient_company_created_idx").on(
+      t.recipientUserId,
+      t.companyId,
+      t.createdAt.desc()
+    ),
+  })
+);
 export type Notification = typeof notifications.$inferSelect;
 
-export const notificationRules = pgTable("notification_rules", {
-  id: serial("id").primaryKey(),
-  eventType: text("event_type").notNull(),
-  recipientUserId: varchar("recipient_user_id").notNull(),
-  isEnabled: boolean("is_enabled").notNull().default(true),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const notificationRules = pgTable(
+  "notification_rules",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id").notNull(),
+    eventType: text("event_type").notNull(),
+    recipientUserId: varchar("recipient_user_id").notNull(),
+    isEnabled: boolean("is_enabled").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    recipientEventCompanyUnique: uniqueIndex("notification_rules_company_event_recipient_uidx").on(
+      t.companyId,
+      t.eventType,
+      t.recipientUserId
+    ),
+    companyEventIdx: index("notification_rules_company_event_idx").on(t.companyId, t.eventType),
+  })
+);
 export type NotificationRule = typeof notificationRules.$inferSelect;
+
+/** Each browser installation owns a separate, revocable Web Push subscription. */
+export const notificationPushSubscriptions = pgTable(
+  "notification_push_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    userId: varchar("user_id", { length: 100 }).notNull(),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    lastSuccessAt: timestamp("last_success_at"),
+    disabledAt: timestamp("disabled_at"),
+  },
+  (t) => ({
+    userIdx: index("notification_push_subscriptions_user_idx").on(t.userId),
+  })
+);
+export type NotificationPushSubscription = typeof notificationPushSubscriptions.$inferSelect;
+
+/** Durable retry queue for one notification/device; unique to prevent duplicate jobs. */
+export const notificationPushDeliveries = pgTable(
+  "notification_push_deliveries",
+  {
+    id: serial("id").primaryKey(),
+    notificationId: integer("notification_id")
+      .notNull()
+      .references(() => notifications.id, { onDelete: "cascade" }),
+    subscriptionId: integer("subscription_id")
+      .notNull()
+      .references(() => notificationPushSubscriptions.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at").notNull().defaultNow(),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    deliveredAt: timestamp("delivered_at"),
+  },
+  (t) => ({
+    notificationSubscriptionUnique: uniqueIndex("notification_push_deliveries_event_device_uidx").on(
+      t.notificationId,
+      t.subscriptionId
+    ),
+    pendingIdx: index("notification_push_deliveries_pending_idx").on(t.status, t.nextAttemptAt),
+  })
+);

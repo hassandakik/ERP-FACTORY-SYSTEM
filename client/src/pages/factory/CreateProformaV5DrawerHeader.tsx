@@ -1,0 +1,63 @@
+// Extracted from ./CreateProformaV5Drawer.tsx
+import { AlertTriangle, FilePlus2, Package, Boxes, Truck, Scale } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
+import type { ArticleRow } from "@/pages/factory/createproformav5drawer/types";
+
+export function CreateProformaV5DrawerHeader({
+  visibleRows,
+  totalQty,
+  totalExpected,
+  totalKg,
+  warningCount,
+}: {
+  visibleRows: ArticleRow[];
+  totalQty: number;
+  totalExpected: number;
+  totalKg: number;
+  warningCount: number;
+}) {
+  return (
+    <section className="px-3 pb-3 pt-5 sm:px-5">
+      <PageHeader title="Create Proforma" subtitle="Stock Allocation" icon={<FilePlus2 className="h-5 w-5" />} />
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-3.5 shadow-sm">
+          <Package className="hidden h-9 w-9 shrink-0 rounded-lg bg-violet-500/15 p-2 text-violet-500 sm:block" />
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Total Products</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-violet-500">
+              {visibleRows.length.toLocaleString()}
+            </p>
+          </div>
+        </div>
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-3.5 shadow-sm">
+          <Boxes className="hidden h-9 w-9 shrink-0 rounded-lg bg-emerald-500/15 p-2 text-emerald-500 sm:block" />
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Qty / Container</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-500">{totalQty.toLocaleString()}</p>
+          </div>
+        </div>
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-3.5 shadow-sm">
+          <Truck className="hidden h-9 w-9 shrink-0 rounded-lg bg-amber-500/15 p-2 text-amber-500 sm:block" />
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Expected to Load</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-amber-500">{totalExpected.toLocaleString()}</p>
+          </div>
+        </div>
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.07] p-3.5 shadow-sm">
+          <Scale className="hidden h-9 w-9 shrink-0 rounded-lg bg-sky-500/15 p-2 text-sky-500 sm:block" />
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Total KG</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-sky-500">{totalKg.toLocaleString()}</p>
+          </div>
+        </div>
+        <div className="col-span-2 lg:col-span-1 flex min-w-0 items-center gap-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.07] p-3.5 shadow-sm">
+          <AlertTriangle className="hidden h-9 w-9 shrink-0 rounded-lg bg-rose-500/15 p-2 text-rose-500 sm:block" />
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Shortages</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-rose-500">{warningCount.toLocaleString()}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

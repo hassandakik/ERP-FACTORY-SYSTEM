@@ -1,0 +1,97 @@
+// Extracted from ./PayrollPreviewDialog.tsx
+import { formatUsd } from "@/lib/moneyDisplay";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { FactoryPayrollState } from "../useFactoryPayroll";
+import type { PreviewWorkerRow } from "@/pages/factory/factorypayrolltab/types";
+
+export function PayrollPreviewAdvancesSection({
+  payroll,
+  r,
+  isExpanded,
+}: {
+  payroll: { payroll: FactoryPayrollState }["payroll"];
+  r: PreviewWorkerRow;
+  isExpanded: boolean;
+}) {
+  return (
+    <div className="border-t bg-muted/30 px-3 py-2 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-auto py-0.5 px-1 gap-1 text-xs"
+          onClick={() =>
+            payroll.setExpandedAdvanceWorkers((prev) => {
+              const next = new Set(prev);
+              if (next.has(r.id)) next.delete(r.id);
+              else next.add(r.id);
+              return next;
+            })
+          }
+          data-testid={`button-expand-advances-${r.id}`}
+        >
+          {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          {r.pendingAdvances.length} outstanding advance{r.pendingAdvances.length !== 1 ? "s" : ""} · Total:{" "}
+          {formatUsd(r.totalAdvanceBalance, 2)}
+        </Button>
+        <div className="flex items-center gap-2 ml-auto">
+          <span className="text-xs text-muted-foreground">Deduct:</span>
+          <Input
+            type="number"
+            step="0.01"
+            min="0"
+            max={r.totalAdvanceBalance}
+            value={payroll.advanceOverrides[r.id] ?? r.totalAdvanceBalance.toFixed(2)}
+            onChange={(e) => payroll.setAdvanceOverrides((prev) => ({ ...prev, [r.id]: e.target.value }))}
+            className="w-28 h-7 text-xs font-mono"
+            data-testid={`input-advance-deduct-${r.id}`}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 text-xs"
+            onClick={() =>
+              payroll.setAdvanceOverrides((prev) => ({
+                ...prev,
+                [r.id]: r.totalAdvanceBalance.toFixed(2),
+              }))
+            }
+            data-testid={`button-deduct-all-${r.id}`}
+          >
+            All
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 text-xs"
+            onClick={() => payroll.setAdvanceOverrides((prev) => ({ ...prev, [r.id]: "0" }))}
+            data-testid={`button-deduct-none-${r.id}`}
+          >
+            None
+          </Button>
+        </div>
+      </div>
+
+      {/* Advance records breakdown */}
+      {isExpanded && (
+        <div className="space-y-1 pt-1">
+          {r.pendingAdvances.map((adv) => (
+            <div key={adv.id} className="flex flex-wrap items-center gap-2 text-xs py-1 border-t border-border/50">
+              <span className="font-mono text-muted-foreground">{adv.advanceDate}</span>
+              <span className="text-muted-foreground">
+                Original: <span className="font-mono">{formatUsd(parseFloat(adv.amount), 2)}</span>
+              </span>
+              <span>
+                Remaining:{" "}
+                <span className="font-mono font-medium">{formatUsd(parseFloat(adv.remainingBalance), 2)}</span>
+              </span>
+              {adv.notes && <span className="text-muted-foreground italic truncate max-w-[200px]">{adv.notes}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

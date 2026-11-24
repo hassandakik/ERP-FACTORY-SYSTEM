@@ -9,12 +9,9 @@ import { recordFactoryStockValueEventTx, valuedBalesCostTx } from "../../../serv
 import { stockItems, factoryDaybookEntries, factoryBaleWasteDispatches } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
-import {
-  canonicalStockMovementAdapter,
-  registerEmployeeLedgerWasteRoutesPart1,
-} from "./registerEmployeeLedgerWasteRoutesPart1";
-import { registerEmployeeLedgerWasteRoutesPart2 } from "./registerEmployeeLedgerWasteRoutesPart2";
-import { registerEmployeeLedgerWasteRoutesPart4 } from "./registerEmployeeLedgerWasteRoutesPart4";
+import { canonicalStockMovementAdapter, registerBaleLedgerRoute } from "./registerBaleLedgerRoute";
+import { registerBaleLedgerDetailsRoute } from "./registerBaleLedgerDetailsRoute";
+import { registerWasteDispatchSubmitRoute } from "./registerWasteDispatchSubmitRoute";
 import {
   emptyBody,
   emptyQuery,
@@ -30,16 +27,16 @@ const deleteWasteDispatchInput = {
 } satisfies RequestSchemas;
 
 export function registerEmployeeLedgerWasteRoutes(app: Express) {
-  registerEmployeeLedgerWasteRoutesPart1(app);
-  registerEmployeeLedgerWasteRoutesPart2(app);
-  registerEmployeeLedgerWasteRoutesPart3(app);
+  registerBaleLedgerRoute(app);
+  registerBaleLedgerDetailsRoute(app);
+  registerWasteDispatchRoutes(app);
 
   // ─── Factory POS ────────────────────────────────────────────────────────────
 
   // GET /api/factory/pos/sales — list factory POS sales
 }
 
-function registerEmployeeLedgerWasteRoutesPart3(app: Express) {
+function registerWasteDispatchRoutes(app: Express) {
   // ── DELETE /api/factory/waste-dispatch/:id ─────────────────────────────────
   // Reverses a waste dispatch: restores bales to IN_STOCK, reverses ERP stock, deletes daybook entry.
   app.delete(
@@ -152,5 +149,5 @@ function registerEmployeeLedgerWasteRoutesPart3(app: Express) {
     }
   );
 
-  registerEmployeeLedgerWasteRoutesPart4(app);
+  registerWasteDispatchSubmitRoute(app);
 }

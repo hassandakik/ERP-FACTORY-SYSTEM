@@ -1,6 +1,6 @@
 /**
  * Request schemas for the pressing routes in ./balesPressingRoutes.ts and
- * ./registerBalesPressingRoutesPart1.ts. The handlers keep their own
+ * ./registerBaleBatchCreationRoutes.ts. The handlers keep their own
  * required-field, quantity (parseBaleQuantity) and product checks and
  * messages; these pin the shape. Ids, quantities and
  * weights arrive as numbers or strings (tests and the pressing screens send

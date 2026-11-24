@@ -16,7 +16,7 @@ import { customerProformaLines, customers, proformaStockReservations } from "@sh
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { registerFactoryStockAllocationRoutesStep1 } from "./registerFactoryStockAllocationRoutesStep1";
+import { registerStockAllocationOverviewRoute } from "./registerStockAllocationOverviewRoute";
 
 // The handler keeps its "proformaId and articleCode required" check.
 const toggleReservationInput = {
@@ -30,7 +30,7 @@ const toggleReservationInput = {
 export function registerFactoryStockAllocationRoutes(app: Express) {
   // ─── Stock Allocation endpoints ─────────────────────────────────────────────
 
-  registerFactoryStockAllocationRoutesStep1(app);
+  registerStockAllocationOverviewRoute(app);
 
   // GET /api/factory/stock-allocation/loading-mode — returns active loadings with per-article bale counts
   app.get("/api/factory/stock-allocation/loading-mode", requireAuth, async (req: Request, res: Response) => {

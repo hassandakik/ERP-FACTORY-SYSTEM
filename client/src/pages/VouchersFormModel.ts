@@ -9,10 +9,10 @@ import { useFormDraft } from "@/hooks/useFormDraft";
 import { useVoucherHydration } from "@/pages/vouchers/useVoucherHydration";
 import { voucherFormSchema } from "@/pages/vouchers/voucherTypes";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
-import { useVouchersFormModelPart1 } from "./useVouchersFormModelPart1";
+import { useVouchersFormState } from "./useVouchersFormState";
 
 export function useVouchersFormModel({ posUser }: { posUser: { posUser: VouchersProps["posUser"] }["posUser"] }) {
-  const step1Result = useVouchersFormModelPart1(posUser);
+  const vouchersFormState = useVouchersFormState(posUser);
   const {
     toast,
     selectedCompany,
@@ -82,7 +82,7 @@ export function useVouchersFormModel({ posUser }: { posUser: { posUser: Vouchers
     allAccounts,
     payFromAccounts,
     setLiveAccountSearch,
-  } = step1Result;
+  } = vouchersFormState;
 
   const form = useForm<VoucherFormData>({
     resolver: zodResolver(voucherFormSchema),

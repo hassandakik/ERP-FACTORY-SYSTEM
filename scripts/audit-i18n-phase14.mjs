@@ -21,6 +21,7 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/sharedUiPhase3Translations.part5.ts",
   "client/src/i18n/sharedUiPhase3Translations.part6.ts",
   "client/src/i18n/sharedUiPhase3Translations.part7.ts",
+  "client/src/i18n/sharedUiPhase3Translations.part8.ts",
   "client/src/i18n/phase3RemainingTranslations.part01.ts",
   "client/src/i18n/phase3RemainingTranslations.part02.ts",
   "client/src/i18n/phase3RemainingTranslations.part03.ts",

@@ -4,7 +4,7 @@ import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { AdditionalCharge } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
-import { useOffloadDialogModelPart1 } from "./useOffloadDialogModelPart1";
+import { useOffloadDialogFormState } from "./useOffloadDialogFormState";
 
 export function useOffloadDialogModel({
   open,
@@ -19,7 +19,7 @@ export function useOffloadDialogModel({
   containerNumber: OffloadDialogProps["containerNumber"];
   totalBales: OffloadDialogProps["totalBales"];
 }) {
-  const step1Result = useOffloadDialogModelPart1(open, containerId);
+  const offloadDialogFormState = useOffloadDialogFormState(open, containerId);
   const {
     recordChanges,
     setLocation,
@@ -56,7 +56,7 @@ export function useOffloadDialogModel({
     spStatusData,
     parentAgents,
     containerData,
-  } = step1Result;
+  } = offloadDialogFormState;
 
   // ── Derived SP accounts ───────────────────────────────────────────────────
   const spPrepaidExpAcct = (spStatusData?.spAccounts || []).find(

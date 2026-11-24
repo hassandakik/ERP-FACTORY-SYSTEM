@@ -42,6 +42,30 @@ const logActionInput = {
   }),
 } satisfies RequestSchemas;
 
+type LogActionBody = z.infer<typeof logActionInput.body>;
+
+// The audit row for a confirmed AI action: absent fields are stored as null,
+// a missing status as "confirmed".
+function aiActionLogRow(
+  companyId: number,
+  userId: string,
+  tier: "read" | "draft" | "write",
+  body: Omit<LogActionBody, "actionType">
+) {
+  const { sessionId, prompt, draftJson, actionName, createdRecordId, status } = body;
+  return {
+    companyId,
+    userId,
+    sessionId: sessionId || null,
+    prompt: prompt || null,
+    draftJson: draftJson || null,
+    actionType: tier,
+    actionName: actionName || null,
+    createdRecordId: createdRecordId || null,
+    status: status || "confirmed",
+  };
+}
+
 export function registerChatbotAlertRoutes(app: Express) {
   // ── PROACTIVE ALERTS DIGEST (5a) ──
   app.get("/api/chatbot/alerts", requireAuth, async (req, res) => {
@@ -232,17 +256,11 @@ export function registerChatbotAlertRoutes(app: Express) {
       const denied = await requireAIActionPermission(req, tier);
       if (denied) return res.status(denied.code).json({ message: denied.message });
 
-      await db.insert(aiActionLog).values({
-        companyId,
-        userId,
-        sessionId: sessionId || null,
-        prompt: prompt || null,
-        draftJson: draftJson || null,
-        actionType: tier,
-        actionName: actionName || null,
-        createdRecordId: createdRecordId || null,
-        status: status || "confirmed",
-      });
+      await db
+        .insert(aiActionLog)
+        .values(
+          aiActionLogRow(companyId, userId, tier, { sessionId, prompt, draftJson, actionName, createdRecordId, status })
+        );
       res.json({ success: true });
     } catch (_error: unknown) {
       res.status(500).json({ message: "Internal server error" });

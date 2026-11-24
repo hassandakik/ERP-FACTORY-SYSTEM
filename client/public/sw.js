@@ -287,9 +287,34 @@ self.addEventListener("push", (event) => {
         body: data.body || "",
         icon: "/dakzo-favicon-v2.png",
         tag: data.tag || "erp-notification",
+        data: {
+          notificationId: Number.isSafeInteger(data.notificationId) ? data.notificationId : null,
+          companyId: Number.isSafeInteger(data.companyId) ? data.companyId : null,
+        },
       })
     );
   } catch {
     // Ignore malformed push payloads.
   }
+});
+
+/** A push tap is an explicit user action; never navigate/reload on push receipt. */
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const detail = event.notification.data || {};
+  const id = Number.isSafeInteger(detail.notificationId) && detail.notificationId > 0
+    ? detail.notificationId : null;
+  const companyId = Number.isSafeInteger(detail.companyId) && detail.companyId > 0
+    ? detail.companyId : null;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    if (existing) {
+      await existing.focus();
+      existing.postMessage({ type: "DAKZO_PUSH_OPEN", notificationId: id, companyId });
+      return;
+    }
+    const url = id ? "/?dakzoNotification=" + id + (companyId ? "&dakzoCompany=" + companyId : "") : "/";
+    await self.clients.openWindow(url);
+  })());
 });

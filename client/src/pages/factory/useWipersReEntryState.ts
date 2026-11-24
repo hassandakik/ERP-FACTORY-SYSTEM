@@ -1,5 +1,5 @@
 // Extracted from ./WipersReEntry.tsx to keep that module under the source-size cap.
-import { useWipersReEntryStatePart1, useWipersReEntryStatePart2 } from "./useWipersReEntryStatePart1";
+import { useWipersReEntryData, useWipersReEntryPrinting } from "./useWipersReEntryPrinting";
 
 export function useWipersReEntryState() {
   const {
@@ -57,8 +57,8 @@ export function useWipersReEntryState() {
     updateWeight,
     wiperProducts,
     workers,
-  } = useWipersReEntryStatePart1();
-  const { exportCsv, handlePrint, handlePrintAll, openBrowserPrint } = useWipersReEntryStatePart2({
+  } = useWipersReEntryData();
+  const { exportCsv, handlePrint, handlePrintAll, openBrowserPrint } = useWipersReEntryPrinting({
     createdBales,
     entryDate,
     modeApiRequest,

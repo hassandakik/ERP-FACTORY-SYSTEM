@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Package, Plus, Trash2, Truck } from "lucide-react";
 import { fmtNum } from "./factorypendinginvoiceverify/utils";
 import { useFactoryPendingInvoiceVerifyState } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
-export { FactoryPendingInvoiceVerifyCardSection2 } from "./FactoryPendingInvoiceVerifyCardSection2";
+export { FactoryPendingInvoiceContainerForm } from "./FactoryPendingInvoiceContainerForm";
 
 export function FactoryPendingInvoiceVerifyCardSection({
   addChargeMutation,

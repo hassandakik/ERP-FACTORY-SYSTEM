@@ -11,7 +11,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
-import { AdjustmentSpreadsheetSection1 } from "./AdjustmentSpreadsheetSection1";
+import { AdjustmentItemCell } from "./AdjustmentItemCell";
 
 export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormModel }) {
   const {
@@ -119,7 +119,7 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                     data-testid={`input-adjustment-type-${index}`}
                   />
                 </div>
-                <AdjustmentSpreadsheetSection1
+                <AdjustmentItemCell
                   activeAdjustmentRow={activeAdjustmentRow}
                   index={index}
                   adjustmentSearchTerm={adjustmentSearchTerm}

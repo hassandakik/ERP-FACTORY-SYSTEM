@@ -10,8 +10,8 @@ import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import { toMoney } from "../../../lib/money";
 import { productionValueReportStep } from "./productionValueReportStep";
-import { productionValueReportStep2 } from "./productionValueReportStep2";
-import { productionValueReportStep3 } from "./productionValueReportStep3";
+import { computeProductionValueTotals } from "./computeProductionValueTotals";
+import { summarizeProductionValueReport } from "./summarizeProductionValueReport";
 
 export function registerFactoryProductionValueReportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -19,10 +19,10 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
   // ───────────────────────────────────────────────
   app.get("/api/factory/production-value-report", requireAuth, async (req: Request, res: Response) => {
     try {
-      const pvr1 = await productionValueReportStep({ req, res });
-      if (pvr1.done) return pvr1.value;
-      const { from, to, hideReportCosts, valuationMode, linkedBatchRows } = pvr1;
-      const pvr2 = await productionValueReportStep2({ pvr1 });
+      const reportInputs = await productionValueReportStep({ req, res });
+      if (reportInputs.done) return reportInputs.value;
+      const { from, to, hideReportCosts, valuationMode, linkedBatchRows } = reportInputs;
+      const valueTotals = await computeProductionValueTotals({ reportInputs });
       const {
         totalBales,
         totalBaleWeightKg,
@@ -44,8 +44,8 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
         missingSelectedPriceBales,
         missingCostPriceBales,
         missingSellingPriceBales,
-      } = pvr2;
-      const pvr3 = await productionValueReportStep3({ pvr1, pvr2 });
+      } = valueTotals;
+      const reportSummary = await summarizeProductionValueReport({ reportInputs, valueTotals });
       const {
         safeProductRows,
         safeCategoryRows,
@@ -59,7 +59,7 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
         profitMarginPct,
         kgDiff,
         safeSupplierMixBreakdown,
-      } = pvr3;
+      } = reportSummary;
 
       res.json({
         from: from || null,
@@ -121,8 +121,8 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
           weightCost: hideReportCosts ? 0 : weightCost,
           productionValue: hideReportCosts ? 0 : totalProductionValue,
           statusValue: hideReportCosts ? 0 : statusValue,
-          costValue: hideReportCosts ? 0 : pvr1.totalProductionCostValue,
-          sellingValue: hideReportCosts ? 0 : pvr1.totalSellingValue,
+          costValue: hideReportCosts ? 0 : reportInputs.totalProductionCostValue,
+          sellingValue: hideReportCosts ? 0 : reportInputs.totalSellingValue,
           remainingMaterialValue: hideReportCosts ? 0 : balanceValue,
           consumedMaterialCost: hideReportCosts ? 0 : weightCost,
           profitValue: hideReportCosts ? 0 : profitValue,

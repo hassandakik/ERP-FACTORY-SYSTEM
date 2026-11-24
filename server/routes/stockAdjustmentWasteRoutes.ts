@@ -17,7 +17,7 @@ import { locations, wasteDispatches, wasteDispatchItems } from "@shared/schema";
 import { allStockItemsOwned } from "./helpers/companyOwnership";
 import { parseMoneyInput, sumMoney, toMoney } from "../lib/money";
 import { createStockAdjustmentWithVoucherTx } from "../storage/stock-ops/transfers-create";
-import { registerStockAdjustmentWasteRoutesPart1 } from "./registerStockAdjustmentWasteRoutesPart1";
+import { registerStockAdjustmentRoutes } from "./registerStockAdjustmentRoutes";
 import {
   emptyBody,
   emptyQuery,
@@ -46,7 +46,7 @@ const deleteWasteDispatchInput = {
 } satisfies RequestSchemas;
 
 export function registerStockAdjustmentWasteRoutes(app: Express) {
-  registerStockAdjustmentWasteRoutesPart1(app);
+  registerStockAdjustmentRoutes(app);
 
   app.post(
     "/api/waste-dispatches",

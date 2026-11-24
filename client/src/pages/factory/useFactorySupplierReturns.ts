@@ -3,12 +3,12 @@ import Decimal from "decimal.js";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { utils, writeFile } from "@/lib/excelHelper";
 import { buildPostedSupplierReturnWorkbook, type PostedSupplierReturnRow } from "./erpSupplierReturnPostedWorkbook";
-import { useFactorySupplierReturnsPart1, type HistoryRow } from "./useFactorySupplierReturnsPart1";
-import { useFactorySupplierReturnsPart2 } from "./useFactorySupplierReturnsPart2";
+import { useFactorySupplierReturnsData, type HistoryRow } from "./useFactorySupplierReturnsData";
+import { useFactorySupplierReturnsFileActions } from "./useFactorySupplierReturnsFileActions";
 export const money = (v: string | number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(v));
 export function useFactorySupplierReturns() {
-  const step1Result = useFactorySupplierReturnsPart1();
+  const factorySupplierReturnsData = useFactorySupplierReturnsData();
   const {
     language,
     copy,
@@ -57,9 +57,9 @@ export function useFactorySupplierReturns() {
     addAllocation,
     removeAllocation,
     addManual,
-  } = step1Result;
+  } = factorySupplierReturnsData;
 
-  const step2Result = useFactorySupplierReturnsPart2({
+  const factorySupplierReturnsFileActions = useFactorySupplierReturnsFileActions({
     preview,
     busy,
     exporting,
@@ -83,7 +83,7 @@ export function useFactorySupplierReturns() {
     setBusy,
     rawRows,
   });
-  const { exportPreview, downloadTemplate, upload, mapRows } = step2Result;
+  const { exportPreview, downloadTemplate, upload, mapRows } = factorySupplierReturnsFileActions;
   async function openBatch(id: number) {
     if (selectedBatch === id) {
       setSelectedBatch(null);

@@ -8,12 +8,12 @@ import { readExcel, sheetToJson, createWorkbook, jsonToSheet, writeWorkbook } fr
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import {
-  runItemCodeCheckStep1,
+  checkUploadedItemCodes,
   detectColumn,
   type ValidationItem,
   type SuggestedFix,
   type ValidationResult,
-} from "./runItemCodeCheckStep1";
+} from "./checkUploadedItemCodes";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -74,7 +74,7 @@ async function runItemCodeCheck(
   rows: Record<string, unknown>[],
   file1Name: string
 ): Promise<ValidationResult> {
-  return await runItemCodeCheckStep1(rows, file1Name, companyId);
+  return await checkUploadedItemCodes(rows, file1Name, companyId);
 }
 
 // ─── Validation: duplicate_name_check ────────────────────────────────────────

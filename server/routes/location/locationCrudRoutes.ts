@@ -1,47 +1,29 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
-import { logAudit } from "../_helpers";
-import { sql } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./locationWriteSchemas";
+import { fetchGreenApiChats, getPosWaSettings, sendWhatsAppTextToChatIdPos } from "../../services/whatsappService";
 import {
-  fetchGreenApiChats,
-  getPosWaSettings,
-  sendWhatsAppTextToChatIdPos,
-  type GreenChat,
-} from "../../services/whatsappService";
-import {
-  registerLocationCrudRoutesPart1,
+  registerLocationDetailRoutes,
   getLocationWhatsAppSettingsMap,
   withLocationWhatsAppSettings,
   type LocationWhatsAppSettings,
-} from "./registerLocationCrudRoutesPart1";
+} from "./registerLocationDetailRoutes";
+import {
+  auditWhatsAppTestSend,
+  isWhatsAppSelectionError,
+  loadSessionCompanyLocation,
+  requestedWhatsAppChatId,
+  resolveVerifiedWhatsAppGroup,
+  saveLocationWhatsAppSettings,
+  whatsAppTestChatId,
+} from "./locationWhatsAppSettingsWrite";
 
 const LOCATION_WHATSAPP_PERMISSION = "exp_whatsapp_send";
-
-async function resolveVerifiedWhatsAppGroup(chatId: string): Promise<GreenChat> {
-  const normalized = chatId.trim();
-  if (!normalized.endsWith("@g.us")) {
-    throw new Error("A WhatsApp group must be selected");
-  }
-
-  const settings = await getPosWaSettings();
-  if (!settings?.instanceId || !settings?.apiToken) {
-    throw new Error("WhatsApp credentials are not configured");
-  }
-
-  const chats = await fetchGreenApiChats(settings.instanceId, settings.apiToken);
-  const group = chats.find((chat) => chat.id === normalized && (chat.type === "group" || chat.id.endsWith("@g.us")));
-  if (!group) {
-    throw new Error("The selected WhatsApp group is no longer available on the connected account");
-  }
-  return group;
-}
 
 export function registerLocationCrudRoutes(app: Express) {
   app.get("/api/locations", requireAuth, async (req, res) => {
@@ -97,7 +79,7 @@ export function registerLocationCrudRoutes(app: Express) {
     }
   );
 
-  registerLocationCrudRoutesPart1(app);
+  registerLocationDetailRoutes(app);
 
   // Save the WhatsApp stock-report destination for one location. The selected
   // group is re-resolved from Green API server-side; the client cannot inject an
@@ -109,20 +91,11 @@ export function registerLocationCrudRoutes(app: Express) {
     validateRequest(schema.locationWhatsappSettingsInput),
     async (req, res) => {
       try {
-        const locationId = parseInt(req.params.locationId);
-        if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+        const scope = await loadSessionCompanyLocation(req);
+        if ("status" in scope) return res.status(scope.status).json({ message: scope.message });
+        const { locationId, companyId, location } = scope;
 
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const location = await storage.getLocationById(locationId);
-        if (!location) return res.status(404).json({ message: "Location not found" });
-        if (location.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
-
-        const requestedChatId =
-          typeof req.body.whatsappGroupChatId === "string" && req.body.whatsappGroupChatId.trim()
-            ? req.body.whatsappGroupChatId.trim()
-            : null;
+        const requestedChatId = requestedWhatsAppChatId(req.body);
         const enabled = req.body.enabled === true;
 
         if (enabled && !requestedChatId) {
@@ -138,55 +111,15 @@ export function registerLocationCrudRoutes(app: Express) {
           whatsappStockReportsEnabled: enabled,
         };
 
-        // Phase 21 (B): the settings, the location's group and the audit row
-        // commit together (a pooled client transaction with an after-commit,
-        // non-fatal audit before).
-        await db.transaction(async (tx) => {
-          await tx.execute(sql`
-            INSERT INTO location_whatsapp_stock_reports (
-              location_id, company_id, whatsapp_group_chat_id, whatsapp_group_name, enabled, updated_at
-            )
-            VALUES (${locationId}, ${companyId}, ${group?.id ?? null}, ${group?.name ?? null}, ${enabled}, now())
-            ON CONFLICT (location_id) DO UPDATE SET
-              company_id = EXCLUDED.company_id,
-              whatsapp_group_chat_id = EXCLUDED.whatsapp_group_chat_id,
-              whatsapp_group_name = EXCLUDED.whatsapp_group_name,
-              enabled = EXCLUDED.enabled,
-              updated_at = now()
-          `);
-          // Keep the existing location destination in sync because POS/revision
-          // flows already rely on this field for the same location WhatsApp group.
-          await tx.execute(sql`
-            UPDATE locations
-               SET whatsapp_group_chat_id = ${group?.id ?? null}
-             WHERE id = ${locationId} AND company_id = ${companyId}
-          `);
-          await logAudit(
-            {
-              userId: req.session.userId!,
-              username: req.session.username || "unknown",
-              companyId,
-              action: "update_location_whatsapp_stock_reports",
-              tableName: "location_whatsapp_stock_reports",
-              recordId: locationId,
-              recordIdentifier: location.name,
-              changes: {
-                whatsappGroupChatId: {
-                  old: oldSettings?.whatsappGroupChatId ?? location.whatsappGroupChatId ?? null,
-                  new: updatedSettings.whatsappGroupChatId,
-                },
-                whatsappGroupName: {
-                  old: oldSettings?.whatsappGroupName ?? null,
-                  new: updatedSettings.whatsappGroupName,
-                },
-                enabled: {
-                  old: oldSettings?.whatsappStockReportsEnabled ?? Boolean(location.whatsappGroupChatId),
-                  new: enabled,
-                },
-              },
-            },
-            tx
-          );
+        await saveLocationWhatsAppSettings({
+          session: req.session,
+          companyId,
+          locationId,
+          location,
+          group,
+          enabled,
+          oldSettings,
+          updatedSettings,
         });
 
         res.json(
@@ -194,7 +127,7 @@ export function registerLocationCrudRoutes(app: Express) {
         );
       } catch (error: unknown) {
         const message = getErrorMessage(error);
-        if (message.includes("WhatsApp") || message.includes("selected") || message.includes("group")) {
+        if (isWhatsAppSelectionError(message)) {
           return res.status(400).json({ message });
         }
         logger.error("[location-whatsapp-settings] Error", { error });
@@ -213,21 +146,12 @@ export function registerLocationCrudRoutes(app: Express) {
     validateRequest(schema.locationWhatsappTestInput),
     async (req, res) => {
       try {
-        const locationId = parseInt(req.params.locationId);
-        if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const scope = await loadSessionCompanyLocation(req);
+        if ("status" in scope) return res.status(scope.status).json({ message: scope.message });
+        const { locationId, companyId, location } = scope;
 
-        const location = await storage.getLocationById(locationId);
-        if (!location) return res.status(404).json({ message: "Location not found" });
-        if (location.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
-
-        const requestedChatId =
-          typeof req.body.whatsappGroupChatId === "string" && req.body.whatsappGroupChatId.trim()
-            ? req.body.whatsappGroupChatId.trim()
-            : null;
-        const stored = (await getLocationWhatsAppSettingsMap(companyId)).get(locationId);
-        const chatId = requestedChatId ?? stored?.whatsappGroupChatId ?? location.whatsappGroupChatId ?? null;
+        const requestedChatId = requestedWhatsAppChatId(req.body);
+        const chatId = await whatsAppTestChatId(companyId, locationId, location, requestedChatId);
         if (!chatId) return res.status(400).json({ message: "No WhatsApp group is linked to this location" });
 
         const group = await resolveVerifiedWhatsAppGroup(chatId);
@@ -239,28 +163,12 @@ export function registerLocationCrudRoutes(app: Express) {
           return res.status(502).json({ message: result.error || "WhatsApp test send failed" });
         }
 
-        try {
-          await logAudit({
-            userId: req.session.userId!,
-            username: req.session.username || "unknown",
-            companyId,
-            action: "test_location_whatsapp",
-            tableName: "location_whatsapp_stock_reports",
-            recordId: locationId,
-            recordIdentifier: location.name,
-            changes: {
-              whatsappGroupChatId: { old: null, new: group.id },
-              whatsappGroupName: { old: null, new: group.name },
-            },
-          });
-        } catch {
-          /* non-fatal */
-        }
+        await auditWhatsAppTestSend(req.session, companyId, locationId, location, group);
 
         res.json({ message: `Test sent to ${group.name}`, groupId: group.id, groupName: group.name });
       } catch (error: unknown) {
         const message = getErrorMessage(error);
-        if (message.includes("WhatsApp") || message.includes("selected") || message.includes("group")) {
+        if (isWhatsAppSelectionError(message)) {
           return res.status(400).json({ message });
         }
         logger.error("[location-whatsapp-test] Error", { error });

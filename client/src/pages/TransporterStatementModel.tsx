@@ -5,12 +5,12 @@ import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { monthAgo, today } from "./transporterstatement/utils";
-import { TransporterStatementModelSection1 } from "./TransporterStatementModelSection1";
-import { useTransporterStatementModelPart1 } from "./useTransporterStatementModelPart1";
-import { useTransporterStatementModelPart2 } from "./useTransporterStatementModelPart2";
+import { TransporterStatementTransporterSelect } from "./TransporterStatementTransporterSelect";
+import { useTransporterStatementData } from "./useTransporterStatementData";
+import { useTransporterStatementPdfExport } from "./useTransporterStatementPdfExport";
 
 export function useTransporterStatementModel() {
-  const step1Result = useTransporterStatementModelPart1();
+  const transporterStatementData = useTransporterStatementData();
   const {
     toast,
     isTester,
@@ -37,9 +37,9 @@ export function useTransporterStatementModel() {
     pdfExporting,
     setPdfExporting,
     stats,
-  } = step1Result;
+  } = transporterStatementData;
 
-  const step2Result = useTransporterStatementModelPart2({
+  const transporterStatementPdfExport = useTransporterStatementPdfExport({
     transporters,
     selectedAccountId,
     statement,
@@ -49,7 +49,7 @@ export function useTransporterStatementModel() {
     setPdfExporting,
     toast,
   });
-  const { selectedTransporter, buildCapture, handleExportPDF } = step2Result;
+  const { selectedTransporter, buildCapture, handleExportPDF } = transporterStatementPdfExport;
 
   // Send WhatsApp image
   const handleSendWhatsApp = useCallback(async () => {
@@ -108,7 +108,7 @@ export function useTransporterStatementModel() {
   const closingBal = statement ? parseFloat(statement.closingBalance) : 0;
 
   const transporterControl = (
-    <TransporterStatementModelSection1
+    <TransporterStatementTransporterSelect
       loadingTransporters={loadingTransporters}
       selectedAccountId={selectedAccountId}
       setSelectedAccountId={setSelectedAccountId}

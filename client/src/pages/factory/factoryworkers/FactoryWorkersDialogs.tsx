@@ -14,7 +14,7 @@ import {
 
 import { FactoryWorkerFormFields } from "./FactoryWorkerFormFields";
 import { PersonFormDialog } from "../people/PersonFormDialog";
-import { FactoryWorkersDialogsSection1, type FactoryWorkersModelProps } from "./FactoryWorkersDialogsSection1";
+import { FactoryWorkerEndContractDialog, type FactoryWorkersModelProps } from "./FactoryWorkerEndContractDialog";
 
 export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
   const {
@@ -159,7 +159,7 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
         <FactoryWorkerFormFields model={model} />
       </PersonFormDialog>
 
-      <FactoryWorkersDialogsSection1
+      <FactoryWorkerEndContractDialog
         endContractWorker={endContractWorker}
         setEndContractWorker={setEndContractWorker}
         endStep={endStep}

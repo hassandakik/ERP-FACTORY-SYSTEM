@@ -1,7 +1,7 @@
-import { useFactoryProformasModelPart1 } from "./useFactoryProformasModelPart1";
-import { useFactoryProformasModelPart2 } from "./useFactoryProformasModelPart2";
-import { useFactoryProformasModelPart3 } from "./useFactoryProformasModelPart3";
-import { useFactoryProformasModelPart4 } from "./useFactoryProformasModelPart4";
+import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
+import { useFactoryProformasMutations } from "./useFactoryProformasMutations";
+import { useFactoryProformasPricingImport } from "./useFactoryProformasPricingImport";
+import { useFactoryProformasFormHandlers } from "./useFactoryProformasFormHandlers";
 
 export function useFactoryProformasModel() {
   const {
@@ -89,7 +89,7 @@ export function useFactoryProformasModel() {
     toast,
     transferProforma,
     transferTargetCustomerId,
-  } = useFactoryProformasModelPart1();
+  } = useFactoryProformasDataModel();
   const {
     addLineMutation,
     assignDestinationMutation,
@@ -102,7 +102,7 @@ export function useFactoryProformasModel() {
     renameProformaMutation,
     toggleActiveMutation,
     transferProformaMutation,
-  } = useFactoryProformasModelPart2({
+  } = useFactoryProformasMutations({
     customerId,
     inlineQtyValue,
     invalidateCustomerProformas,
@@ -130,7 +130,7 @@ export function useFactoryProformasModel() {
     downloadProformaTemplate,
     handleExcelFile,
     saveAgreedPricesMutation,
-  } = useFactoryProformasModelPart3({
+  } = useFactoryProformasPricingImport({
     customerId,
     excelImportName,
     invalidateCustomerProformas,
@@ -143,7 +143,7 @@ export function useFactoryProformasModel() {
     setIsExcelImportOpen,
     toast,
   });
-  const { handleAddLine, handleCreateProforma, handleEditLine } = useFactoryProformasModelPart4({
+  const { handleAddLine, handleCreateProforma, handleEditLine } = useFactoryProformasFormHandlers({
     addLineMutation,
     addLineProformaId,
     createProformaMutation,

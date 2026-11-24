@@ -100,7 +100,7 @@ export function FactoryEmployeesDialogSection({
   );
 }
 
-export function FactoryEmployeesDialogSection2({
+export function FactoryEmployeesRecalculateResultDialog({
   recalcResult,
   recalcResultOpen,
   setRecalcResultOpen,
@@ -154,7 +154,7 @@ export function FactoryEmployeesDialogSection2({
   );
 }
 
-export function FactoryEmployeesDialogSection3({
+export function FactoryEmployeesRecalculateConfirmDialog({
   recalcConfirmOpen,
   recalcMutation,
   setRecalcConfirmOpen,

@@ -15,10 +15,10 @@ import { toMoney } from "../../../lib/money";
 import { normalizeProformaDestination } from "./destination";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { applyAgreedPricesInput, applyProductionPricesInput } from "./customerProformaRouteSchemas";
-import { registerFactoryCustomerProformaBulkPricingRoutesPart1 } from "./registerFactoryCustomerProformaBulkPricingRoutesPart1";
+import { registerProformaBulkAndCatalogPricingRoutes } from "./registerProformaBulkAndCatalogPricingRoutes";
 
 export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
-  registerFactoryCustomerProformaBulkPricingRoutesPart1(app);
+  registerProformaBulkAndCatalogPricingRoutes(app);
 
   // Explicitly reapply this customer's saved price list for this destination only.
   // Unmatched or locked lines remain untouched, as do other proformas.

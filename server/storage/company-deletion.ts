@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 
 import { pool } from "../db";
 import { logger } from "../lib/logger";
-import { getParentCompanyId, setParentCompanyId } from "./auth";
+import { getParentCompanyId, setParentCompanyId } from "./system-settings";
 import {
   CompanyHasHistoryError,
   RESTRICTIVE_DELETE_ACTIONS,
@@ -15,10 +15,10 @@ import {
   type ForeignKey,
   type NullableReference,
   type PgLikeError,
-} from "./company-deletionLoadSchemaMetadata";
+} from "./company-deletion-schema-metadata";
 import { buildDeletionConditions } from "./company-deletionConditions";
-export { COMPANY_HAS_HISTORY_MESSAGE, CompanyHasHistoryError } from "./company-deletionLoadSchemaMetadata";
-export type { CompanyDeletionActor } from "./company-deletionLoadSchemaMetadata";
+export { COMPANY_HAS_HISTORY_MESSAGE, CompanyHasHistoryError } from "./company-deletion-schema-metadata";
+export type { CompanyDeletionActor } from "./company-deletion-schema-metadata";
 
 async function detachNullableCompanyReferences(
   client: PoolClient,

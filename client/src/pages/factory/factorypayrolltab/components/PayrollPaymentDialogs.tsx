@@ -13,10 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import { fmtDate } from "../utils";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
-import { PayrollPaymentDialogsSection1 } from "./PayrollPaymentDialogsSection1";
-import { PayrollPaymentDialogsSection2 } from "./PayrollPaymentDialogsSection2";
-import { PayrollPaymentDialogsSection3 } from "./PayrollPaymentDialogsSection3";
-import { PayrollPaymentDialogsSection4 } from "./PayrollPaymentDialogsSection4";
+import { PayrollAttendanceDetailDialog } from "./PayrollAttendanceDetailDialog";
+import { PayrollPayWorkerDialog } from "./PayrollPayWorkerDialog";
+import { PayrollFixAccountingDialog } from "./PayrollFixAccountingDialog";
+import { PayrollRepairLedgerDialog } from "./PayrollRepairLedgerDialog";
 
 export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollState }) {
   const {
@@ -69,10 +69,10 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
   return (
     <>
       {/* Attendance Detail Dialog */}
-      <PayrollPaymentDialogsSection1 attendanceDetail={attendanceDetail} setAttendanceDetail={setAttendanceDetail} />
+      <PayrollAttendanceDetailDialog attendanceDetail={attendanceDetail} setAttendanceDetail={setAttendanceDetail} />
 
       {/* Single Pay Dialog */}
-      <PayrollPaymentDialogsSection2
+      <PayrollPayWorkerDialog
         payOpen={payOpen}
         setPayOpen={setPayOpen}
         setPayTargetId={setPayTargetId}
@@ -86,7 +86,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
       />
 
       {/* Fix Accounting Dialog — generate missing voucher for old PAID payrolls */}
-      <PayrollPaymentDialogsSection3
+      <PayrollFixAccountingDialog
         fixAcctOpen={fixAcctOpen}
         setFixAcctOpen={setFixAcctOpen}
         setFixAcctTargetId={setFixAcctTargetId}
@@ -263,7 +263,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
       </Dialog>
 
       {/* Repair Ledger Dialog */}
-      <PayrollPaymentDialogsSection4
+      <PayrollRepairLedgerDialog
         repairOpen={repairOpen}
         setRepairOpen={setRepairOpen}
         repairResult={repairResult}

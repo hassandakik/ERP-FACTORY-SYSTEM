@@ -12,16 +12,16 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { fetchHistoryBales } from "./optimizedData";
 import { printDispatchDocument } from "./optimizedPrint";
 import type { HistoryItem } from "./optimizedTypes";
-import { useWasteDispatchModelPart1 } from "./useWasteDispatchModelPart1";
+import { useWasteDispatchPageState } from "./useWasteDispatchPageState";
 import {
-  useWasteDispatchModelPart2,
+  useWasteDispatchSelection,
   DETAIL_STALE_MS,
   errorMessage,
   isGloballyHandled,
-} from "./useWasteDispatchModelPart2";
+} from "./useWasteDispatchSelection";
 
 export function useWasteDispatchModel() {
-  const step1Result = useWasteDispatchModelPart1();
+  const wasteDispatchPageState = useWasteDispatchPageState();
   const {
     toast,
     search,
@@ -61,9 +61,9 @@ export function useWasteDispatchModel() {
     historyHasNextPage,
     fetchNextHistoryPage,
     refetchHistory,
-  } = step1Result;
+  } = wasteDispatchPageState;
 
-  const step2Result = useWasteDispatchModelPart2({
+  const wasteDispatchSelection = useWasteDispatchSelection({
     summary,
     history,
     expandedGroups,
@@ -99,7 +99,7 @@ export function useWasteDispatchModel() {
     handleScan,
     invalidateWasteReads,
     submitMutation,
-  } = step2Result;
+  } = wasteDispatchSelection;
 
   const deleteDispatchMutation = useMutation({
     mutationFn: async (id: number) => {

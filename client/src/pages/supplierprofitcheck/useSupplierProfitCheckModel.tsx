@@ -1,5 +1,5 @@
-import { useSupplierProfitCheckModelPart3 } from "./useSupplierProfitCheckModelPart3";
-import { useSupplierProfitCheckModelPart4 } from "./useSupplierProfitCheckModelPart4";
+import { useSupplierProfitCheckResults } from "./useSupplierProfitCheckResults";
+import { useSupplierProfitCheckBaseModel } from "./useSupplierProfitCheckBaseModel";
 export type {
   ImportPreview,
   ImportedPriceRow,
@@ -8,10 +8,10 @@ export type {
   SellPriceSource,
   StockGroupOption,
   SupplierOption,
-} from "./useSupplierProfitCheckModelPart1";
+} from "./useSupplierProfitCheckState";
 
 export function useSupplierProfitCheckModel() {
-  const step1Result = useSupplierProfitCheckModelPart4();
+  const baseModel = useSupplierProfitCheckBaseModel();
   const {
     activeStatuses,
     autosaveStatus,
@@ -107,7 +107,7 @@ export function useSupplierProfitCheckModel() {
     handleManualPoChange,
     totalBales,
     totalExtraCharges,
-  } = step1Result;
+  } = baseModel;
   const {
     computedRows,
     filteredRows,
@@ -122,7 +122,7 @@ export function useSupplierProfitCheckModel() {
     toggleCol,
     toggleStatus,
     visibleColCount,
-  } = useSupplierProfitCheckModelPart3({
+  } = useSupplierProfitCheckResults({
     activeStatuses,
     autosaveTimerRef,
     colVisibility,

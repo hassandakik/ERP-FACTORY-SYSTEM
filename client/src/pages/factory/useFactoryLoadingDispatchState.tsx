@@ -3,10 +3,10 @@ import { Loader2, Plus, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PillTabButton, TabsList } from "@/components/ui/tabs";
 import {
-  FactoryLoadingDispatchSectionSection1,
+  FactoryLoadingDispatchTripRows,
   useFactoryLoadingDispatchState,
-} from "./FactoryLoadingDispatchSectionSection1";
-export { useFactoryLoadingDispatchState } from "./FactoryLoadingDispatchSectionSection1";
+} from "./FactoryLoadingDispatchStateAndTripRows";
+export { useFactoryLoadingDispatchState } from "./FactoryLoadingDispatchStateAndTripRows";
 
 export function FactoryLoadingDispatchSection({
   canCreate,
@@ -99,7 +99,7 @@ export function FactoryLoadingDispatchSection({
                 </th>
               </tr>
             </thead>
-            <FactoryLoadingDispatchSectionSection1
+            <FactoryLoadingDispatchTripRows
               visibleTrips={visibleTrips}
               formatDisplayDateTime={formatDisplayDateTime}
               navigate={navigate}

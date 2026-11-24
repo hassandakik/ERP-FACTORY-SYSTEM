@@ -34,6 +34,16 @@ End-user guides: what the system is, first login, vocabulary, worked examples.
 | [use-cases.md](guides/use-cases.md) | What each role does day to day |
 | [what-is-this.md](guides/what-is-this.md) | What the system is, in one page |
 
+## Notifications — [`features/`](features/)
+
+| Doc | What it covers |
+|---|---|
+| [web-push-phase2.md](features/web-push-phase2.md) | Phase 2 Web Push transport, subscription lifecycle, VAPID configuration and activation limits |
+| [erp-notification-phase3.md](features/erp-notification-phase3.md) | Phase 3 ERP notification events, opt-in rules, delivery boundaries and overdue-balance limitations |
+| [factory-notification-phase4.md](features/factory-notification-phase4.md) | Phase 4 Factory lifecycle alerts, recipients and posting replay boundaries |
+| [notification-history-phase6.md](features/notification-history-phase6.md) | Phase 6 notification history, cursor pagination and inbox states |
+| [notification-push-preferences-phase5.md](features/notification-push-preferences-phase5.md) | Phase 5 company-specific personal Web Push controls for ERP, Factory and all alerts |
+
 ## Modules and features — [`modules/`](modules/)
 
 How each business module and feature behaves today.
@@ -142,6 +152,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [audit-framework.md](engineering/audit-framework.md) | Server-side audit foundation |
 | [backend-verification.md](engineering/backend-verification.md) | CI-sized backend shards, timing, and merged coverage |
 | [bandwidth-cache-hardening.md](engineering/bandwidth-cache-hardening.md) | Why the caching work exists |
+| [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
 | [coverage-program.md](engineering/coverage-program.md) | Coverage targets and phases, the UI test harness, measured coverage and removal candidates |

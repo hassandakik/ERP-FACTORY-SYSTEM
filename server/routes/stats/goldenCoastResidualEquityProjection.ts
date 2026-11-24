@@ -3,15 +3,15 @@ import { round2, type AccountBalance } from "../../netPositionHelper";
 import { logger } from "../../lib/logger";
 import { loadNetProfitData } from "./netProfitDataLoad";
 import {
-  projectGoldenCoastResidualEquityStep1,
+  separateGoldenCoastSalesCash,
   numberValue,
   goldenCoastRoles,
   type LedgerRow,
   type DisplayAccount,
   type NetProfitResponse,
-} from "./projectGoldenCoastResidualEquityStep1";
-import { projectGoldenCoastResidualEquityStep2 } from "./projectGoldenCoastResidualEquityStep2";
-export { goldenCoastPartnerClaim } from "./projectGoldenCoastResidualEquityStep2";
+} from "./separateGoldenCoastSalesCash";
+import { projectGoldenCoastPartnerEquity } from "./projectGoldenCoastPartnerEquity";
+export { goldenCoastPartnerClaim } from "./projectGoldenCoastPartnerEquity";
 
 function addBreakdown(accounts: DisplayAccount[]): Array<{ name: string; value: number }> {
   const totals = new Map<string, number>();
@@ -46,13 +46,13 @@ export function projectGoldenCoastResidualEquity(input: {
   companyAccounts: LedgerRow[];
   accountBalances: Map<number, AccountBalance>;
 }): NetProfitResponse {
-  const step1Result = projectGoldenCoastResidualEquityStep1(input);
-  if (step1Result.done) return step1Result.value;
+  const goldenCoastSalesCashResult = separateGoldenCoastSalesCash(input);
+  if (goldenCoastSalesCashResult.done) return goldenCoastSalesCashResult.value;
   const { body, accountBalances, roles, forUsAccounts, onUsAccounts, gcSalesCashNetPositionValue, gcSalesCashPayable } =
-    step1Result;
-  let { forUsTotal, onUsTotal } = step1Result;
+    goldenCoastSalesCashResult;
+  let { forUsTotal, onUsTotal } = goldenCoastSalesCashResult;
 
-  const step2Result = projectGoldenCoastResidualEquityStep2({
+  const goldenCoastPartnerEquityResult = projectGoldenCoastPartnerEquity({
     forUsAccounts,
     onUsAccounts,
     body,
@@ -63,9 +63,9 @@ export function projectGoldenCoastResidualEquity(input: {
     gcSalesCashPayable,
     gcSalesCashNetPositionValue,
   });
-  const { netPosition, equity } = step2Result;
-  onUsTotal = step2Result.onUsTotal;
-  forUsTotal = step2Result.forUsTotal;
+  const { netPosition, equity } = goldenCoastPartnerEquityResult;
+  onUsTotal = goldenCoastPartnerEquityResult.onUsTotal;
+  forUsTotal = goldenCoastPartnerEquityResult.forUsTotal;
 
   // Defensive final presentation filter. A correction journal retains its
   // original suspense line for audit, while Net Position excludes that line

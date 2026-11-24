@@ -1,9 +1,9 @@
 // Extracted from ./PostOffloadDialog.tsx to keep that module under the source-size cap.
 import type { HistoryRow, PostOffloadDialogProps } from "./postoffloaddialog/types";
-import { usePostOffloadDialogStatePart1 } from "./usePostOffloadDialogStatePart1";
+import { usePostOffloadChargeState } from "./usePostOffloadChargeState";
 
 export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }: PostOffloadDialogProps) {
-  const step1Result = usePostOffloadDialogStatePart1(container);
+  const postOffloadChargeState = usePostOffloadChargeState(container);
   const {
     toast,
     wrapAdminAction,
@@ -47,7 +47,7 @@ export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }
     editMutation,
     rebuildMutation,
     undoMutation,
-  } = step1Result;
+  } = postOffloadChargeState;
 
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleClose = () => {

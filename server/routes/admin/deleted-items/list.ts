@@ -11,14 +11,14 @@ import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { vouchers, locations } from "@shared/schema";
 import { eq, and, or, desc, isNull, isNotNull } from "drizzle-orm";
-import { handleGetDeletedItemsStep1 } from "./handleGetDeletedItemsStep1";
+import { loadDeletedItems } from "./loadDeletedItems";
 
 export function registerDeletedItemsListRoutes(app: Express) {
   // Get all deleted items (soft-deleted records)
   app.get("/api/deleted-items", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      const step1Result = await handleGetDeletedItemsStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const deletedItemsResult = await loadDeletedItems(req, res);
+      if (deletedItemsResult.done) return deletedItemsResult.value;
       const {
         companyId,
         deletedLocations,
@@ -39,7 +39,7 @@ export function registerDeletedItemsListRoutes(app: Express) {
         deletedFactoryBales,
         deletedCustomerProformas,
         deletedCustomerOrders,
-      } = step1Result;
+      } = deletedItemsResult;
 
       // Get orphaned POS sales - vouchers with locationId pointing to deleted or non-existent locations
       // Wrap in try-catch to prevent breaking the entire endpoint if this query fails

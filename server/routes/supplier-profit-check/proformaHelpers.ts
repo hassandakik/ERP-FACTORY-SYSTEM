@@ -4,7 +4,7 @@ import { emptyQuery, stringIdParams, type RequestSchemas } from "../../lib/valid
 
 const numberish = z.union([z.number(), z.string()]);
 
-// Sent by useSupplierProfitCheckModelPart3.ts; resolveAndConsolidateItems reads
+// Sent by useSupplierProfitCheckResults.ts; resolveAndConsolidateItems reads
 // these fields through String()/Number() and keeps its own checks.
 const proformaItem = z.strictObject({
   barcode: z.string().nullable().optional(),

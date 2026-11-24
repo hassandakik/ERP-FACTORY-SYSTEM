@@ -17,16 +17,16 @@ import { ensureRetailVariant } from "../../services/retail/retailSaleService";
 import { nextRetailTransferQuantities } from "../../services/retail/retailStockMath";
 import { registerRetailPosCancellationRoute } from "./retailPosCancellationRoutes";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
-import { adjustmentInput, registerRetailPosRoutesPart1, transferInput } from "./registerRetailPosRoutesPart1";
-import { registerRetailPosRoutesPart2 } from "./registerRetailPosRoutesPart2";
+import { adjustmentInput, registerRetailCartRoutes, transferInput } from "./registerRetailCartRoutes";
+import { registerRetailSaleReturnRoutes } from "./registerRetailSaleReturnRoutes";
 
 export function registerRetailPosRoutes(app: Express): void {
-  registerRetailPosRoutesPart1(app);
-  registerRetailPosRoutesPart2(app);
-  registerRetailPosRoutesPart3(app);
+  registerRetailCartRoutes(app);
+  registerRetailSaleReturnRoutes(app);
+  registerRetailSaleCreateRoutes(app);
 }
 
-function registerRetailPosRoutesPart3(app: Express) {
+function registerRetailSaleCreateRoutes(app: Express) {
   app.post("/api/pos/retail/transfers", requireAuth, validateRequest(transferInput), async (req, res) => {
     try {
       const companyId = await requireRetailCompany(req, res);

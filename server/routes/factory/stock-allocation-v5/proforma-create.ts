@@ -23,7 +23,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
-import { registerV5ProformaCreateRoutesStep1, numberOrString } from "./registerV5ProformaCreateRoutesStep1";
+import { registerV5ProformaWithLoadingRoute, numberOrString } from "./registerV5ProformaWithLoadingRoute";
 
 const addContainersInput = {
   params: z.strictObject({ proformaId: stringParam }),
@@ -32,7 +32,7 @@ const addContainersInput = {
 } satisfies RequestSchemas;
 
 export function registerV5ProformaCreateRoutes(app: Express) {
-  registerV5ProformaCreateRoutesStep1(app);
+  registerV5ProformaWithLoadingRoute(app);
 
   // ── POST /api/factory/v5/proforma/:proformaId/add-containers ─────────────
   // Adds new DRAFT containers to an existing active proforma.

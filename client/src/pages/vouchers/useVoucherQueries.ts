@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Supplier, Customer, FixedAsset } from "./voucherTypes";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { Account } from "@/components/AccountSidebar";
-import { useVoucherQueriesPart1, type UseVoucherQueriesProps } from "./useVoucherQueriesPart1";
+import { useVoucherAccountQueries, type UseVoucherQueriesProps } from "./useVoucherAccountQueries";
 
 export function useVoucherQueries({
   selectedCompany,
@@ -42,7 +42,7 @@ export function useVoucherQueries({
     posLocationName,
     myLocations,
     employees,
-  } = useVoucherQueriesPart1({
+  } = useVoucherAccountQueries({
     selectedCompany,
     isFactoryCompany,
     isPropertiesCompany,

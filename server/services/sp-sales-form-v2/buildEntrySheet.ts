@@ -18,8 +18,8 @@ import {
   COL_ITEMCODE,
   COLS_PER_DAY,
 } from "./constants";
-import { buildEntrySheetStep1 } from "./buildEntrySheetStep1";
-import { buildEntrySheetStep2 } from "./buildEntrySheetStep2";
+import { writeEntrySheetItemRows } from "./writeEntrySheetItemRows";
+import { writeEntrySheetTotalsAndCash } from "./writeEntrySheetTotalsAndCash";
 
 export async function buildEntrySheet(
   wb: ExcelJS.Workbook,
@@ -42,8 +42,8 @@ export async function buildEntrySheet(
     totalCols,
     totalRowNum,
     ws,
-  } = buildEntrySheetStep1(wb, items, dates, dayCount, params);
-  const { NUM_PAYMENT_ROWS, balanceRow, payFirst, payLast, totalPayRow } = buildEntrySheetStep2(
+  } = writeEntrySheetItemRows(wb, items, dates, dayCount, params);
+  const { NUM_PAYMENT_ROWS, balanceRow, payFirst, payLast, totalPayRow } = writeEntrySheetTotalsAndCash(
     {
       cashHdrRow,
       cashSubHdrRow,
@@ -97,7 +97,7 @@ async function buildEntrySheetStep3(
     totalRowNum,
     ws,
   }: Pick<
-    Awaited<ReturnType<typeof buildEntrySheetStep1>> & Awaited<ReturnType<typeof buildEntrySheetStep2>>,
+    Awaited<ReturnType<typeof writeEntrySheetItemRows>> & Awaited<ReturnType<typeof writeEntrySheetTotalsAndCash>>,
     | "NUM_PAYMENT_ROWS"
     | "balanceRow"
     | "dayBase"

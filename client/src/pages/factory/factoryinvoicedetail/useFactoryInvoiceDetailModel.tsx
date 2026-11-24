@@ -1,6 +1,6 @@
-import { useFactoryInvoiceDetailModelPart1 } from "./useFactoryInvoiceDetailModelPart1";
-import { useFactoryInvoiceDetailModelPart2 } from "./useFactoryInvoiceDetailModelPart2";
-import { useFactoryInvoiceDetailModelPart3 } from "./useFactoryInvoiceDetailModelPart3";
+import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";
+import { useFactoryInvoiceDetailOrderMutations } from "./useFactoryInvoiceDetailOrderMutations";
+import { useFactoryInvoiceDetailLineActions } from "./useFactoryInvoiceDetailLineActions";
 
 export function useFactoryInvoiceDetailModel() {
   const {
@@ -61,7 +61,7 @@ export function useFactoryInvoiceDetailModel() {
     toast,
     updateChargeAmountMutation,
     updateChargeLedgerMutation,
-  } = useFactoryInvoiceDetailModelPart1();
+  } = useFactoryInvoiceDetailState();
   const {
     applyProformaMutation,
     deleteMutation,
@@ -70,7 +70,7 @@ export function useFactoryInvoiceDetailModel() {
     repriceMutation,
     repriceProductionMutation,
     unfinalizeMutation,
-  } = useFactoryInvoiceDetailModelPart2({
+  } = useFactoryInvoiceDetailOrderMutations({
     assertCanChange,
     modeApiRequest,
     navigate,
@@ -92,7 +92,7 @@ export function useFactoryInvoiceDetailModel() {
     handleExportPdfNoCharges,
     removeBaleMutation,
     startEdit,
-  } = useFactoryInvoiceDetailModelPart3({
+  } = useFactoryInvoiceDetailLineActions({
     assertCanChange,
     editValue,
     inputRef,

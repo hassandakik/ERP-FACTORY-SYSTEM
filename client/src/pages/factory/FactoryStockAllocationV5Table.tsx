@@ -8,7 +8,7 @@ import { FactoryStockAllocationV5MobileList } from "./factorystockallocationv5/c
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { useFactoryStockAllocationV5Model } from "./factorystockallocationv5/useFactoryStockAllocationV5Model";
-import { FactoryStockAllocationV5TableSection1 } from "./FactoryStockAllocationV5TableSection1";
+import { FactoryStockAllocationV5ProformaRow } from "./FactoryStockAllocationV5ProformaRow";
 
 export function FactoryStockAllocationV5Table({
   model,
@@ -190,7 +190,7 @@ export function FactoryStockAllocationV5Table({
                           const isFirstFocused = isFocused && !model.firstMatchRef.current;
 
                           return (
-                            <FactoryStockAllocationV5TableSection1
+                            <FactoryStockAllocationV5ProformaRow
                               key={`${row.articleCode}-p${proforma.proformaId}`}
                               isFirstFocused={isFirstFocused}
                               model={model}

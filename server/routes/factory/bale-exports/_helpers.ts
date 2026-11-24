@@ -4,8 +4,8 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
  *
  * Extracted verbatim from the former single-file factoryBaleExportRoutes.ts.
  */
-import { buildWeeklyReportExcelBufferPart1, _wrMondayOfWeek, type WrCatKey } from "./buildWeeklyReportExcelBufferPart1";
-export { _wrIsoWeekKey, _wrMondayOfWeek, _wrDateOnly, type WrCatKey } from "./buildWeeklyReportExcelBufferPart1";
+import { loadWeeklyReportStockFlows, _wrMondayOfWeek, type WrCatKey } from "./loadWeeklyReportStockFlows";
+export { _wrIsoWeekKey, _wrMondayOfWeek, _wrDateOnly, type WrCatKey } from "./loadWeeklyReportStockFlows";
 
 // ── Weekly report: shared Excel builder (used by download + WhatsApp send) ───
 
@@ -20,7 +20,7 @@ export function _wrFmtDate(dateStr: string): string {
 
 export async function buildWeeklyReportExcelBuffer(companyId: number, period: string = "all"): Promise<Buffer> {
   const { periodStart, catBalMap, consByDate, weekMap, sortedWks, allCKs, weekCons, weekSI, totSI, totC } =
-    await buildWeeklyReportExcelBufferPart1(companyId, period);
+    await loadWeeklyReportStockFlows(companyId, period);
   const openBals = new Map<string, Map<WrCatKey, number>>();
   const firstOpen = new Map<WrCatKey, number>(
     allCKs.map((ck) => [ck, (catBalMap.get(ck)?.currentBalance || 0) - (totSI.get(ck) || 0) + (totC.get(ck) || 0)])

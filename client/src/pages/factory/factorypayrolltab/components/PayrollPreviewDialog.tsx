@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
-import { PayrollPreviewDialogSection1 } from "./PayrollPreviewDialogSection1";
+import { PayrollPreviewAdvancesSection } from "./PayrollPreviewAdvancesSection";
 
 export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState }) {
   return (
@@ -178,7 +178,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
 
                 {/* Advances section */}
                 {r.totalAdvanceBalance > 0 && (
-                  <PayrollPreviewDialogSection1 payroll={payroll} r={r} isExpanded={isExpanded} />
+                  <PayrollPreviewAdvancesSection payroll={payroll} r={r} isExpanded={isExpanded} />
                 )}
 
                 {/* Outstanding Loans section (informational — not deducted from salary) */}

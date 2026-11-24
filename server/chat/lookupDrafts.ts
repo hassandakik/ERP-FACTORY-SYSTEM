@@ -4,15 +4,15 @@ import { and, asc, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-or
 import { callAIWithFallback, type AIProvider } from "./aiProviders";
 import { RE_ACCOUNT_QUERY } from "./intent";
 import { parseMoneyInput, plusMoney, toMoney } from "../lib/money";
-import { buildLookupDraftsStep1 } from "./buildLookupDraftsStep1";
+import { buildVoucherStockAndPriceDrafts } from "./buildVoucherStockAndPriceDrafts";
 export async function buildLookupDrafts(params: {
   userMessage: string;
   companyId: number;
   selectedProvider: AIProvider;
 }) {
-  const step1Result = await buildLookupDraftsStep1(params);
+  const voucherStockAndPriceDrafts = await buildVoucherStockAndPriceDrafts(params);
   const { userMessage, companyId, selectedProvider, voucherSearchResults, stockItemDraft, priceUpdateDraft } =
-    step1Result;
+    voucherStockAndPriceDrafts;
 
   // ── Account queries: balance / transaction search / balance history ──
   let accountQueryResult = undefined;

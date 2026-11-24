@@ -5,20 +5,16 @@ import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logAudit } from "../_helpers";
 import { getClientDate } from "../../lib/dateUtils";
-import { handleGetStatsNetPositionExcelStep1 } from "./handleGetStatsNetPositionExcelStep1";
+import { buildNetPositionExcel } from "./buildNetPositionExcel";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 
 export function registerStatsNetPositionRoutes(app: Express) {
   app.get("/api/stats/net-position-excel", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      const step1Result = await handleGetStatsNetPositionExcelStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { DARK_RED, LIGHT_RED, NUM_FMT, companyId, liabTotalRow, wb } = step1Result;
-      await handleGetStatsNetPositionExcelStep2(
-        { DARK_RED, LIGHT_RED, NUM_FMT, companyId, liabTotalRow, wb },
-        req,
-        res
-      );
+      const netPositionExcelResult = await buildNetPositionExcel(req, res);
+      if (netPositionExcelResult.done) return netPositionExcelResult.value;
+      const { DARK_RED, LIGHT_RED, NUM_FMT, companyId, liabTotalRow, wb } = netPositionExcelResult;
+      await sendNetPositionExcel({ DARK_RED, LIGHT_RED, NUM_FMT, companyId, liabTotalRow, wb }, req, res);
     } catch (error: unknown) {
       logger.error("Net position Excel error:", { error: error });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
@@ -28,7 +24,7 @@ export function registerStatsNetPositionRoutes(app: Express) {
   // Get monthly sales and profit data for Dashboard charts
 }
 
-async function handleGetStatsNetPositionExcelStep2(
+async function sendNetPositionExcel(
   {
     DARK_RED,
     LIGHT_RED,
@@ -37,7 +33,7 @@ async function handleGetStatsNetPositionExcelStep2(
     liabTotalRow,
     wb,
   }: Pick<
-    Extract<Awaited<ReturnType<typeof handleGetStatsNetPositionExcelStep1>>, { done: false }>,
+    Extract<Awaited<ReturnType<typeof buildNetPositionExcel>>, { done: false }>,
     "DARK_RED" | "LIGHT_RED" | "NUM_FMT" | "companyId" | "liabTotalRow" | "wb"
   >,
   req: Request,

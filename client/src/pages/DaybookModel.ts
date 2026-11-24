@@ -11,10 +11,10 @@ import {
   useDaybookDeleteMutation,
   useDaybookLinkedVoucherIds,
 } from "./useDaybookIntercompany";
-import { useDaybookModelPart1 } from "./useDaybookModelPart1";
+import { useDaybookRows } from "./useDaybookRows";
 
 export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }["user"] }) {
-  const step1Result = useDaybookModelPart1(user);
+  const daybookRows = useDaybookRows(user);
   const {
     f,
     accountNameCache,
@@ -25,7 +25,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     daybookErrorMessage,
     overviewStats,
     visibleRows,
-  } = step1Result;
+  } = daybookRows;
   const displayedRows = useMemo(() => visibleRows.slice(0, f.daybookRowLimit), [visibleRows, f.daybookRowLimit]);
   const linkedVoucherIds = useDaybookLinkedVoucherIds(f.selectedCompany?.id, displayedRows);
 

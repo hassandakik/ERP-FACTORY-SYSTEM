@@ -12,7 +12,7 @@ import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSch
 import { users } from "../../shared/schema";
 import { storage } from "../storage";
 import { credentialEnvelope, getRpID, getRpOrigins } from "./passkeyRoutesHelpers";
-import { registerPasskeyRoutesPart1 } from "./passkeyRoutesPart1";
+import { registerPasskeyRegistrationRoutes } from "./passkeyRegistrationRoutes";
 
 // Public: the login page asks for options before anyone is signed in.
 const authenticateOptionsInput = {
@@ -36,7 +36,7 @@ const authenticateVerifyInput = {
 const deletePasskeyInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerPasskeyRoutes(app: Express) {
-  registerPasskeyRoutesPart1(app);
+  registerPasskeyRegistrationRoutes(app);
 
   // ── Authentication options (public — no session needed) ──────────────────
   app.post(

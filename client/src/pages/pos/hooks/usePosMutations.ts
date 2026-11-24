@@ -5,7 +5,7 @@ import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import { removePosDraftSummary, upsertPosDraftSummary } from "@/api/posApi";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
 import type { Location, PosSalePayload } from "../pos-components/posTypes";
-import { posMutationsStep1, type UsePosMutationsParams } from "./posMutationsStep1";
+import { submitPosSale, type UsePosMutationsParams } from "./submitPosSale";
 
 const GOLDEN_COAST_PHASE7_READINESS = "/api/sp/golden-coast/phase7/sales-cash-transfer/readiness";
 
@@ -39,7 +39,7 @@ export function usePosMutations({
 }: UsePosMutationsParams) {
   const saveMutation = useMutation({
     mutationFn: async (saleData: PosSalePayload) => {
-      return await posMutationsStep1(
+      return await submitPosSale(
         writesDisabled,
         editVoucherId,
         saleData,

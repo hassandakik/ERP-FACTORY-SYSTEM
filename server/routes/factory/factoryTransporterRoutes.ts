@@ -8,7 +8,7 @@ import { factoryTransporters, factoryTransporterTransactions, ledgerAccounts } f
 import { eq, and, asc, sql, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { retireVouchersTx, sessionRetirementActor } from "../../services/accounting/voucherRetirement";
-import { registerFactoryTransporterRoutesPart1, getCompanyId } from "./registerFactoryTransporterRoutesPart1";
+import { registerTransporterWriteRoutes, getCompanyId } from "./registerTransporterWriteRoutes";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import {
   emptyBody,
@@ -161,7 +161,7 @@ export function registerFactoryTransporterRoutes(app: Express) {
     }
   );
 
-  registerFactoryTransporterRoutesPart1(app);
+  registerTransporterWriteRoutes(app);
 
   // ── DELETE a transaction ──
   app.delete(

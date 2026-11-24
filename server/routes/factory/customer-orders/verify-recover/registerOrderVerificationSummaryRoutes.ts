@@ -6,24 +6,24 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import { type OrderComparisonRow, type RawProformaLineRow } from "./verification-summaryTypes";
-import { handleGetFactoryCustomerOrdersIdVerificationSummaryStep1 } from "./handleGetFactoryCustomerOrdersIdVerificationSummaryStep1";
-import { handleGetFactoryCustomerOrdersIdVerificationSummaryStep2 } from "./handleGetFactoryCustomerOrdersIdVerificationSummaryStep2";
+import { type OrderComparisonRow, type RawProformaLineRow } from "./verification-summary-types";
+import { loadOrderVerificationContext } from "./loadOrderVerificationContext";
+import { buildOrderVerificationProformaPlan } from "./buildOrderVerificationProformaPlan";
 
 export function registerOrderVerificationSummaryRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id/verification-summary", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactoryCustomerOrdersIdVerificationSummaryStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { companyId, orderId, order, dataSource, effectiveBales, loadedByArticle } = step1Result;
+      const orderVerificationContext = await loadOrderVerificationContext(req, res);
+      if (orderVerificationContext.done) return orderVerificationContext.value;
+      const { companyId, orderId, order, dataSource, effectiveBales, loadedByArticle } = orderVerificationContext;
 
       let proformaLines: RawProformaLineRow[] = [];
-      const step2Result = await handleGetFactoryCustomerOrdersIdVerificationSummaryStep2(
+      const orderVerificationProformaPlan = await buildOrderVerificationProformaPlan(
         { order, companyId, orderId, loadedByArticle },
         proformaLines
       );
-      const { proformaByArticle, allCodes } = step2Result;
-      proformaLines = step2Result.proformaLines;
+      const { proformaByArticle, allCodes } = orderVerificationProformaPlan;
+      proformaLines = orderVerificationProformaPlan.proformaLines;
 
       // Fetch IN_STOCK bale counts per article code for the relevant codes,
       // filtered by the order's locationId so the number matches what the

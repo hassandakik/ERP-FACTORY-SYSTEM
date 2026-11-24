@@ -27,22 +27,22 @@ import { isPhase9LanPrimary } from "../edge/phase9PosOutbox";
 import { importStockTransferOnLan } from "../services/inventory/stockTransferImportOfflineCapture";
 import {
   provisionalRatesOf,
-  registerStockTransferImportRoutesPart1,
+  registerStockTransferImportPreviewRoutes,
   sendStockTransferImportRefusal,
-} from "./registerStockTransferImportRoutesPart1";
-import { registerStockTransferImportRoutesPart2 } from "./registerStockTransferImportRoutesPart2";
-import { registerStockTransferImportRoutesPart3 } from "./registerStockTransferImportRoutesPart3";
+} from "./registerStockTransferImportPreviewRoutes";
+import { registerStockTransferImportTemplateRoutes } from "./registerStockTransferImportTemplateRoutes";
+import { registerStockTransferMultiSourceValidateRoutes } from "./registerStockTransferMultiSourceValidateRoutes";
 import { validateRequest } from "../lib/validateRequest";
 import { importMultiSourceInput } from "./stockTransferImportRoutesHelpers";
 
 export function registerStockTransferImportRoutes(app: Express) {
-  registerStockTransferImportRoutesPart1(app);
-  registerStockTransferImportRoutesPart2(app);
-  registerStockTransferImportRoutesPart3(app);
-  registerStockTransferImportRoutesPart4(app);
+  registerStockTransferImportPreviewRoutes(app);
+  registerStockTransferImportTemplateRoutes(app);
+  registerStockTransferMultiSourceValidateRoutes(app);
+  registerStockTransferImportCommitRoutes(app);
 }
 
-function registerStockTransferImportRoutesPart4(app: Express) {
+function registerStockTransferImportCommitRoutes(app: Express) {
   // Multi-source Stock Transfer Import - Execute Import
   app.post(
     "/api/stock-transfer-import/import-multi-source",

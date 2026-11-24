@@ -1,7 +1,7 @@
 import { type WeightEditBale } from "@/components/BaleWeightEditDialog";
-import { useBalesHistoryModelPart1 } from "./useBalesHistoryModelPart1";
-import { useBalesHistoryModelPart2 } from "./useBalesHistoryModelPart2";
-import { useBalesHistoryModelPart3 } from "./useBalesHistoryModelPart3";
+import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
+import { useBalesHistoryRowActions } from "./useBalesHistoryRowActions";
+import { useBalesHistorySummary } from "./useBalesHistorySummary";
 
 export function useBalesHistoryModel() {
   const {
@@ -78,7 +78,7 @@ export function useBalesHistoryModel() {
     updateStatus,
     weightEditBale,
     wrapAdminAction,
-  } = useBalesHistoryModelPart1();
+  } = useBalesHistoryDataModel();
   const {
     bulkUpdateNamesMutation,
     handleReprint,
@@ -91,7 +91,7 @@ export function useBalesHistoryModel() {
     startEditName,
     toggleSelect,
     toggleSelectAll,
-  } = useBalesHistoryModelPart2({
+  } = useBalesHistoryRowActions({
     editingNameValue,
     modeApiRequest,
     nameInputRef,
@@ -126,7 +126,7 @@ export function useBalesHistoryModel() {
     totalWeight,
     wipersKg,
     wipersQty,
-  } = useBalesHistoryModelPart3({ balesData, batchFilter, dateFilter, searchTerm, setExpandedGroups, statusFilter });
+  } = useBalesHistorySummary({ balesData, batchFilter, dateFilter, searchTerm, setExpandedGroups, statusFilter });
 
   return {
     wrapAdminAction,

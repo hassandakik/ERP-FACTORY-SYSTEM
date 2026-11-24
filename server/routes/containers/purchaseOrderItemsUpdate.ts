@@ -15,7 +15,7 @@ import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVouche
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import { cents } from "./purchaseOrderItemsUpdateHelpers";
 import { purchaseOrderItemsUpdateStep } from "./purchaseOrderItemsUpdateStep";
-import { purchaseOrderItemsUpdateStep2 } from "./purchaseOrderItemsUpdateStep2";
+import { rewritePurchaseOrderItems } from "./rewritePurchaseOrderItems";
 
 type PurchaseOrderRecord = NonNullable<Awaited<ReturnType<typeof storage.getPurchaseOrderById>>>;
 
@@ -67,7 +67,7 @@ export async function applyPurchaseOrderItemsUpdate(
   // and the line-item rewrite.
   await runWithVerifiedPoParentScope(existingPO.companyId, (linkedParentCompanyId) =>
     db.transaction(async (tx) => {
-      const poi2 = await purchaseOrderItemsUpdateStep2({ poi1, tx, req });
+      const purchaseOrderItemsResult = await rewritePurchaseOrderItems({ poi1, tx, req });
       const {
         hasRetiredPurchaseVoucher,
         b1IntercoTotal,
@@ -75,7 +75,7 @@ export async function applyPurchaseOrderItemsUpdate(
         poGrandTotalExact,
         linkedVoucher,
         chargesWereEdited,
-      } = poi2;
+      } = purchaseOrderItemsResult;
 
       // Update the associated voucher — use supplier share (intercoTotal) so freight excluded
       // when it's paid via own-account or parent-company voucher.

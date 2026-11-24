@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import {
-  FactoryProductionAccountingSection1,
+  FactoryProductionStockCostCard,
   type Container,
   type Invoice,
   type Audit,
-} from "./FactoryProductionAccountingSection1";
-import { FactoryProductionAccountingSection2, severityLabel } from "./FactoryProductionAccountingSection2";
+} from "./FactoryProductionStockCostCard";
+import { FactoryProductionSourceReviewCard, severityLabel } from "./FactoryProductionSourceReviewCard";
 
 async function load(url: string): Promise<Audit> {
   const r = await fetch(url, { credentials: "include" });
@@ -132,13 +132,13 @@ export default function FactoryProductionAccounting() {
       {query.isLoading && <p className="text-sm text-muted-foreground">Loading Factory accounting…</p>}
       {report && (
         <>
-          <FactoryProductionAccountingSection1 report={report} voucher={voucher} />
+          <FactoryProductionStockCostCard report={report} voucher={voucher} />
           {report.warnings.map((w, i) => (
             <p key={i} className="text-sm text-muted-foreground">
               {w}
             </p>
           ))}
-          <FactoryProductionAccountingSection2
+          <FactoryProductionSourceReviewCard
             report={report}
             section={section}
             setSection={setSection}

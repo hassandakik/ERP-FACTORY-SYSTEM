@@ -13,12 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { lookupRetailBarcode, makeKey, readJson, scanBeep, type RetailPosItem } from "@/pages/pos/retailPosTypes";
 import { useRetailBarcodeScanner } from "@/pages/pos/useRetailBarcodeScanner";
-import {
-  RetailVoucherTransferFormSection1,
-  type TransferLine,
-  type Location,
-} from "./RetailVoucherTransferFormSection1";
-import { RetailVoucherTransferFormSection2, availableQty } from "./RetailVoucherTransferFormSection2";
+import { RetailTransferLocationSelects, type TransferLine, type Location } from "./RetailTransferLocationSelects";
+import { RetailTransferLinesCard, availableQty } from "./RetailTransferLinesCard";
 
 export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }) {
   const { selectedCompany } = useCompany();
@@ -213,7 +209,7 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
 
   return (
     <div className="space-y-4" data-testid="retail-voucher-transfer">
-      <RetailVoucherTransferFormSection1
+      <RetailTransferLocationSelects
         sourceId={sourceId}
         setSourceId={setSourceId}
         setLines={setLines}
@@ -229,7 +225,7 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
           Retail stock transfers require an authorized non-POS user.
         </Card>
       ) : (
-        <RetailVoucherTransferFormSection2
+        <RetailTransferLinesCard
           lines={lines}
           changeQuantity={changeQuantity}
           saving={saving}

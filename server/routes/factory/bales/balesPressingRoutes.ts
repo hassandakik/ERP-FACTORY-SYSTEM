@@ -21,10 +21,10 @@ import { registerFactoryMixBatchRoutes } from "../mix-batches";
 import { registerFactoryBaleExportRoutes } from "../bale-exports";
 import { registerFactoryFxRatesRoutes } from "../factoryFxRatesRoutes";
 import {
-  registerBalesPressingRoutesPart1,
+  registerBaleBatchCreationRoutes,
   QUANTITY_MESSAGE,
   parseBaleQuantity,
-} from "./registerBalesPressingRoutesPart1";
+} from "./registerBaleBatchCreationRoutes";
 
 export function registerBalesPressingRoutes(app: Express) {
   registerFactoryMixBatchRoutes(app);
@@ -126,7 +126,7 @@ export function registerBalesPressingRoutes(app: Express) {
     }
   );
 
-  registerBalesPressingRoutesPart1(app);
+  registerBaleBatchCreationRoutes(app);
 
   // ───────────────────────────────────────────────
   // 8. Factory Pressing Batches

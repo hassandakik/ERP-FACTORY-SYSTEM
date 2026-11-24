@@ -11,8 +11,8 @@ import { PersonInfoCard } from "../people/PersonDetailParts";
 import { type WorkerDetailTab } from "./useFactoryWorkerDetailViewTabs";
 import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
-import { FactoryWorkerDetailTabsSection1 } from "./FactoryWorkerDetailTabsSection1";
-import { FactoryWorkerDetailTabsSection2 } from "./FactoryWorkerDetailTabsSection2";
+import { FactoryWorkerPayrollHistoryTab } from "./FactoryWorkerPayrollHistoryTab";
+import { FactoryWorkerAdvancesHistoryTab } from "./FactoryWorkerAdvancesHistoryTab";
 
 export function FactoryWorkerDetailTabs({
   model,
@@ -191,9 +191,9 @@ export function FactoryWorkerDetailTabs({
                 </Card>
               </div>
 
-              <FactoryWorkerDetailTabsSection1 model={model} />
+              <FactoryWorkerPayrollHistoryTab model={model} />
 
-              <FactoryWorkerDetailTabsSection2 model={model} />
+              <FactoryWorkerAdvancesHistoryTab model={model} />
             </TabsContent>
           )}
 

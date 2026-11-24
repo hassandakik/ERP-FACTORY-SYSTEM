@@ -4,8 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Plus, X } from "lucide-react";
-import { LabelBannersSettingsCardAddColorFormSection1 } from "./LabelBannersSettingsCardAddColorFormSection1";
-import { useLabelBannersSettingsStatePart1, type ColorRow } from "./useLabelBannersSettingsStatePart1";
+import { LabelBannersAddColorFileField } from "./LabelBannersAddColorFileField";
+import { useLabelBannersSettingsData, type ColorRow } from "./useLabelBannersSettingsData";
 
 function slugify(label: string): string {
   return label
@@ -17,7 +17,7 @@ function slugify(label: string): string {
 }
 
 export function useLabelBannersSettingsState() {
-  const step1Result = useLabelBannersSettingsStatePart1();
+  const labelBannersSettingsData = useLabelBannersSettingsData();
   const {
     fileInputRefs,
     addFileInputRef,
@@ -45,7 +45,7 @@ export function useLabelBannersSettingsState() {
     editMutation,
     deleteMutation,
     handleAddSubmit,
-  } = step1Result;
+  } = labelBannersSettingsData;
 
   const startEdit = (c: ColorRow) => {
     setEditingSlug(c.slug);
@@ -161,11 +161,7 @@ export function LabelBannersSettingsCardAddColorForm({
           </div>
         </div>
 
-        <LabelBannersSettingsCardAddColorFormSection1
-          addFileInputRef={addFileInputRef}
-          setAddFile={setAddFile}
-          addFile={addFile}
-        />
+        <LabelBannersAddColorFileField addFileInputRef={addFileInputRef} setAddFile={setAddFile} addFile={addFile} />
 
         <Button
           size="sm"

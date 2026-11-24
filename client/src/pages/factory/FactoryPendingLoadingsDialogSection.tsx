@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatKg } from "@/lib/formatNumber";
-import { useFactoryPendingLoadingsState } from "./useFactoryPendingLoadingsStatePart2";
+import { useFactoryPendingLoadingsState } from "./useFactoryPendingLoadingsState";
 
 export function FactoryPendingLoadingsListPendingLoadings({
   collapsedCustomers,

@@ -5,6 +5,7 @@
  * events. Main loading, inventory, invoice and ledger data stay untouched.
  */
 import type { Express } from "express";
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -13,17 +14,14 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { hasLiveFinancialTripTx } from "../../../services/factory/dispatchTripFinancialGuards";
 import { getScope, reason, refusal, rows, sendFailure, supervisor } from "./loadingDispatchLifecycleHelpers";
 import { reopenDispatchInput } from "./loadingDispatchWriteSchemas";
-import {
-  registerFactoryLoadingDispatchLifecycleRoutesStep1,
-  access,
-} from "./registerFactoryLoadingDispatchLifecycleRoutesStep1";
-import { registerFactoryLoadingDispatchLifecycleRoutesStep2 } from "./registerFactoryLoadingDispatchLifecycleRoutesStep2";
+import { registerLoadingDispatchClosePreviewRoute, access } from "./registerLoadingDispatchClosePreviewRoute";
+import { registerLoadingDispatchCloseRoute } from "./registerLoadingDispatchCloseRoute";
 
 export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): void {
-  const step1Result = registerFactoryLoadingDispatchLifecycleRoutesStep1(app);
-  const { base } = step1Result;
+  const closePreviewRoute = registerLoadingDispatchClosePreviewRoute(app);
+  const { base } = closePreviewRoute;
 
-  registerFactoryLoadingDispatchLifecycleRoutesStep2({ base }, app);
+  registerLoadingDispatchCloseRoute({ base }, app);
 
   app.post(base + "/reopen", requireAuth, access, validateRequest(reopenDispatchInput), async (req, res) => {
     try {
@@ -99,6 +97,16 @@ export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): voi
                   ${JSON.stringify({ closureId: String(record.id), revision: record.revision, reason: reopenReason })}::jsonb)
         `);
         return { ...changed, revision: record.revision, reopenedByUsername: scope.username };
+      });
+      notifyFactoryCommitted({
+        eventType: "FACTORY_DISPATCH_TRIP_REOPENED",
+        companyId: scope.companyId,
+        entityType: "factory_loading_dispatch",
+        entityId: scope.dispatchId,
+        userId: scope.userId,
+        reference: `Trip ${scope.dispatchId}, revision ${result.revision}`,
+        title: "Factory dispatch trip reopened",
+        revision: typeof result.revision === "number" ? result.revision : undefined,
       });
       return res.json(result);
     } catch (error) {

@@ -12,10 +12,10 @@ import fs from "fs";
 import ExcelJS from "exceljs";
 import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
 import { getProductionBonusTotalsForPayrollIds } from "../../services/payroll/productionBonusPayrollService";
-import { registerFactoryPayrollExportRoutesPart1, money, auditExport } from "./registerFactoryPayrollExportRoutesPart1";
+import { registerFactoryPayrollPdfExportRoutes, money, auditExport } from "./registerFactoryPayrollPdfExportRoutes";
 
 export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
-  registerFactoryPayrollExportRoutesPart1(app, requireAuth, db);
+  registerFactoryPayrollPdfExportRoutes(app, requireAuth, db);
 
   app.post(
     "/api/factory/payroll/export-excel",

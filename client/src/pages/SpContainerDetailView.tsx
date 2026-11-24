@@ -10,12 +10,12 @@ import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges
 import ContainerDetailERP from "./ContainerDetail";
 import { fmt2, useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
 import { SpContainerDetailViewDialogSection } from "./SpContainerDetailViewDialogSection";
-import { SpContainerDetailViewSection1 } from "./SpContainerDetailViewSection1";
-import { SpContainerDetailViewSection2 } from "./SpContainerDetailViewSection2";
-import { SpContainerDetailViewSection3 } from "./SpContainerDetailViewSection3";
-import { SpContainerDetailViewSection4 } from "./SpContainerDetailViewSection4";
-import { SpContainerDetailViewSection5 } from "./SpContainerDetailViewSection5";
-import { SpContainerDetailViewSection6 } from "./SpContainerDetailViewSection6";
+import { SpContainerDetailHeader } from "./SpContainerDetailHeader";
+import { SpContainerDetailSummaryCards } from "./SpContainerDetailSummaryCards";
+import { SpContainerDetailItemsTable } from "./SpContainerDetailItemsTable";
+import { SpContainerDetailCostSummary } from "./SpContainerDetailCostSummary";
+import { SpContainerPrepaidChargesCard } from "./SpContainerPrepaidChargesCard";
+import { SpContainerOffloadChargesTable } from "./SpContainerOffloadChargesTable";
 
 export function SpContainerDetailView() {
   const {
@@ -155,7 +155,7 @@ export function SpContainerDetailView() {
   return (
     <div className="flex flex-col h-full" data-testid="sp-container-detail">
       {/* ERP-standard detail header; native SP records still use SP accounting and lifecycle APIs. */}
-      <SpContainerDetailViewSection1
+      <SpContainerDetailHeader
         title={title}
         spc={spc}
         formatDisplayDate={formatDisplayDate}
@@ -168,14 +168,14 @@ export function SpContainerDetailView() {
       {/* Body */}
       <div className="flex-1 overflow-auto p-4 md:p-6 space-y-5">
         {/* Same summary structure and labels as the ERP container detail. */}
-        <SpContainerDetailViewSection2
+        <SpContainerDetailSummaryCards
           spc={spc}
           baseCostAfterDiscount={baseCostAfterDiscount}
           chargesTotal={chargesTotal}
         />
         {/* Purchase order layout matches the ERP container view. Article codes remain in storage, not the table. */}
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Purchase Orders</h3>
-        <SpContainerDetailViewSection3
+        <SpContainerDetailItemsTable
           spc={spc}
           baseCostAfterDiscount={baseCostAfterDiscount}
           discountFactor={discountFactor}
@@ -205,7 +205,7 @@ export function SpContainerDetailView() {
             </Table>
           </div>
         )}
-        <SpContainerDetailViewSection4
+        <SpContainerDetailCostSummary
           baseCostAfterDiscount={baseCostAfterDiscount}
           discountTotal={discountTotal}
           spc={spc}
@@ -214,7 +214,7 @@ export function SpContainerDetailView() {
         />
 
         {/* Prepaid Charges */}
-        {(spc.prepaid ?? []).length > 0 && <SpContainerDetailViewSection5 spc={spc} />}
+        {(spc.prepaid ?? []).length > 0 && <SpContainerPrepaidChargesCard spc={spc} />}
 
         {/* Offload Summary */}
         {spc.status === "offloaded" && spc.offload && (
@@ -225,7 +225,7 @@ export function SpContainerDetailView() {
                 <span className="ml-2 font-normal text-muted-foreground text-xs">{spc.offload.offloadDate}</span>
               </CardTitle>
             </CardHeader>
-            <SpContainerDetailViewSection6 spc={spc} />
+            <SpContainerOffloadChargesTable spc={spc} />
           </Card>
         )}
 

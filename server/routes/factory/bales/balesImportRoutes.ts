@@ -19,14 +19,14 @@ import {
 import { factorySuppliers, factoryContainers, factoryRawStock } from "@shared/schema";
 import { eq, and, sql, ilike } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput } from "../../../lib/money";
-import { registerBalesImportRoutesPart3 } from "./balesImportRoutesRegisterBalesImportRoutesPart3";
+import { registerBaleImportTemplateRoute } from "./registerBaleImportTemplateRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { openingRawStockImportInput } from "./balesImportRoutesSchemas";
-import { registerBalesImportRoutesStep1 } from "./registerBalesImportRoutesStep1";
+import { registerOpeningStockRecalcRoute } from "./registerOpeningStockRecalcRoute";
 
 export function registerBalesImportRoutes(app: Express) {
-  const step1Result = registerBalesImportRoutesStep1(app);
-  const { recalcOpeningStockUsage } = step1Result;
+  const openingStockRecalc = registerOpeningStockRecalcRoute(app);
+  const { recalcOpeningStockUsage } = openingStockRecalc;
 
   // Phase 19 C (F7/DI10): Admin/Owner; one transaction that takes the cut-over
   // lock and is refused once the cut-over is applied (409
@@ -197,7 +197,7 @@ export function registerBalesImportRoutes(app: Express) {
       }
     }
   );
-  registerBalesImportRoutesPart3(app);
+  registerBaleImportTemplateRoute(app);
 
   // ───────────────────────────────────────────────
   // Factory Daybook

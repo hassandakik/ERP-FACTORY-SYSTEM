@@ -23,6 +23,67 @@ interface PriorityPrintRow {
   priorityAllocation: PriorityPrintAssignment | null;
 }
 
+async function readPreflightChunk(response: Response): Promise<PriorityPrintRow[]> {
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(typeof error?.message === "string" ? error.message : "Could not prepare priority labels");
+  }
+  const body = (await response.json()) as { results?: PriorityPrintRow[] };
+  if (!Array.isArray(body.results)) throw new Error("Incomplete priority print response");
+  return body.results;
+}
+
+/**
+ * The server caps one atomic preflight at PRIORITY_PRINT_BATCH_LIMIT bales.
+ * Larger "select all" prints are prepared in consecutive atomic chunks; a
+ * failing chunk stops the whole print before any window is rendered.
+ */
+async function preflightPriorityRows(items: PriorityPrintCandidate[], request: PrintRequest) {
+  const byId = new Map<number, PriorityPrintRow>();
+  const byRef = new Map<string, PriorityPrintRow>();
+  for (let offset = 0; offset < items.length; offset += PRIORITY_PRINT_BATCH_LIMIT) {
+    const chunk = items.slice(offset, offset + PRIORITY_PRINT_BATCH_LIMIT);
+    const response = await request("POST", PRIORITY_PRINT_BATCH_URL, { items: chunk });
+    for (const row of await readPreflightChunk(response)) {
+      if (!row || !Number.isSafeInteger(row.baleId) || typeof row.referenceNumber !== "string") {
+        throw new Error("Invalid priority print response");
+      }
+      byId.set(row.baleId, row);
+      byRef.set(row.referenceNumber.toLowerCase(), row);
+    }
+  }
+  return { byId, byRef };
+}
+
+/** The label as the preflight prepared it; any contradiction with what the label already shows fails closed. */
+function applyPreparedPriority(label: LabelData, matched: PriorityPrintRow): LabelData {
+  const assignment = matched.priorityAllocation;
+  if (!assignment) {
+    if (label.priorityColor) {
+      throw new Error(`Bale ${label.referenceNumber} is no longer allocated. Refresh before printing.`);
+    }
+    return { ...label, priorityColor: undefined, priorityOrderId: null, priorityNumber: null };
+  }
+  if (assignment.baleId !== matched.baleId || !resolvePriorityLabelColor(assignment.color)) {
+    throw new Error(`Invalid priority assignment for ${label.referenceNumber}`);
+  }
+  if (label.priorityOrderId && label.priorityOrderId !== assignment.orderId) {
+    throw new Error(`Loading changed for ${label.referenceNumber}. Refresh before printing.`);
+  }
+  if (
+    label.priorityColor &&
+    resolvePriorityLabelColor(label.priorityColor) !== resolvePriorityLabelColor(assignment.color)
+  ) {
+    throw new Error(`Priority color changed for ${label.referenceNumber}. Refresh before printing.`);
+  }
+  return {
+    ...label,
+    priorityColor: assignment.color,
+    priorityOrderId: assignment.orderId,
+    priorityNumber: assignment.priority,
+  };
+}
+
 /**
  * All specialist print surfaces use one authoritative batch preflight.
  *
@@ -46,28 +107,7 @@ export async function preparePriorityPrintLabels(
     baleIds?.[index] != null ? { baleId: baleIds[index] } : { referenceNumber: label.referenceNumber }
   );
 
-  const byId = new Map<number, PriorityPrintRow>();
-  const byRef = new Map<string, PriorityPrintRow>();
-  // The server caps one atomic preflight at PRIORITY_PRINT_BATCH_LIMIT bales.
-  // Larger "select all" prints are prepared in consecutive atomic chunks; a
-  // failing chunk stops the whole print before any window is rendered.
-  for (let offset = 0; offset < items.length; offset += PRIORITY_PRINT_BATCH_LIMIT) {
-    const chunk = items.slice(offset, offset + PRIORITY_PRINT_BATCH_LIMIT);
-    const response = await request("POST", PRIORITY_PRINT_BATCH_URL, { items: chunk });
-    if (!response.ok) {
-      const error = await response.json().catch(() => null);
-      throw new Error(typeof error?.message === "string" ? error.message : "Could not prepare priority labels");
-    }
-    const body = (await response.json()) as { results?: PriorityPrintRow[] };
-    if (!Array.isArray(body.results)) throw new Error("Incomplete priority print response");
-    for (const row of body.results) {
-      if (!row || !Number.isSafeInteger(row.baleId) || typeof row.referenceNumber !== "string") {
-        throw new Error("Invalid priority print response");
-      }
-      byId.set(row.baleId, row);
-      byRef.set(row.referenceNumber.toLowerCase(), row);
-    }
-  }
+  const { byId, byRef } = await preflightPriorityRows(items, request);
 
   return labels.map((label, index) => {
     const byBaleId = baleIds?.[index] != null;
@@ -75,31 +115,7 @@ export async function preparePriorityPrintLabels(
     if (!matched || (!byBaleId && matched.referenceNumber.toLowerCase() !== label.referenceNumber.toLowerCase())) {
       throw new Error(`Priority preparation missing bale ${label.referenceNumber}`);
     }
-    const assignment = matched.priorityAllocation;
-    if (!assignment) {
-      if (label.priorityColor) {
-        throw new Error(`Bale ${label.referenceNumber} is no longer allocated. Refresh before printing.`);
-      }
-      return { ...label, priorityColor: undefined, priorityOrderId: null, priorityNumber: null };
-    }
-    if (assignment.baleId !== matched.baleId || !resolvePriorityLabelColor(assignment.color)) {
-      throw new Error(`Invalid priority assignment for ${label.referenceNumber}`);
-    }
-    if (label.priorityOrderId && label.priorityOrderId !== assignment.orderId) {
-      throw new Error(`Loading changed for ${label.referenceNumber}. Refresh before printing.`);
-    }
-    if (
-      label.priorityColor &&
-      resolvePriorityLabelColor(label.priorityColor) !== resolvePriorityLabelColor(assignment.color)
-    ) {
-      throw new Error(`Priority color changed for ${label.referenceNumber}. Refresh before printing.`);
-    }
-    return {
-      ...label,
-      priorityColor: assignment.color,
-      priorityOrderId: assignment.orderId,
-      priorityNumber: assignment.priority,
-    };
+    return applyPreparedPriority(label, matched);
   });
 }
 
@@ -125,6 +141,13 @@ export function withRecordedPriorityAllocations<T extends LabelData>(
   });
 }
 
+/** Both colors resolve (when present) to the same priority label color. */
+function priorityColorsAgree(labelColor: string | null | undefined, recorded: string | null | undefined): boolean {
+  const savedColor = resolvePriorityLabelColor(labelColor);
+  const recordedColor = resolvePriorityLabelColor(recorded);
+  return !((labelColor && !savedColor) || (recorded && !recordedColor) || savedColor !== recordedColor);
+}
+
 /**
  * The per-bale reprint audit endpoint resolves the assignment again. If a
  * priority loading became eligible between the preflight and the audit call,
@@ -143,13 +166,7 @@ export async function assertReprintMatchesPrepared(response: Response, label: La
   if (recordedOrderId !== (label.priorityOrderId ?? null)) {
     throw new Error(`Loading changed for ${label.referenceNumber}. Refresh before printing.`);
   }
-  const savedColor = resolvePriorityLabelColor(label.priorityColor);
-  const recordedColor = resolvePriorityLabelColor(body.priorityAllocation?.color);
-  if (
-    (label.priorityColor && !savedColor) ||
-    (body.priorityAllocation?.color && !recordedColor) ||
-    savedColor !== recordedColor
-  ) {
+  if (!priorityColorsAgree(label.priorityColor, body.priorityAllocation?.color)) {
     throw new Error(`Priority color changed for ${label.referenceNumber}. Refresh before printing.`);
   }
 }

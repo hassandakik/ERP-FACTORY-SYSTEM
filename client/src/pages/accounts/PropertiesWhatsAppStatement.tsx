@@ -6,9 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { usePropertiesWhatsAppStatementPart1, type PropertiesWaSettings } from "./usePropertiesWhatsAppStatementPart1";
-import { PropertiesWhatsAppStatementSection1 } from "./PropertiesWhatsAppStatementSection1";
-import { PropertiesWhatsAppStatementSection2 } from "./PropertiesWhatsAppStatementSection2";
+import { usePropertiesWhatsAppStatementState, type PropertiesWaSettings } from "./usePropertiesWhatsAppStatementState";
+import { PropertiesWhatsAppSendHistory } from "./PropertiesWhatsAppSendHistory";
+import { PropertiesWhatsAppStatementFooter } from "./PropertiesWhatsAppStatementFooter";
 
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -25,7 +25,7 @@ export function PropertiesWhatsAppStatement({
   toDate?: string | null;
   compact?: boolean;
 }) {
-  const step1Result = usePropertiesWhatsAppStatementPart1(accountId, fromDate, toDate);
+  const statementState = usePropertiesWhatsAppStatementState(accountId, fromDate, toDate);
   const {
     open,
     setOpen,
@@ -45,7 +45,7 @@ export function PropertiesWhatsAppStatement({
     displayedChats,
     saveMutation,
     sendMutation,
-  } = step1Result;
+  } = statementState;
   const busy = settingsLoading || saveMutation.isPending || sendMutation.isPending;
   const recipient = chats.find((chat) => chat.id === draft.chatId);
   const recipientLabel = recipient?.name || draft.chatId || "No recipient selected";
@@ -250,10 +250,10 @@ export function PropertiesWhatsAppStatement({
               </p>
             </div>
 
-            <PropertiesWhatsAppStatementSection1 history={history} />
+            <PropertiesWhatsAppSendHistory history={history} />
           </div>
 
-          <PropertiesWhatsAppStatementSection2
+          <PropertiesWhatsAppStatementFooter
             setOpen={setOpen}
             busy={busy}
             draft={draft}

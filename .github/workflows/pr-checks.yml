@@ -30,7 +30,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-
   changes:
     name: Detect Changes
     if: >-
@@ -697,6 +696,8 @@ jobs:
       - backend-tests
       - backend-coverage-merge
       - frontend-tests
+      - architecture-census
+      - architecture-regression
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
@@ -735,6 +736,10 @@ jobs:
           BACKEND_COVERAGE_RESULT: ${{ needs.backend-coverage-merge.result }}
           FRONTEND_SELECTED: ${{ needs.changes.outputs.frontend }}
           FRONTEND_RESULT: ${{ needs.frontend-tests.result }}
+          ARCHITECTURE_SELECTED: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+          ARCHITECTURE_RESULT: ${{ needs.architecture-census.result }}
+          ARCHITECTURE_REGRESSION_SELECTED: ${{ github.event_name == 'pull_request' && github.head_ref == 'refactor/system-architecture-god-file-elimination' }}
+          ARCHITECTURE_REGRESSION_RESULT: ${{ needs.architecture-regression.result }}
         run: node scripts/ci-check-gate.mjs
 
   i18n-audit:
@@ -1215,6 +1220,101 @@ jobs:
           path: artifacts/code-line-policy/report.json
           retention-days: 30
           if-no-files-found: warn
+
+  architecture-census:
+    name: Architecture census
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/architecture-census.node.test.mjs tests/file-line-policy.node.test.mjs tests/architecture-ratchet.node.test.mjs
+      - run: node scripts/audit-architecture-census.mjs
+      - name: Enforce architectural debt no-growth
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/audit-architecture-ratchet.mjs --compare-ref "$PR_BASE_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: architecture-census-report
+          path: artifacts/architecture-census/
+          if-no-files-found: error
+          retention-days: 30
+
+  architecture-regression:
+    name: Architecture regression (${{ matrix.lane }})
+    if: github.event_name == 'pull_request' && github.head_ref == 'refactor/system-architecture-god-file-elimination'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d heliumdb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
+      PGSSLMODE: disable
+      NODE_ENV: test
+      SESSION_SECRET: ci-session-secret
+      CSRF_ENFORCE: "0"
+      ENABLE_SCHEDULERS: "false"
+      NODE_OPTIONS: --max-old-space-size=4096
+      ARCHITECTURE_REGRESSION_DISPOSABLE_DB: "1"
+      PORT: "5000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --no-audit --bin-links=true
+      - run: node --test tests/architecture-regression-plan.node.test.mjs
+      - if: matrix.lane == 'backend'
+        run: |
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
+          npm run db:verify
+      - run: node scripts/run-architecture-regression.mjs --lane "${{ matrix.lane }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: architecture-regression-${{ matrix.lane }}
+          path: artifacts/architecture-regression/
+          if-no-files-found: error
+          retention-days: 30
 
   migrations:
     name: Migrations (fresh install, adoption, no-DDL boot)

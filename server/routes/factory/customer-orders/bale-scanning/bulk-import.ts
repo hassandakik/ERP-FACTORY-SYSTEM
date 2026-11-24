@@ -19,7 +19,7 @@ import { factoryBales, customerProformaLines, customerOrders, customerOrderBales
 import { eq, and, or, sql, inArray } from "drizzle-orm";
 import { resultRows, firstRow } from "../../../../lib/queryResult";
 import { toMoney } from "../../../../lib/money";
-import { handlePostFactoryCustomerOrdersIdBalesBulkImportStep1 } from "./handlePostFactoryCustomerOrdersIdBalesBulkImportStep1";
+import { bulkImportOrderBales } from "./bulkImportOrderBales";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
 
@@ -30,10 +30,10 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
     validateRequest(bulkImportInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePostFactoryCustomerOrdersIdBalesBulkImportStep1(req, res);
-        if (step1Result.done) return step1Result.value;
+        const bulkImport = await bulkImportOrderBales(req, res);
+        if (bulkImport.done) return bulkImport.value;
         const {
-          bbi1,
+          bulkImportCounters,
           order,
           companyId,
           orderId,
@@ -44,7 +44,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
           scannerName,
           items,
           notFound,
-        } = step1Result;
+        } = bulkImport;
 
         // ── V5 cross-order block set (ARTICLE mode) ─────────────────────────────
         // V5 guard: proformaIdUsed IS NOT NULL
@@ -272,7 +272,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
           }
           for (const id of articleResult) {
             alreadyAddedBaleIds.add(id);
-            bbi1.totalAdded++;
+            bulkImportCounters.totalAdded++;
           }
         }
 
@@ -290,7 +290,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
         const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
         const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
 
-        res.json({ added: bbi1.totalAdded, notFound, order: updatedOrder, bales: updatedBales });
+        res.json({ added: bulkImportCounters.totalAdded, notFound, order: updatedOrder, bales: updatedBales });
       } catch (error: unknown) {
         logger.error("Error bulk importing bales:", { error });
         res.status(500).json({ message: getErrorMessage(error) });

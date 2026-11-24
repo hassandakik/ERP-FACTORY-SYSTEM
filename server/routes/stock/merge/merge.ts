@@ -11,7 +11,7 @@ import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { inventory, stockItems, stockItemCodeAliases, locations } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import { registerStockItemMergeRoutesPart1 } from "./registerStockItemMergeRoutesPart1";
+import { registerStockItemMergeCommitRoutes } from "./registerStockItemMergeCommitRoutes";
 
 /** A stored inventory numeric as a plain number for the preview; missing is 0. */
 function previewNumber(value: string | null | undefined): number {
@@ -152,5 +152,5 @@ export function registerStockItemMergeRoutes(app: Express) {
     }
   });
 
-  registerStockItemMergeRoutesPart1(app);
+  registerStockItemMergeCommitRoutes(app);
 }

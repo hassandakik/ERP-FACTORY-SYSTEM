@@ -9,10 +9,10 @@ import {
   type SmartTransferBusinessRuleResult,
   type SmartTransferMixSummaryRow,
 } from "./smartTransferBusinessRulesAllocateWithSharedCaps";
-import { buildSmartTransferBusinessRulePreviewStep1 } from "./buildSmartTransferBusinessRulePreviewStep1";
-import { buildSmartTransferBusinessRulePreviewStep2 } from "./buildSmartTransferBusinessRulePreviewStep2";
-import { buildSmartTransferBusinessRulePreviewStep3 } from "./buildSmartTransferBusinessRulePreviewStep3";
-import { buildSmartTransferBusinessRulePreviewStep4 } from "./buildSmartTransferBusinessRulePreviewStep4";
+import { loadBusinessRulePreviewInputs } from "./loadBusinessRulePreviewInputs";
+import { computeBusinessRuleShareTargets } from "./computeBusinessRuleShareTargets";
+import { prepareBusinessRuleCandidateItems } from "./prepareBusinessRuleCandidateItems";
+import { allocateBusinessRuleTransferLines } from "./allocateBusinessRuleTransferLines";
 
 export async function buildSmartTransferBusinessRulePreview(
   companyId: number,
@@ -21,14 +21,14 @@ export async function buildSmartTransferBusinessRulePreview(
   targetQuantity: number,
   options: SmartTransferBusinessRuleOptions = {}
 ): Promise<SmartTransferBusinessRuleResult> {
-  const step1Result = await buildSmartTransferBusinessRulePreviewStep1(
+  const businessRulePreviewInputs = await loadBusinessRulePreviewInputs(
     companyId,
     sourceLocationIds,
     destinationLocationId,
     targetQuantity,
     options
   );
-  if (step1Result.done) return step1Result.value;
+  if (businessRulePreviewInputs.done) return businessRulePreviewInputs.value;
   const {
     base,
     requestedTarget,
@@ -44,11 +44,11 @@ export async function buildSmartTransferBusinessRulePreview(
     stockGroupNameById,
     linesByItem,
     rawItems,
-  } = step1Result;
+  } = businessRulePreviewInputs;
 
-  const step2Result = buildSmartTransferBusinessRulePreviewStep2({ rawItems, preserveDestinationMix });
-  const { categoryTargets, stockGroupTargets, uniqueCategoryKeys } = step2Result;
-  const step3Result = buildSmartTransferBusinessRulePreviewStep3({
+  const businessRuleShareTargets = computeBusinessRuleShareTargets({ rawItems, preserveDestinationMix });
+  const { categoryTargets, stockGroupTargets, uniqueCategoryKeys } = businessRuleShareTargets;
+  const businessRuleCandidateItems = prepareBusinessRuleCandidateItems({
     rawItems,
     requestedTarget,
     maxItemSharePct,
@@ -62,7 +62,7 @@ export async function buildSmartTransferBusinessRulePreview(
     stockGroupTargets,
   });
   const { uniqueGroupKeys, categoryShareCap, stockGroupShareCap, priorityCategorySet, priorityStockGroupSet, items } =
-    step3Result;
+    businessRuleCandidateItems;
 
   const itemsById = new Map(items.map((item) => [item.stockItemId, item]));
   const categoryCaps = new Map<number, number>();
@@ -142,7 +142,7 @@ export async function buildSmartTransferBusinessRulePreview(
     });
   }
 
-  const step4Result = buildSmartTransferBusinessRulePreviewStep4(
+  const businessRuleTransferLines = allocateBusinessRuleTransferLines(
     {
       items,
       priorityCategorySet,
@@ -157,7 +157,7 @@ export async function buildSmartTransferBusinessRulePreview(
     allocations,
     itemsById
   );
-  const { finalCategoryTotals, finalGroupTotals, lines, sourceSplitsAvoided } = step4Result;
+  const { finalCategoryTotals, finalGroupTotals, lines, sourceSplitsAvoided } = businessRuleTransferLines;
 
   const achievedQuantity = lines.reduce((sum, line) => sum + line.suggestedQuantity, 0);
   const shortfallQuantity = Math.max(0, requestedTarget - achievedQuantity);

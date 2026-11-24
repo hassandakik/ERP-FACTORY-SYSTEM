@@ -19,7 +19,7 @@ import {
   stockItemEditRecorder,
   updateStockItemFieldsTx,
 } from "../../../services/inventory/stockItemEditCapture";
-import { registerStockItemBulkRoutesPart1 } from "./registerStockItemBulkRoutesPart1";
+import { registerStockItemBulkUpdateRoutes } from "./registerStockItemBulkUpdateRoutes";
 
 export function registerStockItemBulkRoutes(app: Express) {
   // Bulk delete stock items
@@ -158,7 +158,7 @@ export function registerStockItemBulkRoutes(app: Express) {
     }
   );
 
-  registerStockItemBulkRoutesPart1(app);
+  registerStockItemBulkUpdateRoutes(app);
 
   // Bulk rename stock items
   app.post(

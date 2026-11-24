@@ -11,7 +11,7 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { stockVoucherExportColumns, stockVoucherExportFooter } from "@/pages/stock-ledger/stockVoucherExportColumns";
 import type { DisplayRow } from "./LocationVouchersTypes";
 import { useLocationVouchersState } from "./useLocationVouchersState";
-import { LocationVouchersSection, LocationVouchersSection2 } from "./LocationVouchersSection2";
+import { LocationVouchersSection, LocationVouchersTotalsRow } from "./LocationVouchersTotals";
 import { LocationVouchersContent } from "./LocationVouchersContent";
 
 export default function LocationVouchers(props: { posUser?: unknown }) {
@@ -141,7 +141,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
         </CardHeader>
         <CardContent className="overflow-auto flex-1 p-0" ref={tableScrollContainer}>
           <table {...mobileCards.tableProps} className="w-full text-sm border-collapse">
-            <LocationVouchersSection2 posUser={posUser} />
+            <LocationVouchersTotalsRow posUser={posUser} />
             <tbody>
               {displayRows.map((txn: DisplayRow, idx: number) => {
                 // Month separator row

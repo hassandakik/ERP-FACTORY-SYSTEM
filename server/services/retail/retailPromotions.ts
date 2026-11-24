@@ -10,9 +10,19 @@ import { and, eq, or, sql } from "drizzle-orm";
 import { retailPromotions } from "@shared/schema";
 import type { RetailPromotionMatch } from "./retailPricing";
 import { db } from "../../db";
+import {
+  validateRetailPromotionInput,
+  type RetailPromotionDiscountTypeValue,
+  type RetailPromotionInput,
+  type RetailPromotionScopeValue,
+} from "./retailPromotionInput";
 
-export type RetailPromotionScopeValue = "all" | "brand" | "product" | "variant";
-export type RetailPromotionDiscountTypeValue = "percent" | "fixed";
+export {
+  validateRetailPromotionInput,
+  type RetailPromotionDiscountTypeValue,
+  type RetailPromotionInput,
+  type RetailPromotionScopeValue,
+};
 
 export interface RetailPromotionRow {
   id: number;
@@ -28,56 +38,6 @@ export interface RetailPromotionRow {
   endsAt: Date | null;
   active: boolean;
   priority: number;
-}
-
-export interface RetailPromotionInput {
-  name: string;
-  description?: string | null;
-  scope: RetailPromotionScopeValue;
-  brandId?: number | null;
-  productId?: number | null;
-  variantId?: number | null;
-  discountType: RetailPromotionDiscountTypeValue;
-  value: number;
-  startsAt?: Date | string | null;
-  endsAt?: Date | string | null;
-  active?: boolean;
-  priority?: number;
-}
-
-export function validateRetailPromotionInput(input: RetailPromotionInput): RetailPromotionInput {
-  const name = String(input.name ?? "").trim();
-  if (!name) throw new Error("Promotion name is required");
-  if (name.length > 160) throw new Error("Promotion name cannot exceed 160 characters");
-  if (!["all", "brand", "product", "variant"].includes(input.scope)) throw new Error("Invalid promotion scope");
-  if (!["percent", "fixed"].includes(input.discountType)) throw new Error("Invalid promotion discount type");
-  const value = Number(input.value);
-  if (!Number.isFinite(value) || value <= 0) throw new Error("Promotion value must be greater than zero");
-  if (input.discountType === "percent" && value > 100) throw new Error("Promotion percent cannot exceed 100");
-  const scopeId: Record<string, number | null | undefined> = {
-    brand: input.brandId,
-    product: input.productId,
-    variant: input.variantId,
-  };
-  if (input.scope !== "all" && !scopeId[input.scope]) {
-    throw new Error(`Promotion scope '${input.scope}' requires its ${input.scope} id`);
-  }
-  const startsAt = input.startsAt ? new Date(input.startsAt) : null;
-  const endsAt = input.endsAt ? new Date(input.endsAt) : null;
-  if (startsAt && Number.isNaN(startsAt.getTime())) throw new Error("Invalid promotion start date");
-  if (endsAt && Number.isNaN(endsAt.getTime())) throw new Error("Invalid promotion end date");
-  if (startsAt && endsAt && endsAt.getTime() < startsAt.getTime()) {
-    throw new Error("Promotion end date cannot be before its start date");
-  }
-  return {
-    ...input,
-    name,
-    value,
-    startsAt,
-    endsAt,
-    priority: Number.isFinite(Number(input.priority)) ? Number(input.priority) : 0,
-    active: input.active !== false,
-  };
 }
 
 export function isPromotionActiveAt(
@@ -121,6 +81,20 @@ function perUnitDiscount(row: Pick<RetailPromotionRow, "discountType" | "value">
   return Math.min(Math.max(discount, 0), listUnitPrice);
 }
 
+// Ranking order: higher priority, then larger per-unit discount, then newer id.
+function outranks(
+  row: RetailPromotionRow,
+  discount: number,
+  best: { row: RetailPromotionRow; discount: number } | null
+): boolean {
+  return (
+    !best ||
+    row.priority > best.row.priority ||
+    (row.priority === best.row.priority && discount > best.discount) ||
+    (row.priority === best.row.priority && discount === best.discount && row.id > best.row.id)
+  );
+}
+
 /**
  * Picks the best promotion for one line: highest priority first, then the largest
  * per-unit discount, then the newest id. Returns the match the pricing engine needs.
@@ -137,12 +111,7 @@ export function bestPromotionForLine(
     if (!promotionMatchesVariant(row, context)) continue;
     const discount = perUnitDiscount(row, listUnitPrice);
     if (discount <= 0) continue;
-    if (
-      !best ||
-      row.priority > best.row.priority ||
-      (row.priority === best.row.priority && discount > best.discount) ||
-      (row.priority === best.row.priority && discount === best.discount && row.id > best.row.id)
-    ) {
+    if (outranks(row, discount, best)) {
       best = { row, discount };
     }
   }
@@ -183,6 +152,56 @@ export async function listRetailPromotions(companyId: number): Promise<RetailPro
   return rows as RetailPromotionRow[];
 }
 
+// Column values written for a validated promotion; ids outside its scope are cleared.
+function promotionColumns(clean: RetailPromotionInput) {
+  return {
+    name: clean.name,
+    description: clean.description?.trim() || null,
+    scope: clean.scope,
+    ...scopedTargetIds(clean),
+    discountType: clean.discountType,
+    value: String(clean.value),
+    startsAt: clean.startsAt ? new Date(clean.startsAt) : null,
+    endsAt: clean.endsAt ? new Date(clean.endsAt) : null,
+    active: clean.active !== false,
+    priority: clean.priority ?? 0,
+  };
+}
+
+function scopedTargetIds(clean: RetailPromotionInput) {
+  return {
+    brandId: clean.scope === "brand" ? (clean.brandId ?? null) : null,
+    productId: clean.scope === "product" ? (clean.productId ?? null) : null,
+    variantId: clean.scope === "variant" ? (clean.variantId ?? null) : null,
+  };
+}
+
+type StoredPromotion = typeof retailPromotions.$inferSelect;
+
+// The stored promotion with the patch's fields laid over it.
+function mergePromotionPatch(existing: StoredPromotion, patch: Partial<RetailPromotionInput>): RetailPromotionInput {
+  return {
+    name: patch.name ?? existing.name,
+    description: patch.description ?? existing.description,
+    ...mergedPromotionScope(existing, patch),
+    discountType: (patch.discountType ?? existing.discountType) as RetailPromotionDiscountTypeValue,
+    value: patch.value ?? Number(existing.value),
+    startsAt: patch.startsAt ?? existing.startsAt,
+    endsAt: patch.endsAt ?? existing.endsAt,
+    active: patch.active ?? existing.active,
+    priority: patch.priority ?? existing.priority,
+  };
+}
+
+function mergedPromotionScope(existing: StoredPromotion, patch: Partial<RetailPromotionInput>) {
+  return {
+    scope: (patch.scope ?? existing.scope) as RetailPromotionScopeValue,
+    brandId: patch.brandId ?? existing.brandId,
+    productId: patch.productId ?? existing.productId,
+    variantId: patch.variantId ?? existing.variantId,
+  };
+}
+
 export async function createRetailPromotion(
   companyId: number,
   input: RetailPromotionInput,
@@ -193,18 +212,7 @@ export async function createRetailPromotion(
     .insert(retailPromotions)
     .values({
       companyId,
-      name: clean.name,
-      description: clean.description?.trim() || null,
-      scope: clean.scope,
-      brandId: clean.scope === "brand" ? (clean.brandId ?? null) : null,
-      productId: clean.scope === "product" ? (clean.productId ?? null) : null,
-      variantId: clean.scope === "variant" ? (clean.variantId ?? null) : null,
-      discountType: clean.discountType,
-      value: String(clean.value),
-      startsAt: clean.startsAt ? new Date(clean.startsAt) : null,
-      endsAt: clean.endsAt ? new Date(clean.endsAt) : null,
-      active: clean.active !== false,
-      priority: clean.priority ?? 0,
+      ...promotionColumns(clean),
       createdBy: userId,
       updatedAt: new Date(),
     })
@@ -223,35 +231,11 @@ export async function updateRetailPromotion(
     .where(and(eq(retailPromotions.companyId, companyId), eq(retailPromotions.id, promotionId)))
     .limit(1);
   if (!existing) return null;
-  const merged = validateRetailPromotionInput({
-    name: patch.name ?? existing.name,
-    description: patch.description ?? existing.description,
-    scope: (patch.scope ?? existing.scope) as RetailPromotionScopeValue,
-    brandId: patch.brandId ?? existing.brandId,
-    productId: patch.productId ?? existing.productId,
-    variantId: patch.variantId ?? existing.variantId,
-    discountType: (patch.discountType ?? existing.discountType) as RetailPromotionDiscountTypeValue,
-    value: patch.value ?? Number(existing.value),
-    startsAt: patch.startsAt ?? existing.startsAt,
-    endsAt: patch.endsAt ?? existing.endsAt,
-    active: patch.active ?? existing.active,
-    priority: patch.priority ?? existing.priority,
-  });
+  const merged = validateRetailPromotionInput(mergePromotionPatch(existing, patch));
   const [row] = await db
     .update(retailPromotions)
     .set({
-      name: merged.name,
-      description: merged.description?.trim() || null,
-      scope: merged.scope,
-      brandId: merged.scope === "brand" ? (merged.brandId ?? null) : null,
-      productId: merged.scope === "product" ? (merged.productId ?? null) : null,
-      variantId: merged.scope === "variant" ? (merged.variantId ?? null) : null,
-      discountType: merged.discountType,
-      value: String(merged.value),
-      startsAt: merged.startsAt ? new Date(merged.startsAt) : null,
-      endsAt: merged.endsAt ? new Date(merged.endsAt) : null,
-      active: merged.active !== false,
-      priority: merged.priority ?? 0,
+      ...promotionColumns(merged),
       updatedAt: new Date(),
     })
     .where(and(eq(retailPromotions.companyId, companyId), eq(retailPromotions.id, promotionId)))

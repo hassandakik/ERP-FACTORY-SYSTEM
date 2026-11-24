@@ -14,8 +14,8 @@ import {
   containers,
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
-import { fetchStockMovementsStep1, type StockMovementTx } from "./fetchStockMovementsStep1";
-export type { StockMovementTx } from "./fetchStockMovementsStep1";
+import { fetchStockMovementRows, type StockMovementTx } from "./fetchStockMovementRows";
+export type { StockMovementTx } from "./fetchStockMovementRows";
 
 /**
  * Inventory movement, reconciliation & import routes.
@@ -64,7 +64,7 @@ export async function fetchStockMovements(
   toDate: string | null,
   toDateExclusive = false
 ): Promise<StockMovementTx[]> {
-  const step1Result = await fetchStockMovementsStep1(
+  const stockMovementRowsResult = await fetchStockMovementRows(
     fromDate,
     toDate,
     toDateExclusive,
@@ -72,7 +72,7 @@ export async function fetchStockMovements(
     stockItemId,
     locationId
   );
-  const { results, dateConds } = step1Result;
+  const { results, dateConds } = stockMovementRowsResult;
 
   // 4. Stock Transfers (only when a specific location is requested)
   if (locationId !== null) {

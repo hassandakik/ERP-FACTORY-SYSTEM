@@ -1,7 +1,7 @@
 /**
  * Reusable loading agents on Factory Invoices
  * (POST and GET /api/factory/loading-agents, server/routes/factory/customer-orders/
- * registerOrderCrudRoutesPart3.ts), against the real database.
+ * registerOrderAgentDateAndContainerRoutes.ts), against the real database.
  *
  * Agents share Booking Info's visibility (Admin, Owner, Developer), belong to
  * one company, and are unique per company ignoring case: saving a name that
@@ -11,7 +11,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { registerOrderCrudRoutesPart3 } from "../server/routes/factory/customer-orders/registerOrderCrudRoutesPart3";
+import { registerOrderAgentDateAndContainerRoutes } from "../server/routes/factory/customer-orders/registerOrderAgentDateAndContainerRoutes";
 
 type Handler = (req: unknown, res: unknown) => Promise<unknown>;
 
@@ -23,7 +23,7 @@ function routes() {
     (path: string, ...chain: unknown[]) => {
       if (!handlers.has(`${method} ${path}`)) handlers.set(`${method} ${path}`, chain.at(-1) as Handler);
     };
-  registerOrderCrudRoutesPart3({
+  registerOrderAgentDateAndContainerRoutes({
     get: record("GET"),
     post: record("POST"),
     put: record("PUT"),

@@ -34,7 +34,7 @@ import { companies } from "./common";
 import { ledgerAccounts } from "./accounting";
 import { fiscalPeriodClosures, voucherEntries, vouchers } from "./erp/vouchers";
 import { accountingRentalExpenseLinksColumns, createdAt } from "./unifiedAccountingHelpers";
-import { accountingCashBankStatementLines } from "./unifiedAccountingPart2";
+import { accountingCashBankStatementLines } from "./unifiedAccountingStatementsAndPolicies";
 
 export {
   accountingCashBankStatements,
@@ -42,7 +42,7 @@ export {
   accountingFiscalReviewPolicy,
   accountingUnifiedReleaseReviews,
   accountingUnifiedRolloutPolicy,
-} from "./unifiedAccountingPart2";
+} from "./unifiedAccountingStatementsAndPolicies";
 
 const voidConsistent = (name: string, at: string, by: string, reason: string) =>
   check(

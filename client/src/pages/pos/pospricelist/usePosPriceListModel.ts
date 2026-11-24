@@ -9,10 +9,8 @@
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import type { POSPriceListProps } from "./types";
 import { buildPosPriceListExportRow, posPriceListExportColumns } from "./posPriceListExportRow";
-import { usePosPriceListModelPart1 } from "./usePosPriceListModelPart1";
-export type { ImportPreviewRow } from "./usePosPriceListModelPart1";
-
-export const PRIVILEGED_ROLES = ["Admin", "Owner", "Manager", "Developer"];
+import { usePosPriceListEditing } from "./usePosPriceListEditing";
+export type { ImportPreviewRow } from "./usePosPriceListEditing";
 
 export function usePosPriceListModel({ posUser }: POSPriceListProps) {
   const {
@@ -35,7 +33,7 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
     downloadTemplate,
     handleImportFile,
     handleImportSubmit,
-  } = usePosPriceListModelPart1({ posUser });
+  } = usePosPriceListEditing({ posUser });
 
   const closeImportDialog = () => {
     setImportDialogOpen(false);

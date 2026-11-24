@@ -4,18 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { OffloadDetailSection1 } from "./OffloadDetailSection1";
-import { OffloadDetailSection2 } from "./OffloadDetailSection2";
-import { useOffloadDetailPart1 } from "./useOffloadDetailPart1";
-import { useOffloadDetailPart2 } from "./useOffloadDetailPart2";
-import { OffloadDetailSection3 } from "./OffloadDetailSection3";
+import { OffloadDetailStatusBadges } from "./OffloadDetailStatusBadges";
+import { OffloadDetailSuspendToggle } from "./OffloadDetailSuspendToggle";
+import { useOffloadDetailData } from "./useOffloadDetailData";
+import { useOffloadDetailTotals } from "./useOffloadDetailTotals";
+import { OffloadDetailItemsAndCharges } from "./OffloadDetailItemsAndCharges";
 
 export default function OffloadDetail() {
-  const step1Result = useOffloadDetailPart1();
+  const offloadDetailData = useOffloadDetailData();
   const { copy, navigate, handleBack, id, recordChanges, offload, isLoading, isError, error, toggleOptionalMutation } =
-    step1Result;
+    offloadDetailData;
 
-  const step2Result = useOffloadDetailPart2({ offload });
+  const offloadDetailTotals = useOffloadDetailTotals({ offload });
   const {
     sortedItems,
     itemsTotal,
@@ -27,7 +27,7 @@ export default function OffloadDetail() {
     displayTransferCharges,
     displayAddlCharges,
     displayOffloadTotal,
-  } = step2Result;
+  } = offloadDetailTotals;
 
   // Stored original values for comparison badges
   const storedDuties = Number(offload?.duties || 0);
@@ -48,10 +48,10 @@ export default function OffloadDetail() {
         title={isLoading ? <Skeleton className="h-7 w-40" /> : offload?.containerNumber}
         onBack={handleBack}
         backButtonTestId="button-back-offload"
-        meta={<OffloadDetailSection1 offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
+        meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
       >
         {offload && recordChanges.allowed && (
-          <OffloadDetailSection2 offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
+          <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
         )}
         <RowsExportMenu
           title={`Offload ${offload?.containerNumber ?? ""} Stock Items`}
@@ -92,7 +92,7 @@ export default function OffloadDetail() {
           <Skeleton className="h-32 w-full" />
         </div>
       ) : offload ? (
-        <OffloadDetailSection3
+        <OffloadDetailItemsAndCharges
           offload={offload}
           copy={copy}
           sortedItems={sortedItems}

@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const LANES = ["repo_audits", "typecheck", "lint_format", "build", "backend", "frontend"];
+const LANES = ["repo_audits", "typecheck", "lint_format", "build", "backend", "frontend", "architecture", "architecture_regression"];
 
 function booleanFlag(value) {
   if (value === true || value === "true") return true;
