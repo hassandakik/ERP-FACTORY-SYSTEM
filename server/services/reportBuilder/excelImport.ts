@@ -2,9 +2,9 @@ import JSZip from "jszip";
 import { createHash } from "node:crypto";
 import { templateDefinitionSchema, type TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import { readBoundedWorkbookZip } from "./importZip";
-import { inspectPackage, relationships, tableRanges } from "./importPackage";
+import { inspectPackage, relationships, tableRanges, type Relationship } from "./importPackage";
 import { inspectSheet, type ImportedSheet } from "./importSheet";
-import { CONTENT, NS, PKG, REL, XML_HEADER, child, children, element, parseXml } from "./importXml";
+import { CONTENT, NS, PKG, REL, XML_HEADER, child, children, element, parseXml, type XmlNode } from "./importXml";
 import { REPORT_IMPORT_LIMITS as L, ReportImportError, invalid, limit } from "./importLimits";
 
 export interface PreparedWorkbookImport {
@@ -27,54 +27,86 @@ function override(part: string, type: string) {
   return element("Override", { PartName: "/" + part, ContentType: type });
 }
 
-/** Produces a NEW data-free workbook package, never a copy of the uploaded ZIP.
- * The inspection is private, contains original formulas, and is not a report artifact.
- */
-export async function prepareWorkbookImport(input: Buffer): Promise<PreparedWorkbookImport> {
-  const entries = readBoundedWorkbookZip(input);
-  const { workbook, rels, styleCount, styleXml, themeXml } = inspectPackage(entries);
-  const descriptors = children(child(workbook, "sheets") ?? workbook, "sheet");
-  if (descriptors.length > L.worksheets * 2) limit();
-  const sheets: ImportedSheet[] = [];
-  const zip = new JSZip();
-  let excludedSheets = 0;
-  let excludedChartSheets = 0;
-  let cellCount = 0;
-  for (const [i, descriptor] of descriptors.entries()) {
-    const relation = rels.get(descriptor.attrs["r:id"]);
-    if (!relation) invalid();
-    const state = descriptor.attrs.state ?? "visible";
-    if (!["visible", "hidden", "veryHidden"].includes(state)) invalid();
-    if (relation.type === REL + "/chartsheet") {
-      excludedChartSheets++;
-      excludedSheets++;
-      continue;
-    }
-    if (relation.type !== REL + "/worksheet")
-      throw new ReportImportError("UNSUPPORTED_XLSX", "Unsupported workbook sheet type");
-    if (state !== "visible") {
-      excludedSheets++;
-      continue;
-    }
-    if (sheets.length >= L.worksheets) limit();
-    // Validate relationships, but never reuse their links or payloads.
-    relationships(entries, relation.target);
-    const inspected = inspectSheet(
-      parseXml(entries.get(relation.target)),
-      {
-        key: "sheet" + (sheets.length + 1),
-        name: descriptor.attrs.name ?? "",
-        originalIndex: i + 1,
-      },
-      styleCount
-    );
-    inspected.sheet.tableRefs = tableRanges(entries, relation.target, inspected.sheet.tableRefs);
-    cellCount += inspected.sheet.cells.length;
-    if (cellCount > L.cells) limit();
-    sheets.push(inspected.sheet);
-    zip.file("xl/worksheets/sheet" + sheets.length + ".xml", inspected.xml);
+interface SheetCollection {
+  sheets: ImportedSheet[];
+  excludedSheets: number;
+  excludedChartSheets: number;
+  cellCount: number;
+}
+interface ImportContext {
+  entries: Map<string, Buffer>;
+  rels: Map<string, Relationship>;
+  styleCount: number;
+  zip: JSZip;
+}
+const SHEET_STATES = ["visible", "hidden", "veryHidden"];
+const MAIN_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml";
+const IMPORT_WARNINGS = [
+  "ALL_CELL_CONTENT_REMOVED",
+  "REVIEW_FORMULAS_AND_CONDITIONAL_RULES",
+  "REVIEW_LAYOUT_AND_STYLE_TEXT",
+  "OBJECTS_AND_EXTENSIONS_NOT_COPIED",
+  "TABLE_REGIONS_REQUIRE_MAPPING",
+];
+
+/** Returns the worksheet part for a visible worksheet, or null after counting an excluded sheet. */
+function visibleWorksheetTarget(ctx: ImportContext, descriptor: XmlNode, collection: SheetCollection): string | null {
+  const relation = ctx.rels.get(descriptor.attrs["r:id"]);
+  if (!relation) invalid();
+  const state = descriptor.attrs.state ?? "visible";
+  if (!SHEET_STATES.includes(state)) invalid();
+  if (relation.type === REL + "/chartsheet") {
+    collection.excludedChartSheets++;
+    collection.excludedSheets++;
+    return null;
   }
-  if (!sheets.length) throw new ReportImportError("UNSUPPORTED_XLSX", "No visible worksheets available");
+  if (relation.type !== REL + "/worksheet")
+    throw new ReportImportError("UNSUPPORTED_XLSX", "Unsupported workbook sheet type");
+  if (state !== "visible") {
+    collection.excludedSheets++;
+    return null;
+  }
+  return relation.target;
+}
+
+function importWorksheet(
+  ctx: ImportContext,
+  collection: SheetCollection,
+  descriptor: XmlNode,
+  target: string,
+  index: number
+): void {
+  const { sheets } = collection;
+  if (sheets.length >= L.worksheets) limit();
+  // Validate relationships, but never reuse their links or payloads.
+  relationships(ctx.entries, target);
+  const inspected = inspectSheet(
+    parseXml(ctx.entries.get(target)),
+    {
+      key: "sheet" + (sheets.length + 1),
+      name: descriptor.attrs.name ?? "",
+      originalIndex: index + 1,
+    },
+    ctx.styleCount
+  );
+  inspected.sheet.tableRefs = tableRanges(ctx.entries, target, inspected.sheet.tableRefs);
+  collection.cellCount += inspected.sheet.cells.length;
+  if (collection.cellCount > L.cells) limit();
+  sheets.push(inspected.sheet);
+  ctx.zip.file("xl/worksheets/sheet" + sheets.length + ".xml", inspected.xml);
+}
+
+function collectVisibleSheets(ctx: ImportContext, descriptors: XmlNode[]): SheetCollection {
+  const collection: SheetCollection = { sheets: [], excludedSheets: 0, excludedChartSheets: 0, cellCount: 0 };
+  for (const [i, descriptor] of descriptors.entries()) {
+    const target = visibleWorksheetTarget(ctx, descriptor, collection);
+    if (target !== null) importWorksheet(ctx, collection, descriptor, target, i);
+  }
+  if (!collection.sheets.length) throw new ReportImportError("UNSUPPORTED_XLSX", "No visible worksheets available");
+  return collection;
+}
+
+function pendingImportDefinition(sheets: ImportedSheet[]): TemplateDefinition {
   const parsed = templateDefinitionSchema.safeParse({
     version: 1,
     origin: "imported",
@@ -94,6 +126,10 @@ export async function prepareWorkbookImport(input: Buffer): Promise<PreparedWork
     bindings: [],
   });
   if (!parsed.success || parsed.data.worksheets.some((sheet, i) => sheet.name !== sheets[i].name)) invalid();
+  return parsed.data;
+}
+
+function writeWorkbookParts(zip: JSZip, sheets: ImportedSheet[], styleXml?: string, themeXml?: string): void {
   const sheetTags = sheets
     .map((sheet, i) => element("sheet", { name: sheet.name, sheetId: String(i + 1), "r:id": "rId" + (i + 1) }))
     .join("");
@@ -104,7 +140,7 @@ export async function prepareWorkbookImport(input: Buffer): Promise<PreparedWork
     relationship("rId" + (i + 1), "worksheet", "worksheets/sheet" + (i + 1) + ".xml")
   );
   const types = [
-    override("xl/workbook.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"),
+    override("xl/workbook.xml", MAIN_CONTENT_TYPE),
     ...sheets.map((_, i) => override("xl/worksheets/sheet" + (i + 1) + ".xml", sheetType)),
   ];
   if (styleXml) {
@@ -136,24 +172,35 @@ export async function prepareWorkbookImport(input: Buffer): Promise<PreparedWork
           types.join("")
       )
   );
+}
+
+/** Produces a NEW data-free workbook package, never a copy of the uploaded ZIP.
+ * The inspection is private, contains original formulas, and is not a report artifact.
+ */
+export async function prepareWorkbookImport(input: Buffer): Promise<PreparedWorkbookImport> {
+  const entries = readBoundedWorkbookZip(input);
+  const { workbook, rels, styleCount, styleXml, themeXml } = inspectPackage(entries);
+  const descriptors = children(child(workbook, "sheets") ?? workbook, "sheet");
+  if (descriptors.length > L.worksheets * 2) limit();
+  const zip = new JSZip();
+  const { sheets, excludedSheets, excludedChartSheets } = collectVisibleSheets(
+    { entries, rels, styleCount, zip },
+    descriptors
+  );
+  const definition = pendingImportDefinition(sheets);
+  writeWorkbookParts(zip, sheets, styleXml, themeXml);
   const inspection = {
     worksheets: sheets,
     excludedSheets,
     excludedChartSheets,
     styleCount,
-    warnings: [
-      "ALL_CELL_CONTENT_REMOVED",
-      "REVIEW_FORMULAS_AND_CONDITIONAL_RULES",
-      "REVIEW_LAYOUT_AND_STYLE_TEXT",
-      "OBJECTS_AND_EXTENSIONS_NOT_COPIED",
-      "TABLE_REGIONS_REQUIRE_MAPPING",
-    ],
+    warnings: [...IMPORT_WARNINGS],
   };
   if (Buffer.byteLength(JSON.stringify(inspection), "utf8") > L.inventoryBytes) limit();
   const layoutBytes = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
   if (layoutBytes.length > L.uploadBytes) limit();
   return {
-    definition: parsed.data,
+    definition,
     layoutBytes,
     inspection,
     sha256: createHash("sha256").update(layoutBytes).digest("hex"),
