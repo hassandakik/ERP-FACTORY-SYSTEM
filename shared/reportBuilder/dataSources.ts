@@ -106,13 +106,12 @@ export interface ReportSourceResult {
   basis: ReportSourceDescriptor["basis"];
   from: string | null;
   asOf: string | null;
-  // Phase 5 coordinates multiple sources under one report-wide snapshot.
   consistency: "single-read-transaction";
 }
 
 export class ReportSourceError extends Error {
   constructor(readonly code: "FORBIDDEN" | "INVALID_REQUEST" | "SOURCE_LIMIT" | "MISSING_RECORD" |
-    "SOURCE_CONTRACT" | "SOURCE_UNAVAILABLE", message: string) {
+    "SOURCE_CONTRACT" | "SOURCE_UNAVAILABLE" | "SNAPSHOT_TIMEOUT" | "CANCELLED", message: string) {
     super(message);
     this.name = "ReportSourceError";
   }

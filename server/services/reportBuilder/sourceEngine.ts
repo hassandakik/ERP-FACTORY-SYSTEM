@@ -1,4 +1,4 @@
-import { db } from "../../db";
+import { db, type DatabaseOrTransaction } from "../../db";
 import { pinnedDbClient } from "../../lib/pinnedDbClient";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import {
@@ -51,20 +51,31 @@ export async function authorizeReportSource(request: ReportSourceRequest, grant:
   }
   const allowed = new Set([scope.companyId, ...(scope.scopeMode === "authorized-companies" ? scope.authorizedCompanyIds : [])]);
   for (const companyId of request.companyIds) {
-    if (!allowed.has(companyId) || await grant.canRead(request.source, companyId, request) !== true) {
+    if (!allowed.has(companyId) || await grant.canRead(request.source, companyId, structuredClone(request)) !== true) {
       throw new ReportSourceError("FORBIDDEN", "Report source permission denied");
     }
   }
 }
 
-/** One source, one read-only database transaction. No writes or live tracking refresh. */
-export async function readReportSource(input: unknown, grant: ReportSourceGrant): Promise<ReportSourceResult> {
+export function parseReportSource(input: unknown): ReportSourceRequest {
   const parsed = reportSourceRequestSchema.safeParse(input);
   if (!parsed.success) throw new ReportSourceError("INVALID_REQUEST", "Invalid report source request");
-  const request = parsed.data;
-  await authorizeReportSource(request, grant);
-  // A pinned offline transaction may be writable and have a different scope.
-  if (pinnedDbClient()) throw new ReportSourceError("FORBIDDEN", "Report reads require an independent read-only transaction");
+  return parsed.data;
+}
+
+export function assertIndependentReportTransaction(): void {
+  if (pinnedDbClient()) {
+    throw new ReportSourceError("FORBIDDEN", "Report reads require an independent read-only transaction");
+  }
+}
+
+/** Server-internal, authorized source execution within the caller's held transaction. */
+export async function executeReportSource(
+  tx: DatabaseOrTransaction,
+  request: ReportSourceRequest,
+  checkpoint: () => void = () => {},
+  pageSize?: number
+): Promise<ReportSourceResult> {
   const recordSource = RECORD_SOURCE_BY_ID.get(request.source);
   const descriptor = request.source === "account-balances" ? ACCOUNT_BALANCE_DESCRIPTOR : recordSource?.descriptor;
   if (!descriptor) throw new ReportSourceError("SOURCE_UNAVAILABLE", "Unsupported report source");
@@ -73,27 +84,35 @@ export async function readReportSource(input: unknown, grant: ReportSourceGrant)
   if (selectedCount > request.maxRows) {
     throw new ReportSourceError("SOURCE_LIMIT", "Explicit selection exceeds report row budget");
   }
-  const result = await db.transaction(async (tx) => {
-    const rows: ReportSourceRow[] = [];
-    const emptyCompanyIds: number[] = [];
-    for (const companyId of [...request.companyIds].sort((a, b) => a - b)) {
-      const remaining = request.maxRows - rows.length;
-      const companyRequest = {
-        ...request, companyIds: [companyId], companyRecords: undefined, recordIds: reportRecordIdsForCompany(request, companyId),
-      };
-      const next = request.source === "account-balances"
-        ? await readAccountBalances(tx, companyRequest, companyId)
-        : await readRecordSource(tx, recordSource!, companyRequest, companyId, remaining);
-      if (next.length > remaining) throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds report row budget");
-      assertReportRows(next, descriptor, companyId);
-      if (!next.length) emptyCompanyIds.push(companyId);
-      rows.push(...next);
-    }
-    return { rows, emptyCompanyIds };
-  }, { isolationLevel: "repeatable read", accessMode: "read only" });
+  const rows: ReportSourceRow[] = [];
+  const emptyCompanyIds: number[] = [];
+  for (const companyId of [...request.companyIds].sort((a, b) => a - b)) {
+    checkpoint();
+    const remaining = request.maxRows - rows.length;
+    const companyRequest = {
+      ...request, companyIds: [companyId], companyRecords: undefined, recordIds: reportRecordIdsForCompany(request, companyId),
+    };
+    const next = request.source === "account-balances"
+      ? await readAccountBalances(tx, companyRequest, companyId)
+      : await readRecordSource(tx, recordSource!, companyRequest, companyId, remaining, { pageSize, checkpoint });
+    checkpoint();
+    if (next.length > remaining) throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds report row budget");
+    assertReportRows(next, descriptor, companyId);
+    if (!next.length) emptyCompanyIds.push(companyId);
+    rows.push(...next);
+  }
   return {
     source: request.source, companyIds: [...request.companyIds], columns: descriptor.columns.map((column) => ({ ...column })),
     basis: descriptor.basis, from: request.from ?? null, asOf: request.asOf ?? null,
-    consistency: "single-read-transaction", ...result,
+    consistency: "single-read-transaction", rows, emptyCompanyIds,
   };
+}
+
+/** Compatibility entry point: one source, one read-only transaction. */
+export async function readReportSource(input: unknown, grant: ReportSourceGrant): Promise<ReportSourceResult> {
+  const request = parseReportSource(input);
+  assertIndependentReportTransaction();
+  await authorizeReportSource(request, grant);
+  return db.transaction((tx) => executeReportSource(tx, request),
+    { isolationLevel: "repeatable read", accessMode: "read only" });
 }
