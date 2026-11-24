@@ -1,7 +1,7 @@
 // Extracted from ./useRetailPOSState.ts
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { requestRetailDiscountApproval } from "./retailPosApi";
+import { requestRetailDiscountApproval } from "./retailWave2Api";
 import { makeKey, type RetailSale } from "./retailPosTypes";
 import type { useRetailPOSStatePart1 } from "./useRetailPOSStatePart1";
 import type { useRetailPOSStatePart2 } from "./useRetailPOSStatePart2";
