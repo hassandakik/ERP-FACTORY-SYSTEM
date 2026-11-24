@@ -25,7 +25,9 @@ export function matchesFormattingRule(rule: FormattingRule, source: PlannedCell)
     return condition.operator === "eq" ? equal : !equal;
   }
   if (source.type !== "decimal" && source.type !== "integer") throw new WorksheetLayoutError("FORMAT_CONFIG", "Ordered rule requires numeric field");
-  if (!("value" in condition)) throw new WorksheetLayoutError("FORMAT_CONFIG", "Invalid numeric rule");
+  if (condition.operator !== "gt" && condition.operator !== "gte" && condition.operator !== "lt" && condition.operator !== "lte") {
+    throw new WorksheetLayoutError("FORMAT_CONFIG", "Invalid numeric rule");
+  }
   const order = new Decimal(String(value)).cmp(condition.value);
   return condition.operator === "gt" ? order > 0 : condition.operator === "gte" ? order >= 0 :
     condition.operator === "lt" ? order < 0 : order <= 0;

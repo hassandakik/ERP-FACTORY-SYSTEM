@@ -6,7 +6,7 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 function safeName(bytes: Buffer): string {
   let name: string;
   try { name = decoder.decode(bytes); } catch { return invalid(); }
-  if (!name || name.length > 240 || !/^[A-Za-z0-9_.\[\]/-]+$/.test(name) ||
+  if (!name || name.length > 240 || !/^[A-Za-z0-9_.[\]/-]+$/.test(name) ||
       name.startsWith("/") || name.split("/").some((part, i, all) => part === "." || part === ".." || (!part && i !== all.length - 1))) unsafe();
   return name;
 }

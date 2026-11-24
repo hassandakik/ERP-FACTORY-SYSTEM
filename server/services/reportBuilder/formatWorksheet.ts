@@ -13,7 +13,7 @@ const key = (r: number, c: number) => r + ":" + c;
 const contains = (r: CellRectangle | null, row: number) => !!r && row >= r.top && row <= r.bottom;
 const palette = DEFAULT_UNIVERSAL_EXCEL_APPEARANCE.palette;
 const hex = (argb: string) => "#" + argb.slice(2);
-const fail = (message: string): never => { throw new WorksheetLayoutError("FORMAT_CONFIG", message); };
+function fail(message: string): never { throw new WorksheetLayoutError("FORMAT_CONFIG", message); }
 
 export function columnLetter(column: number): string {
   let result = "";

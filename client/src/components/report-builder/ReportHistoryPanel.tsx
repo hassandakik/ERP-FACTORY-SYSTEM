@@ -3,6 +3,7 @@ import {Button} from "@/components/ui/button";
 import {REPORT_OUTPUT_LIMITS} from "@shared/reportBuilder/generationCommands";
 import {type ReportHistoryItem,type ReportHistoryDetail,listReportHistorySchema} from "@shared/reportBuilder/archiveCommands";
 import type {z} from "zod";
+import { downloadBlob } from "@/lib/downloadBlob";
 type Query=z.output<typeof listReportHistorySchema>;
 export interface ReportHistoryAdapter {
   list(input:Query):Promise<{items:ReportHistoryItem[];next:Query["after"]|null}>;
@@ -48,9 +49,7 @@ export function ReportHistoryPanel({templateId,adapter,disabled}:{templateId?:st
       const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
       if(hex!==row.artifact.sha256)throw Error("Archive integrity failure");
       if(!alive.current)return;
-      const url=URL.createObjectURL(result.blob);
-      try{const a=document.createElement("a");a.href=url;a.download=/^report-\d{4}-\d{2}-\d{2}\.xlsx$/.test(result.filename)?result.filename:"report.xlsx";document.body.appendChild(a);a.click();a.remove();}
-      finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      downloadBlob(result.blob,/^report-\d{4}-\d{2}-\d{2}\.xlsx$/.test(result.filename)?result.filename:"report.xlsx");
     });
   }
   return <section aria-label="Report history and archive" className="space-y-3 rounded border p-3">

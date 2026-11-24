@@ -5,6 +5,7 @@ import type {TemplateDefinition,TemplateWorksheet} from "@shared/reportBuilder/t
 import {worksheetFormattingSchema,type ImportedStyleSample} from "@shared/reportBuilder/worksheetFormatting";
 import {importReviewReady,missingImportSamples,validateStyleSampleWidth} from "@shared/reportBuilder/importReview";
 import type {EditorCommand} from "./editorModel";
+import { confirmAction } from "@/components/ConfirmHost";
 interface Props {definition:TemplateDefinition;sheet:TemplateWorksheet;sectionKey:string|null;disabled:boolean;apply:(c:EditorCommand)=>boolean}
 export function ImportedMappingReview({definition,sheet,sectionKey,disabled,apply}:Props){
   const section=sheet.sections.find(s=>s.key===sectionKey);
@@ -57,7 +58,7 @@ export function ImportedMappingReview({definition,sheet,sectionKey,disabled,appl
       <Button type="button" variant="outline" disabled={!reviewed} onClick={save}>Save original style sample</Button>
     </>}
     {error&&<p role="alert" className="text-destructive">{error}</p>}
-    <Button type="button" disabled={!importReviewReady(definition)||definition.importReview==="reviewed"} onClick={()=>{if(window.confirm("Confirm all visible worksheet mappings and omitted features have been reviewed?"))apply({kind:"complete-import-review"});}}>Complete mapping review</Button>
+    <Button type="button" disabled={!importReviewReady(definition)||definition.importReview==="reviewed"} onClick={()=>{void confirmAction({title:"Complete mapping review?",description:"Confirm all visible worksheet mappings and omitted features have been reviewed."}).then(ok=>{if(ok)apply({kind:"complete-import-review"});});}}>Complete mapping review</Button>
     {definition.importReview==="reviewed"&&<p role="status">Mapping reviewed. Save and generate a validated preview before publication.</p>}
   </fieldset>;
 }

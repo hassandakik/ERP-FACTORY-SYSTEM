@@ -12,7 +12,7 @@ function number(value:unknown):Decimal{
   if((typeof value!=="string"&&typeof value!=="number")||!/^-?\d+(?:\.\d+)?$/.test(String(value))||String(value).length>60)throw Error("Invalid numeric evidence");
   return new D(value);
 }
-const fail=():never=>{throw Error("Reconciliation failed");};
+function fail():never{throw Error("Reconciliation failed");}
 function balance(row:ReportSourceRow){
   const opening=number(row.opening),debit=number(row.periodDebit),credit=number(row.periodCredit),closing=number(row.closing);
   if(row.currency!=="USD"||debit.lt(0)||credit.lt(0)||!opening.plus(debit).minus(credit).eq(closing))fail();

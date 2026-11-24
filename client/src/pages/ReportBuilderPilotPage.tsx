@@ -7,6 +7,8 @@ import {createReportBuilderApi,type TemplateSummary,type VersionSummary,type Ope
 import type {MappingCatalog} from "@/components/report-builder/mappingModel";
 import {useCompany} from "@/contexts/CompanyContext";
 import {Link} from "wouter";
+import { PageHeader } from "@/components/PageHeader";
+import { confirmAction } from "@/components/ConfirmHost";
 export default function ReportBuilderPilotPage({actorId}:{actorId:string}){
   const {selectedCompany}=useCompany();
   if(!selectedCompany||selectedCompany.role!=="Developer")return <p className="p-4">Report Builder pilot unavailable.</p>;
@@ -42,10 +44,10 @@ function PilotWorkspace({actorId,companyId}:{actorId:string;companyId:number}){
   function leaveEditor(){
     // The editor has local uncommitted changes. Require explicit confirmation
     // before discarding even if no changes were made.
-    if(window.confirm("Close this editor? Unsaved changes will be discarded.")){setOpened(null);setInspection(null);void work(()=>refresh());}
+    void confirmAction({title:"Close this editor?",description:"Unsaved changes will be discarded."}).then(ok=>{if(ok){setOpened(null);setInspection(null);void work(()=>refresh());}});
   }
   return <main className="mx-auto max-w-7xl space-y-4 p-4">
-    <header className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-semibold">Report Builder · restricted pilot</h1><Link href="/" className="text-sm underline">Return to ERP</Link></header>
+    <PageHeader title="Report Builder · restricted pilot" showBackButton={false}><Link href="/" className="text-sm underline">Return to ERP</Link></PageHeader>
     <p className="text-sm text-muted-foreground">Draft design and preview. Validated publication and manual output require the separate server opt-in. Automated delivery remains disabled pending audience and worker review.</p>
     {!catalog&&<Button type="button" disabled={busy} onClick={()=>void work(async()=>{const result=await api.catalog();if(alive.current)setCatalog(result);await refresh();})}>Open authorized workspace</Button>}
     {catalog&&(!opened?<fieldset disabled={busy} className="space-y-4">
@@ -58,11 +60,11 @@ function PilotWorkspace({actorId,companyId}:{actorId:string;companyId:number}){
       <label className="block"><input type="checkbox" checked={archived} onChange={e=>{const value=e.target.checked;setArchived(value);void work(()=>refresh(value));}}/> Archived templates</label>
       <Button type="button" variant="outline" onClick={()=>void work(()=>refresh())}>Refresh templates</Button>
       {next&&<Button type="button" variant="outline" onClick={()=>void work(()=>refresh(archived,next))}>Next templates</Button>}
-      {rows.map(row=><div className="flex flex-wrap items-center gap-2 rounded border p-3" key={row.id}><span className="flex-1">{row.name} · {row.archived?"Archived":"Active"}</span><Button type="button" variant="outline" onClick={()=>void work(()=>open(row.id))}>Open</Button><Button type="button" variant="outline" onClick={()=>{if(window.confirm(row.archived?"Restore this template?":"Archive this template and disable its schedules?"))void work(async()=>{await api.archive(row);await refresh();});}}>{row.archived?"Restore":"Archive"}</Button></div>)}
+      {rows.map(row=><div className="flex flex-wrap items-center gap-2 rounded border p-3" key={row.id}><span className="flex-1">{row.name} · {row.archived?"Archived":"Active"}</span><Button type="button" variant="outline" onClick={()=>void work(()=>open(row.id))}>Open</Button><Button type="button" variant="outline" onClick={()=>{void confirmAction(row.archived?{title:"Restore this template?"}:{title:"Archive this template?",description:"Its schedules are disabled.",tone:"destructive"}).then(ok=>{if(ok)void work(async()=>{await api.archive(row);await refresh();});});}}>{row.archived?"Restore":"Archive"}</Button></div>)}
       <ReportHistoryPanel adapter={api.history} disabled={busy}/>
     </fieldset>:<>
       <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" disabled={busy} onClick={leaveEditor}>Back to templates</Button><h2 className="font-medium">{opened.template.name}</h2>
-        <select aria-label="Template version" className="rounded border bg-background p-2" value={opened.version.id} disabled={busy} onChange={e=>{const id=e.target.value;if(window.confirm("Change version and discard uncommitted edits?"))void work(()=>open(opened.template.id,id));}}>
+        <select aria-label="Template version" className="rounded border bg-background p-2" value={opened.version.id} disabled={busy} onChange={e=>{const id=e.target.value;void confirmAction({title:"Change version?",description:"Uncommitted edits are discarded."}).then(ok=>{if(ok)void work(()=>open(opened.template.id,id));});}}>
           {versions.map(v=><option key={v.id} value={v.id}>Version {v.versionNo} · {v.state}</option>)}
         </select>
       </div>

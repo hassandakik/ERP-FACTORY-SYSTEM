@@ -42,7 +42,7 @@ async function generateInternal(command:InternalGenerateCommand,grant:ReportRunG
     await startReportRun(context,{...command,mode:command.mode},runId,definitionSha256,companyIds);
   }
   let snapshot:ReportSnapshot|null=null;
-  let issues:ReportGenerationIssue[]=[];
+  let issues:ReportGenerationIssue[];
   let state:ReportGenerationResult["state"]="blocked";
   let artifact:Parameters<typeof finishReportRun>[0]["artifact"];
   let quality:QualityEvidence|null=null;

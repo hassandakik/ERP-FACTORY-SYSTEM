@@ -1,6 +1,7 @@
 import type ExcelJS from "exceljs";
 import Decimal from "decimal.js";
 import { buildUniversalExcelWorkbook } from "@shared/universal-excel/engine";
+import { hasXmlUnsafeCharacter } from "@shared/reportBuilder/textSafety";
 import { WORKSHEET_LAYOUT_LIMITS as L, WorksheetLayoutError, type PlannedCell, type WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
 
 export function cellValue(cell: PlannedCell): ExcelJS.CellValue {
@@ -10,7 +11,7 @@ export function cellValue(cell: PlannedCell): ExcelJS.CellValue {
   switch (cell.type) {
     case "text":
     case "timestamp":
-      if (typeof value !== "string" || value.length > L.textChars || /[\x00-\x08\x0b\x0c\x0e-\x1f\uFFFE\uFFFF\uD800-\uDFFF]/u.test(value)) return invalid() as never;
+      if (typeof value !== "string" || value.length > L.textChars || hasXmlUnsafeCharacter(value)) return invalid() as never;
       // ExcelJS strings are string cells, never formula or hyperlink objects.
       return value;
     case "boolean":

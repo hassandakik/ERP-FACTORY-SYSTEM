@@ -6,6 +6,8 @@ import {columnLabel} from "./EditorGrid";
 import {OriginalComparisonPanel} from "./OriginalComparisonPanel";
 import type {BaselineComparisonCommand,BaselineComparisonResult} from "@shared/reportBuilder/baselineCommands";
 import {ReportDeliveryPanel,type ReportDeliveryUiAdapter} from "./ReportDeliveryPanel";
+import { downloadBlob } from "@/lib/downloadBlob";
+import { confirmAction } from "@/components/ConfirmHost";
 export interface ReportPreviewAdapter {
   generate(command:GenerateReportCommand):Promise<ReportGenerationResult>;
   readPage(command:ReportPreviewPageCommand):Promise<ReportPreviewPage>;
@@ -43,7 +45,7 @@ export function ReportPreviewPanel({templateId,versionId,adapter,disabled,publis
   });
   const publish=()=>void perform(async()=>{
     if(!run?.quality||!run.previewReady||!adapter.publish||!canPublish||published||publishedHere||run.quality.warningCount>0&&!acknowledgeWarnings)return;
-    if(!window.confirm("Publish this exact saved draft version? Future reports are validated again."))return;
+    if(!await confirmAction({title:"Publish this exact saved draft version?",description:"Future reports are validated again."}))return;
     const response=await adapter.publish({templateId,expectedLatestVersionId:versionId,previewRunId:run.runId,acknowledgeWarnings});
     if(response.id!==versionId||response.state!=="published")throw Error("Publication response mismatch");
     if(active.current){setPublishedHere(true);onPublished?.();}
@@ -61,11 +63,7 @@ export function ReportPreviewPanel({templateId,versionId,adapter,disabled,publis
     const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join("");
     if(hex!==run.artifactSha256)throw Error("Download integrity failure");
     if(!active.current)return;
-    const url=URL.createObjectURL(result.blob);
-    try{
-      const a=document.createElement("a");a.href=url;a.download=/^report-\d{4}-\d{2}-\d{2}\.xlsx$/.test(result.filename)?result.filename:"report.xlsx";
-      document.body.appendChild(a);a.click();a.remove();
-    }finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    downloadBlob(result.blob,/^report-\d{4}-\d{2}-\d{2}\.xlsx$/.test(result.filename)?result.filename:"report.xlsx");
   });
   const rowEnd=page?Math.min(page.row+L.previewRows-1,Math.max(page.lastRow,page.row)):0;
   const colEnd=page?Math.min(page.column+L.previewColumns-1,Math.max(page.lastColumn,page.column)):0;

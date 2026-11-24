@@ -9,6 +9,7 @@ import { formulaGraphIssues } from "./formulaGraph";
 import { financialConfigSchema } from "./financialAnalysis";
 import { operationalConfigSchema, isLogisticsSource, operationalBindingKeys } from "./operationalConfig";
 import { fxClosingConfigSchema } from "./fxConfig";
+import { hasC0Control } from "./textSafety";
 
 export const TEMPLATE_DEFINITION_VERSION = 1;
 export const TEMPLATE_LIMITS = { sheets: 32, sections: 128, bindings: 64, bytes: 1024 * 1024, versions: 1000 } as const;
@@ -77,7 +78,7 @@ const section = z.discriminatedUnion("kind", [
 const worksheet = z.object({
   key: templateKey,
   name: z.string().trim().min(1).max(31).refine((value) =>
-    !/[\\/:?*\[\]\x00-\x1f]/.test(value) && !value.startsWith("'") && !value.endsWith("'") && value.toLowerCase() !== "history",
+    !/[\\/:?*[\]]/.test(value) && !hasC0Control(value) && !value.startsWith("'") && !value.endsWith("'") && value.toLowerCase() !== "history",
     "Invalid Excel sheet name"),
   sections: z.array(section).max(TEMPLATE_LIMITS.sections),
   formatting: worksheetFormattingSchema.optional(),

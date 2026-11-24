@@ -10433,6 +10433,459 @@
       ],
       "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
       "userControlled": "no"
+    },
+    {
+      "id": "98d9848b7cc6b2e8f033",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.name",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (display name column expression)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.name at line 39 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "cb37219490ba4258ea44",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.code",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (code column expression)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.code at line 39 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "761046661beb7d1abe02",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.type",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (account type column or literal label)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.type at line 40 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "444351960d4f720a0866",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.active",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (active flag column)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.active at line 40 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "a379143bde77da7d7090",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.link",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (linked ledger expression)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.link at line 41 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "42088f27e9ab48f42b14",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "dynamic-identifier",
+      "context": "readPickerAccounts",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.table",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (master table name)",
+          "validation": "One of seven literal table names in MASTERS chosen by the zod-validated account kind; emitted through sql.identifier quoting."
+        }
+      ],
+      "reason": "The FROM table is one of seven fixed master tables (ledger_accounts, bank_accounts, fixed_assets, suppliers, employees, factory_suppliers, customers) selected by a validated enum and quoted with sql.identifier."
+    },
+    {
+      "id": "48f7a12ba76b9dd391e6",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.visible",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (visibility predicate)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.visible at line 43 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "51bf51656ece83af0a70",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.active",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (active flag column in the active-only filter)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.active at line 44 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "c9f06ae96b29173047eb",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.name",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (display name in the search filter)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.name at line 46 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "6898b51d0a4b72807a8b",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.code",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (code in the search filter)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.code at line 47 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "495ef9d24b6d70b35f19",
+      "path": "server/services/reportBuilder/accountStatementSource.ts",
+      "kind": "sql.raw",
+      "context": "readAccountStatement",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "customerOwnedLinePredicate(\"ve\", intLiteral(companyId), intLiteral(id))",
+          "source": "server/services/accounting/balances/partyLineRules.ts:93 canonical customer line predicate shared with the posted statements",
+          "validation": "intLiteral (partyLineRules.ts:50) throws unless the company and account ids are safe integers; the alias is the literal \"ve\" checked by assertSqlAlias."
+        }
+      ],
+      "reason": "The customer statement predicate is the canonical code-owned party-line rule; its only variable parts are the active company id and the zod-validated account id rendered by intLiteral, which rejects anything but a safe integer."
+    },
+    {
+      "id": "ef0caa6b0ccb19792c06",
+      "path": "server/services/reportBuilder/accountStatementSource.ts",
+      "kind": "sql.raw",
+      "context": "readAccountStatement",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "higherPriorityTargetsAbsent(\"ve\", column!)",
+          "source": "server/services/accounting/balances/partyLineRules.ts:136; column comes from the fields constant at accountStatementSource.ts:8",
+          "validation": "column is a literal voucher_entries target column chosen by the zod-validated account kind; the helper only joins literal NON_CUSTOMER_TARGET_COLUMNS names and checks the alias pattern."
+        }
+      ],
+      "reason": "Builds 'IS NULL' checks over the canonical higher-priority target columns, all literal column names owned by partyLineRules.ts; the account id is bound separately as a parameter."
+    },
+    {
+      "id": "e422b14ce62ad959b316",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.company",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (company column, always t.company_id)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.company at line 21 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "f6c5da68129e094456a3",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.predicate",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (fixed row predicate such as t.deleted_at IS NULL)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.predicate at line 22 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "89435cec469abc6e20ee",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.id",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (record id column, always t.id)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.id at line 23 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "6c2e8adfa432bb0eb11c",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.dateExpression",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (as-of date expression)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.dateExpression at line 27 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters, and the as-of date is bound and cast with ::date."
+    },
+    {
+      "id": "5a35de3e59196e180ec2",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.dateExpression",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (from date expression)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.dateExpression at line 28 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters, and the from date is bound and cast with ::date."
+    },
+    {
+      "id": "081bddbf58e3a9f1e39f",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.fromSql",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (FROM clause with fixed joins)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.fromSql at line 42 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "3a038cb98af041499d1c",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.id",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (keyset cursor column)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.id at line 43 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "2bc10581ba1fd1cc166b",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.id",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (ORDER BY column)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.id at line 44 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "b7933f09b9d2fa7bd667",
+      "path": "server/services/reportBuilder/sourceCatalog.ts",
+      "kind": "sql.raw",
+      "context": "sourceProjection",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "field.expression",
+          "source": "f/money/date/stamp field builders in sourceCatalog.ts:17-22 called only with literal expressions in RECORD_SOURCES",
+          "validation": "Fields are module constants; the projection never receives a field list from the request, so template bindings select columns after the query, not SQL text."
+        }
+      ],
+      "reason": "Each projected expression is a literal column expression authored in the record source catalog; no request, template or stored value is concatenated into the select list."
+    },
+    {
+      "id": "73a6b0cd9756cc74a370",
+      "path": "server/services/reportBuilder/sourceCatalog.ts",
+      "kind": "dynamic-identifier",
+      "context": "sourceProjection",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "field.key",
+          "source": "Literal camelCase keys passed to f/money/date/stamp in RECORD_SOURCES (sourceCatalog.ts and operationalSourceCatalog.ts)",
+          "validation": "Keys are module constants used as output aliases and quoted with sql.identifier."
+        }
+      ],
+      "reason": "The output alias is a fixed camelCase key from the code-owned record source definition and is emitted with sql.identifier quoting."
+    },
+    {
+      "id": "d6ad4759138b9936025a",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "database",
+          "source": "tests/db/report-builder-schema.node.test.mjs:35 report_schema_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "CREATE DATABASE for a randomly named disposable migration database (line 42). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "54363c0c0ca635397614",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/report-builder-schema.node.test.mjs:109 report_probe_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "CREATE ROLE for a random NOBYPASSRLS probe role used to check row-level security (line 110). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "9e09ffc8df2bb56c6155",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/report-builder-schema.node.test.mjs:109 report_probe_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "GRANT USAGE on schema public to the random probe role (line 111). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "eec42e33025620e3bd89",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "tables.join(\", \")",
+          "source": "tests/db/report-builder-schema.node.test.mjs:18 table names read from the committed expected report manifest",
+          "validation": "Literal report_* table names from the repository's manifest fixture, joined with commas."
+        },
+        {
+          "expression": "role",
+          "source": "tests/db/report-builder-schema.node.test.mjs:109 report_probe_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "GRANT table privileges on the report tables to the random probe role (line 112). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "c5b744b3f514867c37a3",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/report-builder-schema.node.test.mjs:109 report_probe_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "SET LOCAL ROLE to the random probe role inside the test transaction (line 113). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "4f9ce4140c7e59ac42c8",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "database",
+          "source": "tests/db/report-builder-schema.node.test.mjs:35 report_schema_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "DROP DATABASE of the test's own disposable database during cleanup (line 126). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
     }
   ]
 }
