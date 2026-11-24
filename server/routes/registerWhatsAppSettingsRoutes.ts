@@ -1,5 +1,5 @@
 // Extracted from ./whatsappRoutes.ts to keep that module under the source-size cap.
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { requireAuth, requireRole } from "../auth";
@@ -51,6 +51,38 @@ const settingsAdmins = requireRole("Admin", "Developer", "Owner");
 // Sending through the company WhatsApp account needs the named export permission.
 const whatsappSend = requireExportAccess("exp_whatsapp_send");
 
+// Schedule switches and the daily recipient: a field the caller sent wins,
+// otherwise the stored value, otherwise off / none.
+function mergedScheduleSettings(body: Record<string, unknown>, existing: Awaited<ReturnType<typeof getWaSettings>>) {
+  const enabled = body.enabled !== undefined ? body.enabled : (existing?.enabled ?? false);
+  const monthlyAutoSend =
+    body.monthlyAutoSend !== undefined ? body.monthlyAutoSend : (existing?.monthlyAutoSend ?? false);
+  const dailyAutoSend = body.dailyAutoSend !== undefined ? body.dailyAutoSend : (existing?.dailyAutoSend ?? false);
+  const dailyRecipientId =
+    body.dailyRecipientId !== undefined ? body.dailyRecipientId : (existing?.dailyRecipientId ?? null);
+  return { enabled, monthlyAutoSend, dailyAutoSend, dailyRecipientId };
+}
+
+async function companyDisplayName(companyId: number): Promise<string> {
+  const allCompanies = await storage.getAllCompanies();
+  const company = allCompanies.find((c) => c.id === companyId);
+  return company?.name || "Company";
+}
+
+// Report period: the requested end date (default the client's today) and
+// start date (default one year before the end date).
+function netPositionPeriod(req: Request): { startDate: string; endDate: string } {
+  const endDate = (req.body.endDate as string) || getClientDate(req);
+  const startDate =
+    (req.body.startDate as string) ||
+    (() => {
+      const d = new Date(endDate);
+      d.setFullYear(d.getFullYear() - 1);
+      return d.toISOString().split("T")[0];
+    })();
+  return { startDate, endDate };
+}
+
 export function registerWhatsAppSettingsRoutes(app: Express) {
   // ── Settings (singleton row id=1) ──────────────────────────────────────────
 
@@ -99,13 +131,7 @@ export function registerWhatsAppSettingsRoutes(app: Express) {
         const instanceId = body.instanceId ?? existing?.instanceId ?? "";
         // "" keeps the stored token (omitted, blank or the masked value a GET returned).
         const apiToken = submittedGreenApiToken(body.apiToken);
-        const enabled = body.enabled !== undefined ? body.enabled : (existing?.enabled ?? false);
-        const monthlyAutoSend =
-          body.monthlyAutoSend !== undefined ? body.monthlyAutoSend : (existing?.monthlyAutoSend ?? false);
-        const dailyAutoSend =
-          body.dailyAutoSend !== undefined ? body.dailyAutoSend : (existing?.dailyAutoSend ?? false);
-        const dailyRecipientId =
-          body.dailyRecipientId !== undefined ? body.dailyRecipientId : (existing?.dailyRecipientId ?? null);
+        const { enabled, monthlyAutoSend, dailyAutoSend, dailyRecipientId } = mergedScheduleSettings(body, existing);
 
         await pool.query(
           `
@@ -174,18 +200,9 @@ export function registerWhatsAppSettingsRoutes(app: Express) {
 
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const allCompanies = await storage.getAllCompanies();
-        const company = allCompanies.find((c) => c.id === companyId);
-        const companyName = company?.name || "Company";
+        const companyName = await companyDisplayName(companyId);
 
-        const endDate = (req.body.endDate as string) || getClientDate(req);
-        const startDate =
-          (req.body.startDate as string) ||
-          (() => {
-            const d = new Date(endDate);
-            d.setFullYear(d.getFullYear() - 1);
-            return d.toISOString().split("T")[0];
-          })();
+        const { startDate, endDate } = netPositionPeriod(req);
 
         if (generateMonthEnds(startDate, endDate).length === 0) {
           return res.status(400).json({ message: "No months in range" });
