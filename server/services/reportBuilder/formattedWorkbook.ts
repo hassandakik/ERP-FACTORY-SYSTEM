@@ -17,14 +17,30 @@ const fail = (message: string): never => {
   throw new WorksheetLayoutError("FORMAT_CONFIG", message);
 };
 
-/** Server-internal output from a validated plan and authorized, checksum-verified
- * Phase 7 layout artifact. No source worksheet values or executable formulas copied.
- */
-export async function renderFormattedWorkbook(plan: WorksheetPlan, artifact?: PrivateLayoutArtifact) {
+type StyleSource = ReturnType<typeof readStyleSource>;
+
+function assertArtifactMatchesOrigin(plan: WorksheetPlan, artifact: PrivateLayoutArtifact | undefined): void {
   if (!plan.sheets.length) fail("No planned worksheets");
   if (plan.origin === "imported" && (!artifact || plan.importReview !== "reviewed"))
     fail("Reviewed private layout artifact required");
   if (plan.origin === "blank" && artifact) fail("Unexpected imported layout artifact");
+}
+
+/** Returns the approved source worksheet whose styles this planned sheet relocates. */
+function approvedSourceSheet(sheet: WorksheetPlan["sheets"][number], source: StyleSource | undefined) {
+  const config = sheet.formatting?.imported;
+  const original = source && config && source.sheets.get(config.sourceSheet);
+  if (source && (!config || !original || config.reviewedOmissions !== true))
+    fail("Imported worksheet styles require an approved source mapping");
+  if (!source && config) fail("Unexpected imported style mapping");
+  return original;
+}
+
+/** Server-internal output from a validated plan and authorized, checksum-verified
+ * Phase 7 layout artifact. No source worksheet values or executable formulas copied.
+ */
+export async function renderFormattedWorkbook(plan: WorksheetPlan, artifact?: PrivateLayoutArtifact) {
+  assertArtifactMatchesOrigin(plan, artifact);
   const source = artifact && readStyleSource(artifact);
   const styles = new StyleRegistry(source?.styleXml);
   const zip = new JSZip();
@@ -39,11 +55,7 @@ export async function renderFormattedWorkbook(plan: WorksheetPlan, artifact?: Pr
   const relationships = [rel("rIdStyles", "styles", "styles.xml")];
   const tags: string[] = [];
   for (const [i, sheet] of plan.sheets.entries()) {
-    const config = sheet.formatting?.imported;
-    const original = source && config && source.sheets.get(config.sourceSheet);
-    if (source && (!config || !original || config.reviewedOmissions !== true))
-      fail("Imported worksheet styles require an approved source mapping");
-    if (!source && config) fail("Unexpected imported style mapping");
+    const original = approvedSourceSheet(sheet, source);
     const path = "xl/worksheets/sheet" + (i + 1) + ".xml";
     add(path, formatWorksheet(sheet, styles, original));
     const id = "rId" + (i + 1);

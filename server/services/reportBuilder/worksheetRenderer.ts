@@ -9,41 +9,51 @@ import {
   type WorksheetPlan,
 } from "@shared/reportBuilder/worksheetLayout";
 
+type PresentCellValue = Exclude<PlannedCell["value"], null>;
+function unrepresentable(): never {
+  throw new WorksheetLayoutError("UNSAFE_VALUE", "Cell cannot be represented safely in Excel");
+}
+function textCellValue(value: PresentCellValue): string {
+  if (typeof value !== "string" || value.length > L.textChars || hasXmlUnsafeCharacter(value)) unrepresentable();
+  // ExcelJS strings are string cells, never formula or hyperlink objects.
+  return value;
+}
+function booleanCellValue(value: PresentCellValue): boolean {
+  if (typeof value !== "boolean") unrepresentable();
+  return value;
+}
+function dateCellValue(value: PresentCellValue): Date {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "1900-03-01") unrepresentable();
+  const date = new Date(value + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) unrepresentable();
+  return date;
+}
+function decimalCellValue(value: PresentCellValue): number {
+  if ((typeof value !== "string" && typeof value !== "number") || !/^-?\d+(\.\d+)?$/.test(String(value)))
+    unrepresentable();
+  const exact = new Decimal(value);
+  const number = exact.toNumber();
+  if (!Number.isFinite(number) || exact.sd() > 15 || !exact.eq(new Decimal(number))) unrepresentable();
+  return number;
+}
+function integerCellValue(value: PresentCellValue): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) unrepresentable();
+  return decimalCellValue(value);
+}
+const CELL_VALUE_CONVERTERS = new Map<PlannedCell["type"], (value: PresentCellValue) => ExcelJS.CellValue>([
+  ["text", textCellValue],
+  ["timestamp", textCellValue],
+  ["boolean", booleanCellValue],
+  ["date", dateCellValue],
+  ["integer", integerCellValue],
+  ["decimal", decimalCellValue],
+]);
+
 export function cellValue(cell: PlannedCell): ExcelJS.CellValue {
   const value = cell.value;
   if (value === null) return null;
-  const invalid = () => {
-    throw new WorksheetLayoutError("UNSAFE_VALUE", "Cell cannot be represented safely in Excel");
-  };
-  switch (cell.type) {
-    case "text":
-    case "timestamp":
-      if (typeof value !== "string" || value.length > L.textChars || hasXmlUnsafeCharacter(value))
-        return invalid() as never;
-      // ExcelJS strings are string cells, never formula or hyperlink objects.
-      return value;
-    case "boolean":
-      if (typeof value !== "boolean") return invalid() as never;
-      return value;
-    case "date": {
-      if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "1900-03-01")
-        return invalid() as never;
-      const date = new Date(value + "T00:00:00.000Z");
-      if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) return invalid() as never;
-      return date;
-    }
-    case "integer":
-    case "decimal": {
-      if (cell.type === "integer" && (typeof value !== "number" || !Number.isSafeInteger(value)))
-        return invalid() as never;
-      if ((typeof value !== "string" && typeof value !== "number") || !/^-?\d+(\.\d+)?$/.test(String(value)))
-        return invalid() as never;
-      const exact = new Decimal(value);
-      const number = exact.toNumber();
-      if (!Number.isFinite(number) || exact.sd() > 15 || !exact.eq(new Decimal(number))) return invalid() as never;
-      return number;
-    }
-  }
+  const convert = CELL_VALUE_CONVERTERS.get(cell.type);
+  return convert ? convert(value) : undefined;
 }
 
 /** Basic renderer for native templates. Imported layouts require Phase 9

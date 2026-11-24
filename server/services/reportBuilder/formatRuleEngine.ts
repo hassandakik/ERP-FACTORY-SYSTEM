@@ -8,27 +8,30 @@ function blank(value: ReportCellValue): boolean {
   return value === null || value === "";
 }
 
-export function matchesFormattingRule(rule: FormattingRule, source: PlannedCell): boolean {
-  const { condition } = rule;
+const isNumericType = (type: PlannedCell["type"]) => type === "decimal" || type === "integer";
+type OrderedOperator = "gt" | "gte" | "lt" | "lte";
+const ORDER_TESTS: Record<OrderedOperator, (order: number) => boolean> = {
+  gt: (order) => order > 0,
+  gte: (order) => order >= 0,
+  lt: (order) => order < 0,
+  lte: (order) => order <= 0,
+};
+
+/** Decimal equality is numeric; other equality is typed and exact. */
+function cellEquals(source: PlannedCell, expected: string | number | boolean): boolean {
   const value = source.value;
-  if (condition.operator === "blank") return blank(value);
-  if (condition.operator === "notBlank") return !blank(value);
-  if (blank(value)) return false;
-  if (condition.operator === "eq" || condition.operator === "ne") {
-    // Decimal equality is numeric; other equality is typed and exact.
-    let equal: boolean;
-    if (source.type === "decimal" || source.type === "integer") {
-      if (!/^-?\d+(\.\d+)?$/.test(String(condition.value)))
-        throw new WorksheetLayoutError("FORMAT_CONFIG", "Numeric rule requires a number");
-      equal = new Decimal(String(value)).eq(String(condition.value));
-    } else {
-      if (typeof value !== typeof condition.value)
-        throw new WorksheetLayoutError("FORMAT_CONFIG", "Rule type does not match cell type");
-      equal = value === condition.value;
-    }
-    return condition.operator === "eq" ? equal : !equal;
+  if (isNumericType(source.type)) {
+    if (!/^-?\d+(\.\d+)?$/.test(String(expected)))
+      throw new WorksheetLayoutError("FORMAT_CONFIG", "Numeric rule requires a number");
+    return new Decimal(String(value)).eq(String(expected));
   }
-  if (source.type !== "decimal" && source.type !== "integer")
+  if (typeof value !== typeof expected)
+    throw new WorksheetLayoutError("FORMAT_CONFIG", "Rule type does not match cell type");
+  return value === expected;
+}
+
+function orderedMatch(source: PlannedCell, condition: FormattingRule["condition"]): boolean {
+  if (!isNumericType(source.type))
     throw new WorksheetLayoutError("FORMAT_CONFIG", "Ordered rule requires numeric field");
   if (
     condition.operator !== "gt" &&
@@ -38,14 +41,20 @@ export function matchesFormattingRule(rule: FormattingRule, source: PlannedCell)
   ) {
     throw new WorksheetLayoutError("FORMAT_CONFIG", "Invalid numeric rule");
   }
-  const order = new Decimal(String(value)).cmp(condition.value);
-  return condition.operator === "gt"
-    ? order > 0
-    : condition.operator === "gte"
-      ? order >= 0
-      : condition.operator === "lt"
-        ? order < 0
-        : order <= 0;
+  return ORDER_TESTS[condition.operator](new Decimal(String(source.value)).cmp(condition.value));
+}
+
+export function matchesFormattingRule(rule: FormattingRule, source: PlannedCell): boolean {
+  const { condition } = rule;
+  const value = source.value;
+  if (condition.operator === "blank") return blank(value);
+  if (condition.operator === "notBlank") return !blank(value);
+  if (blank(value)) return false;
+  if (condition.operator === "eq" || condition.operator === "ne") {
+    const equal = cellEquals(source, condition.value);
+    return condition.operator === "eq" ? equal : !equal;
+  }
+  return orderedMatch(source, condition);
 }
 
 export function conditionalPatch(
