@@ -24,6 +24,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const ROOT = resolve(__dirname, "..");
 const FACTORY_WORKERS_ROSTER = "client/src/pages/factory/factoryworkers/FactoryWorkersRosterPanel.tsx";
@@ -71,7 +72,7 @@ describe("Mobile-compatible layout patterns", () => {
     expect(s).not.toMatch(/max-h-\[calc\(100d?vh/);
   });
   it("Vouchers.tsx — flex layout container present (min-w-0 prevents overflow)", () => {
-    const s = src("client/src/pages/Vouchers.tsx");
+    const s = readModuleFamily(resolve(ROOT, "client/src/pages/Vouchers.tsx"));
     const hasFlex = s.includes("flex-1") || s.includes("flex flex") || s.includes("min-w-0");
     expect(hasFlex).toBe(true);
   });

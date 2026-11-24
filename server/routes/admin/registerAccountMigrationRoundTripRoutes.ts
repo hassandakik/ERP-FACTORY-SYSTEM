@@ -4,33 +4,17 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { logger } from "../../lib/logger";
-import { toMoney } from "../../lib/money";
-import { getPartyBalances } from "../../services/accounting/balances/ledgerBalanceEngine";
-import {
-  isGoldenCoastProgrammeVoucher,
-  READONLY_MIGRATED_VOUCHER_MESSAGE,
-  voucherMutationBlockReason,
-} from "../../lib/migratedVoucherGuard";
+
 import {
   infrastructurePostingIdentity,
   insertInfrastructureVoucherTx,
 } from "../../services/accounting/infrastructureVoucherIdentity";
 import { assertCompaniesAccess, getCompanyAccessContext } from "../../security/companyAccessBoundary";
-import { auditLog, companies, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
-import {
-  assertDestinationControlReferencesAreClear,
-  detachAccountMigrationControlReferences,
-  restoreAccountMigrationControlReferences,
-} from "./accountMigrationControlReferences";
-import {
-  buildMigrationVoucherPlan,
-  migrationClearingAmounts,
-  migrationDestinationTotal,
-  type MigrationEntryLike,
-} from "./accountMigrationBalancePlan";
+import { ledgerAccounts, voucherEntries } from "@shared/schema";
+import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
+import { migrationClearingAmounts, migrationDestinationTotal } from "./accountMigrationBalancePlan";
 import {
   AccountMigrationRoundTripConflict,
-  UNDO_ACTION,
   applyDatabaseScope,
   baseAmount,
   findMatchingMigration,
@@ -41,6 +25,11 @@ import {
   positiveInt,
   respondWithError,
 } from "./getOrCreateMigrationClearingAccount";
+import {
+  finishRoundTripReturnTx,
+  loadRoundTripReturnTx,
+  planRoundTripVouchersTx,
+} from "./registerAccountMigrationRoundTripRoutesSteps";
 import { validateRequest } from "../../lib/validateRequest";
 import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
 
@@ -115,64 +104,12 @@ export function registerAccountMigrationRoundTripRoutes(app: Express) {
           await applyDatabaseScope(tx, context.activeCompanyId, authorizedCompanyIds);
           await lockCompanies(tx, srcCompanyId, destCompanyId);
 
-          const [alreadyUndone] = await tx
-            .select({ id: auditLog.id })
-            .from(auditLog)
-            .where(and(eq(auditLog.action, UNDO_ACTION), eq(auditLog.recordIdentifier, saved.migrationId)))
-            .limit(1);
-          if (alreadyUndone) {
-            throw new AccountMigrationRoundTripConflict("This migration has already been moved back.");
-          }
-
-          const accountRows = await tx
-            .select()
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, destCompanyId), inArray(ledgerAccounts.id, accountIds)));
-          if (accountRows.length !== accountIds.length) {
-            throw new AccountMigrationRoundTripConflict(
-              "One or more accounts are no longer in the temporary destination company. Refresh and retry."
-            );
-          }
-
-          const companyRows = await tx
-            .select({ id: companies.id, code: companies.code, name: companies.name })
-            .from(companies)
-            .where(inArray(companies.id, [srcCompanyId, destCompanyId]));
-          if (companyRows.length !== 2) {
-            throw new AccountMigrationRoundTripConflict("Source or destination company no longer exists.", 404);
-          }
-          const originalCompany = companyRows.find((company) => company.id === srcCompanyId)!;
-          const temporaryCompany = companyRows.find((company) => company.id === destCompanyId)!;
-
-          const beforeReturn = await getPartyBalances(tx, {
-            companyId: destCompanyId,
-            kind: "ledger",
-            ids: accountIds,
+          const { originalCompany, temporaryCompany, beforeClosingById } = await loadRoundTripReturnTx(tx, {
+            saved,
+            accountIds,
+            srcCompanyId,
+            destCompanyId,
           });
-          const beforeClosingById = new Map(beforeReturn.parties.map((party) => [party.id, party.closing]));
-          for (const accountId of accountIds) {
-            if (!beforeClosingById.has(accountId)) {
-              throw new AccountMigrationRoundTripConflict(
-                `Account ${accountId} has no independent ledger balance in the temporary company.`
-              );
-            }
-          }
-
-          await assertDestinationControlReferencesAreClear(tx, srcCompanyId, accountIds);
-
-          const originalCodes = await tx
-            .select({ id: ledgerAccounts.id, code: ledgerAccounts.code })
-            .from(ledgerAccounts)
-            .where(eq(ledgerAccounts.companyId, srcCompanyId));
-          const codeOwners = new Map(originalCodes.map((account) => [account.code, account.id]));
-          for (const account of saved.accounts) {
-            const owner = codeOwners.get(account.originalCode);
-            if (owner !== undefined && owner !== account.accountId) {
-              throw new AccountMigrationRoundTripConflict(
-                `Another ${originalCompany.name} account now uses code ${account.originalCode}.`
-              );
-            }
-          }
 
           const selectedEntries = await tx
             .select()
@@ -194,51 +131,12 @@ export function registerAccountMigrationRoundTripRoutes(app: Express) {
           }
 
           if (touchedVoucherIds.length > 0) {
-            const [voucherRows, allEntries] = await Promise.all([
-              tx.select().from(vouchers).where(inArray(vouchers.id, touchedVoucherIds)),
-              tx.select().from(voucherEntries).where(inArray(voucherEntries.voucherId, touchedVoucherIds)),
-            ]);
-            if (voucherRows.length !== touchedVoucherIds.length) {
-              throw new AccountMigrationRoundTripConflict("One or more account vouchers no longer exist.");
-            }
-            const foreignVoucher = voucherRows.find((voucher) => voucher.companyId !== destCompanyId);
-            if (foreignVoucher) {
-              throw new AccountMigrationRoundTripConflict(
-                `Voucher ${foreignVoucher.voucherNumber} does not belong to ${temporaryCompany.name}. ` +
-                  "The account already contains cross-company history and needs reconciliation before moving back."
-              );
-            }
-            const protectedVoucher = voucherRows.find((voucher) => isGoldenCoastProgrammeVoucher(voucher));
-            if (protectedVoucher) {
-              throw new AccountMigrationRoundTripConflict(
-                `Voucher ${protectedVoucher.voucherNumber} is controlled by the Golden Coast accounting programme and cannot be moved by account migration.`
-              );
-            }
-
-            const entriesByVoucher = new Map<number, MigrationEntryLike[]>();
-            for (const entry of allEntries) {
-              const rows = entriesByVoucher.get(entry.voucherId) ?? [];
-              rows.push(entry);
-              entriesByVoucher.set(entry.voucherId, rows);
-            }
-            const voucherById = new Map(voucherRows.map((voucher) => [voucher.id, voucher]));
-            const voucherPlans = touchedVoucherIds.map((voucherId) => {
-              const plan = buildMigrationVoucherPlan(
-                voucherId,
-                entriesByVoucher.get(voucherId) ?? [],
-                selectedAccountSet
-              );
-              const sourceVoucher = voucherById.get(voucherId)!;
-              const mutationReason = voucherMutationBlockReason(sourceVoucher);
-              return {
-                plan,
-                sourceVoucher,
-                moveIntact: plan.isExclusive && mutationReason !== READONLY_MIGRATED_VOUCHER_MESSAGE,
-              };
+            const { intactPlans, sharedPlans } = await planRoundTripVouchersTx(tx, {
+              touchedVoucherIds,
+              destCompanyId,
+              temporaryCompany,
+              selectedAccountSet,
             });
-
-            const intactPlans = voucherPlans.filter((item) => item.moveIntact);
-            const sharedPlans = voucherPlans.filter((item) => !item.moveIntact);
             movedBackVoucherIds.push(...intactPlans.map((item) => item.plan.voucherId));
 
             let temporaryClearingAccountId: number | null = null;
@@ -353,56 +251,17 @@ export function registerAccountMigrationRoundTripRoutes(app: Express) {
 
           const temporaryControls = await detachAccountMigrationControlReferences(tx, destCompanyId, accountIds);
 
-          if (movedBackVoucherIds.length > 0) {
-            await tx
-              .update(vouchers)
-              .set({ companyId: srcCompanyId })
-              .where(and(eq(vouchers.companyId, destCompanyId), inArray(vouchers.id, movedBackVoucherIds)));
-          }
-
-          await restoreAccountMigrationControlReferences(tx, srcCompanyId, saved.controls);
-
-          const afterReturn = await getPartyBalances(tx, {
-            companyId: srcCompanyId,
-            kind: "ledger",
-            ids: accountIds,
+          return await finishRoundTripReturnTx(tx, req, {
+            srcCompanyId,
+            destCompanyId,
+            accountIds,
+            saved,
+            beforeClosingById,
+            postMigrationVoucherIds,
+            movedBackVoucherIds,
+            splitBackVoucherIds,
+            temporaryControls,
           });
-          const afterClosingById = new Map(afterReturn.parties.map((party) => [party.id, party.closing]));
-          for (const accountId of accountIds) {
-            const expected = beforeClosingById.get(accountId)!;
-            const actual = afterClosingById.get(accountId);
-            if (actual === undefined || !toMoney(expected).eq(toMoney(actual))) {
-              throw new AccountMigrationRoundTripConflict(
-                `Account ${accountId} return would change the closing balance from ${expected} to ${actual ?? "missing"}. Return rolled back.`
-              );
-            }
-          }
-
-          await tx.insert(auditLog).values({
-            userId: String(req.session?.userId ?? "system"),
-            username: String(req.session?.username ?? "system"),
-            companyId: srcCompanyId,
-            action: UNDO_ACTION,
-            tableName: "ledger_accounts",
-            recordIdentifier: saved.migrationId,
-            changes: {
-              mode: "round_trip_return",
-              restoredAccountIds: accountIds,
-              postMigrationVoucherIds,
-              movedBackVoucherIds,
-              splitBackVoucherIds,
-              detachedTemporaryRoleCashAccounts: temporaryControls.roleCashAccounts.length,
-              detachedTemporaryLocationCashAccounts: temporaryControls.locationCashAccounts.length,
-              restoredOriginalRoleCashAccounts: saved.controls.roleCashAccounts.length,
-              restoredOriginalLocationCashAccounts: saved.controls.locationCashAccounts.length,
-            },
-          });
-
-          return {
-            restoredAccountCount: accountIds.length,
-            movedBackVoucherCount: movedBackVoucherIds.length,
-            splitBackVoucherCount: splitBackVoucherIds.length,
-          };
         });
 
         logger.info("[AccountMigration] Round-trip return completed", {

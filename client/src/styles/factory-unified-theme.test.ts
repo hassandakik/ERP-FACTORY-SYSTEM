@@ -38,7 +38,7 @@ function fixedBrandColor(color: string): boolean {
 
 describe("Factory unified blue theme", () => {
   it("stays scoped to Factory mode and loads through FactoryShell", () => {
-    const theme = readFileSync(factoryTheme, "utf8");
+    const theme = readModuleFamily(factoryTheme);
     const shell = readFileSync(join(projectRoot, "client/src/app/FactoryShell.tsx"), "utf8");
     expect(theme).toContain(':root[data-app-shell="factory"]');
     expect(theme).toContain("--factory-hue: 217;");
@@ -107,7 +107,7 @@ describe("Factory unified blue theme", () => {
     const container = readFileSync(join(factoryStyles, "FactoryContainerLoadingScan.tsx"), "utf8");
     const financial = readModuleFamily(join(factoryStyles, "FactoryFinancialSnapshot.tsx"));
     const pressing = readModuleFamily(join(factoryStyles, "PressingHistoryReport.tsx"));
-    const theme = readFileSync(factoryTheme, "utf8");
+    const theme = readModuleFamily(factoryTheme);
     const targets = readModuleFamily(join(factoryStyles, "productiontargets/productionTargetsPremium.css"));
 
     // The container-loading page now uses the shared PageHeader instead of the striped hero.

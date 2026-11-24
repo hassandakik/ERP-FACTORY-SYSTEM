@@ -1,8 +1,9 @@
-import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
+// Stylesheets and modules may be split into sibling files under the file-size policy; read them together.
 function read(path: string) {
-  return fs.readFileSync(path, "utf8");
+  return readModuleFamily(path);
 }
 
 describe("Phase 8 RTL responsive accessibility contract", () => {

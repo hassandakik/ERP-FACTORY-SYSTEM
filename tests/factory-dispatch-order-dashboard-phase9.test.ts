@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const read = (relative: string) => fs.readFileSync(path.join(process.cwd(), relative), "utf8");
-const data = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts");
+// The loader may be split into sibling modules under the file-size policy; read them together.
+const data = readModuleFamily(
+  path.join(process.cwd(), "server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts")
+);
 const history = read("server/routes/factory/customer-orders/loadingDispatchOrderHistoryData.ts");
 const routes = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewRoutes.ts");
 const workbook = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewWorkbook.ts");

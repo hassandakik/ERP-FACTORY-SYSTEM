@@ -27,6 +27,7 @@ import {
   permissionPageCatalogSummary,
   type PermissionPageEntry,
 } from "../../shared/permissionPageCatalog";
+import { readModuleFamily } from "../lib/readModuleFamily.mjs";
 
 const root = process.cwd();
 const ROUTE_SOURCES = [
@@ -95,7 +96,7 @@ function writeCallFiles(entries: readonly string[]): string[] {
   return [...hits].sort();
 }
 
-const routeSource = ROUTE_SOURCES.map((file) => readFileSync(resolve(root, file), "utf8")).join("\n");
+const routeSource = ROUTE_SOURCES.map((file) => readModuleFamily(resolve(root, file))).join("\n");
 const failures: string[] = [];
 
 function concrete(pattern: string): string {

@@ -12,9 +12,12 @@
  */
 import React from "react";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, type DefaultValues } from "react-hook-form";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PaymentReceiptTab } from "@/components/vouchers/PaymentReceiptTab";
+import type { Account } from "@/components/AccountSidebar";
+import type { CombinedAccount } from "@/components/AccountAutocomplete";
+import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import { renderWithProviders, stubFetch } from "./helpers";
 
 beforeAll(() => stubFetch());
@@ -23,13 +26,13 @@ vi.mock("@/contexts/CurrencyContext", () => ({
   useCurrencyContext: () => ({
     selectedCurrency: "USD",
     convertToUSD: (v: number) => v,
-    formatAmount: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatAmount: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
   }),
 }));
 
 vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
-    formatDisplayDate: (d: any) => String(d),
+    formatDisplayDate: (d: unknown) => String(d),
   }),
 }));
 
@@ -38,18 +41,23 @@ type HarnessProps = {
   entries?: { accountType: string; accountId: number; accountName: string; amount: string }[];
   /** Any further PaymentReceiptTab props (receipt tab, edit mode, FX payment). */
   extra?: Record<string, unknown>;
+  /** Feed the source-account props back from the form, as the voucher page does. */
+  live?: boolean;
 };
 
-const ACCOUNTS = [
-  { id: 11, type: "supplier" as const, name: "AJ DUBAI", code: "S-11", balance: -1683833.84 },
-  { id: 12, type: "ledger" as const, name: "Accrued Rent Payable", code: "L-12", balance: -48600 },
-  { id: 13, type: "ledger" as const, name: "Access Cash", code: "L-13", balance: 173.86 },
+const ACCOUNTS: Account[] = [
+  { id: 11, type: "supplier", name: "AJ DUBAI", code: "S-11", balance: -1683833.84 },
+  { id: 12, type: "ledger", name: "Accrued Rent Payable", code: "L-12", balance: -48600 },
+  { id: 13, type: "ledger", name: "Access Cash", code: "L-13", balance: 173.86 },
 ];
+/** The same fixture rows, handed to the autocomplete props that take the combined-account shape. */
+const COMBINED_ACCOUNTS = ACCOUNTS as unknown as CombinedAccount[];
 
 /** Mounts the tab with a real react-hook-form instance behind it. */
-function Harness({ paymentAccountId = 0, entries = [], extra = {} }: HarnessProps) {
+function Harness({ paymentAccountId = 0, entries = [], extra = {}, live = false }: HarnessProps) {
   const rows = entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
-  const form = useForm<any>({
+  const form = useForm<VoucherFormData>({
+    // A blank source type is how the page starts; the schema only rejects it on submit.
     defaultValues: {
       voucherDate: new Date("2026-08-01T00:00:00"),
       paymentAccountId,
@@ -58,10 +66,14 @@ function Harness({ paymentAccountId = 0, entries = [], extra = {} }: HarnessProp
       optional: false,
       notes: "",
       entries: rows,
-    },
+    } as DefaultValues<VoucherFormData>,
   });
   const fieldArray = useFieldArray({ control: form.control, name: "entries" });
   const total = rows.reduce((sum, e) => sum + (parseFloat(e.amount || "0") || 0), 0);
+  const watchedId = Number(form.watch("paymentAccountId")) || 0;
+  const sourceId = live ? watchedId : paymentAccountId;
+  const sourceType = live ? String(form.watch("paymentAccountType") ?? "") : paymentAccountId > 0 ? "ledger" : "";
+  const sourceName = live ? String(form.watch("paymentAccountName") ?? "") : paymentAccountId > 0 ? "Access Cash" : "";
 
   // PaymentReceiptTab is imported statically at the top of this file. It used to
   // be pulled in by a dynamic import() inside a useEffect, with the harness
@@ -80,13 +92,13 @@ function Harness({ paymentAccountId = 0, entries = [], extra = {} }: HarnessProp
         fieldArray={fieldArray}
         entries={rows}
         total={total}
-        paymentAccountId={paymentAccountId}
-        paymentAccountType={paymentAccountId > 0 ? "ledger" : ""}
-        paymentAccountName={paymentAccountId > 0 ? "Access Cash" : ""}
+        paymentAccountId={sourceId}
+        paymentAccountType={sourceType}
+        paymentAccountName={sourceName}
         accountBalance={173.86}
-        allAccounts={ACCOUNTS as any}
-        sidebarAccounts={ACCOUNTS as any}
-        filteredSidebarAccounts={ACCOUNTS as any}
+        allAccounts={COMBINED_ACCOUNTS}
+        sidebarAccounts={ACCOUNTS}
+        filteredSidebarAccounts={ACCOUNTS}
         sidebarSearchValue=""
         setSidebarSearchValue={vi.fn()}
         sidebarHighlightedIndex={0}
@@ -354,5 +366,48 @@ describe("PaymentReceiptTab — FX agent payments", () => {
       expect(await screen.findByTestId("button-save-voucher")).toBeDisabled();
       view.unmount();
     }
+  });
+});
+
+describe("PaymentReceiptTab — mobile account sheets", () => {
+  it("picks the Pay From account from the mobile sheet and collapses it into the summary card", async () => {
+    renderWithProviders(<Harness live entries={[LINE]} />);
+    fireEvent.click(await screen.findByTestId("input-pay-from-mobile-card"));
+
+    expect(await screen.findByTestId("input-pay-from-mobile-search")).toBeInTheDocument();
+    expect(screen.getByTestId("pay-from-mobile-option-11")).toHaveTextContent("AJ DUBAI");
+    expect(screen.getByTestId("pay-from-mobile-option-12")).toHaveTextContent("Accrued Rent Payable");
+    fireEvent.click(screen.getByTestId("pay-from-mobile-option-13"));
+
+    await waitFor(() => expect(screen.queryByTestId("input-pay-from-mobile-search")).not.toBeInTheDocument());
+    const card = await screen.findByTestId("card-selected-source");
+    expect(card).toHaveTextContent("Access Cash");
+    expect(screen.getByTestId("field-source-picker")).toHaveClass("hidden");
+    expect(screen.getByTestId("button-save-voucher")).toBeEnabled();
+  });
+
+  it("filters the mobile sheet by name and closes it on Escape without choosing an account", async () => {
+    renderWithProviders(<Harness live entries={[LINE]} />);
+    fireEvent.click(await screen.findByTestId("input-pay-from-mobile-card"));
+    const search = await screen.findByTestId("input-pay-from-mobile-search");
+
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(await screen.findByText("No accounts match your search")).toBeInTheDocument();
+
+    fireEvent.keyDown(search, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("input-pay-from-mobile-search")).not.toBeInTheDocument());
+    expect(screen.queryByTestId("card-selected-source")).not.toBeInTheDocument();
+    expect(screen.getByTestId("text-save-hint")).toHaveTextContent("Select a Pay From account to save");
+  });
+
+  it("titles the accounts drawer after the row being filled", async () => {
+    const view = renderWithProviders(<Harness paymentAccountId={13} entries={[LINE]} />);
+    fireEvent.click(await screen.findByTestId("button-open-accounts-drawer"));
+    expect(await screen.findByTestId("sheet-accounts-drawer")).toHaveTextContent("Select Account");
+    view.unmount();
+
+    renderWithProviders(<Harness paymentAccountId={13} entries={[LINE]} extra={{ activeRowIndex: 0 }} />);
+    fireEvent.click(await screen.findByTestId("button-open-accounts-drawer"));
+    expect(await screen.findByTestId("sheet-accounts-drawer")).toHaveTextContent("Accounts — Row 1");
   });
 });

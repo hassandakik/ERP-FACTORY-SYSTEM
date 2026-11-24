@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const failures = [];
-const read = (file) => fs.readFileSync(file, "utf8");
+// Modules may be split into sibling files under the file-size policy; read them together.
+const read = (file) => readModuleFamily(file);
 const requireFile = (file) => {
   if (!fs.existsSync(file)) {
     failures.push(`Missing required file: ${file}`);

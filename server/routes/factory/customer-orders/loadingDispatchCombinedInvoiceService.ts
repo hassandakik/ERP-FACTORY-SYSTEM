@@ -18,34 +18,16 @@ import { isPerpetualInventoryActive } from "../../../services/accounting/perpetu
 import { ledgerAccountByCodeTx, systemAccountIdsTx } from "../../../services/accounting/perpetualInventory/linkedJournal";
 import { postFactoryVoucherTx } from "../../../services/factory/factoryVoucherPosting";
 import { writeDaybookEntry } from "../_helpers";
-import {
-  customerOrderLines,
-  customerOrders, factoryBales, customerOrderCharges,
-} from "@shared/schema";
+import { customerOrderLines, customerOrders, factoryBales, customerOrderCharges } from "@shared/schema";
 import { type OrderReconciliationScope } from "./loadingDispatchOrderReconciliationData";
 import { PRIORITY_SCAN_LOCK_NAMESPACE } from "./priorityScanQueue";
 import { acquireProformaCapacityTransactionLock } from "./proformaCapacityConcurrency";
 import { assertFactoryDispatchReleaseReadyTx } from "../../../services/factory/dispatchReleaseReadiness";
 import { arr, costText, loadCombinedInvoicePlanTx, money, moneyText, numberId, raise, type CombinedInvoiceScope, type PostedBale } from "./loadCombinedInvoicePlanTx";
+import { invoiceNumberTx, writeFinanceEventTx, type CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
+export type { CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
 export { loadCombinedInvoicePlanTx } from "./loadCombinedInvoicePlanTx";
 export type { CombinedInvoicePlan, CombinedInvoiceScope } from "./loadCombinedInvoicePlanTx";
-async function invoiceNumberTx(tx:DbTransaction,companyId:number):Promise<string>{
-  await tx.execute(sql`
-    INSERT INTO customer_invoice_sequences(company_id,next_number)
-    VALUES (${companyId},1) ON CONFLICT(company_id) DO NOTHING
-  `);
-  const [seq]=await arr(tx,sql`
-    SELECT next_number AS "nextNumber"
-     FROM customer_invoice_sequences WHERE company_id=${companyId} FOR UPDATE
-  `);
-  const n=numberId(seq?.nextNumber);
-  const updated=await arr(tx,sql`
-    UPDATE customer_invoice_sequences SET next_number=${n+1}
-     WHERE company_id=${companyId} AND next_number=${n} RETURNING id
-  `);
-  if(updated.length!==1)raise("COMBINED_INVOICE_SEQUENCE_CHANGED","Invoice number sequence was modified concurrently");
-  return "INV-"+String(n).padStart(6,"0");
-}
 async function rewriteCommercialLinesTx(tx:DbTransaction,s:OrderReconciliationScope,bales:PostedBale[]){
   const groups=new Map<string,{code:string;name:string;price:string;count:number;kg:InstanceType<typeof MoneyDecimal>}>();
   for(const b of bales){
@@ -67,19 +49,6 @@ async function rewriteCommercialLinesTx(tx:DbTransaction,s:OrderReconciliationSc
       pricingMode:"per_bale",pricePerKg:null,
     });
   }
-}
-async function writeFinanceEventTx(tx:DbTransaction,s:CombinedInvoiceScope,type:string,details:Record<string,unknown>){
-  await tx.execute(sql`
-    INSERT INTO factory_dispatch_financial_events
-      (company_id,order_id,dispatch_id,financial_id,event_type,details,reason,actor_user_id,actor_username)
-    VALUES (${s.companyId},${s.orderId},NULL,NULL,${type},
-      ${JSON.stringify(details)}::jsonb,${s.reason},${s.userId},${s.username})
-  `);
-}
-export interface CombinedInvoiceFinalResult {
-  invoiceNumber:string;invoiceTotal:string;orderId:number;goodsSubtotal:string;
-  voucherIds:number[];includedPostingIds:string[];tripCount:number;replayed:boolean;
-  canonicalDocumentFrozen?:boolean;
 }
 export async function finalizeCombinedInvoiceTx(
   tx:DbTransaction,s:CombinedInvoiceScope,expectedFingerprint:string

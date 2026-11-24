@@ -6,6 +6,7 @@ import {
 } from "../../client/src/pages/pos/hooks/goldenCoastPhase6Pos";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 
 const saleData = {
   locationId: 27,
@@ -26,7 +27,7 @@ const saleData = {
   ],
 };
 
-const posSource = readFileSync(resolve(process.cwd(), "client/src/pages/pos/POS.tsx"), "utf8");
+const posSource = readModuleFamily(resolve(process.cwd(), "client/src/pages/pos/POS.tsx"));
 const readinessAlertSource = readFileSync(
   resolve(process.cwd(), "client/src/pages/pos/pos-components/GoldenCoastPosReadinessAlert.tsx"),
   "utf8"

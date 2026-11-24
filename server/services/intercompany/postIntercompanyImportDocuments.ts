@@ -14,10 +14,15 @@ import {
 import type { DbTransaction } from "../../db";
 import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { destinationContainerGitPostingLines } from "./containerDestinationPosting";
-import { technicalProfitNettingLines } from "./technicalProfitNetting";
 import { autoAllocateNewTradeCreditTx } from "./paymentAllocationCore";
 import { assert, generatedPoNumber, money } from "./containerTradingWorkbook";
-import { postIntercompanyImportTxStep1, postIntercompanyImportTxStep2 } from "./getTradingSetup";
+import {
+  externalSupplierVoucherLines,
+  sourceCostVoucherLines,
+  sourcePoLineValues,
+  sourceSaleVoucherLines,
+  type PostIntercompanyImportTxStep3Args,
+} from "./postIntercompanyImportTxStep3Helpers";
 
 export async function postIntercompanyImportDocuments(
   {
@@ -31,20 +36,7 @@ export async function postIntercompanyImportDocuments(
     sourceCompanyId,
     usedNumbers,
     userId,
-  }: Pick<
-    Awaited<ReturnType<typeof postIntercompanyImportTxStep1>> &
-      Awaited<ReturnType<typeof postIntercompanyImportTxStep2>>,
-    | "batch"
-    | "external"
-    | "input"
-    | "mapped"
-    | "preview"
-    | "results"
-    | "source"
-    | "sourceCompanyId"
-    | "usedNumbers"
-    | "userId"
-  >,
+  }: PostIntercompanyImportTxStep3Args,
   tx: DbTransaction
 ) {
   for (const { plan, policy, items, accounts: acct } of mapped) {
@@ -73,21 +65,7 @@ export async function postIntercompanyImportDocuments(
       assert(!usedNumbers.has(sourceCompanyId + ":" + poNumber), "Source PO number collision");
       usedNumbers.add(sourceCompanyId + ":" + poNumber);
 
-      // The selected supplier receives the FULL landed PO total by default,
-      // including freight and other charges; never leave a hidden charge payable.
-      const lines: ErpVoucherLine[] = [
-        {
-          ledgerAccountId: acct.purchase,
-          debit: group.grandTotal,
-          narration: "External goods and confirmed landed cost",
-        },
-      ];
-      if (money(group.supplierCredit).gt(0))
-        lines.push({
-          supplierId: external.id,
-          credit: group.supplierCredit,
-          narration: "Eurogulf/external supplier payable",
-        });
+      const lines: ErpVoucherLine[] = externalSupplierVoucherLines(acct, group, external);
       // Dedicated third-party charge payees require an explicit import
       // allocation feature; no such payee is selected in this workflow.
       const journal = await postErpVoucherTx(tx, {
@@ -120,19 +98,7 @@ export async function postIntercompanyImportDocuments(
         .returning();
       const insertedSourceLines = await tx
         .insert(poLineItems)
-        .values(
-          group.lines.map((line) => {
-            const stockMatch = items.find((i) => i.line === line)!;
-            return {
-              poId: sourcePo.id,
-              stockItemId: stockMatch.sourceItemId,
-              itemName: line.itemName,
-              quantity: line.quantity,
-              rate: line.rate,
-              lineTotal: line.lineTotal,
-            };
-          })
-        )
+        .values(sourcePoLineValues(group, items, sourcePo.id))
         .returning({ id: poLineItems.id });
       assert(insertedSourceLines.length === group.lines.length, "Source PO line insertion was incomplete");
       group.lines.forEach((line, index) => {
@@ -236,14 +202,7 @@ export async function postIntercompanyImportDocuments(
       voucherType: "Sales",
       voucherDate: input.importDate,
       description: "At-cost container resale to " + policy.destinationCompanyId + " - " + plan.containerNumber,
-      lines: [
-        { ledgerAccountId: acct.ar, debit: plan.landedTotal, narration: "Intercompany receivable" },
-        {
-          ledgerAccountId: acct.sales,
-          credit: plan.landedTotal,
-          narration: "Intercompany sales at full confirmed cost",
-        },
-      ],
+      lines: sourceSaleVoucherLines(acct, plan.landedTotal),
       source: { type: "ic-container-source-sale", id: trade.id },
       actor: { userId, reason: "Zero-markup intercompany resale" },
     });
@@ -254,15 +213,7 @@ export async function postIntercompanyImportDocuments(
       voucherType: "Journal",
       voucherDate: input.importDate,
       description: "At-cost goods transferred out - " + plan.containerNumber,
-      lines: [
-        { ledgerAccountId: acct.cogs, debit: plan.landedTotal, narration: "Internal transfer cost" },
-        { ledgerAccountId: acct.purchase, credit: plan.landedTotal, narration: "Release original purchase cost" },
-        // Same-voucher technical netting: the transfer is at cost and is
-        // NOT external revenue or a realized COGS expense for Properties.
-        // Leave just Dr intercompany balance / Cr original supplier in
-        // the source company's final ledger balances.
-        ...technicalProfitNettingLines(acct.sales, acct.cogs, plan.landedTotal),
-      ],
+      lines: sourceCostVoucherLines(acct, plan.landedTotal),
       source: { type: "ic-container-source-cost", id: trade.id },
       actor: { userId, reason: "Cost of goods sold on at-cost intercompany resale" },
     });

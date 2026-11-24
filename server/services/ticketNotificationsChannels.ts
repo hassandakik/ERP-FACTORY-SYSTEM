@@ -1,7 +1,7 @@
 // Extracted from ./ticketNotifications.ts
 import nodemailer from "nodemailer";
+import { pool } from "../db";
 
-/** Keep the existing SMTP readiness contract separate from the outbox worker. */
 export function emailConfigured(): boolean {
   return !!(
     process.env.TICKET_SMTP_HOST &&
@@ -10,8 +10,17 @@ export function emailConfigured(): boolean {
     process.env.TICKET_SMTP_FROM
   );
 }
+export async function whatsappConfigured(): Promise<boolean> {
+  try {
+    const r = await pool.query<{ enabled: boolean; instance_id: string | null; api_token: string | null }>(
+      "SELECT enabled,instance_id,api_token FROM whatsapp_settings WHERE id=1"
+    );
+    return Boolean(r.rows[0]?.enabled && r.rows[0]?.instance_id && r.rows[0]?.api_token);
+  } catch {
+    return false;
+  }
+}
 
-/** One provider attempt; the worker owns all durable delivery transitions. */
 export async function sendTicketEmail(address: string, title: string, message: string): Promise<void> {
   const transport = nodemailer.createTransport({
     host: process.env.TICKET_SMTP_HOST,

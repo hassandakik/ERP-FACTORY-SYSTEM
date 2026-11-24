@@ -1,33 +1,33 @@
 import { useEffect } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { parseRealtimeInvalidationMessage, type RealtimeInvalidationMessage } from "@shared/realtimeInvalidation";
+import { parseRealtimeInvalidationMessage } from "@shared/realtimeInvalidation";
 import { parseRealtimeChatEvent, type RealtimeChatEvent } from "@shared/realtimeChat";
-import { invalidateBandwidthReadCaches } from "@/lib/bandwidthInvalidationPolicy";
 import { getRealtimeClientId } from "@/lib/realtimeClientIdentity";
 import {
-  INVALIDATE_DEBOUNCE_MS,
   OFFLINE_PROBE_DELAY_MS,
   RECONNECT_BASE_DELAY_MS,
   RECONNECT_JITTER_RATIO,
   RECONNECT_MAX_DELAY_MS,
-  bandwidthScopeFor,
-  createPendingInvalidation,
-  mergePendingInvalidation,
-  pendingInvalidation,
-  queryMatchesPendingInvalidation,
   resetPendingInvalidation,
   setRealtimeConnectionStatus,
   subscribers,
-  type PendingInvalidation,
 } from "./queryMatchesPendingInvalidation";
-const chatEventSubscribers = new Set<(event: RealtimeChatEvent) => void>();
+import {
+  chatEventSubscribers,
+  debounceTimer,
+  dispatchChatEvent,
+  handleInvalidate,
+  handleVisibilityChange,
+  managerRunning,
+  runCatchUpInvalidation,
+  setDebounceTimer,
+  setManagerRunning,
+  setMissedWhileHidden,
+} from "./use-ws-invalidationDispatch";
 let sharedSocket: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-let managerRunning = false;
 let hadSuccessfulConnection = false;
 let firstConnectionDelayed = false;
-let missedWhileHidden = false;
 let reconnectAttempt = 0;
 
 export function isRealtimeReadyMessage(payload: unknown): boolean {
@@ -37,102 +37,6 @@ export function isRealtimeReadyMessage(payload: unknown): boolean {
     !Array.isArray(payload) &&
     (payload as { type?: unknown }).type === "realtime:ready"
   );
-}
-
-function invalidateActiveQueries(invalidation: PendingInvalidation): void {
-  if (!managerRunning) return;
-
-  // Must run before the refetch below: a cached snapshot would otherwise answer
-  // it without a request, and the screen would keep the pre-write numbers until
-  // the entry expired on its own.
-  invalidateBandwidthReadCaches(bandwidthScopeFor(invalidation));
-
-  for (const queryClient of subscribers.keys()) {
-    void queryClient.invalidateQueries(
-      {
-        refetchType: "active",
-        predicate: (query) => queryMatchesPendingInvalidation(query, invalidation),
-      },
-      // A realtime signal can arrive while a request is already on its way.
-      // Let that request land instead of aborting and duplicating the work.
-      { cancelRefetch: false }
-    );
-  }
-}
-
-function invalidateChatMetadata(): void {
-  if (!managerRunning) return;
-  if (typeof document !== "undefined" && document.visibilityState === "hidden") {
-    missedWhileHidden = true;
-    return;
-  }
-
-  // The unread-count snapshot is cached for the same reason and by the same
-  // guard, and a message from someone else never clears it locally.
-  invalidateBandwidthReadCaches("live");
-
-  for (const queryClient of subscribers.keys()) {
-    void queryClient.invalidateQueries(
-      {
-        refetchType: "active",
-        predicate: (query) => {
-          const key = query.queryKey[0];
-          return key === "/api/chat/users" || key === "/api/chat/unread-count";
-        },
-      },
-      { cancelRefetch: false }
-    );
-  }
-}
-
-function flushPendingInvalidation(): void {
-  if (!pendingInvalidation.blanket && pendingInvalidation.topics.size === 0) return;
-  const invalidation = pendingInvalidation;
-  resetPendingInvalidation();
-  invalidateActiveQueries(invalidation);
-}
-
-function runCatchUpInvalidation(): void {
-  if (typeof document !== "undefined" && document.visibilityState === "hidden") {
-    missedWhileHidden = true;
-    return;
-  }
-
-  if (debounceTimer) clearTimeout(debounceTimer);
-  debounceTimer = null;
-  resetPendingInvalidation();
-
-  const blanket = createPendingInvalidation();
-  blanket.blanket = true;
-  invalidateActiveQueries(blanket);
-}
-
-function handleInvalidate(message: RealtimeInvalidationMessage): void {
-  // Nobody is reading a hidden tab, and people leave several open. Refetching
-  // there spends a request per query on screen for a screen nobody is looking
-  // at. Remember that something changed and refresh once on the way back.
-  if (typeof document !== "undefined" && document.visibilityState === "hidden") {
-    missedWhileHidden = true;
-    return;
-  }
-
-  mergePendingInvalidation(message);
-  if (debounceTimer) clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => {
-    debounceTimer = null;
-    flushPendingInvalidation();
-  }, INVALIDATE_DEBOUNCE_MS);
-}
-
-function dispatchChatEvent(event: RealtimeChatEvent): void {
-  if (event.type !== "typing:update") invalidateChatMetadata();
-  for (const subscriber of chatEventSubscribers) subscriber(event);
-}
-
-function handleVisibilityChange(): void {
-  if (document.visibilityState !== "visible" || !missedWhileHidden) return;
-  missedWhileHidden = false;
-  runCatchUpInvalidation();
 }
 
 function websocketTarget(): string {
@@ -264,10 +168,10 @@ export function refreshRealtimeSessionScope(): void {
   if (reconnectTimer) clearTimeout(reconnectTimer);
   if (debounceTimer) clearTimeout(debounceTimer);
   reconnectTimer = null;
-  debounceTimer = null;
+  setDebounceTimer(null);
   reconnectAttempt = 0;
   firstConnectionDelayed = true;
-  missedWhileHidden = false;
+  setMissedWhileHidden(false);
   resetPendingInvalidation();
 
   const socket = sharedSocket;
@@ -279,10 +183,10 @@ export function refreshRealtimeSessionScope(): void {
 
 function startManager(): void {
   if (managerRunning) return;
-  managerRunning = true;
+  setManagerRunning(true);
   hadSuccessfulConnection = false;
   firstConnectionDelayed = false;
-  missedWhileHidden = false;
+  setMissedWhileHidden(false);
   reconnectAttempt = 0;
   resetPendingInvalidation();
   document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -293,18 +197,18 @@ function startManager(): void {
 
 function stopManager(): void {
   if (!managerRunning && !sharedSocket && !reconnectTimer && !debounceTimer) return;
-  managerRunning = false;
+  setManagerRunning(false);
   document.removeEventListener("visibilitychange", handleVisibilityChange);
   window.removeEventListener("online", handleOnline);
   window.removeEventListener("offline", handleOffline);
   if (reconnectTimer) clearTimeout(reconnectTimer);
   if (debounceTimer) clearTimeout(debounceTimer);
   reconnectTimer = null;
-  debounceTimer = null;
+  setDebounceTimer(null);
   reconnectAttempt = 0;
   hadSuccessfulConnection = false;
   firstConnectionDelayed = false;
-  missedWhileHidden = false;
+  setMissedWhileHidden(false);
   resetPendingInvalidation();
   setRealtimeConnectionStatus("disconnected");
 

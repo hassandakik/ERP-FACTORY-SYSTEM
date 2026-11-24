@@ -1,13 +1,14 @@
 import { readFileSync } from "fs";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import {
   canReadAccountMigrationSource,
   isAccountMigrationSourceReadPath,
 } from "../server/services/security/accountMigrationRequestPolicy";
 
-const authSource = readFileSync("server/auth.ts", "utf8");
+const authSource = readModuleFamily("server/auth.ts");
 const accessManifest = readFileSync("config/route-access-manifest.json", "utf8");
-const migrationSource = readFileSync("server/routes/admin/import-export/account-migration.ts", "utf8");
+const migrationSource = readModuleFamily("server/routes/admin/import-export/account-migration.ts");
 
 describe("account migration Admin source-read authorization", () => {
   it("allows the exact source read only for Admin and Developer", () => {

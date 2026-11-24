@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import fs from "node:fs";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const files = {
   responsive: "client/src/components/ui/responsive-accessibility.tsx",
@@ -24,7 +24,8 @@ const files = {
 };
 
 const sources = Object.fromEntries(
-  Object.entries(files).map(([name, path]) => [name, fs.readFileSync(path, "utf8")]),
+  // Files may be split into sibling modules under the file-size policy; read them together.
+  Object.entries(files).map(([name, path]) => [name, readModuleFamily(path)]),
 );
 
 const failures = [];

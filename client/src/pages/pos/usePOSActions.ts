@@ -3,163 +3,71 @@ import { useEffect, useMemo } from "react";
 import { usePosWhatsApp } from "./hooks/usePosWhatsApp";
 import { usePosMutations } from "./hooks/usePosMutations";
 import { usePosAutosave } from "./hooks/usePosAutosave";
-import { usePosHandlers } from "./hooks/usePosHandlers";
 import { usePosEditVoucherHydration } from "./usePosEditVoucherHydration";
 import { formatDisplayAmount, getPosKeyboardHighlightedIndex, getPosPickerInventory } from "./utils/posCalculations";
-import { usePOSSaleSetup } from "./usePOSSaleSetup";
+import { usePOSStatePart2Handlers } from "./POSUsePOSStatePart2Handlers";
+import type { UsePOSStatePart2Args } from "./POSUsePOSStatePart2Types";
 
-export function usePOSActions({
-  activeCurrency,
-  activeLocation,
-  activeRow,
-  allLedgerAccounts,
-  allLocations,
-  apiInventory,
-  authUser,
-  autoSaveInProgressRef,
-  autoSaveStateRef,
-  clientSaleIdRef,
-  currentDraftId,
-  currentShift,
-  drafts,
-  editVoucher,
-  editVoucherId,
-  editVoucherViewEntries,
-  exchangeRate,
-  goldenCoastPhase6,
-  goldenCoastReadiness,
-  goldenCoastReadinessLoading,
-  highlightedIndex,
-  inputRefs,
-  inventory,
-  inventoryPickerSearchRef,
-  isCreditSale,
-  isSpCompany,
-  lastSavedFingerprintRef,
-  lastSoldPrices,
-  notes,
-  paymentAccountId,
-  paymentAccountType,
-  pendingAutoSend,
-  pendingStockSend,
-  posAssignedLocations,
-  posSelectedLocation,
-  posUser,
-  posWritesDisabled,
-  printRef,
-  refetchDrafts,
-  rows,
-  saleDate,
-  savedSale,
-  searchTerm,
-  selectedCustomerId,
-  selectedLocation,
-  setCurrentDraftId,
-  setHighlightedIndex,
-  setInvoiceWaStatus,
-  setIsCreditSale,
-  setLastAutosaved,
-  setMobileTab,
-  setNotes,
-  setPaymentAccountId,
-  setPaymentAccountType,
-  setPosSelectedLocation,
-  setPendingAutoSend,
-  setPendingStockSend,
-  setRows,
-  setSaleDate,
-  setSaleJustCompleted,
-  setSavedSale,
-  setSearchTerm,
-  setSelectedCell,
-  setSelectedCustomerId,
-  setSelectedLocation,
-  setSendingInvoiceWhatsApp,
-  setSendingWhatsApp,
-  setShowDraftDialog,
-  setShowPrintDialog,
-  setStockWaStatus,
-  setZeroStockAlert,
-  setZeroStockItem,
-  stockPrintRef,
-  toast,
-}: Pick<
-  Awaited<ReturnType<typeof usePOSSaleSetup>>,
-  | "activeCurrency"
-  | "activeLocation"
-  | "activeRow"
-  | "allLedgerAccounts"
-  | "allLocations"
-  | "apiInventory"
-  | "authUser"
-  | "autoSaveInProgressRef"
-  | "autoSaveStateRef"
-  | "clientSaleIdRef"
-  | "currentDraftId"
-  | "currentShift"
-  | "drafts"
-  | "editVoucher"
-  | "editVoucherId"
-  | "editVoucherViewEntries"
-  | "exchangeRate"
-  | "goldenCoastPhase6"
-  | "goldenCoastReadiness"
-  | "goldenCoastReadinessLoading"
-  | "highlightedIndex"
-  | "inputRefs"
-  | "inventory"
-  | "inventoryPickerSearchRef"
-  | "isCreditSale"
-  | "isSpCompany"
-  | "lastSavedFingerprintRef"
-  | "lastSoldPrices"
-  | "notes"
-  | "paymentAccountId"
-  | "paymentAccountType"
-  | "pendingAutoSend"
-  | "pendingStockSend"
-  | "posAssignedLocations"
-  | "posSelectedLocation"
-  | "posUser"
-  | "posWritesDisabled"
-  | "printRef"
-  | "refetchDrafts"
-  | "rows"
-  | "saleDate"
-  | "savedSale"
-  | "searchTerm"
-  | "selectedCustomerId"
-  | "selectedLocation"
-  | "setCurrentDraftId"
-  | "setHighlightedIndex"
-  | "setInvoiceWaStatus"
-  | "setIsCreditSale"
-  | "setLastAutosaved"
-  | "setMobileTab"
-  | "setNotes"
-  | "setPaymentAccountId"
-  | "setPaymentAccountType"
-  | "setPosSelectedLocation"
-  | "setPendingAutoSend"
-  | "setPendingStockSend"
-  | "setRows"
-  | "setSaleDate"
-  | "setSaleJustCompleted"
-  | "setSavedSale"
-  | "setSearchTerm"
-  | "setSelectedCell"
-  | "setSelectedCustomerId"
-  | "setSelectedLocation"
-  | "setSendingInvoiceWhatsApp"
-  | "setSendingWhatsApp"
-  | "setShowDraftDialog"
-  | "setShowPrintDialog"
-  | "setStockWaStatus"
-  | "setZeroStockAlert"
-  | "setZeroStockItem"
-  | "stockPrintRef"
-  | "toast"
->) {
+export function usePOSActions(args: UsePOSStatePart2Args) {
+  const {
+    activeCurrency,
+    activeLocation,
+    allLedgerAccounts,
+    allLocations,
+    authUser,
+    autoSaveInProgressRef,
+    autoSaveStateRef,
+    clientSaleIdRef,
+    currentDraftId,
+    drafts,
+    editVoucher,
+    editVoucherId,
+    editVoucherViewEntries,
+    goldenCoastPhase6,
+    goldenCoastReadiness,
+    goldenCoastReadinessLoading,
+    highlightedIndex,
+    inventory,
+    isCreditSale,
+    isSpCompany,
+    lastSavedFingerprintRef,
+    notes,
+    paymentAccountId,
+    paymentAccountType,
+    pendingAutoSend,
+    pendingStockSend,
+    posAssignedLocations,
+    posSelectedLocation,
+    posUser,
+    posWritesDisabled,
+    refetchDrafts,
+    rows,
+    savedSale,
+    searchTerm,
+    selectedCustomerId,
+    selectedLocation,
+    setCurrentDraftId,
+    setInvoiceWaStatus,
+    setIsCreditSale,
+    setLastAutosaved,
+    setNotes,
+    setPaymentAccountId,
+    setPaymentAccountType,
+    setPosSelectedLocation,
+    setPendingAutoSend,
+    setPendingStockSend,
+    setRows,
+    setSaleDate,
+    setSaleJustCompleted,
+    setSavedSale,
+    setSelectedCustomerId,
+    setSelectedLocation,
+    setSendingInvoiceWhatsApp,
+    setSendingWhatsApp,
+    setShowPrintDialog,
+    setStockWaStatus,
+    toast,
+  } = args;
   // Auto-attach to today's draft
   useEffect(() => {
     if (currentDraftId !== null) return;
@@ -275,65 +183,7 @@ export function usePOSActions({
     handleSummaryExport,
     handleDetailedExport,
     makeHandleKeyDown,
-  } = usePosHandlers({
-    savedSale,
-    rows,
-    isCreditSale,
-    paymentAccountType,
-    paymentAccountId,
-    selectedCustomerId,
-    currentDraftId,
-    notes,
-    saleDate,
-    activeRow,
-    highlightedIndex,
-    setRows,
-    setSelectedCell,
-    setNotes,
-    setPaymentAccountType,
-    setPaymentAccountId,
-    setIsCreditSale,
-    setSelectedCustomerId,
-    setCurrentDraftId,
-    setShowDraftDialog,
-    setShowPrintDialog,
-    setSavedSale,
-    setSaleJustCompleted,
-    setLastAutosaved,
-    setMobileTab,
-    setPendingStockSend,
-    setStockWaStatus,
-    setInvoiceWaStatus,
-    setZeroStockItem,
-    setZeroStockAlert,
-    setSearchTerm,
-    setHighlightedIndex,
-    lastSavedFingerprintRef,
-    inputRefs,
-    focusInventoryPicker: () => inventoryPickerSearchRef.current?.focus(),
-    printRef,
-    stockPrintRef,
-    clientSaleIdRef,
-    activeCurrency,
-    exchangeRate,
-    dailyExchangeRate: exchangeRate,
-    activeLocation,
-    editVoucherId,
-    editVoucher,
-    isSpCompany,
-    isGoldenCoastPhase6: goldenCoastPhase6,
-    goldenCoastReadinessLoading,
-    goldenCoastReadinessBlocked: goldenCoastReadiness?.canPost === false,
-    goldenCoastReadinessBlockers: goldenCoastReadiness?.blockers,
-    inventory,
-    apiInventory,
-    lastSoldPrices,
-    currentShift,
-    authUser,
-    posUser,
-    saveMutation,
-    toast,
-  });
+  } = usePOSStatePart2Handlers(args, saveMutation);
 
   const handleKeyDown = makeHandleKeyDown(searchTerm);
   const matchingItems = useMemo(() => getPosPickerInventory(inventory, searchTerm), [inventory, searchTerm]);

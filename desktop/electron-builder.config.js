@@ -15,6 +15,7 @@ module.exports = {
 
   files: [
     "main.js",
+    "mainMenu.js",
     "preload.js",
     "offline.html",
     "offline/**/*",
