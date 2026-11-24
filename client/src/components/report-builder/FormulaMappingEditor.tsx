@@ -10,55 +10,53 @@ import { FINANCIAL_METRICS } from "@shared/reportBuilder/financialAnalysis";
 import { tableTotalUnit, equalUnit } from "@shared/reportBuilder/formulaUnits";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 type Reference = { label: string; node: FormulaInstruction; unit: FormulaUnit };
+type Sheet = TemplateDefinition["worksheets"][number];
+type Section = Sheet["sections"][number];
+type FinancialSection = Extract<Section, { kind: "financial" }>;
+const FINANCIAL_UNIT: FormulaUnit = { kind: "currency", code: "USD" };
+function tableTotalChoices(sheet: Sheet, s: Extract<Section, { kind: "table" }>): Reference[] {
+  return s.totals.map((t) => ({
+    label: sheet.name + " / " + s.key + " / " + t.targetField + " total",
+    node: { key: "a", op: "total", sheetKey: sheet.key, sectionKey: s.key, field: t.targetField },
+    unit: tableTotalUnit(t),
+  }));
+}
+function financialMetricChoices(
+  sheet: Sheet,
+  s: FinancialSection,
+  prefix: string,
+  target: Extract<FormulaInstruction, { op: "financial" }>["target"]
+): Reference[] {
+  return FINANCIAL_METRICS.map((metric) => ({
+    label: sheet.name + " / " + prefix + metric,
+    node: { key: "a", op: "financial", sheetKey: sheet.key, sectionKey: s.key, target, metric },
+    unit: { ...FINANCIAL_UNIT },
+  }));
+}
+function financialChoices(sheet: Sheet, s: FinancialSection): Reference[] {
+  const groups = s.financial.groups.flatMap((group) =>
+    financialMetricChoices(sheet, s, group.label + " / ", { kind: "group", groupKey: group.key })
+  );
+  const grand = s.financial.grandTotal
+    ? financialMetricChoices(sheet, s, s.key + " grand total / ", { kind: "grand" })
+    : [];
+  return [...groups, ...grand];
+}
+function sectionChoices(sheet: Sheet, s: Section): Reference[] {
+  if (s.kind === "table") return tableTotalChoices(sheet, s);
+  if (s.kind === "financial") return financialChoices(sheet, s);
+  if (s.kind === "formula")
+    return [
+      {
+        label: sheet.name + " / " + s.key,
+        node: { key: "a", op: "formula", sheetKey: sheet.key, sectionKey: s.key },
+        unit: s.formula.unit,
+      },
+    ];
+  return [];
+}
 export function formulaChoices(definition: TemplateDefinition): Reference[] {
-  const out: Reference[] = [];
-  for (const sheet of definition.worksheets)
-    for (const s of sheet.sections) {
-      if (s.kind === "table")
-        for (const t of s.totals)
-          out.push({
-            label: sheet.name + " / " + s.key + " / " + t.targetField + " total",
-            node: { key: "a", op: "total", sheetKey: sheet.key, sectionKey: s.key, field: t.targetField },
-            unit: tableTotalUnit(t),
-          });
-      if (s.kind === "financial") {
-        for (const group of s.financial.groups)
-          for (const metric of FINANCIAL_METRICS)
-            out.push({
-              label: sheet.name + " / " + group.label + " / " + metric,
-              node: {
-                key: "a",
-                op: "financial",
-                sheetKey: sheet.key,
-                sectionKey: s.key,
-                target: { kind: "group", groupKey: group.key },
-                metric,
-              },
-              unit: { kind: "currency", code: "USD" },
-            });
-        if (s.financial.grandTotal)
-          for (const metric of FINANCIAL_METRICS)
-            out.push({
-              label: sheet.name + " / " + s.key + " grand total / " + metric,
-              node: {
-                key: "a",
-                op: "financial",
-                sheetKey: sheet.key,
-                sectionKey: s.key,
-                target: { kind: "grand" },
-                metric,
-              },
-              unit: { kind: "currency", code: "USD" },
-            });
-      }
-      if (s.kind === "formula")
-        out.push({
-          label: sheet.name + " / " + s.key,
-          node: { key: "a", op: "formula", sheetKey: sheet.key, sectionKey: s.key },
-          unit: s.formula.unit,
-        });
-    }
-  return out;
+  return definition.worksheets.flatMap((sheet) => sheet.sections.flatMap((s) => sectionChoices(sheet, s)));
 }
 export function buildReferenceFormula(
   a: Reference,
@@ -78,6 +76,55 @@ export function buildReferenceFormula(
     result: "result",
   });
 }
+type FormulaOperation = "reference" | "add" | "subtract" | "divide";
+function isFormulaOperation(v: string): v is FormulaOperation {
+  return v === "reference" || v === "add" || v === "subtract" || v === "divide";
+}
+function ReferenceSelect({
+  label,
+  choices,
+  value,
+  onChange,
+}: {
+  label: string;
+  choices: readonly Reference[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      className="w-full rounded border bg-background p-2"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">Choose result</option>
+      {choices.map((c, i) => (
+        <option value={i} key={i}>
+          {c.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+function OperationSelect({ value, onChange }: { value: FormulaOperation; onChange: (op: FormulaOperation) => void }) {
+  return (
+    <select
+      aria-label="Formula operation"
+      className="w-full rounded border bg-background p-2"
+      value={value}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (isFormulaOperation(v)) onChange(v);
+      }}
+    >
+      <option value="reference">Reference</option>
+      <option value="add">Add</option>
+      <option value="subtract">Subtract</option>
+      <option value="divide">Ratio</option>
+    </select>
+  );
+}
 export function FormulaMappingEditor({
   definition,
   disabled,
@@ -90,8 +137,17 @@ export function FormulaMappingEditor({
   const choices = formulaChoices(definition);
   const [a, setA] = useState(""),
     [b, setB] = useState(""),
-    [op, setOp] = useState<"reference" | "add" | "subtract" | "divide">("reference"),
+    [op, setOp] = useState<FormulaOperation>("reference"),
     [error, setError] = useState("");
+  const insert = () => {
+    try {
+      const first = choices[Number(a)];
+      if (!first) throw Error("Reference unavailable");
+      if (onApply(buildReferenceFormula(first, b ? choices[Number(b)] : undefined, op))) setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Invalid formula");
+    }
+  };
   return (
     <fieldset disabled={disabled} className="space-y-2 rounded border p-3">
       <legend className="px-1 font-medium">Insert calculated result</legend>
@@ -99,66 +155,17 @@ export function FormulaMappingEditor({
         Build a typed reference, addition, subtraction or ratio. Advanced graphs remain available in section
         configuration.
       </p>
-      <select
-        aria-label="First formula reference"
-        className="w-full rounded border bg-background p-2"
-        value={a}
-        onChange={(e) => setA(e.target.value)}
-      >
-        <option value="">Choose result</option>
-        {choices.map((c, i) => (
-          <option value={i} key={i}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-      <select
-        aria-label="Formula operation"
-        className="w-full rounded border bg-background p-2"
-        value={op}
-        onChange={(e) => {
-          const v = e.target.value;
-          if (v === "reference" || v === "add" || v === "subtract" || v === "divide") setOp(v);
-        }}
-      >
-        <option value="reference">Reference</option>
-        <option value="add">Add</option>
-        <option value="subtract">Subtract</option>
-        <option value="divide">Ratio</option>
-      </select>
+      <ReferenceSelect label="First formula reference" choices={choices} value={a} onChange={setA} />
+      <OperationSelect value={op} onChange={setOp} />
       {op !== "reference" && (
-        <select
-          aria-label="Second formula reference"
-          className="w-full rounded border bg-background p-2"
-          value={b}
-          onChange={(e) => setB(e.target.value)}
-        >
-          <option value="">Choose result</option>
-          {choices.map((c, i) => (
-            <option key={i} value={i}>
-              {c.label}
-            </option>
-          ))}
-        </select>
+        <ReferenceSelect label="Second formula reference" choices={choices} value={b} onChange={setB} />
       )}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
         </p>
       )}
-      <Button
-        type="button"
-        disabled={!a || (op !== "reference" && !b)}
-        onClick={() => {
-          try {
-            const first = choices[Number(a)];
-            if (!first) throw Error("Reference unavailable");
-            if (onApply(buildReferenceFormula(first, b ? choices[Number(b)] : undefined, op))) setError("");
-          } catch (e) {
-            setError(e instanceof Error ? e.message : "Invalid formula");
-          }
-        }}
-      >
+      <Button type="button" disabled={!a || (op !== "reference" && !b)} onClick={insert}>
         Insert formula at selected cell
       </Button>
     </fieldset>
