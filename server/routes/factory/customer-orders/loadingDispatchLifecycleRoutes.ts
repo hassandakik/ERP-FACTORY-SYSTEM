@@ -360,7 +360,7 @@ export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): voi
         userId: scope.userId,
         reference: `Trip ${scope.dispatchId}, revision ${result.revision}`,
         title: "Factory dispatch trip reopened",
-        revision: result.revision,
+        revision: typeof result.revision === "number" ? result.revision : undefined,
       });
       return res.json(result);
     } catch (error) {
