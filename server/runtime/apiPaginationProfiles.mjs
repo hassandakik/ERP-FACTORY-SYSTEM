@@ -10,36 +10,50 @@ function compactOtwContainerSummary(body) {
     }));
 }
 
+// Numeric OTW amount, with missing or non-finite values counted as zero.
+function finiteOtwAmount(value) {
+  const amount = Number(value || 0);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+function stockOtwGroupKey(row) {
+  return JSON.stringify([
+    row?.stockItemName || "",
+    row?.containerNumber || "",
+    row?.supplierName || "",
+    row?.gradeName || "",
+    row?.categoryName || "",
+  ]);
+}
+
+function newStockOtwGroup(row, quantity, totalCost) {
+  return {
+    stockItemName: row?.stockItemName || "",
+    containerNumber: row?.containerNumber || "",
+    supplierName: row?.supplierName || "Unknown",
+    gradeName: row?.gradeName ?? null,
+    categoryName: row?.categoryName ?? null,
+    quantity,
+    totalCost,
+  };
+}
+
 function compactStockOtwItems(body) {
   const grouped = new Map();
 
   for (const row of body) {
-    const key = JSON.stringify([
-      row?.stockItemName || "",
-      row?.containerNumber || "",
-      row?.supplierName || "",
-      row?.gradeName || "",
-      row?.categoryName || "",
-    ]);
-    const quantity = Number(row?.quantity || 0);
-    const totalCost = Number(row?.totalCost || 0);
+    const key = stockOtwGroupKey(row);
+    const quantity = finiteOtwAmount(row?.quantity);
+    const totalCost = finiteOtwAmount(row?.totalCost);
     const existing = grouped.get(key);
 
     if (existing) {
-      existing.quantity += Number.isFinite(quantity) ? quantity : 0;
-      existing.totalCost += Number.isFinite(totalCost) ? totalCost : 0;
+      existing.quantity += quantity;
+      existing.totalCost += totalCost;
       continue;
     }
 
-    grouped.set(key, {
-      stockItemName: row?.stockItemName || "",
-      containerNumber: row?.containerNumber || "",
-      supplierName: row?.supplierName || "Unknown",
-      gradeName: row?.gradeName ?? null,
-      categoryName: row?.categoryName ?? null,
-      quantity: Number.isFinite(quantity) ? quantity : 0,
-      totalCost: Number.isFinite(totalCost) ? totalCost : 0,
-    });
+    grouped.set(key, newStockOtwGroup(row, quantity, totalCost));
   }
 
   return [...grouped.values()].map((row) => ({
@@ -54,50 +68,62 @@ function compactStockOtwItems(body) {
   }));
 }
 
+// Index of the row's [containerNumber, supplierName] pair in the v2
+// container table, appending the pair the first time it is seen.
+function otwContainerIndex(containers, containerIndexes, row) {
+  const containerNumber = row?.containerNumber || "";
+  const supplierName = row?.supplierName || "Unknown";
+  const containerKey = JSON.stringify([containerNumber, supplierName]);
+  let containerIndex = containerIndexes.get(containerKey);
+  if (containerIndex === undefined) {
+    containerIndex = containers.length;
+    containerIndexes.set(containerKey, containerIndex);
+    containers.push([containerNumber, supplierName]);
+  }
+  return containerIndex;
+}
+
+// Finds or creates the v2 entry for the row's stock item, filling in a grade
+// or category that earlier rows left empty.
+function otwItemEntry(items, row) {
+  const itemName = row?.stockItemName || "";
+  let item = items.get(itemName);
+  if (!item) {
+    item = {
+      n: itemName,
+      g: row?.gradeName ?? null,
+      c: row?.categoryName ?? null,
+      r: new Map(),
+    };
+    items.set(itemName, item);
+  } else {
+    if (!item.g && row?.gradeName) item.g = row.gradeName;
+    if (!item.c && row?.categoryName) item.c = row.categoryName;
+  }
+  return item;
+}
+
+function addOtwContainerAmounts(item, containerIndex, row) {
+  const quantity = finiteOtwAmount(row?.quantity);
+  const totalCost = finiteOtwAmount(row?.totalCost);
+  const existing = item.r.get(containerIndex);
+  if (existing) {
+    existing[1] += quantity;
+    existing[2] += totalCost;
+  } else {
+    item.r.set(containerIndex, [containerIndex, quantity, totalCost]);
+  }
+}
+
 function compactStockOtwItemsV2(body) {
   const containers = [];
   const containerIndexes = new Map();
   const items = new Map();
 
   for (const row of body) {
-    const containerNumber = row?.containerNumber || "";
-    const supplierName = row?.supplierName || "Unknown";
-    const containerKey = JSON.stringify([containerNumber, supplierName]);
-    let containerIndex = containerIndexes.get(containerKey);
-    if (containerIndex === undefined) {
-      containerIndex = containers.length;
-      containerIndexes.set(containerKey, containerIndex);
-      containers.push([containerNumber, supplierName]);
-    }
-
-    const itemName = row?.stockItemName || "";
-    let item = items.get(itemName);
-    if (!item) {
-      item = {
-        n: itemName,
-        g: row?.gradeName ?? null,
-        c: row?.categoryName ?? null,
-        r: new Map(),
-      };
-      items.set(itemName, item);
-    } else {
-      if (!item.g && row?.gradeName) item.g = row.gradeName;
-      if (!item.c && row?.categoryName) item.c = row.categoryName;
-    }
-
-    const quantity = Number(row?.quantity || 0);
-    const totalCost = Number(row?.totalCost || 0);
-    const existing = item.r.get(containerIndex);
-    if (existing) {
-      existing[1] += Number.isFinite(quantity) ? quantity : 0;
-      existing[2] += Number.isFinite(totalCost) ? totalCost : 0;
-    } else {
-      item.r.set(containerIndex, [
-        containerIndex,
-        Number.isFinite(quantity) ? quantity : 0,
-        Number.isFinite(totalCost) ? totalCost : 0,
-      ]);
-    }
+    const containerIndex = otwContainerIndex(containers, containerIndexes, row);
+    const item = otwItemEntry(items, row);
+    addOtwContainerAmounts(item, containerIndex, row);
   }
 
   return {
@@ -199,45 +225,56 @@ function compactAnalyticsAccounts(body) {
   return { accounts, asOfDate: body.asOfDate };
 }
 
+// Response profiles in match order: the first entry whose path, profile and
+// body shape all match compacts the body.
+const responseProfiles = [
+  {
+    matches: (pathname, profile, body) =>
+      pathname === "/api/containers" && profile === "otw-summary" && Array.isArray(body),
+    compact: compactOtwContainerSummary,
+  },
+  {
+    matches: (pathname, profile, body) =>
+      pathname === "/api/containers/otw-items" && profile === "stock-otw" && Array.isArray(body),
+    compact: compactStockOtwItems,
+  },
+  {
+    matches: (pathname, profile, body) =>
+      pathname === "/api/containers/otw-items" && profile === "stock-otw-v2" && Array.isArray(body),
+    compact: compactStockOtwItemsV2,
+  },
+  {
+    matches: (pathname, profile, body) =>
+      /^\/api\/containers\/\d+$/.test(pathname) && profile === "combined-detail" && body && typeof body === "object",
+    compact: compactCombinedContainerDetail,
+  },
+  {
+    matches: (pathname, profile, body) =>
+      /^\/api\/factory\/workers\/\d+\/bales$/.test(pathname) &&
+      profile === "worker-bales-summary" &&
+      Array.isArray(body),
+    compact: compactWorkerBaleSummary,
+  },
+  {
+    matches: (pathname, profile, body) =>
+      pathname === "/api/ledger-accounts" && profile === "picker" && Array.isArray(body),
+    compact: compactLedgerPicker,
+  },
+  {
+    matches: (pathname, profile, body) =>
+      /^\/api\/locations\/\d+\/inventory$/.test(pathname) && profile === "view" && Array.isArray(body),
+    compact: compactLocationInventoryView,
+  },
+  {
+    matches: (pathname, profile) => pathname === "/api/accounts/all" && profile === "analytics",
+    compact: compactAnalyticsAccounts,
+  },
+];
+
 export function applyResponseProfile(pathname, searchParams, body) {
   const profile = searchParams.get("profile");
   if (!profile) return body;
 
-  if (pathname === "/api/containers" && profile === "otw-summary" && Array.isArray(body)) {
-    return compactOtwContainerSummary(body);
-  }
-
-  if (pathname === "/api/containers/otw-items" && profile === "stock-otw" && Array.isArray(body)) {
-    return compactStockOtwItems(body);
-  }
-
-  if (pathname === "/api/containers/otw-items" && profile === "stock-otw-v2" && Array.isArray(body)) {
-    return compactStockOtwItemsV2(body);
-  }
-
-  if (/^\/api\/containers\/\d+$/.test(pathname) && profile === "combined-detail" && body && typeof body === "object") {
-    return compactCombinedContainerDetail(body);
-  }
-
-  if (
-    /^\/api\/factory\/workers\/\d+\/bales$/.test(pathname) &&
-    profile === "worker-bales-summary" &&
-    Array.isArray(body)
-  ) {
-    return compactWorkerBaleSummary(body);
-  }
-
-  if (pathname === "/api/ledger-accounts" && profile === "picker" && Array.isArray(body)) {
-    return compactLedgerPicker(body);
-  }
-
-  if (/^\/api\/locations\/\d+\/inventory$/.test(pathname) && profile === "view" && Array.isArray(body)) {
-    return compactLocationInventoryView(body);
-  }
-
-  if (pathname === "/api/accounts/all" && profile === "analytics") {
-    return compactAnalyticsAccounts(body);
-  }
-
-  return body;
+  const match = responseProfiles.find((entry) => entry.matches(pathname, profile, body));
+  return match ? match.compact(body) : body;
 }

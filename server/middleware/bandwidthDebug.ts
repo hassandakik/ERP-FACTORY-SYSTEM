@@ -16,7 +16,7 @@ import {
   requestPageContext,
 } from "./bandwidthDebugHelpers";
 import { recordOperationalEvent } from "../lib/operationalEvents";
-import { getRequestPerformanceMetrics, runWithRequestPerformanceContext } from "../lib/requestPerformanceContext";
+import { runWithRequestPerformanceContext } from "../lib/requestPerformanceContext";
 import {
   DEFAULT_LOG_TOP_N,
   MAX_LOG_TOP_N,
@@ -26,6 +26,7 @@ import {
   evaluateBandwidthBudgets,
   type BandwidthDiagnosticSnapshot,
 } from "./bandwidthDebugHelpers2";
+import { recordBandwidthSample } from "./bandwidthRequestSample";
 
 const DEFAULT_REPORT_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -104,10 +105,19 @@ function emitRanking(): void {
     staticAssets: fullStaticRows.slice(0, logTopN),
   });
 
-  for (const violation of budgetSnapshot.violations) {
-    const endpoint = [...fullApiRows, ...fullStaticRows].find(
-      (row) => row.method === violation.method && row.path === violation.path
-    );
+  recordBudgetViolationEvents(budgetSnapshot.violations, [...fullApiRows, ...fullStaticRows], windowMs);
+
+  aggregates.clear();
+}
+
+type DiagnosticRow = ReturnType<typeof sortRows>[number];
+type BudgetViolation = ReturnType<typeof evaluateBandwidthBudgets>["violations"][number];
+
+// One warning event per budget violation, carrying the offending endpoint's
+// figures when the endpoint is among the ranked rows.
+function recordBudgetViolationEvents(violations: BudgetViolation[], rows: DiagnosticRow[], windowMs: number): void {
+  for (const violation of violations) {
+    const endpoint = rows.find((row) => row.method === violation.method && row.path === violation.path);
     recordOperationalEvent({
       category: "bandwidth",
       code: violation.code,
@@ -131,8 +141,6 @@ function emitRanking(): void {
       pageContexts: endpoint?.pageContexts,
     });
   }
-
-  aggregates.clear();
 }
 
 function ensureReportTimer(): void {
@@ -177,78 +185,7 @@ export function bandwidthDebugMiddleware(req: Request, res: Response, next: Next
 
       if (!finalized) {
         finalized = true;
-        const durationMs = Date.now() - start;
-        const heapDeltaBytes = process.memoryUsage().heapUsed - startHeapBytes;
-        const path = normalizePath(req);
-        const key = `${req.method} ${path}`;
-        const databaseMetrics = getRequestPerformanceMetrics();
-        const aggregate = aggregates.get(key) ?? {
-          method: req.method,
-          path,
-          requestCount: 0,
-          errorCount: 0,
-          totalResponseBytes: 0,
-          maxResponseBytes: 0,
-          totalDurationMs: 0,
-          maxDurationMs: 0,
-          totalHeapDeltaBytes: 0,
-          maxHeapDeltaBytes: 0,
-          dbQueryCount: 0,
-          dbDurationMs: 0,
-          status200Count: 0,
-          status304Count: 0,
-          otherStatusCount: 0,
-          cacheHitCount: 0,
-          cacheMissCount: 0,
-          cacheRevalidationCount: 0,
-          companyContexts: new Set<string>(),
-          pageContexts: new Set<string>(),
-        };
-
-        aggregate.requestCount += 1;
-        if (res.statusCode >= 500) aggregate.errorCount += 1;
-        if (res.statusCode === 200) aggregate.status200Count += 1;
-        else if (res.statusCode === 304) aggregate.status304Count += 1;
-        else aggregate.otherStatusCount += 1;
-        const cacheOutcome = classifyCacheOutcome(res.statusCode, res.getHeader("X-ERP-Read-Cache"));
-        if (cacheOutcome === "hit") aggregate.cacheHitCount += 1;
-        else if (cacheOutcome === "miss") aggregate.cacheMissCount += 1;
-        else if (cacheOutcome === "revalidated") aggregate.cacheRevalidationCount += 1;
-        const companyContext = requestCompanyContext(req);
-        const pageContext = requestPageContext(req);
-        if (companyContext) aggregate.companyContexts.add(companyContext);
-        if (pageContext) aggregate.pageContexts.add(pageContext);
-        aggregate.totalResponseBytes += totalBytes;
-        aggregate.maxResponseBytes = Math.max(aggregate.maxResponseBytes, totalBytes);
-        aggregate.totalDurationMs += durationMs;
-        aggregate.maxDurationMs = Math.max(aggregate.maxDurationMs, durationMs);
-        aggregate.totalHeapDeltaBytes += heapDeltaBytes;
-        aggregate.maxHeapDeltaBytes = Math.max(aggregate.maxHeapDeltaBytes, heapDeltaBytes);
-        aggregate.dbQueryCount += databaseMetrics.dbQueryCount;
-        aggregate.dbDurationMs += databaseMetrics.dbDurationMs;
-        aggregates.set(key, aggregate);
-
-        const responseThresholdBytes = getLargeResponseThresholdBytes(path);
-        if (totalBytes >= responseThresholdBytes) {
-          recordOperationalEvent({
-            category: "bandwidth",
-            code: "large_http_response",
-            severity: "warning",
-            message: "Large HTTP response detected",
-            method: req.method,
-            path,
-            status: res.statusCode,
-            responseBytes: totalBytes,
-            budgetBytes: responseThresholdBytes,
-            durationMs,
-            heapDeltaBytes,
-            dbQueryCount: databaseMetrics.dbQueryCount,
-            dbDurationMs: databaseMetrics.dbDurationMs,
-            cacheOutcome,
-            companyContext,
-            pageContext,
-          });
-        }
+        recordBandwidthSample({ req, res, start, startHeapBytes, totalBytes });
       }
       return res;
     };

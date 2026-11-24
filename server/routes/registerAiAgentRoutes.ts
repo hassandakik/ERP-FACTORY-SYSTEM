@@ -1,5 +1,5 @@
 // Extracted from ./aiAgentRoutes.ts to keep that module under the source-size cap.
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { db } from "../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
@@ -16,6 +16,42 @@ const aiAgentIdActionInput = {
   query: emptyQuery,
   body: emptyBody,
 } satisfies RequestSchemas;
+
+async function findCompanyApproval(approvalId: number, companyId: number) {
+  const [approval] = await db
+    .select()
+    .from(aiAgentApprovals)
+    .where(and(eq(aiAgentApprovals.id, approvalId), eq(aiAgentApprovals.companyId, companyId)));
+  return approval;
+}
+
+// Errors carrying a status answer with it and their message; anything else is a 500.
+function sendAgentRouteError(res: Response, err: unknown): void {
+  res
+    .status((err as { status?: number }).status ?? 500)
+    .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+}
+
+// Runs the plan's pending steps in order, stopping at the first one that
+// waits for approval or fails.
+async function runPendingSteps(plan: TaskPlan, companyId: number, userId: string, taskId: number): Promise<void> {
+  for (const step of plan.steps) {
+    if (step.status !== "pending") continue;
+
+    const { step: updatedStep } = await executeStep(step, companyId, userId, taskId);
+    // executeStep() updates `step` in place and returns that same object.
+
+    if (updatedStep.status === "waiting_approval") break;
+    if (updatedStep.status === "failed") break;
+  }
+}
+
+function planTaskStatus(plan: TaskPlan): "failed" | "waiting_for_approval" | "completed" | "running" {
+  const allDone = plan.steps.every((s) => ["completed", "failed", "skipped", "waiting_approval"].includes(s.status));
+  const hasFailed = plan.steps.some((s) => s.status === "failed");
+  const hasWaiting = plan.steps.some((s) => s.status === "waiting_approval");
+  return hasFailed ? "failed" : hasWaiting ? "waiting_for_approval" : allDone ? "completed" : "running";
+}
 
 // ── Route registration ────────────────────────────────────────────────────────
 export function registerAiAgentRoutes(app: Express) {
@@ -45,9 +81,7 @@ export function registerAiAgentRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (err: unknown) {
-        res
-          .status((err as { status?: number }).status ?? 500)
-          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+        sendAgentRouteError(res, err);
       }
     }
   );
@@ -68,10 +102,7 @@ export function registerAiAgentRoutes(app: Express) {
         const approvalId = parseInt(req.params.id);
         if (isNaN(approvalId)) return res.status(400).json({ message: "Invalid approval id" });
 
-        const [approval] = await db
-          .select()
-          .from(aiAgentApprovals)
-          .where(and(eq(aiAgentApprovals.id, approvalId), eq(aiAgentApprovals.companyId, companyId)));
+        const approval = await findCompanyApproval(approvalId, companyId);
 
         if (!approval) return res.status(404).json({ message: "Approval not found" });
         if (approval.status !== "pending")
@@ -102,29 +133,10 @@ export function registerAiAgentRoutes(app: Express) {
 
         // If more steps, run them now
         if (hasMore) {
-          for (const step of plan.steps) {
-            if (step.status !== "pending") continue;
-
-            const { step: updatedStep } = await executeStep(step, companyId, userId, approval.taskId);
-            // executeStep() updates `step` in place and returns that same object.
-
-            if (updatedStep.status === "waiting_approval") break;
-            if (updatedStep.status === "failed") break;
-          }
+          await runPendingSteps(plan, companyId, userId, approval.taskId);
         }
 
-        const allDone = plan.steps.every((s) =>
-          ["completed", "failed", "skipped", "waiting_approval"].includes(s.status)
-        );
-        const hasFailed = plan.steps.some((s) => s.status === "failed");
-        const hasWaiting = plan.steps.some((s) => s.status === "waiting_approval");
-        const finalStatus = hasFailed
-          ? "failed"
-          : hasWaiting
-            ? "waiting_for_approval"
-            : allDone
-              ? "completed"
-              : "running";
+        const finalStatus = planTaskStatus(plan);
 
         await db
           .update(aiAgentTasks)
@@ -137,9 +149,7 @@ export function registerAiAgentRoutes(app: Express) {
 
         res.json({ success: true, taskStatus: finalStatus, plan });
       } catch (err: unknown) {
-        res
-          .status((err as { status?: number }).status ?? 500)
-          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+        sendAgentRouteError(res, err);
       }
     }
   );
@@ -160,10 +170,7 @@ export function registerAiAgentRoutes(app: Express) {
         const approvalId = parseInt(req.params.id);
         if (isNaN(approvalId)) return res.status(400).json({ message: "Invalid approval id" });
 
-        const [approval] = await db
-          .select()
-          .from(aiAgentApprovals)
-          .where(and(eq(aiAgentApprovals.id, approvalId), eq(aiAgentApprovals.companyId, companyId)));
+        const approval = await findCompanyApproval(approvalId, companyId);
 
         if (!approval) return res.status(404).json({ message: "Approval not found" });
         if (approval.status !== "pending")
@@ -199,9 +206,7 @@ export function registerAiAgentRoutes(app: Express) {
 
         res.json({ success: true, taskStatus: "cancelled" });
       } catch (err: unknown) {
-        res
-          .status((err as { status?: number }).status ?? 500)
-          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+        sendAgentRouteError(res, err);
       }
     }
   );
