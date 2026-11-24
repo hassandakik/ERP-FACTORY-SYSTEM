@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { MoneyDecimal, sumMoney } from "../server/lib/money";
 
 function file(p: string) {
@@ -25,7 +26,9 @@ const posting = file("server/services/factory/dispatchTripFinancialPosting.ts");
 const readinessRoute = file("server/routes/factory/customer-orders/loadingDispatchReleaseReadinessRoutes.ts");
 const exportModel = file("server/routes/factory/customer-orders/loadingDispatchPoExportModel.ts");
 const importGuard = file("server/routes/import/factoryDispatchPoImportGuard.ts");
-const legacyFinal = file("server/routes/factory/customer-orders/finalize-loading/finalize.ts");
+const legacyFinal = readModuleFamily(
+  path.join(process.cwd(), "server/routes/factory/customer-orders/finalize-loading/finalize.ts")
+);
 const legacyUnfinal = file("server/routes/factory/customer-orders/finalize-loading/unfinalize.ts");
 
 describe("Phase 10 Factory dispatch accounting safety / release contract", () => {

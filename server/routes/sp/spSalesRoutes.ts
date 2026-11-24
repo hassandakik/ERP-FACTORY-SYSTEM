@@ -2,21 +2,11 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
-import { sql, eq, and, gt, isNull, desc, asc } from "drizzle-orm";
-import {
-  ledgerAccounts,
-  bankAccounts,
-  spStockMovements,
-  spSales,
-  spSaleLines,
-  stockItemCodeAliases,
-} from "@shared/schema";
+import { sql, eq, and, isNull } from "drizzle-orm";
+import { ledgerAccounts, bankAccounts, stockItemCodeAliases } from "@shared/schema";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../services/sp/spInventoryIntegrity";
-import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../services/sp/spReleasePolicy";
-import { requireSpCompany, getSpAccount } from "./spHelpers";
 import Decimal from "decimal.js";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
 
 /** A request or row number as parseFloat read it, exact (0 when it does not parse). */
 const num = (value: unknown): Decimal =>
@@ -26,6 +16,11 @@ import { requireCreateOnlyVerifiedCreate } from "../../services/security/createO
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "./spRequestSchemas";
+import { registerSpSalesRoutesStep1 } from "./registerSpSalesRoutesStep1";
+import { handlePostSpSalesStep1 } from "./handlePostSpSalesStep1";
+import { handlePostSpSalesStep2 } from "./handlePostSpSalesStep2";
+import { handlePostSpSalesStep3, type SpSalePostedLine } from "./handlePostSpSalesStep3";
+import { registerSpSalesRoutesStep2 } from "./registerSpSalesRoutesStep2";
 
 const createSpSaleInput = {
   body: z.strictObject({
@@ -56,47 +51,10 @@ type SpSaleLotRow = {
   stock_item_id: number | null;
 } & Record<string, unknown>;
 
-type SpSalePostedLine = {
-  movementId: number;
-  articleCode: string;
-  description: string | null;
-  stockItemId: number | null;
-  qtySold: number;
-  salePricePerUnit: number;
-  baseUnitCostUsd: number;
-  landedUnitCostUsd: number;
-  finalUnitCostUsd: number;
-  saleTotal: number;
-  baseTotal: number;
-  finalTotal: number;
-};
-
 // ── Sales + Stock Movements ───────────────────────────────────────────────────
 
 export function registerSpSalesRoutes(app: Express) {
-  app.get("/api/sp/sales", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = await requireSpCompany(req, res);
-      if (!companyId) return;
-
-      const sales = await db
-        .select()
-        .from(spSales)
-        .where(eq(spSales.companyId, companyId))
-        .orderBy(desc(spSales.createdAt));
-
-      const lines = await db.select().from(spSaleLines).where(eq(spSaleLines.companyId, companyId));
-
-      const result = sales.map((s) => ({
-        ...s,
-        lines: lines.filter((l) => l.saleId === s.id),
-      }));
-
-      res.json(result);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  registerSpSalesRoutesStep1(app);
 
   // Create Only may add a new SP sale dated today (createOnlyVerifiedCreates.ts).
   const createOnlySpSale = requireCreateOnlyVerifiedCreate("spSales");
@@ -107,29 +65,10 @@ export function registerSpSalesRoutes(app: Express) {
     validateRequest(createSpSaleInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = await requireSpCompany(req, res);
-        if (!companyId) return;
-
-        const { saleDate, customerName, saleLines, bankAccountId, paymentAccountType, paymentAccountId, notes } =
-          req.body;
-
-        if (!saleDate || !customerName || !Array.isArray(saleLines) || saleLines.length === 0) {
-          return res.status(400).json({ message: "saleDate, customerName, saleLines required" });
-        }
-
-        // The sale voucher now posts exactly two lines — Dr selected Cash/Bank and
-        // Cr Supplier Cash Payable, both = totalSalePrice — so a settlement account
-        // is mandatory; without it the voucher would post an unbalanced single credit line.
-        // paymentAccountType/paymentAccountId is the current (cash-or-bank) contract,
-        // same as normal ERP POS; bankAccountId is kept as a legacy fallback for
-        // any older callers that only ever posted to a bank account.
-        const resolvedAccountId = paymentAccountId ?? bankAccountId;
-        const resolvedAccountType: "cash" | "bank" = paymentAccountType === "cash" ? "cash" : "bank";
-        if (!resolvedAccountId) {
-          return res
-            .status(400)
-            .json({ message: "A cash or bank account is required to record where the sale cash was collected" });
-        }
+        const step2Result = await handlePostSpSalesStep1(req, res);
+        if (step2Result.done) return step2Result.value;
+        const { companyId, saleDate, customerName, saleLines, notes, resolvedAccountId, resolvedAccountType } =
+          step2Result;
 
         // Validate the settlement account belongs to this company, and is the
         // right kind of account for the selected type.
@@ -163,16 +102,9 @@ export function registerSpSalesRoutes(app: Express) {
           settlementBankAccountId = ba.id;
         }
 
-        // Supplier Partner sale voucher only ever posts against the payable account
-        // (Dr Bank/Cash = totalSalePrice, Cr Supplier Cash Payable = totalSalePrice).
-        // Sales/COGS/Stock/Cost-Clearing accounts are NOT touched by this voucher —
-        // COGS/profit/remaining-stock-value are derived from sp_stock_movements and
-        // spSaleLines.finalUnitCostUsd instead (see totalFinalCost/grossProfit below).
-        const payableAcct = await getSpAccount(companyId, "sp_payable");
-
-        if (!payableAcct) {
-          return res.status(400).json({ message: "SP accounts not configured. Run Setup first." });
-        }
+        const step3Result = await handlePostSpSalesStep2({ companyId }, res);
+        if (step3Result.done) return step3Result.value;
+        const { payableAcct } = step3Result;
 
         const result = await db.transaction(async (tx) => {
           // Phase 22 (C), PE13: exact Decimal money (was parseFloat arithmetic).
@@ -273,75 +205,16 @@ export function registerSpSalesRoutes(app: Express) {
             }
           }
 
-          if (postedLines.length === 0) throw new Error("No valid sale lines");
-
-          const grossProfit = totalSalePrice.minus(totalFinalCost);
-
-          const [sale] = await tx
-            .insert(spSales)
-            .values({
-              companyId,
-              saleDate,
-              customerName,
-              totalSalePriceUsd: totalSalePrice.toFixed(),
-              totalBaseCostUsd: totalBaseCost.toFixed(),
-              totalFinalCostUsd: totalFinalCost.toFixed(),
-              grossProfitUsd: grossProfit.toFixed(),
-              status: "posted",
-              notes: notes || null,
-            })
-            .returning();
-
-          // A settlement account is mandatory (validated above): Dr the bank or the
-          // Cash-type ledger account / Cr Supplier Cash Payable, the selling price
-          // collected (cents). Supplier Partner sale voucher posts ONLY the customer
-          // cash collected — never Bank+COGS; COGS/profit/stock value are derived
-          // from sp_stock_movements and spSaleLines.finalUnitCostUsd. Phase 22 (C):
-          // through the engine with the sale's identity; SP-SALE- family number kept
-          // with the posting generation (was Date.now()).
-          const saleAmount = totalSalePrice.toDecimalPlaces(2);
-          const { voucher } = await postFactoryVoucherTx(tx, {
-            companyId,
-            voucherNumber: (generation) => `SP-SALE-${sale.id}-${generation}`,
-            voucherDate: saleDate,
-            description: `Sale — ${customerName}`,
-            currency: SP_RELEASE_CURRENCY,
-            fxRateToUsd: SP_RELEASE_EXCHANGE_RATE,
-            sourceModule: "SP",
-            source: { sourceType: "sp-sale", sourceId: `${companyId}:${sale.id}`, phase: "voucher" },
-            lines: [
-              {
-                bankAccountId: settlementBankAccountId,
-                ledgerAccountId: settlementLedgerAccountId,
-                debit: saleAmount,
-                narration: `Sale receipts — ${customerName}`,
-              },
-              {
-                ledgerAccountId: payableAcct.id,
-                credit: saleAmount,
-                narration: `Supplier Cash Payable — ${customerName}`,
-              },
-            ],
-          });
-
-          await tx.insert(spSaleLines).values(
-            postedLines.map((pl) => ({
-              saleId: sale.id,
-              companyId,
-              movementId: pl.movementId,
-              articleCode: pl.articleCode,
-              description: pl.description || null,
-              stockItemId: pl.stockItemId || null,
-              qtySold: String(pl.qtySold),
-              salePricePerUnit: String(pl.salePricePerUnit),
-              baseUnitCostUsd: String(pl.baseUnitCostUsd),
-              landedUnitCostUsd: String(pl.landedUnitCostUsd),
-              finalUnitCostUsd: String(pl.finalUnitCostUsd),
-            }))
+          return await handlePostSpSalesStep3(
+            { companyId, saleDate, customerName, notes, payableAcct },
+            postedLines,
+            totalSalePrice,
+            totalFinalCost,
+            tx,
+            totalBaseCost,
+            settlementBankAccountId,
+            settlementLedgerAccountId
           );
-
-          await tx.update(spSales).set({ voucherId: voucher.id }).where(eq(spSales.id, sale.id));
-          return { ...sale, voucherId: voucher.id, lines: postedLines };
         });
 
         res.json(result);
@@ -354,37 +227,5 @@ export function registerSpSalesRoutes(app: Express) {
 
   // ── Stock Movements ───────────────────────────────────────────────────────
 
-  app.get("/api/sp/stock", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = await requireSpCompany(req, res);
-      if (!companyId) return;
-
-      const movements = await db
-        .select()
-        .from(spStockMovements)
-        .where(and(eq(spStockMovements.companyId, companyId), gt(spStockMovements.qtyRemaining, "0")))
-        .orderBy(asc(spStockMovements.createdAt));
-
-      res.json(movements);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
-
-  app.get("/api/sp/stock/all", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = await requireSpCompany(req, res);
-      if (!companyId) return;
-
-      const movements = await db
-        .select()
-        .from(spStockMovements)
-        .where(eq(spStockMovements.companyId, companyId))
-        .orderBy(asc(spStockMovements.createdAt));
-
-      res.json(movements);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  return registerSpSalesRoutesStep2(app);
 }

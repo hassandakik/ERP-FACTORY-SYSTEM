@@ -7,8 +7,8 @@ function source(path: string): string {
 }
 
 const customers = source("server/routes/customers/customerService.ts");
-const suppliers = source("server/routes/suppliers/supplierService.ts");
-const retail = source("server/routes/pos/retailCustomerRoutes.ts");
+const suppliers = source("server/routes/suppliers/supplierServiceHelpers.ts");
+const retail = source("server/routes/pos/registerRetailCustomerRoutesStep1.ts");
 const factory = source("server/routes/factory/customers-core/crud.ts");
 const offlineCustomer = source("server/edge/phase9CustomerUpdateApply.ts");
 const offlineSupplier = source("server/edge/phase9SupplierApply.ts");

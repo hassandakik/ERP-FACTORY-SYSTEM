@@ -2,7 +2,7 @@
  * BatchRow — payroll batch and worker rows.
  */
 import { useState } from "react";
-import { CalendarDays, ChevronDown, ChevronRight, RotateCcw, Target, Trash2, Users, Wrench } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +14,7 @@ import { ProductionBonusDecisionPanel } from "../../factorypayroll/ProductionBon
 import type { BatchRowProps, PayrollRecord } from "../types";
 import { STATUS_CONFIG, fmt, fmtDate } from "../utils";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { BatchRowSection1 } from "./BatchRowSection1";
 
 function pendingProductionBonus(payroll: PayrollRecord): number {
   const value = Number(payroll.pendingProductionBonus ?? 0);
@@ -238,78 +239,23 @@ export function BatchRow({
                     <TableCell className="text-sm text-muted-foreground">
                       {payroll.paidAt ? fmtDate(payroll.paidAt, formatDisplayDate) : "—"}
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1">
-                        {(hasProductionBonusActivity || payroll.status === "DRAFT") && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setBonusPayrollId(payroll.id)}
-                            data-testid={`button-review-production-bonus-${payroll.id}`}
-                            title="Review production bonus"
-                          >
-                            <Target
-                              className={`h-4 w-4 ${pendingBonus > 0 ? "text-amber-500" : "text-muted-foreground"}`}
-                            />
-                          </Button>
-                        )}
-                        {canPay && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setPayTargetId(payroll.id);
-                              setPayCashAccountId("");
-                              setPayOpen(true);
-                            }}
-                            data-testid={`button-pay-${payroll.id}`}
-                          >
-                            Pay
-                          </Button>
-                        )}
-                        {isDeveloper &&
-                          recordChanges.allowed &&
-                          (payroll.status === "PAID" || payroll.status === "APPROVED") &&
-                          !payroll.cashAccountId && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => {
-                                setFixAcctTargetId(payroll.id);
-                                setFixAcctCashId("");
-                                setFixAcctOpen(true);
-                              }}
-                              data-testid={`button-fix-acct-${payroll.id}`}
-                              title="Generate missing accounting entry"
-                            >
-                              <Wrench className="h-4 w-4 text-amber-500" />
-                            </Button>
-                          )}
-                        {recordChanges.allowed && (
-                          <>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setUndoTargetId(payroll.id)}
-                              data-testid={`button-undo-payroll-${payroll.id}`}
-                              title="Undo — reverses all accounting entries"
-                            >
-                              <RotateCcw className="h-4 w-4 text-muted-foreground" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setDeleteTargetId(payroll.id)}
-                              data-testid={`button-delete-payroll-${payroll.id}`}
-                              title="Delete payroll — reverse payment and journal entries, then remove the record"
-                              aria-label="Delete payroll and reverse accounting"
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </TableCell>
+                    <BatchRowSection1
+                      hasProductionBonusActivity={hasProductionBonusActivity}
+                      payroll={payroll}
+                      setBonusPayrollId={setBonusPayrollId}
+                      pendingBonus={pendingBonus}
+                      canPay={canPay}
+                      setPayTargetId={setPayTargetId}
+                      setPayCashAccountId={setPayCashAccountId}
+                      setPayOpen={setPayOpen}
+                      isDeveloper={isDeveloper}
+                      recordChanges={recordChanges}
+                      setFixAcctTargetId={setFixAcctTargetId}
+                      setFixAcctCashId={setFixAcctCashId}
+                      setFixAcctOpen={setFixAcctOpen}
+                      setUndoTargetId={setUndoTargetId}
+                      setDeleteTargetId={setDeleteTargetId}
+                    />
                   </TableRow>
                 );
               })}

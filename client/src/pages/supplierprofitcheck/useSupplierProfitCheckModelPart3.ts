@@ -1,16 +1,16 @@
 // Extracted from ./useSupplierProfitCheckModel.tsx to keep that module under the source-size cap.
-import { searchAny } from "@shared/searchNormalization";
 import { useCallback, useEffect, useMemo } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { ColKey, ComputedRow } from "./types";
-import { ALL_COLUMNS, DEFAULT_COL_VISIBILITY, STATUS_OPTIONS, STORAGE_KEY_COLS } from "./utils";
+import { ALL_COLUMNS, DEFAULT_COL_VISIBILITY, STORAGE_KEY_COLS } from "./utils";
 import {
   errorMessage,
   useSupplierProfitCheckModelPart1,
   type SaveProformaResult,
 } from "./useSupplierProfitCheckModelPart1";
 import { useSupplierProfitCheckModelPart2 } from "./useSupplierProfitCheckModelPart2";
+import { useSupplierProfitCheckModelPart3Part1 } from "./useSupplierProfitCheckModelPart3Part1";
 
 export function useSupplierProfitCheckModelPart3({
   activeStatuses,
@@ -144,70 +144,15 @@ export function useSupplierProfitCheckModelPart3({
     }, 1200);
   }, [qtyVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggleStatus = useCallback(
-    (value: string) =>
-      setActiveStatuses((previous) =>
-        previous.includes(value) ? previous.filter((status) => status !== value) : [...previous, value]
-      ),
-    [setActiveStatuses]
+  const step1Result = useSupplierProfitCheckModelPart3Part1(
+    setActiveStatuses,
+    activeStatuses,
+    computedRows,
+    search,
+    qtyMap,
+    sellPriceSource
   );
-  const statusFilterLabel = useMemo(
-    () =>
-      activeStatuses.length === 0
-        ? "All Statuses"
-        : activeStatuses.length === 1
-          ? (STATUS_OPTIONS.find((status) => status.value === activeStatuses[0])?.label ?? activeStatuses[0])
-          : `${activeStatuses.length} statuses`,
-    [activeStatuses]
-  );
-  const filteredRows = useMemo(
-    () =>
-      computedRows.filter((row) => {
-        if (search) {
-          if (!searchAny(search, row.code, row.name)) return false;
-        }
-        if (activeStatuses.length > 0) {
-          const matchesStatus = activeStatuses.includes(row.computedStatus);
-          const matchesMissingPo = activeStatuses.includes("missing_po") && row.poPriceSource === "missing";
-          if (!matchesStatus && !matchesMissingPo) return false;
-        }
-        return true;
-      }),
-    [computedRows, search, activeStatuses]
-  );
-
-  const summary = useMemo(() => {
-    const withQty = computedRows.filter((row) => Number(qtyMap[row.stockItemId]) > 0);
-    const totalQty = withQty.reduce((sum, row) => sum + (Number(qtyMap[row.stockItemId]) || 0), 0);
-    const totalLandingCost = withQty.reduce(
-      (sum, row) => (row.landingCost != null ? sum + (Number(qtyMap[row.stockItemId]) || 0) * row.landingCost : sum),
-      0
-    );
-    const effectiveSellPrice = (row: ComputedRow) =>
-      sellPriceSource === "location_group" ? row.groupSellingPrice : row.avgSellingPrice;
-    const totalEstSales = withQty.reduce((sum, row) => {
-      const price = effectiveSellPrice(row);
-      return price != null ? sum + (Number(qtyMap[row.stockItemId]) || 0) * price : sum;
-    }, 0);
-    const totalCostProfit = withQty.reduce(
-      (sum, row) => (row.costProfit != null ? sum + (Number(qtyMap[row.stockItemId]) || 0) * row.costProfit : sum),
-      0
-    );
-    return {
-      totalItems: computedRows.length,
-      selectedCount: withQty.length,
-      totalQty,
-      totalLandingCost,
-      totalEstSales,
-      totalCostProfit,
-      costProfitPct: totalEstSales > 0 ? (totalCostProfit / totalEstSales) * 100 : null,
-      losingCount: computedRows.filter((row) => row.computedStatus === "losing").length,
-      noDataCount: computedRows.filter((row) => row.computedStatus === "no_sales_data").length,
-      missingPoCount: computedRows.filter((row) => row.poPriceSource === "missing").length,
-      noGroupPriceCount:
-        sellPriceSource === "location_group" ? computedRows.filter((row) => row.groupSellingPrice == null).length : 0,
-    };
-  }, [computedRows, qtyMap, sellPriceSource]);
+  const { toggleStatus, statusFilterLabel, filteredRows, summary } = step1Result;
 
   const itemsWithQty = useMemo(
     () => computedRows.filter((row) => Number(qtyMap[row.stockItemId]) > 0),

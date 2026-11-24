@@ -38,7 +38,8 @@ function registerPoSupplierReconciliationRoutesPart2(app: Express) {
    * Roll back only the accounting mutations created by the historical PO
    * reconstruction introduced by the reconciliation repair. Dry-run is the
    * default. This deliberately does not touch ordinary PO/import/intercompany
-   * vouchers or supplier payments.
+   * vouchers or supplier payments. Like the reconciliation, a parent selection
+   * covers only the linked children the caller can access.
    */
   app.post(
     "/api/admin/po-supplier-reconciliation/rollback",
@@ -86,7 +87,9 @@ function registerPoSupplierReconciliationRoutesPart2(app: Express) {
                 await client.query("ROLLBACK");
                 return res.status(404).json({ message: "Company not found" });
               }
-              const companyIds = companyRows.rows.map((row) => row.id);
+              // A child company joins the run only when the caller can access it too:
+              // a parent selection never reaches a subsidiary outside the user's companies.
+              const companyIds = companyRows.rows.map((row) => row.id).filter((id) => accessibleCompanyIds.has(id));
 
               // These names/descriptions were introduced only by the historical
               // reconstruction repair. Keep the predicate intentionally narrow.

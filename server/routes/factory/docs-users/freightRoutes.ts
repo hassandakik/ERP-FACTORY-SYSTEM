@@ -9,50 +9,17 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { z } from "zod";
-import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { writeDaybookEntry } from "../_helpers";
 import { containerFreight, containerFreightPayments } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { getFreightContainerId, verifyContainerOwnership } from "./_helpers";
-
-// Every field is optional: the handler falls back to a default for each one.
-const addFreightInput = {
-  params: z.strictObject({ containerId: stringParam }),
-  query: emptyQuery,
-  body: z.strictObject({
-    vendorName: z.string().nullable().optional(),
-    vendorSupplierId: z.union([z.number(), z.string()]).nullable().optional(),
-    freightAmount: z.union([z.string(), z.number()]).nullable().optional(),
-    currency: z.string().nullable().optional(),
-    dueDate: z.string().nullable().optional(),
-    notes: z.string().nullable().optional(),
-    txDate: z.string().optional(),
-  }),
-} satisfies RequestSchemas;
-
-const deleteFreightInput = {
-  params: z.strictObject({ containerId: stringParam, freightId: stringParam }),
-  query: emptyQuery,
-  body: z.union([z.undefined(), z.strictObject({ txDate: z.string().optional() })]),
-} satisfies RequestSchemas;
-
-const addFreightPaymentInput = {
-  params: z.strictObject({ freightId: stringParam }),
-  query: emptyQuery,
-  body: z.strictObject({
-    paymentDate: z.string(),
-    amount: z.union([z.string(), z.number()]),
-    method: z.string().nullable().optional(),
-    reference: z.string().nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-const deleteFreightPaymentInput = {
-  params: z.strictObject({ freightId: stringParam, paymentId: stringParam }),
-  query: emptyQuery,
-  body: z.union([z.undefined(), z.strictObject({ txDate: z.string().optional() })]),
-} satisfies RequestSchemas;
+import {
+  addFreightInput,
+  deleteFreightInput,
+  addFreightPaymentInput,
+  deleteFreightPaymentInput,
+} from "./freightRoutesHelpers";
 
 export function registerFactoryFreightRoutes(app: Express) {
   // ─────── CONTAINER FREIGHT ───────

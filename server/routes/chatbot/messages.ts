@@ -20,33 +20,8 @@ import { users, userCompanyRoles, chatMessages } from "@shared/schema";
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
 import { chatMessageRateLimiter } from "./_helpers";
-import { z } from "zod";
-import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-
-// message and sessionId stay optional: the handler answers its own 400 without them.
-const sendMessageInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    message: z.string().optional(),
-    sessionId: z.string().optional(),
-    pageContext: z
-      .strictObject({
-        currentRoute: z.string().optional(),
-        entityType: z.string().optional(),
-        entityId: z.number().optional(),
-        entityName: z.string().optional(),
-      })
-      .nullable()
-      .optional(),
-    sessionReadFiles: z.array(z.string()).nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-const deleteSessionInput = {
-  params: z.strictObject({ sessionId: stringParam }),
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
+import { validateRequest } from "../../lib/validateRequest";
+import { sendMessageInput, deleteSessionInput } from "./messagesHelpers";
 
 export function registerChatbotMessageRoutes(app: Express) {
   app.post(

@@ -25,8 +25,8 @@ import { poSupplierReconciliationInput } from "./poSupplierReconciliationSchemas
 export function registerPoSupplierReconciliationRoutesPart1(app: Express) {
   /**
    * Reconcile the supplier payable produced by every imported PO in one company.
-   * A parent selection also covers its explicitly linked children. Dry-run is
-   * the default. apply=true repairs only unambiguous missing/stale entries; a
+   * A parent selection also covers its explicitly linked children the caller
+   * can access. Dry-run is the default. apply=true repairs only unambiguous missing/stale entries; a
    * cross-voucher duplicate is reported and deliberately left untouched.
    */
   app.post(
@@ -82,7 +82,10 @@ export function registerPoSupplierReconciliationRoutesPart1(app: Express) {
                 return res.status(404).json({ message: "Company not found" });
               }
 
-              const companyIds = companyRows.rows.map((company) => company.id);
+              // A child company joins the run only when the caller can access it too.
+              const companyIds = companyRows.rows
+                .map((company) => company.id)
+                .filter((id) => accessibleCompanyIds.has(id));
               const poRows = await client.query<{
                 id: number;
                 company_id: number;

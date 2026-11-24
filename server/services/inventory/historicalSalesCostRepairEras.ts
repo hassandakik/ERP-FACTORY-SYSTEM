@@ -2,23 +2,17 @@
 import Decimal from "decimal.js";
 
 import {
-  applyHistoricalSalesRepairMovement,
-  createHistoricalInventoryStateFromSnapshot,
   repairQuantity,
-  posJournalCostIsNotInventoryRate,
-  isExactValuationReset,
-  repairRate,
   type HistoricalInventoryState,
   type HistoricalSalesRepairMovement,
   type HistoricalSalesRepairProposal,
 } from "./historicalSalesCostRepairEngine";
-import {
-  historicalSaleProposalFromState,
-  isRecordedLiveRateObservation,
-} from "./historicalSalesCostRepairEngineReplay";
 import { RepairCheck, RewindAmplification, SaleRow } from "./historicalSalesCostRepairTypes";
 import { originalProposalForSale } from "./historicalSalesCostRepairEvidence";
 import { MergedRecoveryResult } from "./historicalSalesCostRepairRecovery";
+import { proveClosedEras } from "./historicalSalesCostRepairErasClosed";
+import { proveObservedEra } from "./historicalSalesCostRepairErasObserved";
+import { proveOpeningEra } from "./historicalSalesCostRepairErasOpening";
 
 /** Replaces rewind-failure blocks with forward proofs inside closed zero-stock eras. */
 export function proveClosedZeroStockEras({
@@ -65,6 +59,14 @@ export function proveClosedZeroStockEras({
   }
   let eraProvenSales = 0;
   let eraConflictSales = 0;
+  const context = {
+    companyId,
+    checks,
+    proposalsBySaleId,
+    closedEraProvenSaleIds,
+    REWIND_FAILURE_BLOCKS,
+    blockedSaleCodes,
+  };
   for (const [key, movements] of movementsByTargetKey) {
     if (forwardReplayResolvedKeys.has(key)) continue;
     const checkpointState = checkpointStates.get(key);
@@ -75,303 +77,19 @@ export function proveClosedZeroStockEras({
       quantityBefore[index] = repairQuantity(quantityAfter.minus(repairQuantity(movements[index].quantityDelta)));
       quantityAfter = quantityBefore[index];
     }
-    // V53: the opening era. An evidenced location opening (see
-    // evidencedOpeningStates) is a determined start just like a receipt into
-    // empty stock: forward from it until stock first reaches zero or goes
-    // short (closed), or, if it never does before the canonical journal,
-    // until it reproduces the first two recorded live rates (observed).
-    const acceptEra = (eraProposals: HistoricalSalesRepairProposal[], label: string, code: string) => {
-      let proven = 0;
-      let conflicts = 0;
-      for (const proposal of eraProposals) {
-        const blocks = (blockedSaleCodes.get(proposal.salesItemId) ?? []).filter((block) => block.status === "block");
-        const existing = proposalsBySaleId.get(proposal.salesItemId);
-        if (blocks.length === 0) {
-          if (existing && existing.proposedCostPrice !== proposal.proposedCostPrice) {
-            conflicts += 1;
-            checks.push({
-              companyId,
-              locationId: proposal.locationId,
-              stockItemId: proposal.stockItemId,
-              salesItemId: proposal.salesItemId,
-              code: "OPENING_ERA_FORWARD_DISAGREES",
-              status: "block",
-              expected: proposal.proposedCostPrice,
-              actual: existing.proposedCostPrice,
-              detail: `Sales item ${proposal.salesItemId}: ${label} gives a different cost than the checkpoint rewind`,
-            });
-          }
-          continue;
-        }
-        if (!blocks.every((block) => REWIND_FAILURE_BLOCKS.test(block.code))) continue;
-        for (const block of blocks) {
-          block.status = "warning";
-          block.detail = `${block.detail ?? ""} (superseded: ${label})`;
-        }
-        proposalsBySaleId.set(proposal.salesItemId, proposal);
-        closedEraProvenSaleIds.add(proposal.salesItemId);
-        proven += 1;
-      }
-      eraProvenSales += proven;
-      eraConflictSales += conflicts;
-      if (proven > 0 || conflicts > 0) {
-        const [, locationIdText, stockItemIdText] = key.split(":");
-        checks.push({
-          companyId,
-          locationId: Number(locationIdText),
-          stockItemId: Number(stockItemIdText),
-          code,
-          status: "pass",
-          expected: String(eraProposals.length),
-          actual: String(proven),
-          detail: `${label}; ${proven} blocked sale(s) priced by forward replay, ${conflicts} conflict(s) with the checkpoint rewind`,
-        });
-      }
-    };
-    let openingEraEnd = -1;
     const opening = evidencedOpeningStates.get(key);
-    if (opening && movements.length > 0 && quantityBefore[0].eq(repairQuantity(opening.quantity))) {
-      let state = opening;
-      const eraProposals: HistoricalSalesRepairProposal[] = [];
-      let matched = 0;
-      let rejected = false;
-      let closedAt = -1;
-      let sawObservation = false;
-      for (let cursor = 0; cursor < movements.length; cursor += 1) {
-        const movement = movements[cursor];
-        if (isRecordedLiveRateObservation(movement)) {
-          sawObservation = true;
-          if (!repairRate(movement.unitCost!).eq(repairRate(state.averageRate))) {
-            rejected = true;
-            break;
-          }
-          matched += 1;
-          if (matched >= 2) break;
-        } else if (movement.sale && !sawObservation) {
-          eraProposals.push(historicalSaleProposalFromState(movement, state));
-        }
-        state = applyHistoricalSalesRepairMovement(state, movement);
-        if (!sawObservation && state.quantity.lte(0)) {
-          closedAt = cursor;
-          break;
-        }
-      }
-      if (!rejected && closedAt >= 0) {
-        // V54: an opening era validated only by stock running out is not
-        // evidence. Run #60 compared it with checkpoint-proven sales: 765
-        // disagreed and 78 agreed, so the assumption that each location
-        // opened at the pinned item rate does not hold. Recorded as a
-        // diagnostic only; later eras still start after its close.
-        const [, locationIdText, stockItemIdText] = key.split(":");
-        checks.push({
-          companyId,
-          locationId: Number(locationIdText),
-          stockItemId: Number(stockItemIdText),
-          code: "OPENING_ERA_UNVALIDATED",
-          status: "warning",
-          expected: String(eraProposals.length),
-          detail: `Opening era closed at ${movements[closedAt].movementId} without a recorded live rate; not used as evidence`,
-        });
-        openingEraEnd = closedAt;
-      } else if (!rejected && matched >= 2) {
-        acceptEra(
-          eraProposals,
-          `opening era ${key} validated by two recorded live rates`,
-          "OPENING_ERA_OBSERVED_PROVEN"
-        );
-      }
-    }
+    const openingEra = proveOpeningEra(context, key, movements, quantityBefore, opening);
+    eraProvenSales += openingEra.proven;
+    eraConflictSales += openingEra.conflicts;
+    const { openingEraEnd } = openingEra;
 
-    let index = openingEraEnd + 1;
-    while (index < movements.length) {
-      const anchor = movements[index];
-      const delta = repairQuantity(anchor.quantityDelta);
-      const priced =
-        (anchor.exactValue !== null && anchor.exactValue !== undefined) ||
-        (anchor.unitCost !== null && anchor.unitCost !== undefined && !posJournalCostIsNotInventoryRate(anchor));
-      if (!delta.gt(0) || !priced || !quantityBefore[index].isZero() || isExactValuationReset(anchor)) {
-        index += 1;
-        continue;
-      }
-      let state = applyHistoricalSalesRepairMovement(createHistoricalInventoryStateFromSnapshot("0", "0", "0"), anchor);
-      const eraProposals: HistoricalSalesRepairProposal[] = [];
-      let closedAt = -1;
-      let rejected = false;
-      for (let cursor = index + 1; cursor < movements.length; cursor += 1) {
-        const movement = movements[cursor];
-        if (
-          isRecordedLiveRateObservation(movement) &&
-          !repairRate(movement.unitCost!).eq(repairRate(state.averageRate))
-        ) {
-          rejected = true;
-          break;
-        }
-        if (movement.sale) eraProposals.push(historicalSaleProposalFromState(movement, state));
-        state = applyHistoricalSalesRepairMovement(state, movement);
-        // V52: the era closes when stock reaches zero or goes short; every
-        // sale up to that point was priced from a determined state.
-        if (state.quantity.lte(0)) {
-          closedAt = cursor;
-          break;
-        }
-      }
-      if (rejected || closedAt < 0) {
-        index += 1;
-        continue;
-      }
-      let proven = 0;
-      let conflicts = 0;
-      for (const proposal of eraProposals) {
-        const blocks = blockedSaleCodes.get(proposal.salesItemId) ?? [];
-        const existing = proposalsBySaleId.get(proposal.salesItemId);
-        if (blocks.length === 0) {
-          if (existing && existing.proposedCostPrice !== proposal.proposedCostPrice) {
-            conflicts += 1;
-            checks.push({
-              companyId,
-              locationId: proposal.locationId,
-              stockItemId: proposal.stockItemId,
-              salesItemId: proposal.salesItemId,
-              code: "CLOSED_ERA_FORWARD_DISAGREES",
-              status: "block",
-              expected: proposal.proposedCostPrice,
-              actual: existing.proposedCostPrice,
-              detail: `Sales item ${proposal.salesItemId}: closed zero-stock era from ${anchor.movementId} gives a different cost than the checkpoint rewind`,
-            });
-          }
-          continue;
-        }
-        if (!blocks.every((block) => REWIND_FAILURE_BLOCKS.test(block.code))) continue;
-        for (const block of blocks) {
-          block.status = "warning";
-          block.detail = `${block.detail ?? ""} (superseded: closed zero-stock era ${anchor.movementId}..${movements[closedAt].movementId})`;
-        }
-        proposalsBySaleId.set(proposal.salesItemId, proposal);
-        closedEraProvenSaleIds.add(proposal.salesItemId);
-        proven += 1;
-      }
-      eraProvenSales += proven;
-      eraConflictSales += conflicts;
-      if (proven > 0 || conflicts > 0) {
-        checks.push({
-          companyId,
-          locationId: anchor.locationId,
-          stockItemId: anchor.stockItemId,
-          code: "CLOSED_ZERO_STOCK_ERA_PROVEN",
-          status: "pass",
-          expected: String(eraProposals.length),
-          actual: String(proven),
-          detail: `Era ${anchor.movementId}..${movements[closedAt].movementId} opens with a priced receipt into empty stock and closes at zero stock; ${proven} blocked sale(s) priced by forward replay, ${conflicts} conflict(s) with the checkpoint rewind`,
-        });
-      }
-      index = closedAt + 1;
-    }
+    const closedEras = proveClosedEras(context, movements, quantityBefore, openingEraEnd);
+    eraProvenSales += closedEras.proven;
+    eraConflictSales += closedEras.conflicts;
 
-    // V51: the open era before the canonical journal. From the last priced
-    // receipt into exactly empty stock before the first recorded live rate,
-    // a forward replay is exact if the movement model is; it is accepted
-    // only when it reproduces the first two recorded live rates exactly
-    // (observation-validated era), and then prices the legacy sales before
-    // the first observation, replacing their rewind-failure blocks.
-    const observationIndexes = movements
-      .map((movement, position) => (isRecordedLiveRateObservation(movement) ? position : -1))
-      .filter((position) => position >= 0);
-    if (observationIndexes.length >= 2) {
-      const firstObservation = observationIndexes[0];
-      let start = -1;
-      for (let position = firstObservation - 1; position >= 0; position -= 1) {
-        const candidate = movements[position];
-        const candidatePriced =
-          (candidate.exactValue !== null && candidate.exactValue !== undefined) ||
-          (candidate.unitCost !== null &&
-            candidate.unitCost !== undefined &&
-            !posJournalCostIsNotInventoryRate(candidate));
-        if (
-          repairQuantity(candidate.quantityDelta).gt(0) &&
-          candidatePriced &&
-          quantityBefore[position].isZero() &&
-          !isExactValuationReset(candidate)
-        ) {
-          start = position;
-          break;
-        }
-      }
-      if (start >= 0) {
-        let state = applyHistoricalSalesRepairMovement(
-          createHistoricalInventoryStateFromSnapshot("0", "0", "0"),
-          movements[start]
-        );
-        const openProposals: HistoricalSalesRepairProposal[] = [];
-        let matched = 0;
-        let failed = false;
-        for (let cursor = start + 1; cursor < movements.length && matched < 2; cursor += 1) {
-          const movement = movements[cursor];
-          if (isRecordedLiveRateObservation(movement)) {
-            if (!repairRate(movement.unitCost!).eq(repairRate(state.averageRate))) {
-              failed = true;
-              break;
-            }
-            matched += 1;
-          } else if (movement.sale && cursor < firstObservation) {
-            openProposals.push(historicalSaleProposalFromState(movement, state));
-          }
-          state = applyHistoricalSalesRepairMovement(state, movement);
-          if (state.quantity.lt(0)) {
-            failed = true;
-            break;
-          }
-        }
-        if (!failed && matched === 2 && openProposals.length > 0) {
-          let proven = 0;
-          let conflicts = 0;
-          for (const proposal of openProposals) {
-            const blocks = (blockedSaleCodes.get(proposal.salesItemId) ?? []).filter(
-              (block) => block.status === "block"
-            );
-            const existing = proposalsBySaleId.get(proposal.salesItemId);
-            if (blocks.length === 0) {
-              if (existing && existing.proposedCostPrice !== proposal.proposedCostPrice) {
-                conflicts += 1;
-                checks.push({
-                  companyId,
-                  locationId: proposal.locationId,
-                  stockItemId: proposal.stockItemId,
-                  salesItemId: proposal.salesItemId,
-                  code: "OBSERVED_ERA_FORWARD_DISAGREES",
-                  status: "block",
-                  expected: proposal.proposedCostPrice,
-                  actual: existing.proposedCostPrice,
-                  detail: `Sales item ${proposal.salesItemId}: the observation-validated era from ${movements[start].movementId} gives a different cost than the checkpoint rewind`,
-                });
-              }
-              continue;
-            }
-            if (!blocks.every((block) => REWIND_FAILURE_BLOCKS.test(block.code))) continue;
-            for (const block of blocks) {
-              block.status = "warning";
-              block.detail = `${block.detail ?? ""} (superseded: observation-validated era ${movements[start].movementId}..${movements[firstObservation].movementId})`;
-            }
-            proposalsBySaleId.set(proposal.salesItemId, proposal);
-            closedEraProvenSaleIds.add(proposal.salesItemId);
-            proven += 1;
-          }
-          eraProvenSales += proven;
-          eraConflictSales += conflicts;
-          if (proven > 0 || conflicts > 0) {
-            checks.push({
-              companyId,
-              locationId: movements[start].locationId,
-              stockItemId: movements[start].stockItemId,
-              code: "OBSERVED_ERA_FORWARD_PROVEN",
-              status: "pass",
-              expected: String(openProposals.length),
-              actual: String(proven),
-              detail: `Era from ${movements[start].movementId} (priced receipt into empty stock) replays exactly to the recorded live rates at ${movements[observationIndexes[0]].movementId} and ${movements[observationIndexes[1]].movementId}; ${proven} blocked sale(s) priced, ${conflicts} conflict(s)`,
-            });
-          }
-        }
-      }
-    }
+    const observedEra = proveObservedEra(context, movements, quantityBefore);
+    eraProvenSales += observedEra.proven;
+    eraConflictSales += observedEra.conflicts;
   }
   return { REWIND_FAILURE_BLOCKS, blockedSaleCodes, eraProvenSales, eraConflictSales };
 }

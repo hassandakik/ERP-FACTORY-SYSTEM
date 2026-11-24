@@ -1,28 +1,21 @@
 // Extracted from ./useStockItems.ts to keep that module under the source-size cap.
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCompany } from "@/contexts/CompanyContext";
-import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Location, PagedStockItemsResponse, StockCategory, StockGrade, StockGroup, StockItem } from "./types";
-import { PAGE_SIZE } from "./utils";
-import { useStockItemsFilters } from "./useStockItemsFilters";
+import { useStockItemsPart1Part1Part1 } from "./useStockItemsPart1Part1Part1";
+import { useStockItemsPart1Part1Part2 } from "./useStockItemsPart1Part1Part2";
 
 export function useStockItemsPart1Part1() {
-  const { selectedCompany } = useCompany();
-  const { data: myErpPages } = useQuery<{ hiddenErpCostFields?: string[] }>({
-    ...erpPageAccessQueryOptions(selectedCompany?.id, true),
-  });
-  const hideStockRates = (myErpPages?.hiddenErpCostFields ?? []).includes("stock_rates");
-
-  // Filters persist per company for the session and reset pagination on every
-  // change; the debounce lives inside the hook.
+  const step1Result = useStockItemsPart1Part1Part1();
   const {
-    filters: { searchTerm, selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter },
-    page: currentPage,
-    setPage: setCurrentPage,
+    selectedCompany,
+    myErpPages,
+    hideStockRates,
+    searchTerm,
+    selectedGroupFilter,
+    selectedGradeFilter,
+    selectedCategoryFilter,
+    currentPage,
+    setCurrentPage,
     resetFilters,
     hasActiveFilters,
     setSearchTerm,
@@ -30,205 +23,100 @@ export function useStockItemsPart1Part1() {
     setSelectedGradeFilter,
     setSelectedCategoryFilter,
     debouncedSearch,
-  } = useStockItemsFilters(selectedCompany?.id);
-
-  const [selectedStockItemId, setSelectedStockItemId] = useState<number | null>(null);
-  const [selectedStockItemName, setSelectedStockItemName] = useState("");
-  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editStockItemId, setEditStockItemId] = useState<number | null>(null);
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [exportingStockItems, setExportingStockItems] = useState(false);
-  const [assignCategoryDialogOpen, setAssignCategoryDialogOpen] = useState(false);
-  const [pendingCategoryId, setPendingCategoryId] = useState("");
-
-  const [adjustDialogOpen, setAdjustDialogOpen] = useState(false);
-  const [adjustStockItemId, setAdjustStockItemId] = useState("");
-  const [adjustLocationId, setAdjustLocationId] = useState("");
-  const [adjustQuantity, setAdjustQuantity] = useState("");
-  const [adjustType, setAdjustType] = useState<"add" | "subtract">("add");
-
-  const [manageGradesOpen, setManageGradesOpen] = useState(false);
-  const [newGradeName, setNewGradeName] = useState("");
-  const [editingGradeId, setEditingGradeId] = useState<number | null>(null);
-  const [editingGradeName, setEditingGradeName] = useState("");
-
-  const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
-  const [editingCategoryName, setEditingCategoryName] = useState("");
-
-  const { toast } = useToast();
-  const { formatAmount } = useCurrencyContext();
-
-  const pagedQueryKey = [
-    "/api/stock-items",
-    {
-      page: currentPage,
-      pageSize: PAGE_SIZE,
-      search: debouncedSearch,
-      stockGroupId: selectedGroupFilter,
-      gradeId: selectedGradeFilter,
-      categoryId: selectedCategoryFilter,
-    },
-  ];
-
-  const {
-    data: pagedData,
+    selectedStockItemId,
+    setSelectedStockItemId,
+    selectedStockItemName,
+    setSelectedStockItemName,
+    detailsDialogOpen,
+    setDetailsDialogOpen,
+    editDialogOpen,
+    setEditDialogOpen,
+    editStockItemId,
+    setEditStockItemId,
+    createDialogOpen,
+    setCreateDialogOpen,
+    selectedIds,
+    setSelectedIds,
+    deleteDialogOpen,
+    setDeleteDialogOpen,
+    importDialogOpen,
+    setImportDialogOpen,
+    exportingStockItems,
+    setExportingStockItems,
+    assignCategoryDialogOpen,
+    setAssignCategoryDialogOpen,
+    pendingCategoryId,
+    setPendingCategoryId,
+    adjustDialogOpen,
+    setAdjustDialogOpen,
+    adjustStockItemId,
+    setAdjustStockItemId,
+    adjustLocationId,
+    setAdjustLocationId,
+    adjustQuantity,
+    setAdjustQuantity,
+    adjustType,
+    setAdjustType,
+    manageGradesOpen,
+    setManageGradesOpen,
+    newGradeName,
+    setNewGradeName,
+    editingGradeId,
+    setEditingGradeId,
+    editingGradeName,
+    setEditingGradeName,
+    manageCategoriesOpen,
+    setManageCategoriesOpen,
+    newCategoryName,
+    setNewCategoryName,
+    editingCategoryId,
+    setEditingCategoryId,
+    editingCategoryName,
+    setEditingCategoryName,
+    toast,
+    formatAmount,
+    pagedData,
     isLoading,
     isError,
     error,
     refetch,
-  } = useQuery<PagedStockItemsResponse>({
-    queryKey: pagedQueryKey,
-    queryFn: async () => {
-      const params = new URLSearchParams({ page: String(currentPage), pageSize: String(PAGE_SIZE) });
-      if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
-      if (selectedGroupFilter !== null) params.set("stockGroupId", String(selectedGroupFilter));
-      if (selectedGradeFilter !== null) params.set("gradeId", String(selectedGradeFilter));
-      if (selectedCategoryFilter !== null) params.set("categoryId", String(selectedCategoryFilter));
-      const res = await fetch(`/api/stock-items?${params}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch stock items");
-      return res.json();
-    },
+  } = step1Result;
+
+  const step2Result = useStockItemsPart1Part1Part2({
+    pagedData,
+    setSelectedIds,
+    toast,
+    setAdjustDialogOpen,
+    setAdjustStockItemId,
+    setAdjustLocationId,
+    setAdjustQuantity,
+    setAdjustType,
+    setAssignCategoryDialogOpen,
+    setPendingCategoryId,
+    setNewGradeName,
+    setEditingGradeId,
+    setEditingGradeName,
   });
-
-  const displayItems: StockItem[] = pagedData?.data ?? [];
-  const totalItems = pagedData?.total ?? 0;
-  const totalPages = pagedData?.totalPages ?? 1;
-
-  const { data: allStockItems = [], refetch: refetchAllItems } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items"],
-    enabled: false,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const { data: stockGroups = [] } = useQuery<StockGroup[]>({ queryKey: ["/api/stock-groups"] });
-  const { data: stockGrades = [] } = useQuery<StockGrade[]>({ queryKey: ["/api/stock-grades"] });
-  const { data: stockCategories = [] } = useQuery<StockCategory[]>({ queryKey: ["/api/stock-categories"] });
-  const { data: locations = [] } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
-  const { data: allAliasesRaw = [] } = useQuery<{ stockItemId: number; aliasCode: string }[]>({
-    queryKey: ["/api/stock-items/all-code-aliases"],
-    queryFn: async () => {
-      const res = await fetch("/api/stock-items/all-code-aliases", { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
-    staleTime: 60 * 1000,
-  });
-
-  const aliasMap = new Map<number, string[]>();
-  for (const alias of allAliasesRaw) {
-    if (!aliasMap.has(alias.stockItemId)) aliasMap.set(alias.stockItemId, []);
-    aliasMap.get(alias.stockItemId)!.push(alias.aliasCode);
-  }
-
-  const activeCount = displayItems.filter((item) => item.active).length;
-  const inactiveCount = displayItems.filter((item) => !item.active).length;
-
-  const deleteMutation = useMutation({
-    mutationFn: async (ids: number[]) => apiRequest("POST", "/api/stock-items/bulk-delete", { ids }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
-      setSelectedIds([]);
-      toast({ title: "Deleted", description: "Stock items deleted successfully" });
-    },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to delete stock items",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const adjustStockMutation = useMutation({
-    mutationFn: async (data: { stockItemId: number; locationId: number; quantity: number; type: "add" | "subtract" }) =>
-      apiRequest("POST", "/api/inventory/quick-adjust", data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
-      setAdjustDialogOpen(false);
-      setAdjustStockItemId("");
-      setAdjustLocationId("");
-      setAdjustQuantity("");
-      setAdjustType("add");
-      toast({ title: "Updated", description: "Stock adjusted successfully" });
-    },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message || "Failed to adjust stock", variant: "destructive" });
-    },
-  });
-
-  const assignCategoryMutation = useMutation({
-    mutationFn: async ({ ids, categoryId }: { ids: number[]; categoryId: number | null }) =>
-      apiRequest("POST", "/api/stock-items/bulk-assign-category", { ids, categoryId }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
-      setSelectedIds([]);
-      setAssignCategoryDialogOpen(false);
-      setPendingCategoryId("");
-      toast({ title: "Updated", description: "Category assigned successfully" });
-    },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Update failed",
-        description: error.message || "Failed to assign category",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const createGradeMutation = useMutation({
-    mutationFn: async (name: string) => apiRequest("POST", "/api/stock-grades", { name }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-grades"] });
-      setNewGradeName("");
-      toast({ title: "Grade created" });
-    },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const updateGradeMutation = useMutation({
-    mutationFn: async ({ id, name }: { id: number; name: string }) =>
-      apiRequest("PATCH", `/api/stock-grades/${id}`, { name }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-grades"] });
-      setEditingGradeId(null);
-      setEditingGradeName("");
-      toast({ title: "Grade updated" });
-    },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const deleteGradeMutation = useMutation({
-    mutationFn: async (id: number) => apiRequest("DELETE", `/api/stock-grades/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-grades"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
-      toast({ title: "Grade deleted" });
-    },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
-  });
+  const {
+    displayItems,
+    totalItems,
+    totalPages,
+    allStockItems,
+    refetchAllItems,
+    stockGroups,
+    stockGrades,
+    stockCategories,
+    locations,
+    aliasMap,
+    activeCount,
+    inactiveCount,
+    deleteMutation,
+    adjustStockMutation,
+    assignCategoryMutation,
+    createGradeMutation,
+    updateGradeMutation,
+    deleteGradeMutation,
+  } = step2Result;
   return {
     activeCount,
     adjustDialogOpen,

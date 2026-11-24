@@ -3,40 +3,27 @@
  *
  * POS sale creation, inventory and accounting posting.
  */
-import { randomUUID } from "node:crypto";
 import { logger } from "../../lib/logger";
-import {
-  inventoryMoney,
-  inventoryQuantity,
-  inventoryUnitCost,
-  multiplyInventoryValues,
-  subtractInventoryValues,
-  toInventoryDecimal,
-} from "../../lib/inventoryMath";
+import { inventoryMoney, inventoryQuantity } from "../../lib/inventoryMath";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { logAudit, runIntercompanyPosTransfer } from "../../routes/_helpers";
-import { stockItems, stockItemLocationPrices, salesItems } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
 import type { CreatePosSaleParams, CreatePosSaleResult, PosSaleResponseItem, PosSaleVoucher } from "./posSaleTypes";
 import { checkIdempotentSale } from "./validateSaleRequest";
-import { buildSaleAccountingLines } from "./postSaleAccounting";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
-import { lockAndDeductInventoryForSaleItem } from "./deductSaleInventory";
-import { lockAndFindExistingPosSaleTx } from "./posSaleIdempotency";
 import { isGoldenCoastPosCompany, postGoldenCoastPosAccountingTx } from "./goldenCoastPosAccounting";
 import { postSaleCogsTx } from "../accounting/perpetualInventory/saleCogs";
-import { MoneyDecimal } from "../../lib/money";
 import { spDeductionAmount, spPayableAfterDeduction } from "./spDeduction";
-import { allocatePhase9PosInvoiceTx, capturePhase9PosSaleTx } from "../../edge/phase9PosOutbox";
-import { preparePosSale } from "./createSaleServicePrepare";
+import { capturePhase9PosSaleTx } from "../../edge/phase9PosOutbox";
+import { createPosSaleStep1 } from "./createPosSaleStep1";
+import { createPosSaleStep2 } from "./createPosSaleStep2";
+import { createPosSaleStep3 } from "./createPosSaleStep3";
 
 export async function createPosSale(
   params: CreatePosSaleParams,
   companyType: { isSpCompany: boolean; isGoldenCoast?: boolean }
 ): Promise<CreatePosSaleResult> {
-  const css1 = await preparePosSale({ params, companyType });
-  if (css1.done) return css1.value;
+  const step1Result = await createPosSaleStep1(params, companyType);
+  if (step1Result.done) return step1Result.value;
   const {
     isGoldenCoast,
     currentCompanyId,
@@ -61,7 +48,7 @@ export async function createPosSale(
     effectiveShiftId,
     inventoryValidation,
     canSellNegativeStock,
-  } = css1;
+  } = step1Result;
 
   type PosSaleTxResult = { voucher: PosSaleVoucher; saleItems: PosSaleResponseItem[]; replayed: boolean };
   let goldenCoastSaleDetected = isGoldenCoast;
@@ -69,140 +56,40 @@ export async function createPosSale(
   let txResult: PosSaleTxResult;
   try {
     txResult = await db.transaction(async (tx): Promise<PosSaleTxResult> => {
-      const existing = await lockAndFindExistingPosSaleTx({
-        tx,
-        companyId: currentCompanyId,
-        clientSaleId,
-      });
-      if (existing) {
-        return { voucher: existing.voucher, saleItems: existing.saleItems, replayed: true };
-      }
-
-      // Phase 22 (B): the sale voucher goes through the central engine, which
-      // allocates its number (SV-<company>-YYYY-000001). Modern clients send
-      // clientSaleId as the retry identity; older callers have none and get a
-      // one-shot identity (the clientSaleId lock above stays the replay check).
-      const saleLines = await buildSaleAccountingLines(tx, {
-        voucherLabel: location.name,
-        grandTotal,
-        nativeZmwTotal,
-        isCreditSale,
-        accountType,
-        accountId,
-        location,
-        customerAccount,
-        companyId: currentCompanyId,
-        isSpCompany,
-        salesAccount,
-        spCtx,
-        currency: lockedPosCurrency.currency,
-        exchangeRate: lockedPosCurrency.exchangeRate,
-      });
-      const lanInvoice = lanCapture ? await allocatePhase9PosInvoiceTx(tx) : null;
-      const posted = await postErpVoucherTx(tx, {
-        companyId: currentCompanyId,
-        voucherType: "Sales",
-        ...(lanInvoice ? { voucherNumber: lanInvoice.number } : {}),
-        voucherDate,
-        description:
-          notes ||
-          (isCreditSale
-            ? `Credit Invoice Sale at ${location.name} - ${customerAccount ? customerAccount.name : undefined}`
-            : `POS Sale at ${location.name}`),
-        locationId: parsedLocationId,
-        currency: lockedPosCurrency.currency,
-        exchangeRate: lockedPosCurrency.exchangeRate,
-        lines: saleLines,
-        source: { type: "pos-sale", id: clientSaleId || `legacy-${randomUUID()}` },
-        actor: { userId, username, reason: "POS sale" },
-        metadata: {
-          locationName: location.name,
-          shiftId: effectiveShiftId,
-          clientSaleId: clientSaleId || null,
-          isCreditSale: !!isCreditSale,
+      const step2Result = await createPosSaleStep2(
+        {
+          currentCompanyId,
+          clientSaleId,
+          location,
+          grandTotal,
+          nativeZmwTotal,
+          isCreditSale,
+          accountType,
+          accountId,
+          customerAccount,
+          isSpCompany,
+          salesAccount,
+          spCtx,
+          lockedPosCurrency,
+          lanCapture,
+          voucherDate,
+          notes,
+          parsedLocationId,
+          userId,
+          username,
+          effectiveShiftId,
         },
-      });
-      const txVoucher = posted.voucher;
-      if (posted.replayed) {
-        const replayedItems = await tx.select().from(salesItems).where(eq(salesItems.voucherId, txVoucher.id));
-        return { voucher: txVoucher, saleItems: replayedItems, replayed: true };
-      }
+        tx
+      );
+      if (step2Result.done) return step2Result.value;
+      const { lanInvoice, txVoucher } = step2Result;
       voucherNumber = txVoucher.voucherNumber;
 
-      const txSaleItems = [];
-      const issueOrdinalByStockItem = new Map<number, number>();
-      let relievedTotal = new MoneyDecimal(0);
-
-      for (const validatedItem of inventoryValidation) {
-        const { item } = validatedItem;
-        const issueOrdinal = (issueOrdinalByStockItem.get(item.stockItemId) ?? 0) + 1;
-        issueOrdinalByStockItem.set(item.stockItemId, issueOrdinal);
-
-        const { costPrice, relieved } = await lockAndDeductInventoryForSaleItem(
-          tx,
-          parsedLocationId,
-          parsedLocationId,
-          validatedItem,
-          canSellNegativeStock,
-          currentCompanyId,
-          {
-            sourceId: String(txVoucher.id),
-            idempotencyKey: `pos-sale:${txVoucher.id}:rev0:issue:${item.stockItemId}:line:${issueOrdinal}`,
-          }
-        );
-
-        relievedTotal = relievedTotal.plus(relieved);
-        const [stockItem] = await tx.select().from(stockItems).where(eq(stockItems.id, item.stockItemId));
-
-        const qty = toInventoryDecimal(item.quantity);
-        const sellingPrice = toInventoryDecimal(item.rate);
-        const costPriceDecimal = toInventoryDecimal(costPrice);
-        const totalSales = multiplyInventoryValues(qty, sellingPrice);
-        const totalCost = multiplyInventoryValues(qty, costPriceDecimal);
-        const profit = subtractInventoryValues(totalSales, totalCost);
-
-        const [locPrice] = await tx
-          .select()
-          .from(stockItemLocationPrices)
-          .where(
-            and(
-              eq(stockItemLocationPrices.stockItemId, item.stockItemId),
-              eq(stockItemLocationPrices.locationId, parsedLocationId)
-            )
-          )
-          .limit(1);
-        const configuredPrice = toInventoryDecimal(locPrice?.sellingPrice || stockItem?.sellingPrice);
-
-        await tx.insert(salesItems).values({
-          voucherId: txVoucher.id,
-          stockItemId: item.stockItemId,
-          quantity: inventoryQuantity(qty),
-          sellingPrice: inventoryUnitCost(sellingPrice),
-          costPrice: inventoryUnitCost(costPriceDecimal),
-          totalSales: inventoryMoney(totalSales),
-          totalCost: inventoryMoney(totalCost),
-          profit: inventoryMoney(profit),
-          configuredPrice: inventoryUnitCost(configuredPrice),
-          // Wave 11: the exact value the issue relieved (the COGS journal's
-          // amount), what a reversal restores. cost_price / total_cost stay the
-          // sale's costing at the pre-sale average rate, a display and profit
-          // figure; the sub-ledger and the ledger move by value_moved.
-          valueMoved: inventoryMoney(relieved),
-        });
-
-        const profitPerUnit = subtractInventoryValues(sellingPrice, configuredPrice);
-        const totalProfitVsConfigured = multiplyInventoryValues(profitPerUnit, qty);
-
-        txSaleItems.push({
-          ...item,
-          stockItemName: stockItem?.name || "",
-          stockItemCode: stockItem?.code || "",
-          amount: inventoryMoney(totalSales),
-          configuredPrice: inventoryMoney(configuredPrice),
-          profitPerUnit: inventoryMoney(profitPerUnit),
-          totalProfitVsConfigured: inventoryMoney(totalProfitVsConfigured),
-        });
-      }
+      const step3Result = await createPosSaleStep3(
+        { inventoryValidation, parsedLocationId, canSellNegativeStock, currentCompanyId, txVoucher },
+        tx
+      );
+      const { txSaleItems, relievedTotal } = step3Result;
 
       goldenCoastSaleDetected = isGoldenCoast || (isSpCompany && (await isGoldenCoastPosCompany(tx, currentCompanyId)));
       if (goldenCoastSaleDetected && !isCreditSale) {

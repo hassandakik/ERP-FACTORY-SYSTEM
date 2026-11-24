@@ -1,27 +1,15 @@
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import {
-  ArrowLeft,
-  DollarSign,
-  Calendar,
-  Phone,
-  Loader2,
-  Pencil,
-  TrendingUp,
-  TrendingDown,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowLeft, Loader2, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getAvatarColor, getInitials } from "@/pages/factory/factoryworkers/utils";
-import { PersonStatusBadge } from "@/pages/factory/people/PeopleRoster";
+import { getAvatarColor } from "@/pages/factory/factoryworkers/utils";
 import { fmt } from "./FactoryEmployeeDetailTypes";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
-import { FactoryEmployeeDetailDialogSection, FactoryEmployeeDetailSection } from "./FactoryEmployeeDetailDialogSection";
+import { FactoryEmployeeDetailDialogSection } from "./FactoryEmployeeDetailDialogSection";
+import { FactoryEmployeeDetailSection1 } from "./FactoryEmployeeDetailSection1";
+import { FactoryEmployeeDetailSection2 } from "./FactoryEmployeeDetailSection2";
 
 export default function FactoryEmployeeDetail() {
   const {
@@ -118,138 +106,30 @@ export default function FactoryEmployeeDetail() {
         <ArrowLeft className="h-4 w-4" />
       </Button>
 
-      <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
-        {/* Left Summary Card */}
-        <div className="w-full lg:w-72 shrink-0 space-y-4">
-          <Card>
-            <CardContent className="p-5 space-y-4">
-              <div className="flex flex-col items-center text-center gap-3">
-                <Avatar className={`h-20 w-20 text-lg font-bold ${avatarColor}`}>
-                  <AvatarFallback className={`text-lg font-bold ${avatarColor}`} data-testid="text-employee-avatar">
-                    {getInitials(fullName)}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <h2 className="font-bold text-lg leading-tight" data-testid="text-employee-name">
-                    {fullName}
-                  </h2>
-                  {employee.department && <p className="text-sm text-muted-foreground mt-0.5">{employee.department}</p>}
-                </div>
-                <PersonStatusBadge active={employee.active} data-testid="badge-employee-status" />
-              </div>
-
-              <div className="border-t pt-3 space-y-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground text-xs">Code</span>
-                  <span className="font-mono text-xs ml-auto" data-testid="text-employee-code">
-                    {employee.code}
-                  </span>
-                </div>
-                {employee.phone && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="text-xs ml-auto" data-testid="text-employee-phone">
-                      {employee.phone}
-                    </span>
-                  </div>
-                )}
-                {employee.joinDate && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="text-xs ml-auto">Joined {formatDate(employee.joinDate)}</span>
-                  </div>
-                )}
-                <div className="flex items-center gap-2 text-sm">
-                  <DollarSign className="h-3 w-3 text-muted-foreground shrink-0" />
-                  <span className="text-xs font-mono ml-auto">{fmt(employee.monthlySalary)} / mo</span>
-                </div>
-              </div>
-
-              <div className="border-t pt-3 space-y-2">
-                <div className="text-center">
-                  <div className="text-xs text-muted-foreground mb-1">Current Balance</div>
-                  <div
-                    className={`text-xl font-bold font-mono ${balance < 0 ? "text-red-600 dark:text-red-400" : balance > 0 ? "text-green-600 dark:text-green-400" : ""}`}
-                    data-testid="text-employee-balance"
-                  >
-                    {fmt(employee.currentBalance)}
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs text-center">
-                  <div>
-                    <div className="text-muted-foreground">Deposits</div>
-                    <div className="font-mono font-medium text-green-600 dark:text-green-400">
-                      {fmt(employee.totalDeposits)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground">Withdrawn</div>
-                    <div className="font-mono font-medium text-red-600 dark:text-red-400">
-                      {fmt(employee.totalWithdrawals)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {recordChanges.allowed && (
-                <div className="border-t pt-3 space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => {
-                      setEditForm({
-                        firstName: employee.firstName,
-                        lastName: employee.lastName,
-                        department: employee.department || "",
-                        phone: employee.phone || "",
-                        monthlySalary: employee.monthlySalary || "",
-                      });
-                      setEditOpen(true);
-                    }}
-                    data-testid="button-edit-employee"
-                  >
-                    <Pencil className="h-3.5 w-3.5 mr-2" />
-                    Edit
-                  </Button>
-                  {isDeveloper && (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => wrapAdminAction(() => recalcMutation.mutate(), "Recalculate Balance")}
-                      disabled={recalcMutation.isPending}
-                      data-testid="button-recalculate-balance"
-                    >
-                      {recalcMutation.isPending ? (
-                        <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
-                      ) : (
-                        <RefreshCw className="h-3.5 w-3.5 mr-2" />
-                      )}
-                      Recalculate
-                    </Button>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <FactoryEmployeeDetailSection
-          activeTab={activeTab}
-          employee={employee}
-          exportBusy={exportBusy}
-          exportStatement={exportStatement}
-          formatDate={formatDate}
-          fullName={fullName}
-          refetchStatement={refetchStatement}
-          setRequestedTab={setRequestedTab}
-          showAdvancesTab={showAdvancesTab}
-          showAttendanceTab={showAttendanceTab}
-          statement={statement}
-          statementRows={statementRows}
-          stmtError={stmtError}
-          stmtLoading={stmtLoading}
-        />
-      </div>
+      <FactoryEmployeeDetailSection1
+        avatarColor={avatarColor}
+        fullName={fullName}
+        employee={employee}
+        formatDate={formatDate}
+        balance={balance}
+        recordChanges={recordChanges}
+        setEditForm={setEditForm}
+        setEditOpen={setEditOpen}
+        isDeveloper={isDeveloper}
+        wrapAdminAction={wrapAdminAction}
+        recalcMutation={recalcMutation}
+        activeTab={activeTab}
+        exportBusy={exportBusy}
+        exportStatement={exportStatement}
+        refetchStatement={refetchStatement}
+        setRequestedTab={setRequestedTab}
+        showAdvancesTab={showAdvancesTab}
+        showAttendanceTab={showAttendanceTab}
+        statement={statement}
+        statementRows={statementRows}
+        stmtError={stmtError}
+        stmtLoading={stmtLoading}
+      />
 
       <FactoryEmployeeDetailDialogSection
         editForm={editForm}
@@ -346,91 +226,23 @@ export default function FactoryEmployeeDetail() {
       </Dialog>
 
       {/* Withdrawal Dialog */}
-      <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>New Withdrawal for {fullName}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <Label>Amount *</Label>
-              <Input
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={withdrawAmount}
-                onChange={(e) => setWithdrawAmount(e.target.value)}
-                placeholder="0.00"
-                data-testid="input-withdraw-amount"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Date *</Label>
-              <Input
-                type="date"
-                value={withdrawDate}
-                onChange={(e) => setWithdrawDate(e.target.value)}
-                data-testid="input-withdraw-date"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Cash Account *</Label>
-              <UnifiedAccountPicker
-                value={withdrawCashAccountId}
-                onChange={setWithdrawCashAccountId}
-                options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
-                placeholder="Select cash account"
-                testId="select-cash-account"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Notes</Label>
-              <Input
-                value={withdrawNotes}
-                onChange={(e) => setWithdrawNotes(e.target.value)}
-                placeholder="Optional notes"
-                data-testid="input-withdraw-notes"
-              />
-            </div>
-            <div className="bg-muted/50 rounded-md p-3 text-sm space-y-1">
-              <div className="font-medium text-xs text-muted-foreground mb-1">Accounting Entry</div>
-              <div className="flex justify-between">
-                <span>DR: Employee Account ({employee.code})</span>
-                <span className="font-mono">{fmt(withdrawAmount || 0)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>CR: Cash</span>
-                <span className="font-mono">{fmt(withdrawAmount || 0)}</span>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Note: Withdrawals are allowed even if they result in a negative balance.
-            </p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setWithdrawOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => wrapAdminAction(() => withdrawMutation.mutate(), "Post Withdrawal")}
-              disabled={withdrawMutation.isPending || !withdrawAmount || !withdrawCashAccountId}
-              data-testid="button-confirm-withdraw"
-            >
-              {withdrawMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Posting...
-                </>
-              ) : (
-                <>
-                  <TrendingDown className="h-4 w-4 mr-2" />
-                  Post Withdrawal
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FactoryEmployeeDetailSection2
+        withdrawOpen={withdrawOpen}
+        setWithdrawOpen={setWithdrawOpen}
+        fullName={fullName}
+        withdrawAmount={withdrawAmount}
+        setWithdrawAmount={setWithdrawAmount}
+        withdrawDate={withdrawDate}
+        setWithdrawDate={setWithdrawDate}
+        withdrawCashAccountId={withdrawCashAccountId}
+        setWithdrawCashAccountId={setWithdrawCashAccountId}
+        cashAccounts={cashAccounts}
+        withdrawNotes={withdrawNotes}
+        setWithdrawNotes={setWithdrawNotes}
+        employee={employee}
+        wrapAdminAction={wrapAdminAction}
+        withdrawMutation={withdrawMutation}
+      />
       {AdminDialog}
     </div>
   );

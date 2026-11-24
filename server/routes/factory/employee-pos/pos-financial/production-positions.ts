@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
@@ -18,12 +18,8 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
-import {
-  DATE_RE,
-  getPositionState,
-  replaceMemberships,
-  type ProductionPositionRuleValues,
-} from "./production-positions-helpers";
+import { DATE_RE, getPositionState, replaceMemberships } from "./production-positions-helpers";
+import { writeRuleVersion } from "./production-positions-parts";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const actor = (req: import("express").Request) =>
@@ -87,53 +83,6 @@ async function validateWorkers(companyId: number, ids: number[]) {
   if (workers.length !== unique.length)
     throw new Error("One or more selected workers are inactive or belong to another company");
   return unique;
-}
-
-async function writeRuleVersion(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
-  companyId: number,
-  positionId: number,
-  effectiveFrom: string,
-  values: ProductionPositionRuleValues,
-  createdBy: string
-) {
-  const [current] = await tx
-    .select()
-    .from(factoryProductionPositionRules)
-    .where(
-      and(
-        eq(factoryProductionPositionRules.companyId, companyId),
-        eq(factoryProductionPositionRules.positionId, positionId),
-        isNull(factoryProductionPositionRules.effectiveTo)
-      )
-    )
-    .orderBy(desc(factoryProductionPositionRules.effectiveFrom))
-    .limit(1);
-
-  if (current && effectiveFrom < current.effectiveFrom) {
-    throw new Error(`Effective date cannot be before the current rule start (${current.effectiveFrom})`);
-  }
-  if (current && effectiveFrom === current.effectiveFrom) {
-    await tx
-      .update(factoryProductionPositionRules)
-      .set({ ...values, updatedAt: new Date() })
-      .where(eq(factoryProductionPositionRules.id, current.id));
-    return;
-  }
-  if (current) {
-    await tx
-      .update(factoryProductionPositionRules)
-      .set({ effectiveTo: effectiveFrom, updatedAt: new Date() })
-      .where(eq(factoryProductionPositionRules.id, current.id));
-  }
-  await tx.insert(factoryProductionPositionRules).values({
-    companyId,
-    positionId,
-    effectiveFrom,
-    effectiveTo: null,
-    ...values,
-    createdBy,
-  });
 }
 
 export function registerProductionPositionRoutes(app: Express) {

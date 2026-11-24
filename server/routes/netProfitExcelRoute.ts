@@ -7,185 +7,40 @@ import { storage } from "../storage";
 import { requireAuth } from "../auth";
 import { logAudit } from "./_helpers";
 import { calculateNetPositionAsOf } from "../helpers/calculateNetPositionAsOf";
-import { vouchers, voucherEntries, salesItems } from "@shared/schema";
-import { eq, and, inArray, sql, isNull, gte, lte } from "drizzle-orm";
 import {
   computeBalancesFromEntries,
   computeStats,
   fmtMonthLabel,
-  netProfitSection,
   writeSheet,
   writeSummarySheet,
-  type NetProfitBalanceEntry,
   type NetProfitSheetContext,
 } from "./netProfitExcelSheets";
-import type Decimal from "decimal.js";
-import { MoneyDecimal, sumMoney, toMoney } from "../lib/money";
-import { ledgerCarriesStock } from "../services/accounting/perpetualInventory/reportBasis";
+import { sumMoney, toMoney } from "../lib/money";
 import { companyStockValue } from "../services/inventory/stockValuation";
-import { voucherBookedOnSql } from "../services/accounting/balances/partyLineRules";
-import { notFiscalClosingVoucherSql } from "../services/accounting/balances/periodReportRules";
+import { handleGetReportsNetProfitExcelStep1 } from "./handleGetReportsNetProfitExcelStep1";
 
 export function registerNetProfitExcelRoute(app: Express) {
   app.get("/api/reports/net-profit-excel", requireAuth, async (req, res) => {
     try {
-      const role = req.user?.role;
-      const isAdminOrDev = role === "Admin" || role === "Developer";
-      const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
-      const companyId = isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-      const allCompanies = await storage.getAllCompanies();
-      const company = allCompanies.find((c) => c.id === companyId);
-      const companyName = company?.name || "Company";
-
-      const startDate = req.query.startDate ? new Date(req.query.startDate as string) : null;
-      const endDate = req.query.endDate ? new Date(req.query.endDate as string) : null;
-      const periodLabel = (req.query.periodLabel as string) || "All Time";
-      // Perpetual inventory (wave 8.5): when the ledger carries the stock as of the
-      // period end, cost of sales is in the ledger (COGS) and the periodic opening
-      // and closing stock terms, and the computed stock in net position, drop out.
-      const ledgerStock = await ledgerCarriesStock(companyId, endDate ? endDate.toISOString().split("T")[0] : null);
-
-      const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
-
-      // Fetch period vouchers WITH their dates for monthly grouping. The fiscal
-      // closing journal is not period profit (wave 17 A).
-      const voucherConditions = [
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
-        notFiscalClosingVoucherSql,
-      ];
-      // One date basis with the engine (wave 13, R2): a voucher counts from
-      // COALESCE(effective_date, voucher_date), for the period and its months.
-      if (startDate) voucherConditions.push(gte(voucherBookedOnSql, startDate.toISOString().split("T")[0]));
-      if (endDate) voucherConditions.push(lte(voucherBookedOnSql, endDate.toISOString().split("T")[0]));
-
-      const allPeriodVouchers = await db
-        .select({ id: vouchers.id, voucherDate: sql`${voucherBookedOnSql}::text`.mapWith(String) })
-        .from(vouchers)
-        .where(and(...voucherConditions))
-        .execute();
-
-      // Group voucher IDs by YYYY-MM
-      const vouchersByMonth = new Map<string, number[]>();
-      for (const v of allPeriodVouchers) {
-        const mk = String(v.voucherDate).slice(0, 7);
-        if (!vouchersByMonth.has(mk)) vouchersByMonth.set(mk, []);
-        vouchersByMonth.get(mk)!.push(v.id);
-      }
-      const sortedMonths = Array.from(vouchersByMonth.keys()).sort();
-
-      // Fetch ALL entries for ALL period vouchers at once.
-      // COALESCE(base_debit_amount, debit_amount): uses historical USD base when available.
-      const allPeriodVoucherIds = allPeriodVouchers.map((v) => v.id);
-      const allPeriodEntries =
-        allPeriodVoucherIds.length > 0
-          ? await db
-              .select({
-                ledgerAccountId: voucherEntries.ledgerAccountId,
-                voucherId: voucherEntries.voucherId,
-                debitAmount: sql<string>`COALESCE("voucher_entries"."base_debit_amount", "voucher_entries"."debit_amount")`,
-                creditAmount: sql<string>`COALESCE("voucher_entries"."base_credit_amount", "voucher_entries"."credit_amount")`,
-              })
-              .from(voucherEntries)
-              .where(inArray(voucherEntries.voucherId, allPeriodVoucherIds))
-              .execute()
-          : [];
-
-      // Map entries by voucherId for fast monthly lookup
-      const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();
-      for (const e of allPeriodEntries) {
-        if (!entriesByVoucherId.has(e.voucherId)) entriesByVoucherId.set(e.voucherId, []);
-        entriesByVoucherId.get(e.voucherId)!.push(e);
-      }
-
-      // Fetch ALL sales with dates for the period
-      const salesConditions = [
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
-      ];
-      if (startDate) salesConditions.push(gte(voucherBookedOnSql, startDate.toISOString().split("T")[0]));
-      if (endDate) salesConditions.push(lte(voucherBookedOnSql, endDate.toISOString().split("T")[0]));
-      const allSalesRows = await db
-        .select({ voucherDate: sql`${voucherBookedOnSql}::text`.mapWith(String), total: salesItems.totalSales })
-        .from(salesItems)
-        .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
-        .where(and(...salesConditions))
-        .execute();
-
-      // Group POS sales by month
-      const ZERO = new MoneyDecimal(0);
-      const salesByMonth = new Map<string, Decimal>();
-      let totalSalesAll = ZERO;
-      for (const s of allSalesRows) {
-        const mk = String(s.voucherDate).slice(0, 7);
-        const v = toMoney(s.total);
-        salesByMonth.set(mk, (salesByMonth.get(mk) ?? ZERO).plus(v));
-        totalSalesAll = totalSalesAll.plus(v);
-      }
-
-      // ERP voucher-based income: the income accounts read through the sales
-      // total (SALES-named and uncategorised income, netProfitSection
-      // "salesAccount") that appear in non-POS vouchers. Direct and indirect
-      // income have their own sections.
-      const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
-      const importChargesIds = new Set<number>();
-      if (importChargesParent) {
-        importChargesIds.add(importChargesParent.id);
-        companyAccounts.forEach((acc) => {
-          if (acc.parentId === importChargesParent.id) importChargesIds.add(acc.id);
-        });
-      }
-      const xlsxMissedIncomeAccounts = companyAccounts.filter(
-        (acc) => netProfitSection(acc, importChargesIds) === "salesAccount"
-      );
-      // Re-fetch pos voucher IDs for the period to exclude from ERP income calculation
-      const posPeriodVouchersXlsx =
-        allPeriodVoucherIds.length > 0 && xlsxMissedIncomeAccounts.length > 0
-          ? await db
-              .select({ voucherId: salesItems.voucherId })
-              .from(salesItems)
-              .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
-              .where(and(...salesConditions))
-              .execute()
-          : [];
-      const posVIdSetXlsx = new Set(posPeriodVouchersXlsx.map((r) => r.voucherId));
-      const nonPosVIdsXlsx = allPeriodVoucherIds.filter((id) => !posVIdSetXlsx.has(id));
-
-      // Map voucherId → voucherDate for nonPosVouchers
-      const voucherDateMap = new Map<number, string>();
-      for (const v of allPeriodVouchers) voucherDateMap.set(v.id, v.voucherDate as string);
-
-      if (xlsxMissedIncomeAccounts.length > 0 && nonPosVIdsXlsx.length > 0) {
-        const missedAccIdsXlsx = xlsxMissedIncomeAccounts.map((a) => a.id);
-        const erpIncEntries = await db
-          .select({
-            ledgerAccountId: voucherEntries.ledgerAccountId,
-            voucherId: voucherEntries.voucherId,
-            debitAmount: sql<string>`COALESCE("voucher_entries"."base_debit_amount", "voucher_entries"."debit_amount")`,
-            creditAmount: sql<string>`COALESCE("voucher_entries"."base_credit_amount", "voucher_entries"."credit_amount")`,
-          })
-          .from(voucherEntries)
-          .where(
-            and(
-              inArray(voucherEntries.voucherId, nonPosVIdsXlsx),
-              inArray(voucherEntries.ledgerAccountId, missedAccIdsXlsx)
-            )
-          )
-          .execute();
-        for (const e of erpIncEntries) {
-          const net = toMoney(e.creditAmount).minus(toMoney(e.debitAmount));
-          if (net.abs().lessThan(0.001)) continue;
-          const vDate = voucherDateMap.get(e.voucherId);
-          if (!vDate) continue;
-          const mk = vDate.slice(0, 7);
-          salesByMonth.set(mk, (salesByMonth.get(mk) ?? ZERO).plus(net));
-          totalSalesAll = totalSalesAll.plus(net);
-        }
-      }
+      const step1Result = await handleGetReportsNetProfitExcelStep1(req, res);
+      if (step1Result.done) return step1Result.value;
+      const {
+        companyId,
+        companyName,
+        startDate,
+        endDate,
+        periodLabel,
+        ledgerStock,
+        companyAccounts,
+        vouchersByMonth,
+        sortedMonths,
+        allPeriodEntries,
+        entriesByVoucherId,
+        ZERO,
+        salesByMonth,
+        totalSalesAll,
+        importChargesIds,
+      } = step1Result;
 
       // Opening and closing stock (wave 11): the one stock valuation
       // (stockValuation.ts, SUM(total_value), negative stock not subtracting).

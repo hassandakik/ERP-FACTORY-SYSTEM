@@ -1,10 +1,10 @@
-import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { rewriteCssColorMix } from "../build/cssColorMixRewrite";
 import { cssColorMixPlugin } from "../build/viteCssColorMixPlugin";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
-const sidebarCss = fs.readFileSync(path.join(process.cwd(), "client/src/styles/pos-sidebar-modern.css"), "utf8");
+const sidebarCss = readModuleFamily(path.join(process.cwd(), "client/src/styles/pos-sidebar-modern.css"));
 
 describe("build-time color-mix rewrite", () => {
   it("turns mixes with transparent into slash-alpha hsl that html2canvas can parse", () => {

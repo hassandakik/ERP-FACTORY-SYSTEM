@@ -1,40 +1,7 @@
-import type { PostingSourceIdentity } from "../../services/accounting/centralPostingEngine";
-import { insertInfrastructureVoucher } from "../../services/accounting/infrastructureVoucherIdentity";
-import { eq, and, isNull, sql } from "drizzle-orm";
-import { db, pool } from "../../db";
-import * as schema from "@shared/schema";
-import type { Voucher, InsertVoucher } from "@shared/schema";
-import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
+import { pool } from "../../db";
 import { consolidatedHadiRentLedgerPredicate } from "../../services/rental/hadiRentExpenseConsolidation";
-
-/**
- * One statement line: a voucher's postings against a single account, already
- * summed and cast to text by the query. Amount columns are numeric-as-text; the
- * base columns are null when the voucher predates dual-currency capture.
- */
-export type AccountStatementEntryRow = {
-  voucherId: number;
-  entryId: number;
-  debitAmount: string;
-  creditAmount: string;
-  transactionDebitAmount: string;
-  transactionCreditAmount: string;
-  baseDebitAmount: string | null;
-  baseCreditAmount: string | null;
-  transactionCurrency: string | null;
-  historicalExchangeRate: string | null;
-  rateConvention: string | null;
-  narration: string | null;
-  voucherNumber: string;
-  voucherType: string;
-  voucherDate: string;
-  voucherDescription: string | null;
-  currency: string | null;
-  companyId: number;
-};
-
-/** Positional parameters bound into the statement queries below. */
-type StatementQueryParams = (string | number)[];
+import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
+import type { AccountStatementEntryRow, StatementQueryParams } from "./vouchersTypes";
 
 /**
  * The balance engine's line ownership for the bank, fixed-asset and employee
@@ -46,32 +13,18 @@ const BANK_OWNED_LINE = higherPriorityTargetsAbsent("ve", "bank_account_id");
 const FIXED_ASSET_OWNED_LINE = higherPriorityTargetsAbsent("ve", "fixed_asset_id");
 const EMPLOYEE_OWNED_LINE = higherPriorityTargetsAbsent("ve", "employee_id");
 
-export async function getVoucherById(id: number): Promise<Voucher | undefined> {
-  const [voucher] = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, id));
-  return voucher;
-}
+/**
+ * The supplier's own lines, on the balance engine's attribution (wave 13): a
+ * supplier-tagged line on a ledger account, bank or fixed asset belongs to
+ * that account, so an account statement (`ownedOnly`) never lists a line the
+ * account also counts. Without it every supplier-tagged line is returned: the
+ * unified supplier ledger and the supplier-partner reconciliation read
+ * supplier-tagged payable evidence on the SP payable accounts by design.
+ */
+const SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent("ve", "supplier_id");
 
-export async function getVouchersByDateRange(
-  companyId: number,
-  startDate: string,
-  endDate: string
-): Promise<Voucher[]> {
-  const vouchers = await db
-    .select()
-    .from(schema.vouchers)
-    .where(
-      and(
-        eq(schema.vouchers.companyId, companyId),
-        sql`${schema.vouchers.voucherDate} >= ${startDate}`,
-        sql`${schema.vouchers.voucherDate} <= ${endDate}`,
-        isNull(schema.vouchers.deletedAt),
-        sql`${schema.vouchers.voucherNumber} NOT LIKE 'SP-OTW-REV-%'`,
-        sql`${schema.vouchers.voucherNumber} NOT LIKE 'SP-STOCK-%'`,
-        sql`${schema.vouchers.voucherNumber} NOT LIKE 'SP-OPNSTK-%'`
-      )
-    );
-  return vouchers;
-}
+export type { AccountStatementEntryRow };
+export { createVoucher, getVoucherById, getVoucherEntriesByVoucher, getVouchersByDateRange } from "./vouchersPart2";
 
 export async function getVoucherEntriesByLedger(
   ledgerAccountId: number,
@@ -253,16 +206,6 @@ export async function getVoucherEntriesByFixedAsset(
   return result.rows;
 }
 
-/**
- * The supplier's own lines, on the balance engine's attribution (wave 13): a
- * supplier-tagged line on a ledger account, bank or fixed asset belongs to
- * that account, so an account statement (`ownedOnly`) never lists a line the
- * account also counts. Without it every supplier-tagged line is returned: the
- * unified supplier ledger and the supplier-partner reconciliation read
- * supplier-tagged payable evidence on the SP payable accounts by design.
- */
-const SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent("ve", "supplier_id");
-
 export async function getVoucherEntriesBySupplier(
   supplierId: number,
   companyId?: number,
@@ -374,85 +317,4 @@ export async function getVoucherEntriesByEmployee(
     params
   );
   return result.rows;
-}
-
-export async function createVoucher(
-  voucher: InsertVoucher & { postingSource: PostingSourceIdentity }
-): Promise<Voucher> {
-  const { postingSource, ...voucherFields } = voucher;
-  const { voucher: created } = await insertInfrastructureVoucher(db, voucherFields, postingSource, voucherFields);
-  return created;
-}
-
-export async function getVoucherEntriesByVoucher(voucherId: number) {
-  const entries = await db
-    .select({
-      id: schema.voucherEntries.id,
-      voucherId: schema.voucherEntries.voucherId,
-      ledgerAccountId: schema.voucherEntries.ledgerAccountId,
-      bankAccountId: schema.voucherEntries.bankAccountId,
-      fixedAssetId: schema.voucherEntries.fixedAssetId,
-      supplierId: schema.voucherEntries.supplierId,
-      employeeId: schema.voucherEntries.employeeId,
-      factorySupplierId: schema.voucherEntries.factorySupplierId,
-      debitAmount: schema.voucherEntries.debitAmount,
-      creditAmount: schema.voucherEntries.creditAmount,
-      narration: schema.voucherEntries.narration,
-      createdAt: schema.voucherEntries.createdAt,
-      // Dual-currency fields (nullable for pre-backfill rows)
-      transactionCurrency: schema.voucherEntries.transactionCurrency,
-      transactionDebitAmount: schema.voucherEntries.transactionDebitAmount,
-      transactionCreditAmount: schema.voucherEntries.transactionCreditAmount,
-      baseDebitAmount: schema.voucherEntries.baseDebitAmount,
-      baseCreditAmount: schema.voucherEntries.baseCreditAmount,
-      historicalExchangeRate: schema.voucherEntries.historicalExchangeRate,
-      rateConvention: schema.voucherEntries.rateConvention,
-      accountName: schema.ledgerAccounts.name,
-      accountCode: schema.ledgerAccounts.code,
-      bankAccountName: schema.bankAccounts.name,
-      bankAccountCode: schema.bankAccounts.code,
-      fixedAssetName: schema.fixedAssets.name,
-      fixedAssetCode: schema.fixedAssets.code,
-      supplierName: schema.suppliers.legalName,
-      supplierCode: schema.suppliers.code,
-      employeeFirstName: schema.employees.firstName,
-      employeeLastName: schema.employees.lastName,
-      employeeCode: schema.employees.code,
-      factorySupplierName: schema.factorySuppliers.name,
-      customerName: schema.customers.legalName,
-      customerId: schema.voucherEntries.customerId,
-    })
-    .from(schema.voucherEntries)
-    .leftJoin(schema.ledgerAccounts, eq(schema.voucherEntries.ledgerAccountId, schema.ledgerAccounts.id))
-    .leftJoin(schema.bankAccounts, eq(schema.voucherEntries.bankAccountId, schema.bankAccounts.id))
-    .leftJoin(schema.fixedAssets, eq(schema.voucherEntries.fixedAssetId, schema.fixedAssets.id))
-    .leftJoin(schema.suppliers, eq(schema.voucherEntries.supplierId, schema.suppliers.id))
-    .leftJoin(schema.employees, eq(schema.voucherEntries.employeeId, schema.employees.id))
-    .leftJoin(schema.factorySuppliers, eq(schema.voucherEntries.factorySupplierId, schema.factorySuppliers.id))
-    .leftJoin(schema.customers, eq(schema.voucherEntries.customerId, schema.customers.id))
-    .where(eq(schema.voucherEntries.voucherId, voucherId));
-
-  return entries.map((entry) => {
-    const employeeName =
-      entry.employeeFirstName && entry.employeeLastName ? `${entry.employeeFirstName} ${entry.employeeLastName}` : null;
-    return {
-      ...entry,
-      accountName:
-        entry.accountName ||
-        entry.bankAccountName ||
-        entry.fixedAssetName ||
-        entry.supplierName ||
-        entry.factorySupplierName ||
-        employeeName ||
-        entry.customerName ||
-        "Unknown Account",
-      accountCode:
-        entry.accountCode ||
-        entry.bankAccountCode ||
-        entry.fixedAssetCode ||
-        entry.supplierCode ||
-        entry.employeeCode ||
-        "-",
-    };
-  });
 }

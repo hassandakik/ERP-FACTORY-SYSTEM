@@ -1,3 +1,5 @@
+import { MAX_LINES, ref, plainObject, snapshotKey, snapshot } from "./phase9StockTransferWorkflowEnvelopeHelpers.mjs";
+
 /**
  * Phase 9 (owner-approved plan 2026-11-05, batch 3): changes to an existing
  * stock transfer made on the factory LAN server during an outage. The changes
@@ -18,9 +20,6 @@
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const QUANTITY = /^(?:0|[1-9][0-9]{0,14})\.[0-9]{3}$/;
-const MAX_REF = 2147483647;
-const MAX_LINES = 500;
 
 export const PHASE9_STOCK_TRANSFER_EDIT_KIND = "stock.transfer-edit.v1";
 export const PHASE9_STOCK_TRANSFER_FINALIZE_KIND = "stock.transfer-finalize.v1";
@@ -34,19 +33,6 @@ export class Phase9StockTransferWorkflowRefusal extends Error {
     super(code);
     this.name = "Phase9StockTransferWorkflowRefusal";
   }
-}
-
-function ref(value) {
-  return Number.isSafeInteger(value) && value > 0 && value <= MAX_REF;
-}
-
-function plainObject(value, fields) {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Object.keys(value).sort().join(",") === [...fields].sort().join(",")
-  );
 }
 
 function validDay(date) {
@@ -99,47 +85,6 @@ function recordRef(value, localKey, cloudKey) {
     return { origin: "cloud", [cloudKey]: value[cloudKey] };
   }
   return null;
-}
-
-const SNAPSHOT_LINE_FIELDS = ["quantity", "sourceLocationId", "stockItemId"];
-
-function snapshotKey(line) {
-  return `${line.sourceLocationId}:${line.stockItemId}:${line.quantity}`;
-}
-
-/** The transfer as the factory saw it: destination, lifecycle flags and lines (sorted). */
-function snapshot(value) {
-  if (
-    !plainObject(value, ["destinationLocationId", "inventoryApplied", "lines", "optional"]) ||
-    !ref(value.destinationLocationId) ||
-    typeof value.inventoryApplied !== "boolean" ||
-    typeof value.optional !== "boolean" ||
-    !Array.isArray(value.lines) ||
-    value.lines.length > MAX_LINES
-  ) {
-    return null;
-  }
-  const lines = [];
-  for (const line of value.lines) {
-    if (
-      !plainObject(line, SNAPSHOT_LINE_FIELDS) ||
-      !ref(line.sourceLocationId) ||
-      !ref(line.stockItemId) ||
-      typeof line.quantity !== "string" ||
-      !QUANTITY.test(line.quantity)
-    ) {
-      return null;
-    }
-    lines.push({ sourceLocationId: line.sourceLocationId, stockItemId: line.stockItemId, quantity: line.quantity });
-  }
-  const sorted = [...lines].sort((a, b) => (snapshotKey(a) < snapshotKey(b) ? -1 : 1));
-  if (sorted.some((line, index) => snapshotKey(line) !== snapshotKey(lines[index]))) return null;
-  return {
-    destinationLocationId: value.destinationLocationId,
-    optional: value.optional,
-    inventoryApplied: value.inventoryApplied,
-    lines,
-  };
 }
 
 /** Build a snapshot from database rows (LAN capture and cloud comparison use the same rule). */

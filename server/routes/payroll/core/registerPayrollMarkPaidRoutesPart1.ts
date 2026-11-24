@@ -1,6 +1,6 @@
 // Extracted from ./mark-paid.ts
 import type { Express, Request, Response } from "express";
-import { parseId, parseOptionalId } from "../../../lib/parseId";
+import { parseId } from "../../../lib/parseId";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { payrollMarkPaidInput } from "./payrollCoreSchemas";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -10,6 +10,7 @@ import { requireAuth } from "../../../auth";
 import { eq, and, gte, lte, inArray } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, factoryAttendance } from "@shared/schema";
 import { findOrCreateLedger, getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
+import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
 import type Decimal from "decimal.js";
 import { postErpVoucherTx } from "../../../services/accounting/erpVoucherPosting";
 import {
@@ -124,7 +125,7 @@ export async function writePayrollPaymentDaybook(
 export function registerPayrollMarkPaidRoutesPart1(app: Express) {
   app.get("/api/factory/payrolls/:id/detail", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
+      const companyId = getFactoryCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
@@ -160,11 +161,14 @@ export function registerPayrollMarkPaidRoutesPart1(app: Express) {
     validateRequest(payrollMarkPaidInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { id } = validatedInput(req, payrollMarkPaidInput).params;
         const cashAccountId = req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
         const paymentDate = req.body.paymentDate || getClientDate(req);
+        // Another company's account answers like a missing one, before anything is written.
+        if (cashAccountId && !(await allLedgerAccountsOwned(companyId, [cashAccountId])))
+          return res.status(400).json({ message: "Cash account not found" });
 
         const pendingGuard = await ensureNoPendingProductionBonuses(Number(companyId), [id]);
         if (!pendingGuard.ok) return res.status(pendingGuard.status).json(pendingGuard);

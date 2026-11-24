@@ -1,11 +1,7 @@
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
 import { Redirect } from "wouter";
-import { PageHeader } from "@/components/PageHeader";
-import { Printer, AlertTriangle, Tag } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ExportButton } from "@/components/export/ReportExportMenu";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Dialog,
@@ -15,11 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { LabelPrintSettings } from "@/components/LabelPrintSettings";
 import { formatLabelNum } from "@/lib/labelHtml";
 import { useWipersReEntryState } from "./useWipersReEntryState";
-import { WipersReEntryCardSection } from "./WipersReEntryCardSection";
-import { WipersReEntryCardSection2, WipersReEntryCardSection3 } from "./WipersReEntryCardSection2";
+import { WipersReEntrySection1 } from "./WipersReEntrySection1";
 
 export default function WipersReEntry() {
   const {
@@ -111,145 +105,54 @@ export default function WipersReEntry() {
         </TabsList>
       </div>
 
-      <div className="p-6 space-y-6">
-        {/* Header */}
-        <div>
-          <PageHeader
-            title="Wipers Re-Entry by Date"
-            subtitle="Create new wipers / garbage bales under a chosen entry date and print labels"
-          />
-        </div>
-
-        {/* Controls */}
-        <WipersReEntryCardSection3
-          activeLocations={activeLocations}
-          entryDate={entryDate}
-          selectedLocationId={selectedLocationId}
-          setCart={setCart}
-          setEntryDate={setEntryDate}
-          setSelectedLocationId={setSelectedLocationId}
-          workers={workers}
-        />
-
-        {/* Cart */}
-        <WipersReEntryCardSection
-          addToCart={addToCart}
-          assignWorker={assignWorker}
-          cart={cart}
-          entryDate={entryDate}
-          filteredProducts={filteredProducts}
-          handleKeyDown={handleKeyDown}
-          productsLoading={productsLoading}
-          removeItem={removeItem}
-          scanRef={scanRef}
-          searchError={searchError}
-          searchInput={searchInput}
-          selectedLocationId={selectedLocationId}
-          setConfirmOpen={setConfirmOpen}
-          setQtyDirect={setQtyDirect}
-          setSearchError={setSearchError}
-          setSearchInput={setSearchInput}
-          setShowDropdown={setShowDropdown}
-          showDropdown={showDropdown}
-          toast={toast}
-          totalKg={totalKg}
-          totalQty={totalQty}
-          updateQty={updateQty}
-          updateWeight={updateWeight}
-          wiperProducts={wiperProducts}
-          workers={workers}
-        />
-
-        {/* Cleanup panel */}
-        <WipersReEntryCardSection2
-          balesLoading={balesLoading}
-          cleanupMutation={cleanupMutation}
-          cleanupOpen={cleanupOpen}
-          cleanupSelectedIds={cleanupSelectedIds}
-          cleanupTotalKg={cleanupTotalKg}
-          currentWipersBales={currentWipersBales}
-          setCleanupOpen={setCleanupOpen}
-          setSupervisorPassword={setSupervisorPassword}
-          setSupervisorUsername={setSupervisorUsername}
-          supervisorPassword={supervisorPassword}
-          supervisorUsername={supervisorUsername}
-          toggleCleanupSelect={toggleCleanupSelect}
-          toggleSelectAll={toggleSelectAll}
-        />
-
-        {/* Results section */}
-        {createdBales && createdBales.length > 0 && (
-          <Card className="border-primary/30">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2 text-primary">
-                <Tag className="h-4 w-4" />
-                Bales Created Successfully
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div className="rounded-md border px-4 py-3">
-                  <p className="text-xs text-muted-foreground mb-1">Bales Created</p>
-                  <p className="text-2xl font-bold font-mono" data-testid="text-result-qty">
-                    {createdBales.length}
-                  </p>
-                </div>
-                <div className="rounded-md border px-4 py-3">
-                  <p className="text-xs text-muted-foreground mb-1">Entry Date</p>
-                  <p className="text-lg font-semibold" data-testid="text-result-date">
-                    {entryDate}
-                  </p>
-                </div>
-                <div className="rounded-md border px-4 py-3">
-                  <p className="text-xs text-muted-foreground mb-1">Total Weight</p>
-                  <p className="text-lg font-bold font-mono" data-testid="text-result-weight">
-                    {formatLabelNum(createdBales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0))} kg
-                  </p>
-                </div>
-              </div>
-
-              {/* Print buttons */}
-              <LabelPrintSettings />
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => handlePrint("A4")} variant="outline" data-testid="button-print-a4">
-                  <Printer className="h-4 w-4 mr-2" />
-                  Print A4
-                </Button>
-                <Button onClick={() => handlePrint("sticker")} variant="outline" data-testid="button-print-sticker">
-                  <Printer className="h-4 w-4 mr-2" />
-                  Print Sticker
-                </Button>
-                <Button onClick={() => handlePrint("A5")} variant="outline" data-testid="button-print-a5">
-                  <Printer className="h-4 w-4 mr-2" />
-                  Print A5
-                </Button>
-                <Button onClick={handlePrintAll} data-testid="button-print-all">
-                  <Printer className="h-4 w-4 mr-2" />
-                  Print All Formats
-                </Button>
-                <ExportButton kind="excel" variant="outline" onClick={exportCsv} data-testid="button-export-csv" />
-              </div>
-
-              {/* Preview of first few labels */}
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Generated References</p>
-                <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto">
-                  {createdBales.map((b) => (
-                    <Badge
-                      key={b.id}
-                      variant="secondary"
-                      className="font-mono text-xs"
-                      data-testid={`badge-ref-${b.id}`}
-                    >
-                      {b.referenceNumber}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      <WipersReEntrySection1
+        activeLocations={activeLocations}
+        entryDate={entryDate}
+        selectedLocationId={selectedLocationId}
+        setCart={setCart}
+        setEntryDate={setEntryDate}
+        setSelectedLocationId={setSelectedLocationId}
+        workers={workers}
+        addToCart={addToCart}
+        assignWorker={assignWorker}
+        cart={cart}
+        filteredProducts={filteredProducts}
+        handleKeyDown={handleKeyDown}
+        productsLoading={productsLoading}
+        removeItem={removeItem}
+        scanRef={scanRef}
+        searchError={searchError}
+        searchInput={searchInput}
+        setConfirmOpen={setConfirmOpen}
+        setQtyDirect={setQtyDirect}
+        setSearchError={setSearchError}
+        setSearchInput={setSearchInput}
+        setShowDropdown={setShowDropdown}
+        showDropdown={showDropdown}
+        toast={toast}
+        totalKg={totalKg}
+        totalQty={totalQty}
+        updateQty={updateQty}
+        updateWeight={updateWeight}
+        wiperProducts={wiperProducts}
+        balesLoading={balesLoading}
+        cleanupMutation={cleanupMutation}
+        cleanupOpen={cleanupOpen}
+        cleanupSelectedIds={cleanupSelectedIds}
+        cleanupTotalKg={cleanupTotalKg}
+        currentWipersBales={currentWipersBales}
+        setCleanupOpen={setCleanupOpen}
+        setSupervisorPassword={setSupervisorPassword}
+        setSupervisorUsername={setSupervisorUsername}
+        supervisorPassword={supervisorPassword}
+        supervisorUsername={supervisorUsername}
+        toggleCleanupSelect={toggleCleanupSelect}
+        toggleSelectAll={toggleSelectAll}
+        createdBales={createdBales}
+        handlePrint={handlePrint}
+        handlePrintAll={handlePrintAll}
+        exportCsv={exportCsv}
+      />
 
       {/* Confirm dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>

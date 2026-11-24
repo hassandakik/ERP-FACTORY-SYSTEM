@@ -34,6 +34,7 @@ import {
   sendSaleError,
   usdAtRate,
 } from "./sale-writeSaleAmounts";
+import { handlePostFactoryPosSaleStep1 } from "./handlePostFactoryPosSaleStep1";
 
 export function registerPosSaleWriteRoutesPart1(app: Express) {
   // POST /api/factory/pos/sale — create a factory POS sale
@@ -43,12 +44,11 @@ export function registerPosSaleWriteRoutesPart1(app: Express) {
     validateRequest(createFactoryPosSaleInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        const rawUserId = req.session.userId;
-        const userId: number | null = rawUserId && !isNaN(Number(rawUserId)) ? Number(rawUserId) : null;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
+        const step1Result = handlePostFactoryPosSaleStep1(req, res);
+        if (step1Result.done) return step1Result.value;
         const {
+          companyId,
+          userId,
           locationId,
           customerName,
           customerId,
@@ -60,18 +60,7 @@ export function registerPosSaleWriteRoutesPart1(app: Express) {
           depositAmount,
           items,
           expenses,
-        } = req.body;
-        if (!items || !Array.isArray(items) || items.length === 0) {
-          return res.status(400).json({ message: "At least one item is required" });
-        }
-
-        // Validate item quantities against available stock
-        for (const item of items) {
-          if (!item.productId && !item.productName)
-            return res.status(400).json({ message: "Each item needs a product" });
-          if (!item.quantity || item.quantity <= 0)
-            return res.status(400).json({ message: "Quantity must be positive" });
-        }
+        } = step1Result;
 
         const parsedCustomerId = customerId ? parseInt(customerId) : null;
         // Expense deductions (optional array of {accountId, description, amount})

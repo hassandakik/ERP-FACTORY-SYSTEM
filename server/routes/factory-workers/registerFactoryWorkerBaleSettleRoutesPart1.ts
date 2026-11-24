@@ -1,7 +1,7 @@
 // Extracted from ./bales-settle.ts
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
-import { parseId, parseOptionalId } from "../../lib/parseId";
+import { parseOptionalId } from "../../lib/parseId";
 import { validateRequest } from "../../lib/validateRequest";
 import { settleAndEndWorkerInput } from "./factoryWorkerWriteSchemas";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -18,14 +18,9 @@ import {
   factoryAttendance,
   ledgerAccounts,
 } from "@shared/schema";
-import {
-  checkFactoryWorkerContractAccess,
-  computeMonthlyPay,
-  computeMonthlyPayFromAttendance,
-  getFactoryCompanyId,
-  writeDaybookEntry,
-} from "./_helpers";
+import { computeMonthlyPay, computeMonthlyPayFromAttendance, writeDaybookEntry } from "./_helpers";
 import { removeFactoryWorkerFromCategories } from "../../lib/factoryWorkerCategoryMembership";
+import { handlePostFactoryWorkersIdSettleAndEndStep1 } from "./handlePostFactoryWorkersIdSettleAndEndStep1";
 
 export function registerFactoryWorkerBaleSettleRoutesPart1(app: Express, requireAuth: RequestHandler, db: Database) {
   // POST /api/factory/workers/:id/settle-and-end - Settlement calculation + end contract
@@ -35,65 +30,10 @@ export function registerFactoryWorkerBaleSettleRoutesPart1(app: Express, require
     validateRequest(settleAndEndWorkerInput),
     async (req: Request, res: Response) => {
       try {
-        if (!checkFactoryWorkerContractAccess(req, res)) return;
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const id = parseId(req.params.id);
-
-        if (id === null) return res.status(400).json({ message: "Invalid id" });
-        const { startDate, endDate, hoursWorked, dryRun, payNow, cashAccountId, skipSettlement } = req.body;
-
-        const [worker] = await db
-          .select()
-          .from(factoryWorkers)
-          .where(and(eq(factoryWorkers.id, id), eq(factoryWorkers.companyId, companyId)));
-        if (!worker) return res.status(404).json({ message: "Worker not found" });
-        if (!worker.active) return res.status(400).json({ message: "Worker contract already ended" });
-
-        // Skip-settlement: just deactivate the worker immediately, no payroll record created
-        if (skipSettlement) {
-          const today = getClientDate(req);
-          const endEffective = endDate || today;
-          await db
-            .update(factoryWorkers)
-            .set({ active: false, contractEndDate: endEffective, updatedAt: new Date() })
-            .where(eq(factoryWorkers.id, id));
-          await removeFactoryWorkerFromCategories(db, companyId, id);
-          await writeDaybookEntry(db, {
-            companyId,
-            txDate: today,
-            txType: "CONTRACT_ENDED",
-            referenceId: id,
-            referenceTable: "factory_workers",
-            description: `Contract ended (no settlement) for ${worker.fullName}`,
-            amountCurrency: 0,
-            amountUsd: 0,
-            createdBy: req.session.userId ?? undefined,
-          });
-          return res.json({ skipped: true, workerUpdated: true });
-        }
-
-        if (!startDate || !endDate) return res.status(400).json({ message: "startDate and endDate required" });
-
-        const toDateStr = (v: unknown): string | null => {
-          if (!v) return null;
-          if (v instanceof Date) return v.toISOString().split("T")[0];
-          return String(v).split("T")[0];
-        };
-        const workerJoinDate = toDateStr(worker.contractStartDate) || toDateStr(worker.dateJoined) || null;
-        const effectiveStart = workerJoinDate && workerJoinDate > startDate ? workerJoinDate : startDate;
-
-        if (effectiveStart > endDate && dryRun) {
-          return res.json({
-            earned: "0.00",
-            paid: "0.00",
-            advances: "0.00",
-            balance: "0.00",
-            effectiveStart,
-            dryRun: true,
-          });
-        }
+        const step1Result = await handlePostFactoryWorkersIdSettleAndEndStep1(req, res, db);
+        if (step1Result.done) return step1Result.value;
+        const { companyId, id, endDate, hoursWorked, dryRun, payNow, cashAccountId, worker, effectiveStart } =
+          step1Result;
 
         // Helper functions
         const daysInPeriod = (s: string, e: string) =>

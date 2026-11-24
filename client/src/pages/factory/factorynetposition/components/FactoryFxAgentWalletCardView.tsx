@@ -9,7 +9,8 @@ import {
   fmt,
   useFactoryFxAgentWalletCardState,
 } from "./useFactoryFxAgentWalletCardState";
-import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { FactoryFxAgentWalletCardSection1 } from "./FactoryFxAgentWalletCardSection1";
+import { FactoryFxAgentWalletCardSection2 } from "./FactoryFxAgentWalletCardSection2";
 
 export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolean; scopeAccountId?: number }) {
   const {
@@ -197,235 +198,34 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               </section>
             )}
             {canEdit && active?.synchronized && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <section className="space-y-2 border rounded-lg p-3">
-                  <h4 className="text-sm font-semibold">Convert agent USD balance to EUR</h4>
-                  <label className="text-xs" htmlFor="fx-agent-usd">
-                    USD to convert
-                  </label>
-                  <Input
-                    id="fx-agent-usd"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={usdAmount}
-                    onChange={(e) => setUsdAmount(e.target.value)}
-                  />
-                  <label className="text-xs" htmlFor="fx-agent-convert-rate">
-                    Agreed rate: USD per 1 EUR
-                  </label>
-                  <Input
-                    id="fx-agent-convert-rate"
-                    type="number"
-                    min="0"
-                    step="any"
-                    placeholder="e.g. 1.1115"
-                    value={convertRate}
-                    onChange={(e) => setConvertRate(e.target.value)}
-                  />
-                  <p className="text-sm font-mono">
-                    {Number(convertRate) > 0 && Number(usdAmount) > 0
-                      ? "EUR " + fmt(Number(usdAmount) / Number(convertRate))
-                      : "Enter the conversion details"}
-                  </p>
-                  <Button
-                    size="sm"
-                    disabled={write.isPending || !(Number(usdAmount) > 0) || !(Number(convertRate) > 0)}
-                    onClick={() =>
-                      write.mutate({
-                        path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/convert",
-                        body: {
-                          usdAmount,
-                          rateUsdPerEur: convertRate,
-                          requestKey: crypto.randomUUID(),
-                          narration: notes,
-                        },
-                      })
-                    }
-                  >
-                    Convert USD → EUR
-                  </Button>
-                </section>
-                <section className="space-y-2 border rounded-lg p-3">
-                  <h4 className="text-sm font-semibold">Pay a USD beneficiary from agent EUR</h4>
-                  <label className="text-xs" htmlFor="fx-agent-eur">
-                    EUR to use
-                  </label>
-                  <Input
-                    id="fx-agent-eur"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={eurAmount}
-                    onChange={(e) => setEurAmount(e.target.value)}
-                  />
-                  <label className="text-xs" htmlFor="fx-agent-settle-rate">
-                    Agreed payment rate: USD per 1 EUR
-                  </label>
-                  <Input
-                    id="fx-agent-settle-rate"
-                    type="number"
-                    min="0"
-                    step="any"
-                    placeholder="e.g. 1.14"
-                    value={settleRate}
-                    onChange={(e) => setSettleRate(e.target.value)}
-                  />
-                  <p className="text-sm font-mono">
-                    {Number(settleRate) > 0 && Number(eurAmount) > 0
-                      ? "Supplier receives USD " + fmt(Number(eurAmount) * Number(settleRate))
-                      : "Enter the payment details"}
-                  </p>
-                  <Select
-                    value={targetKind}
-                    onValueChange={(v) => {
-                      setTargetKind(v as "factorySupplier" | "ledger");
-                      setTargetId("");
-                    }}
-                  >
-                    <SelectTrigger className="w-full h-10 text-sm" aria-label="USD recipient type">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="factorySupplier">Factory supplier</SelectItem>
-                      <SelectItem value="ledger">Ledger account</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <UnifiedAccountPicker
-                    value={targetId || "__none__"}
-                    onChange={(v) => setTargetId(v === "__none__" ? "" : v)}
-                    options={[
-                      { value: "__none__", name: "Choose USD recipient" },
-                      ...(targetKind === "factorySupplier" ? data?.factorySuppliers || [] : data?.candidates || [])
-                        .filter((a) => targetKind !== "ledger" || a.id !== active.wallet.ledgerAccountId)
-                        .map((a) => ({ value: String(a.id), name: a.name })),
-                    ]}
-                    placeholder="Choose USD recipient"
-                    ariaLabel="USD recipient"
-                    className="h-10"
-                  />
-                  <Button
-                    size="sm"
-                    disabled={
-                      write.isPending ||
-                      !targetId ||
-                      !(Number(eurAmount) > 0) ||
-                      Number(eurAmount) > Number(active.state.eur) ||
-                      !(Number(settleRate) > 0)
-                    }
-                    onClick={async () => {
-                      if (
-                        await confirmAction({
-                          title: "Pay the selected USD beneficiary?",
-                          description: "The quoted EUR and exchange rate will be used. This will post a journal.",
-                          confirmText: "Pay and post",
-                          tone: "warning",
-                        })
-                      ) {
-                        write.mutate({
-                          path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/settle",
-                          body: {
-                            eurAmount,
-                            rateUsdPerEur: settleRate,
-                            targetKind,
-                            targetId: Number(targetId),
-                            requestKey: crypto.randomUUID(),
-                            narration: notes,
-                          },
-                        });
-                      }
-                    }}
-                  >
-                    Post USD payment
-                  </Button>
-                </section>
-              </div>
+              <FactoryFxAgentWalletCardSection1
+                usdAmount={usdAmount}
+                setUsdAmount={setUsdAmount}
+                convertRate={convertRate}
+                setConvertRate={setConvertRate}
+                write={write}
+                active={active}
+                notes={notes}
+                eurAmount={eurAmount}
+                setEurAmount={setEurAmount}
+                settleRate={settleRate}
+                setSettleRate={setSettleRate}
+                targetKind={targetKind}
+                setTargetKind={setTargetKind}
+                setTargetId={setTargetId}
+                targetId={targetId}
+                data={data}
+              />
             )}
             {!!active && (
-              <section className="space-y-3 rounded-lg border p-3" data-testid="fx-conversion-history">
-                <h4 className="text-sm font-semibold">USD → EUR conversions and reversals</h4>
-                {reversalHistory?.migrationRequired && (
-                  <p className="text-sm text-destructive">
-                    Apply the 20261020 FX reversal SQL migration before reversing conversions.
-                  </p>
-                )}
-                {reversalHistory?.conversions.length === 0 && (
-                  <p className="text-xs text-muted-foreground">No conversions recorded.</p>
-                )}
-                {reversalHistory?.conversions.map((item) => {
-                  const reversible =
-                    canEdit &&
-                    active.synchronized &&
-                    !item.reversed &&
-                    !item.hasLaterSettlement &&
-                    !reversalHistory.migrationRequired;
-                  return (
-                    <div key={item.id} className="space-y-2 rounded-md border p-3">
-                      <div className="flex flex-wrap justify-between gap-2 text-sm">
-                        <div>
-                          <p className="font-medium">
-                            USD {fmt(item.usdAmount)} → EUR {fmt(item.eurAmount)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.date.slice(0, 10)} · 1 EUR = USD {item.rate}
-                            {item.actor ? " · " + item.actor : ""}
-                          </p>
-                        </div>
-                        {item.reversed ? (
-                          <span className="text-xs text-muted-foreground">Reversed</span>
-                        ) : item.hasLaterSettlement ? (
-                          <span className="text-xs text-destructive">
-                            EUR used in a later payment — reversal blocked
-                          </span>
-                        ) : null}
-                      </div>
-                      {reversible && (
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                          <Input
-                            placeholder="Reason for reversal (required)"
-                            aria-label={"Reason for reversal " + item.id}
-                            maxLength={500}
-                            value={reversalReason}
-                            onChange={(e) => setReversalReason(e.target.value)}
-                          />
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            disabled={write.isPending || !reversalReason.trim()}
-                            onClick={async () => {
-                              if (
-                                await confirmAction({
-                                  title: "Reverse this conversion?",
-                                  description:
-                                    "The USD amount will be restored by deducting exactly the EUR amount. Original entries will remain in the audit trail.",
-                                  details: [
-                                    { label: "USD restored", value: fmt(item.usdAmount) },
-                                    { label: "EUR deducted", value: fmt(item.eurAmount) },
-                                  ],
-                                  confirmText: "Reverse",
-                                  tone: "destructive",
-                                })
-                              ) {
-                                write.mutate({
-                                  path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/reverse-conversion",
-                                  body: {
-                                    conversionId: item.id,
-                                    reason: reversalReason.trim(),
-                                    requestKey: crypto.randomUUID(),
-                                  },
-                                });
-                              }
-                            }}
-                          >
-                            Reverse to USD
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </section>
+              <FactoryFxAgentWalletCardSection2
+                reversalHistory={reversalHistory}
+                canEdit={canEdit}
+                active={active}
+                reversalReason={reversalReason}
+                setReversalReason={setReversalReason}
+                write={write}
+              />
             )}
             {canEdit && !!active && (
               <Input

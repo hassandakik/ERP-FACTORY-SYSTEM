@@ -1,0 +1,188 @@
+// Extracted from ./retailSupplierPurchaseService.ts
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { locations, retailStockOperations, storedFiles } from "@shared/schema";
+import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
+import { retailInventoryOpeningTx } from "./retailInventoryJournal";
+import type { RetailSupplierPurchaseItem } from "./retailSupplierPurchaseHistory";
+import {
+  retailSupplierFileMagicMatches,
+  RETAIL_SUPPLIER_ALLOWED_IMAGE_TYPES,
+  RETAIL_SUPPLIER_ALLOWED_INVOICE_TYPES,
+} from "./retailSupplierImportFileValidation";
+import type { DbTransaction } from "../../db";
+import type { retailSupplierPurchaseServiceStep1 } from "./retailSupplierPurchaseServiceStep1";
+
+export function responseOf(meta: Record<string, unknown>) {
+  return {
+    operationId: Number(meta.operationId),
+    voucherId: Number(meta.voucherId),
+    supplierId: Number(meta.supplierId),
+    locationId: Number(meta.locationId),
+    invoiceReference: String(meta.invoiceReference),
+    currency: String(meta.currency),
+    purchaseTotal: String(meta.purchaseTotal),
+    baseTotal: String(meta.baseTotal),
+    items: meta.items as RetailSupplierPurchaseItem[],
+    deliveryReference: typeof meta.deliveryReference === "string" ? meta.deliveryReference : "",
+    partialReceipt: meta.partialReceipt === true,
+    invoiceFileId: meta.invoiceFileId ? Number(meta.invoiceFileId) : null,
+  };
+}
+
+export async function retailSupplierPurchaseServiceStep2(
+  {
+    input,
+    fingerprint,
+    currency,
+  }: Pick<ReturnType<typeof retailSupplierPurchaseServiceStep1>, "input" | "fingerprint" | "currency">,
+  tx: DbTransaction,
+  companyId: number,
+  actor: { userId: string; username?: string | null }
+) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${20261024}, ${companyId})`);
+  const [previous] = await tx
+    .select({ metadata: retailStockOperations.metadata })
+    .from(retailStockOperations)
+    .where(
+      and(
+        eq(retailStockOperations.companyId, companyId),
+        eq(retailStockOperations.idempotencyKey, input.idempotencyKey)
+      )
+    )
+    .limit(1);
+  if (previous) {
+    if (previous.metadata?.fingerprint !== fingerprint || previous.metadata?.operationType !== "supplier_purchase") {
+      throw new Error("Request ID was already used for a different stock operation");
+    }
+    return { done: true as const, value: { replayed: true, ...responseOf(previous.metadata) } };
+  }
+  const [supplier] = await tx
+    .select({ id: companyScopedSuppliers.id })
+    .from(companyScopedSuppliers)
+    .where(
+      and(
+        eq(companyScopedSuppliers.id, input.supplierId),
+        eq(companyScopedSuppliers.companyId, companyId),
+        eq(companyScopedSuppliers.active, true),
+        sql`${companyScopedSuppliers.deletedAt} IS NULL`
+      )
+    )
+    .limit(1);
+  if (!supplier) throw new Error("Supplier is inactive or does not belong to this company");
+  const [location] = await tx
+    .select({ id: locations.id })
+    .from(locations)
+    .where(and(eq(locations.companyId, companyId), eq(locations.id, input.locationId), eq(locations.active, true)))
+    .limit(1);
+  if (!location) throw new Error("Receiving location is not active in this company");
+  const today = await companyBusinessDate(companyId, tx);
+  if (input.invoiceDate > today) throw new Error("Supplier invoice date cannot be in the future");
+  const opening = await retailInventoryOpeningTx(tx, companyId);
+  if (!opening) {
+    throw new Error("Apply the Retail inventory accounting opening before importing supplier purchases");
+  }
+  if (input.invoiceDate < String(opening.openingDate).slice(0, 10)) {
+    throw new Error("Supplier invoice date cannot be earlier than the Retail inventory opening date");
+  }
+  const invoiceReceipts = await tx
+    .select({
+      id: retailStockOperations.id,
+      metadata: retailStockOperations.metadata,
+    })
+    .from(retailStockOperations)
+    .where(
+      and(
+        eq(retailStockOperations.companyId, companyId),
+        eq(retailStockOperations.operationType, "supplier_purchase"),
+        sql`${retailStockOperations.metadata}->>'supplierId' = ${String(input.supplierId)}`,
+        sql`lower(trim(${retailStockOperations.referenceId})) = lower(trim(${input.invoiceReference}))`
+      )
+    );
+  for (const prior of invoiceReceipts) {
+    const old = prior.metadata ?? {};
+    if (!input.partialReceipt || old.partialReceipt !== true) {
+      throw new Error(
+        "Supplier invoice already received; use a partial delivery reference only if prior receipts were partial"
+      );
+    }
+    if (
+      String(old.deliveryReference ?? "")
+        .trim()
+        .toLowerCase() === input.deliveryReference.trim().toLowerCase()
+    ) {
+      throw new Error("This supplier invoice delivery reference has already been received");
+    }
+    if (String(old.currency ?? "").toUpperCase() !== currency) {
+      throw new Error("All partial deliveries of the same supplier invoice must use the same currency");
+    }
+  }
+
+  const fileIds = [
+    ...new Set(input.lines.flatMap((line) => line.imageUrls.map((url) => Number(url.split("/").pop())))),
+  ];
+  const pictureErrorMessage = "Supplier picture is missing, unsafe, or does not belong to this company";
+  if (fileIds.some((fileId) => !Number.isSafeInteger(fileId) || fileId < 1)) {
+    throw new Error(pictureErrorMessage);
+  }
+  const pictureFiles =
+    fileIds.length === 0
+      ? []
+      : await tx
+          .select({
+            id: storedFiles.id,
+            fileType: storedFiles.fileType,
+            fileSize: storedFiles.fileSize,
+            signature: sql<string>`left(${storedFiles.fileData}, 48)`,
+          })
+          .from(storedFiles)
+          .where(and(eq(storedFiles.companyId, companyId), inArray(storedFiles.id, fileIds)))
+          .limit(fileIds.length);
+  const pictureFilesById = new Map(pictureFiles.map((file) => [file.id, file]));
+  for (const fileId of fileIds) {
+    const file = pictureFilesById.get(fileId);
+    if (
+      !file ||
+      !RETAIL_SUPPLIER_ALLOWED_IMAGE_TYPES.has(file.fileType) ||
+      file.fileSize < 1 ||
+      file.fileSize > 10 * 1024 * 1024 ||
+      !retailSupplierFileMagicMatches(file.fileType, file.signature)
+    ) {
+      throw new Error(pictureErrorMessage);
+    }
+  }
+
+  if (input.invoiceFileId) {
+    const [attachment] = await tx
+      .select({
+        id: storedFiles.id,
+        fileType: storedFiles.fileType,
+        fileSize: storedFiles.fileSize,
+        signature: sql<string>`left(${storedFiles.fileData}, 48)`,
+      })
+      .from(storedFiles)
+      .where(and(eq(storedFiles.companyId, companyId), eq(storedFiles.id, input.invoiceFileId)))
+      .limit(1);
+    if (
+      !attachment ||
+      !RETAIL_SUPPLIER_ALLOWED_INVOICE_TYPES.has(attachment.fileType) ||
+      attachment.fileSize < 1 ||
+      attachment.fileSize > 10 * 1024 * 1024 ||
+      !retailSupplierFileMagicMatches(attachment.fileType, attachment.signature)
+    ) {
+      throw new Error("Invoice attachment must be a company-owned PDF, JPG or PNG with valid content, up to 10 MB");
+    }
+  }
+  const [operation] = await tx
+    .insert(retailStockOperations)
+    .values({
+      companyId,
+      operationType: "supplier_purchase",
+      idempotencyKey: input.idempotencyKey,
+      referenceId: input.invoiceReference,
+      createdBy: actor.userId,
+      metadata: { operationType: "supplier_purchase", fingerprint, supplierId: input.supplierId },
+    })
+    .returning({ id: retailStockOperations.id });
+  return { done: false as const, operation };
+}

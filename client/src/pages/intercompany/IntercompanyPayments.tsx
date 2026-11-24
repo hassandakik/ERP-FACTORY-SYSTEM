@@ -1,15 +1,14 @@
-import { Link } from "wouter";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { intercompanyVoucherDetailPath } from "@/pages/vouchers/intercompanyTransferPolicy";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money } from "./IntercompanyPaymentsTypes";
 import { useIntercompanyPaymentsContentState } from "./useIntercompanyPaymentsContentState";
 import { IntercompanyPaymentsContentCardSection } from "./IntercompanyPaymentsContentCardSection";
+import { IntercompanyPaymentsContentSection1 } from "./IntercompanyPaymentsContentSection1";
 
 export function IntercompanyPaymentsContent(props: { embedded?: boolean }) {
   const {
@@ -186,58 +185,18 @@ export function IntercompanyPaymentsContent(props: { embedded?: boolean }) {
                 </TableHeader>
                 <TableBody>
                   {history.data.history.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{row.paymentDate}</TableCell>
-                      <TableCell>{row.transferReference}</TableCell>
-                      <TableCell>
-                        {row.nativeAmount} {row.currency}
-                      </TableCell>
-                      <TableCell>{money(row.baseAmount)}</TableCell>
-                      <TableCell>{money(row.credit)}</TableCell>
-                      <TableCell>
-                        {(() => {
-                          const href = intercompanyVoucherDetailPath(
-                            selectedCompany?.companyType ?? "",
-                            setup.data?.sourceCompanyId ?? 0,
-                            setup.data?.destinationCompanyId ?? 0,
-                            companyId,
-                            row.sourceVoucherId,
-                            row.destinationVoucherId
-                          );
-                          return href ? (
-                            <Link
-                              href={href}
-                              className="text-primary underline-offset-2 hover:underline"
-                              data-testid={`intercompany-voucher-link-${row.id}`}
-                            >
-                              {voucherCopy.viewVoucher} #
-                              {selectedCompany?.companyType === "properties"
-                                ? row.sourceVoucherId
-                                : row.destinationVoucherId}
-                            </Link>
-                          ) : (
-                            <span className="text-muted-foreground">{voucherCopy.voucherUnavailable}</span>
-                          );
-                        })()}
-                      </TableCell>
-                      <TableCell>{row.status}</TableCell>
-                      <TableCell>
-                        {row.status === "confirmed" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setReversing(row.id);
-                              setReverseReceipt(false);
-                              setReversePayment(false);
-                              setReversalReason("");
-                            }}
-                          >
-                            Reverse both vouchers
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                    <IntercompanyPaymentsContentSection1
+                      key={row.id}
+                      row={row}
+                      selectedCompany={selectedCompany}
+                      setup={setup}
+                      companyId={companyId}
+                      voucherCopy={voucherCopy}
+                      setReversing={setReversing}
+                      setReverseReceipt={setReverseReceipt}
+                      setReversePayment={setReversePayment}
+                      setReversalReason={setReversalReason}
+                    />
                   ))}
                 </TableBody>
               </Table>
