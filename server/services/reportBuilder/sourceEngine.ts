@@ -2,7 +2,7 @@ import { db, type DatabaseOrTransaction } from "../../db";
 import { pinnedDbClient } from "../../lib/pinnedDbClient";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import {
-  reportSourceRequestSchema, reportRecordIdsForCompany, ReportSourceError, type ReportSourceDescriptor, type ReportSourceId,
+  reportSourceRequestSchema, reportRecordIdsForCompany, REPORT_ACCOUNT_KINDS, ReportSourceError, type ReportAccountKind, type ReportSourceDescriptor, type ReportSourceId,
   type ReportSourceRequest, type ReportSourceResult, type ReportSourceRow,
 } from "@shared/reportBuilder/dataSources";
 import { ACCOUNT_BALANCE_DESCRIPTOR, readAccountBalances, readMixedAccountBalances } from "./accountBalanceSource";
@@ -29,6 +29,9 @@ export function assertReportRows(rows: readonly ReportSourceRow[], descriptor: R
     const identity = descriptor.id === "account-balances" ? String(row.kind) + ":" + row.recordId : String(row.recordId);
     if (row.companyId !== companyId || !Number.isSafeInteger(row.recordId) || row.recordId <= 0 || seen.has(identity)) {
       throw new ReportSourceError("SOURCE_CONTRACT", "Invalid or duplicate scoped source identity");
+    }
+    if (descriptor.id === "account-balances" && !REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind)) {
+      throw new ReportSourceError("SOURCE_CONTRACT", "Invalid account kind");
     }
     seen.add(identity);
     if (Object.keys(row).some((key) => !keys.has(key))) {

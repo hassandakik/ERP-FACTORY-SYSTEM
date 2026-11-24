@@ -41,9 +41,9 @@ export async function readAccountBalances(
     SELECT t.id FROM ${sql.identifier(MASTER_TABLES[kind])} t
     WHERE t.company_id = ${companyId} AND t.id IN (${idSql})
       ${kind === "factorySupplier" ? sql`` : sql`AND t.deleted_at IS NULL`}
-      ${kind === "ledger" ? sql`AND NOT EXISTS (SELECT 1 FROM customer_links cl WHERE cl.ledger_account_id = t.id)` : sql``}
+      ${kind === "ledger" ? sql`AND t.is_hidden IS NOT TRUE AND NOT EXISTS (SELECT 1 FROM customer_links cl WHERE cl.ledger_account_id = t.id)` : sql``}
   `);
-  if (master.rows.length !== ids.length) throw new ReportSourceError("MISSING_RECORD", "Required account unavailable");
+  if (master.rows.length !== ids.length || ids.some((id) => !master.rows.some((row) => row.id === id))) throw new ReportSourceError("MISSING_RECORD", "Required account unavailable");
   const result = await getPartyBalances(executor, { companyId, kind, ids, from: request.from, asOf: request.asOf, memo: false });
   const parties = new Map(result.parties.map((party) => [party.id, party]));
   return [...ids].sort((a, b) => a - b).map((recordId) => {

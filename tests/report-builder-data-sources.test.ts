@@ -7,6 +7,10 @@ const { transaction, execute, getPartyBalances } = vi.hoisted(() => ({
 }));
 vi.mock("../server/db", () => ({ db: { transaction } }));
 vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({ getPartyBalances }));
+vi.mock("../server/services/accounting/balances/ledgerBalanceEngineLiveVouchersOf", async () => {
+  const { sql } = await import("drizzle-orm");
+  return { customerLinksCte: () => sql`customer_links AS (SELECT NULL::integer AS ledger_account_id WHERE false)` };
+});
 
 import { authorizeReportSource, listReportSourceDescriptors, readReportSource } from "../server/services/reportBuilder/sourceEngine";
 
@@ -77,6 +81,25 @@ describe("report source read path", () => {
       companyRecords: [{ companyId: 1, recordIds: [42] }, { companyId: 2, recordIds: [56] }],
     }, allow));
     expect(result.rows.map((row) => [row.companyId, row.recordId])).toEqual([[1, 42], [2, 56]]);
+  });
+  it("reads mixed account kinds with identical numeric IDs as separate canonical records", async () => {
+    transaction.mockReset().mockImplementation((work) => work({ execute }));
+    execute.mockReset().mockResolvedValue({ rows: [{ id: 42 }] });
+    getPartyBalances.mockReset().mockImplementation(async (_tx, query) => ({ parties: [{
+      id: 42, kind: query.kind, name: "Synthetic", code: null, accountType: null, deleted: false,
+      linkedLedgerAccountId: null, openingSideAssumed: false, masterOpening: "0.00", carriedForward: "0.00",
+      opening: "0.00", periodDebit: "0.00", periodCredit: "0.00", closing: "0.00", historicalBaseClosing: "0.00",
+    }] }));
+    const result = await scoped(() => readReportSource({
+      source: "account-balances", companyIds: [1, 2], asOf: "2026-11-24",
+      accountSelections: [
+        { companyId: 1, accountKind: "ledger", accountId: 42 },
+        { companyId: 1, accountKind: "bank", accountId: 42 },
+        { companyId: 2, accountKind: "customer", accountId: 42 },
+      ],
+    }, allow));
+    expect(result.rows.map((r) => [r.companyId, r.kind, r.recordId])).toEqual([[1, "ledger", 42], [1, "bank", 42], [2, "customer", 42]]);
+    expect(getPartyBalances).toHaveBeenCalledTimes(3);
   });
   it("distinguishes legitimate empty results from required missing rows", async () => {
     transaction.mockReset().mockImplementation((work) => work({ execute }));

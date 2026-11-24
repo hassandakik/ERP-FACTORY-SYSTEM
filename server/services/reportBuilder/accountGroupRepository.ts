@@ -11,6 +11,15 @@ export function membershipDigest(members: readonly ReportAccountIdentity[]): str
   return sha256(JSON.stringify(sortAccountIdentities(members)));
 }
 
+export function verifyMembershipCommitment(rows: unknown, proofs: readonly { metadata: Record<string, unknown> }[]): ReportAccountIdentity[] {
+  const parsed = accountSelectionSchema.safeParse(rows);
+  if (!parsed.success || proofs.length !== 1 || proofs[0].metadata.memberCount !== parsed.data.length ||
+      proofs[0].metadata.membershipSha256 !== membershipDigest(parsed.data)) {
+    throw new TemplateError("FORBIDDEN", "Complete authorized group membership unavailable");
+  }
+  return sortAccountIdentities(parsed.data);
+}
+
 export class AccountGroupRepository {
   constructor(private readonly tx: DatabaseOrTransaction, private readonly context: AccountPickerContext) {}
   private get owner() { return this.context.ownerCompanyId; }
@@ -38,7 +47,6 @@ export class AccountGroupRepository {
     }).from(reportAccountGroupMembers).where(and(
       eq(reportAccountGroupMembers.companyId, this.owner), eq(reportAccountGroupMembers.groupId, group.id)
     )).limit(501);
-    const parsed = accountSelectionSchema.safeParse(rows);
     // RLS on members can hide an unauthorized source company. The owner-only
     // audit commitment is required for every revision, including archive toggles.
     // Never interpret a partially visible list as the whole group.
@@ -47,11 +55,7 @@ export class AccountGroupRepository {
       eq(reportAuditEvents.entityId, group.id),
       sql`${reportAuditEvents.metadata}->>'revision' = ${group.updatedAt.toISOString()}`
     )).limit(2);
-    if (!parsed.success || proofs.length !== 1 || proofs[0].metadata.memberCount !== rows.length ||
-        proofs[0].metadata.membershipSha256 !== membershipDigest(parsed.data)) {
-      throw new TemplateError("FORBIDDEN", "Complete authorized group membership unavailable");
-    }
-    return sortAccountIdentities(parsed.data);
+    return verifyMembershipCommitment(rows, proofs);
   }
 
   async create(name: string): Promise<AccountGroupRow> {
