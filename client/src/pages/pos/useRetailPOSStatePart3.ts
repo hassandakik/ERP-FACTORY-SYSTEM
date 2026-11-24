@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useRetailBarcodeScanner } from "./useRetailBarcodeScanner";
-import { type CartRequestLine, fetchRetailCartPreview } from "./retailWave2Api";
+import { type CartRequestLine, fetchRetailCartPreview } from "./retailPosApi";
 import type { RetailCartPreview } from "./retailWave2Types";
 import {
   type CartLine,
