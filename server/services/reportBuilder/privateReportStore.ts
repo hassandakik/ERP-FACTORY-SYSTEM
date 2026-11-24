@@ -49,7 +49,11 @@ export async function createPrivateReportStore(config:{root:string;encryptionKey
     let parent=root;
     for(const part of parts.slice(0,-1)){
       parent=join(parent,part);
-      if(create)await mkdir(parent,{mode:0o700}).catch(error=>{if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;});
+      if(create){
+        let created=false;
+        await mkdir(parent,{mode:0o700}).then(()=>{created=true;}).catch(error=>{if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;});
+        if(created)await syncDirectory(dirname(parent));
+      }
       const stat=await lstat(parent);
       if(!stat.isDirectory()||stat.isSymbolicLink()||(stat.mode&0o077)!==0)throw Error("Unsafe private report directory");
     }
@@ -72,7 +76,7 @@ export async function createPrivateReportStore(config:{root:string;encryptionKey
     async get(input){
       if(!Number.isSafeInteger(input.maxBytes)||input.maxBytes<1||input.maxBytes>L.bytes)throw Error("Invalid artifact read limit");
       const path=await location(input.companyId,input.key,false);
-      const fd=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW);
+      const fd=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
       try{
         const stat=await fd.stat();
         if(!stat.isFile()||(stat.mode&0o077)!==0||stat.size<=OVERHEAD||stat.size>input.maxBytes+OVERHEAD)throw Error("Private artifact size unavailable");
