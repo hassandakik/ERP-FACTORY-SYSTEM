@@ -20,6 +20,17 @@ export interface StatementLine {
   narration: string | null;
   net: string;
 }
+/** Each posted line needs a unique positive entry and a calendar-format date inside the period. */
+function invalidLine(line: StatementLine, seen: ReadonlySet<number>, from: string | null, asOf: string) {
+  return (
+    !Number.isSafeInteger(line.entryId) ||
+    line.entryId <= 0 ||
+    seen.has(line.entryId) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(line.bookedDate) ||
+    line.bookedDate > asOf ||
+    (!!from && line.bookedDate < from)
+  );
+}
 export function buildStatementRows(
   account: ReportSourceRow,
   lines: readonly StatementLine[],
@@ -55,15 +66,7 @@ export function buildStatementRows(
   const rows = [boundary("opening", 1, from)];
   const seen = new Set<number>();
   for (const line of [...lines].sort((a, b) => a.bookedDate.localeCompare(b.bookedDate) || a.entryId - b.entryId)) {
-    if (
-      !Number.isSafeInteger(line.entryId) ||
-      line.entryId <= 0 ||
-      seen.has(line.entryId) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(line.bookedDate) ||
-      line.bookedDate > asOf ||
-      (from && line.bookedDate < from)
-    )
-      return fail();
+    if (invalidLine(line, seen, from, asOf)) return fail();
     seen.add(line.entryId);
     const net = cents(line.net);
     const dr = Exact.max(net, 0),
