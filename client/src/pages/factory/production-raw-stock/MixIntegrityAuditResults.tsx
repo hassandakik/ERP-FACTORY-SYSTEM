@@ -1,6 +1,6 @@
 import { formatNumber } from "@/lib/formatNumber";
 import type { MixIntegrityAudits } from "./useMixIntegrityAudits";
-import { MixIntegrityAuditResultsSection1 } from "./MixIntegrityAuditResultsSection1";
+import { MixIntegrityMonitorStatus } from "./MixIntegrityMonitorStatus";
 
 /** Monitor status and on-screen results of the read-only mix integrity audits. */
 export function MixIntegrityAuditResults({ audits }: { audits: MixIntegrityAudits }) {
@@ -20,7 +20,7 @@ export function MixIntegrityAuditResults({ audits }: { audits: MixIntegrityAudit
   return (
     <>
       {canAuditHistoricalMixes && (
-        <MixIntegrityAuditResultsSection1
+        <MixIntegrityMonitorStatus
           handleRefreshMonitor={handleRefreshMonitor}
           isRefreshingMonitor={isRefreshingMonitor}
           monitorRefreshError={monitorRefreshError}

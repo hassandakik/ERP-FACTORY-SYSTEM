@@ -9,7 +9,7 @@ import { formatNumber } from "@/lib/formatNumber";
 
 import { useRawStockOperationsPanelState, type RawStockOperationsPanelProps } from "./useRawStockOperationsPanelState";
 import { RawStockOperationsPanelSection } from "./RawStockOperationsPanelSection";
-import { RawStockOperationsPanelSection1 } from "./RawStockOperationsPanelSection1";
+import { RawStockFullAuditTab } from "./RawStockFullAuditTab";
 
 export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
   const {
@@ -235,7 +235,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
 
       {/* ── Tab: Full Audit ────────────────────────────────────────────────── */}
       {activeTab === "audit" && (
-        <RawStockOperationsPanelSection1
+        <RawStockFullAuditTab
           auditLoading={auditLoading}
           fullAudit={fullAudit}
           applyAllSafeMutation={applyAllSafeMutation}

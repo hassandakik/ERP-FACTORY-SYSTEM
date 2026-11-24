@@ -247,7 +247,7 @@ export function ProductionBonusWeeklySheetSection({
   );
 }
 
-export function ProductionBonusWeeklySheetSection2({
+export function ProductionBonusWeeklySheetDateHeader({
   dates,
   t,
 }: Pick<ReturnType<typeof useProductionBonusWeeklySheetState>, "dates" | "t">) {

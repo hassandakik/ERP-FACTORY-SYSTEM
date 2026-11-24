@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 
 import type { PinnedRow } from "./types";
-import { useFactoryFinancialSnapshotModelPart1 } from "./useFactoryFinancialSnapshotModelPart1";
+import { useFactoryFinancialSnapshotData } from "./useFactoryFinancialSnapshotData";
 
 export function useFactoryFinancialSnapshotModel() {
-  const step1Result = useFactoryFinancialSnapshotModelPart1();
+  const factoryFinancialSnapshotData = useFactoryFinancialSnapshotData();
   const {
     recordChanges,
     cashBankExpanded,
@@ -44,7 +44,7 @@ export function useFactoryFinancialSnapshotModel() {
     loadingAdvancePinned,
     addAccountMutation,
     removeAccountMutation,
-  } = step1Result;
+  } = factoryFinancialSnapshotData;
 
   // True only on first load (no cached data yet) — triggers full skeleton screen
   const isLoading =

@@ -14,8 +14,11 @@ import { PersonStatusBadge } from "../people/PeopleRoster";
 import { PersonInfoRow } from "../people/PersonDetailParts";
 import { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import { FactoryWorkerDetailTabs } from "./FactoryWorkerDetailTabs";
-import { FactoryWorkerDetailViewSection1, type FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailViewSection1";
-export type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailViewSection1";
+import {
+  FactoryWorkerDeleteDocumentDialog,
+  type FactoryWorkerDetailModelProps,
+} from "./FactoryWorkerDeleteDocumentDialog";
+export type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDeleteDocumentDialog";
 
 export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps) {
   const tabs = useFactoryWorkerDetailViewTabs(model);
@@ -273,7 +276,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
       <DocumentPreviewDialog setViewingDoc={model.setViewingDoc} viewingDoc={model.viewingDoc} />
 
       {/* Delete Document Confirmation */}
-      <FactoryWorkerDetailViewSection1 model={model} />
+      <FactoryWorkerDeleteDocumentDialog model={model} />
       {/* Payroll Detail Dialog */}
       <PayrollDetailDialog
         detailPayrollId={model.detailPayrollId}

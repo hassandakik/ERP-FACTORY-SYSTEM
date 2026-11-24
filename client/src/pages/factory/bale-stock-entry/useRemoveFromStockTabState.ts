@@ -4,10 +4,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { Location } from "@shared/schema";
 import type { InStockBale } from "./RemoveFromStockTabTypes";
-import { useRemoveFromStockTabStatePart1 } from "./useRemoveFromStockTabStatePart1";
+import { useRemoveFromStockTabFormState } from "./useRemoveFromStockTabFormState";
 
 export function useRemoveFromStockTabState() {
-  const step1Result = useRemoveFromStockTabStatePart1();
+  const removeFromStockTabFormState = useRemoveFromStockTabFormState();
   const {
     selectedLocationId,
     setSelectedLocationId,
@@ -44,7 +44,7 @@ export function useRemoveFromStockTabState() {
     bulkUpdateNamesMutation,
     reimportMutation,
     printSingleBale,
-  } = step1Result;
+  } = removeFromStockTabFormState;
 
   const handlePrintWithWorker = async () => {
     if (!printWorkerBale) return;

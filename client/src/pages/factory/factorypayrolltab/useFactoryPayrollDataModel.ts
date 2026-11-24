@@ -3,10 +3,10 @@ import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { PayrollGroup, PreviewWorkerRow } from "./types";
-import { useFactoryPayrollDataModelPart1 } from "./useFactoryPayrollDataModelPart1";
+import { useFactoryPayrollState } from "./useFactoryPayrollState";
 
 export function useFactoryPayrollDataModel() {
-  const step1Result = useFactoryPayrollDataModelPart1();
+  const factoryPayrollState = useFactoryPayrollState();
   const {
     formatDisplayDate,
     toast,
@@ -84,7 +84,7 @@ export function useFactoryPayrollDataModel() {
     projDates,
     projectionRows,
     projectionFetching,
-  } = step1Result;
+  } = factoryPayrollState;
 
   const projectionTotal = useMemo(() => (projectionRows ?? []).reduce((s, r) => s + (r.net ?? 0), 0), [projectionRows]);
 

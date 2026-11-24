@@ -4,12 +4,12 @@ import { AlertTriangle, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { pctChange } from "@/pages/factory/productioncomparison/utils";
 import { formatRangeLabel, metricValue, reportMap, type BaleProductCatalogRow } from "./ProductComparisonChartsStat";
-import { useProductComparisonChartsStatePart1 } from "./useProductComparisonChartsStatePart1";
-import { useProductComparisonChartsStatePart2 } from "./useProductComparisonChartsStatePart2";
-import { useProductComparisonChartsStatePart3 } from "./useProductComparisonChartsStatePart3";
+import { useProductComparisonFilters } from "./useProductComparisonFilters";
+import { useProductComparisonReports } from "./useProductComparisonReports";
+import { useProductComparisonOptions } from "./useProductComparisonOptions";
 
 export function useProductComparisonChartsState() {
-  const step1Result = useProductComparisonChartsStatePart1();
+  const productComparisonFilters = useProductComparisonFilters();
   const {
     language,
     copy,
@@ -38,9 +38,9 @@ export function useProductComparisonChartsState() {
     setSelectedGrades,
     categories,
     activeCatalog,
-  } = step1Result;
+  } = productComparisonFilters;
 
-  const step2Result = useProductComparisonChartsStatePart2({
+  const productComparisonReports = useProductComparisonReports({
     period,
     customA,
     customB,
@@ -52,9 +52,9 @@ export function useProductComparisonChartsState() {
     copy,
   });
   const { ranges, selectedRangeValid, comparisonRangeValid, queriesEnabled, selectedReport, comparisonReport } =
-    step2Result;
+    productComparisonReports;
 
-  const step3Result = useProductComparisonChartsStatePart3({
+  const productComparisonOptions = useProductComparisonOptions({
     activeCatalog,
     categories,
     language,
@@ -63,7 +63,7 @@ export function useProductComparisonChartsState() {
     selectedCategories,
     selectedGrades,
   });
-  const { gradeOptions, categoryOptions, catalogByKey, productOptions } = step3Result;
+  const { gradeOptions, categoryOptions, catalogByKey, productOptions } = productComparisonOptions;
 
   const selectedRows = useMemo(() => reportMap(selectedReport.data?.production.byProduct), [selectedReport.data]);
   const comparisonRows = useMemo(() => reportMap(comparisonReport.data?.production.byProduct), [comparisonReport.data]);

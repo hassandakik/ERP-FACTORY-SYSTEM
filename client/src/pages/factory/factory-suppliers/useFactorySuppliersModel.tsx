@@ -1,5 +1,5 @@
-import { useFactorySuppliersModelPart1 } from "./useFactorySuppliersModelPart1";
-import { useFactorySuppliersModelPart2 } from "./useFactorySuppliersModelPart2";
+import { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
+import { useFactorySuppliersMutations } from "./useFactorySuppliersMutations";
 export type { FxSourceType, SupplierFilter, SupplierFormData } from "./useFactorySuppliersModelTypes";
 
 export function useFactorySuppliersModel() {
@@ -93,7 +93,7 @@ export function useFactorySuppliersModel() {
     toast,
     today,
     wrapAdminAction,
-  } = useFactorySuppliersModelPart1();
+  } = useFactorySuppliersDataModel();
   const {
     activeSuppliers,
     allSuppliers,
@@ -124,7 +124,7 @@ export function useFactorySuppliersModel() {
     unpricedSupplierCount,
     updateMutation,
     updateObCommissionMutation,
-  } = useFactorySuppliersModelPart2({
+  } = useFactorySuppliersMutations({
     activeFilter,
     createSubAccountParentId,
     directContainersData,
@@ -277,7 +277,7 @@ export function useFactorySuppliersModel() {
 function useFactorySuppliersModelPart3({
   formatDisplayDate,
   setCollapsedStmtSections,
-}: Pick<Awaited<ReturnType<typeof useFactorySuppliersModelPart1>>, "formatDisplayDate" | "setCollapsedStmtSections">) {
+}: Pick<Awaited<ReturnType<typeof useFactorySuppliersDataModel>>, "formatDisplayDate" | "setCollapsedStmtSections">) {
   const toggleStmtSection = (key: string) =>
     setCollapsedStmtSections((previous) => {
       const next = new Set(previous);

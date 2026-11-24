@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ShippingDocument } from "../types";
 import { LIST_KEY } from "../utils";
-import { DocumentsModalSection1 } from "./DocumentsModalSection1";
+import { DocumentsModalDialog } from "./DocumentsModalDialog";
 
 export function DocumentsModal({
   open,
@@ -144,7 +144,7 @@ export function DocumentsModal({
   }
 
   return (
-    <DocumentsModalSection1
+    <DocumentsModalDialog
       open={open}
       onClose={onClose}
       invoiceNumber={invoiceNumber}

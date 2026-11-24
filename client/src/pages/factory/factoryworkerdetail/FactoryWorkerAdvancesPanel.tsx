@@ -17,10 +17,10 @@ import {
   useFactoryWorkerAdvancesPanelState,
   type FactoryWorkerDetailModelProps,
 } from "./useFactoryWorkerAdvancesPanelState";
-import { FactoryWorkerAdvancesPanelSection1 } from "./FactoryWorkerAdvancesPanelSection1";
-import { FactoryWorkerAdvancesPanelSection2 } from "./FactoryWorkerAdvancesPanelSection2";
-import { FactoryWorkerAdvancesPanelSection3 } from "./FactoryWorkerAdvancesPanelSection3";
-import { FactoryWorkerAdvancesPanelSection4 } from "./FactoryWorkerAdvancesPanelSection4";
+import { FactoryWorkerAdvanceBalances } from "./FactoryWorkerAdvanceBalances";
+import { FactoryWorkerAdvancesLedgerCard } from "./FactoryWorkerAdvancesLedgerCard";
+import { FactoryWorkerRepaymentFields } from "./FactoryWorkerRepaymentFields";
+import { FactoryWorkerRepaymentActions } from "./FactoryWorkerRepaymentActions";
 
 export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps) {
   const {
@@ -80,7 +80,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
               .reduce((s, a) => s + parseFloat(a.remainingBalance || "0"), 0);
             const totalOwed = salaryDeductionBal + loanBal;
             return (
-              <FactoryWorkerAdvancesPanelSection1
+              <FactoryWorkerAdvanceBalances
                 salaryDeductionBal={salaryDeductionBal}
                 loanBal={loanBal}
                 totalOwed={totalOwed}
@@ -88,7 +88,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
             );
           })()}
 
-          <FactoryWorkerAdvancesPanelSection2
+          <FactoryWorkerAdvancesLedgerCard
             advanceAmount={advanceAmount}
             advanceCashAccountId={advanceCashAccountId}
             advanceDate={advanceDate}
@@ -139,7 +139,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                         Advance of {fmt(adv.amount)} | Remaining: {fmt(adv.remainingBalance)}
                       </DialogDescription>
                     </DialogHeader>
-                    <FactoryWorkerAdvancesPanelSection3
+                    <FactoryWorkerRepaymentFields
                       repayDate={repayDate}
                       setRepayDate={setRepayDate}
                       maxRepay={maxRepay}
@@ -151,7 +151,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                       repayNotes={repayNotes}
                       setRepayNotes={setRepayNotes}
                     />
-                    <FactoryWorkerAdvancesPanelSection4
+                    <FactoryWorkerRepaymentActions
                       setRepayAdvanceId={setRepayAdvanceId}
                       wrapAdminAction={wrapAdminAction}
                       repaymentMutation={repaymentMutation}

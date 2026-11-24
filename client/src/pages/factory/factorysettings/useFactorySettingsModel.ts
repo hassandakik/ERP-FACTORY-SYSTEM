@@ -1,6 +1,6 @@
 import type { FactorySettingsData } from "./types";
-import { useFactorySettingsModelPart1 } from "./useFactorySettingsModelPart1";
-import { useFactorySettingsModelPart2 } from "./useFactorySettingsModelPart2";
+import { useFactorySettingsMaintenanceTools } from "./useFactorySettingsMaintenanceTools";
+import { useFactorySettingsPersistence } from "./useFactorySettingsPersistence";
 
 export function useFactorySettingsModel() {
   const {
@@ -58,7 +58,7 @@ export function useFactorySettingsModel() {
     weeklyWaGroupId,
     weeklyWaPickerOpen,
     weeklyWaSearch,
-  } = useFactorySettingsModelPart1();
+  } = useFactorySettingsMaintenanceTools();
   const {
     attendanceWaChats,
     attendanceWaChatsLoading,
@@ -80,7 +80,7 @@ export function useFactorySettingsModel() {
     waChatsLoading,
     weeklyWaChats,
     weeklyWaChatsLoading,
-  } = useFactorySettingsModelPart2({
+  } = useFactorySettingsPersistence({
     attendanceWaPickerOpen,
     attendanceWaSearch,
     prodWaPickerOpen,
@@ -186,7 +186,8 @@ function useFactorySettingsModelPart3({
   setSettings,
   settings,
 }: Pick<
-  Awaited<ReturnType<typeof useFactorySettingsModelPart1>> & Awaited<ReturnType<typeof useFactorySettingsModelPart2>>,
+  Awaited<ReturnType<typeof useFactorySettingsMaintenanceTools>> &
+    Awaited<ReturnType<typeof useFactorySettingsPersistence>>,
   "mutation" | "setSettings" | "settings"
 >) {
   const handleEnableAll = () => {

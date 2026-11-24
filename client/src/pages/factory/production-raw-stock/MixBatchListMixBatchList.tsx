@@ -10,10 +10,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Layers } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MixBatchListProps } from "./MixBatchListTypes";
-import { MixBatchListSection1 } from "./MixBatchListSection1";
-import { MixBatchListSection2 } from "./MixBatchListSection2";
-import { MixBatchListSection3 } from "./MixBatchListSection3";
-import { useMixBatchListPart1 } from "./useMixBatchListPart1";
+import { MixBatchListHeader } from "./MixBatchListHeader";
+import { MixBatchMobileActions } from "./MixBatchMobileActions";
+import { MixBatchRowActions } from "./MixBatchRowActions";
+import { useMixBatchListExport } from "./useMixBatchListExport";
 
 export function MixBatchList({
   mixBatches,
@@ -33,7 +33,7 @@ export function MixBatchList({
   reportLoading,
   formatDisplayDate,
 }: MixBatchListProps) {
-  const step1Result = useMixBatchListPart1(mixBatches);
+  const mixBatchListExport = useMixBatchListExport(mixBatches);
   const {
     recordChanges,
     recordChangeReason,
@@ -46,7 +46,7 @@ export function MixBatchList({
     setExportMonth,
     audits,
     handleExportExcel,
-  } = step1Result;
+  } = mixBatchListExport;
 
   const BATCH_PREVIEW_COUNT = 15;
 
@@ -64,7 +64,7 @@ export function MixBatchList({
       className="min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
       data-testid="mix-batch-list"
     >
-      <MixBatchListSection1
+      <MixBatchListHeader
         mixBatchDate={mixBatchDate}
         setMixBatchDate={setMixBatchDate}
         onSendWhatsApp={onSendWhatsApp}
@@ -131,7 +131,7 @@ export function MixBatchList({
                     className="rounded-2xl border border-border/70 bg-card p-3 shadow-sm"
                     data-testid={`card-mix-batch-mobile-${batch.id}`}
                   >
-                    <MixBatchListSection2
+                    <MixBatchMobileActions
                       onViewDetail={onViewDetail}
                       batch={batch}
                       formatDisplayDate={formatDisplayDate}
@@ -218,7 +218,7 @@ export function MixBatchList({
                         <TableCell className="text-right font-mono text-sm">
                           ${recordedMixBatchCost(batch).costPerKg.toFixed(4)}/kg
                         </TableCell>
-                        <MixBatchListSection3
+                        <MixBatchRowActions
                           onEdit={onEdit}
                           batch={batch}
                           recordChanges={recordChanges}

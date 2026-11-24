@@ -9,7 +9,7 @@ const optionalNumberLike = numberLike.nullable().optional();
 const optionalText = z.string().nullable().optional();
 
 /**
- * One cart line. client/src/pages/factory/bale-stock-entry/useStockEntryTabStatePart3.ts sends
+ * One cart line. client/src/pages/factory/bale-stock-entry/useStockEntryTabSubmission.ts sends
  * { productId, qty, weightPerBaleKg, finalizedBy, productionPositionId };
  * client/src/pages/factory/useWipersReEntryStatePart1.ts sends { productId, quantity, weightPerBale, finalizedBy }.
  */
@@ -30,8 +30,8 @@ export const stockEntryInput = {
     erpLocationId: optionalNumberLike,
     mixBatchId: optionalNumberLike,
     entryDate: optionalText,
-    customerId: z.unknown().optional(), // sent by client/src/pages/factory/bale-stock-entry/useStockEntryTabStatePart3.ts; not used
-    logoId: z.unknown().optional(), // sent by client/src/pages/factory/bale-stock-entry/useStockEntryTabStatePart3.ts; not used
+    customerId: z.unknown().optional(), // sent by client/src/pages/factory/bale-stock-entry/useStockEntryTabSubmission.ts; not used
+    logoId: z.unknown().optional(), // sent by client/src/pages/factory/bale-stock-entry/useStockEntryTabSubmission.ts; not used
   }),
 } satisfies RequestSchemas;
 
@@ -59,7 +59,7 @@ const supervisorFields = {
   reason: optionalText,
 };
 
-// useRemoveFromStockTabState.ts, useBalesHistoryModelPart2.ts, useWipersReEntryStatePart1.ts.
+// useRemoveFromStockTabState.ts, useBalesHistoryRowActions.ts, useWipersReEntryStatePart1.ts.
 export const removeBalesInput = {
   query: emptyQuery,
   body: z.strictObject({ baleIds: z.array(z.number()).nullable().optional(), ...supervisorFields }),

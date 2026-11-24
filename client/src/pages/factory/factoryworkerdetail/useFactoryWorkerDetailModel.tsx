@@ -1,6 +1,6 @@
-import { useFactoryWorkerDetailModelPart1 } from "./useFactoryWorkerDetailModelPart1";
-import { useFactoryWorkerDetailModelPart2 } from "./useFactoryWorkerDetailModelPart2";
-import { useFactoryWorkerDetailModelPart3 } from "./useFactoryWorkerDetailModelPart3";
+import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
+import { useFactoryWorkerDetailMutations } from "./useFactoryWorkerDetailMutations";
+import { useFactoryWorkerDetailSettlement } from "./useFactoryWorkerDetailSettlement";
 export function useFactoryWorkerDetailModel() {
   const {
     AdminDialog,
@@ -115,7 +115,7 @@ export function useFactoryWorkerDetailModel() {
     workerId,
     workerLoading,
     wrapAdminAction,
-  } = useFactoryWorkerDetailModelPart1();
+  } = useFactoryWorkerDetailState();
   const {
     bulkRepayMutation,
     createAdvanceMutation,
@@ -126,7 +126,7 @@ export function useFactoryWorkerDetailModel() {
     markPaidMutation,
     reactivateMutation,
     repaymentMutation,
-  } = useFactoryWorkerDetailModelPart2({
+  } = useFactoryWorkerDetailMutations({
     docInputRef,
     recordChanges,
     setAdvanceAmount,
@@ -166,7 +166,7 @@ export function useFactoryWorkerDetailModel() {
     totalPaidBonuses,
     totalPaidSalary,
     totalPending,
-  } = useFactoryWorkerDetailModelPart3({
+  } = useFactoryWorkerDetailSettlement({
     endCashAccountId,
     endEnd,
     endResult,

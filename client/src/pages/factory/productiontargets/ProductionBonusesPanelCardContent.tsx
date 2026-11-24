@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { count, money, rowKey } from "./ProductionBonusesPanelTypes";
 import { useProductionBonusesPanelState } from "./useProductionBonusesPanelState";
-import { ProductionBonusesPanelSection, ProductionBonusesPanelSection2 } from "./ProductionBonusesPanelSection";
+import { ProductionBonusesPanelSection, ProductionBonusesBulkReviewBar } from "./ProductionBonusesPanelSection";
 
 export function ProductionBonusesPanelCardContent({
   allVisibleSelected,
@@ -135,7 +135,7 @@ export function ProductionBonusesPanelCardContent({
         </details>
       )}
       {data?.canDecide && (
-        <ProductionBonusesPanelSection2
+        <ProductionBonusesBulkReviewBar
           allVisibleSelected={allVisibleSelected}
           canApproveSelected={canApproveSelected}
           eligible={eligible}

@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 import { PersonFormSection } from "../people/PersonFormDialog";
-import { FactoryWorkerFormFieldsSection1, type FactoryWorkersModelProps } from "./FactoryWorkerFormFieldsSection1";
+import { FactoryWorkerEmploymentFields, type FactoryWorkersModelProps } from "./FactoryWorkerEmploymentFields";
 
 export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
   const { formData, nationalityOpen, setNationalityOpen, savedNationalities, updateField } = model;
@@ -202,7 +202,7 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
           />
         </div>
       </PersonFormSection>
-      <FactoryWorkerFormFieldsSection1 formData={formData} updateField={updateField} />
+      <FactoryWorkerEmploymentFields formData={formData} updateField={updateField} />
       <PersonFormSection title="Documents">
         <div className="space-y-1">
           <Label className="text-xs">Visa Number</Label>

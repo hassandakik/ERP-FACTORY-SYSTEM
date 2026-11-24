@@ -20,9 +20,9 @@ import { ReconcileBalancesDialog } from "../dialogs/ReconcileBalancesDialog";
 import type { useAdvancesModel } from "./useAdvancesModel";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 import { AdvancesPanelSection } from "./AdvancesPanelSection";
-import { AdvancesPanelSection2 } from "./AdvancesPanelSection2";
-import { AdvancesPanelSection1 } from "./AdvancesPanelSection1";
-import { AdvancesPanelSection3 } from "./AdvancesPanelSection3";
+import { AdvancesToolbar } from "./AdvancesToolbar";
+import { AdvancesStatsCards } from "./AdvancesStatsCards";
+import { AdvancesBulkSelectionBar } from "./AdvancesBulkSelectionBar";
 
 export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel> }) {
   const {
@@ -104,10 +104,10 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
   return (
     <div className="space-y-5">
       {/* Stats pills */}
-      <AdvancesPanelSection1 isLoading={isLoading} stats={stats} />
+      <AdvancesStatsCards isLoading={isLoading} stats={stats} />
 
       {/* Filter + actions row */}
-      <AdvancesPanelSection2
+      <AdvancesToolbar
         canChangeExistingRecords={canChangeExistingRecords}
         filterStatus={filterStatus}
         filterWorker={filterWorker}
@@ -127,7 +127,7 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
 
       {/* Bulk action bar — visible when rows are selected */}
       {selectedIds.size > 0 && (
-        <AdvancesPanelSection3
+        <AdvancesBulkSelectionBar
           selectedIds={selectedIds}
           setSelectedIds={setSelectedIds}
           canChangeExistingRecords={canChangeExistingRecords}

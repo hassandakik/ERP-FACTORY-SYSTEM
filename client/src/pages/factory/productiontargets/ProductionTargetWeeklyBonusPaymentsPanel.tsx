@@ -26,7 +26,7 @@ import {
   usd,
   useProductionTargetWeeklyBonusPaymentsPanelState,
 } from "./useProductionTargetWeeklyBonusPaymentsPanelState";
-import { ProductionTargetWeeklyBonusPaymentsPanelSection1 } from "./ProductionTargetWeeklyBonusPaymentsPanelSection1";
+import { ProductionTargetWeeklyBonusPaymentsForm } from "./ProductionTargetWeeklyBonusPaymentsForm";
 
 /** Phase 15 financial surface: one immutable approved worker/week per cash payment. */
 export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: string }) {
@@ -95,7 +95,7 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
           bonuses stay locked.
         </p>
       </CardHeader>
-      <ProductionTargetWeeklyBonusPaymentsPanelSection1
+      <ProductionTargetWeeklyBonusPaymentsForm
         start={start}
         setStart={setStart}
         setSelected={setSelected}

@@ -4,11 +4,11 @@ import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import type { MergedRow, SupplierDayRow } from "./types";
 import { mergeProductionPeriods, escapeSupplierCsvCell } from "./utils";
-import { useProductionComparisonModelPart1 } from "./useProductionComparisonModelPart1";
-import { useProductionComparisonModelPart2 } from "./useProductionComparisonModelPart2";
+import { useProductionComparisonFilters } from "./useProductionComparisonFilters";
+import { useProductionComparisonWorkerSummary } from "./useProductionComparisonWorkerSummary";
 
 export function useProductionComparisonModel() {
-  const step1Result = useProductionComparisonModelPart1();
+  const productionComparisonFilters = useProductionComparisonFilters();
   const {
     preset,
     setPreset,
@@ -38,10 +38,11 @@ export function useProductionComparisonModel() {
     labelB,
     qA,
     qB,
-  } = step1Result;
+  } = productionComparisonFilters;
 
-  const step2Result = useProductionComparisonModelPart2({ qA, qB });
-  const { isLoading, fetchError, costsHidden, categories, grades, workerSummaryByArticle } = step2Result;
+  const productionComparisonWorkerSummary = useProductionComparisonWorkerSummary({ qA, qB });
+  const { isLoading, fetchError, costsHidden, categories, grades, workerSummaryByArticle } =
+    productionComparisonWorkerSummary;
 
   const mergedAll = useMemo<MergedRow[]>(
     () => mergeProductionPeriods(qA.data?.production.byProduct ?? [], qB.data?.production.byProduct ?? []),
