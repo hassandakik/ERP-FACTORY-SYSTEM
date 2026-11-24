@@ -9,7 +9,7 @@ const numberish = z.union([z.number(), z.string()]);
 /** normalizeNullablePrice: null or "" resets, otherwise Number() must be positive. */
 const nullablePrice = numberish.nullable().optional();
 
-// Sent by useSupplierProfitCheckSafeModelPart1.ts. Omitted prices keep their
+// Sent by useSupplierProfitCheckOverrides.ts. Omitted prices keep their
 // previous value, so poPrice/avgPrice stay optional (absent, not undefined).
 export const bulkOverridesInput = {
   query: emptyQuery,
@@ -21,7 +21,7 @@ export const bulkOverridesInput = {
   }),
 } satisfies RequestSchemas;
 
-// Sent by useSupplierProfitCheckModelPart1.ts and useSupplierProfitCheckSafeModel.tsx.
+// Sent by useSupplierProfitCheckState.ts and useSupplierProfitCheckSafeModel.tsx.
 export const overrideInput = {
   query: emptyQuery,
   body: z.strictObject({

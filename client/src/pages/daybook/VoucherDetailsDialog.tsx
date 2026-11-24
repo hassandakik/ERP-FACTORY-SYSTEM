@@ -23,8 +23,8 @@ import { PurchaseVoucherEntries } from "./voucherdetailsdialog/PurchaseVoucherEn
 import { SalesVoucherEntries } from "./voucherdetailsdialog/SalesVoucherEntries";
 import { LedgerVoucherEntries } from "./voucherdetailsdialog/LedgerVoucherEntries";
 import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHistory";
-import { VoucherDetailsDialogSection1 } from "./VoucherDetailsDialogSection1";
-import { VoucherDetailsDialogSection2 } from "./VoucherDetailsDialogSection2";
+import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
+import { VoucherDetailsDialogFooter } from "./VoucherDetailsDialogFooter";
 
 const PROFIT_FILTERS = ["all", "gain", "loss", "even"] as const;
 const GC_OWNER_WITHDRAWAL_CLEARING_NAME = "gc owner withdrawal clearing";
@@ -157,7 +157,7 @@ export function VoucherDetailsDialog({
 
           <div className="space-y-6 py-4">
             {isInvoiceLike ? (
-              <VoucherDetailsDialogSection1
+              <InvoiceVoucherSummary
                 formatDisplayDate={formatDisplayDate}
                 selectedVoucher={selectedVoucher}
                 isSalesLike={isSalesLike}
@@ -265,7 +265,7 @@ export function VoucherDetailsDialog({
             </div>
           </div>
 
-          <VoucherDetailsDialogSection2
+          <VoucherDetailsDialogFooter
             onOpenChange={onOpenChange}
             mayCorrectFx={mayCorrectFx}
             setCorrectFxOpen={setCorrectFxOpen}

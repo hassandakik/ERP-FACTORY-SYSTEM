@@ -32,7 +32,7 @@ const createEmployeeInput = {
     salesBonusPctSourceCompanyId: z.number().nullable().optional(),
     salesBonusPctLocationId: z.number().nullable().optional(),
     balesBonusRate: z.string().nullable().optional(),
-    employeeGroupId: z.unknown().optional(), // sent by client/src/pages/payroll/usePayrollModelPart4.tsx; not used
+    employeeGroupId: z.unknown().optional(), // sent by client/src/pages/payroll/usePayrollEmployeeEditing.tsx; not used
   }),
 } satisfies RequestSchemas;
 

@@ -15,7 +15,7 @@ import { PosSaleGridWrap, PosSaleNotes, PosSalePanel, PosSaleScreen } from "./po
 import { POS_COLUMNS } from "./utils/posCalculations";
 import { ErrorState } from "@/components/ui/page-state";
 import { GoldenCoastPosReadinessAlert } from "./pos-components/GoldenCoastPosReadinessAlert";
-import { POS_PICKER_LIST_ID } from "./POSUsePOSStatePart1Part1";
+import { POS_PICKER_LIST_ID } from "./usePOSSaleState";
 import { usePOSState } from "./POSUsePOSState";
 import { exportPosTransaction } from "./posTransactionExport";
 

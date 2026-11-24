@@ -4,7 +4,7 @@ import { emptyQuery, type RequestSchemas } from "../../lib/validateRequest";
 
 const numberish = z.union([z.number(), z.string()]);
 
-// Sent by client/src/pages/supplierprofitcheck/useSupplierProfitCheckModelPart1.ts.
+// Sent by client/src/pages/supplierprofitcheck/useSupplierProfitCheckState.ts.
 // The handler keeps its supplierId, sourceType and proformaId checks.
 export const analyzeInput = {
   query: emptyQuery,

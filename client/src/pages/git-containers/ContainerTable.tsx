@@ -14,10 +14,10 @@ import { cn } from "@/lib/utils";
 import { gitContainerDetailPath } from "./gitTrackingPatchUrl";
 import { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import { ContainerTableSection1, type ContainerTableProps } from "./ContainerTableSection1";
-import { ContainerTableSection2 } from "./ContainerTableSection2";
-import { ContainerTableSection3 } from "./ContainerTableSection3";
-import { ContainerTableSection4 } from "./ContainerTableSection4";
+import { ContainerTableHeader, type ContainerTableProps } from "./ContainerTableHeader";
+import { ContainerTruckNoCell } from "./ContainerTruckNoCell";
+import { ContainerTrackingLocationCell } from "./ContainerTrackingLocationCell";
+import { ContainerTrackingNotesCell } from "./ContainerTrackingNotesCell";
 
 const TRACKING_ROW_HEIGHT = 40;
 
@@ -63,7 +63,7 @@ export function ContainerTable({
             wrapperClassName="overflow-visible border-0 rounded-none"
             mobileLayout="cards"
           >
-            <ContainerTableSection1 colVis={colVis} />
+            <ContainerTableHeader colVis={colVis} />
             <TableBody>
               {containers.length === 0 ? (
                 <TableRow>
@@ -161,8 +161,8 @@ export function ContainerTable({
                             {freight > 0 ? `$${freight.toLocaleString()}` : "—"}
                           </TableCell>
                         )}
-                        {colVis.truckNo && <ContainerTableSection2 canEditRow={canEditRow} c={c} />}
-                        {colVis.location && <ContainerTableSection3 c={c} canEditRow={canEditRow} />}
+                        {colVis.truckNo && <ContainerTruckNoCell canEditRow={canEditRow} c={c} />}
+                        {colVis.location && <ContainerTrackingLocationCell c={c} canEditRow={canEditRow} />}
                         {colVis.borderDate && (
                           <TableCell className="h-10">
                             {canEditRow ? (
@@ -254,7 +254,7 @@ export function ContainerTable({
                             )}
                           </TableCell>
                         )}
-                        {colVis.notes && <ContainerTableSection4 c={c} canEditRow={canEditRow} />}
+                        {colVis.notes && <ContainerTrackingNotesCell c={c} canEditRow={canEditRow} />}
                         {colVis.blDocs && (
                           <TableCell className="h-10">
                             <span className="truncate block max-w-[110px]" title={c.blDocs ?? ""}>

@@ -160,7 +160,7 @@ export function AgentCardSection({
   );
 }
 
-export function AgentCardSection2({
+export function AgentCardStats({
   activePreviewRows,
   agentName,
   balanceKind,
@@ -224,7 +224,7 @@ export function AgentCardSection2({
   );
 }
 
-export function AgentCardSection3({
+export function AgentCardNoteEditor({
   agentName,
   cancelNote,
   draftNote,

@@ -2,7 +2,7 @@ import { searchAny } from "@shared/searchNormalization";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
-import { StockTransferMobileEntriesSection1 } from "./StockTransferMobileEntriesSection1";
+import { StockTransferMobileItemInput } from "./StockTransferMobileItemInput";
 
 export function StockTransferMobileEntries({ model }: { model: StockTransferFormModel }) {
   const {
@@ -147,7 +147,7 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
                 )}
               </div>
             )}
-            <StockTransferMobileEntriesSection1
+            <StockTransferMobileItemInput
               activeTransferRow={activeTransferRow}
               index={index}
               activeFieldType={activeFieldType}

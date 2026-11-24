@@ -10,12 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { ParentCreditAccountSelect } from "./ParentCreditAccountSelect";
 import { CompaniesTabAlertDialogSection, CompaniesTabSection } from "./useCompaniesTabState";
-import { CompaniesTabSection1 } from "./CompaniesTabSection1";
-import { useCompaniesTabPart1 } from "./useCompaniesTabPart1";
-import { CompaniesTabStep1 } from "./CompaniesTabStep1";
+import { CompanyTypeField } from "./CompanyTypeField";
+import { useCompaniesTabModel } from "./useCompaniesTabModel";
+import { renderCompanyCards } from "./renderCompanyCards";
 
 export function CompaniesTab() {
-  const step1Result = useCompaniesTabPart1();
+  const tabModel = useCompaniesTabModel();
   const {
     refetchCompanies,
     isCompaniesError,
@@ -40,7 +40,7 @@ export function CompaniesTab() {
     setEditingCompany,
     setIsCompanyDialogOpen,
     handleSubmitCompany,
-  } = step1Result;
+  } = tabModel;
 
   const selectedCompanyType = companyForm.watch("companyType");
   const selectedDisplayCurrency = companyForm.watch("displayCurrency");
@@ -138,7 +138,7 @@ export function CompaniesTab() {
                     </FormItem>
                   )}
                 />
-                <CompaniesTabSection1 companyForm={companyForm} />
+                <CompanyTypeField companyForm={companyForm} />
                 <CompaniesTabSection companyForm={companyForm} />
                 {selectedDisplayCurrency === "ZMW" && (
                   <p className="text-xs text-muted-foreground" data-testid="zambia-zmw-currency-note">
@@ -270,7 +270,7 @@ export function CompaniesTab() {
         />
       ) : (
         (() => {
-          return CompaniesTabStep1({
+          return renderCompanyCards({
             companySearch,
             companies,
             showInactive,

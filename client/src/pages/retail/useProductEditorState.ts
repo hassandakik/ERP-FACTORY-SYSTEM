@@ -12,7 +12,7 @@ import {
   NO_BRAND,
   type RetailProduct,
 } from "./retailInventoryTypes";
-import { useProductEditorStatePart1 } from "./useProductEditorStatePart1";
+import { useProductEditorDraft } from "./useProductEditorDraft";
 
 /** Image order is persisted; the first photo is the inventory cover image. */
 export function putPhotoFirst(images: string[], index: number): string[] {
@@ -33,7 +33,7 @@ export function useProductEditorState({
   brands: Brand[];
   locations: Location[];
 }) {
-  const step1Result = useProductEditorStatePart1(product, open);
+  const draftState = useProductEditorDraft(product, open);
   const {
     toast,
     isCreateOnly,
@@ -51,7 +51,7 @@ export function useProductEditorState({
     setUnlockedBarcodes,
     createBrandMutation,
     uploadImages,
-  } = step1Result;
+  } = draftState;
 
   const uploadVariantImages = async (variantIndex: number, files?: FileList | null) => {
     if (!files?.length) return;

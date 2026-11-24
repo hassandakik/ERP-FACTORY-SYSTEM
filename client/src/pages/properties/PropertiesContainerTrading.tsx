@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ShieldCheck, Link2, Package } from "lucide-react";
 import { usePropertiesContainerTradingState } from "./usePropertiesContainerTradingState";
-import { PropertiesContainerTradingSection1, currency } from "./PropertiesContainerTradingSection1";
+import { ContainerTradingImportForm, currency } from "./ContainerTradingImportForm";
 
 export default function PropertiesContainerTrading() {
   const {
@@ -108,7 +108,7 @@ export default function PropertiesContainerTrading() {
             </CardContent>
           </Card>
 
-          <PropertiesContainerTradingSection1
+          <ContainerTradingImportForm
             setFile={setFile}
             setPreview={setPreview}
             setResult={setResult}

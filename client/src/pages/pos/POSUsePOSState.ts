@@ -1,7 +1,7 @@
 // Extracted from ./POS.tsx to keep that module under the source-size cap.
 import type { AuthMe } from "@shared/apiTypes";
-import { usePOSStatePart1XXX } from "./POSUsePOSStatePart1XXX";
-import { usePOSStatePart2XXX } from "./POSUsePOSStatePart2XXX";
+import { usePOSSaleSetup } from "./usePOSSaleSetup";
+import { usePOSActions } from "./usePOSActions";
 
 export function usePOSState(props: { posUser?: AuthMe; editVoucherId?: string } = {}) {
   const {
@@ -112,7 +112,7 @@ export function usePOSState(props: { posUser?: AuthMe; editVoucherId?: string } 
     toast,
     zeroStockAlert,
     zeroStockItem,
-  } = usePOSStatePart1XXX(props);
+  } = usePOSSaleSetup(props);
   const {
     canSellNegativeStock,
     canSendWhatsApp,
@@ -141,7 +141,7 @@ export function usePOSState(props: { posUser?: AuthMe; editVoucherId?: string } 
     selectItem,
     selectedItemIndex,
     updateRow,
-  } = usePOSStatePart2XXX({
+  } = usePOSActions({
     activeCurrency,
     activeLocation,
     activeRow,

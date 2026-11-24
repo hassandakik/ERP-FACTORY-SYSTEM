@@ -1,0 +1,267 @@
+// Extracted from ./useJournalFormModel.tsx to keep that module under the source-size cap.
+import { useEffect, useMemo, useState } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
+import { zodResolver } from "@/lib/form-resolver";
+import { format } from "date-fns";
+import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
+import type { CombinedAccount } from "@/components/AccountAutocomplete";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import type { JournalFormData, JournalFormProps } from "./types";
+import { journalFormSchema } from "./utils";
+import { useJournalFormSetup } from "./useJournalFormSetup";
+
+export function isOfflineQueued(error: unknown): boolean {
+  return error instanceof Error && error.name === "OfflineQueued";
+}
+
+export function isGloballyHandled(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "_handledGlobally" in error &&
+    (error as { _handledGlobally?: boolean })._handledGlobally === true
+  );
+}
+
+export function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+export function emptyJournal(): JournalFormData {
+  return {
+    voucherDate: new Date(),
+    entries: [{ type: "DR", accountType: "ledger", accountId: 0, accountName: "", amount: "" }],
+    notes: "",
+    optional: false,
+  };
+}
+
+export function useJournalFormState(props: JournalFormProps) {
+  const setup = useJournalFormSetup(props);
+  const {
+    voucherIdToEdit,
+    isPOS,
+    toast,
+    selectedCompany,
+    appMode,
+    modeApiRequest,
+    isFactoryMode,
+    modePrefix,
+    setLocation,
+    formatAmount,
+    preferredCurrency,
+    convertToUSD,
+    transactionRate,
+    setTransactionRate,
+    journalEffectiveDate,
+    setJournalEffectiveDate,
+    waPendingPrompt,
+    setWaPendingPrompt,
+    setAccountPickersNeeded,
+    hydratedVoucherIdRef,
+    bankAccounts,
+    bankAccountsFetched,
+    ledgerAccounts,
+    ledgerAccountsFetched,
+    suppliers,
+    suppliersFetched,
+    factorySuppliersList,
+    customers,
+    customersFetched,
+    employees,
+    fixedAssets,
+    sidebarAccounts,
+    setLiveAccountSearch,
+    supplierSearchResults,
+    customerSearchResults,
+    voucherToEdit,
+  } = setup;
+
+  const selectedCurrency =
+    voucherIdToEdit &&
+    (voucherToEdit?.currency === "ZMW" || voucherToEdit?.currency === "CFA" || voucherToEdit?.currency === "USD")
+      ? voucherToEdit.currency
+      : preferredCurrency;
+
+  useEffect(() => {
+    if (voucherIdToEdit) setAccountPickersNeeded(true);
+  }, [voucherIdToEdit, setAccountPickersNeeded]);
+
+  const allAccounts = useMemo<CombinedAccount[]>(() => {
+    const accounts: CombinedAccount[] = [
+      ...ledgerAccounts.map((account) => ({
+        type: "ledger" as const,
+        id: account.id,
+        name: account.name,
+        code: account.code,
+      })),
+      ...bankAccounts.map((account) => ({
+        type: "bank" as const,
+        id: account.id,
+        name: account.bankName,
+        code: account.accountNumber,
+      })),
+      ...suppliers.map((supplier) => ({
+        type: "supplier" as const,
+        id: supplier.id,
+        name: supplier.legalName,
+        code: supplier.code,
+      })),
+      ...supplierSearchResults
+        .filter((supplier) => !suppliers.find((existing) => existing.id === supplier.id))
+        .map((supplier) => ({
+          type: "supplier" as const,
+          id: supplier.id,
+          name: supplier.legalName,
+          code: supplier.code,
+        })),
+      ...employees.map((employee) => ({
+        type: "employee" as const,
+        id: employee.id,
+        name: `${employee.firstName} ${employee.lastName}`,
+        code: employee.code,
+        openingBalance: employee.openingBalance,
+      })),
+      ...fixedAssets.map((asset) => ({
+        type: "fixedAsset" as const,
+        id: asset.id,
+        name: asset.name,
+        code: asset.code,
+        openingBalance: asset.openingBalance,
+      })),
+      ...customers.map((customer) => ({
+        type: "customer" as const,
+        id: customer.id,
+        name: customer.legalName,
+        code: customer.code,
+        openingBalance: customer.openingBalance,
+      })),
+      ...customerSearchResults
+        .filter((customer) => !customers.find((existing) => existing.id === customer.id))
+        .map((customer) => ({
+          type: "customer" as const,
+          id: customer.id,
+          name: customer.legalName,
+          code: customer.code,
+        })),
+      ...factorySuppliersList.map((supplier) => ({
+        type: "factorySupplier" as const,
+        id: supplier.id,
+        name: supplier.name,
+        code: String(supplier.id),
+      })),
+    ];
+    return accounts.sort((left, right) => (left.name || "").localeCompare(right.name || ""));
+  }, [
+    ledgerAccounts,
+    bankAccounts,
+    suppliers,
+    supplierSearchResults,
+    employees,
+    fixedAssets,
+    customers,
+    customerSearchResults,
+    factorySuppliersList,
+  ]);
+
+  const journalForm = useForm<JournalFormData>({
+    resolver: zodResolver(journalFormSchema),
+    defaultValues: emptyJournal(),
+  });
+  const {
+    fields: journalFields,
+    append: appendJournal,
+    remove: removeJournal,
+  } = useFieldArray({
+    control: journalForm.control,
+    name: "entries",
+  });
+  const journalEntries = journalForm.watch("entries");
+  const journalDateForRate = format(journalForm.watch("voucherDate") ?? new Date(), "yyyy-MM-dd");
+  const { rate: datedZmwRate } = useZmwVoucherRate(journalDateForRate);
+  const storedZmwRate = Number(voucherToEdit?.exchangeRate);
+  const lockedJournalRate =
+    voucherIdToEdit && voucherToEdit?.currency === "ZMW"
+      ? Number.isFinite(storedZmwRate) && storedZmwRate > 0
+        ? storedZmwRate
+        : null
+      : datedZmwRate;
+  const postingRate = selectedCurrency === "ZMW" ? lockedJournalRate : transactionRate;
+  const totalDebit = journalEntries.reduce(
+    (sum, entry) => sum + (entry.type === "DR" ? parseFloat(entry.amount) || 0 : 0),
+    0
+  );
+  const totalCredit = journalEntries.reduce(
+    (sum, entry) => sum + (entry.type === "CR" ? parseFloat(entry.amount) || 0 : 0),
+    0
+  );
+
+  const {
+    hasDraft: hasJournalDraft,
+    draftAge: journalDraftAge,
+    draft: journalDraft,
+    scheduleSave: scheduleJournalSave,
+    discardDraft: discardJournalDraft,
+  } = useFormDraft({
+    entityType: "voucher-journal",
+    mode: isFactoryMode ? "factory" : "erp",
+    companyId: selectedCompany?.id ?? null,
+    enabled: !voucherIdToEdit,
+  });
+  const allJournalValues = journalForm.watch();
+  useEffect(() => {
+    if (!voucherIdToEdit) scheduleJournalSave(allJournalValues);
+  }, [allJournalValues, scheduleJournalSave, voucherIdToEdit]);
+
+  const [activeJournalRow, setActiveJournalRowState] = useState<number | null>(null);
+  return {
+    activeJournalRow,
+    allAccounts,
+    appMode,
+    appendJournal,
+    bankAccounts,
+    bankAccountsFetched,
+    convertToUSD,
+    customers,
+    customersFetched,
+    discardJournalDraft,
+    employees,
+    factorySuppliersList,
+    fixedAssets,
+    formatAmount,
+    hasJournalDraft,
+    hydratedVoucherIdRef,
+    isPOS,
+    journalDraft,
+    journalDraftAge,
+    journalEffectiveDate,
+    journalEntries,
+    journalFields,
+    journalForm,
+    ledgerAccounts,
+    ledgerAccountsFetched,
+    modeApiRequest,
+    modePrefix,
+    postingRate,
+    removeJournal,
+    selectedCompany,
+    selectedCurrency,
+    setAccountPickersNeeded,
+    setActiveJournalRowState,
+    setJournalEffectiveDate,
+    setLiveAccountSearch,
+    setLocation,
+    setTransactionRate,
+    setWaPendingPrompt,
+    sidebarAccounts,
+    suppliers,
+    suppliersFetched,
+    toast,
+    totalCredit,
+    totalDebit,
+    transactionRate,
+    voucherIdToEdit,
+    voucherToEdit,
+    waPendingPrompt,
+  };
+}

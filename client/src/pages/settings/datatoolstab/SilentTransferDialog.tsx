@@ -16,7 +16,7 @@ import { downloadFromUrl } from "@/lib/exportFile";
 import { useToast } from "@/hooks/use-toast";
 import { AlertTriangle, CheckCircle2, Download, Loader2 } from "lucide-react";
 import type { useDataToolsModel } from "./useDataToolsModel";
-import { SilentTransferDialogSection1 } from "./SilentTransferDialogSection1";
+import { SilentTransferValidationIssues } from "./SilentTransferValidationIssues";
 
 type Props = {
   model: ReturnType<typeof useDataToolsModel>;
@@ -207,7 +207,7 @@ export function SilentTransferDialog({ model }: Props) {
           (() => {
             const applyItems = silentIncludeWarnings ? [...silentValidItems, ...silentWarnItems] : silentValidItems;
             return (
-              <SilentTransferDialogSection1
+              <SilentTransferValidationIssues
                 silentValidItems={silentValidItems}
                 silentWarnItems={silentWarnItems}
                 silentErrorLines={silentErrorLines}

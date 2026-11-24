@@ -6,10 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableRow, TableHeader } from "@/components/ui/table";
 import { money, toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
-import {
-  LinkedTradesEditorContentCardSection,
-  LinkedTradesEditorContentCardSection2,
-} from "./LinkedTradesEditorContentCardSection";
+import { LinkedTradesEditorContentCardSection, RedistributeInvoiceCard } from "./LinkedTradesEditorContentCardSection";
 
 export function LinkedTradesEditorContent(props: { physicalContainerId?: number; embedded?: boolean }) {
   const {
@@ -227,7 +224,7 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
         </Card>
       )}
 
-      <LinkedTradesEditorContentCardSection2
+      <RedistributeInvoiceCard
         chargeReason={chargeReason}
         grantMutation={grantMutation}
         grantRelation={grantRelation}

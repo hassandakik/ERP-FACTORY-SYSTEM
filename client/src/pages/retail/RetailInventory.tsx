@@ -7,8 +7,8 @@ import { RetailSupplierImportDialog } from "./RetailSupplierImportDialog";
 import { ProductEditor } from "./RetailProductEditor";
 import { useRetailInventoryState } from "./useRetailInventoryState";
 import { RetailInventorySection2, RetailInventorySection3, RetailInventorySection4 } from "./RetailInventorySection";
-import { RetailInventorySection1 } from "./RetailInventorySection1";
-import { RetailInventorySection5 } from "./RetailInventorySection5";
+import { RetailStockByColorSizeCard } from "./RetailStockByColorSizeCard";
+import { RetailInventoryCategoryBrands } from "./RetailInventoryCategoryBrands";
 
 export default function RetailInventory() {
   const {
@@ -94,7 +94,7 @@ export default function RetailInventory() {
       );
     }
     return (
-      <RetailInventorySection1
+      <RetailStockByColorSizeCard
         detailProduct={detailProduct}
         recordChanges={recordChanges}
         setEditingProduct={setEditingProduct}
@@ -228,7 +228,7 @@ export default function RetailInventory() {
           setSelected={setSelected}
         />
       ) : (
-        <RetailInventorySection5
+        <RetailInventoryCategoryBrands
           selectedCategory={selectedCategory}
           categoryKey={categoryKey}
           expandedBrandKey={expandedBrandKey}

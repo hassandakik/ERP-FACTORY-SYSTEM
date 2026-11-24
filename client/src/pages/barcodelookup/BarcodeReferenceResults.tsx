@@ -10,7 +10,7 @@ import {
   SourceContainersCard,
   type BarcodeLookupModel,
 } from "./BarcodeReferenceResultsLoadedOrderCard";
-import { BarcodeReferenceResultsSection1 } from "./BarcodeReferenceResultsSection1";
+import { BarcodeReferenceSummaryCard } from "./BarcodeReferenceSummaryCard";
 
 export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }) {
   const result = model.referenceResult;
@@ -119,7 +119,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
           )}
         </div>
 
-        <BarcodeReferenceResultsSection1 labelPrint={labelPrint} model={model} baleInfo={baleInfo} result={result} />
+        <BarcodeReferenceSummaryCard labelPrint={labelPrint} model={model} baleInfo={baleInfo} result={result} />
       </section>
 
       {result.auditHistory.length > 0 && (

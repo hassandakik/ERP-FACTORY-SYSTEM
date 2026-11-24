@@ -3,9 +3,9 @@ import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
-  useStockTransferOrderWorkflowsPart1,
+  useStockTransferOrderRevisionAndImport,
   type UseStockTransferOrderWorkflowsInput,
-} from "./useStockTransferOrderWorkflowsPart1";
+} from "./useStockTransferOrderRevisionAndImport";
 
 export function useStockTransferOrderWorkflows({
   editVoucherId,
@@ -41,7 +41,7 @@ export function useStockTransferOrderWorkflows({
     computeRevisionItems,
     downloadImportTemplate,
     handleImportFile,
-  } = useStockTransferOrderWorkflowsPart1({ existingTransfer, locations, stockItems, orderItems, summaryData });
+  } = useStockTransferOrderRevisionAndImport({ existingTransfer, locations, stockItems, orderItems, summaryData });
 
   const applyImport = () => {
     const updated = [...orderItems];

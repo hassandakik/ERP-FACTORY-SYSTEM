@@ -22,8 +22,8 @@ import { useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, RotateCcw } from "lucide-react";
 import type { MergeLogEntry } from "../types";
-import { MergeHistoryCardSection1 } from "./MergeHistoryCardSection1";
-import { MergeHistoryCardSection2 } from "./MergeHistoryCardSection2";
+import { MergeHistoryTable } from "./MergeHistoryTable";
+import { RestoreMergedItemDialog } from "./RestoreMergedItemDialog";
 
 export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
   const { toast } = useToast();
@@ -91,7 +91,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
   }
 
   const historyContent = (
-    <MergeHistoryCardSection1
+    <MergeHistoryTable
       isLoading={isLoading}
       historicalLoading={historicalLoading}
       isError={isError}
@@ -153,7 +153,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
         </AlertDialog>
 
         {/* Historical restore confirmation dialog */}
-        <MergeHistoryCardSection2
+        <RestoreMergedItemDialog
           historicalRestoreTarget={historicalRestoreTarget}
           setHistoricalRestoreTarget={setHistoricalRestoreTarget}
           isHistoricalRestoring={isHistoricalRestoring}

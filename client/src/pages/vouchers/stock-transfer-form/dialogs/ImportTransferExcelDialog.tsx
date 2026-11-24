@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Upload, CheckCircle, XCircle, Download, FileSpreadsheet } from "lucide-react";
-import { ImportTransferExcelDialogSection1 } from "./ImportTransferExcelDialogSection1";
+import { ImportTransferPreviewTable } from "./ImportTransferPreviewTable";
 
 export function ImportTransferExcelDialog({
   downloadImportTemplate,
@@ -196,10 +196,7 @@ export function ImportTransferExcelDialog({
             </div>
           )}
           {importPreview && (
-            <ImportTransferExcelDialogSection1
-              importPreview={importPreview}
-              importValidationResult={importValidationResult}
-            />
+            <ImportTransferPreviewTable importPreview={importPreview} importValidationResult={importValidationResult} />
           )}
         </div>
       </DialogContent>
