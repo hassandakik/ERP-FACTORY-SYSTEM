@@ -57,7 +57,6 @@ export function registerPushSubscriptionRoutes(app: Express): void {
     return res.json(records);
   });
 
-
   // User-controlled push preferences are independent of the in-app inbox and recipient rules.
   app.get("/api/notifications/push/preferences", requireAuth, validateRequest(emptyInput), async (req, res) => {
     try {
