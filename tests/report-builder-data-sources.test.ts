@@ -27,6 +27,8 @@ describe("report source contract", () => {
     { ...base, companyIds: [1, 1] },
     { ...base, recordIds: [] },
     { ...base, recordIds: [42, 42] },
+    { ...base, companyRecords: [{ companyId: 1, recordIds: [42] }] },
+    { ...base, recordIds: undefined, companyRecords: [{ companyId: 2, recordIds: [42] }] },
     { ...base, sql: "SELECT * FROM users" },
     { ...base, from: "2026-11-25" },
     { source: "erp-containers", companyIds: [1], asOf: "2026-11-24" },
@@ -61,6 +63,20 @@ describe("report source read path", () => {
     await scoped(() => expect(readReportSource(base, allow)).rejects.toMatchObject({ code: "MISSING_RECORD" }));
     execute.mockResolvedValue({ rows: [] });
     await scoped(() => expect(readReportSource(base, allow)).rejects.toMatchObject({ code: "MISSING_RECORD" }));
+  });
+  it("reads distinct account IDs from separate authorized companies", async () => {
+    transaction.mockReset().mockImplementation((work) => work({ execute }));
+    execute.mockReset().mockResolvedValueOnce({ rows: [{ id: 42 }] }).mockResolvedValueOnce({ rows: [{ id: 56 }] });
+    getPartyBalances.mockReset().mockImplementation(async (_tx, query) => ({ parties: [{
+      id: query.ids[0], kind: "ledger", name: "Synthetic", code: null, accountType: null, deleted: false,
+      linkedLedgerAccountId: null, openingSideAssumed: false, masterOpening: "0.00", carriedForward: "0.00",
+      opening: "0.00", periodDebit: "0.00", periodCredit: "0.00", closing: "0.00", historicalBaseClosing: "0.00",
+    }] }));
+    const result = await scoped(() => readReportSource({
+      ...base, companyIds: [1, 2], recordIds: undefined,
+      companyRecords: [{ companyId: 1, recordIds: [42] }, { companyId: 2, recordIds: [56] }],
+    }, allow));
+    expect(result.rows.map((row) => [row.companyId, row.recordId])).toEqual([[1, 42], [2, 56]]);
   });
   it("distinguishes legitimate empty results from required missing rows", async () => {
     transaction.mockReset().mockImplementation((work) => work({ execute }));

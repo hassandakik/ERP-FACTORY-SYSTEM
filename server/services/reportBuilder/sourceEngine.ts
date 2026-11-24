@@ -2,7 +2,7 @@ import { db } from "../../db";
 import { pinnedDbClient } from "../../lib/pinnedDbClient";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import {
-  reportSourceRequestSchema, ReportSourceError, type ReportSourceDescriptor, type ReportSourceId,
+  reportSourceRequestSchema, reportRecordIdsForCompany, ReportSourceError, type ReportSourceDescriptor, type ReportSourceId,
   type ReportSourceRequest, type ReportSourceResult, type ReportSourceRow,
 } from "@shared/reportBuilder/dataSources";
 import { ACCOUNT_BALANCE_DESCRIPTOR, readAccountBalances } from "./accountBalanceSource";
@@ -68,7 +68,9 @@ export async function readReportSource(input: unknown, grant: ReportSourceGrant)
   const recordSource = RECORD_SOURCE_BY_ID.get(request.source);
   const descriptor = request.source === "account-balances" ? ACCOUNT_BALANCE_DESCRIPTOR : recordSource?.descriptor;
   if (!descriptor) throw new ReportSourceError("SOURCE_UNAVAILABLE", "Unsupported report source");
-  if (request.recordIds && request.recordIds.length * request.companyIds.length > request.maxRows) {
+  const selectedCount = request.companyIds.reduce((count, companyId) =>
+    count + (reportRecordIdsForCompany(request, companyId)?.length ?? 0), 0);
+  if (selectedCount > request.maxRows) {
     throw new ReportSourceError("SOURCE_LIMIT", "Explicit selection exceeds report row budget");
   }
   const result = await db.transaction(async (tx) => {
@@ -76,9 +78,12 @@ export async function readReportSource(input: unknown, grant: ReportSourceGrant)
     const emptyCompanyIds: number[] = [];
     for (const companyId of [...request.companyIds].sort((a, b) => a - b)) {
       const remaining = request.maxRows - rows.length;
+      const companyRequest = {
+        ...request, companyIds: [companyId], companyRecords: undefined, recordIds: reportRecordIdsForCompany(request, companyId),
+      };
       const next = request.source === "account-balances"
-        ? await readAccountBalances(tx, request, companyId)
-        : await readRecordSource(tx, recordSource!, request, companyId, remaining);
+        ? await readAccountBalances(tx, companyRequest, companyId)
+        : await readRecordSource(tx, recordSource!, companyRequest, companyId, remaining);
       if (next.length > remaining) throw new ReportSourceError("SOURCE_LIMIT", "Source exceeds report row budget");
       assertReportRows(next, descriptor, companyId);
       if (!next.length) emptyCompanyIds.push(companyId);

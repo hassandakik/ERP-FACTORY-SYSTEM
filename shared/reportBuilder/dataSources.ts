@@ -40,6 +40,8 @@ export const reportSourceRequestSchema = z.object({
     (values) => new Set(values).size === values.length, "Duplicate companies"
   ),
   recordIds: ids.optional(),
+  companyRecords: z.array(z.object({ companyId: positiveId, recordIds: ids }).strict())
+    .min(1).max(REPORT_SOURCE_LIMITS.companies).optional(),
   accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional(),
   from: date.optional(),
   asOf: date.optional(),
@@ -48,8 +50,18 @@ export const reportSourceRequestSchema = z.object({
   if (request.from && (!request.asOf || request.from > request.asOf)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid date range", path: ["from"] });
   }
+  if (request.recordIds && request.companyRecords) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: "Select either common IDs or company-qualified IDs" });
+  }
+  if (request.companyRecords) {
+    const companyIds = request.companyRecords.map((selection) => selection.companyId);
+    if (new Set(companyIds).size !== companyIds.length || companyIds.length !== request.companyIds.length ||
+        companyIds.some((id) => !request.companyIds.includes(id))) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: "Company-qualified selections must match the requested scope" });
+    }
+  }
   if (request.source === "account-balances") {
-    if (!request.accountKind || !request.recordIds || !request.asOf) {
+    if (!request.accountKind || (!request.recordIds && !request.companyRecords) || !request.asOf) {
       context.addIssue({ code: z.ZodIssueCode.custom, message: "Balances require account kind, explicit IDs and as-of date" });
     }
   } else if (request.accountKind) {
@@ -62,6 +74,10 @@ export const reportSourceRequestSchema = z.object({
   }
 });
 export type ReportSourceRequest = z.output<typeof reportSourceRequestSchema>;
+
+export function reportRecordIdsForCompany(request: ReportSourceRequest, companyId: number): number[] | undefined {
+  return request.companyRecords?.find((selection) => selection.companyId === companyId)?.recordIds ?? request.recordIds;
+}
 
 export type ReportCellValue = string | number | boolean | null;
 export type ReportSourceRow = Readonly<Record<string, ReportCellValue>> & {
