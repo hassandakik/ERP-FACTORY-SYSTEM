@@ -46,7 +46,16 @@ const incomplete = suites.filter((s) => {
   const r = executed.get(s);
   return r && !(r.assertionResults ?? []).some((t) => t.status === "passed");
 });
-const passed = result.status === 0 && !result.error && evidence?.success === true && !missing.length && !incomplete.length && after.every((p) => p.matches);
-fs.writeFileSync(dest, JSON.stringify({ version: 1, commit, baselineCommit: plan.baselineCommit, lane, domain: domain ?? null, suites, missing, incomplete, pins: after, exitCode: result.status, passed, testCounts: evidence ? { total: evidence.numTotalTests, passed: evidence.numPassedTests, failed: evidence.numFailedTests, pending: evidence.numPendingTests } : null }, null, 2) + "\n");
+// A selected suite is critical evidence: a skipped or todo test inside it is
+// reported and fails the lane instead of passing silently.
+const skipped = suites.flatMap((s) => (executed.get(s)?.assertionResults ?? []).filter((t) => t.status !== "passed" && t.status !== "failed").map((t) => ({ suite: s, test: t.fullName ?? t.title, status: t.status })));
+const perSuite = Object.fromEntries(suites.map((s) => {
+  const tests = executed.get(s)?.assertionResults ?? [];
+  const count = (status) => tests.filter((t) => t.status === status).length;
+  return [s, { passed: count("passed"), failed: count("failed"), skipped: tests.length - count("passed") - count("failed") }];
+}));
+const passed = result.status === 0 && !result.error && evidence?.success === true && !missing.length && !incomplete.length && !skipped.length && after.every((p) => p.matches);
+fs.writeFileSync(dest, JSON.stringify({ version: 1, commit, baselineCommit: plan.baselineCommit, lane, domain: domain ?? null, suites, missing, incomplete, skipped, perSuite, pins: after, exitCode: result.status, passed, testCounts: evidence ? { total: evidence.numTotalTests, passed: evidence.numPassedTests, failed: evidence.numFailedTests, pending: evidence.numPendingTests } : null }, null, 2) + "\n");
+for (const item of skipped) console.error("Skipped critical test (" + item.status + "): " + item.suite + " > " + item.test);
 console.log("Architecture regression evidence: " + dest + "; passed=" + passed);
 if (!passed) process.exitCode = 1;

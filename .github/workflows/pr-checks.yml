@@ -801,6 +801,7 @@ jobs:
       - backend-tests
       - backend-coverage-merge
       - frontend-tests
+      - architecture-census
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
@@ -829,6 +830,10 @@ jobs:
           BACKEND_COVERAGE_RESULT: ${{ needs.backend-coverage-merge.result }}
           FRONTEND_SELECTED: ${{ needs.changes.outputs.frontend }}
           FRONTEND_RESULT: ${{ needs.frontend-tests.result }}
+          # The architecture debt ratchet runs on every pull request to main;
+          # it is part of this gate so a separate job name cannot bypass it.
+          ARCHITECTURE_SELECTED: ${{ github.event_name == 'pull_request' }}
+          ARCHITECTURE_RESULT: ${{ needs.architecture-census.result }}
         run: |
           set -euo pipefail
 
@@ -866,6 +871,7 @@ jobs:
           check_job "Backend / Database Tests" "$BACKEND_SELECTED" "$BACKEND_RESULT"
           check_job "Backend Coverage Thresholds" "$BACKEND_SELECTED" "$BACKEND_COVERAGE_RESULT"
           check_job "Frontend Tests" "$FRONTEND_SELECTED" "$FRONTEND_RESULT"
+          check_job "Architecture census" "$ARCHITECTURE_SELECTED" "$ARCHITECTURE_RESULT"
 
           if [[ "$failed" -ne 0 ]]; then
             echo "::error::CI Gate rejected this commit."
