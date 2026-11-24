@@ -15,8 +15,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTabTruckLocationModel } from "./TabTruckLocationModel";
 import { TabTruckLocationPrintReport } from "./TabTruckLocationPrintReport";
-import { TabTruckLocationSection1 } from "./TabTruckLocationSection1";
-import { TabTruckLocationSection2 } from "./TabTruckLocationSection2";
+import { TruckLocationCards } from "./TruckLocationCards";
+import { TruckLocationTable } from "./TruckLocationTable";
 
 export function TabTruckLocation() {
   const m = useTabTruckLocationModel();
@@ -231,10 +231,10 @@ export function TabTruckLocation() {
       )}
 
       {/* Phones retain the concise cards, with the same live search, scope and filters. */}
-      {m.isPhone && m.visibleRows.length > 0 && <TabTruckLocationSection1 m={m} />}
+      {m.isPhone && m.visibleRows.length > 0 && <TruckLocationCards m={m} />}
 
       {/* Center the shop names in full-width branded bars; keep the counts off to the right. */}
-      {!m.isPhone && m.visibleRows.length > 0 && <TabTruckLocationSection2 m={m} />}
+      {!m.isPhone && m.visibleRows.length > 0 && <TruckLocationTable m={m} />}
 
       {/* Hidden Full-HD print template for WhatsApp image capture */}
       <TabTruckLocationPrintReport m={m} />

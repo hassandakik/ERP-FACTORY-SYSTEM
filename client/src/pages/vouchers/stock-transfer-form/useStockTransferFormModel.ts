@@ -1,8 +1,8 @@
 import type { StockTransferFormProps } from "../stocktransferform/types";
-import { useStockTransferFormModelPart1 } from "./useStockTransferFormModelPart1";
-import { useStockTransferFormModelPart2 } from "./useStockTransferFormModelPart2";
-import { useStockTransferFormModelPart3 } from "./useStockTransferFormModelPart3";
-import { useStockTransferFormModelPart4 } from "./useStockTransferFormModelPart4";
+import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
+import { useStockTransferFormMutations } from "./useStockTransferFormMutations";
+import { useStockTransferFormSubmit } from "./useStockTransferFormSubmit";
+import { useStockTransferFormImportHandlers } from "./useStockTransferFormImportHandlers";
 
 export function useStockTransferFormModel(props: StockTransferFormProps) {
   const {
@@ -92,14 +92,14 @@ export function useStockTransferFormModel(props: StockTransferFormProps) {
     transferTotal,
     voucherIdToEdit,
     voucherToEdit,
-  } = useStockTransferFormModelPart1(props);
+  } = useStockTransferFormSetup(props);
   const {
     approveRevisionMutation,
     importMutation,
     importParseMutation,
     importValidateMutation,
     stockTransferMutation,
-  } = useStockTransferFormModelPart2({
+  } = useStockTransferFormMutations({
     hydratedVoucherIdRef,
     lastKnownTransferIdRef,
     locations,
@@ -129,7 +129,7 @@ export function useStockTransferFormModel(props: StockTransferFormProps) {
     handleExportStockTransfer,
     handleTransferSaveAsRevision,
     onStockTransferSubmit,
-  } = useStockTransferFormModelPart3({
+  } = useStockTransferFormSubmit({
     isPOS,
     lastKnownTransferIdRef,
     locations,
@@ -155,7 +155,7 @@ export function useStockTransferFormModel(props: StockTransferFormProps) {
     handleImportParse,
     handleImportSubmit,
     handleImportValidate,
-  } = useStockTransferFormModelPart4({
+  } = useStockTransferFormImportHandlers({
     importDate,
     importDestLocation,
     importFile,

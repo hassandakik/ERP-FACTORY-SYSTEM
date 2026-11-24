@@ -1,4 +1,13 @@
 // Extracted from ./useAccountsLegacyModel.ts to keep that module under the source-size cap.
+import type { WaRule } from "../accounts/accountTypes";
+
+export const DEFAULT_WA_RULE: WaRule = {
+  enabled: false,
+  whatsappChatId: "",
+  sendOnPayment: true,
+  sendOnReceipt: true,
+  sendOnJournal: true,
+};
 
 /** Voucher type → Vouchers page tab, for statement row navigation. */
 export const VOUCHER_TAB_MAP: Record<string, string> = {

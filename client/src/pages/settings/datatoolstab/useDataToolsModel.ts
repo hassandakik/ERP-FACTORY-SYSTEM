@@ -1,11 +1,15 @@
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
-import { useDataToolsModelPart1 } from "./useDataToolsModelPart1";
-import { useDataToolsModelPart4 } from "./useDataToolsModelPart4";
-export type { SilentTransferErrorLine, SilentTransferItem, SilentTransferWarnItem } from "./useDataToolsModelPart1";
+import { useDataToolsCostPriceImport } from "./useDataToolsCostPriceImport";
+import { useDataToolsImportHandlers } from "./useDataToolsImportHandlers";
+export type {
+  SilentTransferErrorLine,
+  SilentTransferItem,
+  SilentTransferWarnItem,
+} from "./useDataToolsCostPriceImport";
 
 export function useDataToolsModel() {
-  const step1Result = useDataToolsModelPart4();
+  const importHandlers = useDataToolsImportHandlers();
   const {
     allStockItems,
     appMode,
@@ -92,8 +96,8 @@ export function useDataToolsModel() {
     handleStockDialogClose,
     handleStockFileChange,
     handleStockImport,
-  } = step1Result;
-  const { applySilentImport, exportSilentPDF } = useDataToolsModelPart3({
+  } = importHandlers;
+  const { applySilentImport, exportSilentPDF } = useDataToolsSilentImportActions({
     locations,
     setSilentImportMode,
     setSilentImportPreview,
@@ -195,7 +199,7 @@ export function useDataToolsModel() {
   };
 }
 
-function useDataToolsModelPart3({
+function useDataToolsSilentImportActions({
   locations,
   setSilentImportMode,
   setSilentImportPreview,
@@ -205,7 +209,7 @@ function useDataToolsModelPart3({
   silentProdLocId,
   toast,
 }: Pick<
-  Awaited<ReturnType<typeof useDataToolsModelPart1>>,
+  Awaited<ReturnType<typeof useDataToolsCostPriceImport>>,
   | "locations"
   | "setSilentImportMode"
   | "setSilentImportPreview"

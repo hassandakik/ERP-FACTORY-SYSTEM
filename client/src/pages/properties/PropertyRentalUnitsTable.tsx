@@ -8,10 +8,10 @@ import { format } from "date-fns";
 import { fmtMoneyCurrency } from "./property-rental/utils";
 import { NoteCell } from "./property-rental/components/NoteCell";
 import type { PropertyRentalPageState } from "./usePropertyRentalPageState";
-import { PropertyRentalUnitsTableSection1 } from "./PropertyRentalUnitsTableSection1";
-import { PropertyRentalUnitsTableSection2 } from "./PropertyRentalUnitsTableSection2";
-import { PropertyRentalUnitsTableSection3 } from "./PropertyRentalUnitsTableSection3";
-import { PropertyRentalUnitsTableSection4 } from "./PropertyRentalUnitsTableSection4";
+import { PropertyRentalUnitsTableHead } from "./PropertyRentalUnitsTableHead";
+import { PropertyRentalGroupHeaderRow } from "./PropertyRentalGroupHeaderRow";
+import { PropertyRentalTenantCell } from "./PropertyRentalTenantCell";
+import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
 
 export function PropertyRentalUnitsTable({
   m,
@@ -63,7 +63,7 @@ export function PropertyRentalUnitsTable({
                     : "w-full text-sm"
               }
             >
-              <PropertyRentalUnitsTableSection1
+              <PropertyRentalUnitsTableHead
                 isPropertiesRental={isPropertiesRental}
                 contractedUnits={contractedUnits}
                 selectedContractIds={selectedContractIds}
@@ -89,7 +89,7 @@ export function PropertyRentalUnitsTable({
                   const unitNumColor = p.headerBg;
                   return (
                     <Fragment key={group}>
-                      <PropertyRentalUnitsTableSection2
+                      <PropertyRentalGroupHeaderRow
                         key={`grp-${group}`}
                         isFactoryShopTable={isFactoryShopTable}
                         isPropertiesRental={isPropertiesRental}
@@ -179,7 +179,7 @@ export function PropertyRentalUnitsTable({
                               <span>—</span>
                             )}
                           </td>
-                          <PropertyRentalUnitsTableSection3 u={u} isFactoryShopTable={isFactoryShopTable} />
+                          <PropertyRentalTenantCell u={u} isFactoryShopTable={isFactoryShopTable} />
                           <td className="px-3 py-2">
                             {u.contract ? (
                               u.isInternalLeaseProjection ? (
@@ -196,7 +196,7 @@ export function PropertyRentalUnitsTable({
                               {u.contract ? fmtMoneyCurrency(u.contract.rentalAmount, u.contract.currency) : "—"}
                             </span>
                           </td>
-                          <PropertyRentalUnitsTableSection4
+                          <PropertyRentalGuaranteeCell
                             u={u}
                             isPropertiesRental={isPropertiesRental}
                             isFactoryShopTable={isFactoryShopTable}

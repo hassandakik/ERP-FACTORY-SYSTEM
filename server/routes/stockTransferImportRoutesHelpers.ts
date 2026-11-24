@@ -5,7 +5,7 @@ import { emptyQuery, type RequestSchemas } from "../lib/validateRequest";
 const idLike = z.union([z.number(), z.string()]).nullable().optional();
 
 /**
- * Sent by client/src/pages/vouchers/stock-transfer-form/useStockTransferFormModelPart4.ts, which posts back the
+ * Sent by client/src/pages/vouchers/stock-transfer-form/useStockTransferFormImportHandlers.ts, which posts back the
  * validate-multi-source items (stockTransferImportTypes.ts ValidatedStockTransferItem); not used: the server
  * re-derives names, stock and rates.
  */

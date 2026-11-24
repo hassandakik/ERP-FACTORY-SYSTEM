@@ -13,16 +13,16 @@ import {
 } from "@/components/ui/dialog";
 import { matrixActions, ruleKey } from "./rolePermissionMatrixModel";
 import type { AccessControlAction } from "@shared/accessControlV2";
-import { RolePermissionMatrixSection1, describeAction } from "./RolePermissionMatrixSection1";
-import { useRolePermissionMatrixPart1 } from "./useRolePermissionMatrixPart1";
-import { useRolePermissionMatrixPart2 } from "./useRolePermissionMatrixPart2";
-import { useRolePermissionMatrixPart3, errorText, MAX_BATCH } from "./useRolePermissionMatrixPart3";
-import { useRolePermissionMatrixPart4 } from "./useRolePermissionMatrixPart4";
-import { RolePermissionMatrixSection2 } from "./RolePermissionMatrixSection2";
+import { RolePermissionMatrixFilters, describeAction } from "./RolePermissionMatrixFilters";
+import { useRolePermissionMatrixDraft } from "./useRolePermissionMatrixDraft";
+import { useRolePermissionMatrixRoles } from "./useRolePermissionMatrixRoles";
+import { useRolePermissionMatrixSave, errorText, MAX_BATCH } from "./useRolePermissionMatrixSave";
+import { useRolePermissionMatrixCellEditing } from "./useRolePermissionMatrixCellEditing";
+import { RolePermissionMatrixTable } from "./RolePermissionMatrixTable";
 
 /** Phase 4 is a staging editor, not an active authorization screen. */
 export function RolePermissionMatrix() {
-  const step1Result = useRolePermissionMatrixPart1();
+  const draftState = useRolePermissionMatrixDraft();
   const {
     selectedCompany,
     companyId,
@@ -44,8 +44,8 @@ export function RolePermissionMatrix() {
     notice,
     setNotice,
     catalog,
-  } = step1Result;
-  const step2Result = useRolePermissionMatrixPart2({
+  } = draftState;
+  const roleData = useRolePermissionMatrixRoles({
     companyId,
     catalog,
     role,
@@ -54,8 +54,8 @@ export function RolePermissionMatrix() {
     setReason,
     draft,
   });
-  const { roles, saved, changes } = step2Result;
-  const step3Result = useRolePermissionMatrixPart3({
+  const { roles, saved, changes } = roleData;
+  const saveState = useRolePermissionMatrixSave({
     group,
     search,
     companyId,
@@ -68,10 +68,10 @@ export function RolePermissionMatrix() {
     roles,
     changes,
   });
-  const { visibleResources, companyMatches, canSave, mutation } = step3Result;
+  const { visibleResources, companyMatches, canSave, mutation } = saveState;
 
-  const step4Result = useRolePermissionMatrixPart4({ role, setDraft, visibleResources });
-  const { setCell, bulkSet } = step4Result;
+  const cellEditing = useRolePermissionMatrixCellEditing({ role, setDraft, visibleResources });
+  const { setCell, bulkSet } = cellEditing;
 
   return (
     <Card className="border-border shadow-sm">
@@ -115,7 +115,7 @@ export function RolePermissionMatrix() {
             {notice}
           </p>
         )}
-        <RolePermissionMatrixSection1
+        <RolePermissionMatrixFilters
           role={role}
           setRole={setRole}
           catalog={catalog}
@@ -182,7 +182,7 @@ export function RolePermissionMatrix() {
                 </Button>
               </div>
             </div>
-            <RolePermissionMatrixSection2
+            <RolePermissionMatrixTable
               visibleResources={visibleResources}
               draft={draft}
               saved={saved}

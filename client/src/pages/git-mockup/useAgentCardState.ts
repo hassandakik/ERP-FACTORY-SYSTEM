@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { clientReallocate } from "./helpers";
 import type { AgentDutySummary, ApiAllocatedRow, ApiAllocStatus } from "./types";
-import { useAgentCardStatePart4 } from "./useAgentCardStatePart4";
+import { useAgentCardData } from "./useAgentCardData";
 
 export function useAgentCardState({
   agent,
@@ -13,7 +13,7 @@ export function useAgentCardState({
   companyId: number;
   waGroupChatId?: string;
 }) {
-  const step4Result = useAgentCardStatePart4(agent, companyId);
+  const cardData = useAgentCardData(agent, companyId);
   const {
     waSending,
     showCleared,
@@ -63,7 +63,7 @@ export function useAgentCardState({
     clearedRows,
     partialRows,
     openRows,
-  } = step4Result;
+  } = cardData;
   const activePreviewRows = useMemo(
     () => agent.activePreviewRows.filter((r) => !!(r.numberPlate ?? "").trim()),
     [agent.activePreviewRows]

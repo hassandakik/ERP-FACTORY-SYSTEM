@@ -8,14 +8,14 @@ import { queryClient } from "@/lib/queryClient";
 import type { AccountOption } from "./payrollTypes";
 import { type DeductionFormData } from "./payrollSchemas";
 import { calculateAdvanceStats } from "./advanceStats";
-import { useAdvancesTabStatePart1 } from "./useAdvancesTabStatePart1";
+import { useAdvancesTabData } from "./useAdvancesTabData";
 
 export interface AdvancesTabProps {
   cashAccounts?: AccountOption[];
 }
 
 export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
-  const step1Result = useAdvancesTabStatePart1();
+  const tabData = useAdvancesTabData();
   const {
     appMode,
     recordChanges,
@@ -54,7 +54,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     deductionForm,
     addWorkerDeductionForm,
     advanceMutation,
-  } = step1Result;
+  } = tabData;
 
   const deleteAdvanceMutation = useMutation({
     mutationFn: async (advanceId: number) => {

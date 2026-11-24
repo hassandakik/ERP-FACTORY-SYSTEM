@@ -13,12 +13,12 @@ import {
 } from "@/components/ui/dialog";
 import { matrixActions, matrixResources, canStageRoleDecision, ruleKey } from "./rolePermissionMatrixModel";
 import type { AccessControlAction, AccessControlResource, AccessDecision } from "@shared/accessControlV2";
-import { UserAccessOverridesSection1, formatAction } from "./UserAccessOverridesSection1";
-import { useUserAccessOverridesPart1 } from "./useUserAccessOverridesPart1";
-import { useUserAccessOverridesPart2 } from "./useUserAccessOverridesPart2";
-import { useUserAccessOverridesPart3, type EffectiveSource } from "./useUserAccessOverridesPart3";
-import { useUserAccessOverridesPart4, MAX_BATCH } from "./useUserAccessOverridesPart4";
-import { UserAccessOverridesSection2 } from "./UserAccessOverridesSection2";
+import { UserAccessOverridesFilters, formatAction } from "./UserAccessOverridesFilters";
+import { useUserAccessOverridesDraft } from "./useUserAccessOverridesDraft";
+import { useUserAccessPreview } from "./useUserAccessPreview";
+import { useUserAccessEffective, type EffectiveSource } from "./useUserAccessEffective";
+import { useUserAccessOverridesSave, MAX_BATCH } from "./useUserAccessOverridesSave";
+import { UserAccessOverridesTable } from "./UserAccessOverridesTable";
 
 const EFFECTIVE_SOURCE_LABEL: Record<EffectiveSource, string> = {
   not_member: "not a company member",
@@ -29,7 +29,7 @@ const EFFECTIVE_SOURCE_LABEL: Record<EffectiveSource, string> = {
 };
 
 export function UserAccessOverrides() {
-  const step1Result = useUserAccessOverridesPart1();
+  const draftState = useUserAccessOverridesDraft();
   const {
     selectedCompany,
     companyId,
@@ -53,10 +53,10 @@ export function UserAccessOverrides() {
     previewAction,
     setPreviewAction,
     members,
-  } = step1Result;
-  const step2Result = useUserAccessOverridesPart2({ companyId, userId, members, previewResource, previewAction });
-  const { user, preview } = step2Result;
-  const step3Result = useUserAccessOverridesPart3({
+  } = draftState;
+  const previewState = useUserAccessPreview({ companyId, userId, members, previewResource, previewAction });
+  const { user, preview } = previewState;
+  const effectiveState = useUserAccessEffective({
     companyId,
     userId,
     previewResource,
@@ -68,8 +68,8 @@ export function UserAccessOverrides() {
     setMessage,
     user,
   });
-  const { effective, effectiveDecision, saved } = step3Result;
-  const step4Result = useUserAccessOverridesPart4({
+  const { effective, effectiveDecision, saved } = effectiveState;
+  const saveState = useUserAccessOverridesSave({
     members,
     userId,
     companyId,
@@ -83,7 +83,7 @@ export function UserAccessOverrides() {
     user,
     saved,
   });
-  const { currentMember, locked, changes, rows, canSave, batch } = step4Result;
+  const { currentMember, locked, changes, rows, canSave, batch } = saveState;
 
   const setDecision = (resource: AccessControlResource, action: AccessControlAction, decision: AccessDecision) => {
     if (locked || !canStageRoleDecision(currentMember?.role ?? "", resource, action, decision)) return;
@@ -111,7 +111,7 @@ export function UserAccessOverrides() {
             Company members unavailable: {members.error.message}
           </p>
         )}
-        <UserAccessOverridesSection1
+        <UserAccessOverridesFilters
           userId={userId}
           setUserId={setUserId}
           members={members}
@@ -137,7 +137,7 @@ export function UserAccessOverrides() {
                 This user's role is protected or the company policy is not editable in shadow mode.
               </p>
             )}
-            <UserAccessOverridesSection2
+            <UserAccessOverridesTable
               rows={rows}
               draft={draft}
               saved={saved}

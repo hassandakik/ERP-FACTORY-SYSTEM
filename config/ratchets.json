@@ -1097,7 +1097,7 @@
           "client/src/pages/pos/posTransactionExport.ts": 1,
           "client/src/pages/settings/datatoolstab/useDataToolsModel.ts": 1,
           "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 1,
-          "client/src/pages/supplierprofitcheck/useSupplierProfitCheckModelPart2.ts": 1,
+          "client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts": 1,
           "client/src/pages/useSpreadsheetEditorState.ts": 1
         },
         "bare-page-title": {
@@ -1171,7 +1171,7 @@
           "client/src/pages/IntercompanyRequests.tsx": 2,
           "client/src/pages/MixBatches.tsx": 2,
           "client/src/pages/MixBatchesDialogSection.tsx": 1,
-          "client/src/pages/payroll/usePayrollModelPart4.tsx": 2,
+          "client/src/pages/payroll/usePayrollEmployeeEditing.tsx": 2,
           "client/src/pages/pos/pos-components/POSDialogs.tsx": 1,
           "client/src/pages/pos/utils/posCalculations.ts": 1,
           "client/src/pages/properties/property-rental/components/GuaranteeForm.tsx": 2,

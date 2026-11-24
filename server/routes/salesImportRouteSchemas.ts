@@ -43,7 +43,7 @@ export const salesImportValidateInput = {
   query: emptyQuery,
   body: z.strictObject({
     locationId: id.nullable().optional(),
-    saleDate: z.unknown().optional(), // sent by client/src/pages/pos/posimport/usePosImportModelPart2.ts; not used
+    saleDate: z.unknown().optional(), // sent by client/src/pages/pos/posimport/usePosImportSubmission.ts; not used
     items: z.array(importLine).nullable().optional(),
   }),
 } satisfies RequestSchemas;

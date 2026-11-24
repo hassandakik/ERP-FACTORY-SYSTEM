@@ -9,8 +9,8 @@ import { StockItemsDialogs } from "./StockItemsDialogs";
 import { useStockItemsViewState, type StockItemsModel } from "./useStockItemsViewState";
 import { StockItemsViewErpListTableSection } from "./StockItemsViewErpListTableSection";
 import { StockItemsViewSection } from "./StockItemsViewSection";
-import { StockItemsViewSection2 } from "./StockItemsViewSection2";
-import { StockItemsViewSection1 } from "./StockItemsViewSection1";
+import { StockItemsMobileList } from "./StockItemsMobileList";
+import { StockItemsToolbar } from "./StockItemsToolbar";
 
 export function StockItemsView(props: { stockItems: StockItemsModel }) {
   const {
@@ -69,7 +69,7 @@ export function StockItemsView(props: { stockItems: StockItemsModel }) {
 
   return (
     <div className="stock-items-page flex flex-col gap-5 px-2 pb-5 sm:px-4 sm:py-4 md:px-6">
-      <StockItemsViewSection1
+      <StockItemsToolbar
         selectedIds={selectedIds}
         setPendingCategoryId={setPendingCategoryId}
         setAssignCategoryDialogOpen={setAssignCategoryDialogOpen}
@@ -247,7 +247,7 @@ export function StockItemsView(props: { stockItems: StockItemsModel }) {
             />
           )}
 
-          <StockItemsViewSection2
+          <StockItemsMobileList
             aliasMap={aliasMap}
             allPageSelected={allPageSelected}
             currentPage={currentPage}

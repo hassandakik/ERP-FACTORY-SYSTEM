@@ -1,6 +1,6 @@
-import { useAnalyticsLegacyPart1 } from "./useAnalyticsLegacyPart1";
-import { useAnalyticsLegacyPart2 } from "./useAnalyticsLegacyPart2";
-import { useAnalyticsLegacyPart3 } from "./useAnalyticsLegacyPart3";
+import { useAnalyticsLegacySalesData } from "./useAnalyticsLegacySalesData";
+import { useAnalyticsLegacyProfitAndLoss } from "./useAnalyticsLegacyProfitAndLoss";
+import { useAnalyticsLegacyAccountGroups } from "./useAnalyticsLegacyAccountGroups";
 
 /**
  * State, queries and derived values for the legacy Analytics page.
@@ -80,7 +80,7 @@ export function useAnalyticsLegacy() {
     toast,
     transactions,
     transactionsLoading,
-  } = useAnalyticsLegacyPart1();
+  } = useAnalyticsLegacySalesData();
   const {
     buildContainerUrl,
     buildOpeningStockUrl,
@@ -109,7 +109,7 @@ export function useAnalyticsLegacy() {
     toggleNetProfitSection,
     toggleStockGroup,
     userCompanies,
-  } = useAnalyticsLegacyPart2({
+  } = useAnalyticsLegacyProfitAndLoss({
     accounts,
     activeSection,
     appMode,
@@ -152,7 +152,14 @@ export function useAnalyticsLegacy() {
     totalIncome,
     totalIndirectExpense,
     totalIndirectIncome,
-  } = useAnalyticsLegacyPart3({ accounts, accountsLoading, appMode, expandedAccounts, navigate, setExpandedAccounts });
+  } = useAnalyticsLegacyAccountGroups({
+    accounts,
+    accountsLoading,
+    appMode,
+    expandedAccounts,
+    navigate,
+    setExpandedAccounts,
+  });
 
   return {
     formatDisplayDate,

@@ -5,7 +5,7 @@ import { queryClient } from "@/lib/queryClient";
 import { fetchAccountStatementChunk, type AccountStatementChunk } from "@/lib/accountStatementContinuousClient";
 import { Account, Transaction } from "../accounts/accountTypes";
 import type { GroupOption } from "./useAccountsLegacyModel";
-import { useAccountsLegacyStatementModelPart1 } from "./useAccountsLegacyStatementModelPart1";
+import { useAccountsLegacyStatementSharing } from "./useAccountsLegacyStatementSharing";
 
 export function useAccountsLegacyStatementModel() {
   const {
@@ -32,7 +32,7 @@ export function useAccountsLegacyStatementModel() {
     sendWaStatementMutation,
     printRef,
     handlePrint,
-  } = useAccountsLegacyStatementModelPart1();
+  } = useAccountsLegacyStatementSharing();
 
   // Accounts query — includes the selected period end date so the list balance
   // is always computed through the same cut-off as the opened statement.

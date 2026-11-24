@@ -1,7 +1,7 @@
 // Extracted from ./StockGroupsView.tsx
 import { Badge } from "@/components/ui/badge";
 import { useStockGroupsViewState } from "./useStockGroupsViewState";
-import { StockGroupsViewSection, StockGroupsViewSection2 } from "./StockGroupsViewSection2";
+import { StockGroupsViewSection, StockGroupsActionsBar } from "./StockGroupsViewHeader";
 
 export function StockGroupsViewContent({
   activeInventoryLoading,
@@ -77,7 +77,7 @@ export function StockGroupsViewContent({
       />
 
       {/* Action buttons */}
-      <StockGroupsViewSection2
+      <StockGroupsActionsBar
         canManageLocation={canManageLocation}
         canManageWhatsapp={canManageWhatsapp}
         canViewCost={canViewCost}

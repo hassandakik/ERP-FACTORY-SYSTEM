@@ -16,19 +16,19 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { COMMON_TIMEZONES, DAYS, scheduleStatus, type LocationWhatsappScheduleDialogProps } from "./scheduleStatus";
-import { LocationWhatsappScheduleDialogSection1 } from "./LocationWhatsappScheduleDialogSection1";
-import { LocationWhatsappScheduleDialogSection2 } from "./LocationWhatsappScheduleDialogSection2";
-import { LocationWhatsappScheduleDialogSection3 } from "./LocationWhatsappScheduleDialogSection3";
-import { LocationWhatsappScheduleDialogSection4 } from "./LocationWhatsappScheduleDialogSection4";
-import { LocationWhatsappScheduleDialogSection5 } from "./LocationWhatsappScheduleDialogSection5";
-import { useLocationWhatsappScheduleDialogPart1 } from "./useLocationWhatsappScheduleDialogPart1";
+import { LocationWhatsappScheduleStatus } from "./LocationWhatsappScheduleStatus";
+import { LocationWhatsappScheduleTiming } from "./LocationWhatsappScheduleTiming";
+import { LocationWhatsappReportTypeField } from "./LocationWhatsappReportTypeField";
+import { LocationWhatsappStockToggles } from "./LocationWhatsappStockToggles";
+import { LocationWhatsappStockFilters } from "./LocationWhatsappStockFilters";
+import { useLocationWhatsappScheduleState } from "./useLocationWhatsappScheduleState";
 
 export function LocationWhatsappScheduleDialog({
   location,
   companyId,
   canSendWithCost,
 }: LocationWhatsappScheduleDialogProps) {
-  const step1Result = useLocationWhatsappScheduleDialogPart1(location, companyId);
+  const scheduleState = useLocationWhatsappScheduleState(location, companyId);
   const {
     recordChanges,
     open,
@@ -58,7 +58,7 @@ export function LocationWhatsappScheduleDialog({
     stockGroupsQuery,
     categoriesQuery,
     saveMutation,
-  } = step1Result;
+  } = scheduleState;
 
   const daySelectionValid = frequency === "daily" || daysOfWeek.length > 0;
   const saveDisabled =
@@ -145,7 +145,7 @@ export function LocationWhatsappScheduleDialog({
                 )}
               </div>
 
-              <LocationWhatsappScheduleDialogSection1
+              <LocationWhatsappScheduleStatus
                 scheduleQuery={scheduleQuery}
                 operationalStatus={operationalStatus}
                 OperationalIcon={OperationalIcon}
@@ -174,7 +174,7 @@ export function LocationWhatsappScheduleDialog({
                 />
               </div>
 
-              <LocationWhatsappScheduleDialogSection2
+              <LocationWhatsappScheduleTiming
                 frequency={frequency}
                 setFrequency={setFrequency}
                 sendTime={sendTime}
@@ -223,20 +223,20 @@ export function LocationWhatsappScheduleDialog({
                 </p>
               </div>
 
-              <LocationWhatsappScheduleDialogSection3
+              <LocationWhatsappReportTypeField
                 includeCost={includeCost}
                 setIncludeCost={setIncludeCost}
                 canSendWithCost={canSendWithCost}
               />
 
-              <LocationWhatsappScheduleDialogSection4
+              <LocationWhatsappStockToggles
                 includeZeroStock={includeZeroStock}
                 setIncludeZeroStock={setIncludeZeroStock}
                 includeNegativeStock={includeNegativeStock}
                 setIncludeNegativeStock={setIncludeNegativeStock}
               />
 
-              <LocationWhatsappScheduleDialogSection5
+              <LocationWhatsappStockFilters
                 stockGroupId={stockGroupId}
                 setStockGroupId={setStockGroupId}
                 stockGroupsQuery={stockGroupsQuery}

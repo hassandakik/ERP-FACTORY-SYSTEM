@@ -2,8 +2,8 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { fmtD } from "./helpers";
 import type { AgentDutySummary } from "./types";
-import { sendAgentCardToWhatsAppStep1 } from "./sendAgentCardToWhatsAppStep1";
-import { sendAgentCardToWhatsAppStep2, type AdjEntry } from "./sendAgentCardToWhatsAppStep2";
+import { loadAgentCardWaContext } from "./loadAgentCardWaContext";
+import { buildAgentCardWaRows, type AdjEntry } from "./buildAgentCardWaRows";
 
 export interface SendAgentDutyWaParams {
   agent: AgentDutySummary;
@@ -21,7 +21,7 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
   const { agent, customOrder, dbPrepaidIds, adjustments, transitTransporterFilter, toast, setWaSending } = params;
   setWaSending(true);
   try {
-    const step1Result = await sendAgentCardToWhatsAppStep1(agent, customOrder);
+    const waContext = await loadAgentCardWaContext(agent, customOrder);
     const {
       html2canvas,
       esc,
@@ -33,9 +33,9 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
       cbAllOpenPartial,
       cbRemainder,
       openAndPartial,
-    } = step1Result;
+    } = waContext;
 
-    const step2Result = sendAgentCardToWhatsAppStep2(
+    const waRows = buildAgentCardWaRows(
       { openAndPartial, ledgerBalance, hasBalance, activePreviewRows, cbAllOpenPartial, cbRemainder },
       adjustments,
       dbPrepaidIds,
@@ -54,7 +54,7 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
       waPrepaidRows,
       waRemainingRows,
       waVisibleOpenPartial,
-    } = step2Result;
+    } = waRows;
 
     let openRowsHtml = "";
     const totalTopRows = waPrepaidRows.length + waVisibleOpenPartial.length;

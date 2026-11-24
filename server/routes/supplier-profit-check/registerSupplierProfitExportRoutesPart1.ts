@@ -21,7 +21,7 @@ import {
   sendWorkbook,
 } from "./exportHelpers";
 
-// Sent by useSupplierProfitCheckModelPart3.ts and useSupplierProfitCheckSafeModel.tsx.
+// Sent by useSupplierProfitCheckResults.ts and useSupplierProfitCheckSafeModel.tsx.
 // Rows echo the on-screen analysis rows (plus qty and effective prices), so each
 // row is a plain map rather than a strict object.
 const exportInternalInput = {

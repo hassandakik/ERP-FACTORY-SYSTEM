@@ -6,8 +6,8 @@ import { FactoryAllContainersReport } from "./FactoryAllContainersReport";
 
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
-import { ContainersSectionPanelSection1 } from "./ContainersSectionPanelSection1";
-import { ContainersSectionPanelSection2 } from "./ContainersSectionPanelSection2";
+import { ContainerReportFilters } from "./ContainerReportFilters";
+import { ContainerReportCostSummary } from "./ContainerReportCostSummary";
 
 export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const {
@@ -41,7 +41,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
             </div>
           </div>
 
-          <ContainersSectionPanelSection1
+          <ContainerReportFilters
             containerPeriodFilter={containerPeriodFilter}
             setContainerPeriodFilter={setContainerPeriodFilter}
             containerData={containerData}
@@ -116,7 +116,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
               const colSpan = isAllCompanies ? 8 : 7;
 
               return (
-                <ContainersSectionPanelSection2
+                <ContainerReportCostSummary
                   formatAmount={formatAmount}
                   visibleGrandTotal={visibleGrandTotal}
                   visibleOffloadingCharges={visibleOffloadingCharges}

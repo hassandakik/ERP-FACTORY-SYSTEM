@@ -10,7 +10,7 @@ import { rowQuantity } from "./stockTransferImportQuantity";
 import { registerStockTransferImportRoutesPart4 } from "./registerStockTransferImportRoutesPart4";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
-// Multipart upload of one spreadsheet (useStockTransferFormModelPart4.ts appends only "file").
+// Multipart upload of one spreadsheet (useStockTransferFormImportHandlers.ts appends only "file").
 const parseMultiSourceInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerStockTransferImportRoutesPart2(app: Express) {

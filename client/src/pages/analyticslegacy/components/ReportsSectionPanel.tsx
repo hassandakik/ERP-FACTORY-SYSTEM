@@ -3,8 +3,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DollarSign, ChevronRight, ChevronDown, BarChart3 } from "lucide-react";
 
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
-import { ReportsSectionPanelSection1 } from "./ReportsSectionPanelSection1";
-import { ReportsSectionPanelSection2 } from "./ReportsSectionPanelSection2";
+import { NetProfitPurchaseAccountsRow } from "./NetProfitPurchaseAccountsRow";
+import { NetProfitRightPane } from "./NetProfitRightPane";
 
 export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const {
@@ -79,7 +79,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                       </div>
 
                       {/* Purchase Accounts */}
-                      <ReportsSectionPanelSection1
+                      <NetProfitPurchaseAccountsRow
                         toggleNetProfitSection={toggleNetProfitSection}
                         expandedNetProfitSections={expandedNetProfitSections}
                         netProfitData={netProfitData}
@@ -250,7 +250,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                   </div>
 
                   {/* Right Pane */}
-                  <ReportsSectionPanelSection2
+                  <NetProfitRightPane
                     setActiveSection={setActiveSection}
                     formatAmount={formatAmount}
                     netProfitData={netProfitData}

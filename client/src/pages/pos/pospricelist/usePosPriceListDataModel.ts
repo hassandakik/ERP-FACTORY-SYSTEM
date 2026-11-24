@@ -1,11 +1,11 @@
 // Extracted from ./usePosPriceListModel.ts: queries and price edits for usePosPriceListModel.
 import type { POSPriceListProps, PriceListRow } from "./types";
-import { usePosPriceListDataModelPart1 } from "./usePosPriceListDataModelPart1";
-import { usePosPriceListDataModelPart2 } from "./usePosPriceListDataModelPart2";
-import { usePosPriceListDataModelPart3 } from "./usePosPriceListDataModelPart3";
+import { usePosPriceListFilters } from "./usePosPriceListFilters";
+import { usePosPriceListQueries } from "./usePosPriceListQueries";
+import { usePosPriceListDerived } from "./usePosPriceListDerived";
 
 export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListProps["posUser"] }) {
-  const step1Result = usePosPriceListDataModelPart1();
+  const filters = usePosPriceListFilters();
   const {
     formatAmount,
     toast,
@@ -32,8 +32,8 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
     setHiddenLocations,
     inputRef,
     editingItemRef,
-  } = step1Result;
-  const step2Result = usePosPriceListDataModelPart2(
+  } = filters;
+  const queries = usePosPriceListQueries(
     { editingItem, recordChanges, selectedLocationId, setSelectedLocationId, salesPeriod },
     posUser
   );
@@ -55,9 +55,9 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
     mastersLoading,
     mastersError,
     mastersErrorObj,
-  } = step2Result;
+  } = queries;
 
-  const step3Result = usePosPriceListDataModelPart3(
+  const derived = usePosPriceListDerived(
     {
       mastersData,
       isAllMode,
@@ -102,7 +102,7 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
     filteredItems,
     selectedLocation,
     updatePriceMutation,
-  } = step3Result;
+  } = derived;
 
   const startEdit = (stockItemId: number, locationId: number, currentPrice: string | null | undefined) => {
     if (!canEditPrices) return;

@@ -9,7 +9,7 @@ import { searchAny } from "@shared/searchNormalization";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { POSContainerDetailSection1, type PosContainerDetailResponse } from "./POSContainerDetailSection1";
+import { POSContainerDetailView, type PosContainerDetailResponse } from "./POSContainerDetailView";
 
 async function loadContainerDetail(id: string): Promise<PosContainerDetailResponse> {
   const response = await fetch(`/api/pos/containers-otw/${encodeURIComponent(id)}`, {
@@ -196,7 +196,7 @@ export default function POSContainerDetail() {
   const supplier = data.container.supplierCode || data.container.supplierName || "—";
 
   return (
-    <POSContainerDetailSection1
+    <POSContainerDetailView
       data={data}
       exportNoCostNoFreight={exportNoCostNoFreight}
       supplier={supplier}
