@@ -101,7 +101,7 @@ feature work, where it can be done without artificial fragmentation.
 4. Backend God-file elimination — SMTP and approved WhatsApp workbook/alias extraction implemented; financial refactors blocked pending census and regression evidence.
 5. Frontend God-file elimination — initial dispatch dashboard presentation extraction implemented; full census and verification pending.
 6. God-function elimination — initial same-chat delivery function decomposition implemented; census and regression verification pending.
-7. God-module and dependency restructuring — pending.
+7. God-module and dependency restructuring — initial UI state/presentation boundary implemented; dependency census and cycle review pending.
 8. Naming and file organization — pending.
 9. Duplication and unnecessary abstraction cleanup — pending.
 10. Permanent automated architecture enforcement — pending.
@@ -137,3 +137,7 @@ Dispatch order dashboard summary, charges and manual ERP PO file panels have bee
 ### Phase 6 initial slice
 
 Extracted unconfirmed primary delivery propagation from recordSameChatAlias into a focused helper, retaining the existing SQL, attempt limits, branch order and no-duplicate-send return. Existing worker database and phase contracts remain the regression targets. Full function census and sensitive financial baseline remain outstanding; no claim of complete elimination.
+
+### Phase 7 initial slice
+
+Dispatch dashboard state now owns queries and state only. History and trip row presentation live in named sibling modules; the page composes them directly. Presentation imports the state hook type only (no runtime edge back to query/state implementation). Existing extraction-family markers preserve contract discovery. No API, query key, timing, UI behavior or permission changes intended. Full graph evidence and cycle remediation remain open.

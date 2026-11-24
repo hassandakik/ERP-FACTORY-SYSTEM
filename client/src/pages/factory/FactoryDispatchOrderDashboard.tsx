@@ -3,11 +3,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { headerButton, type Props, type Source } from "./FactoryDispatchOrderDashboardTypes";
-import {
-  FactoryDispatchOrderDashboardSection,
-  FactoryDispatchOrderDashboardSection2,
-  useFactoryDispatchOrderDashboardState,
-} from "./useFactoryDispatchOrderDashboardState";
+import { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
+import { DispatchDashboardHistoryRows } from "./DispatchDashboardHistoryRows";
+import { DispatchDashboardTripRows } from "./DispatchDashboardTripRows";
 import { FactoryDispatchOrderDashboardSection3 } from "./FactoryDispatchOrderDashboardSection3";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 
@@ -191,7 +189,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
               ))}
             </div>
             {section === "TRIPS" && (
-              <FactoryDispatchOrderDashboardSection2
+              <DispatchDashboardTripRows
                 date={date}
                 filteredTrips={filteredTrips}
                 label={label}
@@ -266,7 +264,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
                     No history events match this filter.
                   </p>
                 )}
-                <FactoryDispatchOrderDashboardSection
+                <DispatchDashboardHistoryRows
                   date={date}
                   expanded={expanded}
                   historyRows={historyRows}
