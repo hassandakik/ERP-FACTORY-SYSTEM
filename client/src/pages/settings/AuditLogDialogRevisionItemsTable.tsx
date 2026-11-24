@@ -9,7 +9,10 @@ import {
   normalizeAuditChanges,
   securityActionSummary,
   tableShortName,
+  type AuditChangePair,
 } from "./AuditLogUtils";
+import { describeRevisionItem, RevisionItemRow, revisionItemsGridColumns } from "./AuditLogRevisionItemRow";
+import { isSecurityAuditLog } from "./normalizeAuditChanges";
 
 export type AuditJson = unknown;
 
@@ -38,28 +41,18 @@ export type AuditItem = {
   [key: string]: unknown;
 };
 
-function fmtItemNumber(field: string, value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
-  return fmtBusinessValue(field, value);
-}
-
 export function RevisionItemsTable({ items, label }: { items: AuditItem[]; label?: string }) {
   if (items.length === 0) return null;
   const showRate = items.some((item) => item.rate !== undefined || item.unitPrice !== undefined);
   const showTotal = items.some((item) => item.totalAmount !== undefined);
+  const gridColumns = revisionItemsGridColumns(showRate, showTotal);
 
   return (
     <div className="space-y-1.5">
       {label && <p className="text-xs font-medium text-muted-foreground">{label}</p>}
       <div className="overflow-x-auto rounded-md border">
         <div
-          className={`grid min-w-[680px] ${
-            showRate && showTotal
-              ? "grid-cols-[minmax(180px,1.4fr)_minmax(150px,1fr)_90px_90px_90px_90px_100px]"
-              : showRate || showTotal
-                ? "grid-cols-[minmax(200px,1.5fr)_minmax(170px,1fr)_95px_95px_95px_100px]"
-                : "grid-cols-[minmax(220px,1.5fr)_minmax(180px,1fr)_100px_100px_100px]"
-          } gap-2 bg-muted/40 px-3 py-2 text-[11px] font-medium text-muted-foreground`}
+          className={`grid min-w-[680px] ${gridColumns} gap-2 bg-muted/40 px-3 py-2 text-[11px] font-medium text-muted-foreground`}
         >
           <span>Item</span>
           <span>Source</span>
@@ -70,53 +63,28 @@ export function RevisionItemsTable({ items, label }: { items: AuditItem[]; label
           {showTotal && <span className="text-right">Total</span>}
         </div>
         {items.map((item, index) => {
-          const itemName = String(item.stockItemName ?? item.itemName ?? item.code ?? `Item ${index + 1}`);
-          const sourceName = String(item.sourceLocationName ?? "—");
-          const before = item.originalQuantity;
-          const after = item.newQuantity ?? item.quantity;
-          const delta =
-            item.delta !== undefined
-              ? item.delta
-              : Number.isFinite(Number(after)) && Number.isFinite(Number(before))
-                ? Number(after) - Number(before)
-                : undefined;
-          const rate = item.rate ?? item.unitPrice;
-
+          const view = describeRevisionItem(item, index);
           return (
-            <div
-              key={`${item.stockItemId ?? item.code ?? itemName}-${item.sourceLocationId ?? "source"}-${index}`}
-              className={`grid min-w-[680px] ${
-                showRate && showTotal
-                  ? "grid-cols-[minmax(180px,1.4fr)_minmax(150px,1fr)_90px_90px_90px_90px_100px]"
-                  : showRate || showTotal
-                    ? "grid-cols-[minmax(200px,1.5fr)_minmax(170px,1fr)_95px_95px_95px_100px]"
-                    : "grid-cols-[minmax(220px,1.5fr)_minmax(180px,1fr)_100px_100px_100px]"
-              } gap-2 border-t px-3 py-2.5 text-xs items-start`}
-            >
-              <div className="min-w-0">
-                <div className="font-medium wrap-break-word">{itemName}</div>
-                {item.stockItemId !== undefined && (
-                  <div className="text-[11px] text-muted-foreground">ID {String(item.stockItemId)}</div>
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="wrap-break-word">{sourceName}</div>
-                {item.sourceLocationId !== undefined && (
-                  <div className="text-[11px] text-muted-foreground">ID {String(item.sourceLocationId)}</div>
-                )}
-              </div>
-              <span className="text-right tabular-nums">{fmtItemNumber("quantity", before)}</span>
-              <span className="text-right tabular-nums font-medium">{fmtItemNumber("quantity", after)}</span>
-              <span className="text-right tabular-nums">{fmtItemNumber("quantity", delta)}</span>
-              {showRate && <span className="text-right tabular-nums">{fmtItemNumber("rate", rate)}</span>}
-              {showTotal && (
-                <span className="text-right tabular-nums">{fmtItemNumber("totalAmount", item.totalAmount)}</span>
-              )}
-            </div>
+            <RevisionItemRow
+              key={view.key}
+              item={item}
+              view={view}
+              gridColumns={gridColumns}
+              showRate={showRate}
+              showTotal={showTotal}
+            />
           );
         })}
       </div>
     </div>
+  );
+}
+
+function entryChanged(old: AuditEntry, entry: AuditEntry): boolean {
+  return (
+    parseFloat(String(old.debit || "0")) !== parseFloat(String(entry.debit || "0")) ||
+    parseFloat(String(old.credit || "0")) !== parseFloat(String(entry.credit || "0")) ||
+    String(old.narration ?? "") !== String(entry.narration ?? "")
   );
 }
 
@@ -133,11 +101,7 @@ export function compareEntries(oldArr: AuditEntry[], newArr: AuditEntry[]) {
       continue;
     }
     const old = oldMap.get(account)!;
-    if (
-      parseFloat(String(old.debit || "0")) !== parseFloat(String(entry.debit || "0")) ||
-      parseFloat(String(old.credit || "0")) !== parseFloat(String(entry.credit || "0")) ||
-      String(old.narration ?? "") !== String(entry.narration ?? "")
-    ) {
+    if (entryChanged(old, entry)) {
       changed.push({ account, old, new: entry });
     }
   }
@@ -173,31 +137,38 @@ const ACTION_VERBS: Record<string, string> = {
   settings_change: "changed settings for",
 };
 
-export function getHeaderSentence(log: Record<string, unknown>): string {
-  const user =
-    log.username && log.username !== "unknown"
-      ? log.username
-      : log.userId
-        ? `User #${String(log.userId).slice(0, 8)}`
-        : "Unknown user";
+function auditUserLabel(log: Record<string, unknown>): unknown {
+  return log.username && log.username !== "unknown"
+    ? log.username
+    : log.userId
+      ? `User #${String(log.userId).slice(0, 8)}`
+      : "Unknown user";
+}
 
-  if (
-    log.tableName === "security_events" ||
-    String(log.action || "")
-      .toUpperCase()
-      .startsWith("SECURITY:")
-  ) {
+function auditVoucherType(changes: Record<string, AuditChangePair>): string {
+  const voucherTypeRaw =
+    changes.voucherType?.new ?? changes.voucherType?.old ?? changes.type?.new ?? changes.type?.old ?? "";
+  return typeof voucherTypeRaw === "string" ? voucherTypeRaw : String(voucherTypeRaw ?? "");
+}
+
+/** "<voucher type> <module>" (singular module name), or just the module when no voucher type was recorded. */
+function auditSubject(log: Record<string, unknown>, changes: Record<string, AuditChangePair>): string {
+  const voucherType = auditVoucherType(changes);
+  const moduleName = tableShortName(String(log.tableName ?? "")).replace(/s$/, "");
+  return voucherType ? `${voucherType} ${moduleName.toLowerCase()}` : moduleName.toLowerCase();
+}
+
+export function getHeaderSentence(log: Record<string, unknown>): string {
+  const user = auditUserLabel(log);
+
+  if (isSecurityAuditLog(log)) {
     return `${String(user)}: ${securityActionSummary(log)} on ${fmtDate(String(log.createdAt ?? ""))}.`;
   }
 
   const changes = normalizeAuditChanges(log);
   const actionKey = String(log.action ?? "").toLowerCase();
   const verb = ACTION_VERBS[actionKey] || "recorded activity for";
-  const voucherTypeRaw =
-    changes.voucherType?.new ?? changes.voucherType?.old ?? changes.type?.new ?? changes.type?.old ?? "";
-  const voucherType = typeof voucherTypeRaw === "string" ? voucherTypeRaw : String(voucherTypeRaw ?? "");
-  const moduleName = tableShortName(String(log.tableName ?? "")).replace(/s$/, "");
-  const subject = voucherType ? `${voucherType} ${moduleName.toLowerCase()}` : moduleName.toLowerCase();
+  const subject = auditSubject(log, changes);
   const record = getRecordLabel(log);
   const recordPart = record && record !== tableShortName(String(log.tableName ?? "")) ? ` ${record}` : "";
   return `${String(user)} ${verb} ${subject}${recordPart} on ${fmtDate(String(log.createdAt ?? ""))}.`;

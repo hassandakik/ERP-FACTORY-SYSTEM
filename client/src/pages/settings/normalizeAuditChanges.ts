@@ -126,18 +126,33 @@ export function normalizeAuditChanges(source: unknown): Record<string, AuditChan
 
   const normalized: Record<string, AuditChangePair> = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (
-      value &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      (Object.prototype.hasOwnProperty.call(value, "old") || Object.prototype.hasOwnProperty.call(value, "new"))
-    ) {
+    if (isChangePair(value)) {
       normalized[key] = value as AuditChangePair;
     } else {
       normalized[key] = { new: value };
     }
   }
   return normalized;
+}
+
+/** A business-mutation value already shaped as { old, new } (either side may be missing). */
+function isChangePair(value: unknown): boolean {
+  return Boolean(
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    (Object.prototype.hasOwnProperty.call(value, "old") || Object.prototype.hasOwnProperty.call(value, "new"))
+  );
+}
+
+/** Security events are stored in their own table and/or with a SECURITY:* action. */
+export function isSecurityAuditLog(log: Record<string, unknown> | null | undefined): boolean {
+  return (
+    log?.tableName === "security_events" ||
+    String(log?.action || "")
+      .toUpperCase()
+      .startsWith("SECURITY:")
+  );
 }
 
 export function changeValue(changes: Record<string, AuditChangePair>, key: string) {
@@ -152,10 +167,7 @@ export function securityParts(logOrAction: unknown): {
   outcome: string;
   changes: Record<string, AuditChangePair>;
 } | null {
-  const action =
-    typeof logOrAction === "string"
-      ? logOrAction
-      : String(((logOrAction ?? {}) as Record<string, unknown>).action || "");
+  const action = securityActionName(logOrAction);
   if (!action.toUpperCase().startsWith("SECURITY:")) return null;
 
   const changes = normalizeAuditChanges(typeof logOrAction === "string" ? {} : logOrAction);
@@ -168,26 +180,39 @@ export function securityParts(logOrAction: unknown): {
   };
 }
 
+function securityActionName(logOrAction: unknown): string {
+  return typeof logOrAction === "string"
+    ? logOrAction
+    : String(((logOrAction ?? {}) as Record<string, unknown>).action || "");
+}
+
+function securityOutcomeWord(outcomeLabel: string): string {
+  const outcome = outcomeLabel.toLowerCase();
+  if (outcome.includes("allow")) return "allowed";
+  if (outcome.includes("deny") || outcome.includes("reject") || outcome.includes("block")) return "denied";
+  return fieldLabel(outcomeLabel).toLowerCase();
+}
+
+/** Plain-language subjects for security checks, matched on "<category> <check>" (first match wins). */
+const SECURITY_SUBJECTS: Array<[(combined: string) => boolean, string]> = [
+  [(combined) => combined.includes("company") && combined.includes("context"), "Company access"],
+  [(combined) => combined.includes("privileged"), "Privileged action"],
+  [(combined) => combined.includes("sensitive") && combined.includes("input"), "Sensitive input"],
+  [
+    (combined) => combined.includes("protected") && (combined.includes("file") || combined.includes("asset")),
+    "File access",
+  ],
+  [(combined) => combined.includes("permission"), "Permission check"],
+  [(combined) => combined.includes("session"), "Session check"],
+];
+
 export function securityActionSummary(logOrAction: unknown): string {
   const parsed = securityParts(logOrAction);
   if (!parsed) return "Security event recorded";
 
   const combined = `${parsed.category} ${parsed.check}`.toLowerCase();
-  const outcome = parsed.outcome.toLowerCase();
-  const outcomeWord = outcome.includes("allow")
-    ? "allowed"
-    : outcome.includes("deny") || outcome.includes("reject") || outcome.includes("block")
-      ? "denied"
-      : fieldLabel(parsed.outcome).toLowerCase();
-
-  let subject = fieldLabel(parsed.check);
-  if (combined.includes("company") && combined.includes("context")) subject = "Company access";
-  else if (combined.includes("privileged")) subject = "Privileged action";
-  else if (combined.includes("sensitive") && combined.includes("input")) subject = "Sensitive input";
-  else if (combined.includes("protected") && (combined.includes("file") || combined.includes("asset")))
-    subject = "File access";
-  else if (combined.includes("permission")) subject = "Permission check";
-  else if (combined.includes("session")) subject = "Session check";
+  const outcomeWord = securityOutcomeWord(parsed.outcome);
+  const subject = SECURITY_SUBJECTS.find(([matches]) => matches(combined))?.[1] ?? fieldLabel(parsed.check);
 
   return `${subject} ${outcomeWord}`;
 }
