@@ -67,7 +67,13 @@ export async function processPendingWebPush(): Promise<void> {
           .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
           .where(eq(notificationPushSubscriptions.id, job.subscriptionId))
           .limit(1);
-        if (!device || !device.active || device.disabledAt || device.userId !== job.recipientUserId || job.companyId == null) {
+        if (
+          !device ||
+          !device.active ||
+          device.disabledAt ||
+          device.userId !== job.recipientUserId ||
+          job.companyId == null
+        ) {
           await db
             .update(notificationPushDeliveries)
             .set({ status: "cancelled" })
