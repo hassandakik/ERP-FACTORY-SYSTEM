@@ -1,6 +1,6 @@
 # Phase 1 — ERP + Factory application source-size policy
 
-Phase 1 status: policy implemented on audit/loc-300-500-20261113, not merged into main.
+The original 300/500 policy is already present on main. The architecture optimization program consolidates its ownership here; verification of the new branch is required before Phase 1 is certified.
 
 ## Rules
 - More than **300 physical lines** (301–500) in application source: CI warning only.
@@ -14,7 +14,9 @@ Eligible extensions: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.mts`, `.cjs`, `.css
 Application roots: `client/src/`, `server/`, `shared/`, `desktop/`, `build/`.
 Non-application files such as tests, translations, scripts/tooling, schema/migrations, generated outputs and other repository material are measured or otherwise classified but not hard-blocked under this Phase 1 policy. They retain their separate existing safety contracts.
 Generated exceptions apply only to files with `.generated.` or inside `generated/` or `__generated__/` directories. Deliberately broad exceptions for live ERP application pages are not permitted.
-Architecture constraints in `config/ratchets.json` (`god-file-boundaries`) still apply independently, including stricter limits for selected composition roots.
+`config/ratchets.json` → `code-line-policy` is the application size source of truth. `god-file-boundaries` retains the 900-line repository backstop, stricter explicit composition limits, retired paths and historical backlog accounting. It reports the same application size bands; `audit:file-lines` alone performs the Git-history application no-growth check. Neither audit grants an exception to the other.
+
+Preferred file size is 250 lines; advisory review targets are stored in `code-line-policy.reviewTargets`. Complexity and function metrics are measured in Phase 2 and ratcheted in Phase 10. Do not compress code, move business logic to excluded categories, or split into meaningless numbered files merely to pass a line limit. Existing non-application classifications are not permission to move live application code into them. Exceptions require documented rationale, exact scope and review; no blanket expansion.
 
 ## Frozen audit baseline
 The original audit was obtained from main on 13 November 2026 (historical reference). The enforcement baseline is instead the 14 November 2026 main commit immediately preceding this phase, to avoid retroactively failing unrelated changes already on main:
@@ -90,3 +92,18 @@ The warning band grew because most extracted modules land between 300 and
 500 lines, which the policy deliberately accepts (warning, not failure).
 Further reduction toward 300 lines is recommended file by file during normal
 feature work, where it can be done without artificial fragmentation.
+
+## Architecture optimization roadmap
+
+1. Unified engineering standards — implementation on dedicated branch; verification pending.
+2. Complete repository census and structural audit — pending.
+3. Regression safety foundation — pending.
+4. Backend God-file elimination — pending.
+5. Frontend God-file elimination — pending.
+6. God-function elimination — pending.
+7. God-module and dependency restructuring — pending.
+8. Naming and file organization — pending.
+9. Duplication and unnecessary abstraction cleanup — pending.
+10. Permanent automated architecture enforcement — pending.
+11. Full-system regression and performance verification — pending.
+12. Final independent architecture audit — pending.

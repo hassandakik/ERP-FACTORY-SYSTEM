@@ -13,7 +13,7 @@
   "figures": [
     {
       "id": "godFileBacklogFiles",
-      "description": "Files still over the 900-line repository limit.",
+      "description": "Files still in the historical 900-line repository backstop grandfathered baseline (not the application 500-line backlog).",
       "source": {
         "kind": "auditSummary",
         "audit": "god-files",

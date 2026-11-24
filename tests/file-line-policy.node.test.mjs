@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { classifySourceFile, countPhysicalLines, evaluateApplicationFile } from "../scripts/audit-file-lines.mjs";
+import { classifySourceFile, countPhysicalLines, evaluateApplicationFile, readSourceLinePolicy, sourceSizeBand } from "../scripts/audit-file-lines.mjs";
 
 const policy = {
   extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cjs", ".css", ".scss"],
@@ -81,5 +81,17 @@ describe("300 warning / 500 hard cap", () => {
   });
   it("accepts an unchanged large legacy file relative to merge-base", () => {
     assert.equal(evaluateApplicationFile({ lines: 800, legacyLines: 800, comparedLines: 800 }).status, "grandfathered");
+  });
+});
+
+describe("central engineering policy", () => {
+  it("shares exact application size bands with the architecture audit", () => {
+    const config = readSourceLinePolicy();
+    assert.equal(config.preferredLines, 250);
+    assert.equal(sourceSizeBand(300, config), "ok");
+    assert.equal(sourceSizeBand(301, config), "warning");
+    assert.equal(sourceSizeBand(500, config), "warning");
+    assert.equal(sourceSizeBand(501, config), "over-cap");
+    assert.equal(config.reviewTargets.cognitiveComplexity, 15);
   });
 });
