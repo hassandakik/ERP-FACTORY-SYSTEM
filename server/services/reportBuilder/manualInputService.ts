@@ -1,11 +1,36 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { reportTemplates, reportManualInputHistory, reportAuditEvents } from "@shared/schema";
+import type { z } from "zod";
 import { appendManualInputSchema } from "@shared/reportBuilder/manualInputs";
+import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import { parseCommand, templateContext, TemplateError, type TemplateGrant } from "./templateAccess";
 import { TemplateRepository, readDefinition } from "./templateRepository";
 export interface ManualInputGrant extends TemplateGrant {
   canWriteManualInput(companyId: number, templateId: string, key: string): Promise<boolean>;
+}
+type AppendManualInput = z.output<typeof appendManualInputSchema>;
+/** The key must be declared by the latest template with the same kind, currency and unit. */
+function assertDeclaredManualInput(
+  definition: TemplateDefinition,
+  templateId: string,
+  command: Pick<AppendManualInput, "key" | "value">
+): void {
+  const matches = definition.bindings.flatMap((b) =>
+    b.source === "manual-inputs" && b.manualInputs?.templateId === templateId
+      ? b.manualInputs.entries.filter((e) => e.key === command.key)
+      : []
+  );
+  if (
+    !matches.length ||
+    matches.some(
+      (e) =>
+        e.kind !== command.value.kind ||
+        (e.kind === "money" && (command.value.kind !== "money" || e.currency !== command.value.currency)) ||
+        (e.kind === "quantity" && (command.value.kind !== "quantity" || e.unit !== command.value.unit))
+    )
+  )
+    throw new TemplateError("NOT_READY", "Manual input key or unit is not declared in latest template");
 }
 export async function appendReportManualInput(input: unknown, grant: ManualInputGrant) {
   const command = parseCommand(appendManualInputSchema, input);
@@ -26,22 +51,7 @@ export async function appendReportManualInput(input: unknown, grant: ManualInput
     if (!template) throw new TemplateError("NOT_FOUND", "Manual input template unavailable");
     if (template.archived) throw new TemplateError("ARCHIVED", "Archived template cannot receive inputs");
     const repo = new TemplateRepository(tx, context);
-    const definition = readDefinition(await repo.latest(template.id));
-    const matches = definition.bindings.flatMap((b) =>
-      b.source === "manual-inputs" && b.manualInputs?.templateId === template.id
-        ? b.manualInputs.entries.filter((e) => e.key === command.key)
-        : []
-    );
-    if (
-      !matches.length ||
-      matches.some(
-        (e) =>
-          e.kind !== command.value.kind ||
-          (e.kind === "money" && (command.value.kind !== "money" || e.currency !== command.value.currency)) ||
-          (e.kind === "quantity" && (command.value.kind !== "quantity" || e.unit !== command.value.unit))
-      )
-    )
-      throw new TemplateError("NOT_READY", "Manual input key or unit is not declared in latest template");
+    assertDeclaredManualInput(readDefinition(await repo.latest(template.id)), template.id, command);
     const [previous] = await tx
       .select({ revision: reportManualInputHistory.revision })
       .from(reportManualInputHistory)

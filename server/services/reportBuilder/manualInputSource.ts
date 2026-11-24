@@ -1,4 +1,5 @@
 import { and, desc, eq, lte } from "drizzle-orm";
+import type { z } from "zod";
 import type { DatabaseOrTransaction } from "../../db";
 import { reportManualInputHistory, reportTemplates } from "@shared/schema";
 import { manualValueSchema, type ManualInputSelection } from "@shared/reportBuilder/manualInputs";
@@ -30,24 +31,46 @@ export const MANUAL_INPUT_DESCRIPTOR: ReportSourceDescriptor = {
   ],
 };
 type Revision = typeof reportManualInputHistory.$inferSelect;
+type ManualEntry = ManualInputSelection["entries"][number];
+type ManualValue = z.output<typeof manualValueSchema>;
+
+function isEffectiveRevision(row: Revision | undefined, entry: ManualEntry, cutoff: Date): row is Revision {
+  if (!row || row.inputKey !== entry.key || row.effectiveAt > cutoff) return false;
+  return !(row.expiresAt && row.expiresAt <= cutoff);
+}
+
+/** The stored value keeps the declared kind, currency (also on the row) and unit. */
+function storedValueMatches(value: ManualValue, entry: ManualEntry, rowCurrency: string | null): boolean {
+  if (value.kind !== entry.kind) return false;
+  if (value.kind === "money")
+    return entry.kind === "money" && value.currency === entry.currency && rowCurrency === value.currency;
+  if (value.kind === "quantity" && (entry.kind !== "quantity" || value.unit !== entry.unit)) return false;
+  return rowCurrency === null;
+}
+
+function manualValueColumns(value: ManualValue) {
+  return {
+    currency: value.kind === "money" ? value.currency : null,
+    unit: value.kind === "quantity" ? value.unit : null,
+    amount: "amount" in value ? value.amount : null,
+    text: value.kind === "text" ? value.text : null,
+    date: value.kind === "date" ? value.date : null,
+    flag: value.kind === "boolean" ? value.flag : null,
+  };
+}
+
 export function projectManualRevision(
   row: Revision | undefined,
-  entry: ManualInputSelection["entries"][number],
+  entry: ManualEntry,
   cutoff: Date,
   recordId: number
 ): ReportSourceRow {
-  if (!row || row.inputKey !== entry.key || row.effectiveAt > cutoff || (row.expiresAt && row.expiresAt <= cutoff))
+  if (!isEffectiveRevision(row, entry, cutoff))
     throw new ReportSourceError("MISSING_RECORD", "Required effective manual input unavailable or expired");
   const parsed = manualValueSchema.safeParse(row.value);
   if (!parsed.success) throw new ReportSourceError("SOURCE_CONTRACT", "Invalid stored manual input");
   const value = parsed.data;
-  if (
-    value.kind !== entry.kind ||
-    (value.kind === "money" &&
-      (entry.kind !== "money" || value.currency !== entry.currency || row.currency !== value.currency)) ||
-    (value.kind === "quantity" && (entry.kind !== "quantity" || value.unit !== entry.unit)) ||
-    (value.kind !== "money" && row.currency !== null)
-  )
+  if (!storedValueMatches(value, entry, row.currency))
     throw new ReportSourceError("SOURCE_CONTRACT", "Manual input type or unit changed");
   return {
     companyId: row.companyId,
@@ -62,12 +85,7 @@ export function projectManualRevision(
     effectiveAt: row.effectiveAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
-    currency: value.kind === "money" ? value.currency : null,
-    unit: value.kind === "quantity" ? value.unit : null,
-    amount: "amount" in value ? value.amount : null,
-    text: value.kind === "text" ? value.text : null,
-    date: value.kind === "date" ? value.date : null,
-    flag: value.kind === "boolean" ? value.flag : null,
+    ...manualValueColumns(value),
   };
 }
 export async function readManualInputs(
