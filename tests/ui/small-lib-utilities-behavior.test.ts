@@ -11,7 +11,7 @@
  *   GETs bypass every cache.
  */
 import { normalizeRetailImageUrl, normalizeRetailImageUrls } from "@/lib/retailImageUrl";
-import { formatMoneyDisplay, formatMoneyNumber, formatUsd } from "@/lib/moneyDisplay";
+import { formatMoneyDisplay, formatMoneyNumber, formatNativeMoney, formatUsd } from "@/lib/moneyDisplay";
 import { findScopedTestId, focusScopedTestId } from "@/lib/scopedFocus";
 import { installForcedApiRefresh } from "@/lib/forcedApiRefresh";
 
@@ -69,6 +69,24 @@ describe("money display", () => {
     expect(formatMoneyNumber(1234.567, 0)).toBe("1,235");
     expect(formatMoneyNumber(1.5, -3)).toBe("2");
     expect(formatMoneyNumber(1.5, 99)).toBe("1.5");
+  });
+});
+
+describe("formatNativeMoney", () => {
+  it("returns an empty string for missing and non-numeric amounts", () => {
+    expect(formatNativeMoney(null, "USD")).toBe("");
+    expect(formatNativeMoney(undefined, "USD")).toBe("");
+    expect(formatNativeMoney("", "USD")).toBe("");
+    expect(formatNativeMoney("abc", "USD")).toBe("");
+    expect(formatNativeMoney(Number.POSITIVE_INFINITY, "CFA")).toBe("");
+  });
+
+  it("keeps USD spacing, drops decimals for whole USD and rounds CFA to whole units", () => {
+    expect(formatNativeMoney(1250, "USD")).toBe("$ " + (1250).toLocaleString());
+    expect(formatNativeMoney("12.5", "USD")).toBe(
+      "$ " + (12.5).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    );
+    expect(formatNativeMoney(1499.6, "CFA")).toBe("CFA " + (1500).toLocaleString());
   });
 });
 
