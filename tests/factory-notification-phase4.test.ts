@@ -12,6 +12,8 @@ const eventSources = [
   ["FACTORY_MIX_BATCH_CREATED", "server/routes/factory/mix-batches/create.ts"],
   ["FACTORY_MIX_BATCH_COMPLETED", "server/routes/factory/mix-batches/finalize-delete.ts"],
   ["FACTORY_DISPATCH_TRIP_CREATED", "server/routes/factory/customer-orders/loadingDispatchRoutes.ts"],
+  ["FACTORY_DISPATCH_TRIP_CLOSED", "server/routes/factory/customer-orders/loadingDispatchLifecycleRoutes.ts"],
+  ["FACTORY_DISPATCH_TRIP_REOPENED", "server/routes/factory/customer-orders/loadingDispatchLifecycleRoutes.ts"],
   ["FACTORY_DISPATCH_TRIP_POSTED", "server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts"],
   ["FACTORY_DISPATCH_TRIP_REVERSED", "server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts"],
   ["FACTORY_ATTENDANCE_UPDATED", "server/routes/registerFactoryAttendanceRoutesPart1.ts"],
