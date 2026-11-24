@@ -1,0 +1,7 @@
+# Universal Excel Report Builder — Phase 13 FX and consolidation
+
+Date: 2026-11-24. Feature branch only. No production data, rates or private mappings read or changed.
+
+New read-only monetary closing source uses existing monetary master/movement collectors, canonical posted ledger balance reconciliation and stored dated rate service within the report transaction. Native mode selects one explicit currency (separate datasets for other currencies), translated mode values all eligible native components in USD. Each account row preserves native component evidence, book USD, historical base USD, valuation date and rate IDs/directions/effective dates. Missing, conflicting, future or stale rates block translated output; maximum rate age is configurable (default 30 days). No Internet quotes, invented rates or journal changes. Native evidence must be complete even if no translation is requested. Eligible monetary kinds remain ledger/bank/customer under existing policy (cash/bank/loan/customer; unapproved assets, suppliers, fixed assets and other kinds are not silently valued). Non-USD functional bases and unresolved opening assumptions fail closed. Original transaction currencies are already available in posted voucher lines. Historical cutoff is based on currently known records, not historical knowledge reconstruction.
+
+Explicit active reciprocal account link source requires both company scopes, selected link IDs and normal source authorization; no name-based matches. Consolidation integration and regression tests follow in this phase.

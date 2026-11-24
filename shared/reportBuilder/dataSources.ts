@@ -1,9 +1,12 @@
 import { z } from "zod";
+import { fxClosingConfigSchema, isFxAccountKind } from "./fxConfig";
 
 export const REPORT_SOURCE_LIMITS = { companies: 20, ids: 200, rows: 5000 } as const;
 
 export const REPORT_SOURCE_IDS = [
   "account-balances",
+  "account-fx-closing",
+  "intercompany-links",
   "posted-voucher-lines",
   "erp-containers",
   "factory-containers",
@@ -60,6 +63,7 @@ export const reportSourceRequestSchema = z.object({
     .min(1).max(REPORT_SOURCE_LIMITS.companies).optional(),
   accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional(),
   accountSelections: accountSelectionSchema.optional(),
+  fxClosing: fxClosingConfigSchema.optional(),
   from: date.optional(),
   asOf: date.optional(),
   maxRows: z.number().int().min(1).max(REPORT_SOURCE_LIMITS.rows).default(REPORT_SOURCE_LIMITS.rows),
@@ -77,7 +81,7 @@ export const reportSourceRequestSchema = z.object({
       context.addIssue({ code: z.ZodIssueCode.custom, message: "Company-qualified selections must match the requested scope" });
     }
   }
-  if (request.source === "account-balances") {
+  if (request.source === "account-balances" || request.source === "account-fx-closing") {
     if (request.accountSelections) {
       const selectedCompanies = new Set(request.accountSelections.map((a) => a.companyId));
       if (request.accountKind || request.recordIds || request.companyRecords ||
@@ -93,9 +97,18 @@ export const reportSourceRequestSchema = z.object({
   } else if (request.accountKind || request.accountSelections) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "Account kind is only supported for balances" });
   }
+  if (request.source === "account-fx-closing") {
+    if (!request.fxClosing || !request.accountSelections || request.from ||
+        request.accountSelections.some((a) => !isFxAccountKind(a.accountKind))) {
+      context.addIssue({ code: "custom", message: "FX closing requires explicit eligible monetary accounts and an as-of date, without a movement period" });
+    }
+  } else if (request.fxClosing) context.addIssue({ code: "custom", message: "FX closing configuration requires FX source" });
+  if (request.source === "intercompany-links" && (!request.recordIds || request.companyRecords || request.companyIds.length < 2 || request.recordIds.length > request.maxRows)) {
+    context.addIssue({ code: "custom", message: "Intercompany links require explicit link IDs and both company scopes" });
+  }
   if (["posted-voucher-lines", "property-posted-payments", "supplier-partner-offloads"].includes(request.source)) {
     if (!request.asOf) context.addIssue({ code: z.ZodIssueCode.custom, message: "As-of date required" });
-  } else if (request.source !== "account-balances" && (request.from || request.asOf)) {
+  } else if (request.source !== "account-balances" && request.source !== "account-fx-closing" && (request.from || request.asOf)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "Current-state source does not support historical periods" });
   }
 });
@@ -119,7 +132,7 @@ export interface ReportSourceColumn {
 export interface ReportSourceDescriptor {
   id: ReportSourceId;
   label: string;
-  basis: "posted-ledger-usd" | "recorded-transaction" | "current-state";
+  basis: "posted-ledger-usd" | "recorded-transaction" | "current-state" | "monetary-closing";
   columns: readonly ReportSourceColumn[];
   notes: string;
 }

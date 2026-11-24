@@ -5,6 +5,7 @@ import { worksheetFormattingSchema } from "./worksheetFormatting";
 import { reportFormulaSchema } from "./formulaDefinition";
 import { formulaGraphIssues } from "./formulaGraph";
 import { financialConfigSchema } from "./financialAnalysis";
+import { fxClosingConfigSchema } from "./fxConfig";
 
 export const TEMPLATE_DEFINITION_VERSION = 1;
 export const TEMPLATE_LIMITS = { sheets: 32, sections: 128, bindings: 64, bytes: 1024 * 1024, versions: 1000 } as const;
@@ -30,6 +31,7 @@ const binding = z.object({
     .min(1).max(REPORT_SOURCE_LIMITS.companies).optional(),
   accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional(),
   accountSelections: accountSelectionSchema.optional(),
+  fxClosing: fxClosingConfigSchema.optional(),
   period,
   maxRows: z.number().int().min(1).max(REPORT_SOURCE_LIMITS.rows).default(REPORT_SOURCE_LIMITS.rows),
 }).strict();

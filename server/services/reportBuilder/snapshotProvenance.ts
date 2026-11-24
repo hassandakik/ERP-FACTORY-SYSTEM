@@ -24,6 +24,7 @@ export function normalizeSourceRequest(request: ReportSourceRequest): ReportSour
       companyId: item.companyId, recordIds: [...item.recordIds].sort((a, b) => a - b),
     })).sort((a, b) => a.companyId - b.companyId),
     accountKind: request.accountKind,
+    fxClosing: request.fxClosing,
     accountSelections: request.accountSelections && sortAccountIdentities(request.accountSelections),
     from: request.from,
     asOf: request.asOf,
