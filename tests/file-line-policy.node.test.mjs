@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { classifySourceFile, countPhysicalLines, evaluateApplicationFile, readSourceLinePolicy, sourceSizeBand } from "../scripts/audit-file-lines.mjs";
+import {
+  classifySourceFile,
+  countPhysicalLines,
+  evaluateApplicationFile,
+  readSourceLinePolicy,
+  sourceSizeBand,
+} from "../scripts/audit-file-lines.mjs";
 
 const policy = {
   extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cjs", ".css", ".scss"],

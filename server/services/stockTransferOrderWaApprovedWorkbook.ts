@@ -17,18 +17,25 @@ type WorkbookRow = {
 export type Rendered = { buffer: Buffer; hash: string; filename: string };
 
 function approvedFileName(destination: string, date: string, batchKey: string): string {
-  return "Truck_Trip_" + destination.replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 70) +
-    "_" + date + "_" + batchKey.slice(0, 8) + "_approved.xlsx";
+  return (
+    "Truck_Trip_" +
+    destination.replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 70) +
+    "_" +
+    date +
+    "_" +
+    batchKey.slice(0, 8) +
+    "_approved.xlsx"
+  );
 }
 
 export async function approvedWorkbook(companyId: number, batchId: number): Promise<Rendered | null> {
   const result = await pool.query<WorkbookRow>(
     "SELECT w.company_id,w.batch_id,b.status,w.snapshot_json,w.snapshot_sha256," +
-    "w.workbook_bytes,w.workbook_sha256,w.filename " +
-    "FROM stock_transfer_order_approval_workbooks w " +
-    "JOIN stock_transfer_order_approval_batches b ON b.company_id=w.company_id AND b.id=w.batch_id " +
-    "WHERE w.company_id=$1 AND w.batch_id=$2",
-    [companyId,batchId]
+      "w.workbook_bytes,w.workbook_sha256,w.filename " +
+      "FROM stock_transfer_order_approval_workbooks w " +
+      "JOIN stock_transfer_order_approval_batches b ON b.company_id=w.company_id AND b.id=w.batch_id " +
+      "WHERE w.company_id=$1 AND w.batch_id=$2",
+    [companyId, batchId]
   );
   const row = result.rows[0];
   if (!row || row.status !== "approved") return null;
@@ -66,7 +73,7 @@ export async function approvedWorkbook(companyId: number, batchId: number): Prom
       "WHERE b.company_id=w.company_id AND b.id=w.batch_id AND b.status='approved') " +
       "RETURNING w.company_id,w.batch_id,'approved'::text AS status,w.snapshot_json,w.snapshot_sha256," +
       "w.workbook_bytes,w.workbook_sha256,w.filename",
-    [companyId,batchId,rendered,hash,filename]
+    [companyId, batchId, rendered, hash, filename]
   );
   if (stored.rowCount) return { buffer: rendered, hash, filename };
   // Someone else rendered first; the exact, already-persisted copy wins.
@@ -76,15 +83,20 @@ export async function approvedWorkbook(companyId: number, batchId: number): Prom
       "FROM stock_transfer_order_approval_workbooks w " +
       "JOIN stock_transfer_order_approval_batches b ON b.company_id=w.company_id AND b.id=w.batch_id " +
       "WHERE w.company_id=$1 AND w.batch_id=$2",
-    [companyId,batchId]
+    [companyId, batchId]
   );
   const persisted = after.rows[0];
-  if (!persisted || persisted.status !== "approved" || !persisted.workbook_bytes ||
-      !persisted.workbook_sha256 || !persisted.filename) return null;
+  if (
+    !persisted ||
+    persisted.status !== "approved" ||
+    !persisted.workbook_bytes ||
+    !persisted.workbook_sha256 ||
+    !persisted.filename
+  )
+    return null;
   const buf = Buffer.from(persisted.workbook_bytes);
   if (createHash("sha256").update(buf).digest("hex") !== persisted.workbook_sha256) {
     throw new Error("Concurrent approved Excel checksum mismatch.");
   }
   return { buffer: buf, hash: persisted.workbook_sha256, filename: persisted.filename };
 }
-

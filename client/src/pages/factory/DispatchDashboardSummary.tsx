@@ -18,11 +18,7 @@ export function DispatchDashboardSummary({ value, label }: { value: Overview; la
       <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
         {(
           [
-            [
-              "Trucks closed",
-              fmtCount(value.summary.closedTrips) + " / " + fmtCount(value.summary.tripCount),
-              Truck,
-            ],
+            ["Trucks closed", fmtCount(value.summary.closedTrips) + " / " + fmtCount(value.summary.tripCount), Truck],
             ["Physically scanned", fmtCount(value.summary.uniqueScannedBales) + " bales", Package],
             [
               "Posted trip receivable",

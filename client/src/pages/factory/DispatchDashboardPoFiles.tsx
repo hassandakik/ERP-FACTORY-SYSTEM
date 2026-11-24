@@ -3,13 +3,21 @@ import { AlertTriangle, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Overview } from "./FactoryDispatchOrderDashboardTypes";
 
-export function DispatchDashboardPoFiles({ value, date, onOpenTrip }: { value: Overview; date: (value: string | null | undefined) => string; onOpenTrip: (id: number) => void }) {
+export function DispatchDashboardPoFiles({
+  value,
+  date,
+  onOpenTrip,
+}: {
+  value: Overview;
+  date: (value: string | null | undefined) => string;
+  onOpenTrip: (id: number) => void;
+}) {
   return (
     <div className="space-y-2">
       <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:text-amber-100">
         <AlertTriangle className="mr-1.5 inline h-4 w-4" />
-        Downloading a Factory PO Excel does not import it. Supplier balances are created only when you
-        manually validate and import it in Normal ERP.
+        Downloading a Factory PO Excel does not import it. Supplier balances are created only when you manually validate
+        and import it in Normal ERP.
       </div>
       {value.trips.map((t) => (
         <div

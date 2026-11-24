@@ -6,13 +6,11 @@ export function DispatchDashboardCharges({ value, label }: { value: Overview; la
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
-        Billable trip charges and discounts are included in posted trip totals; original loading charges are
-        separate. Internal costs do not increase the customer invoice.
+        Billable trip charges and discounts are included in posted trip totals; original loading charges are separate.
+        Internal costs do not increase the customer invoice.
       </p>
       {!value.charges.length && (
-        <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-          No charges recorded.
-        </p>
+        <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">No charges recorded.</p>
       )}
       {value.charges.map((c) => (
         <div
@@ -27,9 +25,7 @@ export function DispatchDashboardCharges({ value, label }: { value: Overview; la
             </div>
             <p className="mt-1 text-muted-foreground">
               {c.dispatchNumber === null ? "Parent loading" : "Trip #" + c.dispatchNumber} ·
-              {c.accountCode
-                ? " " + c.accountCode + " — " + (c.accountName ?? "")
-                : " Ledger account missing"}
+              {c.accountCode ? " " + c.accountCode + " — " + (c.accountName ?? "") : " Ledger account missing"}
               {c.offsetAccountCode ? " · Offset " + c.offsetAccountCode : ""}
               {c.postedVoucherId ? " · Voucher #" + c.postedVoucherId : ""}
             </p>

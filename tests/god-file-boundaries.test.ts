@@ -54,8 +54,16 @@ describe("repository-wide god-file architecture boundaries", () => {
 
   it("reports application warning and over-cap bands separately from the repository backstop", () => {
     const report = auditGodFileBoundaries();
-    expect(report.scannedFiles.every((file) => file.category !== "application" || file.applicationSizeBand === (file.lines > 500 ? "over-cap" : file.lines > 300 ? "warning" : "ok"))).toBe(true);
-    expect(report.summary.applicationOverCapFiles).toBe(report.scannedFiles.filter((file) => file.applicationSizeBand === "over-cap").length);
+    expect(
+      report.scannedFiles.every(
+        (file) =>
+          file.category !== "application" ||
+          file.applicationSizeBand === (file.lines > 500 ? "over-cap" : file.lines > 300 ? "warning" : "ok")
+      )
+    ).toBe(true);
+    expect(report.summary.applicationOverCapFiles).toBe(
+      report.scannedFiles.filter((file) => file.applicationSizeBand === "over-cap").length
+    );
   });
 
   it("holds every oversized file at or below its frozen or reviewed cap", () => {
