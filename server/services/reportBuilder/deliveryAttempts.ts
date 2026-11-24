@@ -29,9 +29,10 @@ async function currentRecipient(tx:Tx,row:Delivery,loaded:Awaited<ReturnType<typ
   await authorizeRecipientDelivery(grant,loaded.run,recipient);
   return recipient;
 }
-export async function claimReportDelivery(candidate:{id:string;runId:string},instanceId:string,grant:DeliveryGrant){
+export async function claimReportDelivery(candidate:{id:string;runId:string},instanceId:string,grant:DeliveryGrant,expectedArtifactSha256:string){
   const companyId=deliveryOwner(grant);
   const loaded=await loadReadableRun(candidate.runId,grant,true);
+  if(loaded.artifact.sha256!==expectedArtifactSha256)throw new TemplateError("CONFLICT","Artifact changed before upload");
   if(!instanceId.trim())throw new TemplateError("NOT_READY","Approved sender unavailable");
   return db.transaction(async tx=>{
     await assertDeliveryRunLocked(tx,loaded,grant);
@@ -55,11 +56,14 @@ export async function finishReportDelivery(claim:DeliveryClaim,result:ReportSend
   const companyId=deliveryOwner(grant);
   return db.transaction(async tx=>{
     const row=await lockedDelivery(tx,companyId,claim.id,claim.runId);
+    const [run]=await tx.select({principal:reportRuns.principalUserId}).from(reportRuns).where(and(eq(reportRuns.companyId,companyId),eq(reportRuns.id,row.runId))).limit(1);
+    if(run?.principal!==grant.actorId)throw new TemplateError("FORBIDDEN","Delivery principal changed");
     if(row.state!=="sending"||row.claimToken!==claim.token)throw new TemplateError("CONFLICT","Delivery claim lost");
     const prior=await lastAttempt(tx,row);
     if(!prior||prior.id!==claim.attemptId||prior.attemptNo!==claim.attemptNo||prior.outcome!=="started")throw new TemplateError("CONFLICT","Delivery attempt changed");
     const now=new Date();
     const outcome=result.outcome;
+    if(outcome==="accepted"?!/^[A-Za-z0-9_.:-]{6,160}$/.test(result.messageId):!/^[A-Z0-9_]{1,80}$/.test(result.code))throw new TemplateError("NOT_READY","Invalid provider outcome");
     const messageId=outcome==="accepted"?result.messageId:null;
     const errorCode=outcome==="accepted"?null:result.code;
     await tx.update(reportDeliveryAttempts).set({outcome,providerMessageId:messageId,errorCode,finishedAt:now}).where(and(eq(reportDeliveryAttempts.companyId,companyId),eq(reportDeliveryAttempts.id,prior.id)));
@@ -73,6 +77,8 @@ export async function expireReportDelivery(candidate:{id:string;runId:string},gr
   const companyId=deliveryOwner(grant);
   return db.transaction(async tx=>{
     const row=await lockedDelivery(tx,companyId,candidate.id,candidate.runId);
+    const [run]=await tx.select({principal:reportRuns.principalUserId}).from(reportRuns).where(and(eq(reportRuns.companyId,companyId),eq(reportRuns.id,row.runId))).limit(1);
+    if(run?.principal!==grant.actorId)throw new TemplateError("FORBIDDEN","Delivery principal changed");
     if(row.state!=="sending"||!row.claimExpiresAt||row.claimExpiresAt>new Date())return false;
     const prior=await lastAttempt(tx,row);
     if(!prior||prior.outcome!=="started")throw new TemplateError("CONFLICT","Delivery attempt unavailable");
@@ -108,4 +114,18 @@ export async function listDueReportDeliveries(grant:DeliveryGrant){
   const companyId=deliveryOwner(grant),now=new Date();
   return db.select({id:reportDeliveries.id,runId:reportDeliveries.runId,state:reportDeliveries.state}).from(reportDeliveries).innerJoin(reportRuns,and(eq(reportRuns.companyId,reportDeliveries.companyId),eq(reportRuns.id,reportDeliveries.runId))).where(and(eq(reportDeliveries.companyId,companyId),eq(reportRuns.principalUserId,grant.actorId),
     or(and(eq(reportDeliveries.state,"queued"),lte(reportDeliveries.nextAttemptAt,now)),and(eq(reportDeliveries.state,"sending"),lte(reportDeliveries.claimExpiresAt,now))))).orderBy(asc(reportDeliveries.updatedAt),asc(reportDeliveries.id)).limit(L.batch);
+}
+
+/** Policy failure before an attempt starts: terminal block, never an upload. */
+export async function blockQueuedDelivery(candidate:{id:string;runId:string},grant:DeliveryGrant){
+  const companyId=deliveryOwner(grant);
+  return db.transaction(async tx=>{
+    const row=await lockedDelivery(tx,companyId,candidate.id,candidate.runId);
+    const [run]=await tx.select({principal:reportRuns.principalUserId}).from(reportRuns).where(and(eq(reportRuns.companyId,companyId),eq(reportRuns.id,row.runId))).limit(1);
+    if(run?.principal!==grant.actorId)throw new TemplateError("FORBIDDEN","Delivery principal changed");
+    if(row.state!=="queued")return false;
+    await tx.update(reportDeliveries).set({state:"blocked",nextAttemptAt:null,updatedAt:new Date()}).where(and(eq(reportDeliveries.companyId,companyId),eq(reportDeliveries.id,row.id)));
+    await tx.insert(reportAuditEvents).values({companyId,entityType:"report-delivery",entityId:row.id,actorId:grant.actorId,action:"delivery-blocked",metadata:{code:"DELIVERY_POLICY_CHANGED"}});
+    return true;
+  });
 }

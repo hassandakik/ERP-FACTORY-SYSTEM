@@ -61,6 +61,8 @@ export async function queueScheduledReportDelivery(runId:string,grant:DeliveryGr
     if(run.snapshotMetadata.deliveryQueued===true)return [];
     if(!run.scheduleId||typeof grant.canExecuteSchedule!=="function"||await grant.canExecuteSchedule(run.companyId,run.templateId,run.scheduleId)!==true)throw new TemplateError("FORBIDDEN","Schedule execution denied");
     const links=await tx.select({id:reportScheduleRecipients.recipientId}).from(reportScheduleRecipients).where(and(eq(reportScheduleRecipients.companyId,run.companyId),eq(reportScheduleRecipients.scheduleId,run.scheduleId))).orderBy(reportScheduleRecipients.recipientId).limit(L.recipients+1);
+    const captured=run.snapshotMetadata.deliveryRecipients;
+    if(!Array.isArray(captured)||JSON.stringify(captured.map(r=>r?.id))!==JSON.stringify(links.map(l=>l.id)))throw new TemplateError("CONFLICT","Scheduled recipient list changed");
     const rows=await insertRecipients(tx,run,links.map(l=>l.id),grant,true);
     await tx.update(reportRuns).set({snapshotMetadata:{...run.snapshotMetadata,deliveryQueued:true}}).where(and(eq(reportRuns.companyId,run.companyId),eq(reportRuns.id,run.id)));
     return rows;

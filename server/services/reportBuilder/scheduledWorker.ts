@@ -5,6 +5,8 @@ import {reportDateAt} from "./snapshotProvenance";
 import {TemplateError} from "./templateAccess";
 import type {ReportRunGrant} from "./runAccess";
 import type {ReportPrivateStore} from "./generatedArtifact";
+import {runReportDeliveryTick,type ReportDeliveryAdapter} from "./deliveryWorker";
+import type {DeliveryGrant} from "./deliveryAccess";
 export interface ScheduledPrincipal {companyId:number;principalUserId:string}
 export interface ScheduledWorkerAdapter {
   // Trusted discovery returns only company/principal identifiers, never source rows.
@@ -14,6 +16,7 @@ export interface ScheduledWorkerAdapter {
   // session or client-supplied company list. Null means revoked/unavailable.
   resolvePrincipal(principal:ScheduledPrincipal):Promise<{grant:ReportRunGrant;authorizedCompanyIds:readonly number[]}|null>;
   store:ReportPrivateStore;
+  delivery?:ReportDeliveryAdapter;
 }
 export async function runReportPrincipalTick(grant:ReportRunGrant,store:ReportPrivateStore,signal?:AbortSignal){
   const scope=getDatabaseScopeRuntimeContext();
@@ -42,7 +45,7 @@ export function createReportSchedulerTick(adapter:ScheduledWorkerAdapter){
     if(active||process.env.ENABLE_SCHEDULERS==="false"||process.env.REPORT_BUILDER_SCHEDULER_ENABLED!=="true")return null;
     if(getDatabaseScopeRuntimeContext()?.kind==="tenant")throw new TemplateError("FORBIDDEN","Report scheduler cannot switch a request tenant");
     active=true;
-    const totals={principals:0,queued:0,validated:0,blocked:0,failed:0};
+    const totals={principals:0,queued:0,validated:0,blocked:0,failed:0,deliveriesAccepted:0,deliveriesFailed:0,deliveriesUncertain:0,deliveriesBlocked:0,deliveryErrors:0};
     try{
       const principals=await adapter.discoverPrincipals(20);
       if(principals.length>20)throw new Error("Report principal discovery limit exceeded");
@@ -56,6 +59,10 @@ export function createReportSchedulerTick(adapter:ScheduledWorkerAdapter){
           if(!resolved||resolved.grant.actorId!==principal.principalUserId){totals.failed++;continue;}
           const scope=createTenantDatabaseScope(principal.companyId,resolved.authorizedCompanyIds,"authorized-companies");
           const result=await runWithDatabaseScopeRuntimeContext(scope,()=>runReportPrincipalTick(resolved.grant,adapter.store));
+          if(adapter.delivery&&typeof (resolved.grant as Partial<DeliveryGrant>).canDeliverReport==="function"){
+            const delivery=await runWithDatabaseScopeRuntimeContext(scope,()=>runReportDeliveryTick(resolved.grant as DeliveryGrant,adapter.store,adapter.delivery!));
+            totals.deliveriesAccepted+=delivery.accepted;totals.deliveriesFailed+=delivery.failed;totals.deliveriesUncertain+=delivery.uncertain;totals.deliveriesBlocked+=delivery.blocked;totals.deliveryErrors+=delivery.errors;
+          }
           totals.principals++;
           totals.queued+=result.queued;totals.validated+=result.validated;totals.blocked+=result.blocked;totals.failed+=result.failed;
         }catch{totals.failed++;}
