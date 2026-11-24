@@ -21,13 +21,13 @@ export interface ReportRunGrant extends TemplateGrant,ReportSourceGrant {
   // manual generation. Preview is NEVER eligible for delivery, even if valid.
   validateGenerated?(input:{command:InternalGenerateCommand;snapshot:ReportSnapshot|null;plan:WorksheetPlan;bytes:Buffer;sha256:string}):Promise<{ok:boolean;issues:ReportGenerationIssue[]}>;
 }
-export async function loadRunTemplate(command:InternalGenerateCommand,grant:ReportRunGrant) {
+export async function loadRunTemplate(command:InternalGenerateCommand,grant:ReportRunGrant,options:{archiveRead?:boolean}={}) {
   const context=await templateContext(grant,"read",command.templateId);
   if(typeof grant.canGenerate!=="function"||await grant.canGenerate(context.companyId,command.templateId,command.mode)!==true)throw new TemplateError("FORBIDDEN","Report generation permission denied");
   const loaded=await db.transaction(async tx=>{
     const repo=new TemplateRepository(tx,context);
     const template=await repo.getTemplate(command.templateId);
-    if(template.archived)throw new TemplateError("ARCHIVED","Archived template cannot generate");
+    if(template.archived&&!options.archiveRead)throw new TemplateError("ARCHIVED","Archived template cannot generate");
     const version=await repo.getVersion(template.id,command.versionId);
     if(command.mode!=="preview"&&version.state!=="published")throw new TemplateError("NOT_READY","Manual generation requires published template");
     const definition=readDefinition(version);
@@ -58,7 +58,7 @@ export async function loadReadableRun(runId:string,grant:ReportRunGrant,download
   if(!run||!run.artifactId||!run.finishedAt||(run.mode!=="preview"&&run.mode!=="manual"&&run.mode!=="scheduled")||
     (run.mode==="preview"?(run.state!=="blocked"||run.principalUserId!==grant.actorId||run.snapshotMetadata.previewReady!==true):run.state!=="validated"))throw new TemplateError("NOT_FOUND","Report artifact unavailable");
   const command:InternalGenerateCommand={templateId:run.templateId,versionId:run.versionId,mode:run.mode,reportingDate:String(run.snapshotMetadata.reportingDate),timezone:run.timezone};
-  const loaded=await loadRunTemplate(command,grant);
+  const loaded=await loadRunTemplate(command,grant,{archiveRead:true});
   if(loaded.context.companyId!==scope.companyId||loaded.definitionSha256!==run.snapshotMetadata.definitionSha256)throw new TemplateError("FORBIDDEN","Report scope changed");
   const expectedCompanies=[...new Set(loaded.request?.datasets.flatMap(d=>d.request.companyIds)??[])].sort((a,b)=>a-b);
   if(JSON.stringify(expectedCompanies)!==JSON.stringify(run.snapshotMetadata.companyIds))throw new TemplateError("FORBIDDEN","Report source commitment unavailable");
