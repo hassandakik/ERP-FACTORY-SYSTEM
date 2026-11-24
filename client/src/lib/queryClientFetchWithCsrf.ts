@@ -67,7 +67,9 @@ export function fetchWithCsrfFactoryStep(
   }
 
   if (isFactoryUiRequest) {
-    const factoryHeaders = new Headers(effectiveInit?.headers || (input instanceof Request ? input.headers : undefined));
+    const factoryHeaders = new Headers(
+      effectiveInit?.headers || (input instanceof Request ? input.headers : undefined)
+    );
     factoryHeaders.set("X-App-Mode", "factory");
     factoryHeaders.set("X-Factory-Page", window.location.pathname);
     effectiveInit = { ...effectiveInit, headers: factoryHeaders };
@@ -113,8 +115,7 @@ export async function fetchWithCsrfFallback({
     const { readColdStartIdentityResponse, readPreparedOfflineResponse } = await import("./offline/offlineReadCache");
     // A read-only cold start (plan batch 5) also answers the identity reads from its sealed ticket.
     const cached =
-      readColdStartIdentityResponse(method, exactReadUrl) ??
-      (await readPreparedOfflineResponse(method, exactReadUrl));
+      readColdStartIdentityResponse(method, exactReadUrl) ?? (await readPreparedOfflineResponse(method, exactReadUrl));
     if (readScope) assertCompanyReadSnapshot(readScope);
     return cached;
   };

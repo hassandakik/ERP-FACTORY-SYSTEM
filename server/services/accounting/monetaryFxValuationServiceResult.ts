@@ -2,11 +2,17 @@
 import Decimal from "decimal.js";
 import { openingSideOf } from "./balances/openingSide";
 import {
-  canonicalMonetaryCurrency, monetaryFxEligibility, translateMonetaryFxBalance,
-  type MonetaryFxEligibilityOptions, type MonetaryFxRateMap,
+  canonicalMonetaryCurrency,
+  monetaryFxEligibility,
+  translateMonetaryFxBalance,
+  type MonetaryFxEligibilityOptions,
+  type MonetaryFxRateMap,
 } from "./monetaryFxValuationCore";
 import type {
-  MonetaryFxValuationResult, MonetaryFxValuationRow, MonetaryMasterRow, NativeMovementRow,
+  MonetaryFxValuationResult,
+  MonetaryFxValuationRow,
+  MonetaryMasterRow,
+  NativeMovementRow,
 } from "./monetaryFxValuationServiceTypes";
 
 function decimal(input: string | number | null | undefined): Decimal {
@@ -36,6 +42,7 @@ export function buildMonetaryFxValuationResult(
   const customerLinkedLedgerMasters = masters.filter((m) => m.kind === "customer" && m.linked_ledger_id != null).length;
   const accounts: MonetaryFxValuationRow[] = [];
   for (const master of masters) {
+    // prettier-ignore
     const eligibility = monetaryFxEligibility({
       kind: master.kind, id: Number(master.id), code: master.code,
       name: master.name, accountType: master.account_type, subType: master.sub_type,
@@ -75,21 +82,17 @@ export function buildMonetaryFxValuationResult(
     // A zero historical opening cannot quietly carry a nonzero *native*
     // opening. Such a discrepancy needs review, not a newly invented USD
     // balance after a rate change.
-    if (opening.isZero() && (
-      (master.opening_balance_base_amount != null &&
-        decimal(master.opening_balance_base_amount).abs().gt("0.03")) ||
-      (master.opening_balance_native_amount != null &&
-        !decimal(master.opening_balance_native_amount).isZero())
-    )) {
+    if (
+      opening.isZero() &&
+      ((master.opening_balance_base_amount != null && decimal(master.opening_balance_base_amount).abs().gt("0.03")) ||
+        (master.opening_balance_native_amount != null && !decimal(master.opening_balance_native_amount).isZero()))
+    ) {
       unresolvedOpening = true;
       openingBookMismatch = true;
     }
     if (!opening.isZero()) {
       const currency = canonicalMonetaryCurrency(master.opening_balance_currency);
-      if (
-        !currency || master.opening_balance_native_amount === null ||
-        master.opening_balance_base_amount === null
-      ) {
+      if (!currency || master.opening_balance_native_amount === null || master.opening_balance_base_amount === null) {
         unresolvedOpening = true;
       } else {
         const sign = openingSign;
@@ -98,13 +101,11 @@ export function buildMonetaryFxValuationResult(
         // The balance engine's immutable/book opening is opening_balance.
         // If the supplemental currency metadata disagrees with the actual
         // book, we cannot safely translate the account. Preserve book USD.
-        if (!nativeOpening.isFinite() || !baseOpening.isFinite() ||
-            baseOpening.minus(opening.abs()).abs().gt("0.03")) {
+        if (!nativeOpening.isFinite() || !baseOpening.isFinite() || baseOpening.minus(opening.abs()).abs().gt("0.03")) {
           openingBookMismatch = true;
           unresolvedOpening = true;
         } else {
-          native.set(currency, (native.get(currency) ?? new Decimal(0))
-            .plus(nativeOpening.mul(sign)));
+          native.set(currency, (native.get(currency) ?? new Decimal(0)).plus(nativeOpening.mul(sign)));
           historical = historical.plus(baseOpening.mul(sign));
         }
       }
@@ -137,7 +138,8 @@ export function buildMonetaryFxValuationResult(
       provisional: eligibility === "needs_review" || calculation.provisional,
     });
   }
-  accounts.sort((a,b)=>a.accountKey.localeCompare(b.accountKey));
+  accounts.sort((a, b) => a.accountKey.localeCompare(b.accountKey));
+  // prettier-ignore
   return {
     companyId, businessDate, valuationMode: "CURRENT", baseCurrency,
     bookBalancesModified: false, fxVouchersPosted: false,

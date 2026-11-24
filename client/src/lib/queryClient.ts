@@ -26,7 +26,11 @@ import {
   resetCsrfToken,
 } from "./queryClientGetAppDate";
 import { _sessionExpiredHandled, handlePossibleSessionExpiry, queryClient } from "./queryClientGetQueryFn";
-import { fetchWithCsrfColdStartStep, fetchWithCsrfFactoryStep, fetchWithCsrfFallback } from "./queryClientFetchWithCsrf";
+import {
+  fetchWithCsrfColdStartStep,
+  fetchWithCsrfFactoryStep,
+  fetchWithCsrfFallback,
+} from "./queryClientFetchWithCsrf";
 export {
   _testOnly_setRedirectFn,
   getAppDate,
@@ -43,7 +47,11 @@ export {
 } from "./queryClientGetQueryFn";
 export { apiRequest } from "./queryClientApiRequest";
 export { apiRequestPrivileged } from "./queryClientApiRequestPrivileged";
-export { invalidateContainerLandedCostQueries, invalidateCustomerBalances, keyStartsWith } from "./queryClientInvalidation";
+export {
+  invalidateContainerLandedCostQueries,
+  invalidateCustomerBalances,
+  keyStartsWith,
+} from "./queryClientInvalidation";
 
 function shouldBlockExpiredSessionRequest(pathname: string | null): boolean {
   return _sessionExpiredHandled && !!pathname?.startsWith("/api/") && !AUTH_PATHS.has(pathname);
@@ -107,9 +115,7 @@ if (
     // Capture at the original user action, before any asynchronous CSRF work.
     // A retry must carry the same scope, not silently adopt the next company.
     const writeScope =
-      originalWriteScope === undefined
-        ? captureCompanyMutationSnapshot(method, pathname ?? "")
-        : originalWriteScope;
+      originalWriteScope === undefined ? captureCompanyMutationSnapshot(method, pathname ?? "") : originalWriteScope;
     assertCompanyMutationSnapshot(writeScope);
     // The authenticated server session, not the URL, owns company-specific
     // responses. Reject GETs started before or during a company transition.

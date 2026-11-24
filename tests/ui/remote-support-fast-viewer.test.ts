@@ -28,6 +28,6 @@ describe("remote support fast viewer", () => {
     expect(transport).toContain("viewerPollAbort?.abort()");
     expect(transport).toContain("window.clearTimeout(viewerPollTimer)");
     expect(transport).toContain("stopViewerPollingFallback(true)");
-    expect(transport).toContain("current?.close(1000, \"Screen feed idle\")");
+    expect(transport).toContain('current?.close(1000, "Screen feed idle")');
   });
 });

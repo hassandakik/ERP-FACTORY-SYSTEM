@@ -15,11 +15,18 @@ import { datedMonetaryRateTx, fxDay, MonetaryFxError } from "./monetaryFxRates";
 import { companyBusinessDate } from "./companyBusinessDate";
 import { customerLinksBody, noNonCustomerTarget } from "./balances/partyLineRules";
 import {
-  canonicalMonetaryCurrency, monetaryFxEligibility,
-  type MonetaryFxEligibilityOptions, type MonetaryFxRate, type MonetaryFxRateMap,
+  canonicalMonetaryCurrency,
+  monetaryFxEligibility,
+  type MonetaryFxEligibilityOptions,
+  type MonetaryFxRate,
+  type MonetaryFxRateMap,
 } from "./monetaryFxValuationCore";
 import { buildMonetaryFxValuationResult } from "./monetaryFxValuationServiceResult";
-import type { MonetaryFxValuationResult, MonetaryMasterRow, NativeMovementRow } from "./monetaryFxValuationServiceTypes";
+import type {
+  MonetaryFxValuationResult,
+  MonetaryMasterRow,
+  NativeMovementRow,
+} from "./monetaryFxValuationServiceTypes";
 
 export type { MonetaryFxValuationResult, MonetaryFxValuationRow } from "./monetaryFxValuationServiceTypes";
 
@@ -32,7 +39,9 @@ export type { MonetaryFxValuationResult, MonetaryFxValuationRow } from "./moneta
  * drop their still-posted financial history. Expose their deleted state.
  */
 async function loadMonetaryMasters(tx: DbTransaction, companyId: number): Promise<MonetaryMasterRow[]> {
-  const result = await tx.execute(readSql(`
+  const result = await tx.execute(
+    readSql(
+      `
     WITH customer_links AS (${customerLinksBody("$1")})
     SELECT 'ledger'::text AS kind, la.id, la.code, la.name, la.account_type,
            la.sub_type, (la.deleted_at IS NOT NULL) AS deleted,
@@ -62,7 +71,10 @@ async function loadMonetaryMasters(tx: DbTransaction, companyId: number): Promis
       FROM customers c
       LEFT JOIN customer_links cl ON cl.customer_id = c.id
      WHERE c.company_id = $1
-  `, companyId));
+  `,
+      companyId
+    )
+  );
   return resultRows<MonetaryMasterRow & Record<string, unknown>>(result);
 }
 
@@ -76,8 +88,14 @@ async function loadMonetaryMasters(tx: DbTransaction, companyId: number): Promis
  * current-day valuation. This function must not be used for historic-report
  * reconstruction without enforcing historical created/deleted knowledge.
  */
-async function loadNativeMovements(tx: DbTransaction, companyId: number, businessDate: string): Promise<NativeMovementRow[]> {
-  const result = await tx.execute(readSql(`
+async function loadNativeMovements(
+  tx: DbTransaction,
+  companyId: number,
+  businessDate: string
+): Promise<NativeMovementRow[]> {
+  const result = await tx.execute(
+    readSql(
+      `
     WITH customer_links AS (${customerLinksBody("$1")}),
     posted AS (
       SELECT ve.ledger_account_id, ve.bank_account_id, ve.fixed_asset_id,
@@ -150,7 +168,11 @@ async function loadNativeMovements(tx: DbTransaction, companyId: number, busines
     FROM attributed
     WHERE kind IN ('ledger', 'bank', 'customer') AND target_id IS NOT NULL
     GROUP BY kind, target_id, entry_currency
-  `, companyId, businessDate));
+  `,
+      companyId,
+      businessDate
+    )
+  );
   return resultRows<NativeMovementRow & Record<string, unknown>>(result);
 }
 
@@ -160,16 +182,19 @@ async function loadNativeMovements(tx: DbTransaction, companyId: number, busines
  * This keeps tenant RLS context and every SELECT on the same transaction.
  */
 function readSql(query: string, companyId: number, businessDate?: string) {
-  const chunks = query.split(/(\$1|\$2)/g).filter(Boolean).map((chunk) =>
-    chunk === "$1" ? sql`${companyId}` :
-    chunk === "$2" ? sql`${businessDate}` : sql.raw(chunk)
-  );
+  const chunks = query
+    .split(/(\$1|\$2)/g)
+    .filter(Boolean)
+    .map((chunk) => (chunk === "$1" ? sql`${companyId}` : chunk === "$2" ? sql`${businessDate}` : sql.raw(chunk)));
   return sql.join(chunks, sql``);
 }
 
 /** The existing audited datedMonetaryRateTx is authoritative for directions/conflicts. */
 async function resolveValuationRates(
-  tx: DbTransaction, companyId: number, day: string, currencies: ReadonlySet<string>
+  tx: DbTransaction,
+  companyId: number,
+  day: string,
+  currencies: ReadonlySet<string>
 ): Promise<{ rates: MonetaryFxRateMap; errors: Record<string, string> }> {
   const rates = new Map<string, MonetaryFxRate>();
   const errors: Record<string, string> = {};
@@ -224,6 +249,7 @@ export async function getMonetaryFxValuation(
     const eligibleKeys = new Set<string>();
     const currencies = new Set<string>();
     for (const master of masters) {
+      // prettier-ignore
       const eligibility = monetaryFxEligibility({
         kind: master.kind, id: Number(master.id), code: master.code,
         name: master.name, accountType: master.account_type, subType: master.sub_type,
@@ -238,9 +264,18 @@ export async function getMonetaryFxValuation(
       const currency = canonicalMonetaryCurrency(movement.entry_currency);
       if (currency) currencies.add(currency);
     }
-    const rateResolution = baseCurrency === "USD"
-      ? await resolveValuationRates(tx, companyId, businessDate, currencies)
-      : { rates: new Map<string, MonetaryFxRate>(), errors: {} as Record<string, string> };
-    return buildMonetaryFxValuationResult(companyId, policy, businessDate, baseCurrency, masters, movements, rateResolution);
+    const rateResolution =
+      baseCurrency === "USD"
+        ? await resolveValuationRates(tx, companyId, businessDate, currencies)
+        : { rates: new Map<string, MonetaryFxRate>(), errors: {} as Record<string, string> };
+    return buildMonetaryFxValuationResult(
+      companyId,
+      policy,
+      businessDate,
+      baseCurrency,
+      masters,
+      movements,
+      rateResolution
+    );
   });
 }

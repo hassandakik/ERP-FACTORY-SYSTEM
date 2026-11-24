@@ -1,5 +1,10 @@
 // Extracted from ./monetaryFxValuationService.ts
-import type { MonetaryFxCategory, MonetaryFxEligibility, MonetaryFxKind, MonetaryFxRate } from "./monetaryFxValuationCore";
+import type {
+  MonetaryFxCategory,
+  MonetaryFxEligibility,
+  MonetaryFxKind,
+  MonetaryFxRate,
+} from "./monetaryFxValuationCore";
 
 export type MonetaryMasterRow = {
   kind: MonetaryFxKind;

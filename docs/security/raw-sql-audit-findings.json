@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6593,
+    "scannedFiles": 6597,
     "perRoot": {
-      "server": 3811,
+      "server": 3809,
       "shared": 211,
       "scripts": 286,
       "migrations": 113,
-      "tests": 2169
+      "tests": 2175
     },
     "totalSites": 1296,
     "byCategory": {
@@ -11142,7 +11142,7 @@
       "findingId": "RSQL-0503",
       "id": "afb61b5e9ad59d5b107a",
       "path": "server/services/accounting/monetaryFxValuationService.ts",
-      "line": 35,
+      "line": 44,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "loadMonetaryMasters",
@@ -11166,7 +11166,7 @@
       "findingId": "RSQL-0504",
       "id": "84933cb772fa66c2fbd0",
       "path": "server/services/accounting/monetaryFxValuationService.ts",
-      "line": 80,
+      "line": 98,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "loadNativeMovements",
@@ -11195,7 +11195,7 @@
       "findingId": "RSQL-0505",
       "id": "6a271016c4e5644a9243",
       "path": "server/services/accounting/monetaryFxValuationService.ts",
-      "line": 165,
+      "line": 188,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readSql",
@@ -17498,7 +17498,7 @@
       "findingId": "RSQL-0821",
       "id": "d768d364dcc0c158bd56",
       "path": "server/services/ticketNotifications.ts",
-      "line": 192,
+      "line": 223,
       "category": "query-text",
       "sink": "client.query",
       "context": "deliverInApp",
