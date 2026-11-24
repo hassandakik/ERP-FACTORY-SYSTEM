@@ -5,129 +5,30 @@ import {
   fetchQueryCacheKey,
 } from "./fetchRequestUtils";
 import { queryClient } from "./queryClient";
+import { hasLoadedEveryRow, isPageOutOfRange, readActiveCompanyScope, readPageMetadata } from "./progressivePagination";
 import {
-  hasLoadedEveryRow,
-  hasUnloadedPages,
-  isPageOutOfRange,
-  readActiveCompanyScope,
-  readPageMetadata,
-  type PaginationEnvelope,
-} from "./progressivePagination";
+  AUTOLOAD_THRESHOLD_PX,
+  DEFAULT_LIMIT,
+  ENDPOINT,
+  ROUTE,
+  type PaginationMeta,
+  type V5AllocationData,
+} from "./v5AllocationPaginationClientTypes";
+import {
+  allocationResponse,
+  createProgressRoot,
+  highestCachedPage,
+  mergePageCache,
+  scrollHost,
+} from "./v5AllocationPaginationClientHelpers";
 
-const ENDPOINT = "/api/factory/v5/stock-allocation";
-const ROUTE = "/factory/stock-allocation-v5";
-const DEFAULT_LIMIT = 50;
-const MAX_ACTION_LIMIT = 250;
-const AUTOLOAD_THRESHOLD_PX = 600;
-
-export interface V5AllocationRow {
-  articleCode: string;
-  productName: string;
-  categoryName?: string;
-  stockAvailable: number;
-  totalLoaded: number;
-  expectedToLoad: number;
-  freeToPromise: number;
-  totalKg: number;
-  proformaDetails: Array<{
-    proformaId: number;
-    proformaName: string;
-    customerId: number;
-    customerName: string;
-    lineQty: number;
-    containerCount: number;
-    totalExpected: number;
-    containers: Array<{
-      orderId: number;
-      containerName: string;
-      status: string;
-      expectedQty: number;
-      loadedQty: number;
-      remainingQty: number;
-    }>;
-  }>;
-  isGarbageOrWipers?: boolean;
-}
-
-export interface V5AllocationData extends PaginationEnvelope {
-  rows: V5AllocationRow[];
-  totals: {
-    stockAvailable: number;
-    totalLoaded: number;
-    expectedToLoad: number;
-    freeToPromise: number;
-    totalKg: number;
-    shortageCount: number;
-  };
-  productNames: Record<string, string>;
-  hasNextPage?: boolean | null;
-  hasPreviousPage?: boolean | null;
-}
-
-interface PaginationMeta {
-  key: string;
-  page: number;
-  limit: number;
-  /** Null when the server did not report a row count for this filter. */
-  total: number | null;
-  /** Null when the server did not report a page count for this filter. */
-  totalPages: number | null;
-  loadedCount: number;
-}
+export type { V5AllocationRow, V5AllocationData } from "./v5AllocationPaginationClientTypes";
+export { fetchAllV5AllocationData } from "./v5AllocationPaginationClientFetchAll";
 
 declare global {
   interface Window {
     __erpV5AllocationPaginationInstalled?: boolean;
   }
-}
-
-function buildActionUrl(baseParams: URLSearchParams, page: number): string {
-  const params = new URLSearchParams(baseParams);
-  params.set("fullAction", "1");
-  params.set("pagination", "1");
-  params.set("page", String(page));
-  params.set("limit", String(MAX_ACTION_LIMIT));
-  return `${ENDPOINT}?${params.toString()}`;
-}
-
-/**
- * Fetches every server page for explicit full-data actions such as export and
- * proforma drawers. Normal table browsing must never call this helper.
- */
-export async function fetchAllV5AllocationData(baseParams = new URLSearchParams()): Promise<V5AllocationData> {
-  const firstResponse = await fetch(buildActionUrl(baseParams, 1), { credentials: "include" });
-  if (!firstResponse.ok) {
-    const body = await firstResponse.json().catch(() => ({}));
-    throw new Error(body?.message || "Failed to load complete stock allocation data");
-  }
-
-  const first = (await firstResponse.json()) as V5AllocationData;
-  const rows = Array.isArray(first.rows) ? [...first.rows] : [];
-  const productNames = { ...(first.productNames || {}) };
-  const totalPages = Math.max(1, Number(first.totalPages || 1));
-
-  for (let page = 2; page <= totalPages; page += 1) {
-    const response = await fetch(buildActionUrl(baseParams, page), { credentials: "include" });
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      throw new Error(body?.message || `Failed to load stock allocation page ${page}`);
-    }
-    const data = (await response.json()) as V5AllocationData;
-    if (Array.isArray(data.rows)) rows.push(...data.rows);
-    Object.assign(productNames, data.productNames || {});
-  }
-
-  return {
-    ...first,
-    rows,
-    productNames,
-    total: rows.length,
-    page: 1,
-    limit: rows.length,
-    totalPages: rows.length > 0 ? 1 : 0,
-    hasNextPage: false,
-    hasPreviousPage: false,
-  };
 }
 
 if (typeof window !== "undefined" && !window.__erpV5AllocationPaginationInstalled) {
@@ -185,78 +86,16 @@ if (typeof window !== "undefined" && !window.__erpV5AllocationPaginationInstalle
   }
 
   function highestLoadedPage(): number {
-    let highest = 0;
-    for (const page of pageCache.keys()) highest = Math.max(highest, page);
-    return highest;
+    return highestCachedPage(pageCache);
   }
 
   function mergeCachedPages(latest: V5AllocationData): V5AllocationData {
-    const rows: V5AllocationRow[] = [];
-    const seenCodes = new Set<string>();
-    const productNames: Record<string, string> = {};
-
-    for (const [, data] of Array.from(pageCache.entries()).sort(([a], [b]) => a - b)) {
-      Object.assign(productNames, data.productNames || {});
-      for (const row of data.rows || []) {
-        if (seenCodes.has(row.articleCode)) continue;
-        seenCodes.add(row.articleCode);
-        rows.push(row);
-      }
-    }
-
-    const highest = highestLoadedPage();
-    const metadata = readPageMetadata(latest, highest || 1, DEFAULT_LIMIT);
-    return {
-      ...latest,
-      rows,
-      productNames,
-      page: highest || 1,
-      limit: DEFAULT_LIMIT,
-      hasPreviousPage: false,
-      // A missing page count means "no known next page", not "page zero".
-      hasNextPage: hasUnloadedPages(metadata, highest),
-    };
-  }
-
-  /** Replaces the envelope body with the merged table the allocation page consumes. */
-  function allocationResponse(response: Response, data: V5AllocationData): Response {
-    const headers = new Headers(response.headers);
-    headers.delete("content-length");
-    headers.set("Content-Type", "application/json; charset=utf-8");
-    return new Response(JSON.stringify(data), {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
+    return mergePageCache(pageCache, latest);
   }
 
   function ensureProgress(): HTMLDivElement {
     if (progressRoot?.isConnected) return progressRoot;
-    progressRoot = document.createElement("div");
-    progressRoot.id = "erp-v5-allocation-progress";
-    progressRoot.dataset.testid = "v5-allocation-progress";
-    progressRoot.setAttribute("role", "status");
-    progressRoot.setAttribute("aria-live", "polite");
-    Object.assign(progressRoot.style, {
-      position: "fixed",
-      left: "50%",
-      bottom: "18px",
-      transform: "translateX(-50%)",
-      zIndex: "1000",
-      display: "none",
-      alignItems: "center",
-      padding: "7px 10px",
-      border: "1px solid hsl(var(--border))",
-      borderRadius: "10px",
-      background: "hsl(var(--background))",
-      color: "hsl(var(--foreground))",
-      boxShadow: "0 8px 28px rgba(0, 0, 0, 0.14)",
-      fontSize: "12px",
-      fontWeight: "600",
-      pointerEvents: "none",
-      whiteSpace: "nowrap",
-    });
-    document.body.appendChild(progressRoot);
+    progressRoot = createProgressRoot();
     return progressRoot;
   }
 
@@ -298,12 +137,6 @@ if (typeof window !== "undefined" && !window.__erpV5AllocationPaginationInstalle
     loadingMore = true;
     renderProgress();
     refetchAllocation();
-  }
-
-  function scrollHost(event: Event): HTMLElement | null {
-    if (event.target instanceof HTMLElement) return event.target;
-    const scrolling = document.scrollingElement;
-    return scrolling instanceof HTMLElement ? scrolling : null;
   }
 
   function handleProgressiveScroll(event: Event): void {

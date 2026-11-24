@@ -9,7 +9,7 @@ import {
   openingBalanceLabel,
 } from "./AccountStatementOpeningBalance";
 import ledgerThemeCss from "./propertiesLedger.css?raw";
-import ledgerThemeCssPart2 from "./propertiesLedgerPart2.css?raw";
+import ledgerLightThemeCss from "./propertiesLedgerLightTheme.css?raw";
 
 afterEach(cleanup);
 
@@ -63,7 +63,7 @@ describe("account statement opening balance", () => {
   it("keeps the opening row visible in the ledger theme", () => {
     // Apply the real ledger stylesheet and check the row's computed style.
     const style = document.createElement("style");
-    style.textContent = ledgerThemeCss + ledgerThemeCssPart2;
+    style.textContent = ledgerThemeCss + ledgerLightThemeCss;
     document.head.appendChild(style);
     const container = document.createElement("div");
     container.className = "account-ledger-modern";

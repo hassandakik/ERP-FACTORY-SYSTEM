@@ -18,7 +18,7 @@ import { AuditLog } from "@/pages/settings/AuditLog";
 import { cn } from "@/lib/utils";
 import type { DaybookTab } from "./useDaybookTab";
 import "./daybook-frame.css";
-import "./daybook-framePart2.css";
+import "./daybook-filter-and-table.css";
 
 export function DaybookPage({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (

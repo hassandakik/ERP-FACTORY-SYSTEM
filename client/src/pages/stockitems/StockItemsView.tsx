@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
 import { Grid2X2, Layers, List, Package, X } from "lucide-react";
 import "./StockItemsModern.css";
-import "./StockItemsModernPart2.css";
+import "./StockItemsTableAndTabs.css";
 import { StockItemsDialogs } from "./StockItemsDialogs";
 import { useStockItemsViewState, type StockItemsModel } from "./useStockItemsViewState";
 import { StockItemsViewErpListTableSection } from "./StockItemsViewErpListTableSection";

@@ -10,7 +10,7 @@ import { isRentRecognitionHeld } from "./rentRecognitionHold";
 import { postAccrualPassTx } from "../../routes/rental/shared/accrual-posting";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 import { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
-import { postShopRentPaymentGroup } from "./postShopRentPaymentGroup";
+import { postShopRentPaymentGroup } from "./shopRentPaymentGroupPosting";
 import { postRentIncomeReceiptGroup } from "./postRentIncomeReceiptGroup";
 
 // ── Core accounting engine ────────────────────────────────────────────────────

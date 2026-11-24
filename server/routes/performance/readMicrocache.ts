@@ -1,30 +1,25 @@
 import type { Request, RequestHandler } from "express";
-import { checkPOSLocation, requireAuth } from "../../auth";
-import { isRealtimeTelemetryWrite } from "../../../shared/realtimeInvalidation";
 import { startReadMicrocacheCoordinator, type ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
 import {
   EMPTY_STATS,
-  PAGINATION_HEADER_PATTERN,
-  POS_LOCATION_READ_PATH,
   getReadTtlMs,
   isCacheableRead,
-  isNonInvalidatingWrite,
   isReadOnlyPost,
   type PendingRead,
   type ReadMicrocacheController,
   type ReadMicrocacheEntry,
   type ReadMicrocacheOptions,
   type ReadMicrocacheStats,
-  type ReplayableHeaders,
 } from "./readMicrocacheReadLocationIds";
 import {
   buildReadMicrocacheKey,
   buildReadScope,
-  buildWriteInvalidation,
   entryMatchesInvalidation,
   etagMatches,
   makeEtag,
 } from "./buildReadMicrocacheKey";
+import { captureReplayableHeaders, replayHeaders, setCacheHeaders } from "./readMicrocacheHeaders";
+import { createReadMicrocacheAuthGate, handleReadMicrocacheWrite } from "./readMicrocacheGates";
 export { READ_MICROCACHE_PATHS, READ_MICROCACHE_TTL_MS } from "./readMicrocacheReadLocationIds";
 export type { ReadMicrocacheStats } from "./readMicrocacheReadLocationIds";
 export { buildReadMicrocacheKey } from "./buildReadMicrocacheKey";
@@ -33,36 +28,6 @@ let activeStatsReader: () => ReadMicrocacheStats = () => ({ ...EMPTY_STATS });
 
 export function getReadMicrocacheStats(): ReadMicrocacheStats {
   return activeStatsReader();
-}
-
-function isReplayableHeader(name: string): boolean {
-  const normalized = name.toLowerCase();
-  return normalized === "access-control-expose-headers" || PAGINATION_HEADER_PATTERN.test(normalized);
-}
-
-function captureReplayableHeaders(res: import("express").Response): ReplayableHeaders {
-  const rawHeaders = res.getHeaders?.();
-  if (!rawHeaders || typeof rawHeaders !== "object") return {};
-
-  const headers: ReplayableHeaders = {};
-  for (const [name, value] of Object.entries(rawHeaders)) {
-    if (!isReplayableHeader(name) || value === undefined) continue;
-    headers[name] = Array.isArray(value) ? value.map(String) : String(value);
-  }
-  return headers;
-}
-
-function replayHeaders(res: import("express").Response, headers: ReplayableHeaders): void {
-  for (const [name, value] of Object.entries(headers)) {
-    res.setHeader?.(name, value);
-  }
-}
-
-function setCacheHeaders(res: import("express").Response, entry: ReadMicrocacheEntry, state: string): void {
-  res.setHeader?.("Cache-Control", "private, no-cache, must-revalidate");
-  res.setHeader?.("ETag", entry.etag);
-  res.setHeader?.("Vary", "Cookie, Accept-Encoding, X-Client-Date, X-Factory-Catalog-Language");
-  res.setHeader?.("X-ERP-Read-Cache", state);
 }
 
 function createReadMicrocacheController(options: ReadMicrocacheOptions = {}): ReadMicrocacheController {
@@ -182,27 +147,7 @@ function createReadMicrocacheController(options: ReadMicrocacheOptions = {}): Re
     const method = req.method.toUpperCase();
 
     if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !isReadOnlyPost(req)) {
-      if (
-        isNonInvalidatingWrite(req) ||
-        isRealtimeTelemetryWrite(method, req.originalUrl || req.url) ||
-        !req.session?.userId
-      ) {
-        return next();
-      }
-
-      const invalidation = buildWriteInvalidation(req);
-      let finalized = false;
-      res.once?.("finish", () => {
-        if (finalized) return;
-        finalized = true;
-        if (res.statusCode >= 200 && res.statusCode < 300) publishInvalidation(invalidation);
-      });
-      res.once?.("close", () => {
-        if (finalized) return;
-        finalized = true;
-        publishInvalidation(invalidation);
-      });
-      return next();
+      return handleReadMicrocacheWrite(req, res, next, method, publishInvalidation);
     }
 
     if (!isCacheableRead(req)) return next();
@@ -340,22 +285,5 @@ export function registerPerformanceReadMicrocache(app: { use: (handler: RequestH
   });
   invalidateLocalCache = controller.invalidate;
 
-  app.use((req, res, next) => {
-    if (!isCacheableRead(req)) return controller.middleware(req, res, next);
-
-    void requireAuth(req, res, () => {
-      const locationMatch = POS_LOCATION_READ_PATH.exec(req.path);
-      if (!locationMatch) {
-        controller.middleware(req, res, next);
-        return;
-      }
-
-      const originalParams = req.params;
-      req.params = { ...originalParams, locationId: locationMatch[1] };
-      void checkPOSLocation(req, res, () => {
-        req.params = originalParams;
-        controller.middleware(req, res, next);
-      });
-    });
-  });
+  app.use(createReadMicrocacheAuthGate(controller));
 }

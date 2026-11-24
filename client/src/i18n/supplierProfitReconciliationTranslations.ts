@@ -1,6 +1,6 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
-/** Supplier profit reconciliation labels and API errors in English, Arabic, and French. */
+/** Supplier reconciliation and broker-link labels and API errors in English, Arabic, and French. */
 const supplierProfitPhrases = [
   { en: "CONTAINERS", ar: "الحاويات", fr: "CONTENEURS" },
   { en: "STOCK + SALES", ar: "المخزون + المبيعات", fr: "STOCK + VENTES" },
@@ -136,6 +136,42 @@ const supplierProfitPhrases = [
     ar: "مجموعة المخزون لا تنتمي إلى الشركة الحالية",
     fr: "Ce groupe de stock n’appartient pas à la société active",
   },
+  { en: "Change Broker / Unlink", ar: "تغيير الوسيط / إلغاء الربط", fr: "Changer de courtier / Dissocier" },
+  {
+    en: "Change Broker / Unlink Supplier",
+    ar: "تغيير الوسيط / إلغاء ربط المورد",
+    fr: "Changer de courtier / Dissocier le fournisseur",
+  },
+  { en: "New broker", ar: "الوسيط الجديد", fr: "Nouveau courtier" },
+  { en: "Choose a destination", ar: "اختر وجهة", fr: "Choisir une destination" },
+  { en: "Unlink — standalone supplier", ar: "إلغاء الربط — مورد مستقل", fr: "Dissocier — fournisseur indépendant" },
+  {
+    en: "No supplier, container, payment, voucher or FX transfer will be deleted or rewritten. Existing broker statement and settlement balances may be regrouped, including historical reports that use the current supplier link. Review the old and new broker balances before confirming.",
+    ar: "لن يتم حذف أو إعادة كتابة أي مورد أو حاوية أو دفعة أو سند أو تحويل عملة. قد تتغير طريقة تجميع أرصدة كشوف الوسيط والتسوية، بما في ذلك التقارير التاريخية التي تستخدم رابط المورد الحالي. راجع أرصدة الوسيط القديم والجديد قبل التأكيد.",
+    fr: "Aucun fournisseur, conteneur, paiement, pièce comptable ou transfert de devises ne sera supprimé ni réécrit. Les soldes des relevés et des règlements des courtiers peuvent être regroupés, y compris dans les rapports historiques utilisant le lien fournisseur actuel. Vérifiez les soldes des deux courtiers avant de confirmer.",
+  },
+  { en: "Confirm Unlink", ar: "تأكيد إلغاء الربط", fr: "Confirmer la dissociation" },
+  { en: "Confirm Move", ar: "تأكيد النقل", fr: "Confirmer le transfert" },
+  { en: "Supplier unlinked", ar: "تم إلغاء ربط المورد", fr: "Fournisseur dissocié" },
+  {
+    en: "Supplier moved to another broker",
+    ar: "تم نقل المورد إلى وسيط آخر",
+    fr: "Fournisseur transféré vers un autre courtier",
+  },
+  { en: "Change Supplier Broker", ar: "تغيير وسيط المورد", fr: "Changer le courtier du fournisseur" },
+  { en: "Failed to update supplier", ar: "تعذر تحديث المورد", fr: "Échec de la mise à jour du fournisseur" },
+  { en: "Invalid broker link", ar: "رابط الوسيط غير صالح", fr: "Lien courtier invalide" },
+  {
+    en: "Select an active broker in the same company",
+    ar: "اختر وسيطًا نشطًا في الشركة نفسها",
+    fr: "Sélectionnez un courtier actif dans la même société",
+  },
+  {
+    en: "Selected account is not a broker",
+    ar: "الحساب المحدد ليس وسيطًا",
+    fr: "Le compte sélectionné n’est pas un courtier",
+  },
+  { en: "Current broker", ar: "الوسيط الحالي", fr: "Courtier actuel" },
 ] as const;
 
 const translations = new Map<string, { en: string; ar: string; fr: string }>(

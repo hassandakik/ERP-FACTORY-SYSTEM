@@ -10,7 +10,7 @@ import {
   startOfYear,
   subDays,
 } from "date-fns";
-import type { PeriodPreset } from "./period-filter";
+import type { PeriodPreset } from "./PeriodFilterView";
 
 type PeriodDates = { fromDate: string; toDate: string };
 

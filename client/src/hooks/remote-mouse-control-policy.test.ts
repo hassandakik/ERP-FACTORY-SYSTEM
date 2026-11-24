@@ -694,4 +694,94 @@ describe("remote mouse execution policy", () => {
       reason: "empty-scroll",
     });
   });
+
+  it("judges an enclosing link by its own href, never by the text it wraps", () => {
+    document.body.innerHTML = `
+      <a href="/vouchers/7/delete"><span role="button" data-testid="inner-open">Open</span></a>
+      <a role="link" aria-label="Voucher 7"><span role="button" data-testid="inner-view">View</span></a>
+    `;
+    const inner = (testId: string): Element => {
+      const found = document.querySelector(`[data-testid='${testId}']`);
+      if (!found) throw new Error(`missing fixture: ${testId}`);
+      return found;
+    };
+
+    // The wrapping link navigates to a delete route, so the inner "Open" would trigger it.
+    expect(isRemoteMouseBlockedElement(inner("inner-open"))).toBe(true);
+    expect(isAllowedRemoteClickElement(inner("inner-open"))).toBe(false);
+    // A role="link" wrapper with no href has nothing dangerous in its identity.
+    expect(isRemoteMouseBlockedElement(inner("inner-view"))).toBe(false);
+    expect(isAllowedRemoteClickElement(inner("inner-view"))).toBe(true);
+  });
+
+  it("focuses a safe search field only while keyboard control is enabled", () => {
+    const search = document.createElement("input");
+    search.type = "search";
+    search.placeholder = "Search by name";
+    document.body.appendChild(search);
+    document.elementFromPoint = vi.fn(() => search);
+
+    expect(applyRemoteMouseCommand(command("click"), document, window, { keyboardEnabled: true })).toMatchObject({
+      status: "executed",
+      reason: null,
+    });
+    expect(document.activeElement).toBe(search);
+
+    search.blur();
+    expect(applyRemoteMouseCommand(command("click"))).toMatchObject({
+      status: "blocked",
+      reason: "protected-element",
+    });
+    expect(document.activeElement).not.toBe(search);
+  });
+
+  it("scrolls a container back up or left only when it has room in that direction", () => {
+    const panel = document.createElement("div");
+    panel.style.overflowX = "auto";
+    panel.style.overflowY = "auto";
+    const child = document.createElement("span");
+    panel.appendChild(child);
+    document.body.appendChild(panel);
+    Object.defineProperties(panel, {
+      clientHeight: { configurable: true, value: 100 },
+      scrollHeight: { configurable: true, value: 500 },
+      clientWidth: { configurable: true, value: 100 },
+      scrollWidth: { configurable: true, value: 500 },
+      scrollTop: { configurable: true, writable: true, value: 0 },
+      scrollLeft: { configurable: true, writable: true, value: 60 },
+    });
+    const panelScrollBy = vi.fn();
+    panel.scrollBy = panelScrollBy;
+    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    document.elementFromPoint = vi.fn(() => child);
+
+    // Leftward with no vertical delta at all: the panel has 60px to give back.
+    expect(applyRemoteMouseCommand(command("scroll", { deltaX: -30, deltaY: undefined }))).toMatchObject({
+      status: "executed",
+    });
+    expect(panelScrollBy).toHaveBeenLastCalledWith({ left: -30, top: 0, behavior: "auto" });
+
+    // Upward while already at the top: the panel cannot move, so the window does.
+    expect(applyRemoteMouseCommand(command("scroll", { deltaX: 0, deltaY: -40 }))).toMatchObject({
+      status: "executed",
+    });
+    expect(panelScrollBy).toHaveBeenCalledTimes(1);
+    expect(windowScrollBy).toHaveBeenLastCalledWith({ left: 0, top: -40, behavior: "auto" });
+
+    panel.scrollTop = 200;
+    applyRemoteMouseCommand(command("scroll", { deltaX: 0, deltaY: -40 }));
+    expect(panelScrollBy).toHaveBeenLastCalledWith({ left: 0, top: -40, behavior: "auto" });
+    windowScrollBy.mockRestore();
+  });
+
+  it("ignores a scroll aimed at a point with nothing under it", () => {
+    document.elementFromPoint = vi.fn(() => null);
+    const windowScrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    expect(applyRemoteMouseCommand(command("scroll", { deltaX: 0, deltaY: 120 }))).toMatchObject({
+      status: "ignored",
+      reason: "no-target",
+    });
+    expect(windowScrollBy).not.toHaveBeenCalled();
+    windowScrollBy.mockRestore();
+  });
 });

@@ -7,19 +7,14 @@ import {
   posJournalCostIsNotInventoryRate,
   isExactValuationReset,
   repairRate,
-  type HistoricalInventoryState,
   type HistoricalSalesRepairMovement,
   type HistoricalSalesRepairProposal,
 } from "./historicalSalesCostRepairEngine";
-import {
-  historicalSaleProposalFromState,
-  isRecordedLiveRateObservation,
-} from "./historicalSalesCostRepairEngineReplay";
+import { isRecordedLiveRateObservation } from "./historicalSalesCostRepairEngineReplay";
 import {
   CANONICAL_SALE_SOURCE_TYPES,
   LegacyInverseAmbiguity,
   ReanchorRequest,
-  RepairCheck,
   RewindAlternate,
   RewindAmplification,
   d,
@@ -28,6 +23,8 @@ import { compareMovementMutationAscending } from "./historicalSalesCostRepairEvi
 import { historicalSalesCostRepairRewindStep } from "./historicalSalesCostRepairRewindStep";
 import { rewindMovementState } from "./rewindMovementState";
 import { resolveRewindInverseConflicts } from "./resolveRewindInverseConflicts";
+import { recordRewoundMovement } from "./recordRewoundMovement";
+import type { RewindCheckpointArgs } from "./historicalSalesCostRepairRewindTypes";
 
 /** Rewinds the immutable checkpoint through every durable movement to price legacy sales, tracking alternate branches. */
 export function rewindCheckpointToLegacySales({
@@ -44,21 +41,7 @@ export function rewindCheckpointToLegacySales({
   forwardReplayResolvedKeys,
   movementsAscending,
   forwardResetProvenSaleIds,
-}: {
-  companyId: number;
-  traceRewind: (key: string, line: string) => void;
-  checks: RepairCheck[];
-  proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-  unavailableKeys: Set<string>;
-  checkpointTargetKeys: Set<string>;
-  rewindStates: Map<string, HistoricalInventoryState>;
-  movementsInCheckpoint: HistoricalSalesRepairMovement[];
-  priorCostMemoryRateHints: Map<string, string>;
-  targetLegacySaleMovementsByKey: Map<string, HistoricalSalesRepairMovement[]>;
-  forwardReplayResolvedKeys: Set<string>;
-  movementsAscending: HistoricalSalesRepairMovement[];
-  forwardResetProvenSaleIds: Set<number>;
-}): {
+}: RewindCheckpointArgs): {
   reanchorRequests: ReanchorRequest[];
   rewindAlternates: Map<string, RewindAlternate[]>;
   finishedAlternates: Map<string, RewindAlternate[]>;
@@ -76,7 +59,6 @@ export function rewindCheckpointToLegacySales({
     rewindBoundaryReached,
     costMemoryResetByKey,
     reanchorRequests,
-    rewindSensitivity,
     primaryHistoryByKey,
     rewindAmplification,
     REWIND_AMPLIFICATION_LIMIT,
@@ -261,66 +243,18 @@ export function rewindCheckpointToLegacySales({
       }
     }
 
-    const afterQty = repairQuantity(stateAfter.quantity);
-    const beforeQty = repairQuantity(reversed.stateBefore.quantity);
-    let sensitivity =
-      rewindSensitivity.get(key) ?? (afterQty.gt(0) ? new Decimal(1).dividedBy(afterQty) : new Decimal(1));
-    if (d(movement.quantityDelta).gt(0) && afterQty.gt(0) && beforeQty.gt(0)) {
-      sensitivity = Decimal.min(sensitivity.times(afterQty).dividedBy(beforeQty), new Decimal("1e15"));
-    }
-    rewindSensitivity.set(key, sensitivity);
-
-    if (movement.sale && !forwardResetProvenSaleIds.has(movement.sale.salesItemId)) {
-      const primaryProposal = historicalSaleProposalFromState(movement, reversed.stateBefore);
-      proposalsBySaleId.set(movement.sale.salesItemId, primaryProposal);
-      const primaryHistory = primaryHistoryByKey.get(key) ?? new Map<number, HistoricalSalesRepairProposal>();
-      primaryHistory.set(movement.sale.salesItemId, primaryProposal);
-      primaryHistoryByKey.set(key, primaryHistory);
-      const amplification = rewindAmplification.get(key) ?? {
-        max: new Decimal(0),
-        maxSalesItemId: movement.sale.salesItemId,
-        proposals: 0,
-        over10: 0,
-        over100: 0,
-      };
-      amplification.proposals += 1;
-      if (sensitivity.gt(REWIND_AMPLIFICATION_LIMIT)) {
-        // V35: a reconstruction this ill-conditioned is not proven even when
-        // every local inverse replays exactly: one cent of model drift near
-        // the checkpoint moves this sale's cost by more than a dollar.
-        checks.push({
-          companyId,
-          locationId: movement.locationId,
-          stockItemId: movement.stockItemId,
-          salesItemId: movement.sale.salesItemId,
-          code: "LEGACY_REWIND_ERROR_AMPLIFICATION_EXCEEDED",
-          status: "block",
-          expected: `<=${REWIND_AMPLIFICATION_LIMIT.toFixed(0)}`,
-          actual: sensitivity.toFixed(2),
-          detail: `Sales item ${movement.sale.salesItemId} rewound cost moves ${sensitivity.toFixed(
-            2
-          )} cents per cent of checkpoint-side model error`,
-        });
-      }
-      if (sensitivity.gt(10)) amplification.over10 += 1;
-      if (sensitivity.gt(100)) amplification.over100 += 1;
-      if (sensitivity.gt(amplification.max)) {
-        amplification.max = sensitivity;
-        amplification.maxSalesItemId = movement.sale.salesItemId;
-      }
-      rewindAmplification.set(key, amplification);
-    }
-    if (
-      isExactValuationReset(movement) ||
-      (d(movement.quantityDelta).gt(0) &&
-        movement.unitCost !== null &&
-        movement.unitCost !== undefined &&
-        !posJournalCostIsNotInventoryRate(movement) &&
-        repairQuantity(reversed.stateBefore.quantity).lte(0))
-    ) {
-      costMemoryResetByKey.set(key, movement);
-    }
-    rewindStates.set(key, reversed.stateBefore);
+    recordRewoundMovement({
+      hrw1,
+      movement,
+      key,
+      stateAfter,
+      reversed,
+      forwardResetProvenSaleIds,
+      proposalsBySaleId,
+      checks,
+      companyId,
+      rewindStates,
+    });
   };
   for (const movement of movementsInCheckpoint) rewindMovement(movement);
   return {

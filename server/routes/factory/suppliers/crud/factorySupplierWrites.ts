@@ -117,6 +117,28 @@ export async function updateFactorySupplierTx(
   if (values.companyId === before.companyId) delete values.companyId;
   if (values.openingBalance !== undefined) values.openingBalance = parseFactorySupplierOpening(values.openingBalance);
   const after = { ...before, ...values };
+  // Changing an existing supplier's broker must not point at an unrelated,
+  // inactive, or nested account. Unlinking leaves the supplier itself intact.
+  if (before.parentId != null && after.parentId !== before.parentId && after.parentId != null) {
+    if (after.parentId === id || after.isBroker) {
+      throw new FactorySupplierWriteError(400, "Invalid broker link");
+    }
+    const [target] = await tx
+      .select()
+      .from(factorySuppliers)
+      .where(and(eq(factorySuppliers.id, after.parentId), eq(factorySuppliers.companyId, companyId)));
+    if (!target || !target.isActive || target.parentId != null) {
+      throw new FactorySupplierWriteError(400, "Select an active broker in the same company");
+    }
+    if (!target.isBroker) {
+      const [child] = await tx
+        .select({ id: factorySuppliers.id })
+        .from(factorySuppliers)
+        .where(and(eq(factorySuppliers.parentId, target.id), eq(factorySuppliers.companyId, companyId)))
+        .limit(1);
+      if (!child) throw new FactorySupplierWriteError(400, "Selected account is not a broker");
+    }
+  }
   assertAccountChangeAllowed({
     role: actor.role,
     lines: await countAccountLines(tx, [["factory_supplier_id", id]]),

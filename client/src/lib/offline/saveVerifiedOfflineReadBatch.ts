@@ -5,18 +5,13 @@ import {
   OFFLINE_VAULT_SCHEME,
   type OfflineVaultKey,
   openOfflineVaultBody,
-  sealOfflineVaultBody,
   vaultCheckScope,
 } from "./secureSnapshotVault";
 import { setColdStartReadOnlyUntil } from "./coldStartState";
-import { db } from "../db";
-import { offlineReadinessKey } from "./offlineReadPolicy";
 import {
-  COLD_START_TICKET_MARKER,
   COLD_START_WINDOW_MS,
   MAX_OFFLINE_READ_AGE,
   VAULT_CHECK_VALUE,
-  coldStartTicketScope,
   findColdStartTicket,
   getOfflineReadGrant,
   type ColdStartIdentity,
@@ -27,16 +22,18 @@ import {
   coldStartTicketParticipantsAgree,
   isSameOfflineReadActor,
   isUnlockableVaultGrant,
-  readColdStartTicketIdentity,
-  readVerifiedIdentityFacts,
-  type VerifiedIdentityFacts,
 } from "./offlineReadScopeChecks";
 import {
-  buildOfflineReadSnapshotRows,
-  buildReadyOfflineReadGrant,
-  sealOfflineReadSnapshotRows,
+  buildOfflineReadGrant,
+  buildOfflineReadRows,
+  deleteColdStartAccess,
+  openColdStartTicket,
+  parseVerifiedIdentityResponses,
+  sealOfflineReadRows,
   storeOfflineReadBatch,
-} from "./offlineReadBatchRecords";
+  writeColdStartTicket,
+  type VerifiedIdentityFacts,
+} from "./saveVerifiedOfflineReadBatchHelpers";
 
 export let verifiedScope: (OfflineReadActor & { expiresAt: number; verifiedAt: number; coldStart: boolean }) | null =
   null;
@@ -162,7 +159,7 @@ export async function verifyOfflineReadScope(companyId: number): Promise<Offline
     const responses = await fetchIdentityResponses();
     if (!responses) return null;
     const { user, selected, assignments } = responses;
-    const facts = readVerifiedIdentityFacts(user, selected, assignments, companyId);
+    const facts = parseVerifiedIdentityResponses(user, selected, assignments, companyId);
     if (requestVersion !== verificationVersion) return null;
     if (await wipeRevokedColdStartAccess(facts, companyId)) return null;
     if (!facts.userId || facts.selectedId !== companyId) return null;
@@ -192,14 +189,14 @@ export async function saveVerifiedOfflineReadBatch(input: ReadBatchInput, passph
   const now = Date.now();
   // An encrypted cache may serve a read-only cold start for 24 hours (decision 10).
   const lifetime = passphrase !== undefined ? COLD_START_WINDOW_MS : MAX_OFFLINE_READ_AGE;
-  const rows = buildOfflineReadSnapshotRows(input, now, lifetime);
-  const sealed = await sealOfflineReadSnapshotRows(rows, passphrase, input, now, lifetime);
+  const rows = buildOfflineReadRows(input, now, lifetime);
+  const sealed = await sealOfflineReadRows(rows, passphrase, input, now, lifetime);
   const { vault } = sealed;
   const stillVerified = getVerifiedOfflineReadScope();
   if (verificationVersion !== currentVersion || !isSameOfflineReadActor(stillVerified, input)) {
     throw offlineError("OFFLINE_READ_SCOPE_MISMATCH");
   }
-  const grant = buildReadyOfflineReadGrant(input, rows.length, sealed, now, lifetime);
+  const grant = buildOfflineReadGrant(input, rows, sealed, now, lifetime);
   await storeOfflineReadBatch(rows, grant, vault);
   lockVerifiedOfflineReadVault();
   const verifiedAfterSave = getVerifiedOfflineReadScope();
@@ -218,20 +215,7 @@ async function issueColdStartTicket(): Promise<void> {
   try {
     const grant = await getOfflineReadGrant(scope);
     if (!grant || grant.protection !== OFFLINE_VAULT_SCHEME || grant.vaultSalt !== vault.vault.salt) return;
-    const ticket = {
-      key: offlineReadinessKey(scope.companyId, scope.userId),
-      userId: scope.userId,
-      companyId: scope.companyId,
-      verifiedAt: scope.verifiedAt,
-      expiresAt: scope.verifiedAt + COLD_START_WINDOW_MS,
-      vaultSalt: vault.vault.salt,
-    };
-    const sealed = await sealOfflineVaultBody(
-      JSON.stringify({ marker: COLD_START_TICKET_MARKER, identity: identity.identity }),
-      vault.vault,
-      coldStartTicketScope(ticket)
-    );
-    await db.offlineColdStartTickets.put({ ...ticket, sealed });
+    await writeColdStartTicket(scope, vault, identity);
   } catch {
     // A ticket is a convenience for a later outage; never fail the unlock over it.
   }
@@ -246,10 +230,9 @@ export async function unlockColdStartReadOnly(passphrase: string): Promise<boole
   const ticket = await findColdStartTicket();
   if (!ticket) return false;
   try {
-    const vault = await deriveOfflineVaultKey(passphrase, ticket.vaultSalt);
-    const opened: unknown = JSON.parse(await openOfflineVaultBody(ticket.sealed, vault, coldStartTicketScope(ticket)));
-    const identity = readColdStartTicketIdentity(opened, ticket);
-    if (!identity) return false;
+    const opened = await openColdStartTicket(passphrase, ticket);
+    if (!opened) return false;
+    const { vault, identity } = opened;
     const grant = await getOfflineReadGrant(ticket);
     if (!grant || grant.vaultSalt !== ticket.vaultSalt || grant.expiresAt <= Date.now()) return false;
     verificationVersion++;
@@ -281,16 +264,6 @@ export function isColdStartReadOnly(): boolean {
  * or removed from a company (that company's ticket, grant and cached data).
  */
 export async function wipeColdStartAccess(userId: string, companyId?: number): Promise<void> {
-  try {
-    const tickets = await db.offlineColdStartTickets.toArray();
-    const doomed = tickets.filter((t) => t.userId === userId && (companyId === undefined || t.companyId === companyId));
-    await db.offlineColdStartTickets.bulkDelete(doomed.map((t) => t.key));
-    if (companyId !== undefined) {
-      await db.offlineReadGrants.delete(offlineReadinessKey(companyId, userId));
-      await db.offlineReadSnapshots.where("[companyId+userId]").equals([companyId, userId]).delete();
-    }
-  } catch {
-    // Best effort: an unavailable IndexedDB holds no usable ticket either.
-  }
+  await deleteColdStartAccess(userId, companyId);
   if (verifiedScope?.userId === userId) revokeOfflineReadScope();
 }

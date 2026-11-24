@@ -3,12 +3,13 @@
  * These assertions guard light/dark shell wiring and responsive hooks; they are
  * not substitutes for screenshot and interaction QA in a running browser.
  */
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../../../scripts/lib/readModuleFamily.mjs";
 
 const root = process.cwd();
-const read = (path: string) => readFileSync(join(root, "client/src", path), "utf8");
+// Stylesheets may be split into ordered parts under the file-size policy; read them together.
+const read = (path: string) => readModuleFamily(join(root, "client/src", path));
 
 describe("Factory blue theme Phase 4 rendering contracts", () => {
   it("keeps Factory, Properties and ERP themes independently scoped", () => {

@@ -10,23 +10,24 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireRole, requireNonPOS } from "../../../auth";
-import { containers, containerCharges, purchaseOrders, vouchers, intercompanyPosConfigs } from "@shared/schema";
+import { containers, containerCharges, purchaseOrders, vouchers } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import {
-  calcPoAmountsExact,
-  differsByMoreThanTolerance as differs,
-  syncIntercoParentVoucher,
-} from "../containerHelpers";
-import { moneyString, sumMoney, toMoney } from "../../../lib/money";
-import type Decimal from "decimal.js";
+import { differsByMoreThanTolerance as differs, syncIntercoParentVoucher } from "../containerHelpers";
+import { moneyString, toMoney } from "../../../lib/money";
 import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
 import { resyncPoVoucherCosting } from "./costingVoucherResync";
+import {
+  containerNumbersAcrossCompanies,
+  containerTotals,
+  poExactAmounts,
+  poFreightContext,
+  resolveCompanyIdsToProcess,
+  summedContainerCharges,
+  syncAllVouchersResponse,
+} from "./costingHelpers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 
 const syncAllVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-
-const CHARGE_FIELDS = ["freight", "surcharge", "fumigation", "documentCharges", "discount", "otherCharges"] as const;
-type ChargeField = (typeof CHARGE_FIELDS)[number];
 
 export function registerContainerCostingRoutes(app: Express) {
   app.post(
@@ -42,21 +43,7 @@ export function registerContainerCostingRoutes(app: Express) {
 
         const parentCompanyId = await storage.getParentCompanyId();
 
-        // Collect company IDs to process: always include the current company.
-        // When the current company IS the parent, also include all subsidiaries so
-        // their INTERCO-PARENT and INTERCO-FREIGHT vouchers are repaired too.
-        const companyIdsToProcess: number[] = [companyId];
-        if (parentCompanyId && companyId === parentCompanyId) {
-          const subsidiaryConfigs = await db
-            .select({ sourceCompanyId: intercompanyPosConfigs.sourceCompanyId })
-            .from(intercompanyPosConfigs)
-            .where(eq(intercompanyPosConfigs.destCompanyId, parentCompanyId));
-          for (const cfg of subsidiaryConfigs) {
-            if (cfg.sourceCompanyId && !companyIdsToProcess.includes(cfg.sourceCompanyId)) {
-              companyIdsToProcess.push(cfg.sourceCompanyId);
-            }
-          }
-        }
+        const companyIdsToProcess = await resolveCompanyIdsToProcess(companyId, parentCompanyId);
 
         // Fetch all POs for all relevant companies
         const allPos = await db
@@ -64,16 +51,7 @@ export function registerContainerCostingRoutes(app: Express) {
           .from(purchaseOrders)
           .where(inArray(purchaseOrders.companyId, companyIdsToProcess));
 
-        // Build a containerId → containerNumber map across ALL companies.
-        // POs may reference containers owned by the parent company or another
-        // entity — restricting by companyIdsToProcess causes
-        // containerNumberMap.get(poContainerId) to return undefined, making
-        // cNum fall back to String(containerId) and breaking the INTERCO
-        // journal lookup in syncIntercoParentVoucher.
-        const allContainerRows = await db
-          .select({ id: containers.id, containerNumber: containers.containerNumber })
-          .from(containers);
-        const containerNumberMap = new Map<number, string>(allContainerRows.map((c) => [c.id, c.containerNumber]));
+        const containerNumberMap = await containerNumbersAcrossCompanies();
 
         const poCounts = {
           scannedPOs: 0,
@@ -90,44 +68,24 @@ export function registerContainerCostingRoutes(app: Express) {
         for (const po of allPos) {
           poCounts.scannedPOs++;
           try {
-            // Recalculate exact amounts
-            const { grossTotal, intercoTotal } = calcPoAmountsExact({
-              itemsTotal: po.itemsTotal,
-              freight: po.freight,
-              surcharge: po.surcharge,
-              fumigation: po.fumigation,
-              documentCharges: po.documentCharges,
-              discount: po.discount,
-              otherCharges: po.otherCharges,
-              freightPaidBy: po.freightPaidBy,
-            });
+            const { grossTotal, intercoTotal } = poExactAmounts(po);
 
             if (grossTotal.lte(0)) {
               skipped.push(`PO ${po.poNumber}: total is 0 — skipped`);
               continue;
             }
 
-            // Resolve freight info from calcPoAmounts result
-            const poFreightPaidBy: string = po.freightPaidBy || "supplier";
-            const poFreight = toMoney(po.freight);
-            const poFreightParentAccountId: number | null = po.freightParentAccountId
-              ? Number(po.freightParentAccountId)
-              : null;
-            const poFreightOwnAccountId: number | null = po.freightOwnAccountId ? Number(po.freightOwnAccountId) : null;
-            const hasParentFreight = poFreightPaidBy === "parent" && poFreight.gt(0) && !!poFreightParentAccountId;
-            const hasOwnFreight = poFreightPaidBy === "own" && poFreight.gt(0) && !!poFreightOwnAccountId;
-            const hasEmbeddedFreight = hasParentFreight || hasOwnFreight;
-            const freightAccountId = hasParentFreight
-              ? poFreightParentAccountId
-              : hasOwnFreight
-                ? poFreightOwnAccountId
-                : null;
-
-            const poContainerId = po.containerId;
-            const cNum = poContainerId
-              ? (containerNumberMap.get(poContainerId) ?? String(poContainerId))
-              : String(po.id);
-            const isSameCompanyPo = !parentCompanyId || po.companyId === parentCompanyId;
+            const {
+              poFreightPaidBy,
+              poFreight,
+              poFreightParentAccountId,
+              hasParentFreight,
+              hasOwnFreight,
+              hasEmbeddedFreight,
+              freightAccountId,
+              cNum,
+              isSameCompanyPo,
+            } = poFreightContext(po, containerNumberMap, parentCompanyId);
 
             // ── Fix the local purchase voucher ────────────────────────────────
             // Expected total:
@@ -243,20 +201,10 @@ export function registerContainerCostingRoutes(app: Express) {
         const containerIds = [...new Set(allPos.map((p) => p.containerId))];
         for (const cid of containerIds) {
           try {
-            const containerPos = allPos.filter((p) => p.containerId === cid);
-            const sumField = (field: "itemsTotal" | ChargeField) => sumMoney(containerPos.map((p) => p[field]));
-            const chargeSums = Object.fromEntries(CHARGE_FIELDS.map((f) => [f, sumField(f)])) as Record<
-              ChargeField,
-              Decimal
-            >;
-            const containerItemsTotal = sumField("itemsTotal");
-            const containerChargesTotal = chargeSums.freight
-              .plus(chargeSums.surcharge)
-              .plus(chargeSums.fumigation)
-              .plus(chargeSums.documentCharges)
-              .minus(chargeSums.discount)
-              .plus(chargeSums.otherCharges);
-            const containerGrandTotal = containerItemsTotal.plus(containerChargesTotal);
+            const { chargeSums, containerItemsTotal, containerChargesTotal, containerGrandTotal } = containerTotals(
+              allPos,
+              cid
+            );
 
             const [existingContainer] = await db
               .select({
@@ -290,14 +238,7 @@ export function registerContainerCostingRoutes(app: Express) {
             // ── Repair container_charges rows ────────────────────────────────
             // Aggregate each charge type across all POs for this container
             if (cid) {
-              const summedCharges: { chargeType: string; amount: Decimal }[] = [
-                { chargeType: "Freight", amount: chargeSums.freight },
-                { chargeType: "Surcharge", amount: chargeSums.surcharge },
-                { chargeType: "Fumigation", amount: chargeSums.fumigation },
-                { chargeType: "Document Charges", amount: chargeSums.documentCharges },
-                { chargeType: "Discount", amount: chargeSums.discount.negated() },
-                { chargeType: "Other Charges", amount: chargeSums.otherCharges },
-              ];
+              const summedCharges = summedContainerCharges(chargeSums);
               for (const { chargeType, amount } of summedCharges) {
                 const [existingCharge] = await db
                   .select({ id: containerCharges.id, amount: containerCharges.amount })
@@ -337,20 +278,17 @@ export function registerContainerCostingRoutes(app: Express) {
           `[SyncAll] Done. POs=${scannedPOs} Containers=${scannedContainers} LocalVouchers=${updatedLocalVouchers} ParentVouchers=${updatedParentVouchers} FreightVouchers=${updatedFreightVouchers} ContainerCharges=${updatedContainerCharges} ContainerTotals=${updatedContainers} Skipped=${skipped.length} NotFound=${notFoundParentVouchers.length} Errors=${errors.length}`
         );
 
-        res.json({
-          scannedPOs,
-          scannedContainers,
-          updatedLocalVouchers,
-          updatedParentVouchers,
-          updatedFreightVouchers,
-          updatedContainerCharges,
-          updatedContainers,
-          skipped,
-          notFoundParentVouchers,
-          missingParentFreightAccount,
-          errors,
-          message: `Scanned ${scannedPOs} POs. Updated ${updatedLocalVouchers} local vouchers, ${updatedParentVouchers} parent JVs, ${updatedContainers} container totals.`,
-        });
+        res.json(
+          syncAllVouchersResponse(poCounts, {
+            scannedContainers,
+            updatedContainerCharges,
+            updatedContainers,
+            skipped,
+            notFoundParentVouchers,
+            missingParentFreightAccount,
+            errors,
+          })
+        );
       } catch (error: unknown) {
         logger.error("[SyncAll] Fatal error:", { error });
         res.status(500).json({ message: getErrorMessage(error) });

@@ -1,15 +1,16 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
-import { isRowIntegrityValid } from "../../services/factory/daybookSourceIntegrity";
 import { requireAuth } from "../../auth";
 
-import { factoryBaleProducts, factoryBales, customerOrders, factoryDaybookEntries, vouchers } from "@shared/schema";
+import { customerOrders, factoryDaybookEntries, vouchers } from "@shared/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";
-import { sumMoney, toMoney } from "../../lib/money";
+import { toMoney } from "../../lib/money";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import { liveVoucherAmounts } from "./factoryDaybookRoutesHelpers";
 import { factoryDaybookRoutesStep } from "./factoryDaybookRoutesStep";
+import { filterFactoryDaybookRows } from "./factoryDaybookRoutesFilter";
+import { enrichFactoryDaybookBaleStockRows } from "./factoryDaybookRoutesBaleStock";
 
 export function registerFactoryDaybookRoutes(app: Express) {
   // Live totals for visible Loading Started rows. Small, company-scoped response
@@ -71,41 +72,14 @@ export function registerFactoryDaybookRoutes(app: Express) {
         ownOnly,
       } = fdr1;
 
-      const filteredDaybookRows = daybookRows
-        .filter((r) => {
-          // Voucher check uses live-data maps from block 1b (supports description/amount refresh).
-          if (r.referenceTable === "vouchers" && r.referenceId != null) {
-            return validVoucherIds.has(r.referenceId);
-          }
-          // All other source-backed types: registry-driven validity check.
-          return isRowIntegrityValid(r, validSourceIds);
-        })
-        .map((r) => {
-          if (r.referenceTable === "vouchers" && r.referenceId != null) {
-            const live = voucherLiveDataMap.get(r.referenceId);
-            return {
-              ...r,
-              optional: voucherOptionalMap.get(r.referenceId) ?? false,
-              // Always use live voucher description and amount so edits reflect immediately
-              ...(live
-                ? {
-                    description: live.description,
-                    amountCurrency: live.amountCurrency,
-                    amountUsd: live.amountUsd,
-                    fxRateToUsd: live.fxRateToUsd,
-                    voucherNumber: live.voucherNumber,
-                    effectiveDate: live.effectiveDate ?? r.effectiveDate ?? null,
-                  }
-                : {}),
-            };
-          }
-          return {
-            ...r,
-            optional: false,
-            description:
-              r.txType === "OFFLOAD_RAW_STOCK" ? enrichOffloadNarration(r.description, r.referenceId) : r.description,
-          };
-        });
+      const filteredDaybookRows = filterFactoryDaybookRows({
+        daybookRows,
+        validVoucherIds,
+        validSourceIds,
+        voucherLiveDataMap,
+        voucherOptionalMap,
+        enrichOffloadNarration,
+      });
 
       // ── 2. Query vouchers directly (to catch pre-fix historical entries) ───
       // Only include Payment / Receipt / Journal vouchers in the daybook view
@@ -223,86 +197,7 @@ export function registerFactoryDaybookRoutes(app: Express) {
       // are corrected to production price on the fly without a DB migration.
       // (LOADING_SUBMITTED / ORDER_VERIFIED never reach here: the step query
       // excludes them as workflow events, so they need no amount enrichment.)
-      const baleStockRows = filteredDaybookRows.filter((r) => r.txType === "BALE_STOCK_ENTRY");
-      // Derive from bale IDs stored in metaJson
-      if (baleStockRows.length > 0) {
-        // Collect all bale IDs across all zero bale stock entries
-        // Only integer IDs are valid — old entries may have stored UUIDs which Postgres rejects
-        const baleIdToEntry = new Map();
-        for (const row of baleStockRows) {
-          try {
-            const meta = JSON.parse(row.metaJson || "{}");
-            const bales = Array.isArray(meta.bales) ? meta.bales : [];
-            for (const b of bales) {
-              const numId = parseInt(b.id, 10);
-              if (!b.id || isNaN(numId) || String(numId) !== String(b.id)) continue; // skip UUIDs / non-integers
-              if (!baleIdToEntry.has(numId)) baleIdToEntry.set(numId, []);
-              baleIdToEntry.get(numId)!.push({ row, weightKg: toMoney(b.weightKg).toNumber() });
-            }
-          } catch {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
-        }
-        if (baleIdToEntry.size > 0) {
-          const allBaleIds = Array.from(baleIdToEntry.keys());
-          // Fetch costPerKg, productId, and articleCode for multi-level fallback
-          const baleRecords = await db
-            .select({
-              id: factoryBales.id,
-              costPerKg: factoryBales.costPerKg,
-              productId: factoryBales.productId,
-              articleCode: factoryBales.articleCode,
-            })
-            .from(factoryBales)
-            .where(inArray(factoryBales.id, allBaleIds));
-
-          // Build product production price map: by id (primary) and by articleCode (fallback)
-          // Production price is what was spent to produce the bale — used for cost-side daybook entries.
-          const productProductionPriceById = new Map<number, string>();
-          const productProductionPriceByArticleCode = new Map<string, string>();
-          const allProducts = await db
-            .select({
-              id: factoryBaleProducts.id,
-              articleCode: factoryBaleProducts.articleCode,
-              productionPrice: factoryBaleProducts.productionPrice,
-            })
-            .from(factoryBaleProducts)
-            .where(eq(factoryBaleProducts.companyId, companyId));
-          allProducts.forEach((p) => {
-            productProductionPriceById.set(p.id, p.productionPrice || "0");
-            if (p.articleCode) productProductionPriceByArticleCode.set(p.articleCode, p.productionPrice || "0");
-          });
-
-          // Accumulate value per daybook row id using productionPrice (per bale)
-          const rowValues = new Map<number, string[]>();
-          for (const baleRec of baleRecords) {
-            const entries = baleIdToEntry.get(baleRec.id) || [];
-            let val = toMoney(0);
-            // primary: productId → productionPrice
-            if (baleRec.productId) val = toMoney(productProductionPriceById.get(baleRec.productId));
-            // fallback: articleCode → productionPrice
-            if (val.isZero() && baleRec.articleCode)
-              val = toMoney(productProductionPriceByArticleCode.get(baleRec.articleCode));
-            for (const { row } of entries) {
-              rowValues.set(row.id, [...(rowValues.get(row.id) || []), val.toString()]);
-            }
-          }
-
-          // Patch the filteredDaybookRows in-place.
-          // BALE_STOCK_ENTRY is always overwritten so old rows stored with
-          // selling price are corrected to production price on the fly.
-          for (const row of filteredDaybookRows) {
-            if (row.txType === "BALE_STOCK_ENTRY") {
-              const values = rowValues.get(row.id);
-              const derived = values ? sumMoney(values) : null;
-              if (derived && derived.gt(0)) {
-                row.amountCurrency = String(derived.toFixed(2));
-                row.amountUsd = String(derived.toFixed(2));
-              }
-            }
-          }
-        }
-      }
+      await enrichFactoryDaybookBaleStockRows(filteredDaybookRows, companyId);
 
       // ── 2c. Deduplicate singleton event types ────────────────────────────────
       // State-change events (INVOICE, INVOICE_REVERTED, ORDER_VERIFIED, ORDER_CANCELLED)

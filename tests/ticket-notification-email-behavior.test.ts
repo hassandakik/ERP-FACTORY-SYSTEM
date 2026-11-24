@@ -7,7 +7,7 @@ const provider = vi.hoisted(() => ({
 }));
 vi.mock("nodemailer", () => ({ default: { createTransport: provider.createTransport } }));
 
-import { emailConfigured, sendTicketEmail } from "../server/services/ticketNotificationEmail";
+import { emailConfigured, sendTicketEmail } from "../server/services/ticketNotificationsChannels";
 
 beforeEach(() => {
   vi.resetAllMocks();

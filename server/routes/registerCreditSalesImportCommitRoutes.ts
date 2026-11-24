@@ -1,10 +1,9 @@
 // Extracted from ./creditSalesImportRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { assertZmwImportPrices, PosZmwRateError, resolveLockedZmwPosCurrency } from "../services/pos/posZmwRatePolicy";
+import { PosZmwRateError } from "../services/pos/posZmwRatePolicy";
 import { logger } from "../lib/logger";
-import { and, desc, eq } from "drizzle-orm";
-import { db } from "../db";
+import { and, eq } from "drizzle-orm";
 import { storage } from "../storage";
 import { requireAuth } from "../auth";
 import { validateRequest } from "../lib/validateRequest";
@@ -14,19 +13,8 @@ import { postStockMovementTx } from "../services/inventory/stockMovementIntegrit
 import { getClientDate } from "../lib/dateUtils";
 import { MoneyDecimal, moneyString, sumMoney, toMoney } from "../lib/money";
 import { postErpVoucherTx, sessionPostingActor } from "../services/accounting/erpVoucherPosting";
-import { InvalidExchangeRateError, validateHistoricalRate } from "../services/accounting/currencyAmounts";
-import { generateInvoicePdf } from "../helpers/generateInvoicePdf";
-import { generateStockPdf } from "../helpers/generateStockPdf";
-import { getErpExportVisibility } from "../helpers/exportVisibility";
-import { sendWhatsAppFileByUploadPos, sendWhatsAppFileToChatIdPos } from "../services/whatsappService";
-import {
-  companies,
-  customerBalances,
-  inventory,
-  ledgerAccounts,
-  salesItems,
-  stockItemLocationPrices,
-} from "@shared/schema";
+import { InvalidExchangeRateError } from "../services/accounting/currencyAmounts";
+import { inventory, salesItems, stockItemLocationPrices } from "@shared/schema";
 import {
   financialOperationFingerprint,
   withDurableFinancialOperation,
@@ -40,7 +28,12 @@ import {
   assertNoBaleMirrorMovementTx,
   sendBaleMirrorMovementRefusal,
 } from "../services/accounting/perpetualInventory/cutoverRefusal";
-import { canonicalStockMovementAdapter, importLineAmounts } from "./registerCreditSalesImportPreviewRoutes";
+import { canonicalStockMovementAdapter } from "./registerCreditSalesImportPreviewRoutes";
+import {
+  prepareCreditSalesImportCommit,
+  insertCreditSaleCustomerBalanceTx,
+  sendCreditImportBackgroundReports,
+} from "./creditSalesImportCommitSteps";
 
 export function registerCreditSalesImportCommitRoutes(app: Express) {
   // Credit Sales Import - Import credit sales transactions
@@ -50,109 +43,21 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
     validateRequest(creditSalesImportInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
-
-        const { locationId, saleDate, items, customerId, currency, exchangeRate } = req.body;
-
-        if (!locationId || !saleDate || !items || !Array.isArray(items) || !customerId) {
-          return res.status(400).json({ message: "Missing required fields" });
-        }
-
-        // Verify the company's effective-dated rate and every USD/native sheet
-        // price BEFORE any customer, voucher, inventory, or financial-operation
-        // write. This applies to imported credit sales as well as cash sales.
-        const lockedPosCurrency = await resolveLockedZmwPosCurrency(
-          req.session.currentCompanyId,
+        const preparedImport = await prepareCreditSalesImportCommit(req, res);
+        if (preparedImport.done) return preparedImport.value;
+        const {
+          locationId,
           saleDate,
-          currency,
-          exchangeRate
-        );
-        assertZmwImportPrices(items, lockedPosCurrency);
-        // The central voucher poster requires ORIGINAL-currency debit/credit fields
-        // for every non-USD sale. CFA was previously omitted here (only ZMW was
-        // included), so every Mali credit import failed before writing a voucher.
-        const nativeRate =
-          lockedPosCurrency.currency === "USD"
-            ? null
-            : validateHistoricalRate(
-                lockedPosCurrency.exchangeRate,
-                `${lockedPosCurrency.currency} credit sales import exchange rate`
-              );
-        const nativeTransaction = (total: string) =>
-          nativeRate
-            ? {
-                currency: lockedPosCurrency.currency,
-                amount: toMoney(total)
-                  .times(nativeRate)
-                  .toFixed(lockedPosCurrency.currency === "ZMW" ? 6 : 2),
-                rate: nativeRate.toFixed(),
-              }
-            : null;
-
-        const location = await storage.getLocationById(locationId);
-        if (!location || location.companyId !== req.session.currentCompanyId) {
-          return res.status(400).json({ message: "Location not found" });
-        }
-        const lineAmounts = items.map((item) => importLineAmounts(item.quantity, item.rate));
-        if (lineAmounts.some((amounts) => !amounts)) {
-          return res.status(400).json({ message: "Invalid amount" });
-        }
-
-        let customer = await storage.getCustomerById(customerId);
-        if (!customer || customer.companyId !== req.session.currentCompanyId) {
-          return res.status(400).json({ message: "Invalid customer" });
-        }
-        if (customer.ledgerAccountId) {
-          const [linkedLedger] = await db
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(
-              and(
-                eq(ledgerAccounts.id, customer.ledgerAccountId),
-                eq(ledgerAccounts.companyId, req.session.currentCompanyId)
-              )
-            )
-            .limit(1);
-          if (!linkedLedger) {
-            return res.status(400).json({ message: "Customer ledger account must belong to the customer company" });
-          }
-        }
-
-        // Get or create "Sales Revenue" ledger account (safe: handles soft-deleted rows)
-        const salesRevenueAccount = await storage.getOrCreateLedgerAccount({
-          companyId: req.session.currentCompanyId!,
-          code: "SALES_REV",
-          name: "Sales Revenue",
-          accountType: "Income",
-          subType: "Direct Income",
-          openingBalance: "0",
-          openingBalanceSide: "Cr",
-          active: true,
-        });
-
-        // Get or create the customer's linked ledger account for receivables
-        let customerLedgerAccountId = customer.ledgerAccountId;
-        if (!customerLedgerAccountId) {
-          const customerLedgerCode = `CUST_${customer.code}`;
-          // Safe: reactivates a soft-deleted row instead of crashing on unique constraint
-          const customerLedgerAccount = await storage.getOrCreateLedgerAccount({
-            companyId: req.session.currentCompanyId!,
-            code: customerLedgerCode,
-            name: `${customer.legalName} - Receivable`,
-            accountType: "Asset",
-            subType: "Sundry Debtors",
-            openingBalance: "0",
-            openingBalanceSide: "Dr",
-            active: true,
-          });
-          const updatedCustomer = await storage.updateCustomer(customer.id, {
-            ledgerAccountId: customerLedgerAccount.id,
-          });
-          if (updatedCustomer) customer = updatedCustomer;
-          customerLedgerAccountId = customerLedgerAccount.id;
-        }
+          items,
+          customerId,
+          lockedPosCurrency,
+          nativeTransaction,
+          location,
+          lineAmounts,
+          customer,
+          salesRevenueAccount,
+          customerLedgerAccountId,
+        } = preparedImport;
 
         let createdVoucher = null;
 
@@ -309,34 +214,12 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
               relieved,
             });
 
-            // Add customer balance transaction (credit sale = debit to customer = they owe us)
-            // Get current running balance for this customer
-            const [lastBalance] = await tx
-              .select()
-              .from(customerBalances)
-              .where(
-                and(
-                  eq(customerBalances.customerId, customerId),
-                  eq(customerBalances.companyId, req.session.currentCompanyId!)
-                )
-              )
-              .orderBy(desc(customerBalances.id))
-              .limit(1);
-
-            const newBalance = toMoney(lastBalance?.balance).plus(totalSales);
-
-            await tx.insert(customerBalances).values({
+            await insertCreditSaleCustomerBalanceTx(tx, req, {
               customerId,
-              companyId: req.session.currentCompanyId!,
-              transactionDate: saleDate,
-              transactionType: "Credit Sale",
-              referenceId: voucher.id,
-              referenceType: "voucher",
-              debitAmount: totalSales,
-              creditAmount: "0",
-              balance: newBalance.toString(),
-              currency: "USD",
-              description: `Credit Sale Import - ${items.length} items`,
+              saleDate,
+              voucher,
+              totalSales,
+              items,
             });
             return {
               value: { voucher, totalSales },
@@ -367,64 +250,18 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
           const _senderName = req.user?.username || "Import";
           const _dateStr = getClientDate(req);
           setImmediate(async () => {
-            // 1. Invoice PDF
-            try {
-              const waVis = await getErpExportVisibility(req);
-              // P/L cols auto-hide in the PDF generator when no configured price exists — don't gate on hideSalesProfitCost
-              const hideProfitCols = waVis.hideSelling || waVis.hideCost;
-              const pdfBuffer = await generateInvoicePdf(_voucherId, _companyId, _senderName, { hideProfitCols });
-              const safeDate = (_voucherDate ?? _saleDate).replace(/[^0-9-]/g, "");
-              const fileName =
-                `${_custName} Invoice ${_locName} ${safeDate}`
-                  .replace(/[^\w\s.()-]/g, "_")
-                  .replace(/\s+/g, " ")
-                  .trim() + ".pdf";
-              const invResult = await sendWhatsAppFileByUploadPos(_chatId, pdfBuffer, fileName, "");
-              if (!invResult.success) logger.error(`[CreditImport-bg] Invoice send failed: ${invResult.error}`);
-              else logger.info(`[CreditImport-bg] Invoice sent: ${fileName} → ${_chatId}`);
-            } catch (e: unknown) {
-              logger.error("[CreditImport-bg] Invoice send error:", { error: getErrorMessage(e) });
-            }
-
-            // 2. Stock report PDF
-            try {
-              const [co] = await db
-                .select({ name: companies.name })
-                .from(companies)
-                .where(eq(companies.id, _companyId))
-                .limit(1);
-              const companyName = co?.name || "Company";
-              const {
-                buffer: stockBuf,
-                pageCount,
-                rowCount,
-              } = await generateStockPdf(_companyId, companyName, _locId, _locName);
-              const maxAllowedPages = Math.ceil(rowCount / 20) + 5;
-              if (pageCount > maxAllowedPages) {
-                logger.error(
-                  `[CreditImport-bg] Stock PDF safety guard: ${pageCount} pages for ${rowCount} rows — not sent`
-                );
-              } else {
-                const stampStr = new Date().toLocaleString("en-GB", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                });
-                const stockName = `${_locName} STK ${companyName} ${_dateStr}`.replace(/[^\w\s.()-]/g, "_").trim();
-                const stockRes = await sendWhatsAppFileToChatIdPos(
-                  _chatId,
-                  stockBuf,
-                  `${stockName}.pdf`,
-                  `Stock Report — ${_locName}\n${stampStr}`
-                );
-                if (!stockRes.success) logger.error(`[CreditImport-bg] Stock send failed: ${stockRes.error}`);
-                else logger.info(`[CreditImport-bg] Stock report sent: ${stockName}.pdf → ${_chatId}`);
-              }
-            } catch (e: unknown) {
-              logger.error("[CreditImport-bg] Stock send error:", { error: getErrorMessage(e) });
-            }
+            await sendCreditImportBackgroundReports(req, {
+              _companyId,
+              _chatId,
+              _locName,
+              _locId,
+              _saleDate,
+              _voucherDate,
+              _voucherId,
+              _custName,
+              _senderName,
+              _dateStr,
+            });
           });
         }
       } catch (error: unknown) {

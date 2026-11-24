@@ -3,6 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const html2canvas = vi.fn();
 vi.mock("html2canvas-pro", () => ({ default: (...args: unknown[]) => html2canvas(...args) }));
 
+// Passes through to the real transport unless a test overrides the next send.
+const transport = vi.hoisted(() => ({ send: vi.fn() }));
+vi.mock("@/lib/screen-feed-binary-transport", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/screen-feed-binary-transport")>();
+  transport.send.mockImplementation(actual.sendScreenFeedBinaryFrame);
+  return { ...actual, sendScreenFeedBinaryFrame: transport.send };
+});
+
 import { captureAndUploadScreenFrame } from "./screen-feed-capture-engine";
 
 const taintedCanvases = new WeakSet<HTMLCanvasElement>();
@@ -371,6 +379,80 @@ describe("screen feed capture engine", () => {
         false
       );
       document.body.innerHTML = "";
+    });
+  });
+
+  describe("stopping and failing around the upload", () => {
+    const input = (shouldContinue: () => boolean) => ({
+      fast: false,
+      lastSignature: null,
+      lastUploadedClickTs: 7,
+      cursor: null,
+      expectedPath: window.location.href,
+      clicks: [],
+      scrollElements: [],
+      shouldContinue,
+    });
+
+    beforeEach(() => {
+      transport.send.mockClear();
+      html2canvas.mockResolvedValue(makeCanvas(1200, 800, false));
+    });
+
+    it("does not upload a frame whose capture was stopped while it was being encoded", async () => {
+      let running = true;
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, callback, type, quality) {
+        running = false;
+        encode.call(this, callback, type, quality);
+      };
+
+      const result = await captureAndUploadScreenFrame(input(() => running));
+
+      expect(result).toMatchObject({ cancelled: true, uploaded: false, failed: false, latestClickTs: 7 });
+      expect(transport.send).not.toHaveBeenCalled();
+      expect(fetchMock.mock.calls.some((call) => call[0] === "/api/screen-feed")).toBe(false);
+    });
+
+    it("reports a thrown upload as an upload failure with its reason", async () => {
+      transport.send.mockRejectedValueOnce(new Error("socket closed"));
+
+      const result = await captureAndUploadScreenFrame(input(() => true));
+
+      expect(transport.send).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({
+        uploaded: false,
+        failed: true,
+        cancelled: false,
+        failureStage: "upload",
+        failureReason: "socket closed",
+      });
+      expect(result.signature).toBeTruthy();
+    });
+
+    it("falls back to a generic reason when the thrown upload error is blank", async () => {
+      transport.send.mockRejectedValueOnce(new Error(""));
+
+      const result = await captureAndUploadScreenFrame(input(() => true));
+
+      expect(result).toMatchObject({
+        failed: true,
+        failureStage: "upload",
+        failureReason: "Screen frame upload failed.",
+      });
+    });
+
+    it("treats a thrown upload as a cancellation once capture has been stopped", async () => {
+      let running = true;
+      transport.send.mockImplementationOnce(async () => {
+        running = false;
+        throw new Error("socket closed");
+      });
+
+      const result = await captureAndUploadScreenFrame(input(() => running));
+
+      expect(result).toMatchObject({ cancelled: true, failed: false, uploaded: false, latestClickTs: 7 });
+      expect(result.failureStage).toBeUndefined();
     });
   });
 
