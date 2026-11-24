@@ -40,6 +40,7 @@ export function createReportSchedulerTick(adapter:ScheduledWorkerAdapter){
   let active=false;
   return async()=>{
     if(active||process.env.ENABLE_SCHEDULERS==="false"||process.env.REPORT_BUILDER_SCHEDULER_ENABLED!=="true")return null;
+    if(getDatabaseScopeRuntimeContext()?.kind==="tenant")throw new TemplateError("FORBIDDEN","Report scheduler cannot switch a request tenant");
     active=true;
     const totals={principals:0,queued:0,validated:0,blocked:0,failed:0};
     try{

@@ -67,7 +67,7 @@ export async function setReportScheduleEnabled(input:unknown,grant:ScheduleGrant
     if(command.enabled){
       await verifyVersion(tx,context,row.templateId,row.versionId);
       if(row.principalUserId!==context.actorId||typeof grant.canGenerate!=="function"||await grant.canGenerate(context.companyId,row.templateId,"scheduled")!==true||
-        typeof grant.validateGenerated!=="function")throw new TemplateError("FORBIDDEN","Scheduled principal or validation gate unavailable");
+        (typeof grant.canExecuteSchedule!=="function"||await grant.canExecuteSchedule(context.companyId,row.templateId,row.id)!==true)||typeof grant.validateGenerated!=="function")throw new TemplateError("FORBIDDEN","Scheduled principal or validation gate unavailable");
     }
     if(row.enabled===command.enabled)return row;
     const [updated]=await tx.update(reportSchedules).set({enabled:command.enabled,nextRunAt:command.enabled?nextScheduleOccurrence(recurrenceSchema.parse(row.recurrence),row.timezone,new Date()):null,

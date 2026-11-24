@@ -73,7 +73,7 @@ async function generateInternal(command:InternalGenerateCommand,grant:ReportRunG
         const id=randomUUID(),storageKey=generatedStorageKey(context.companyId,runId,id);
         const expiresAt=new Date(Date.now()+(command.mode==="preview"?L.previewHours*3600000:original.template.retentionDays*86400000));
         await store.putNew({companyId:context.companyId,key:storageKey,bytes:Buffer.from(output.bytes),sha256:output.sha256,contentType:XLSX_CONTENT_TYPE});
-        checkpoint();
+        await heartbeat();
         await recheckRunTemplate(command,grant,original);
         artifact={companyId:context.companyId,id,kind:"generated",storageKey,filename:"report-"+command.reportingDate+".xlsx",sizeBytes:output.bytes.length,sha256:output.sha256,createdBy:context.actorId,expiresAt};
         state=command.mode!=="preview"?"validated":"blocked";

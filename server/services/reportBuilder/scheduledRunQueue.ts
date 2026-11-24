@@ -32,6 +32,7 @@ async function lockSchedule(tx:DatabaseOrTransaction,context:TemplateContext,tem
 /** Called only in the current schedule principal's freshly resolved tenant scope. */
 export async function enqueueScheduleOccurrence(candidate:Schedule,grant:ReportRunGrant,now:Date){
   if(candidate.companyId!==owner(grant)||candidate.principalUserId!==grant.actorId||!candidate.enabled||!candidate.nextRunAt)return null;
+  if(typeof grant.canExecuteSchedule!=="function"||await grant.canExecuteSchedule(candidate.companyId,candidate.templateId,candidate.id)!==true)throw new TemplateError("FORBIDDEN","Schedule execution denied");
   const occurrence=dueScheduleOccurrence(recurrenceSchema.parse(candidate.recurrence),candidate.timezone,candidate.nextRunAt,now);
   if(!occurrence)return null;
   // Check dated scope outside write transaction; never create a job with elevated grants.
@@ -73,6 +74,7 @@ function validSchedule(run:Run,schedule:Schedule|undefined):boolean{
 }
 export async function claimScheduledRun(candidate:Run,grant:ReportRunGrant,now:Date):Promise<ScheduledClaim|null>{
   if(candidate.companyId!==owner(grant)||candidate.principalUserId!==grant.actorId||candidate.mode!=="scheduled"||!candidate.scheduleId||!candidate.scheduledFor)return null;
+  if(typeof grant.canExecuteSchedule!=="function"||await grant.canExecuteSchedule(candidate.companyId,candidate.templateId,candidate.scheduleId)!==true)throw new TemplateError("FORBIDDEN","Schedule execution denied");
   const context:TemplateContext={companyId:candidate.companyId,actorId:grant.actorId,grant};
   return db.transaction(async tx=>{
     const {template,schedule}=await lockSchedule(tx,context,candidate.templateId,candidate.scheduleId!);
@@ -102,6 +104,10 @@ export async function assertScheduledClaim(tx:DatabaseOrTransaction,context:Temp
     run.scheduledFor?.toISOString()!==claim.scheduledFor||run.snapshotMetadata.scheduleRevision!==claim.scheduleRevision||
     run.snapshotMetadata.reportingDate!==command.reportingDate||run.timezone!==command.timezone)throw new TemplateError("CONFLICT","Scheduled claim lost");
   if(template.archived||!validSchedule(run,schedule))throw new TemplateError("CONFLICT","Schedule changed");
+  if(renew){
+    const grant=context.grant as ReportRunGrant;
+    if(typeof grant.canExecuteSchedule!=="function"||await grant.canExecuteSchedule(context.companyId,command.templateId,claim.scheduleId)!==true)throw new TemplateError("FORBIDDEN","Schedule execution denied");
+  }
   if(renew)await tx.update(reportRuns).set({claimExpiresAt:sql`statement_timestamp() + interval '15 minutes'`}).where(and(eq(reportRuns.companyId,context.companyId),eq(reportRuns.id,run.id),eq(reportRuns.claimToken,claim.token)));
   return run;
 }

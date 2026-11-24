@@ -15,6 +15,7 @@ export type InternalGenerateCommand=Omit<GenerateReportCommand,"mode">&{mode:Run
 export interface ReportRunGrant extends TemplateGrant,ReportSourceGrant {
   canGenerate(companyId:number,templateId:string,mode:RunMode):Promise<boolean>;
   canReadRun(companyId:number,runId:string):Promise<boolean>;
+  canExecuteSchedule?(companyId:number,templateId:string,scheduleId:string):Promise<boolean>;
   canDownloadRun(companyId:number,runId:string):Promise<boolean>;
   // Phase 23 supplies the full independent validation policy. Missing gate blocks
   // manual generation. Preview is NEVER eligible for delivery, even if valid.
