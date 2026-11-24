@@ -192,8 +192,19 @@ export async function exportRangeExcel(
   const activeLabel = lang === "ar" ? "العمال النشطون" : "Active Workers";
   const inactiveLabel = lang === "ar" ? "العمال غير النشطين" : "Inactive Workers";
 
-  const activeSheet = buildRangeSheet(activeWorkers, lookup, dates, startDate, endDate, lang, activeLabel, false);
-  const inactiveSheet = buildRangeSheet(inactiveWorkers, lookup, dates, startDate, endDate, lang, inactiveLabel, true);
+  const range = { lookup, dates, startDate, endDate, lang };
+  const activeSheet = buildRangeSheet({
+    ...range,
+    workers: activeWorkers,
+    sheetTitle: activeLabel,
+    useBlankDefault: false,
+  });
+  const inactiveSheet = buildRangeSheet({
+    ...range,
+    workers: inactiveWorkers,
+    sheetTitle: inactiveLabel,
+    useBlankDefault: true,
+  });
 
   XLSX.utils.book_append_sheet(wb, activeSheet, lang === "ar" ? "نشط" : "Active Workers");
   XLSX.utils.book_append_sheet(wb, inactiveSheet, lang === "ar" ? "غير نشط" : "Inactive Workers");
