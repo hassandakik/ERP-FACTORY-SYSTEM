@@ -5,10 +5,12 @@ import {
   notifications,
   notificationPushDeliveries,
   notificationPushSubscriptions,
+  notificationPushPreferences,
   userCompanyRoles,
   users,
 } from "@shared/schema";
 import { sendBrowserPush, isWebPushConfigured } from "./webPushTransport";
+import { isWebPushMuted } from "./notificationPushPolicy";
 
 let running = false;
 export async function processPendingWebPush(): Promise<void> {
@@ -28,6 +30,7 @@ export async function processPendingWebPush(): Promise<void> {
         auth: notificationPushSubscriptions.auth,
         companyId: notifications.companyId,
         title: notifications.title,
+        eventType: notifications.eventType,
         recipientUserId: notifications.recipientUserId,
         active: users.active,
         disabledAt: notificationPushSubscriptions.disabledAt,
@@ -76,6 +79,28 @@ export async function processPendingWebPush(): Promise<void> {
           await db
             .update(notificationPushDeliveries)
             .set({ status: "cancelled" })
+            .where(eq(notificationPushDeliveries.id, job.id));
+          continue;
+        }
+        // Re-check current user preference for each queued device delivery.
+        const [preferences] = await db
+          .select({
+            muteAll: notificationPushPreferences.muteAll,
+            muteErp: notificationPushPreferences.muteErp,
+            muteFactory: notificationPushPreferences.muteFactory,
+          })
+          .from(notificationPushPreferences)
+          .where(
+            and(
+              eq(notificationPushPreferences.userId, job.userId),
+              eq(notificationPushPreferences.companyId, job.companyId)
+            )
+          )
+          .limit(1);
+        if (isWebPushMuted(job.eventType, preferences)) {
+          await db
+            .update(notificationPushDeliveries)
+            .set({ status: "cancelled", lastError: null })
             .where(eq(notificationPushDeliveries.id, job.id));
           continue;
         }

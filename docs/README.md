@@ -40,6 +40,8 @@ End-user guides: what the system is, first login, vocabulary, worked examples.
 |---|---|
 | [web-push-phase2.md](features/web-push-phase2.md) | Phase 2 Web Push transport, subscription lifecycle, VAPID configuration and activation limits |
 | [erp-notification-phase3.md](features/erp-notification-phase3.md) | Phase 3 ERP notification events, opt-in rules, delivery boundaries and overdue-balance limitations |
+| [factory-notification-phase4.md](features/factory-notification-phase4.md) | Phase 4 Factory lifecycle alerts, recipients and posting replay boundaries |
+| [notification-push-preferences-phase5.md](features/notification-push-preferences-phase5.md) | Phase 5 company-specific personal Web Push controls for ERP, Factory and all alerts |
 
 ## Modules and features — [`modules/`](modules/)
 

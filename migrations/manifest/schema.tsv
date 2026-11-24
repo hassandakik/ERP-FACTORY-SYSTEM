@@ -4178,6 +4178,12 @@ column	public.notification_push_deliveries.next_attempt_at	{"type":"timestamp wi
 column	public.notification_push_deliveries.notification_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.notification_push_deliveries.status	{"type":"text","notNull":true,"default":"'pending'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.notification_push_deliveries.subscription_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_preferences.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_preferences.mute_all	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_preferences.mute_erp	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_preferences.mute_factory	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_preferences.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.notification_push_preferences.user_id	{"type":"character varying(100)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.notification_push_subscriptions.auth	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.notification_push_subscriptions.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.notification_push_subscriptions.disabled_at	{"type":"timestamp without time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -7243,6 +7249,9 @@ constraint	public.net_position_export_settings.net_position_export_settings_pkey
 constraint	public.notification_push_deliveries.notification_push_deliveries_notification_id_fkey	{"type":"f","def":"FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE","validated":true}
 constraint	public.notification_push_deliveries.notification_push_deliveries_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.notification_push_deliveries.notification_push_deliveries_subscription_id_fkey	{"type":"f","def":"FOREIGN KEY (subscription_id) REFERENCES notification_push_subscriptions(id) ON DELETE CASCADE","validated":true}
+constraint	public.notification_push_preferences.notification_push_preferences_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE","validated":true}
+constraint	public.notification_push_preferences.notification_push_preferences_pkey	{"type":"p","def":"PRIMARY KEY (user_id, company_id)","validated":true}
+constraint	public.notification_push_preferences.notification_push_preferences_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.notification_push_subscriptions.notification_push_subscriptions_endpoint_key	{"type":"u","def":"UNIQUE (endpoint)","validated":true}
 constraint	public.notification_push_subscriptions.notification_push_subscriptions_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.notification_rules.notification_rules_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -8957,6 +8966,7 @@ index	public.net_position_export_settings_pkey	{"table":"public.net_position_exp
 index	public.notification_push_deliveries_event_device_uidx	{"table":"public.notification_push_deliveries","def":"CREATE UNIQUE INDEX notification_push_deliveries_event_device_uidx ON public.notification_push_deliveries USING btree (notification_id, subscription_id)","valid":true,"constraint":false}
 index	public.notification_push_deliveries_pending_idx	{"table":"public.notification_push_deliveries","def":"CREATE INDEX notification_push_deliveries_pending_idx ON public.notification_push_deliveries USING btree (status, next_attempt_at)","valid":true,"constraint":false}
 index	public.notification_push_deliveries_pkey	{"table":"public.notification_push_deliveries","def":"CREATE UNIQUE INDEX notification_push_deliveries_pkey ON public.notification_push_deliveries USING btree (id)","valid":true,"constraint":true}
+index	public.notification_push_preferences_pkey	{"table":"public.notification_push_preferences","def":"CREATE UNIQUE INDEX notification_push_preferences_pkey ON public.notification_push_preferences USING btree (user_id, company_id)","valid":true,"constraint":true}
 index	public.notification_push_subscriptions_endpoint_key	{"table":"public.notification_push_subscriptions","def":"CREATE UNIQUE INDEX notification_push_subscriptions_endpoint_key ON public.notification_push_subscriptions USING btree (endpoint)","valid":true,"constraint":true}
 index	public.notification_push_subscriptions_pkey	{"table":"public.notification_push_subscriptions","def":"CREATE UNIQUE INDEX notification_push_subscriptions_pkey ON public.notification_push_subscriptions USING btree (id)","valid":true,"constraint":true}
 index	public.notification_push_subscriptions_user_idx	{"table":"public.notification_push_subscriptions","def":"CREATE INDEX notification_push_subscriptions_user_idx ON public.notification_push_subscriptions USING btree (user_id)","valid":true,"constraint":false}
@@ -10271,6 +10281,7 @@ table	public.mix_batch_sources	{"kind":"r","unlogged":false,"rls":false,"forceRl
 table	public.mix_batches	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.net_position_export_settings	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.notification_push_deliveries	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.notification_push_preferences	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.notification_push_subscriptions	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.notification_rules	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.notifications	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}

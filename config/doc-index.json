@@ -679,6 +679,7 @@
     "docs/archive/type-env-phase3-cleanup.md": "record",
     "docs/archive/type-env-phase4-guards.md": "record",
     "docs/features/factory-notification-phase4.md": "reference",
+    "docs/features/notification-push-preferences-phase5.md": "reference",
     "docs/features/erp-notification-phase3.md": "reference",
     "docs/features/web-push-phase2.md": "reference",
     "docs/RUNBOOK.md": "reference",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BellRing, BellOff, Loader2 } from "lucide-react";
+import { NotificationPushPreferencesControl } from "./NotificationPushPreferencesControl";
 
 interface PushConfig {
   enabled: boolean;
@@ -181,6 +182,7 @@ export function PushNotificationControl() {
           </Button>
         </div>
       )}
+      <NotificationPushPreferencesControl />
       {!supported && (
         <p className="text-xs text-muted-foreground">Web Push is not available in this browser or context.</p>
       )}

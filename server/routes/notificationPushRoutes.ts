@@ -1,9 +1,10 @@
 import type { Express } from "express";
 import { and, eq, isNull } from "drizzle-orm";
+import { DEFAULT_PUSH_MUTE_PREFERENCES } from "../services/notificationPushPolicy";
 import { z } from "zod";
 import { db } from "../db";
 import { requireAuth } from "../auth";
-import { notificationPushSubscriptions } from "@shared/schema";
+import { notificationPushSubscriptions, notificationPushPreferences, userCompanyRoles } from "@shared/schema";
 import { webPushPublicKey, isWebPushConfigured, validateBrowserSubscription } from "../services/webPushTransport";
 import { startWebPushRetryWorker } from "../services/notificationPushDelivery";
 import { validateRequest, emptyQuery, emptyBody, type RequestSchemas } from "../lib/validateRequest";
@@ -25,6 +26,10 @@ const unsubscribeInput = {
 } satisfies RequestSchemas;
 
 const emptyInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+const pushPreferencesInput = {
+  query: emptyQuery,
+  body: z.strictObject({ muteAll: z.boolean(), muteErp: z.boolean(), muteFactory: z.boolean() }),
+} satisfies RequestSchemas;
 
 export function registerPushSubscriptionRoutes(app: Express): void {
   // This worker is disabled unless the environment has a valid public key.
@@ -51,6 +56,75 @@ export function registerPushSubscriptionRoutes(app: Express): void {
       .where(and(eq(notificationPushSubscriptions.userId, userId), isNull(notificationPushSubscriptions.disabledAt)));
     return res.json(records);
   });
+
+
+  // User-controlled push preferences are independent of the in-app inbox and recipient rules.
+  app.get("/api/notifications/push/preferences", requireAuth, validateRequest(emptyInput), async (req, res) => {
+    try {
+      const userId = req.session.userId;
+      const companyId = req.session.currentCompanyId;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      if (!companyId) return res.status(400).json({ message: "Select a company first" });
+      const membership = await db
+        .select({ id: userCompanyRoles.id })
+        .from(userCompanyRoles)
+        .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, userId)))
+        .limit(1);
+      if (!membership.length) return res.status(403).json({ message: "Company access denied" });
+      const [preferences] = await db
+        .select({
+          muteAll: notificationPushPreferences.muteAll,
+          muteErp: notificationPushPreferences.muteErp,
+          muteFactory: notificationPushPreferences.muteFactory,
+        })
+        .from(notificationPushPreferences)
+        .where(
+          and(eq(notificationPushPreferences.companyId, companyId), eq(notificationPushPreferences.userId, userId))
+        )
+        .limit(1);
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.json(preferences ?? DEFAULT_PUSH_MUTE_PREFERENCES);
+    } catch {
+      return res.status(500).json({ message: "Could not read push preferences" });
+    }
+  });
+
+  app.put(
+    "/api/notifications/push/preferences",
+    requireAuth,
+    validateRequest(pushPreferencesInput),
+    async (req, res) => {
+      try {
+        const userId = req.session.userId;
+        const companyId = req.session.currentCompanyId;
+        if (!userId) return res.status(401).json({ message: "Unauthorized" });
+        if (!companyId) return res.status(400).json({ message: "Select a company first" });
+        const membership = await db
+          .select({ id: userCompanyRoles.id })
+          .from(userCompanyRoles)
+          .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, userId)))
+          .limit(1);
+        if (!membership.length) return res.status(403).json({ message: "Company access denied" });
+        const { muteAll, muteErp, muteFactory } = req.body as z.infer<typeof pushPreferencesInput.body>;
+        const [updated] = await db
+          .insert(notificationPushPreferences)
+          .values({ userId, companyId, muteAll, muteErp, muteFactory })
+          .onConflictDoUpdate({
+            target: [notificationPushPreferences.userId, notificationPushPreferences.companyId],
+            set: { muteAll, muteErp, muteFactory, updatedAt: new Date() },
+          })
+          .returning({
+            muteAll: notificationPushPreferences.muteAll,
+            muteErp: notificationPushPreferences.muteErp,
+            muteFactory: notificationPushPreferences.muteFactory,
+          });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(updated);
+      } catch {
+        return res.status(500).json({ message: "Could not save push preferences" });
+      }
+    }
+  );
 
   app.post("/api/notifications/push/subscribe", requireAuth, validateRequest(subscribeInput), async (req, res) => {
     const userId = req.session.userId;
