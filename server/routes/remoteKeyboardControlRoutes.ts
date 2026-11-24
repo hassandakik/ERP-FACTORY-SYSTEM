@@ -1,80 +1,41 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Response } from "express";
 import { requireAuth, requireLogin } from "../auth";
-import { requireActionAccess } from "../lib/permissionMiddleware";
-import { getSessionCompanyId, getSessionRole, getSessionUserId, getSessionUsername } from "../lib/requestContext";
+import { getSessionCompanyId } from "../lib/requestContext";
 import {
-  RemoteKeyboardControlError,
   assertRemoteKeyboardCommandAdmission,
   authorizeRemoteKeyboardControl,
   publishRemoteKeyboardCommand,
-  publishRemoteKeyboardCommandResult,
   revokeRemoteKeyboardControl,
   subscribeRemoteKeyboardCommands,
   subscribeRemoteKeyboardResults,
-  type RemoteKeyboardAuthorization,
-  type RemoteKeyboardCommand,
-  type RemoteKeyboardCommandResult,
 } from "../services/remoteKeyboardCommandService";
-import { getRemoteControlSession, isRemoteControlControllerRole } from "../services/remoteControlSessionService";
+import { getRemoteControlSession } from "../services/remoteControlSessionService";
 import { remoteSupportCommandAuditDetails, writeRemoteSupportAudit } from "../services/remoteSupportAuditService";
 import {
   enqueueRemoteSupportCommandAudit,
   isRemoteSupportCommandAuditAccepting,
 } from "../services/remoteSupportCommandAuditQueue";
 import { isRemoteKeyboardAllowedOnRoute } from "../services/remoteSupportSensitiveActionPolicy";
-import { z } from "zod";
-import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-
-const sessionParams = z.strictObject({ sessionId: stringParam });
-const authorizationInput = { params: sessionParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-
-// The keyboard command service checks the type, text and key and answers with its own codes.
-const keyboardCommandInput = {
-  params: sessionParams,
-  query: emptyQuery,
-  body: z.strictObject({
-    type: z.string().optional(),
-    text: z.string().optional(),
-    key: z.string().optional(),
-    shiftKey: z.boolean().optional(),
-  }),
-} satisfies RequestSchemas;
-
-const keyboardResultInput = {
-  params: z.strictObject({ sessionId: stringParam, commandId: stringParam }),
-  query: emptyQuery,
-  body: z.strictObject({
-    tabId: z.string().optional(),
-    status: z.string().optional(),
-    reason: z.string().nullable().optional(),
-  }),
-} satisfies RequestSchemas;
+import { validateRequest } from "../lib/validateRequest";
+import {
+  authorizationInput,
+  keyboardCommandInput,
+  keyboardPermission,
+  sessionUserId,
+  sessionUsername,
+  passwordConfirmedAt,
+  requireController,
+  serializeAuthorization,
+  serializeCommand,
+  serializeResult,
+  handleError,
+  respondAuditUnavailable,
+  auditOrBlock,
+} from "./remoteKeyboardControlRoutesHelpers";
+import { registerRemoteKeyboardCommandResultRoute } from "./remoteKeyboardControlRoutesPart2";
 
 const STREAM_HEARTBEAT_MS = 5000;
-const keyboardPermission = requireActionAccess("remote_support_keyboard");
 type FlushableResponse = Response & { flush?: () => void };
-
-function sessionUserId(req: Request): string {
-  const value = getSessionUserId(req);
-  return value === null || value === undefined ? "" : String(value);
-}
-
-function sessionUsername(req: Request): string {
-  return getSessionUsername(req) || sessionUserId(req);
-}
-
-function passwordConfirmedAt(req: Request): number | null {
-  const value = (req.session as { passwordConfirmedAt?: unknown }).passwordConfirmedAt;
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function requireController(req: Request, res: Response): boolean {
-  if (!isRemoteControlControllerRole(getSessionRole(req))) {
-    res.status(403).json({ message: "Access denied." });
-    return false;
-  }
-  return true;
-}
 
 function openEventStream(res: Response): void {
   res.status(200);
@@ -96,55 +57,6 @@ function writeHeartbeat(res: Response): void {
   if (res.writableEnded || res.destroyed) return;
   res.write(`: heartbeat ${Date.now()}\n\n`);
   (res as FlushableResponse).flush?.();
-}
-
-function serializeAuthorization(authorization: RemoteKeyboardAuthorization | null) {
-  if (!authorization) return null;
-  return {
-    ...authorization,
-    authorizedAt: new Date(authorization.authorizedAt).toISOString(),
-    expiresAt: new Date(authorization.expiresAt).toISOString(),
-  };
-}
-
-function serializeCommand(command: RemoteKeyboardCommand) {
-  return { ...command, createdAt: new Date(command.createdAt).toISOString() };
-}
-
-function serializeResult(result: RemoteKeyboardCommandResult) {
-  return { ...result, completedAt: new Date(result.completedAt).toISOString() };
-}
-
-function handleError(error: unknown, res: Response): void {
-  if (error instanceof RemoteKeyboardControlError) {
-    const { retryAfterMs } = error;
-    if (typeof retryAfterMs === "number" && Number.isFinite(retryAfterMs)) {
-      // Refusing fast is only useful if the controller knows when to resume.
-      res.setHeader("Retry-After", String(Math.ceil(retryAfterMs / 1000)));
-      res.status(error.statusCode).json({ code: error.code, message: error.message, retryAfterMs });
-      return;
-    }
-    res.status(error.statusCode).json({ code: error.code, message: error.message });
-    return;
-  }
-  res.status(500).json({ message: "Unable to manage keyboard control." });
-}
-
-function respondAuditUnavailable(res: Response): void {
-  res.status(503).json({
-    code: "REMOTE_SUPPORT_AUDIT_UNAVAILABLE",
-    message: "Remote support auditing is temporarily unavailable. Keyboard control remains blocked.",
-  });
-}
-
-async function auditOrBlock(input: Parameters<typeof writeRemoteSupportAudit>[0], res: Response): Promise<boolean> {
-  try {
-    await writeRemoteSupportAudit(input);
-    return true;
-  } catch {
-    respondAuditUnavailable(res);
-    return false;
-  }
 }
 
 export function registerRemoteKeyboardControlRoutes(app: Express): void {
@@ -351,42 +263,5 @@ export function registerRemoteKeyboardControlRoutes(app: Express): void {
     }
   );
 
-  app.post(
-    "/api/screen-feed/control/sessions/:sessionId/keyboard-commands/:commandId/result",
-    requireLogin,
-    validateRequest(keyboardResultInput),
-    (req, res) => {
-      try {
-        const result = publishRemoteKeyboardCommandResult({
-          sessionId: req.params.sessionId,
-          commandId: req.params.commandId,
-          targetUserId: sessionUserId(req),
-          targetTabId: req.body?.tabId,
-          status: req.body?.status,
-          reason: req.body?.reason,
-        });
-        const session = getRemoteControlSession(req.params.sessionId);
-        if (session) {
-          // One acknowledgement per keystroke: batched for the same reason the
-          // mouse acknowledgement path is.
-          enqueueRemoteSupportCommandAudit({
-            event: result.status === "blocked" ? "command_blocked" : "keyboard_result",
-            session,
-            actorUserId: sessionUserId(req),
-            actorUsername: sessionUsername(req),
-            details: {
-              capability: "keyboard",
-              status: result.status,
-              reason: result.reason,
-              route: session.targetRoute,
-            },
-          });
-        }
-        res.setHeader("Cache-Control", "no-store");
-        res.json({ result: serializeResult(result) });
-      } catch (error) {
-        handleError(error, res);
-      }
-    }
-  );
+  registerRemoteKeyboardCommandResultRoute(app);
 }

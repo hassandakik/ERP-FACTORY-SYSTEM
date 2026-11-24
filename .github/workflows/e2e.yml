@@ -103,7 +103,7 @@ jobs:
             client/src/pages/LocationInventory.tsx
             client/src/pages/location-inventory/**
             server/routes/applicationRoutes.ts
-            server/routes/performance/readMicrocache.ts
+            server/routes/performance/readMicrocache*.ts
             server/routes/performance/realtimeReadFreshness.test.ts
             server/wsServer.ts
             shared/realtimeInvalidation.ts

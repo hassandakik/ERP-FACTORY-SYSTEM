@@ -13,6 +13,7 @@ import {
   postJournalVoucherTx,
 } from "../../services/accounting/journalVoucherPosting";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { eq } from "drizzle-orm";
 import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
 import { factoryDaybookEntries as fde, factorySettings as fSettings } from "@shared/schema";
@@ -72,6 +73,7 @@ export function registerVoucherJournalRoutesPart1(app: Express) {
           throw error;
         }
         let result: { voucher: Awaited<ReturnType<typeof postJournalVoucherTx>>["voucher"]; entries: unknown[] };
+        let replayed = false;
         try {
           const posted = await db.transaction((tx) =>
             postJournalVoucherTx(tx, {
@@ -90,6 +92,7 @@ export function registerVoucherJournalRoutesPart1(app: Express) {
             })
           );
           result = { voucher: posted.voucher, entries: posted.entries };
+          replayed = posted.replayed;
         } catch (error) {
           if (error instanceof JournalVoucherInputError) return res.status(400).json({ message: error.message });
           throw error;
@@ -175,6 +178,17 @@ export function registerVoucherJournalRoutesPart1(app: Express) {
           voucherId: result.voucher.id,
           durationMs: Date.now() - _t,
         });
+        if (!replayed) {
+          notifyErpCommitted(
+            result.voucher.optional ? "ERP_VOUCHER_CREATED" : "ERP_VOUCHER_POSTED",
+            _cid,
+            "voucher",
+            result.voucher.id,
+            _uid,
+            result.voucher.voucherNumber,
+            result.voucher.optional ? "ERP voucher created" : "ERP voucher posted"
+          );
+        }
         res.json({ ...result, whatsapp: waJournalResult });
       } catch (error: unknown) {
         logger.error("journal voucher create failed", {

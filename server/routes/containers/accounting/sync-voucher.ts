@@ -5,34 +5,19 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import {
-  emptyBody,
-  emptyQuery,
-  idParams,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../../lib/validateRequest";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { validateRequest } from "../../../lib/validateRequest";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { containers, purchaseOrders, vouchers, voucherEntries, suppliers } from "@shared/schema";
-import { eq, and, inArray } from "drizzle-orm";
+import { vouchers, voucherEntries, suppliers } from "@shared/schema";
+import { eq, inArray } from "drizzle-orm";
 import { calcPoAmountsExact, syncIntercoParentVoucher } from "../containerHelpers";
 import { toMoney } from "../../../lib/money";
-import { syncPurchaseOrderGitTx } from "../../../services/accounting/perpetualInventory/stockReceipts";
 import { usdLineAmounts } from "../../../services/factory/factoryVoucherPosting";
-import {
-  editPostedFactoryVoucherTx,
-  sendVoucherCorrectionRefusal,
-} from "../../../services/factory/factoryVoucherCorrection";
-
-const syncVoucherInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
+import { failSyncVoucher, finishSyncVoucher, syncVoucherInput, syncVoucherStep1 } from "./sync-voucherSteps";
 
 export function registerContainerSyncVoucherRoutes(app: Express) {
-  // Sync purchase voucher amounts for a container's POs (fixes cases where voucher
-  // was created before line items were imported, resulting in $0 amounts)
   app.post(
     "/api/containers/:id/sync-voucher",
     requireAuth,
@@ -40,25 +25,11 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
     validateRequest(syncVoucherInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const { id } = validatedInput(req, syncVoucherInput).params;
-
-        const [container] = await db
-          .select({ id: containers.id, containerNumber: containers.containerNumber, companyId: containers.companyId })
-          .from(containers)
-          .where(and(eq(containers.id, id), eq(containers.companyId, companyId)))
-          .limit(1);
-        if (!container) return res.status(404).json({ message: "Container not found" });
-
-        const pos = await db.select().from(purchaseOrders).where(eq(purchaseOrders.containerId, id));
-
-        const parentCompanyId = await storage.getParentCompanyId();
+        const step1 = await syncVoucherStep1(req, res);
+        if (step1.done) return step1.value;
+        const { companyId, container, pos, parentCompanyId, skipped, errors } = step1;
         let updatedLocalVouchers = 0;
         let updatedParentVouchers = 0;
-        const skipped: string[] = [];
-        const errors: string[] = [];
-
         for (const po of pos) {
           const { grossTotal: poTotal, intercoTotal: poIntercoTotal } = calcPoAmountsExact({
             itemsTotal: po.itemsTotal,
@@ -317,27 +288,12 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
             }
           }
         }
-
-        // Perpetual inventory (wave 8.2): goods in transit follows the synced PO vouchers.
-        await db.transaction(async (tx) => {
-          for (const po of pos) await syncPurchaseOrderGitTx(tx, companyId, po.id);
-        });
-
-        res.json({
-          message: `Synced ${updatedLocalVouchers} local voucher(s) and ${updatedParentVouchers} parent JV(s)`,
-          updatedVouchers: updatedLocalVouchers + updatedParentVouchers,
-          updatedLocalVouchers,
-          updatedParentVouchers,
-          skipped,
-          errors,
-        });
+        await finishSyncVoucher(res, { companyId, pos, updatedLocalVouchers, updatedParentVouchers, skipped, errors });
       } catch (error: unknown) {
-        if (sendVoucherCorrectionRefusal(res, error)) return;
-        res.status(500).json({ message: getErrorMessage(error) });
+        failSyncVoucher(res, error);
       }
     }
   );
-
   // Auto-generate the next available PO number for the current company.
   // Format: PO-{YYYY}-{NNN} — scans existing PO numbers and returns the next
   // unused sequence so every new PO gets a unique, trackable identifier.

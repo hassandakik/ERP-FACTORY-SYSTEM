@@ -18,8 +18,8 @@ import { MONEY_TOLERANCE, QTY_TOLERANCE, d } from "./historicalSalesCostRepairTy
 import { movementKey } from "./historicalSalesCostRepairEvidence";
 import { historicalInventoryStatesEqual, stateForZeroOpening } from "./historicalSalesCostRepairRecovery";
 import { historicalSalesCostRepairForwardReplayStep2 } from "./historicalSalesCostRepairForwardReplayStep2";
-import type { RepairCheck, StockItemRow, ValuationCheckpoint } from "./historicalSalesCostRepairTypes";
 import type { historicalSalesCostRepairForwardReplayStep } from "./historicalSalesCostRepairForwardReplayStep";
+import type { ForwardReplayProofArgs } from "./historicalSalesCostRepairForwardReplayStep3Types";
 
 export function historicalSalesCostRepairForwardReplayStep3({
   hfr1,
@@ -32,109 +32,13 @@ export function historicalSalesCostRepairForwardReplayStep3({
   checks,
 }: {
   hfr1: Extract<ReturnType<typeof historicalSalesCostRepairForwardReplayStep>, { done: false }>;
-  checkpoint: {
-    companyId: number;
-    checkpoint: ValuationCheckpoint;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    evidencedOpeningStates: Map<string, HistoricalInventoryState>;
-    checkpointStates: Map<string, HistoricalInventoryState>;
-    checkpointTargetKeys: Set<string>;
-    normalizedMovementsAscending: HistoricalSalesRepairMovement[];
-    fallbackMovementsInCheckpoint: HistoricalSalesRepairMovement[];
-    legacyTransferFallbackItemIds: Set<number>;
-    forwardReplayResolvedKeys: Set<string>;
-    fallbackProvenItemIds: Set<number>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    stockItemById: Map<number, StockItemRow>;
-    targetKeysByItem: Map<number, string[]>;
-  }["checkpoint"];
+  checkpoint: ForwardReplayProofArgs["checkpoint"];
   stockItemId: number;
-  checkpointStates: {
-    companyId: number;
-    checkpoint: ValuationCheckpoint;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    evidencedOpeningStates: Map<string, HistoricalInventoryState>;
-    checkpointStates: Map<string, HistoricalInventoryState>;
-    checkpointTargetKeys: Set<string>;
-    normalizedMovementsAscending: HistoricalSalesRepairMovement[];
-    fallbackMovementsInCheckpoint: HistoricalSalesRepairMovement[];
-    legacyTransferFallbackItemIds: Set<number>;
-    forwardReplayResolvedKeys: Set<string>;
-    fallbackProvenItemIds: Set<number>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    stockItemById: Map<number, StockItemRow>;
-    targetKeysByItem: Map<number, string[]>;
-  }["checkpointStates"];
-  companyId: {
-    companyId: number;
-    checkpoint: ValuationCheckpoint;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    evidencedOpeningStates: Map<string, HistoricalInventoryState>;
-    checkpointStates: Map<string, HistoricalInventoryState>;
-    checkpointTargetKeys: Set<string>;
-    normalizedMovementsAscending: HistoricalSalesRepairMovement[];
-    fallbackMovementsInCheckpoint: HistoricalSalesRepairMovement[];
-    legacyTransferFallbackItemIds: Set<number>;
-    forwardReplayResolvedKeys: Set<string>;
-    fallbackProvenItemIds: Set<number>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    stockItemById: Map<number, StockItemRow>;
-    targetKeysByItem: Map<number, string[]>;
-  }["companyId"];
-  checkpointTargetKeys: {
-    companyId: number;
-    checkpoint: ValuationCheckpoint;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    evidencedOpeningStates: Map<string, HistoricalInventoryState>;
-    checkpointStates: Map<string, HistoricalInventoryState>;
-    checkpointTargetKeys: Set<string>;
-    normalizedMovementsAscending: HistoricalSalesRepairMovement[];
-    fallbackMovementsInCheckpoint: HistoricalSalesRepairMovement[];
-    legacyTransferFallbackItemIds: Set<number>;
-    forwardReplayResolvedKeys: Set<string>;
-    fallbackProvenItemIds: Set<number>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    stockItemById: Map<number, StockItemRow>;
-    targetKeysByItem: Map<number, string[]>;
-  }["checkpointTargetKeys"];
-  evidencedOpeningStates: {
-    companyId: number;
-    checkpoint: ValuationCheckpoint;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    evidencedOpeningStates: Map<string, HistoricalInventoryState>;
-    checkpointStates: Map<string, HistoricalInventoryState>;
-    checkpointTargetKeys: Set<string>;
-    normalizedMovementsAscending: HistoricalSalesRepairMovement[];
-    fallbackMovementsInCheckpoint: HistoricalSalesRepairMovement[];
-    legacyTransferFallbackItemIds: Set<number>;
-    forwardReplayResolvedKeys: Set<string>;
-    fallbackProvenItemIds: Set<number>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    stockItemById: Map<number, StockItemRow>;
-    targetKeysByItem: Map<number, string[]>;
-  }["evidencedOpeningStates"];
-  checks: {
-    companyId: number;
-    checkpoint: ValuationCheckpoint;
-    checks: RepairCheck[];
-    proposalsBySaleId: Map<number, HistoricalSalesRepairProposal>;
-    evidencedOpeningStates: Map<string, HistoricalInventoryState>;
-    checkpointStates: Map<string, HistoricalInventoryState>;
-    checkpointTargetKeys: Set<string>;
-    normalizedMovementsAscending: HistoricalSalesRepairMovement[];
-    fallbackMovementsInCheckpoint: HistoricalSalesRepairMovement[];
-    legacyTransferFallbackItemIds: Set<number>;
-    forwardReplayResolvedKeys: Set<string>;
-    fallbackProvenItemIds: Set<number>;
-    movementsAscending: HistoricalSalesRepairMovement[];
-    stockItemById: Map<number, StockItemRow>;
-    targetKeysByItem: Map<number, string[]>;
-  }["checks"];
+  checkpointStates: ForwardReplayProofArgs["checkpointStates"];
+  companyId: ForwardReplayProofArgs["companyId"];
+  checkpointTargetKeys: ForwardReplayProofArgs["checkpointTargetKeys"];
+  evidencedOpeningStates: ForwardReplayProofArgs["evidencedOpeningStates"];
+  checks: ForwardReplayProofArgs["checks"];
 }) {
   const { fallbackItemMovements, openingRate, itemMovements, normalizedItemMovements, openingQty } = hfr1;
 

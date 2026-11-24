@@ -1,8 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
-import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { Switch } from "@/components/ui/switch";
+import {
+  assertBrowserPushAccount,
+  fetchBrowserPush,
+  isBrowserPushAccountCurrent,
+  useBrowserPushAccount,
+  type BrowserPushAccount,
+} from "@/lib/browserPushAccount";
 
 type Preferences = { muteAll: boolean; muteErp: boolean; muteFactory: boolean };
 const CONTROLS = [
@@ -14,34 +20,52 @@ const CONTROLS = [
 export function NotificationPushPreferencesControl() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
+  const account = useBrowserPushAccount();
   const queryClient = useQueryClient();
-  const queryKey = companyQueryKey("/api/notifications/push/preferences", companyId);
+  const queryKey = companyQueryKey("/api/notifications/push/preferences", companyId, account?.userId);
   const { data, isPending, isError } = useQuery<Preferences>({
     queryKey,
-    enabled: !!companyId,
+    enabled: !!companyId && !!account,
     queryFn: async () => {
-      const response = await fetch("/api/notifications/push/preferences", {
-        credentials: "include",
+      if (!account) throw new Error("Could not load push preferences");
+      const response = await fetchBrowserPush(account, "/api/notifications/push/preferences", {
         cache: "no-store",
       });
       if (!response.ok) throw new Error("Could not load push preferences");
-      return (await response.json()) as Preferences;
+      const preferences = (await response.json()) as Preferences;
+      assertBrowserPushAccount(account);
+      return preferences;
     },
   });
   const save = useMutation({
-    mutationFn: async ({ preferences }: { companyId: number; preferences: Preferences }) => {
-      const response = await apiRequest("PUT", "/api/notifications/push/preferences", preferences);
-      return (await response.json()) as Preferences;
+    mutationFn: async ({
+      account: actionAccount,
+      preferences,
+    }: {
+      account: BrowserPushAccount;
+      companyId: number;
+      preferences: Preferences;
+    }) => {
+      const response = await fetchBrowserPush(actionAccount, "/api/notifications/push/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(preferences),
+      });
+      if (!response.ok) throw new Error("Could not save preferences");
+      const saved = (await response.json()) as Preferences;
+      assertBrowserPushAccount(actionAccount);
+      return saved;
     },
     onSuccess: (preferences, variables) => {
+      if (!isBrowserPushAccountCurrent(variables.account)) return;
       queryClient.setQueryData(
-        companyQueryKey("/api/notifications/push/preferences", variables.companyId),
+        companyQueryKey("/api/notifications/push/preferences", variables.companyId, variables.account.userId),
         preferences
       );
     },
   });
 
-  if (!companyId) return null;
+  if (!companyId || !account) return null;
   return (
     <details className="pt-1" data-testid="push-company-preferences">
       <summary className="cursor-pointer text-xs text-muted-foreground">Push preferences for this company</summary>
@@ -63,7 +87,9 @@ export function NotificationPushPreferencesControl() {
                 data-testid={`switch-push-${key}`}
                 checked={data[key]}
                 disabled={save.isPending}
-                onCheckedChange={(checked) => save.mutate({ companyId, preferences: { ...data, [key]: checked } })}
+                onCheckedChange={(checked) =>
+                  save.mutate({ account, companyId, preferences: { ...data, [key]: checked } })
+                }
               />
             </div>
           ))}

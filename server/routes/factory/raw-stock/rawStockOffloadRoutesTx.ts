@@ -28,7 +28,7 @@ export async function rawStockOffloadRoutesTx({
   writeOffloadAuditTx,
 }: {
   rso1: Extract<RawStockOffloadRoutesStepResult, { done: false }>;
-  offload: { rawStock?: typeof factoryRawStock.$inferSelect };
+  offload: { rawStock?: typeof factoryRawStock.$inferSelect; receiptId?: number; replayed?: boolean };
   tx: DbTransaction;
   req: Request;
   writeOffloadAuditTx: (tx: DbTransaction) => Promise<void>;
@@ -81,7 +81,7 @@ export async function rawStockOffloadRoutesTx({
   // on the first receipt — do NOT repeat it here.
   if (isSubsequentReceipt) {
     // Continuation receipt: stock movement only, no financial posting.
-    offload.rawStock = await applySubsequentReceipt({
+    const receipt = await applySubsequentReceipt({
       tx,
       companyId: companyId,
       containerId: containerId,
@@ -97,6 +97,9 @@ export async function rawStockOffloadRoutesTx({
       userId: req.session.userId || null,
       supplierName: materialSupplier?.name ?? null,
     });
+    offload.rawStock = receipt.rawStock;
+    offload.receiptId = receipt.receiptId;
+    offload.replayed = receipt.replayed;
     await writeOffloadAuditTx(tx);
     return { done: true as const, value: undefined }; // Skip all other financial posting — already done on first receipt
   }
@@ -142,21 +145,25 @@ export async function rawStockOffloadRoutesTx({
 
   // 3. Record the first receipt event (enables idempotency on retries and audit history).
   //    The subsequent-receipt idempotency check looks for this row by idempotencyKey.
-  await tx.insert(factoryContainerReceipts).values({
-    companyId: companyId,
-    containerId: containerId,
-    receiptDate: offloadDate,
-    receivedKg: dReceivedKg.toDecimalPlaces(3).toFixed(3),
-    cumulativeReceivedKg: dReceivedKg.toDecimalPlaces(3).toFixed(3),
-    fixedCostPerKg: dInclusiveCostPerKg.toDecimalPlaces(6).toFixed(6),
-    fixedCostPerKgUsd: dCostPerKgUsd.toDecimalPlaces(6).toFixed(6),
-    receiptValue: dReceivedKg.times(dInclusiveCostPerKg).toDecimalPlaces(6).toFixed(6),
-    receiptValueUsd: dReceivedKg.times(dCostPerKgUsd).toDecimalPlaces(6).toFixed(6),
-    currencyCode: currencyCode,
-    fxRateToUsd: String(fxRate),
-    createdBy: req.session.userId || null,
-    idempotencyKey: idempotencyKey || null,
-  });
+  const [receipt] = await tx
+    .insert(factoryContainerReceipts)
+    .values({
+      companyId: companyId,
+      containerId: containerId,
+      receiptDate: offloadDate,
+      receivedKg: dReceivedKg.toDecimalPlaces(3).toFixed(3),
+      cumulativeReceivedKg: dReceivedKg.toDecimalPlaces(3).toFixed(3),
+      fixedCostPerKg: dInclusiveCostPerKg.toDecimalPlaces(6).toFixed(6),
+      fixedCostPerKgUsd: dCostPerKgUsd.toDecimalPlaces(6).toFixed(6),
+      receiptValue: dReceivedKg.times(dInclusiveCostPerKg).toDecimalPlaces(6).toFixed(6),
+      receiptValueUsd: dReceivedKg.times(dCostPerKgUsd).toDecimalPlaces(6).toFixed(6),
+      currencyCode: currencyCode,
+      fxRateToUsd: String(fxRate),
+      createdBy: req.session.userId || null,
+      idempotencyKey: idempotencyKey || null,
+    })
+    .returning({ id: factoryContainerReceipts.id });
+  offload.receiptId = receipt?.id;
 
   // 4. Mix batch source INSERTs
   //    Supplier-backed sources must be priced at the post-offload supplier

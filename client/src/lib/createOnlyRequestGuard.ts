@@ -8,6 +8,7 @@
  * server to decide. Frontend checks never replace backend enforcement.
  */
 import { isCreateOnlyRole, isCreateOnlyVerifiedSignature } from "@shared/createOnlyRolePolicy";
+import { isPersonalNotificationWrite } from "@shared/personalNotificationWritePolicy";
 
 export const CREATE_ONLY_CLIENT_DENIAL_MESSAGE =
   "This action is not available to Create Only users. You can add approved new records, but not change existing ones.";
@@ -32,6 +33,7 @@ export function isCreateOnlyClientWriteBlocked(role: string | null | undefined, 
   const path = pathOf(url);
   if (!path.toLowerCase().startsWith("/api/")) return false;
   if (LIFECYCLE_PREFIXES.some((prefix) => path.startsWith(prefix))) return false;
+  if (isPersonalNotificationWrite(verb, path)) return false;
   return !isCreateOnlyVerifiedSignature(verb, path);
 }
 

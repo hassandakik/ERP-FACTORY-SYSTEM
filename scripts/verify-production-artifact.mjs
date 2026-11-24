@@ -20,6 +20,7 @@ const requiredFiles = [
   resolve(root, "server/runtime/exportBuffer.mjs"),
   resolve(root, "server/runtime/scheduledAttachment.mjs"),
   resolve(root, "server/runtime/apiPagination.mjs"),
+  resolve(root, "server/runtime/apiPaginationProfiles.mjs"),
   resolve(root, "server/runtimeMemoryGuard.mjs"),
 ];
 

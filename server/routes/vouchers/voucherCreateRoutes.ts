@@ -195,13 +195,13 @@ export function registerVoucherCreateRoutes(app: Express) {
           durationMs: Date.now() - _t,
         });
         notifyErpCommitted(
-          "ERP_VOUCHER_POSTED",
+          createdVoucher.optional ? "ERP_VOUCHER_CREATED" : "ERP_VOUCHER_POSTED",
           req.session.currentCompanyId,
           "voucher",
           createdVoucher.id,
           req.session.userId,
           createdVoucher.voucherNumber,
-          "ERP voucher posted"
+          createdVoucher.optional ? "ERP voucher created" : "ERP voucher posted"
         );
         res.json(result);
       } catch (error: unknown) {

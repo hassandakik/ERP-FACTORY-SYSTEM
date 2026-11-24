@@ -2,6 +2,19 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BellRing, BellOff, Loader2 } from "lucide-react";
 import { NotificationPushPreferencesControl } from "./NotificationPushPreferencesControl";
+import { useQuery } from "@tanstack/react-query";
+import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
+import {
+  assertBrowserPushAccount,
+  BrowserPushAccountChangedError,
+  clearBrowserPushBinding,
+  fetchBrowserPush,
+  isBrowserPushAccountCurrent,
+  reconcileBrowserPushAccount,
+  rememberBrowserPushSubscription,
+  useBrowserPushAccount,
+  type BrowserPushAccount,
+} from "@/lib/browserPushAccount";
 
 interface PushConfig {
   enabled: boolean;
@@ -25,132 +38,173 @@ function canUseWebPush(): boolean {
 }
 
 export function PushNotificationControl() {
+  const { data: user } = useQuery(authenticatedUserQueryOptions());
+  const userId = user?.id == null ? null : String(user.id);
+  const account = useBrowserPushAccount();
   const [config, setConfig] = useState<PushConfig | null>(null);
+  const [configAccount, setConfigAccount] = useState<BrowserPushAccount | null>(null);
+  const [checkedAccount, setCheckedAccount] = useState<BrowserPushAccount | null>(null);
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deviceCount, setDeviceCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
+    setBusy(false);
     const check = async () => {
+      if (!account || account.userId !== userId) return;
       try {
-        const response = await fetch("/api/notifications/push/config", {
-          credentials: "include",
+        const response = await fetchBrowserPush(account, "/api/notifications/push/config", {
           cache: "no-store",
         });
+        if (cancelled || !isBrowserPushAccountCurrent(account)) return;
         if (!response.ok) return;
         const data = (await response.json()) as PushConfig;
-        if (!cancelled) setConfig(data);
+        if (cancelled || !isBrowserPushAccountCurrent(account)) return;
+        setConfig(data);
+        setConfigAccount(account);
+        setSubscribed(false);
+        setDeviceCount(null);
+        setError(null);
         if (data.enabled) {
-          const devices = await fetch("/api/notifications/push/devices", { credentials: "include" });
-          if (devices.ok && !cancelled) {
-            const rows = (await devices.json()) as unknown[];
-            setDeviceCount(rows.length);
+          const status = await reconcileBrowserPushAccount(account);
+          if (!cancelled && isBrowserPushAccountCurrent(account)) {
+            setDeviceCount(status.deviceCount);
+            setSubscribed(status.subscribed);
           }
         }
-        if (canUseWebPush()) {
-          const registration = await navigator.serviceWorker.getRegistration("/");
-          const subscription = await registration?.pushManager.getSubscription();
-          if (!cancelled) setSubscribed(!!subscription);
-        }
       } catch {
-        if (!cancelled) setError("Could not check push settings");
+        if (!cancelled && isBrowserPushAccountCurrent(account)) setError("Could not check push settings");
+      } finally {
+        if (!cancelled && isBrowserPushAccountCurrent(account)) setCheckedAccount(account);
       }
     };
     void check();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userId, account]);
 
   const enable = async () => {
-    if (!config?.publicKey || !canUseWebPush()) return;
+    if (!account || account.userId !== userId || !config?.publicKey || !canUseWebPush()) return;
     setBusy(true);
     setError(null);
+    let createdSubscription: PushSubscription | null = null;
     try {
+      assertBrowserPushAccount(account);
       // Browser permission prompts must originate directly from a user click.
       const permission = await Notification.requestPermission();
+      assertBrowserPushAccount(account);
       if (permission !== "granted") {
         setError("Notifications are blocked. Change your browser permission settings to enable them.");
         return;
       }
+      const previousStatus = await reconcileBrowserPushAccount(account);
+      assertBrowserPushAccount(account);
       const registration = await navigator.serviceWorker.ready;
+      assertBrowserPushAccount(account);
       let subscription = await registration.pushManager.getSubscription();
+      assertBrowserPushAccount(account);
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: decodeVapidKey(config.publicKey),
         });
+        createdSubscription = subscription;
+        assertBrowserPushAccount(account);
       }
       const raw = subscription.toJSON();
       if (!raw.endpoint || !raw.keys?.p256dh || !raw.keys?.auth) {
         throw new Error("The browser did not return a valid subscription");
       }
-      const response = await fetch("/api/notifications/push/subscribe", {
+      const response = await fetchBrowserPush(account, "/api/notifications/push/subscribe", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ endpoint: raw.endpoint, keys: raw.keys }),
       });
       if (!response.ok) throw new Error("Could not register this device");
+      await rememberBrowserPushSubscription(account, subscription);
+      assertBrowserPushAccount(account);
       setSubscribed(true);
-      setDeviceCount((count) => (count === null ? 1 : Math.max(count, 1)));
+      setDeviceCount(previousStatus.deviceCount + (previousStatus.subscribed ? 0 : 1));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not enable notifications");
+      // Do not leave an unregistered browser endpoint looking enabled after a failed save.
+      if (
+        createdSubscription &&
+        isBrowserPushAccountCurrent(account) &&
+        !(cause instanceof BrowserPushAccountChangedError)
+      ) {
+        await createdSubscription.unsubscribe().catch(() => undefined);
+        if (isBrowserPushAccountCurrent(account)) clearBrowserPushBinding(account);
+      }
+      if (isBrowserPushAccountCurrent(account)) {
+        setError(cause instanceof Error ? cause.message : "Could not enable notifications");
+      }
     } finally {
-      setBusy(false);
+      if (isBrowserPushAccountCurrent(account)) setBusy(false);
     }
   };
 
   const disable = async () => {
-    if (!canUseWebPush()) return;
+    if (!account || account.userId !== userId || !canUseWebPush()) return;
     setBusy(true);
     setError(null);
     try {
+      assertBrowserPushAccount(account);
       const registration = await navigator.serviceWorker.getRegistration("/");
+      assertBrowserPushAccount(account);
       const subscription = await registration?.pushManager.getSubscription();
+      assertBrowserPushAccount(account);
       if (subscription) {
-        const response = await fetch("/api/notifications/push/unsubscribe", {
+        const response = await fetchBrowserPush(account, "/api/notifications/push/unsubscribe", {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: subscription.endpoint }),
         });
         if (!response.ok) throw new Error("Could not remove this device from the server");
         await subscription.unsubscribe();
+        assertBrowserPushAccount(account);
+        clearBrowserPushBinding(account);
       }
       setSubscribed(false);
       setDeviceCount((count) => (count === null ? null : Math.max(0, count - 1)));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not disable notifications");
+      if (isBrowserPushAccountCurrent(account))
+        setError(cause instanceof Error ? cause.message : "Could not disable notifications");
     } finally {
-      setBusy(false);
+      if (isBrowserPushAccountCurrent(account)) setBusy(false);
     }
   };
 
   const disableAll = async () => {
+    if (!account || account.userId !== userId) return;
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/notifications/push/disable-all", {
+      const response = await fetchBrowserPush(account, "/api/notifications/push/disable-all", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
       if (!response.ok) throw new Error("Could not disable all devices");
       const registration = canUseWebPush() ? await navigator.serviceWorker.getRegistration("/") : undefined;
-      await (await registration?.pushManager.getSubscription())?.unsubscribe();
+      assertBrowserPushAccount(account);
+      const subscription = await registration?.pushManager.getSubscription();
+      assertBrowserPushAccount(account);
+      await subscription?.unsubscribe();
+      assertBrowserPushAccount(account);
+      clearBrowserPushBinding(account);
       setSubscribed(false);
       setDeviceCount(0);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not disable all devices");
+      if (isBrowserPushAccountCurrent(account))
+        setError(cause instanceof Error ? cause.message : "Could not disable all devices");
     } finally {
-      setBusy(false);
+      if (isBrowserPushAccountCurrent(account)) setBusy(false);
     }
   };
 
-  if (!config?.enabled) return null;
+  if (!account || account.userId !== userId || configAccount !== account || !config?.enabled) return null;
   const supported = canUseWebPush();
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
   return (
@@ -161,7 +215,7 @@ export function PushNotificationControl() {
           size="sm"
           variant="outline"
           className="h-7 gap-1 text-xs"
-          disabled={busy || !supported}
+          disabled={busy || !supported || checkedAccount !== account}
           onClick={() => void (subscribed ? disable() : enable())}
         >
           {busy ? (

@@ -1,4 +1,5 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
+import { createHash } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { DEFAULT_PUSH_MUTE_PREFERENCES } from "../services/notificationPushPolicy";
 import { z } from "zod";
@@ -31,35 +32,55 @@ const pushPreferencesInput = {
   body: z.strictObject({ muteAll: z.boolean(), muteErp: z.boolean(), muteFactory: z.boolean() }),
 } satisfies RequestSchemas;
 
+function matchesExpectedPushAccount(req: Request, res: Response): boolean {
+  const expectedUserId = req.get("X-Expected-Push-User-Id");
+  // Older clients remain supported; a supplied identity is only an assertion,
+  // never authorization to act as that user.
+  if (expectedUserId !== undefined && expectedUserId !== req.session.userId) {
+    res.status(409).json({ code: "PUSH_ACCOUNT_CHANGED", message: "Could not check push settings" });
+    return false;
+  }
+  return true;
+}
+
 export function registerPushSubscriptionRoutes(app: Express): void {
   // This worker is disabled unless the environment has a valid public key.
   startWebPushRetryWorker();
 
-  app.get("/api/notifications/push/config", requireAuth, async (_req, res) => {
+  app.get("/api/notifications/push/config", requireAuth, async (req, res) => {
+    if (!matchesExpectedPushAccount(req, res)) return;
     const publicKey = webPushPublicKey();
     res.setHeader("Cache-Control", "private, no-store");
     return res.json({ enabled: isWebPushConfigured(), publicKey });
   });
 
   app.get("/api/notifications/push/devices", requireAuth, validateRequest(emptyInput), async (req, res) => {
+    if (!matchesExpectedPushAccount(req, res)) return;
     const userId = req.session.userId;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
     const records = await db
       .select({
         id: notificationPushSubscriptions.id,
         // Do not reveal endpoint or subscription secrets in device listing.
+        endpoint: notificationPushSubscriptions.endpoint,
         userAgent: notificationPushSubscriptions.userAgent,
         createdAt: notificationPushSubscriptions.createdAt,
         lastSuccessAt: notificationPushSubscriptions.lastSuccessAt,
       })
       .from(notificationPushSubscriptions)
       .where(and(eq(notificationPushSubscriptions.userId, userId), isNull(notificationPushSubscriptions.disabledAt)));
-    return res.json(records);
+    return res.json(
+      records.map(({ endpoint, ...record }) => ({
+        ...record,
+        endpointHash: createHash("sha256").update(endpoint).digest("hex"),
+      }))
+    );
   });
 
   // User-controlled push preferences are independent of the in-app inbox and recipient rules.
   app.get("/api/notifications/push/preferences", requireAuth, validateRequest(emptyInput), async (req, res) => {
     try {
+      if (!matchesExpectedPushAccount(req, res)) return;
       const userId = req.session.userId;
       const companyId = req.session.currentCompanyId;
       if (!userId) return res.status(401).json({ message: "Unauthorized" });
@@ -94,6 +115,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
     validateRequest(pushPreferencesInput),
     async (req, res) => {
       try {
+        if (!matchesExpectedPushAccount(req, res)) return;
         const userId = req.session.userId;
         const companyId = req.session.currentCompanyId;
         if (!userId) return res.status(401).json({ message: "Unauthorized" });
@@ -126,6 +148,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
   );
 
   app.post("/api/notifications/push/subscribe", requireAuth, validateRequest(subscribeInput), async (req, res) => {
+    if (!matchesExpectedPushAccount(req, res)) return;
     const userId = req.session.userId;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
     if (!isWebPushConfigured()) return res.status(503).json({ message: "Web Push is not configured" });
@@ -175,6 +198,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
   });
 
   app.post("/api/notifications/push/unsubscribe", requireAuth, validateRequest(unsubscribeInput), async (req, res) => {
+    if (!matchesExpectedPushAccount(req, res)) return;
     const userId = req.session.userId;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
     const { endpoint } = req.body as z.infer<typeof unsubscribeInput.body>;
@@ -188,6 +212,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
   });
 
   app.post("/api/notifications/push/disable-all", requireAuth, validateRequest(emptyInput), async (req, res) => {
+    if (!matchesExpectedPushAccount(req, res)) return;
     const userId = req.session.userId;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
     await db

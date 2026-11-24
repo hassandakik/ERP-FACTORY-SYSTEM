@@ -39,4 +39,5 @@ event classification, company-scoped API and send-time enforcement contracts.
 Before release, run TypeScript, formatting, frontend/backend tests, route-access
 and migration-manifest checks, Security and E2E on the final commit; test real
 HTTPS desktop/Android/iOS Home Screen push with configured server-only VAPID keys.
-Keep the PR **draft, unmerged and undeployed** pending separate release approval.
+Real-device certification requires configured server-only VAPID keys and a supported
+browser installation. Code verification does not establish delivery to a physical device.

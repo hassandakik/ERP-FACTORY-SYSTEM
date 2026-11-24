@@ -151,7 +151,9 @@ export function NotificationsCenterPopoverSectionContent({
         ) : showNotifEmpty ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
             <CheckCircle className="h-6 w-6 text-emerald-500" />
-            <p className="text-sm">{history ? "No notifications on this page" : "All caught up — no unread notifications"}</p>
+            <p className="text-sm">
+              {history ? "No notifications on this page" : "All caught up — no unread notifications"}
+            </p>
           </div>
         ) : (
           <div className="divide-y">

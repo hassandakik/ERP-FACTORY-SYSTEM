@@ -12,7 +12,11 @@ const fixture = JSON.parse(source("docs/factory-unification/phase-1-source-fixtu
 // Phase 3 split the page table into two modules; read them in registry order
 // (FACTORY_PRIMARY_PAGES then FACTORY_FINANCE_OTHER_PAGES).
 const registry = ["shared/factoryAccessRegistry.ts", "shared/factoryAccessPagesPrimary.ts", "shared/factoryAccessPagesFinanceOther.ts"]
-  .map((file) => readFileSync(resolve(process.cwd(), file), "utf8"))
+  .map((file) =>
+    file === "shared/factoryAccessPagesFinanceOther.ts"
+      ? readModuleFamily(resolve(process.cwd(), file))
+      : readFileSync(resolve(process.cwd(), file), "utf8")
+  )
   .join("\n");
 const router = source("client/src/components/FactoryRoutes.tsx");
 const keys = [...registry.matchAll(/^\s*key:\s*"(factory\/[^"]+)"/gm)];

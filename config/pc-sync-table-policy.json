@@ -359,12 +359,6 @@
         "table": "containers"
       }
     ],
-    "notification_rules": [
-      {
-        "column": "recipient_user_id",
-        "table": "users"
-      }
-    ],
     "po_line_items": [
       {
         "column": "po_id",

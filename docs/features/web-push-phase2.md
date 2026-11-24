@@ -40,13 +40,23 @@ than switching automatically.
 
 ## Delivery behavior and limitations
 
-Every new committed in-app notification enqueues a delivery for each active
-subscription. A database-backed retry worker checks pending jobs once per
-minute, retries transient failures with exponential backoff, and retires
+Every new committed notification from configured event rules enqueues a delivery
+for each active subscription. Support-ticket inbox messages use a separate delivery
+path and are not included in this Web Push event catalogue. A database-backed retry
+worker checks pending jobs once per minute, retries transient failures with
+exponential backoff for at most five delivery attempts, and retires
 expired endpoints (HTTP 404/410). Network losses between a successful send
 and its database acknowledgement may rarely result in a repeat push; the
 notification tag groups these on-device. The authoritative inbox remains
 the source of truth.
+
+On sign-in and account changes, the browser confirms that its current subscription
+belongs to the authenticated account. The server returns an endpoint fingerprint,
+never the endpoint or encryption keys. Previous-account and remotely revoked
+subscriptions are removed locally. Enabling a replacement still requires the user's
+explicit Enable action and browser permission. View Only and Create Only users can
+manage their own push devices, preferences and read state without gaining permission
+to change company notification rules or business records.
 
 Browser permission and device-provider push availability must be tested on
 actual supported iOS/Android/desktop installations. Phase 2 does not include

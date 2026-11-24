@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it } from "vitest";
 import { resolveAuthenticatedAppRoute } from "@/app/authenticatedAppRouteGuard";
 import { canUsePropertiesCapability } from "@/properties/config/propertiesNavigation";
@@ -59,7 +60,7 @@ describe("Phase 3 factory bootstrap isolation", () => {
 
   it("keeps Factory and Properties personal Settings hidden in the navigation and route tree", () => {
     const factoryNav = readFileSync("client/src/components/FactorySidebar.tsx", "utf8");
-    const factoryRoutes = readFileSync("client/src/components/FactoryRoutes.tsx", "utf8");
+    const factoryRoutes = readModuleFamily("client/src/components/FactoryRoutes.tsx");
     const propertiesNav = readFileSync("client/src/components/PropertiesSidebar.tsx", "utf8");
     const propertiesRoutes = readFileSync("client/src/app/PropertiesRoutes.tsx", "utf8");
     expect(factoryNav).toContain('"Developer", "ERP Tester"');

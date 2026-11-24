@@ -407,4 +407,25 @@ export const backendMessagesPhase7TranslationsPart12: readonly Phase7BackendMess
   { en: "Factory attendance updated", ar: "تم تحديث حضور المصنع", fr: "Présence de l'usine mise à jour" },
   { en: "Factory container offloaded", ar: "تم تفريغ حاوية المصنع", fr: "Conteneur de l'usine déchargé" },
   { en: "Factory payroll generated", ar: "تم إنشاء رواتب المصنع", fr: "Paie de l'usine générée" },
+  { en: "Company access denied", ar: "الوصول إلى الشركة غير مسموح", fr: "Accès à la société refusé" },
+  {
+    en: "Could not read push preferences",
+    ar: "تعذّرت قراءة تفضيلات الإشعارات الفورية",
+    fr: "Impossible de lire les préférences de notifications push",
+  },
+  {
+    en: "Could not save push preferences",
+    ar: "تعذّر حفظ تفضيلات الإشعارات الفورية",
+    fr: "Impossible d’enregistrer les préférences de notifications push",
+  },
+  {
+    en: "Invalid notification query",
+    ar: "طلب الاستعلام عن الإشعارات غير صالح",
+    fr: "Requête de notifications invalide",
+  },
+  {
+    en: "History cursor requires history mode",
+    ar: "يتطلب مؤشر السجل تفعيل وضع السجل",
+    fr: "Le curseur d’historique nécessite le mode historique",
+  },
 ];

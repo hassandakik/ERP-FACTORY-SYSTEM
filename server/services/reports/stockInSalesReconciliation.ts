@@ -39,7 +39,10 @@ function matchesFilters(
   },
   filters: StockInSalesReportFilters
 ): boolean {
-  if (filters.stockGroupIds.length > 0 && !filters.stockGroupIds.includes(Number(row.stockGroupId))) return false;
+  // Zod builds this as a number[]; checked again here so a repeated or raw
+  // query value can never reach the array methods.
+  const groupIds: unknown = filters.stockGroupIds;
+  if (Array.isArray(groupIds) && groupIds.length > 0 && !groupIds.includes(Number(row.stockGroupId))) return false;
   // See stockInSalesReportService: never trust the type of a query value.
   if (typeof filters.search !== "string" || !filters.search) return true;
   const needle = filters.search.toLocaleLowerCase();

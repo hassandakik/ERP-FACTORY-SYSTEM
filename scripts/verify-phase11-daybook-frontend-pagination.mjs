@@ -9,7 +9,7 @@ const ROOT = process.cwd();
 const read = (relativePath) => fs.readFile(path.join(ROOT, relativePath), "utf8");
 
 const [client, plugin, source] = await Promise.all([
-  read("client/src/lib/daybookPaginationClient.ts"),
+  readModuleFamily(path.join(ROOT, "client/src/lib/daybookPaginationClient.ts")),
   read("build/viteHeavyListPaginationPlugin.ts"),
   read("client/src/pages/factory/FactoryDaybook.tsx"),
 ]);

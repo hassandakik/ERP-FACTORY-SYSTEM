@@ -1,4 +1,4 @@
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { logger } from "../lib/logger";
 import {
@@ -17,11 +17,22 @@ export async function processPendingWebPush(): Promise<void> {
   if (running || !isWebPushConfigured()) return;
   running = true;
   try {
+    // A worker can disappear after its final send. Once that lease expires,
+    // retire the job without exceeding the same five-attempt retry budget.
+    await db
+      .update(notificationPushDeliveries)
+      .set({ status: "failed" })
+      .where(
+        and(
+          inArray(notificationPushDeliveries.status, ["pending", "retry", "sending"]),
+          lte(notificationPushDeliveries.nextAttemptAt, new Date()),
+          gte(notificationPushDeliveries.attempts, 5)
+        )
+      );
     // Avoid holding a database lock during external HTTP calls.
     const jobs = await db
       .select({
         id: notificationPushDeliveries.id,
-        attempts: notificationPushDeliveries.attempts,
         notificationId: notificationPushDeliveries.notificationId,
         subscriptionId: notificationPushDeliveries.subscriptionId,
         companyId: notifications.companyId,
@@ -41,16 +52,28 @@ export async function processPendingWebPush(): Promise<void> {
     for (const job of jobs) {
       const [claimed] = await db
         .update(notificationPushDeliveries)
-        .set({ status: "sending", attempts: job.attempts + 1, nextAttemptAt: new Date(Date.now() + 120_000) })
+        .set({
+          status: "sending",
+          attempts: sql`${notificationPushDeliveries.attempts} + 1`,
+          nextAttemptAt: new Date(Date.now() + 120_000),
+        })
         .where(
           and(
             eq(notificationPushDeliveries.id, job.id),
             inArray(notificationPushDeliveries.status, ["pending", "retry", "sending"]),
-            lte(notificationPushDeliveries.nextAttemptAt, new Date())
+            lte(notificationPushDeliveries.nextAttemptAt, new Date()),
+            lt(notificationPushDeliveries.attempts, 5)
           )
         )
-        .returning({ id: notificationPushDeliveries.id });
+        .returning({ id: notificationPushDeliveries.id, attempts: notificationPushDeliveries.attempts });
       if (!claimed) continue;
+      // The selected batch can be stale. The atomic claim owns one attempt;
+      // an expired worker must not overwrite a newer worker's outcome.
+      const ownedAttempt = and(
+        eq(notificationPushDeliveries.id, job.id),
+        eq(notificationPushDeliveries.attempts, claimed.attempts),
+        eq(notificationPushDeliveries.status, "sending")
+      );
       try {
         // Initial batch rows may be minutes old. Read revocation and account state
         // after claiming this job and immediately before the provider request.
@@ -74,10 +97,7 @@ export async function processPendingWebPush(): Promise<void> {
           device.userId !== job.recipientUserId ||
           job.companyId == null
         ) {
-          await db
-            .update(notificationPushDeliveries)
-            .set({ status: "cancelled" })
-            .where(eq(notificationPushDeliveries.id, job.id));
+          await db.update(notificationPushDeliveries).set({ status: "cancelled" }).where(ownedAttempt);
           continue;
         }
         const access = await db
@@ -86,10 +106,7 @@ export async function processPendingWebPush(): Promise<void> {
           .where(and(eq(userCompanyRoles.companyId, job.companyId), eq(userCompanyRoles.userId, device.userId)))
           .limit(1);
         if (!access.length) {
-          await db
-            .update(notificationPushDeliveries)
-            .set({ status: "cancelled" })
-            .where(eq(notificationPushDeliveries.id, job.id));
+          await db.update(notificationPushDeliveries).set({ status: "cancelled" }).where(ownedAttempt);
           continue;
         }
         // Re-check current user preference for each queued device delivery.
@@ -108,10 +125,7 @@ export async function processPendingWebPush(): Promise<void> {
           )
           .limit(1);
         if (isWebPushMuted(job.eventType, preferences)) {
-          await db
-            .update(notificationPushDeliveries)
-            .set({ status: "cancelled", lastError: null })
-            .where(eq(notificationPushDeliveries.id, job.id));
+          await db.update(notificationPushDeliveries).set({ status: "cancelled", lastError: null }).where(ownedAttempt);
           continue;
         }
         const code = await sendBrowserPush(
@@ -123,28 +137,34 @@ export async function processPendingWebPush(): Promise<void> {
           { notificationId: job.notificationId, companyId: job.companyId, title: job.title }
         );
         if (code === 404 || code === 410) {
-          await db
-            .update(notificationPushSubscriptions)
-            .set({ disabledAt: new Date() })
-            .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
-          await db
+          const [expired] = await db
             .update(notificationPushDeliveries)
             .set({ status: "expired" })
-            .where(eq(notificationPushDeliveries.id, job.id));
+            .where(ownedAttempt)
+            .returning({ id: notificationPushDeliveries.id });
+          if (expired) {
+            await db
+              .update(notificationPushSubscriptions)
+              .set({ disabledAt: new Date() })
+              .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
+          }
         } else if (code >= 200 && code < 300) {
-          await db
+          const [sent] = await db
             .update(notificationPushDeliveries)
             .set({ status: "sent", deliveredAt: new Date(), lastError: null })
-            .where(eq(notificationPushDeliveries.id, job.id));
-          await db
-            .update(notificationPushSubscriptions)
-            .set({ lastSuccessAt: new Date() })
-            .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
+            .where(ownedAttempt)
+            .returning({ id: notificationPushDeliveries.id });
+          if (sent) {
+            await db
+              .update(notificationPushSubscriptions)
+              .set({ lastSuccessAt: new Date() })
+              .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
+          }
         } else {
           throw new Error(`Push provider HTTP ${code}`);
         }
       } catch (error: unknown) {
-        const attempts = job.attempts + 1;
+        const attempts = claimed.attempts;
         await db
           .update(notificationPushDeliveries)
           .set({
@@ -152,7 +172,7 @@ export async function processPendingWebPush(): Promise<void> {
             nextAttemptAt: new Date(Date.now() + Math.min(3600, 30 * 2 ** attempts) * 1000),
             lastError: error instanceof Error ? error.message.slice(0, 200) : "Delivery error",
           })
-          .where(eq(notificationPushDeliveries.id, job.id));
+          .where(ownedAttempt);
       }
     }
   } finally {

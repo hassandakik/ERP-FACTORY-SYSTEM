@@ -1,7 +1,7 @@
 import { searchAny } from "@shared/searchNormalization";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { and, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
-
+import { reportFilters, summarizeStockInSalesRows, toMetrics } from "./stockInSalesReportServiceMetrics";
 import { db } from "../../db";
 import { calculateHistoricalLocationInventory } from "../../routes/helpers/inventoryHistoryHelpers";
 import {
@@ -20,7 +20,6 @@ import {
   addTransferItemFilters,
   buildPeriodKeyExpression,
   decimal,
-  divideOrZero,
   emptyMetrics,
   enumeratePeriodKeys,
   getAdjustmentRows,
@@ -29,13 +28,11 @@ import {
   getTransferInRows,
   keyForDate,
   previousDay,
-  toNumber,
   type AggregateRow,
   type HistoricalInventoryRow,
   type InventoryBalance,
   type MutableMetrics,
   type StockInSalesReportFilters,
-  type StockInSalesReportMetrics,
   type StockInSalesReportResult,
   type StockInSalesReportRow,
 } from "./stockInSalesReportServiceGetAdjustmentRows";
@@ -176,7 +173,10 @@ function mergeAggregateRows(
 }
 
 function historicalRowMatchesFilters(row: HistoricalInventoryRow, filters: StockInSalesReportFilters): boolean {
-  if (filters.stockGroupIds.length > 0 && !filters.stockGroupIds.includes(Number(row.stockGroupId))) return false;
+  // Zod builds this as a number[]; checked again here so a repeated or raw
+  // query value can never reach the array methods.
+  const groupIds: unknown = filters.stockGroupIds;
+  if (Array.isArray(groupIds) && groupIds.length > 0 && !groupIds.includes(Number(row.stockGroupId))) return false;
   // A string by now (the routes take the first value and parse it with Zod);
   // checked again so a repeated ?search= can never reach the string methods.
   if (typeof filters.search !== "string" || !filters.search) return true;
@@ -199,47 +199,6 @@ async function getOpeningBalance(filters: StockInSalesReportFilters, asOfDate: s
     }
   }
   return { quantity, value };
-}
-
-function toMetrics(metrics: MutableMetrics, opening: InventoryBalance): StockInSalesReportMetrics {
-  // Positive stock adjustments are part of Stock In and consumption adjustments
-  // are part of Stock Out. stockAdjustment* remains a net informational measure,
-  // so it must not be added again here.
-  const totalAvailableQty = opening.quantity.plus(metrics.stockInQty);
-  const closingStockQty = totalAvailableQty.minus(metrics.stockOutQty);
-  const closingStockValue = opening.value.plus(metrics.stockInValue).minus(metrics.stockOutValue);
-  return {
-    openingStockQty: toNumber(opening.quantity, 3),
-    openingStockValue: toNumber(opening.value, 2),
-    stockInQty: toNumber(metrics.stockInQty, 3),
-    stockInValue: toNumber(metrics.stockInValue, 2),
-    stockInAvgRate: toNumber(divideOrZero(metrics.stockInValue, metrics.stockInQty), 6),
-    stockAdjustmentQty: toNumber(metrics.stockAdjustmentQty, 3),
-    stockAdjustmentValue: toNumber(metrics.stockAdjustmentValue, 2),
-    totalAvailableQty: toNumber(totalAvailableQty, 3),
-    stockOutQty: toNumber(metrics.stockOutQty, 3),
-    stockOutValue: toNumber(metrics.stockOutValue, 2),
-    closingStockQty: toNumber(closingStockQty, 3),
-    closingStockValue: toNumber(closingStockValue, 2),
-    totalSales: toNumber(metrics.totalSales, 2),
-    costOfSales: toNumber(metrics.costOfSales, 2),
-    costProfit: toNumber(metrics.costProfit, 2),
-    avgProfitPerBale: toNumber(divideOrZero(metrics.costProfit, metrics.stockOutQty), 6),
-  };
-}
-
-function mutableFromPublicMetrics(metrics: StockInSalesReportMetrics): MutableMetrics {
-  return {
-    stockInQty: decimal(metrics.stockInQty),
-    stockInValue: decimal(metrics.stockInValue),
-    stockAdjustmentQty: decimal(metrics.stockAdjustmentQty),
-    stockAdjustmentValue: decimal(metrics.stockAdjustmentValue),
-    stockOutQty: decimal(metrics.stockOutQty),
-    stockOutValue: decimal(metrics.stockOutValue),
-    totalSales: decimal(metrics.totalSales),
-    costOfSales: decimal(metrics.costOfSales),
-    costProfit: decimal(metrics.costProfit),
-  };
 }
 
 export async function getStockInSalesReport(filters: StockInSalesReportFilters): Promise<StockInSalesReportResult> {
@@ -276,15 +235,7 @@ export async function getStockInSalesReport(filters: StockInSalesReportFilters):
     const zeroPublic = toMetrics(emptyMetrics(), { quantity: ZERO, value: ZERO });
     return {
       generatedAt: new Date().toISOString(),
-      filters: {
-        startDate: filters.startDate,
-        endDate: filters.endDate,
-        grouping: filters.grouping,
-        profitFilter: filters.profitFilter,
-        locationIds: filters.locationIds,
-        stockGroupIds: filters.stockGroupIds,
-        search: filters.search,
-      },
+      filters: reportFilters(filters),
       summary: zeroPublic,
       rows: [],
       rowCount: 0,
@@ -327,44 +278,11 @@ export async function getStockInSalesReport(filters: StockInSalesReportFilters):
   );
   const rows = [...filteredChronologicalRows].sort((a, b) => b.periodKey.localeCompare(a.periodKey));
 
-  let summary: StockInSalesReportMetrics;
-  if (filteredChronologicalRows.length === 0) {
-    summary = toMetrics(emptyMetrics(), { quantity: ZERO, value: ZERO });
-  } else {
-    const first = filteredChronologicalRows[0];
-    const last = filteredChronologicalRows[filteredChronologicalRows.length - 1];
-    const summaryAccumulator = filteredChronologicalRows.reduce<MutableMetrics>((total, row) => {
-      const mutable = mutableFromPublicMetrics(row);
-      total.stockInQty = total.stockInQty.plus(mutable.stockInQty);
-      total.stockInValue = total.stockInValue.plus(mutable.stockInValue);
-      total.stockAdjustmentQty = total.stockAdjustmentQty.plus(mutable.stockAdjustmentQty);
-      total.stockAdjustmentValue = total.stockAdjustmentValue.plus(mutable.stockAdjustmentValue);
-      total.stockOutQty = total.stockOutQty.plus(mutable.stockOutQty);
-      total.stockOutValue = total.stockOutValue.plus(mutable.stockOutValue);
-      total.totalSales = total.totalSales.plus(mutable.totalSales);
-      total.costOfSales = total.costOfSales.plus(mutable.costOfSales);
-      total.costProfit = total.costProfit.plus(mutable.costProfit);
-      return total;
-    }, emptyMetrics());
-    summary = toMetrics(summaryAccumulator, {
-      quantity: decimal(first.openingStockQty),
-      value: decimal(first.openingStockValue),
-    });
-    summary.closingStockQty = last.closingStockQty;
-    summary.closingStockValue = last.closingStockValue;
-  }
+  const summary = summarizeStockInSalesRows(filteredChronologicalRows);
 
   return {
     generatedAt: new Date().toISOString(),
-    filters: {
-      startDate: filters.startDate,
-      endDate: filters.endDate,
-      grouping: filters.grouping,
-      profitFilter: filters.profitFilter,
-      locationIds: filters.locationIds,
-      stockGroupIds: filters.stockGroupIds,
-      search: filters.search,
-    },
+    filters: reportFilters(filters),
     summary,
     rows,
     rowCount: rows.length,

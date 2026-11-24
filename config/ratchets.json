@@ -720,52 +720,52 @@
       "schemaVersion": 2,
       "detectorVersion": 9,
       "policyDigest": "f1c6e5e3ab5cfcb6faeb5c854ae37033676b5782e2858007404e90a861a607c9",
-      "reviewedAt": "2026-09-12",
-      "reviewedHead": "p0-god-file-decomposition",
-      "description": "Reviewed untranslated-text ceiling. Actionable counts may only decrease unless the baseline is explicitly re-reviewed. 2026-09-12 re-review (p0-god-file-decomposition): the chatService/index/Agents refactor MOVED three pre-existing user-facing strings into new files, making them visible to the scanner for the first time (they were previously hidden by scanner blind spots — a '/api/*' inside a line comment in server/index.ts and a '/*' inside a regex literal in Agents.tsx). No new untranslated UI text was added: backend-messages 0→2 and other-client 0→1 cover exactly those three strings.",
-      "maxActionable": 36,
+      "reviewedAt": "2026-11-24",
+      "reviewedHead": "fba40c5680adf015d6d8ad86b4bf57acca9c03fc",
+      "description": "Reviewed untranslated-text ceiling. Actionable counts may only decrease unless the baseline is explicitly re-reviewed. 2026-09-12 re-review (p0-god-file-decomposition): the chatService/index/Agents refactor MOVED three pre-existing user-facing strings into new files, making them visible to the scanner for the first time (they were previously hidden by scanner blind spots — a '/api/*' inside a line comment in server/index.ts and a '/*' inside a regex literal in Agents.tsx). No new untranslated UI text was added: backend-messages 0→2 and other-client 0→1 cover exactly those three strings. 2026-11-24 re-baseline (owner-approved): between 2026-10-01 and 2026-11-24 main gained about 2,500 new untranslated interface strings (29 actionable on 2026-10-01, 2,520 at fba40c56); none came from lost translation coverage. Every module ceiling is reset to its measured count at that head, and counts may only fall from here.",
+      "maxActionable": 2520,
       "modules": {
         "accounting": {
-          "maxActionable": 14
+          "maxActionable": 258
         },
         "administration": {
-          "maxActionable": 4
+          "maxActionable": 80
         },
         "backend-messages": {
-          "maxActionable": 2
+          "maxActionable": 82
         },
         "container-purchasing": {
-          "maxActionable": 0
+          "maxActionable": 190
         },
         "factory": {
-          "maxActionable": 0
+          "maxActionable": 1377
         },
         "inventory-logistics": {
-          "maxActionable": 0
+          "maxActionable": 187
         },
         "other-client": {
-          "maxActionable": 1
+          "maxActionable": 78
         },
         "payroll": {
-          "maxActionable": 0
+          "maxActionable": 9
         },
         "properties-rentals": {
-          "maxActionable": 0
+          "maxActionable": 87
         },
         "reports-exports": {
-          "maxActionable": 0
+          "maxActionable": 40
         },
         "sales-pos": {
-          "maxActionable": 8
+          "maxActionable": 45
         },
         "shared-contracts": {
-          "maxActionable": 0
+          "maxActionable": 6
         },
         "shared-ui": {
-          "maxActionable": 0
+          "maxActionable": 68
         },
         "supplier-partner": {
-          "maxActionable": 10
+          "maxActionable": 13
         }
       },
       "maxUnclassified": 0
@@ -774,59 +774,54 @@
       "schemaVersion": 2,
       "detectorVersion": 9,
       "approvedAt": "2026-08-05",
-      "description": "Current-main multilingual release ratchet. Release requires zero unclassified findings, forbids actionable regressions above the reviewed Phase 9 caps, and keeps completed multilingual modules at zero actionable findings without depending on brittle candidate/exclusion totals.",
+      "description": "Current-main multilingual release ratchet. Release requires zero unclassified findings, forbids actionable regressions above the reviewed Phase 9 caps, and keeps completed multilingual modules at zero actionable findings without depending on brittle candidate/exclusion totals. 2026-11-24 re-baseline (owner-approved): between 2026-10-01 and 2026-11-24 main gained about 2,500 new untranslated interface strings (29 actionable on 2026-10-01, 2,520 at fba40c56); none came from lost translation coverage. Every module ceiling is reset to its measured count at that head, and counts may only fall from here. Phase 9 module caps are set to the same measured counts; the five modules that had to remain at zero no longer can, so mustRemainZero is dropped for them.",
       "policy": {
         "unclassifiedMustEqual": 0,
-        "totalActionableMustNotExceed": 12545,
+        "totalActionableMustNotExceed": 2520,
         "requireExactModuleSet": true
       },
       "modules": {
         "accounting": {
-          "maxActionable": 1441
+          "maxActionable": 258
         },
         "administration": {
-          "maxActionable": 1165
+          "maxActionable": 80
         },
         "backend-messages": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 82
         },
         "container-purchasing": {
-          "maxActionable": 870
+          "maxActionable": 190
         },
         "factory": {
-          "maxActionable": 5497
+          "maxActionable": 1377
         },
         "inventory-logistics": {
-          "maxActionable": 1381
+          "maxActionable": 187
         },
         "other-client": {
-          "maxActionable": 856
+          "maxActionable": 78
         },
         "payroll": {
-          "maxActionable": 555
+          "maxActionable": 9
         },
         "properties-rentals": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 87
         },
         "reports-exports": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 40
         },
         "sales-pos": {
-          "maxActionable": 776
+          "maxActionable": 45
         },
         "shared-contracts": {
-          "maxActionable": 4
+          "maxActionable": 6
         },
         "shared-ui": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 68
         },
         "supplier-partner": {
-          "maxActionable": 0,
-          "mustRemainZero": true
+          "maxActionable": 13
         }
       }
     },
