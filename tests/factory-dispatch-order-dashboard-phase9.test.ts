@@ -2,13 +2,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const read = (relative: string) => fs.readFileSync(path.join(process.cwd(), relative), "utf8");
 const data = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts");
 const history = read("server/routes/factory/customer-orders/loadingDispatchOrderHistoryData.ts");
 const routes = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewRoutes.ts");
 const workbook = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewWorkbook.ts");
-const ui = read("client/src/pages/factory/FactoryDispatchOrderDashboard.tsx");
+const ui = readModuleFamily(path.join(process.cwd(), "client/src/pages/factory/FactoryDispatchOrderDashboard.tsx"));
 const parent = read("client/src/pages/factory/FactoryLoadingDispatch.tsx");
 const overview = read("client/src/pages/factory/FactoryLoadingDispatchOverview.tsx");
 const accessManifest = read("config/route-access-manifest.json");

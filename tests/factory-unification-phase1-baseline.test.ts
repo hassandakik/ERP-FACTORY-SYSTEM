@@ -34,7 +34,9 @@ function registryFromSource(): BaselineRegistryPage[] {
     "shared/factoryAccessPagesPrimary.ts",
     "shared/factoryAccessPagesFinanceOther.ts",
   ]
-    .map((file) => readFileSync(file, "utf8"))
+    .map((file) =>
+      file === "shared/factoryAccessPagesFinanceOther.ts" ? readModuleFamily(file) : readFileSync(file, "utf8")
+    )
     .join("\n");
   const keys = [...source.matchAll(/^\s*key:\s*"(factory\/[^"]+)"/gm)];
   return keys.map((item, index) => {

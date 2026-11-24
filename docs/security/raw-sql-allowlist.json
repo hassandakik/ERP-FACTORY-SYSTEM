@@ -1793,17 +1793,17 @@
       "dynamicInputs": [
         {
           "expression": "BANK_OWNED_LINE",
-          "source": "BANK_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"bank_account_id\") module constant at server/storage/accounting/vouchers.ts:45.",
+          "source": "BANK_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"bank_account_id\") module constant at server/storage/accounting/vouchersHelpers.ts:10, imported into server/storage/accounting/vouchers.ts.",
           "validation": "higherPriorityTargetsAbsent (server/services/accounting/balances/partyLineRules.ts:132) checks alias against /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ and emits `ve.<col> IS NULL` for columns from the const NON_CUSTOMER_TARGET_COLUMNS tuple (partyLineRules.ts:31); `column` is typed PartyTargetColumn and passed as a literal."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesByBankAccount (server/storage/accounting/vouchers.ts:161-164) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesByBankAccount (server/storage/accounting/vouchers.ts:95-98) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesByBankAccount (server/storage/accounting/vouchers.ts:153-160) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesByBankAccount (server/storage/accounting/vouchers.ts:87-94) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -2227,17 +2227,17 @@
       "dynamicInputs": [
         {
           "expression": "ledgerMatch",
-          "source": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId) at server/storage/accounting/vouchers.ts:82 (server/services/rental/hadiRentExpenseConsolidation.ts:19).",
+          "source": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId) at server/storage/accounting/vouchers.ts:16 (server/services/rental/hadiRentExpenseConsolidation.ts:19).",
           "validation": "companyId/ledgerAccountId are only compared (!==) with the frozen HADI_ERP_RENT_MERGE constants (hadiRentExpenseConsolidation.ts:10-16) and never interpolated; the output is either `ve.ledger_account_id = $1` or the same plus the integer constants 881/1, all code-owned. ledgerAccountId itself is bound as $1."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesByLedger (server/storage/accounting/vouchers.ts:95-98) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesByLedger (server/storage/accounting/vouchers.ts:31-34) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesByLedger (server/storage/accounting/vouchers.ts:83-91) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesByLedger (server/storage/accounting/vouchers.ts:18-25) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -4023,17 +4023,17 @@
       "dynamicInputs": [
         {
           "expression": "SUPPLIER_OWNED_LINE",
-          "source": "SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"supplier_id\") module constant at server/storage/accounting/vouchers.ts:263.",
+          "source": "SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"supplier_id\") module constant at server/storage/accounting/vouchersHelpers.ts:22, imported into server/storage/accounting/vouchers.ts.",
           "validation": "higherPriorityTargetsAbsent (server/services/accounting/balances/partyLineRules.ts:132) checks alias against /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ and emits `ve.<col> IS NULL` for columns from the const NON_CUSTOMER_TARGET_COLUMNS tuple (partyLineRules.ts:31); `column` is typed PartyTargetColumn and passed as a literal."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesBySupplier (server/storage/accounting/vouchers.ts:273-276) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesBySupplier (server/storage/accounting/vouchers.ts:199-202) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesBySupplier (server/storage/accounting/vouchers.ts:277-284) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesBySupplier (server/storage/accounting/vouchers.ts:203-210) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -4760,17 +4760,17 @@
       "dynamicInputs": [
         {
           "expression": "EMPLOYEE_OWNED_LINE",
-          "source": "EMPLOYEE_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"employee_id\") module constant at server/storage/accounting/vouchers.ts:47.",
+          "source": "EMPLOYEE_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"employee_id\") module constant at server/storage/accounting/vouchersHelpers.ts:12, imported into server/storage/accounting/vouchers.ts.",
           "validation": "higherPriorityTargetsAbsent (server/services/accounting/balances/partyLineRules.ts:132) checks alias against /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ and emits `ve.<col> IS NULL` for columns from the const NON_CUSTOMER_TARGET_COLUMNS tuple (partyLineRules.ts:31); `column` is typed PartyTargetColumn and passed as a literal."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesByEmployee (server/storage/accounting/vouchers.ts:330-333) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesByEmployee (server/storage/accounting/vouchers.ts:256-259) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesByEmployee (server/storage/accounting/vouchers.ts:334-341) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesByEmployee (server/storage/accounting/vouchers.ts:260-267) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -9328,17 +9328,17 @@
       "dynamicInputs": [
         {
           "expression": "FIXED_ASSET_OWNED_LINE",
-          "source": "FIXED_ASSET_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"fixed_asset_id\") module constant at server/storage/accounting/vouchers.ts:46.",
+          "source": "FIXED_ASSET_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"fixed_asset_id\") module constant at server/storage/accounting/vouchersHelpers.ts:11, imported into server/storage/accounting/vouchers.ts.",
           "validation": "higherPriorityTargetsAbsent (server/services/accounting/balances/partyLineRules.ts:132) checks alias against /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ and emits `ve.<col> IS NULL` for columns from the const NON_CUSTOMER_TARGET_COLUMNS tuple (partyLineRules.ts:31); `column` is typed PartyTargetColumn and passed as a literal."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesByFixedAsset (server/storage/accounting/vouchers.ts:217-220) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesByFixedAsset (server/storage/accounting/vouchers.ts:151-154) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesByFixedAsset (server/storage/accounting/vouchers.ts:209-216) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesByFixedAsset (server/storage/accounting/vouchers.ts:143-150) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],

@@ -2,6 +2,7 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const ROOT = process.cwd();
 const read = (file) => fs.readFile(path.join(ROOT, file), "utf8");
@@ -11,7 +12,7 @@ const factoryShell = await read("client/src/app/FactoryShell.tsx");
 const stockEntry = await read("client/src/pages/factory/BaleStockEntry.tsx");
 const dailySummary = await read("client/src/pages/factory/bale-stock-entry/DailyStockSummary.tsx");
 const scanner = await read("client/src/pages/factory/bale-stock-entry/StockEntryScanner.tsx");
-const cart = await read("client/src/pages/factory/bale-stock-entry/StockEntryCart.tsx");
+const cart = readModuleFamily(path.join(ROOT, "client/src/pages/factory/bale-stock-entry/StockEntryCart.tsx"));
 const sidebar = await read("client/src/pages/factory/bale-stock-entry/StockEntrySidebar.tsx");
 const failures = [];
 

@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import type { ItemGroup, PLBasis, PLFilter, SalesReportItem, VoucherGroup } from "./types";
+import type { PLBasis, PLFilter, SalesReportItem } from "./types";
 import { LOCATION_PALETTE } from "./utils";
+import { groupItemsByStockItem, groupItemsByVoucher } from "./useSalesReportDetailModelHelpers";
 
 export function useSalesReportDetailModel() {
   const handleBack = useBackToParent();
@@ -89,68 +90,7 @@ export function useSalesReportDetailModel() {
   });
 
   // Group items by stock item name
-  const itemGroupMap = new Map<number, ItemGroup>();
-  filteredItems.forEach((item) => {
-    if (!itemGroupMap.has(item.stockItemId)) {
-      itemGroupMap.set(item.stockItemId, {
-        stockItemId: item.stockItemId,
-        stockItemName: item.stockItemName,
-        stockItemCode: item.stockItemCode,
-        totalQty: 0,
-        totalSales: 0,
-        totalCost: 0,
-        totalConfiguredCost: 0,
-        costProfit: 0,
-        configuredProfit: 0,
-        locationBreakdown: [],
-      });
-    }
-    const g = itemGroupMap.get(item.stockItemId)!;
-    const qty = parseFloat(item.quantity);
-    g.totalQty += qty;
-    g.totalSales += parseFloat(item.totalSales || "0");
-    g.totalCost += parseFloat(item.totalCost || "0");
-    g.totalConfiguredCost += item.totalConfiguredCost || 0;
-    g.costProfit += parseFloat(item.costProfit || "0");
-    g.configuredProfit += item.configuredProfit || 0;
-
-    // Also track per-location breakdown within this item group
-    // In all-companies mode, use composite key so same-named locations across companies are separate
-    const locKey = allCompanies
-      ? `${item.companyId ?? "?"}-${item.locationId ?? "no-location"}`
-      : String(item.locationId ?? "no-location");
-    const locDisplayName = item.locationName || "No Location";
-    let locSummary = g.locationBreakdown.find((l) => l.locationKey === locKey);
-    if (!locSummary) {
-      locSummary = {
-        locationKey: locKey,
-        locationId: item.locationId,
-        locationName: locDisplayName,
-        totalQty: 0,
-        totalSales: 0,
-        totalCost: 0,
-        totalConfiguredCost: 0,
-        costProfit: 0,
-        configuredProfit: 0,
-        items: [],
-      };
-      g.locationBreakdown.push(locSummary);
-    }
-    locSummary.totalQty += qty;
-    locSummary.totalSales += parseFloat(item.totalSales || "0");
-    locSummary.totalCost += parseFloat(item.totalCost || "0");
-    locSummary.totalConfiguredCost += item.totalConfiguredCost || 0;
-    locSummary.costProfit += parseFloat(item.costProfit || "0");
-    locSummary.configuredProfit += item.configuredProfit || 0;
-    locSummary.items.push(item);
-  });
-
-  const itemGroups = Array.from(itemGroupMap.values()).sort((a, b) => a.stockItemName.localeCompare(b.stockItemName));
-
-  // Sort location breakdowns alphabetically
-  itemGroups.forEach((g) => {
-    g.locationBreakdown.sort((a, b) => a.locationName.localeCompare(b.locationName));
-  });
+  const itemGroups = groupItemsByStockItem(filteredItems, allCompanies);
 
   // Build a stable color map for all unique locations (all companies view or multiple locations)
   const allLocKeys = Array.from(
@@ -222,39 +162,7 @@ export function useSalesReportDetailModel() {
     return true;
   });
 
-  const voucherGroupMap = new Map<number, VoucherGroup>();
-  baseFilteredItems.forEach((item) => {
-    if (!voucherGroupMap.has(item.voucherId)) {
-      voucherGroupMap.set(item.voucherId, {
-        voucherId: item.voucherId,
-        voucherNumber: item.voucherNumber,
-        voucherDate: item.voucherDate,
-        createdAt: item.createdAt,
-        locationName: item.locationName || "No Location",
-        totalQty: 0,
-        totalSales: 0,
-        totalCost: 0,
-        totalConfiguredCost: 0,
-        costProfit: 0,
-        configuredProfit: 0,
-        items: [],
-      });
-    }
-    const g = voucherGroupMap.get(item.voucherId)!;
-    g.totalQty += parseFloat(item.quantity);
-    g.totalSales += parseFloat(item.totalSales || "0");
-    g.totalCost += parseFloat(item.totalCost || "0");
-    g.totalConfiguredCost += item.totalConfiguredCost || 0;
-    g.costProfit += parseFloat(item.costProfit || "0");
-    g.configuredProfit += item.configuredProfit || 0;
-    g.items.push(item);
-    // Use the most common location name (set from first item, good enough)
-    if (g.items.length === 1) g.locationName = item.locationName || "No Location";
-  });
-
-  const allVoucherGroups = Array.from(voucherGroupMap.values()).sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
+  const allVoucherGroups = groupItemsByVoucher(baseFilteredItems);
 
   const voucherGroups = allVoucherGroups.filter((vg) => {
     if (plFilter === "all") return true;

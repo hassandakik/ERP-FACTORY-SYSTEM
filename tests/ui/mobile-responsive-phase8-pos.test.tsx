@@ -197,7 +197,7 @@ describe("Mobile responsiveness Phase 8 POS", () => {
 
   it("keeps the new POS chrome scoped to themes and existing seasonal settings", () => {
     const sidebar = readModuleFamily(resolve(process.cwd(), "client/src/styles/pos-sidebar-modern.css"));
-    const orders = source("client/src/styles/pos-orders-premium.css");
+    const orders = readModuleFamily(resolve(process.cwd(), "client/src/styles/pos-orders-premium.css"));
     const shell = source("client/src/app/PosShell.tsx");
     expect(sidebar).toContain('html.dark [data-pos-shell="true"]');
     expect(sidebar).toContain('[data-pos-sidebar="modern"]');

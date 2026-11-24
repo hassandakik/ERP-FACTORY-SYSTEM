@@ -1,26 +1,8 @@
 import { pool } from "../../db";
+import { retailDashboardParams, retailDashboardResult } from "./retailReportingResult";
+import type { RetailReportFilters } from "./retailReportingTypes";
 
-export interface RetailReportFilters {
-  companyId: number;
-  from: Date;
-  to: Date;
-  locationId?: number;
-  slowMovingDays?: number;
-  limit?: number;
-}
-
-const numberValue = (value: unknown): number => {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-
-const mapNumericFields = <T extends Record<string, unknown>>(row: T, fields: string[]): T => {
-  const next = { ...row };
-  for (const field of fields) {
-    (next as Record<string, unknown>)[field] = numberValue(row[field]);
-  }
-  return next;
-};
+export type { RetailReportFilters } from "./retailReportingTypes";
 
 // Damaged refunds reverse revenue and tax but do not restore sellable stock
 // or reverse the COGS of goods written off. A zero-delta audit movement records
@@ -45,23 +27,10 @@ export async function getRetailDashboard(filters: RetailReportFilters) {
   const limit = Math.min(Math.max(filters.limit ?? 10, 1), 50);
   const financialLocation = financialLocationPredicate(filters.locationId);
   const inventoryLocation = inventoryLocationPredicate(filters.locationId);
-  const inventoryParams: unknown[] = filters.locationId ? [filters.companyId, filters.locationId] : [filters.companyId];
-  const financialParams: unknown[] = filters.locationId
-    ? [filters.companyId, filters.from, filters.to, filters.locationId]
-    : [filters.companyId, filters.from, filters.to];
-  const slowMovingParams: unknown[] = filters.locationId
-    ? [filters.companyId, filters.locationId, slowMovingDays]
-    : [filters.companyId, slowMovingDays];
+  const { inventoryParams, financialParams, slowMovingParams } = retailDashboardParams(filters, slowMovingDays);
   const slowMovingDaysParam = filters.locationId ? 3 : 2;
 
-  const [
-    inventorySummaryResult,
-    financialSummaryResult,
-    rankingsResult,
-    lowStockResult,
-    outOfStockResult,
-    slowMovingResult,
-  ] = await Promise.all([
+  const results = await Promise.all([
     pool.query(
       `WITH catalog AS (
          SELECT
@@ -323,56 +292,7 @@ export async function getRetailDashboard(filters: RetailReportFilters) {
     ),
   ]);
 
-  const inventorySummary = mapNumericFields(inventorySummaryResult.rows[0] ?? {}, [
-    "inventory_quantity",
-    "inventory_value",
-    "product_count",
-    "variant_count",
-    "low_stock_count",
-    "out_of_stock_count",
-  ]);
-  const financialSummary = mapNumericFields(financialSummaryResult.rows[0] ?? {}, [
-    "revenue",
-    "tax_collected",
-    "discount_given",
-    "customer_count",
-    "cogs",
-    "gross_profit",
-    "units_sold",
-    "sale_lines",
-  ]);
-  const rankings = (rankingsResult.rows[0]?.rankings ?? {
-    products: [],
-    brands: [],
-    sizes: [],
-    locations: [],
-  }) as Record<string, Array<Record<string, unknown>>>;
-
-  for (const group of ["products", "brands", "sizes", "locations"]) {
-    rankings[group] = (rankings[group] ?? []).map((row) =>
-      mapNumericFields(row, ["product_id", "location_id", "quantity", "revenue", "cogs", "profit"])
-    );
-  }
-
-  return {
-    period: {
-      from: filters.from.toISOString(),
-      to: filters.to.toISOString(),
-      locationId: filters.locationId ?? null,
-    },
-    summary: { ...inventorySummary, ...financialSummary },
-    bestSellingProducts: rankings.products,
-    bestSellingBrands: rankings.brands,
-    bestSellingSizes: rankings.sizes,
-    salesByLocation: rankings.locations,
-    lowStock: lowStockResult.rows.map((row) =>
-      mapNumericFields(row, ["product_id", "variant_id", "location_id", "quantity", "threshold"])
-    ),
-    outOfStock: outOfStockResult.rows.map((row) => mapNumericFields(row, ["product_id", "variant_id", "quantity"])),
-    slowMoving: slowMovingResult.rows.map((row) => mapNumericFields(row, ["product_id", "variant_id", "quantity"])),
-    profitByProduct: rankings.products,
-    profitByBrand: rankings.brands,
-  };
+  return retailDashboardResult(filters, results);
 }
 
 export { runRetailAudit, type RetailAuditIssue } from "./retailAudit";

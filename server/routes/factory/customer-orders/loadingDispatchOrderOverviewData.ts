@@ -10,6 +10,9 @@ import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { MoneyDecimal, sumMoney } from "../../../lib/money";
+import type { FactoryDispatchOrderOverview } from "./loadingDispatchOrderOverviewDataTypes";
+
+export type { FactoryDispatchOrderOverview } from "./loadingDispatchOrderOverviewDataTypes";
 
 const rows=async (tx:DbTransaction,stmt:ReturnType<typeof sql>)=>
   resultRows(await tx.execute(stmt));
@@ -20,49 +23,6 @@ const amt=(v:unknown)=>new MoneyDecimal(str(v??"0"));
 const amount=(v:unknown)=>amt(v).toDecimalPlaces(2).toFixed(2);
 const stamp=(v:unknown)=>v===null||v===undefined?null:new Date(String(v)).toISOString();
 const moneySum=(items:unknown[])=>sumMoney(items.map(amt)).toDecimalPlaces(2).toFixed(2);
-
-export interface FactoryDispatchOrderOverview {
-  generatedAt:string;
-  schemaReady:boolean;
-  companyId:number;
-  order:{
-    id:number;status:string;containerNumber:string|null;customerName:string|null;
-    invoiceNumber:string|null;grandTotal:string;deleted:boolean;
-  };
-  summary:{
-    tripCount:number;closedTrips:number;openTrips:number;
-    originalLoadingBales:number;scannedBales:number;uniqueScannedBales:number;
-    unshippedBales:number;unexpectedScannedBales:number;
-    goodsSubtotal:string|null;billableCharges:string|null;
-    discounts:string|null;tripCustomerTotal:string|null;
-    originalOrderCharges:string|null;invoiceTotal:string|null;
-    internalExpenses:string|null;generatedPoFiles:number;
-    signed:boolean;finalized:boolean;invoiceConsistent:boolean;
-  };
-  invoice:{
-    status:string;invoiceNumber:string|null;signedAt:string|null;
-    signedBy:string|null;finalizedAt:string|null;
-    includedPostingIds:string[];finalizationVoucherIds:string[];
-  }|null;
-  trips:Array<{
-    id:string;dispatchNumber:number;status:string;notes:string|null;
-    closedAt:string|null;scannedBales:number;scannedWeightKg:string;
-    financialStatus:string;postingRevision:number;postingId:string|null;
-    goodsSubtotal:string|null;billableCharges:string|null;discounts:string|null;
-    customerTotal:string|null;postedAt:string|null;
-    exportedAt:string|null;poNumber:string|null;
-    erpContainerNumber:string|null;supplierCode:string|null;
-    erpImportStatus:"NOT_TRACKED_MANUAL"|"NOT_EXPORTED";
-  }>;
-  charges:Array<{
-    id:string;dispatchId:string|null;dispatchNumber:number|null;
-    name:string;kind:"BILLABLE"|"DISCOUNT"|"INTERNAL"|"ORDER";
-    amount:string;accountCode:string|null;accountName:string|null;
-    offsetAccountCode:string|null;postedVoucherId:string|null;
-    status:"POSTED"|"DRAFT"|"UNLINKED";
-  }>;
-  notices:string[];
-}
 
 export async function loadFactoryDispatchOrderOverviewTx(
   tx:DbTransaction,companyId:number,orderId:number

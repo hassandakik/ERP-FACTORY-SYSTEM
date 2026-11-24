@@ -1,58 +1,22 @@
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { logger } from "../../lib/logger";
-import {
-  pn,
-  money,
-  validateMigrationPair,
-  requireCompletedAction,
-  createRun,
-  completeRun,
-  failRun,
-  trackRow,
-  linkSourceRow,
-  loadStockItemMap,
-  loadTargetAccounts,
-  loadSourceAccounts,
-  resolveSupplier,
-  findExistingContainerLink,
-} from "./spMigrationPhase2Common";
+import { pn, money, trackRow, linkSourceRow } from "./spMigrationPhase2Common";
+import { resolveSupplier, findExistingContainerLink } from "./spMigrationPhase2Common";
 import { getContainerChargeCandidates, getSourceContainerLines, upsertChargeMapping } from "./spMigrationPhase2Charges";
 import { resultRows, firstRow } from "../../lib/queryResult";
+import { containersFail, containersFinish, containersLoad, containersStart } from "./spMigrationPhase2ContainersSteps";
 
 export async function importContainers(req: Request, res: Response): Promise<Response | void> {
-  const pair = await validateMigrationPair(req, res, true);
-  if (!pair) return;
-  const dependencyError = await requireCompletedAction(pair.sourceId, pair.targetId, "gc_containers");
-  if (dependencyError) return res.status(409).json({ message: dependencyError });
-
-  const runId = await createRun(
-    pair.sourceId,
-    pair.targetId,
-    "gc_containers",
-    `Phase 2 | User: ${req.session?.userId ?? "unknown"} | Source: ${pair.sourceCompany.name} | Target: ${pair.targetCompany.name}`
-  );
-
+  const started = await containersStart(req, res);
+  if (started.done) return started.value;
+  const { pair, runId } = started;
   let rowsCreated = 0;
   const warnings: string[] = [];
-  const summary: string[] = [];
-
   try {
-    const stockItemMap = await loadStockItemMap(pair.sourceId, pair.targetId);
-    const sourceAccounts = await loadSourceAccounts(pair.sourceId);
-    const targetAccounts = await loadTargetAccounts(pair.targetId);
-    const otwAssetAccount = targetAccounts.bySubType.get("sp_goods_otw");
-    const otwClearingAccount = targetAccounts.bySubType.get("sp_otw_clearing");
-
-    const sourceContainersResult = await db.execute(sql`
-      SELECT c.*, s.legal_name AS source_supplier_name
-      FROM containers c
-      LEFT JOIN suppliers s ON s.id = c.supplier_id
-      WHERE c.company_id = ${pair.sourceId}
-      ORDER BY c.import_date ASC, c.id ASC
-    `);
-
+    const loaded = await containersLoad(pair);
+    const { stockItemMap, sourceAccounts, targetAccounts } = loaded;
+    const { otwAssetAccount, otwClearingAccount, sourceContainersResult } = loaded;
     let containersCreated = 0;
     let containersUpgraded = 0;
     let linesCreated = 0;
@@ -64,7 +28,6 @@ export async function importContainers(req: Request, res: Response): Promise<Res
     let chargeMapped = 0;
     let chargeReview = 0;
     let chargeUnmapped = 0;
-
     for (const sourceContainer of resultRows<{
       id: number;
       supplier_id: number | null;
@@ -318,60 +281,20 @@ export async function importContainers(req: Request, res: Response): Promise<Res
         else chargeUnmapped++;
       }
     }
-
-    summary.push(
-      `${containersCreated} container(s) created; ${containersUpgraded} existing migrated container(s) upgraded.`
-    );
-    summary.push(`${supplierMatched} supplier link(s) matched automatically; ${supplierUnmatched} unresolved.`);
-    summary.push(
-      `${linesCreated} container line(s) created; ${linesUnresolved} container(s) still have no recoverable line source.`
-    );
-    summary.push(
-      `${otwVouchersCreated} OTW voucher(s) created; ${otwVouchersReused} existing OTW voucher(s) linked/reused.`
-    );
-    summary.push(
-      `${chargeMapped} charge mapping(s) exact; ${chargeReview} default/review mapping(s); ${chargeUnmapped} unmapped.`
-    );
-
-    if (chargeReview || chargeUnmapped) {
-      warnings.push("Review defaulted and unmapped container charges before production cutover.");
-    }
-    warnings.push(
-      "Offloaded container stock remains supplied by Step 5 opening stock; Phase 2 does not duplicate stock movements."
-    );
-
-    await completeRun(runId, rowsCreated, `Charge review: ${chargeReview}; unmapped: ${chargeUnmapped}`);
-    return res.json({
-      success: true,
-      runId,
-      rowsCreated,
-      summary,
-      warnings: Array.from(new Set(warnings)),
-      reconciliation: {
-        containersCreated,
-        containersUpgraded,
-        supplierMatched,
-        supplierUnmatched,
-        linesCreated,
-        linesUnresolved,
-        otwVouchersCreated,
-        otwVouchersReused,
-        chargeMapped,
-        chargeReview,
-        chargeUnmapped,
-      },
+    return await containersFinish(res, runId, rowsCreated, warnings, {
+      containersCreated,
+      containersUpgraded,
+      supplierMatched,
+      supplierUnmatched,
+      linesCreated,
+      linesUnresolved,
+      otwVouchersCreated,
+      otwVouchersReused,
+      chargeMapped,
+      chargeReview,
+      chargeUnmapped,
     });
   } catch (error) {
-    await failRun(runId, error);
-    logger.error("[SP Phase 2] Container migration failed", {
-      error,
-      runId,
-      sourceId: pair.sourceId,
-      targetId: pair.targetId,
-    });
-    return res.status(500).json({
-      message: `Container migration failed: ${error instanceof Error ? error.message : String(error)}`,
-      runId,
-    });
+    return await containersFail(res, runId, pair, error);
   }
 }

@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
 const { createLocalMode } = require('./offline/localMode');
+const { buildApplicationMenu } = require('./mainMenu');
 
 const APP_URL = 'https://www.hmdinternationalgroup.com';
 const APP_NAME = 'ERP Warehouse';
@@ -202,105 +203,18 @@ function createWindow() {
 }
 
 function buildMenu() {
-  const template = [
-    {
-      label: 'File',
-      submenu: [
-        {
-          label: 'Reload',
-          accelerator: 'CmdOrCtrl+R',
-          click: () => mainWindow && mainWindow.webContents.reload(),
-        },
-        {
-          label: 'Force Reload',
-          accelerator: 'CmdOrCtrl+Shift+R',
-          click: () => mainWindow && mainWindow.webContents.reloadIgnoringCache(),
-        },
-        { type: 'separator' },
-        {
-          label: 'Exit',
-          accelerator: 'Alt+F4',
-          click: () => app.quit(),
-        },
-      ],
-    },
-    {
-      label: 'View',
-      submenu: [
-        {
-          label: 'Zoom In',
-          accelerator: 'CmdOrCtrl+=',
-          click: () => {
-            if (mainWindow) {
-              const factor = mainWindow.webContents.getZoomFactor();
-              mainWindow.webContents.setZoomFactor(Math.min(factor + 0.1, 3.0));
-            }
-          },
-        },
-        {
-          label: 'Zoom Out',
-          accelerator: 'CmdOrCtrl+-',
-          click: () => {
-            if (mainWindow) {
-              const factor = mainWindow.webContents.getZoomFactor();
-              mainWindow.webContents.setZoomFactor(Math.max(factor - 0.1, 0.5));
-            }
-          },
-        },
-        {
-          label: 'Reset Zoom',
-          accelerator: 'CmdOrCtrl+0',
-          click: () => mainWindow && mainWindow.webContents.setZoomFactor(1.0),
-        },
-        { type: 'separator' },
-        {
-          label: 'Toggle Fullscreen',
-          accelerator: 'F11',
-          click: () => mainWindow && mainWindow.setFullScreen(!mainWindow.isFullScreen()),
-        },
-      ],
-    },
-    ...(localMode.enabled
-      ? [
-          {
-            label: 'Offline copy',
-            submenu: [
-              { label: 'Connect this PC…', click: openConnectWindow },
-              { label: 'Sync now', click: () => localMode.syncNow() },
-              { label: 'Held entries…', click: reviewHeldEntries },
-              {
-                label: 'Open offline copy (read-only)',
-                click: () => mainWindow && localMode.ready() && mainWindow.loadURL(localMode.localUrl),
-              },
-              { label: 'Back to the cloud', click: () => mainWindow && mainWindow.loadURL(APP_URL) },
-            ],
-          },
-        ]
-      : []),
-    {
-      label: 'Help',
-      submenu: [
-        {
-          label: 'About ERP Warehouse',
-          click: () => {
-            dialog.showMessageBox(mainWindow, {
-              type: 'info',
-              title: 'About ERP Warehouse',
-              message: 'ERP Warehouse',
-              detail: `Version: ${app.getVersion()}\nHMD International Group\nhttps://www.hmdinternationalgroup.com`,
-              icon: ICON_PATH,
-            });
-          },
-        },
-        {
-          label: 'Open in Browser',
-          click: () => shell.openExternal(APP_URL),
-        },
-      ],
-    },
-  ];
-
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  buildApplicationMenu({
+    app,
+    Menu,
+    dialog,
+    shell,
+    getMainWindow: () => mainWindow,
+    localMode,
+    openConnectWindow,
+    reviewHeldEntries,
+    APP_URL,
+    ICON_PATH,
+  });
 }
 
 app.setName(APP_NAME);

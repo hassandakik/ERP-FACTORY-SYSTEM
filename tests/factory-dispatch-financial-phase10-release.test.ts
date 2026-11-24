@@ -20,7 +20,9 @@ const phase7 = file("docs/sql/manual/2026-11-10-factory-dispatch-phase7-order-re
 const phase8 = file("docs/sql/manual/2026-11-10-factory-dispatch-phase8-one-invoice.sql");
 const release = file("server/services/factory/dispatchReleaseReadiness.ts");
 const audit = file("server/services/factory/dispatchInvoiceIntegrity.ts");
-const approvals = file("server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts");
+const approvals = readModuleFamily(
+  path.join(process.cwd(), "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts")
+);
 const finalizer = file("server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceService.ts");
 const posting = file("server/services/factory/dispatchTripFinancialPosting.ts");
 const readinessRoute = file("server/routes/factory/customer-orders/loadingDispatchReleaseReadinessRoutes.ts");

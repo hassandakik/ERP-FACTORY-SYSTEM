@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it } from "vitest";
 
 import { readRatchet } from "../scripts/lib/ratchets.mjs";
@@ -6,7 +7,7 @@ import { readRatchet } from "../scripts/lib/ratchets.mjs";
 describe("Phase 14 trilingual release gate", () => {
   it("loads RTL hardening globally", () => {
     const app = fs.readFileSync("client/src/App.tsx", "utf8");
-    const css = fs.readFileSync("client/src/styles/rtl-hardening.css", "utf8");
+    const css = readModuleFamily("client/src/styles/rtl-hardening.css");
     expect(app).toContain('import "@/styles/rtl-hardening.css"');
     expect(css).toContain('html[dir="rtl"]');
     expect(css).toContain("unicode-bidi: isolate");
@@ -67,7 +68,7 @@ describe("Phase 14 trilingual release gate", () => {
   });
 
   it("preserves business identifiers while translating interface attributes", () => {
-    const translator = fs.readFileSync("client/src/components/ApplicationInterfaceTranslator.tsx", "utf8");
+    const translator = readModuleFamily("client/src/components/ApplicationInterfaceTranslator.tsx");
     expect(translator).toContain('"aria-label"');
     expect(translator).toContain('"placeholder"');
     expect(translator).toContain('"title"');

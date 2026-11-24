@@ -2,17 +2,16 @@
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import type { SupplierWithBalance } from "./factorySupplierTypes";
 import {
   responseMessage,
   type FxConversionForm,
-  type MoveResult,
-  type OpeningCommissionUpdatePayload,
   type PaymentForm,
   type SupplierFormData,
   type SupplierPatch,
 } from "./useFactorySuppliersModelTypes";
 import { useFactorySuppliersModelPart1 } from "./useFactorySuppliersModelPart1";
+import { useFactorySuppliersModelPart2ContainerMutations } from "./useFactorySuppliersModelPart2ContainerMutations";
+import { deriveFactorySuppliersDirectory } from "./useFactorySuppliersModelPart2Directory";
 
 export function useFactorySuppliersModelPart2({
   activeFilter,
@@ -211,126 +210,37 @@ export function useFactorySuppliersModelPart2({
     onError: (error: Error) => toast({ title: "Failed", description: error.message, variant: "destructive" }),
   });
 
-  const moveContainerMutation = useMutation({
-    mutationFn: async ({ containerId, targetSupplierId }: { containerId: number; targetSupplierId: number }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const response = await factoryApiRequest("POST", `/api/factory/containers/${containerId}/move-supplier`, {
-        targetSupplierId,
-      });
-      if (!response.ok)
-        throw new Error(responseMessage(await response.json().catch(() => ({})), "Failed to move container"));
-      return response.json() as Promise<MoveResult>;
-    },
-    onSuccess: (data) => {
-      setMoveContainerDialog({ open: false, containerId: null, containerRef: "" });
-      setMoveTargetSupplierId("");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
-      toast({ title: `Moved to ${data.toSupplierName}`, description: `Was under ${data.fromSupplierName}` });
-    },
-    onError: (error: Error) => toast({ title: "Move failed", description: error.message, variant: "destructive" }),
-  });
+  const { moveContainerMutation, assignContainersMutation, updateObCommissionMutation } =
+    useFactorySuppliersModelPart2ContainerMutations({
+      parentViewSupplierId,
+      recordChanges,
+      setAssignTarget,
+      setEditObComm,
+      setMoveContainerDialog,
+      setMoveTargetSupplierId,
+      toast,
+    });
 
-  const assignContainersMutation = useMutation({
-    mutationFn: async ({ containerIds, targetSupplierId }: { containerIds: number[]; targetSupplierId: number }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const results: MoveResult[] = [];
-      for (const containerId of containerIds) {
-        const response = await factoryApiRequest("POST", `/api/factory/containers/${containerId}/move-supplier`, {
-          targetSupplierId,
-        });
-        if (!response.ok)
-          throw new Error(
-            `Container ${containerId}: ${responseMessage(await response.json().catch(() => ({})), "Failed")}`
-          );
-        results.push((await response.json()) as MoveResult);
-      }
-      return results;
-    },
-    onSuccess: (results) => {
-      setAssignTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
-      queryClient.invalidateQueries({
-        queryKey: ["/api/factory/suppliers", parentViewSupplierId, "direct-containers"],
-      });
-      toast({
-        title: `${results.length} container${results.length !== 1 ? "s" : ""} assigned to ${results[0]?.toSupplierName}`,
-      });
-    },
-    onError: (error: Error) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
-      queryClient.invalidateQueries({
-        queryKey: ["/api/factory/suppliers", parentViewSupplierId, "direct-containers"],
-      });
-      toast({ title: "Assignment failed", description: error.message, variant: "destructive" });
-    },
+  const {
+    activeSuppliers,
+    allSuppliers,
+    brokerCount,
+    directContainers,
+    filteredTopLevel,
+    isBrokerStatement,
+    standaloneCount,
+    subAccountsByParent,
+    totalContainers,
+    totalUsdOverpaid,
+    totalUsdOwed,
+    unpricedSupplierCount,
+  } = deriveFactorySuppliersDirectory({
+    activeFilter,
+    directContainersData,
+    showInactive,
+    statementData,
+    suppliers,
   });
-
-  const updateObCommissionMutation = useMutation({
-    mutationFn: async (data: OpeningCommissionUpdatePayload) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return factoryApiRequest("PATCH", `/api/factory/raw-stock/opening-balance/${data.rawStockId}`, data);
-    },
-    onSuccess: () => {
-      setEditObComm(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
-    },
-  });
-
-  const allSuppliers = suppliers || [];
-  const activeSuppliers = allSuppliers.filter((supplier) => supplier.isActive);
-  const subAccountsByParent = allSuppliers.reduce<Record<number, SupplierWithBalance[]>>((accumulator, supplier) => {
-    if (supplier.parentId) (accumulator[supplier.parentId] ||= []).push(supplier);
-    return accumulator;
-  }, {});
-  // UI-only: company 12's BANIN is supplier #34. Keep its records and ledger
-  // intact, but never include it in this directory (even with Show Inactive).
-  // Directory KPIs also use this visible set; other financial reports do not.
-  const hiddenDirectorySupplierIds = new Set([34]);
-  const displayedTopLevel = (showInactive ? allSuppliers : activeSuppliers).filter(
-    (supplier) => !supplier.parentId && !hiddenDirectorySupplierIds.has(supplier.id)
-  );
-  const isDirectoryBroker = (supplier: SupplierWithBalance) =>
-    !!supplier.isBroker || !!subAccountsByParent[supplier.id]?.length;
-  const brokerCount = displayedTopLevel.filter(isDirectoryBroker).length;
-  const standaloneCount = displayedTopLevel.length - brokerCount;
-  // Broker rows already roll up linked-supplier containers and exposure into their top-level totals.
-  // Summing all suppliers would count linked suppliers twice in the summary cards.
-  const summarySuppliers = displayedTopLevel;
-  const totalContainers = summarySuppliers.reduce((sum, supplier) => sum + (supplier.totalContainers || 0), 0);
-  // Directory KPI aggregates the same current-rate equivalent displayed on each
-  // card. Missing FX rates make those suppliers unpriced, never zero or partial.
-  // Broker-pool signs are not equivalent to ordinary payable account signs.
-  const pricedSuppliers = summarySuppliers.filter((s) => s.usdEquivalentBalance != null);
-  const unpricedSupplierCount = summarySuppliers.length - pricedSuppliers.length;
-  const totalUsdOwed = pricedSuppliers.reduce((sum, supplier) => {
-    const value = Number(supplier.usdEquivalentBalance);
-    return value > 0 ? sum + value : sum;
-  }, 0);
-  const totalUsdOverpaid = pricedSuppliers.reduce((sum, supplier) => {
-    const value = Number(supplier.usdEquivalentBalance);
-    return value < 0 ? sum + Math.abs(value) : sum;
-  }, 0);
-  const filteredTopLevel = displayedTopLevel.filter((supplier) => {
-    if (activeFilter === "brokers") return isDirectoryBroker(supplier);
-    if (activeFilter === "standalone") return !isDirectoryBroker(supplier);
-    if (activeFilter === "with-balance")
-      return isDirectoryBroker(supplier)
-        ? (supplier.brokerStatementBalances || []).some((pool) => Math.abs(Number(pool.balance)) > 0.005)
-        : supplier.usdEquivalentBalance === null
-          ? (supplier.currencyBalances || []).some((b) => Math.abs(b.balance) > 0.005)
-          : Math.abs(Number(supplier.usdEquivalentBalance ?? supplier.totalValue ?? "0")) > 0.005;
-    if (activeFilter === "zero-balance")
-      return isDirectoryBroker(supplier)
-        ? supplier.brokerStatementBalances != null &&
-            supplier.brokerStatementBalances.every((pool) => Math.abs(Number(pool.balance)) <= 0.005)
-        : supplier.usdEquivalentBalance !== null &&
-            Math.abs(Number(supplier.usdEquivalentBalance ?? supplier.totalValue ?? "0")) <= 0.005;
-    if (activeFilter === "has-foreign")
-      return (supplier.currencyBalances || []).some((balance) => balance.currencyCode !== "USD");
-    return true;
-  });
-  const directContainers = directContainersData || [];
-  const isBrokerStatement = !!statementData?.linkedSupplierGroups?.length;
 
   const resetForm = (overrideParentId?: number | null) => {
     const parentId = overrideParentId !== undefined ? overrideParentId : createSubAccountParentId;
