@@ -5,6 +5,7 @@
  * Option A: create/list/read trips only; no mutations to loaded bales, stock,
  * invoices, proformas or accounting. Scanner/compare/close are later phases.
  */
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import type { Express } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -108,6 +109,14 @@ export function registerFactoryLoadingDispatchRoutes(app: Express): void {
         if (!("dispatch" in created) || !created.dispatch) {
           return res.status(500).json({ message: "Dispatch could not be created" });
         }
+        notifyFactoryCommitted({
+          eventType: "FACTORY_DISPATCH_TRIP_CREATED",
+          companyId: scope.state.companyId,
+          entityType: "factory_loading_dispatch", entityId: created.dispatch.id,
+          userId: req.session.userId,
+          reference: String(created.dispatch.dispatchNumber),
+          title: "Factory dispatch trip created",
+        });
         return res.status(201).json(created.dispatch);
       } catch (error) {
         logger.error("Error creating Factory loading dispatch", { error });
