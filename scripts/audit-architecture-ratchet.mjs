@@ -19,8 +19,9 @@ const { errors: exceptionErrors, exceptions } = validateExceptions(exceptionConf
 if (exceptionErrors.length) throw new Error("Invalid config/architecture-exceptions.json:\n" + exceptionErrors.join("\n"));
 
 // git's rename detection: moved and renamed modules keep their history.
+// -l0 lifts diff.renameLimit; above it git silently stops detecting renames.
 function renamesBetween(base) {
-  const raw = git(root, ["diff", "--name-status", "-z", "-M50%", base, "HEAD"]).split("\0");
+  const raw = git(root, ["diff", "--name-status", "-z", "-l0", "-M50%", base, "HEAD"]).split("\0");
   const renames = new Map();
   for (let i = 0; i < raw.length; ) {
     const status = raw[i++];
