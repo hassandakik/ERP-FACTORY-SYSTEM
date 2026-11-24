@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 
 import { pool } from "../db";
 import { logger } from "../lib/logger";
-import { getParentCompanyId, setParentCompanyId } from "./auth";
+import { getParentCompanyId, setParentCompanyId } from "./system-settings";
 import {
   CompanyHasHistoryError,
   MAX_DERIVED_CONDITIONS,

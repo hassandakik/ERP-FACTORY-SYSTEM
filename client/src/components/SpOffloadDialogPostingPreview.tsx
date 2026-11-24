@@ -1,7 +1,7 @@
 // Extracted from ./SpOffloadDialog.tsx
 import { Badge } from "@/components/ui/badge";
 import { FileText, TrendingDown, TrendingUp, Building2 } from "lucide-react";
-import { fmt2 } from "./SpOffloadDialog";
+import { fmt2 } from "./SpOffloadDialogSection1";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import type { SpOffloadDialogModel, SpOffloadDialogView } from "./SpOffloadDialogModel";
 

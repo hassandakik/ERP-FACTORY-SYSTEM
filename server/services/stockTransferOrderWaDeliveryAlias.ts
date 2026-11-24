@@ -51,8 +51,18 @@ async function propagateUnconfirmedPrimary(
   }
 }
 
-export async function recordSameChatAlias(item: DeliveryRow, MAX_ATTEMPTS: number): Promise<boolean> {
-  if (item.recipient_kind !== "destination") return false;
+type PrimaryDelivery = {
+  recipient_chat_id: string;
+  status: string;
+  provider_message_id: string | null;
+  workbook_sha256: string | null;
+  filename: string | null;
+  workbook_storage_key: string | null;
+  attempt_count: number;
+};
+
+/** Fails the delivery, with an event, when its chat differs from the frozen destination. */
+async function refuseChangedDestination(item: DeliveryRow, MAX_ATTEMPTS: number): Promise<boolean> {
   // An alias must still match the immutable destination selected when the
   // original approval request was created. Never silently redirect an order.
   const frozen = await pool.query<{ frozen_chat: string | null }>(
@@ -78,45 +88,30 @@ export async function recordSameChatAlias(item: DeliveryRow, MAX_ATTEMPTS: numbe
     );
     return true;
   }
-  const records = await pool.query<{
-    recipient_chat_id: string;
-    status: string;
-    provider_message_id: string | null;
-    workbook_sha256: string | null;
-    filename: string | null;
-    workbook_storage_key: string | null;
-    attempt_count: number;
-  }>(
-    "SELECT recipient_chat_id,status,provider_message_id,workbook_sha256,filename,workbook_storage_key,attempt_count " +
-      "FROM stock_transfer_order_approval_deliveries WHERE company_id=$1 AND batch_id=$2 " +
-      "AND recipient_kind='approval_group'",
-    [item.company_id, item.batch_id]
+  return false;
+}
+
+async function copyVerifiedPrimary(item: DeliveryRow): Promise<void> {
+  // Admin supplied independently checked evidence that this ONE physical
+  // message reached the shared group/destination chat. Never upload twice.
+  await pool.query(
+    "WITH alias AS (UPDATE stock_transfer_order_approval_deliveries d " +
+      "SET status='verified',last_error=NULL,updated_at=clock_timestamp() " +
+      "WHERE d.id=$1 AND d.company_id=$2 AND d.status IN ('pending','failed','uncertain') " +
+      "AND EXISTS (SELECT 1 FROM stock_transfer_order_approval_deliveries p " +
+      "WHERE p.company_id=d.company_id AND p.batch_id=d.batch_id " +
+      "AND p.recipient_kind='approval_group' AND p.status='verified') " +
+      "RETURNING d.id,d.company_id,d.batch_id) " +
+      "INSERT INTO stock_transfer_order_approval_events(company_id,batch_id,event_type,details) " +
+      "SELECT company_id,batch_id,'delivery_manually_verified'," +
+      "jsonb_build_object('deliveryId',id,'recipientKind','destination'," +
+      "'sameChatDeduplicated',true,'source','approval_group_manual_verification') FROM alias",
+    [item.id, item.company_id]
   );
-  const primary = records.rows[0];
-  if (!primary || primary.recipient_chat_id !== item.recipient_chat_id) return false;
-  if (primary.status === "verified") {
-    // Admin supplied independently checked evidence that this ONE physical
-    // message reached the shared group/destination chat. Never upload twice.
-    await pool.query(
-      "WITH alias AS (UPDATE stock_transfer_order_approval_deliveries d " +
-        "SET status='verified',last_error=NULL,updated_at=clock_timestamp() " +
-        "WHERE d.id=$1 AND d.company_id=$2 AND d.status IN ('pending','failed','uncertain') " +
-        "AND EXISTS (SELECT 1 FROM stock_transfer_order_approval_deliveries p " +
-        "WHERE p.company_id=d.company_id AND p.batch_id=d.batch_id " +
-        "AND p.recipient_kind='approval_group' AND p.status='verified') " +
-        "RETURNING d.id,d.company_id,d.batch_id) " +
-        "INSERT INTO stock_transfer_order_approval_events(company_id,batch_id,event_type,details) " +
-        "SELECT company_id,batch_id,'delivery_manually_verified'," +
-        "jsonb_build_object('deliveryId',id,'recipientKind','destination'," +
-        "'sameChatDeduplicated',true,'source','approval_group_manual_verification') FROM alias",
-      [item.id, item.company_id]
-    );
-    return true;
-  }
-  if (primary.status !== "accepted" || !primary.provider_message_id) {
-    await propagateUnconfirmedPrimary(item, primary, MAX_ATTEMPTS);
-    return true; // Always wait for primary rather than send a duplicate.
-  }
+}
+
+/** Reuses the approval group's accepted message instead of uploading the workbook twice. */
+async function copyAcceptedPrimary(item: DeliveryRow, primary: PrimaryDelivery): Promise<void> {
   await pool.query(
     "WITH alias AS (UPDATE stock_transfer_order_approval_deliveries d " +
       "SET status='accepted',provider_message_id=$3,workbook_sha256=$4,filename=$5," +
@@ -136,5 +131,27 @@ export async function recordSameChatAlias(item: DeliveryRow, MAX_ATTEMPTS: numbe
       primary.workbook_storage_key,
     ]
   );
+}
+
+export async function recordSameChatAlias(item: DeliveryRow, MAX_ATTEMPTS: number): Promise<boolean> {
+  if (item.recipient_kind !== "destination") return false;
+  if (await refuseChangedDestination(item, MAX_ATTEMPTS)) return true;
+  const records = await pool.query<PrimaryDelivery>(
+    "SELECT recipient_chat_id,status,provider_message_id,workbook_sha256,filename,workbook_storage_key,attempt_count " +
+      "FROM stock_transfer_order_approval_deliveries WHERE company_id=$1 AND batch_id=$2 " +
+      "AND recipient_kind='approval_group'",
+    [item.company_id, item.batch_id]
+  );
+  const primary = records.rows[0];
+  if (!primary || primary.recipient_chat_id !== item.recipient_chat_id) return false;
+  if (primary.status === "verified") {
+    await copyVerifiedPrimary(item);
+    return true;
+  }
+  if (primary.status !== "accepted" || !primary.provider_message_id) {
+    await propagateUnconfirmedPrimary(item, primary, MAX_ATTEMPTS);
+    return true; // Always wait for primary rather than send a duplicate.
+  }
+  await copyAcceptedPrimary(item, primary);
   return true;
 }

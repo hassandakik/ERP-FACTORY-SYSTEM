@@ -3,6 +3,7 @@
  * Delivery contract: in-app inserts are transactional/idempotent. External provider sends
  * are at-most-once; ambiguous results are flagged for review, never blindly resent.
  */
+import type { PoolClient } from "pg";
 import { emailConfigured, sendTicketEmail } from "./ticketNotificationEmail";
 import { pool } from "../db";
 import { logger } from "../lib/logger";
@@ -51,6 +52,86 @@ type ClaimedEvent = {
   event_type: string;
   payload: Record<string, unknown>;
 };
+type EventTicket = { ticket_number: string; status: string; created_by: string; assigned_to: string };
+/** Recipients for one event, filtered to people still related to the ticket. */
+async function resolveEventRecipients(client: PoolClient, event: ClaimedEvent, ticket: EventTicket): Promise<string[]> {
+  const participants = await client.query<{ user_id: string }>(
+    "SELECT user_id FROM support_ticket_participants WHERE company_id=$1 AND ticket_id=$2",
+    [event.company_id, event.ticket_id]
+  );
+  const actor = typeof event.payload?.actorId === "string" ? event.payload.actorId : null;
+  // Supervisors are included for overdue tickets only if their existing company-role
+  // permissions allow viewing all tickets and the Ticket Management page.
+  const supervisors =
+    event.event_type === "ticket_overdue"
+      ? await client.query<{ user_id: string }>(
+          `
+      SELECT DISTINCT r.user_id FROM user_company_roles r
+      JOIN users u ON u.id=r.user_id AND u.active=true
+      WHERE r.company_id=$1 AND r.role IN ('Admin','Developer','Owner','Manager')
+       AND (r.role IN ('Admin','Developer') OR NOT EXISTS(
+         SELECT 1 FROM role_feature_permissions p WHERE p.company_id=r.company_id
+          AND p.role=r.role AND p.feature_key IN ('act_ticket_manage_all','page_ticket_management')
+          AND p.enabled=false
+       ))`,
+          [event.company_id]
+        )
+      : { rows: [] as { user_id: string }[] };
+  const supervisorIds = supervisors.rows.map((x) => x.user_id);
+  const candidates = [
+    ...new Set(
+      [
+        ...ticketEventRecipients({
+          eventType: event.event_type,
+          createdBy: ticket.created_by,
+          assignedTo: ticket.assigned_to,
+          actorId: actor,
+          participantIds: participants.rows.map((p) => p.user_id),
+        }),
+        ...supervisorIds,
+      ].filter((id) => id !== actor)
+    ),
+  ];
+  const eligibleSet = new Set([
+    ticket.created_by,
+    ticket.assigned_to,
+    ...participants.rows.map((p) => p.user_id),
+    ...supervisorIds,
+  ]);
+  const recipients = candidates.filter((id) => eligibleSet.has(id));
+  return recipients;
+}
+
+/** One in-app row per recipient plus a row for each enabled external channel. */
+async function enqueueRecipientNotifications(client: PoolClient, event: ClaimedEvent, recipients: string[]) {
+  if (!recipients.length) return;
+  const active = await client.query<{
+    id: string;
+    email: string | null;
+    email_enabled: boolean | null;
+    whatsapp_chat_id: string | null;
+    whatsapp_enabled: boolean | null;
+  }>(
+    `SELECT DISTINCT u.id,c.email,c.email_enabled,c.whatsapp_chat_id,c.whatsapp_enabled
+           FROM users u JOIN user_company_roles r ON r.user_id=u.id AND r.company_id=$1
+           LEFT JOIN support_ticket_notification_contacts c ON c.company_id=r.company_id AND c.user_id=u.id
+          WHERE u.active=true AND u.id=ANY($2::varchar[]) ${TICKET_PAGE_ALLOWED_SQL}`,
+    [event.company_id, recipients]
+  );
+  for (const recipient of active.rows) {
+    const channels = ["in_app"];
+    if (recipient.email_enabled && recipient.email) channels.push("email");
+    if (recipient.whatsapp_enabled && recipient.whatsapp_chat_id) channels.push("whatsapp");
+    for (const channel of channels) {
+      await client.query(
+        `INSERT INTO support_ticket_notifications(company_id,ticket_id,outbox_id,recipient_user_id,channel)
+              VALUES($1,$2,$3,$4,$5) ON CONFLICT(outbox_id,recipient_user_id,channel) DO NOTHING`,
+        [event.company_id, event.ticket_id, event.id, recipient.id, channel]
+      );
+    }
+  }
+}
+
 async function materializeOneEvent(): Promise<boolean> {
   const client = await pool.connect();
   try {
@@ -66,12 +147,7 @@ async function materializeOneEvent(): Promise<boolean> {
       await client.query("COMMIT");
       return false;
     }
-    const ticketResult = await client.query<{
-      ticket_number: string;
-      status: string;
-      created_by: string;
-      assigned_to: string;
-    }>(
+    const ticketResult = await client.query<EventTicket>(
       `SELECT ticket_number,status,created_by,assigned_to
         FROM support_tickets WHERE id=$1 AND company_id=$2`,
       [event.ticket_id, event.company_id]
@@ -82,77 +158,8 @@ async function materializeOneEvent(): Promise<boolean> {
       await client.query("COMMIT");
       return true;
     }
-    const participants = await client.query<{ user_id: string }>(
-      "SELECT user_id FROM support_ticket_participants WHERE company_id=$1 AND ticket_id=$2",
-      [event.company_id, event.ticket_id]
-    );
-    const actor = typeof event.payload?.actorId === "string" ? event.payload.actorId : null;
-    // Supervisors are included for overdue tickets only if their existing company-role
-    // permissions allow viewing all tickets and the Ticket Management page.
-    const supervisors =
-      event.event_type === "ticket_overdue"
-        ? await client.query<{ user_id: string }>(
-            `
-      SELECT DISTINCT r.user_id FROM user_company_roles r
-      JOIN users u ON u.id=r.user_id AND u.active=true
-      WHERE r.company_id=$1 AND r.role IN ('Admin','Developer','Owner','Manager')
-       AND (r.role IN ('Admin','Developer') OR NOT EXISTS(
-         SELECT 1 FROM role_feature_permissions p WHERE p.company_id=r.company_id
-          AND p.role=r.role AND p.feature_key IN ('act_ticket_manage_all','page_ticket_management')
-          AND p.enabled=false
-       ))`,
-            [event.company_id]
-          )
-        : { rows: [] as { user_id: string }[] };
-    const supervisorIds = supervisors.rows.map((x) => x.user_id);
-    const candidates = [
-      ...new Set(
-        [
-          ...ticketEventRecipients({
-            eventType: event.event_type,
-            createdBy: ticket.created_by,
-            assignedTo: ticket.assigned_to,
-            actorId: actor,
-            participantIds: participants.rows.map((p) => p.user_id),
-          }),
-          ...supervisorIds,
-        ].filter((id) => id !== actor)
-      ),
-    ];
-    const eligibleSet = new Set([
-      ticket.created_by,
-      ticket.assigned_to,
-      ...participants.rows.map((p) => p.user_id),
-      ...supervisorIds,
-    ]);
-    const recipients = candidates.filter((id) => eligibleSet.has(id));
-    if (recipients.length) {
-      const active = await client.query<{
-        id: string;
-        email: string | null;
-        email_enabled: boolean | null;
-        whatsapp_chat_id: string | null;
-        whatsapp_enabled: boolean | null;
-      }>(
-        `SELECT DISTINCT u.id,c.email,c.email_enabled,c.whatsapp_chat_id,c.whatsapp_enabled
-           FROM users u JOIN user_company_roles r ON r.user_id=u.id AND r.company_id=$1
-           LEFT JOIN support_ticket_notification_contacts c ON c.company_id=r.company_id AND c.user_id=u.id
-          WHERE u.active=true AND u.id=ANY($2::varchar[]) ${TICKET_PAGE_ALLOWED_SQL}`,
-        [event.company_id, recipients]
-      );
-      for (const recipient of active.rows) {
-        const channels = ["in_app"];
-        if (recipient.email_enabled && recipient.email) channels.push("email");
-        if (recipient.whatsapp_enabled && recipient.whatsapp_chat_id) channels.push("whatsapp");
-        for (const channel of channels) {
-          await client.query(
-            `INSERT INTO support_ticket_notifications(company_id,ticket_id,outbox_id,recipient_user_id,channel)
-              VALUES($1,$2,$3,$4,$5) ON CONFLICT(outbox_id,recipient_user_id,channel) DO NOTHING`,
-            [event.company_id, event.ticket_id, event.id, recipient.id, channel]
-          );
-        }
-      }
-    }
+    const recipients = await resolveEventRecipients(client, event, ticket);
+    await enqueueRecipientNotifications(client, event, recipients);
     await client.query("UPDATE support_ticket_outbox SET processed_at=now(),last_error=NULL WHERE id=$1", [event.id]);
     await client.query("COMMIT");
     return true;
