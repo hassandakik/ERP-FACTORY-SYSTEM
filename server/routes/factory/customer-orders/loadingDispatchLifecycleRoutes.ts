@@ -5,6 +5,7 @@
  * events. Main loading, inventory, invoice and ledger data stay untouched.
  */
 import type { Express } from "express";
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -260,6 +261,13 @@ export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): voi
           approvedWithDiscrepancies: evaluation.needsApproval,
         };
       });
+      notifyFactoryCommitted({
+        eventType: "FACTORY_DISPATCH_TRIP_CLOSED",
+        companyId: scope.companyId, entityType: "factory_loading_dispatch",
+        entityId: scope.dispatchId, userId: scope.userId,
+        reference: `Trip ${result.dispatchNumber}, closure ${result.revision}`,
+        title: "Factory dispatch trip closed", revision: result.revision,
+      });
       return res.status(200).json(result);
     } catch (error) {
       return sendFailure(res, error, "Error ending Factory truck dispatch");
@@ -340,6 +348,13 @@ export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): voi
                   ${JSON.stringify({ closureId: String(record.id), revision: record.revision, reason: reopenReason })}::jsonb)
         `);
         return { ...changed, revision: record.revision, reopenedByUsername: scope.username };
+      });
+      notifyFactoryCommitted({
+        eventType: "FACTORY_DISPATCH_TRIP_REOPENED",
+        companyId: scope.companyId, entityType: "factory_loading_dispatch",
+        entityId: scope.dispatchId, userId: scope.userId,
+        reference: `Trip ${scope.dispatchId}, revision ${result.revision}`,
+        title: "Factory dispatch trip reopened", revision: result.revision,
       });
       return res.json(result);
     } catch (error) {
