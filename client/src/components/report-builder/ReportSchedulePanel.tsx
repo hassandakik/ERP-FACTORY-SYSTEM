@@ -3,6 +3,7 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {createScheduleSchema,updateScheduleSchema,setScheduleEnabledSchema,type ScheduleRecurrence} from "@shared/reportBuilder/scheduleCommands";
 import type {z} from "zod";
+import {ReportDeliveryPanel,type ReportDeliveryUiAdapter} from "./ReportDeliveryPanel";
 export interface ScheduleSummary {id:string;templateId:string;versionId:string;name:string;timezone:string;recurrence:ScheduleRecurrence;enabled:boolean;nextRunAt:string|null;updatedAt:string}
 export interface ReportScheduleAdapter {
   list(input:{templateId:string;after?:string;limit:number}):Promise<{items:ScheduleSummary[];next:string|null}>;
@@ -10,7 +11,7 @@ export interface ReportScheduleAdapter {
   update(input:z.output<typeof updateScheduleSchema>):Promise<ScheduleSummary>;
   setEnabled(input:z.output<typeof setScheduleEnabledSchema>):Promise<ScheduleSummary>;
 }
-export function ReportSchedulePanel({templateId,versionId,published,adapter,disabled}:{templateId:string;versionId:string;published:boolean;adapter:ReportScheduleAdapter;disabled:boolean}){
+export function ReportSchedulePanel({templateId,versionId,published,adapter,disabled,deliveryAdapter}:{templateId:string;versionId:string;published:boolean;adapter:ReportScheduleAdapter;disabled:boolean;deliveryAdapter?:ReportDeliveryUiAdapter}){
   const [rows,setRows]=useState<ScheduleSummary[]>([]),[next,setNext]=useState<string|null>(null);
   const [editing,setEditing]=useState<ScheduleSummary|null>(null);
   const [name,setName]=useState(""),[zone,setZone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
@@ -49,7 +50,7 @@ export function ReportSchedulePanel({templateId,versionId,published,adapter,disa
   }
   return <section aria-label="Report schedules" className="space-y-3 rounded border p-3">
     <h3 className="font-medium">Report schedules</h3>
-    <p className="text-sm text-muted-foreground">Schedules use their pinned published version. New schedules start disabled. Report generation does not send messages in this phase.</p>
+    <p className="text-sm text-muted-foreground">Schedules use their pinned published version. New schedules start disabled. Recipients must be approved and delivery must be enabled by the server.</p>
     <fieldset disabled={disabled||busy} className="space-y-3">
       <Button type="button" variant="outline" onClick={()=>void work(()=>refresh())}>Refresh schedules</Button>
       {next&&<Button type="button" variant="outline" onClick={()=>void work(()=>refresh(next))}>Next schedules</Button>}
@@ -60,6 +61,7 @@ export function ReportSchedulePanel({templateId,versionId,published,adapter,disa
         {s.nextRunAt&&<p>Next occurrence: {s.nextRunAt} (UTC instant)</p>}
         <Button type="button" size="sm" variant="outline" disabled={s.enabled} onClick={()=>edit(s)}>Edit</Button>{" "}
         <Button type="button" size="sm" variant="outline" onClick={()=>void work(async()=>{await adapter.setEnabled(setScheduleEnabledSchema.parse({templateId,scheduleId:s.id,expectedUpdatedAt:s.updatedAt,enabled:!s.enabled}));reset();await refresh();})}>{s.enabled?"Pause":"Enable"}</Button>
+        {deliveryAdapter&&<details><summary>Configure WhatsApp recipients</summary><ReportDeliveryPanel key={s.id+":"+s.updatedAt} adapter={deliveryAdapter} target={{kind:"schedule",templateId,scheduleId:s.id,updatedAt:s.updatedAt,enabled:s.enabled}} disabled={disabled||busy} onScheduleChanged={()=>void work(()=>refresh())}/></details>}
       </div>)}
       {(published||editing)&&<div className="space-y-2 border-t pt-3">
         <p className="font-medium">{editing?"Edit disabled schedule":"Create disabled schedule"}</p>

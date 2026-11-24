@@ -3,13 +3,14 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {REPORT_OUTPUT_LIMITS as L,type GenerateReportCommand,type ReportGenerationResult,type ReportPreviewPage,type ReportPreviewPageCommand} from "@shared/reportBuilder/generationCommands";
 import {columnLabel} from "./EditorGrid";
+import {ReportDeliveryPanel,type ReportDeliveryUiAdapter} from "./ReportDeliveryPanel";
 export interface ReportPreviewAdapter {
   generate(command:GenerateReportCommand):Promise<ReportGenerationResult>;
   readPage(command:ReportPreviewPageCommand):Promise<ReportPreviewPage>;
   download(input:{runId:string}):Promise<{blob:Blob;sha256:string;filename:string}>;
 }
-interface Props {templateId:string;versionId:string;adapter:ReportPreviewAdapter;disabled:boolean;published?:boolean}
-export function ReportPreviewPanel({templateId,versionId,adapter,disabled,published}:Props){
+interface Props {templateId:string;versionId:string;adapter:ReportPreviewAdapter;disabled:boolean;published?:boolean;deliveryAdapter?:ReportDeliveryUiAdapter}
+export function ReportPreviewPanel({templateId,versionId,adapter,disabled,published,deliveryAdapter}:Props){
   const [date,setDate]=useState(""),[timezone,setTimezone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
   const [run,setRun]=useState<ReportGenerationResult|null>(null),[page,setPage]=useState<ReportPreviewPage|null>(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -93,6 +94,7 @@ export function ReportPreviewPanel({templateId,versionId,adapter,disabled,publis
         </table></div>
       </div>}
     </fieldset>
+    {deliveryAdapter&&run?.mode==="manual"&&run.state==="validated"&&run.artifactSha256&&<ReportDeliveryPanel key={run.runId} adapter={deliveryAdapter} target={{kind:"manual",runId:run.runId}} disabled={disabled||busy}/>}
     {busy&&<p role="status">Processing report…</p>}
     {error&&<p role="alert" className="text-destructive">{error}</p>}
   </section>;
