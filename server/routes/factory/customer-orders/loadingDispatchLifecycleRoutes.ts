@@ -269,7 +269,7 @@ export function registerFactoryLoadingDispatchLifecycleRoutes(app: Express): voi
         userId: scope.userId,
         reference: `Trip ${result.dispatchNumber}, closure ${result.revision}`,
         title: "Factory dispatch trip closed",
-        revision: result.revision,
+        revision: typeof result.revision === "number" ? result.revision : undefined,
       });
       return res.status(200).json(result);
     } catch (error) {
