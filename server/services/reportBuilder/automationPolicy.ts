@@ -1,3 +1,4 @@
+import { isReportChatId } from "../../../shared/reportBuilder/chatIdentity.ts";
 /** Operator-owned approvals, never API input. No credentials are stored here.
  * Each approval pins one principal, template version, exact source-company set,
  * recipient identity/revision and sender instance. Missing policy denies work.
@@ -55,7 +56,8 @@ function positiveId(value: unknown): number {
   return value;
 }
 function uuid(value: unknown): string {
-  if (typeof value !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value)) return invalid();
+  if (typeof value !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value))
+    return invalid();
   return value;
 }
 function instant(value: unknown): string {
@@ -69,19 +71,32 @@ function unique<T>(values: readonly T[]): void {
 }
 function parseRecipient(value: unknown): AutomationRecipient {
   const row = record(value, ["recipientId", "chatId", "approvedRevision"]);
-  if (typeof row.chatId !== "string" || !/^[0-9]{5,25}@(c[.]us|g[.]us)$/.test(row.chatId)) return invalid();
+  if (typeof row.chatId !== "string" || !isReportChatId(row.chatId)) return invalid();
   return { recipientId: uuid(row.recipientId), chatId: row.chatId, approvedRevision: instant(row.approvedRevision) };
 }
 function parseRule(value: unknown): AutomationRule {
-  const row = record(value, ["principalUserId", "templateId", "versionId", "sourceCompanyIds", "expiresAt", "recipients"]);
-  const sourceCompanyIds = array(row.sourceCompanyIds, 50).map(positiveId).sort((a, b) => a - b);
+  const row = record(value, [
+    "principalUserId",
+    "templateId",
+    "versionId",
+    "sourceCompanyIds",
+    "expiresAt",
+    "recipients",
+  ]);
+  const sourceCompanyIds = array(row.sourceCompanyIds, 50)
+    .map(positiveId)
+    .sort((a, b) => a - b);
   unique(sourceCompanyIds);
   const recipients = array(row.recipients, 50).map(parseRecipient);
   unique(recipients.map((r) => r.recipientId));
   unique(recipients.map((r) => r.chatId));
   return {
-    principalUserId: uuid(row.principalUserId), templateId: uuid(row.templateId), versionId: uuid(row.versionId),
-    sourceCompanyIds, expiresAt: instant(row.expiresAt), recipients,
+    principalUserId: uuid(row.principalUserId),
+    templateId: uuid(row.templateId),
+    versionId: uuid(row.versionId),
+    sourceCompanyIds,
+    expiresAt: instant(row.expiresAt),
+    recipients,
   };
 }
 function parseOwner(value: unknown): AutomationOwner {
@@ -102,7 +117,11 @@ export function readAutomationPolicy(raw?: string): AutomationPolicy {
   if (raw === undefined || raw === "") return { version: 1, owners: [] };
   if (new TextEncoder().encode(raw).byteLength > 65536) return invalid();
   let value: unknown;
-  try { value = JSON.parse(raw); } catch { return invalid(); }
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return invalid();
+  }
   const root = record(value, ["version", "owners"]);
   if (root.version !== 1) return invalid();
   const owners = array(root.owners, 50).map(parseOwner);
@@ -111,19 +130,35 @@ export function readAutomationPolicy(raw?: string): AutomationPolicy {
   return { version: 1, owners };
 }
 export function findAutomationRule(
-  policy: AutomationPolicy, input: AutomationSelection, now = new Date()
+  policy: AutomationPolicy,
+  input: AutomationSelection,
+  now = new Date()
 ): AutomationRule | null {
-  if (!Number.isFinite(now.getTime()) || new Set(input.sourceCompanyIds).size !== input.sourceCompanyIds.length) return null;
+  if (!Number.isFinite(now.getTime()) || new Set(input.sourceCompanyIds).size !== input.sourceCompanyIds.length)
+    return null;
   const sources = [...input.sourceCompanyIds].sort((a, b) => a - b);
   const owner = policy.owners.find((candidate) => candidate.companyId === input.companyId);
-  return owner?.grants.find((rule) =>
-    rule.principalUserId === input.principalUserId && rule.templateId === input.templateId && rule.versionId === input.versionId &&
-    Date.parse(rule.expiresAt) > now.getTime() && rule.sourceCompanyIds.length === sources.length &&
-    rule.sourceCompanyIds.every((id, i) => id === sources[i])
-  ) ?? null;
+  return (
+    owner?.grants.find(
+      (rule) =>
+        rule.principalUserId === input.principalUserId &&
+        rule.templateId === input.templateId &&
+        rule.versionId === input.versionId &&
+        Date.parse(rule.expiresAt) > now.getTime() &&
+        rule.sourceCompanyIds.length === sources.length &&
+        rule.sourceCompanyIds.every((id, i) => id === sources[i])
+    ) ?? null
+  );
 }
-export function approvedRecipient(rule: AutomationRule, recipientId: string, chatId: string, revision: string): boolean {
-  return rule.recipients.some((r) => r.recipientId === recipientId && r.chatId === chatId && r.approvedRevision === revision);
+export function approvedRecipient(
+  rule: AutomationRule,
+  recipientId: string,
+  chatId: string,
+  revision: string
+): boolean {
+  return rule.recipients.some(
+    (r) => r.recipientId === recipientId && r.chatId === chatId && r.approvedRevision === revision
+  );
 }
 export function automationPrincipals(policy: AutomationPolicy, now = new Date()): AutomationPrincipal[] {
   if (!Number.isFinite(now.getTime())) return [];

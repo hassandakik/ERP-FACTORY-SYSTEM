@@ -1,3 +1,4 @@
+import { isReportChatId } from "../../../shared/reportBuilder/chatIdentity.ts";
 import { baseUrl } from "../whatsappGreenApiTransport";
 import type { ApprovedReportSender } from "./reportWhatsAppTransport";
 import { receiptProvesDelivery } from "./deliveryStatusPolicy";
@@ -11,14 +12,21 @@ export async function readReportDeliveryReceipt(
   input: { messageId: string; chatId: string; filename: string },
   signal?: AbortSignal
 ): Promise<boolean> {
-  if (!sender.enabled || !/^[0-9]{5,20}$/.test(sender.credentials.instanceId) ||
+  if (
+    !sender.enabled ||
+    !/^[0-9]{5,20}$/.test(sender.credentials.instanceId) ||
     !/^[A-Za-z0-9_-]{16,256}$/.test(sender.credentials.apiToken) ||
-    !/^[A-Za-z0-9_.:-]{6,160}$/.test(input.messageId) || !/^[0-9]{5,25}@(c[.]us|g[.]us)$/.test(input.chatId) ||
-    !/^report-\d{4}-\d{2}-\d{2}\.xlsx$/.test(input.filename)) return false;
+    !/^[A-Za-z0-9_.:-]{6,160}$/.test(input.messageId) ||
+    !isReportChatId(input.chatId) ||
+    !/^report-\d{4}-\d{2}-\d{2}\.xlsx$/.test(input.filename)
+  )
+    return false;
   try {
     const deadline = AbortSignal.timeout(10000);
     const response = await fetch(baseUrl(sender.credentials.instanceId, sender.credentials.apiToken, "getMessage"), {
-      method: "POST", redirect: "error", headers: { "Content-Type": "application/json" },
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chatId: input.chatId, idMessage: input.messageId }),
       signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
     });
@@ -34,10 +42,15 @@ export async function readReportDeliveryReceipt(
         const next = await reader.read();
         if (next.done) break;
         length += next.value.byteLength;
-        if (length > 65536) { await reader.cancel(); return false; }
+        if (length > 65536) {
+          await reader.cancel();
+          return false;
+        }
         chunks.push(next.value);
       }
-    } finally { reader.releaseLock(); }
+    } finally {
+      reader.releaseLock();
+    }
     const raw: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     return receiptProvesDelivery(raw, input);
   } catch {

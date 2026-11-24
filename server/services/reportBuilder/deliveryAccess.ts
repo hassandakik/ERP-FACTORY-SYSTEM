@@ -1,3 +1,4 @@
+import { isReportChatId } from "../../../shared/reportBuilder/chatIdentity.ts";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { assertIndependentReportTransaction } from "./sourceEngine";
 import { TemplateError } from "./templateAccess";
@@ -55,7 +56,7 @@ export async function authorizeRecipientDelivery(grant: DeliveryGrant, run: Deli
     !recipient.enabled ||
     !Array.isArray(ids) ||
     ids.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
-    !/^[0-9]{5,25}@(c[.]us|g[.]us)$/.test(recipient.chatId) ||
+    !isReportChatId(recipient.chatId) ||
     recipient.chatId.endsWith("@g.us") !== (recipient.kind === "group") ||
     typeof grant.canDeliverReport !== "function" ||
     (await grant.canDeliverReport({

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isReportChatId } from "./chatIdentity";
 const uuid = z.string().uuid();
 const revision = z.string().datetime({ offset: true });
 export const recipientIdsSchema = z
@@ -10,7 +11,7 @@ export const createRecipientSchema = z
   .object({
     name: z.string().trim().min(1).max(200),
     kind: z.enum(["individual", "group"]),
-    chatId: z.string().regex(/^[0-9]{5,25}@(c[.]us|g[.]us)$/),
+    chatId: z.string().refine(isReportChatId),
   })
   .strict()
   .refine((v) => v.chatId.endsWith(v.kind === "group" ? "@g.us" : "@c.us"), "Chat kind mismatch");

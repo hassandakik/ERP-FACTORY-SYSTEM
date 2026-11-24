@@ -1,3 +1,4 @@
+import { isReportChatId } from "../../../shared/reportBuilder/chatIdentity.ts";
 import FormDataLib from "form-data";
 import { requestGreenApiUpload, type GreenApiCredentials } from "../whatsappGreenApiTransport";
 import { XLSX_CONTENT_TYPE, artifactDigest } from "./generatedArtifact";
@@ -26,7 +27,7 @@ export async function sendReportWorkbook(
     !sender.enabled ||
     !sender.credentials.instanceId ||
     !sender.credentials.apiToken ||
-    !/^[0-9]{5,25}@(c[.]us|g[.]us)$/.test(input.chatId) ||
+    !isReportChatId(input.chatId) ||
     !Buffer.isBuffer(input.bytes) ||
     !input.bytes.length ||
     input.bytes.length > REPORT_OUTPUT_LIMITS.bytes ||
