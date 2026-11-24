@@ -33,7 +33,11 @@ function createTabId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
-  return `tab-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  // randomUUID needs a secure context; getRandomValues does not (plain-HTTP LAN installs).
+  const suffix = Array.from(crypto.getRandomValues(new Uint8Array(5)), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  return `tab-${Date.now()}-${suffix}`;
 }
 
 export function getRemoteSupportTabId(): string {
