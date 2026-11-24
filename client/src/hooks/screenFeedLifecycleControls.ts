@@ -1,11 +1,30 @@
 // Extracted from ./use-screen-feed-state.ts
-import type { ScreenFeedCursorEvent } from "./screen-feed-capture-engine";
 import { ACTIVE_CAPTURE_MIN_GAP_MS } from "./screen-feed-capture-policy";
 import { sendScreenFeedControlMessage, subscribeScreenFeedTransportStatus } from "@/lib/screen-feed-binary-transport";
 import { POLL_INTERVAL_MS, UNWATCHED_POLL_INTERVAL_MS, type ClickEvent } from "./loadScreenFeedCaptureEngine";
-import type { RefObject } from "react";
 import type { screenFeedPointerLoop } from "./screenFeedPointerLoop";
 import type { screenFeedPointerHandlers } from "./screenFeedPointerHandlers";
+import type { MarkScreenFeedDirtyOptions } from "./screenFeedCaptureScheduling";
+import type { ScreenFeedRefs } from "./screenFeedRefs";
+
+type ScreenFeedLifecycleHandlers = Pick<
+  ReturnType<typeof screenFeedPointerLoop>,
+  "startPointerLoop" | "sendPointerUpdate"
+> &
+  Pick<ReturnType<typeof screenFeedPointerHandlers>, "onPointerMove" | "onPointerLeave" | "onClick"> & {
+    onInput: (event: Event) => void;
+    onScroll: (event: Event) => void;
+    onResize: () => void;
+    onNavigation: () => void;
+  };
+
+interface ScreenFeedLifecycleControlHooks {
+  clearCaptureTimer: () => void;
+  stopPointerLoop: () => void;
+  startMutationObserver: () => void;
+  stopMutationObserver: () => void;
+  markDirty: (options?: MarkScreenFeedDirtyOptions) => void;
+}
 
 export function screenFeedLifecycleControls(
   {
@@ -14,65 +33,54 @@ export function screenFeedLifecycleControls(
     onPointerMove,
     onPointerLeave,
     onClick,
-  }: Pick<ReturnType<typeof screenFeedPointerLoop>, "startPointerLoop" | "sendPointerUpdate"> &
-    Pick<ReturnType<typeof screenFeedPointerHandlers>, "onPointerMove" | "onPointerLeave" | "onClick">,
-  clearCaptureTimer: () => void,
-  stopPointerLoop: () => void,
-  stopMutationObserver: () => void,
-  lastSignatureRef: RefObject<string | null>,
-  lastUploadedClickTsRef: RefObject<number>,
-  lastCaptureAtRef: RefObject<number>,
-  lastInteractionAtRef: RefObject<number>,
-  lastCaptureDurationRef: RefObject<number>,
-  consecutiveFailuresRef: RefObject<number>,
-  dirtyRef: RefObject<boolean>,
-  dirtySinceRef: RefObject<number>,
-  pendingMinGapRef: RefObject<number>,
-  clickBuffer: ClickEvent[],
-  trackedScrollElements: Set<HTMLElement>,
-  pointerRef: RefObject<ScreenFeedCursorEvent | null>,
-  watchedRef: RefObject<boolean>,
-  fastModeRef: RefObject<boolean>,
-  startMutationObserver: () => void,
-  markDirty: (options?: { urgent?: boolean; minGapMs?: number }) => void,
-  tabId: string,
-  onInput: (event: Event) => void,
-  onScroll: (event: Event) => void,
-  onResize: () => void,
-  onNavigation: () => void
+    onInput,
+    onScroll,
+    onResize,
+    onNavigation,
+  }: ScreenFeedLifecycleHandlers,
+  {
+    clearCaptureTimer,
+    stopPointerLoop,
+    startMutationObserver,
+    stopMutationObserver,
+    markDirty,
+  }: ScreenFeedLifecycleControlHooks,
+  refs: ScreenFeedRefs,
+  { clickBuffer, trackedScrollElements }: { clickBuffer: ClickEvent[]; trackedScrollElements: Set<HTMLElement> },
+  tabId: string
 ) {
   const stopCapturing = () => {
     clearCaptureTimer();
     stopPointerLoop();
     stopMutationObserver();
-    lastSignatureRef.current = null;
-    lastUploadedClickTsRef.current = 0;
-    lastCaptureAtRef.current = 0;
-    lastInteractionAtRef.current = 0;
-    lastCaptureDurationRef.current = 0;
-    consecutiveFailuresRef.current = 0;
-    dirtyRef.current = false;
-    dirtySinceRef.current = 0;
-    pendingMinGapRef.current = ACTIVE_CAPTURE_MIN_GAP_MS;
+    refs.lastSignatureRef.current = null;
+    refs.lastUploadedClickTsRef.current = 0;
+    refs.lastCaptureAtRef.current = 0;
+    refs.lastInteractionAtRef.current = 0;
+    refs.lastCaptureDurationRef.current = 0;
+    refs.consecutiveFailuresRef.current = 0;
+    refs.dirtyRef.current = false;
+    refs.dirtySinceRef.current = 0;
+    refs.pendingMinGapRef.current = ACTIVE_CAPTURE_MIN_GAP_MS;
     clickBuffer.length = 0;
     trackedScrollElements.clear();
-    pointerRef.current = null;
+    refs.pointerRef.current = null;
   };
 
   const applyWatchStatus = (watched: boolean, fast: boolean) => {
-    const wasWatched = watchedRef.current;
-    const modeChanged = fastModeRef.current !== fast;
-    fastModeRef.current = fast;
+    const wasWatched = refs.watchedRef.current;
+    const modeChanged = refs.fastModeRef.current !== fast;
+    refs.fastModeRef.current = fast;
     if (watched) {
-      watchedRef.current = true;
+      refs.watchedRef.current = true;
       startMutationObserver();
       startPointerLoop();
       if (!wasWatched || modeChanged) {
-        lastSignatureRef.current = null;
+        refs.lastSignatureRef.current = null;
         markDirty({ urgent: true });
       }
     } else if (wasWatched) {
-      watchedRef.current = false;
+      refs.watchedRef.current = false;
       stopCapturing();
     }
   };
@@ -99,7 +107,7 @@ export function screenFeedLifecycleControls(
     pollIntervalMs = 0;
   };
   const startFallbackPolling = () => {
-    const desiredInterval = watchedRef.current ? POLL_INTERVAL_MS : UNWATCHED_POLL_INTERVAL_MS;
+    const desiredInterval = refs.watchedRef.current ? POLL_INTERVAL_MS : UNWATCHED_POLL_INTERVAL_MS;
     if (pollId && pollIntervalMs === desiredInterval) return;
     const firstRun = !pollId;
     if (pollId) clearInterval(pollId);
@@ -142,10 +150,10 @@ export function screenFeedLifecycleControls(
       return;
     }
     bindProducer();
-    if (watchedRef.current) {
+    if (refs.watchedRef.current) {
       startMutationObserver();
       startPointerLoop();
-      lastSignatureRef.current = null;
+      refs.lastSignatureRef.current = null;
       markDirty({ urgent: true });
       sendPointerUpdate();
     }
@@ -163,4 +171,29 @@ export function screenFeedLifecycleControls(
   window.addEventListener("hashchange", onNavigation);
   document.addEventListener("visibilitychange", onVisibilityChange);
   return { stopCapturing, stopFallbackPolling, unsubscribeTransport, onVisibilityChange };
+}
+
+/** Undo every listener `screenFeedLifecycleControls` added. */
+export function removeScreenFeedListeners(
+  {
+    onPointerMove,
+    onPointerLeave,
+    onClick,
+    onInput,
+    onScroll,
+    onResize,
+    onNavigation,
+  }: Omit<ScreenFeedLifecycleHandlers, "startPointerLoop" | "sendPointerUpdate">,
+  onVisibilityChange: () => void
+) {
+  window.removeEventListener("pointermove", onPointerMove);
+  document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+  window.removeEventListener("click", onClick, true);
+  document.removeEventListener("input", onInput, true);
+  document.removeEventListener("change", onInput, true);
+  document.removeEventListener("scroll", onScroll, true);
+  window.removeEventListener("resize", onResize);
+  window.removeEventListener("popstate", onNavigation);
+  window.removeEventListener("hashchange", onNavigation);
+  document.removeEventListener("visibilitychange", onVisibilityChange);
 }
