@@ -56,7 +56,7 @@ export async function prepareWorkbookImport(input: Buffer): Promise<PreparedWork
     // Validate relationships, but never reuse their links or payloads.
     relationships(entries, relation.target);
     const inspected = inspectSheet(parseXml(entries.get(relation.target)), {
-      key: "sheet" + (sheets.length + 1), name: descriptor.attrs.name, originalIndex: i + 1,
+      key: "sheet" + (sheets.length + 1), name: descriptor.attrs.name ?? "", originalIndex: i + 1,
     }, styleCount);
     inspected.sheet.tableRefs = tableRanges(entries, relation.target, inspected.sheet.tableRefs);
     cellCount += inspected.sheet.cells.length;
@@ -71,7 +71,7 @@ export async function prepareWorkbookImport(input: Buffer): Promise<PreparedWork
       { key: "mapping", kind: "pending", anchor: { row: 1, column: 1 }, label: "Review imported layout and map data" },
     ] })), bindings: [],
   });
-  if (!parsed.success) invalid();
+  if (!parsed.success || parsed.data.worksheets.some((sheet, i) => sheet.name !== sheets[i].name)) invalid();
   const sheetTags = sheets.map((sheet, i) => element("sheet", { name: sheet.name, sheetId: String(i + 1), "r:id": "rId" + (i + 1) })).join("");
   const workbookBody = element("bookViews", {}, element("workbookView", { activeTab: "0" })) + element("sheets", {}, sheetTags);
   zip.file("xl/workbook.xml", XML_HEADER + element("workbook", { xmlns: NS, "xmlns:r": REL }, workbookBody));

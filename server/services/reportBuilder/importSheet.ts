@@ -1,13 +1,15 @@
 import { REPORT_IMPORT_LIMITS as L, invalid, limit } from "./importLimits";
-import { NS, child, children, element, pick, formatTree, XML_HEADER, type XmlNode } from "./importXml";
+import { NS, child, children, element, pick, XML_HEADER, type XmlNode } from "./importXml";
 
 export interface ImportedCell {
   address: string; styleId: number; kind: "blank" | "literal" | "formula" | "error";
   formula?: string; formulaType?: string; sharedIndex?: string; formulaRange?: string; cachedError?: boolean;
+  requiresSecurityReview?: boolean;
 }
 export interface ImportedSheet {
   key: string; name: string; originalIndex: number; usedRange: string | null;
-  cells: ImportedCell[]; merges: string[]; conditionalFormats: { range: string; ruleTypes: string[] }[];
+  cells: ImportedCell[]; merges: string[];
+  conditionalFormats: { range: string; rules: { type: string; priority?: string; dxfId?: string; formulas: string[] }[] }[];
   rowBands: { firstRow: number; lastRow: number }[];
   autoFilter: string | null; tableRefs: string[]; omittedFeatures: string[];
 }
@@ -56,7 +58,7 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
     let previousCol = 0;
     let populated = false;
     for (const cell of children(row, "c")) {
-      const address = cell.attrs.r;
+      const address = cell.attrs.r ?? "";
       const [r, c] = cellPosition(address ?? "");
       if (r !== number || c <= previousCol) invalid();
       previousCol = c;
@@ -72,6 +74,7 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
         item.sharedIndex = formula.attrs.si;
         item.formulaRange = formula.attrs.ref;
         item.cachedError = cell.attrs.t === "e";
+        item.requiresSecurityReview = /\[|\||(?:HYPERLINK|WEBSERVICE|RTD|DDE|CALL|REGISTER\.ID|IMPORTXML|IMPORTDATA)\s*\(/i.test(formula.text);
       }
       cells.push(item);
       if (cells.length > L.cells) limit();
@@ -95,8 +98,10 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
     if (mergeArea > L.mergeCells) limit();
   }
   const cols = children(child(root, "cols") ?? root, "col").map((col) => {
-    const min = boundedInteger(col.attrs.min, L.columns);
-    const max = boundedInteger(col.attrs.max, L.columns);
+    // Range metadata is compact even for full-width defaults. Actual
+    // populated cells and merge expansion retain their tighter limits.
+    const min = boundedInteger(col.attrs.min, 16384);
+    const max = boundedInteger(col.attrs.max, 16384);
     if (!min || max < min) invalid();
     if (col.attrs.style !== undefined) boundedInteger(col.attrs.style, styleCount - 1);
     return element("col", pick(col, colAttrs));
@@ -110,7 +115,14 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
   const margins = child(root, "pageMargins");
   const setup = child(root, "pageSetup");
   const conditionalFormats = children(root, "conditionalFormatting").map((node) => ({
-    range: node.attrs.sqref ?? "", ruleTypes: children(node, "cfRule").map((rule) => rule.attrs.type ?? "unknown"),
+    range: node.attrs.sqref ?? "",
+    rules: children(node, "cfRule").map((rule) => ({
+      type: rule.attrs.type ?? "unknown", priority: rule.attrs.priority, dxfId: rule.attrs.dxfId,
+      formulas: children(rule, "formula").map((formula) => {
+        if (formula.text.length > L.formulaChars) limit();
+        return formula.text;
+      }),
+    })),
   }));
   const omittedFeatures = root.children.filter((n) =>
     ["drawing", "legacyDrawing", "hyperlinks", "dataValidations", "extLst", "tableParts", "conditionalFormatting", "headerFooter"].includes(n.name)

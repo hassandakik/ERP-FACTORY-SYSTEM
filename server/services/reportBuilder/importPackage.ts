@@ -1,5 +1,5 @@
 import path from "node:path";
-import { CONTENT, DRAW, NS, PKG, REL, XML_HEADER, child, children, element, formatTree, parseXml, type XmlNode } from "./importXml";
+import { CONTENT, DRAW, NS, PKG, REL, XML_HEADER, child, children, element, formatTree, parseXml } from "./importXml";
 import { invalid, unsafe } from "./importLimits";
 
 export interface Relationship { type: string; target: string; external: boolean }
