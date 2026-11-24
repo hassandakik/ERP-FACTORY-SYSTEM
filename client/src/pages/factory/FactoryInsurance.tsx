@@ -12,8 +12,8 @@ import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { FactoryInsuranceCardSection } from "./FactoryInsuranceCardSection";
 import { FactoryInsuranceDialogSection, FactoryInsuranceSection } from "./FactoryInsuranceDialogSection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { FactoryInsuranceSection1 } from "./FactoryInsuranceSection1";
-import { FactoryInsuranceSection2 } from "./FactoryInsuranceSection2";
+import { FactoryInsuranceToolbar } from "./FactoryInsuranceToolbar";
+import { FactoryInsuranceGenerateDialog } from "./FactoryInsuranceGenerateDialog";
 
 export default function FactoryInsurance() {
   const {
@@ -83,7 +83,7 @@ export default function FactoryInsurance() {
   return (
     <div className="space-y-5 px-3 pb-6 pt-3 sm:px-6 sm:pt-5">
       {/* Payroll hub "Insurance" tab: the hub PageHeader titles the page; keep the actions only. */}
-      <FactoryInsuranceSection1
+      <FactoryInsuranceToolbar
         recordChanges={recordChanges}
         canClearInsurance={canClearInsurance}
         setShowClearDialog={setShowClearDialog}
@@ -232,7 +232,7 @@ export default function FactoryInsurance() {
       />
 
       {/* Generate Entries Dialog */}
-      <FactoryInsuranceSection2
+      <FactoryInsuranceGenerateDialog
         showGenDialog={showGenDialog}
         setShowGenDialog={setShowGenDialog}
         genMonth={genMonth}

@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FilterX } from "lucide-react";
 import { exportCsv, label, useFactoryStockQueryWorkspaceState } from "./useFactoryStockQueryWorkspaceState";
 import { SelectContent, SelectTrigger, SelectValue, Select, SelectItem } from "@/components/ui/select";
-import { FactoryStockQueryWorkspaceSection1 } from "./FactoryStockQueryWorkspaceSection1";
+import { FactoryStockQuerySalesPanel } from "./FactoryStockQuerySalesPanel";
 
 export default function FactoryStockQueryWorkspace() {
   const {
@@ -202,7 +202,7 @@ export default function FactoryStockQueryWorkspace() {
           ))}
         </div>
       ) : (
-        <FactoryStockQueryWorkspaceSection1
+        <FactoryStockQuerySalesPanel
           sales={sales}
           totalBales={totalBales}
           totalSalesValue={totalSalesValue}

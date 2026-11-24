@@ -3,10 +3,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Download } from "lucide-react";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { PageHeader } from "@/components/PageHeader";
-import { calculateLineTotal, parseFiniteNumber } from "./useSupplierProformasStatePart1";
+import { calculateLineTotal, parseFiniteNumber } from "./useSupplierProformasData";
 import { useSupplierProformasState } from "./useSupplierProformasState";
 import { SupplierProformasDialogSection, SupplierProformasSection } from "./SupplierProformasSection";
-import { SupplierProformasSection1 } from "./SupplierProformasSection1";
+import { SupplierProformaDetailCard } from "./SupplierProformaDetailCard";
 
 export default function SupplierProformas() {
   const {
@@ -123,7 +123,7 @@ export default function SupplierProformas() {
           startRename={startRename}
         />
 
-        <SupplierProformasSection1
+        <SupplierProformaDetailCard
           selectedProformaId={selectedProformaId}
           selectedProforma={selectedProforma}
           lines={lines}

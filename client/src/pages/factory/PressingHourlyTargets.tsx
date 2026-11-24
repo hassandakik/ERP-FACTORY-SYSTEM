@@ -12,7 +12,7 @@ import { type PressingHourlySnapshot } from "./pressing-scanner/pressingHourlyKp
 import {
   ENDPOINT,
   PressingHourlyTargetsSection,
-  PressingHourlyTargetsSection2,
+  PressingHourlyTargetsDayPicker,
   SCHEDULE_DAYS,
   SCHEDULE_HOURS,
   ZONE,
@@ -22,8 +22,8 @@ import {
   usePressingHourlyTargetsState,
 } from "./usePressingHourlyTargetsState";
 import { formatQuantity } from "@/lib/formatNumber";
-import { PressingHourlyTargetsSection1 } from "./PressingHourlyTargetsSection1";
-import { PressingHourlyTargetsSection3 } from "./PressingHourlyTargetsSection3";
+import { PressingHourlyTargetsHeader } from "./PressingHourlyTargetsHeader";
+import { PressingHourlyTargetsTable } from "./PressingHourlyTargetsTable";
 
 /** Confirmed scans only; editable date-scoped hour targets are shared by P1/P2/P3.
  * No active shift schedule exists, so zero-scan completed hours stay neutral. */
@@ -177,7 +177,7 @@ export default function PressingHourlyTargets(props: {
       className="overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-card via-card to-sky-500/[0.035] shadow-[0_12px_38px_-22px_hsl(var(--factory-hue)_89%_48%_/_0.25)]"
       data-testid="pressing-hourly-targets"
     >
-      <PressingHourlyTargetsSection1
+      <PressingHourlyTargetsHeader
         data={data}
         openDailySchedule={openDailySchedule}
         maxDay={maxDay}
@@ -196,7 +196,7 @@ export default function PressingHourlyTargets(props: {
       )}
       {hourly.isLoading && <p className="p-4 text-sm text-muted-foreground">Loading hourly production…</p>}
       {data && (
-        <PressingHourlyTargetsSection3
+        <PressingHourlyTargetsTable
           t={t}
           data={data}
           hours={hours}
@@ -227,7 +227,7 @@ export default function PressingHourlyTargets(props: {
               every week from today in Beirut time. Sunday is excluded, and previous days retain their history.
             </DialogDescription>
           </DialogHeader>
-          <PressingHourlyTargetsSection2
+          <PressingHourlyTargetsDayPicker
             savingSchedule={savingSchedule}
             selectedWeekday={selectedWeekday}
             setSelectedWeekday={setSelectedWeekday}

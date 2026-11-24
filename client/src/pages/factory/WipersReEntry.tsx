@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatLabelNum } from "@/lib/labelHtml";
 import { useWipersReEntryState } from "./useWipersReEntryState";
-import { WipersReEntrySection1 } from "./WipersReEntrySection1";
+import { WipersReEntryCreatePanel } from "./WipersReEntryCreatePanel";
 
 export default function WipersReEntry() {
   const {
@@ -105,7 +105,7 @@ export default function WipersReEntry() {
         </TabsList>
       </div>
 
-      <WipersReEntrySection1
+      <WipersReEntryCreatePanel
         activeLocations={activeLocations}
         entryDate={entryDate}
         selectedLocationId={selectedLocationId}

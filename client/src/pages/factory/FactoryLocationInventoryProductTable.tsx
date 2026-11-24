@@ -6,7 +6,7 @@ import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryPr
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
 import type { createFactoryLocationProductMetrics } from "./factorylocationinventory/productMetrics";
-import { FactoryLocationInventoryProductTableSection1 } from "./FactoryLocationInventoryProductTableSection1";
+import { FactoryLocationInventoryProductToolbar } from "./FactoryLocationInventoryProductToolbar";
 
 export function FactoryLocationInventoryProductTable({
   inventory,
@@ -28,7 +28,7 @@ export function FactoryLocationInventoryProductTable({
   return (
     <div className="inventory-table-shell rounded-xl border overflow-hidden w-full" ref={inventory.printRef}>
       {/* Toolbar strip */}
-      <FactoryLocationInventoryProductTableSection1
+      <FactoryLocationInventoryProductToolbar
         inventory={inventory}
         setCategorySearch={setCategorySearch}
         categorySearch={categorySearch}

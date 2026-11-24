@@ -4,11 +4,11 @@ import type { DisplayRow, TrackingRow } from "./factoryshippingcontainers/types"
 import { STATUS_ORDER, localIsoDate } from "./factoryshippingcontainers/utils";
 import { isShippingEtaOverdue } from "./factoryshippingcontainers/components/ShippingDashboardOverview";
 import { type ShippingQuickSelection } from "./factoryshippingcontainers/components/ShippingStatusChips";
-import { useFactoryShippingContainersModelPart1 } from "./useFactoryShippingContainersModelPart1";
-import { useFactoryShippingContainersModelPart2 } from "./useFactoryShippingContainersModelPart2";
+import { useFactoryShippingContainersFilters } from "./useFactoryShippingContainersFilters";
+import { useFactoryShippingContainersData } from "./useFactoryShippingContainersData";
 
 export function useFactoryShippingContainersModel() {
-  const step1Result = useFactoryShippingContainersModelPart1();
+  const factoryShippingContainersFilters = useFactoryShippingContainersFilters();
   const {
     toast,
     navigate,
@@ -49,9 +49,9 @@ export function useFactoryShippingContainersModel() {
     setPendingDoneId,
     pendingDeleteId,
     setPendingDeleteId,
-  } = step1Result;
+  } = factoryShippingContainersFilters;
 
-  const step2Result = useFactoryShippingContainersModelPart2({
+  const factoryShippingContainersData = useFactoryShippingContainersData({
     donePage,
     doneExpanded,
     docsRowId,
@@ -80,7 +80,7 @@ export function useFactoryShippingContainersModel() {
     restoreMutation,
     deleteRowMutation,
     handleShippingInvoiceFileChange,
-  } = step2Result;
+  } = factoryShippingContainersData;
 
   // ── Tracking map: containerNumber → {eta, grandTotal} ────────────────────────
   const trackingMap = useMemo(() => {

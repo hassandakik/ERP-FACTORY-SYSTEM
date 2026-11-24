@@ -8,10 +8,10 @@ import type { DailySummary, SalesCogsReconciliation } from "./salesreportlegacy/
 import { EMPTY_SALES_REPORT_TOTALS, fetchSalesReportRows } from "@/lib/salesReportBandwidthClient";
 import { exportSalesReportExcel } from "./salesreportlegacy/exportExcel";
 import { type SalesReportFilterControlsProps } from "./salesreportlegacy/SalesReportFilterControls";
-import { useSalesReportLegacyModelPart1 } from "./useSalesReportLegacyModelPart1";
+import { useSalesReportLegacyData } from "./useSalesReportLegacyData";
 
 export function useSalesReportLegacyModel() {
-  const step1Result = useSalesReportLegacyModelPart1();
+  const salesReportLegacyData = useSalesReportLegacyData();
   const {
     selectedCompany,
     periodFilter,
@@ -50,7 +50,7 @@ export function useSalesReportLegacyModel() {
     isLoadingMulti,
     isErrorMulti,
     refetchMulti,
-  } = step1Result;
+  } = salesReportLegacyData;
 
   const activeSummary = isMultiCompanyMode ? allCompaniesSummary : singleCompanySummary;
   const isLoading = isMultiCompanyMode ? isLoadingMulti : isLoadingSingle;

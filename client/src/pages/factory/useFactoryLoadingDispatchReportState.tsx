@@ -178,7 +178,7 @@ export function FactoryLoadingDispatchReportSection({
   );
 }
 
-export function FactoryLoadingDispatchReportSection2() {
+export function FactoryLoadingDispatchReportPrintStyles() {
   return (
     <style>{`
         @page { size: A4 landscape; margin: 10mm; }

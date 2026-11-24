@@ -7,7 +7,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { formatNumber } from "@/lib/formatNumber";
 import { StatusBadge, formatNativePurchase, SalePriceBreakdown } from "./itemMarketAnalysisParts";
 import type { ItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
-import { ItemMarketAnalysisTableSection1 } from "./ItemMarketAnalysisTableSection1";
+import { ItemMarketAnalysisCompanyRow } from "./ItemMarketAnalysisCompanyRow";
 
 export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
   return (
@@ -175,7 +175,7 @@ export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
                                   const salePriceExpanded = m.expandedSalePriceKey === salePriceKey;
 
                                   return (
-                                    <ItemMarketAnalysisTableSection1
+                                    <ItemMarketAnalysisCompanyRow
                                       key={company.id}
                                       m={m}
                                       salePriceExpanded={salePriceExpanded}

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { SalesReportFilterControls } from "./salesreportlegacy/SalesReportFilterControls";
 import { useSalesReportLegacyModel } from "./SalesReportLegacyModel";
-import { SalesReportSection1 } from "./SalesReportSection1";
+import { SalesReportGroupedTable } from "./SalesReportGroupedTable";
 
 export default function SalesReport() {
   const sr = useSalesReportLegacyModel();
@@ -178,7 +178,7 @@ export default function SalesReport() {
       </ErpMobileFilters>
 
       {/* Data Table */}
-      <SalesReportSection1 sr={sr} />
+      <SalesReportGroupedTable sr={sr} />
 
       <ErpReportPrintFooter
         title="Sales Report"

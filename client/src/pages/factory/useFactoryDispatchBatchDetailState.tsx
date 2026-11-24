@@ -3,11 +3,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmt } from "./factorydispatchbatchdetail/utils";
 import { EmptyState } from "@/components/ui/page-state";
 import {
-  FactoryDispatchBatchDetailDialogSectionSection1,
+  FactoryDispatchAddRideDialog,
   useFactoryDispatchBatchDetailState,
-} from "./FactoryDispatchBatchDetailDialogSectionSection1";
-export { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailDialogSectionSection1";
-import { FactoryDispatchBatchDetailDialogSection2Section1 } from "./FactoryDispatchBatchDetailDialogSection2Section1";
+} from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
+export { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
+import { FactoryDispatchReopenRideDialog } from "./FactoryDispatchReopenRideDialog";
 
 export function FactoryDispatchBatchDetailSection({
   auditScans,
@@ -61,7 +61,7 @@ export function FactoryDispatchBatchDetailDialogSection({
   "addRideMutation" | "addRideOpen" | "rideForm" | "setAddRideOpen" | "setRideForm"
 >) {
   return (
-    <FactoryDispatchBatchDetailDialogSectionSection1
+    <FactoryDispatchAddRideDialog
       addRideOpen={addRideOpen}
       setAddRideOpen={setAddRideOpen}
       rideForm={rideForm}
@@ -71,7 +71,7 @@ export function FactoryDispatchBatchDetailDialogSection({
   );
 }
 
-export function FactoryDispatchBatchDetailDialogSection2({
+export function FactoryDispatchBatchDetailReopenDialog({
   reopenReason,
   reopenRideId,
   reopenRideMutation,
@@ -82,7 +82,7 @@ export function FactoryDispatchBatchDetailDialogSection2({
   "reopenReason" | "reopenRideId" | "reopenRideMutation" | "setReopenReason" | "setReopenRideId"
 >) {
   return (
-    <FactoryDispatchBatchDetailDialogSection2Section1
+    <FactoryDispatchReopenRideDialog
       reopenRideId={reopenRideId}
       setReopenRideId={setReopenRideId}
       setReopenReason={setReopenReason}

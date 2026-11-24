@@ -147,7 +147,7 @@ export function FactoryWorkerAttendanceReportSection({
   );
 }
 
-export function FactoryWorkerAttendanceReportSection2({
+export function FactoryWorkerAttendancePeriodNav({
   customEnd,
   customStart,
   mode,

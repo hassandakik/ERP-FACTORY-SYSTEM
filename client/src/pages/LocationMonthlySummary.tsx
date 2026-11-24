@@ -9,8 +9,8 @@ import type { AuthMe } from "@shared/apiTypes";
 import { toSafeNumber, useLocationMonthlySummaryState, type MonthlyData } from "./useLocationMonthlySummaryState";
 import { LocationMonthlySummaryCardContentSection } from "./LocationMonthlySummaryCardContentSection";
 import { ErrorState } from "@/components/ui/page-state";
-import { LocationMonthlySummarySection1 } from "./LocationMonthlySummarySection1";
-import { LocationMonthlySummarySection2 } from "./LocationMonthlySummarySection2";
+import { LocationMonthlySummaryTotals } from "./LocationMonthlySummaryTotals";
+import { LocationMonthlySummaryTransactionsDialog } from "./LocationMonthlySummaryTransactionsDialog";
 
 export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
   const {
@@ -176,7 +176,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
 
       {/* KPI Summary Cards */}
       {data?.grandTotal && (
-        <LocationMonthlySummarySection1
+        <LocationMonthlySummaryTotals
           fmtQty={fmtQty}
           data={data}
           uom={uom}
@@ -223,7 +223,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
       )}
 
       {/* ── Drill-down detail dialog ── */}
-      <LocationMonthlySummarySection2
+      <LocationMonthlySummaryTransactionsDialog
         detailOpen={detailOpen}
         setDetailOpen={setDetailOpen}
         detailDirection={detailDirection}

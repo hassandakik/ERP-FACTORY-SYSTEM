@@ -6,10 +6,10 @@ import { apiRequest, resetCsrfToken } from "@/lib/queryClient";
 import { loadBiometricCredentials, loadNativePreferences } from "@/lib/biometricCredentials";
 import { markChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance";
 import { OPT_IN_KEY, passkeySnoozeKey, passkeyStorageKey } from "./LoginIsPasskeySnoozed";
-import { useLoginStatePart1 } from "./useLoginStatePart1";
+import { useLoginFormState } from "./useLoginFormState";
 
 export function useLoginState() {
-  const step1Result = useLoginStatePart1();
+  const loginFormState = useLoginFormState();
   const {
     toast,
     username,
@@ -47,7 +47,7 @@ export function useLoginState() {
     handleLogin,
     handleEnableBiometrics,
     handleDeclineBiometrics,
-  } = step1Result;
+  } = loginFormState;
 
   const triggerBiometric = useCallback(
     async (creds?: { username: string; password: string }) => {

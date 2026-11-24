@@ -11,7 +11,7 @@ import {
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
-export { FactoryStockQueryWorkspaceSection2 } from "./FactoryStockQueryWorkspaceSection2";
+export { FactoryStockQuerySalesTrendChart } from "./FactoryStockQuerySalesTrendChart";
 
 export function FactoryStockQueryWorkspaceSection({
   displayedProducts,
@@ -167,7 +167,7 @@ export function FactoryStockQueryWorkspaceSection({
   );
 }
 
-export function FactoryStockQueryWorkspaceSection3({
+export function FactoryStockQuerySalesTable({
   dateDisplay,
   itemSales,
 }: Pick<ReturnType<typeof useFactoryStockQueryWorkspaceState>, "dateDisplay" | "itemSales">) {
@@ -213,7 +213,7 @@ export function FactoryStockQueryWorkspaceSection3({
   );
 }
 
-export function FactoryStockQueryWorkspaceSection4({
+export function FactoryStockQueryKpiCards({
   sales,
   totalBales,
   totalSalesValue,

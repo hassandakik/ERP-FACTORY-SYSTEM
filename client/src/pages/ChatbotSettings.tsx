@@ -8,10 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Bot, Users, MessageCircle, Loader2, Check, Settings, History } from "lucide-react";
 import { useChatbotSettingsState } from "./useChatbotSettingsState";
-import {
-  ChatbotSettingsTabsContentSection,
-  ChatbotSettingsTabsContentSection2,
-} from "./ChatbotSettingsTabsContentSection";
+import { ChatbotSettingsTabsContentSection, ChatbotSettingsAppliedPatches } from "./ChatbotSettingsTabsContentSection";
 import { ChatbotSettingsCard } from "./ChatbotSettingsCard";
 
 export default function ChatbotSettings() {
@@ -223,7 +220,7 @@ export default function ChatbotSettings() {
           viewAllChats={viewAllChats}
         />
 
-        <ChatbotSettingsTabsContentSection2
+        <ChatbotSettingsAppliedPatches
           patchHistory={patchHistory}
           patchHistoryError={patchHistoryError}
           refetchPatchHistory={refetchPatchHistory}

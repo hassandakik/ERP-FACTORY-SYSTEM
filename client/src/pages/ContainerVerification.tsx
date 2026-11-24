@@ -9,8 +9,8 @@ import { AliasConflictAlert, ComparisonCards } from "./containerverification/Com
 import { LoadedItemsCard } from "./containerverification/LoadedItemsCard";
 import { SummaryCards } from "./containerverification/SummaryCards";
 import type { LoadedItemDraft } from "./containerverification/types";
-import { useContainerVerificationStatePart1 } from "./useContainerVerificationStatePart1";
-import { useContainerVerificationStatePart2 } from "./useContainerVerificationStatePart2";
+import { useContainerVerificationData } from "./useContainerVerificationData";
+import { useContainerVerificationComparison } from "./useContainerVerificationComparison";
 
 function useContainerVerificationState() {
   const {
@@ -42,7 +42,7 @@ function useContainerVerificationState() {
     updateItemMutation,
     verificationResult,
     viewMode,
-  } = useContainerVerificationStatePart1();
+  } = useContainerVerificationData();
   const {
     container,
     exportSummaryExcel,
@@ -55,7 +55,7 @@ function useContainerVerificationState() {
     requestAutoPopulate,
     selectedSupplier,
     selectedSupplierMissingFromList,
-  } = useContainerVerificationStatePart2({
+  } = useContainerVerificationComparison({
     autoCompare,
     autoCompareTriggered,
     autoPopulateMutation,
