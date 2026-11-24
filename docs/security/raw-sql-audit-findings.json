@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6602,
+    "scannedFiles": 6604,
     "perRoot": {
-      "server": 3814,
+      "server": 3816,
       "shared": 211,
       "scripts": 286,
       "migrations": 113,
@@ -5151,7 +5151,7 @@
       "findingId": "RSQL-0221",
       "id": "8c0a8d7a11706a05968d",
       "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 101,
+      "line": 63,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerDaybookPaginationRoutes",
@@ -5175,7 +5175,7 @@
       "findingId": "RSQL-0222",
       "id": "4c39e77505b6f3e3bf75",
       "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 114,
+      "line": 77,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerDaybookPaginationRoutes",
@@ -5193,7 +5193,7 @@
       "findingId": "RSQL-0223",
       "id": "11982ef566761bd7add7",
       "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 126,
+      "line": 89,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerDaybookPaginationRoutes",
@@ -5211,7 +5211,7 @@
       "findingId": "RSQL-0224",
       "id": "bc522154e074aa3e48b7",
       "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 155,
+      "line": 118,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerDaybookPaginationRoutes",
@@ -5227,33 +5227,27 @@
     },
     {
       "findingId": "RSQL-0225",
-      "id": "e6346c943104b1ef56c9",
+      "id": "da832e7a62c9fab35864",
       "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 162,
+      "line": 160,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerDaybookPaginationRoutes",
-      "dynamicInputs": [
-        {
-          "expression": "voucherConditions.join(\" AND \")",
-          "source": "server/routes/daybookPaginationRoutes.ts:89-149 voucherConditions: literals, `v.id <> ${ROUTINE_CORRECTION_VOUCHER_ID}` (const 16303), operationalHistoricalSupplierExclusionSql(companyId,\"v\") and bind()-generated $n fragments",
-          "validation": "voucherType, search, min/maxAmount, locationIds go through bind() (:85-88) into values[]; exclusion helper takes alias typed \"v\"|\"vouchers\" and companyId only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80)"
-        }
-      ],
+      "dynamicInputs": [],
       "userControlled": "no",
-      "validation": "voucherType, search, min/maxAmount, locationIds go through bind() (:85-88) into values[]; exclusion helper takes alias typed \"v\"|\"vouchers\" and companyId only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80)",
-      "parameterization": "dynamic text reviewed (values bound separately)",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "Each condition is either a literal, a code-owned helper output, or a literal wrapping a bind()-generated $n placeholder; request filters are only ever pushed into the values array."
+      "disposition": "auto-verified:static",
+      "reason": null
     },
     {
       "findingId": "RSQL-0226",
-      "id": "da832e7a62c9fab35864",
+      "id": "67b9e323a9dd97adea40",
       "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 314,
+      "line": 161,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerDaybookPaginationRoutes",
@@ -5269,49 +5263,31 @@
     },
     {
       "findingId": "RSQL-0227",
-      "id": "67b9e323a9dd97adea40",
-      "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 315,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "registerDaybookPaginationRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0228",
       "id": "57c5d5908723889790ed",
       "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 359,
+      "line": 205,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "registerDaybookPaginationRoutes",
       "dynamicInputs": [
         {
           "expression": "baseCtes",
-          "source": "server/routes/daybookPaginationRoutes.ts:162-280 baseCtes template: literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
-          "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (:150-154); dates normalized by ISO regex (:21,51) and bound"
+          "source": "server/routes/daybookPaginationRoutes.ts:125 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam); template at server/routes/daybookPaginationRoutesSql.ts:13-130: literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
+          "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (server/routes/daybookPaginationRoutes.ts:69-73); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
         },
         {
           "expression": "cursorCondition",
-          "source": "server/routes/daybookPaginationRoutes.ts:307-315 cursorCondition = \"TRUE\" or literal comparison text over bind(cursor.sortDate/typeRank/sortId)",
-          "validation": "Only $n placeholders from bind(); cursor values are HMAC-scoped decoded and checked by isDaybookCursor (ISO regex, Number.isInteger) at :55-71, :303-304"
+          "source": "server/routes/daybookPaginationRoutes.ts:153-162 cursorCondition = \"TRUE\" or literal comparison text over bind(cursor.sortDate/typeRank/sortId)",
+          "validation": "Only $n placeholders from bind(); cursor values are HMAC-scoped decoded and checked by isDaybookCursor (ISO regex, Number.isInteger) at server/routes/daybookPaginationRoutesHelpers.ts:41-56 and server/routes/daybookPaginationRoutes.ts:147-150"
         },
         {
           "expression": "limit",
-          "source": "server/routes/daybookPaginationRoutes.ts:282-285 limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, 50))",
+          "source": "server/routes/daybookPaginationRoutes.ts:128-131 limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE)) with MAX_PAGE_SIZE = 250 (server/routes/daybookPaginationRoutesHelpers.ts:6)",
           "validation": "parsePositiveInt (server/lib/listPagination.ts:17-19) returns Number.parseInt result only if finite and >0, else default; Math.min caps at 250, so limit is a positive integer 1..250"
         }
       ],
       "userControlled": "indirect-validated",
-      "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (:150-154); dates normalized by ISO regex (:21,51) and bound / Only $n placeholders from bind(); cursor values are HMAC-scoped decoded and checked by isDaybookCursor (ISO regex, Number.isInteger) at :55-71, :303-304 / parsePositiveInt (server/lib/listPagination.ts:17-19) returns Number.parseInt result only if finite and >0, else default; Math.min caps at 250, so limit is a positive integer 1..250",
+      "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (server/routes/daybookPaginationRoutes.ts:69-73); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound / Only $n placeholders from bind(); cursor values are HMAC-scoped decoded and checked by isDaybookCursor (ISO regex, Number.isInteger) at server/routes/daybookPaginationRoutesHelpers.ts:41-56 and server/routes/daybookPaginationRoutes.ts:147-150 / parsePositiveInt (server/lib/listPagination.ts:17-19) returns Number.parseInt result only if finite and >0, else default; Math.min caps at 250, so limit is a positive integer 1..250",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -5320,38 +5296,72 @@
       "reason": "Request input reaches this text only as a runtime-validated integer limit (parseInt + finite/positive check + cap 250); cursor fields and all filters are bound placeholders and the CTE text is code-owned."
     },
     {
-      "findingId": "RSQL-0229",
+      "findingId": "RSQL-0228",
       "id": "aaa291527b256fbc4487",
       "path": "server/routes/daybookPaginationRoutes.ts",
-      "line": 408,
+      "line": 254,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "registerDaybookPaginationRoutes",
       "dynamicInputs": [
         {
           "expression": "baseCtes",
-          "source": "server/routes/daybookPaginationRoutes.ts:162-280 baseCtes template: literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
-          "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (:150-154); dates normalized by ISO regex (:21,51) and bound"
+          "source": "server/routes/daybookPaginationRoutes.ts:125 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam); template at server/routes/daybookPaginationRoutesSql.ts:13-130: literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
+          "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (server/routes/daybookPaginationRoutes.ts:69-73); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
         },
         {
           "expression": "cursorCondition",
-          "source": "server/routes/daybookPaginationRoutes.ts:386-406 (page query) does not interpolate cursorCondition; it is only used in the continuous-chunk query (:320)",
-          "validation": "Not present in this SQL text; in the other branch it is $n-only (:307-315)"
+          "source": "server/routes/daybookPaginationRoutes.ts:232-252 (page query) does not interpolate cursorCondition; it is only used in the continuous-chunk query (:166-204)",
+          "validation": "Not present in this SQL text; in the other branch it is $n-only (:153-162)"
         },
         {
           "expression": "limit",
-          "source": "server/routes/daybookPaginationRoutes.ts:383-385 parsePagination(): limit = Math.min(250, parsePositiveInt(...)) (:38)",
-          "validation": "In this query limit is bound via limitParam = bind(limit) (:384); only $n placeholders appear in LIMIT/OFFSET"
+          "source": "server/routes/daybookPaginationRoutes.ts:229-230 parsePagination() (server/routes/daybookPaginationRoutesHelpers.ts:19-31): limit = Math.min(250, parsePositiveInt(...)) (helpers :24)",
+          "validation": "In this query limit is bound via limitParam = bind(limit) (:230); only $n placeholders appear in LIMIT/OFFSET"
         }
       ],
       "userControlled": "no",
-      "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (:150-154); dates normalized by ISO regex (:21,51) and bound / Not present in this SQL text; in the other branch it is $n-only (:307-315) / In this query limit is bound via limitParam = bind(limit) (:384); only $n placeholders appear in LIMIT/OFFSET",
+      "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (server/routes/daybookPaginationRoutes.ts:69-73); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound / Not present in this SQL text; in the other branch it is $n-only (:153-162) / In this query limit is bound via limitParam = bind(limit) (:230); only $n placeholders appear in LIMIT/OFFSET",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:placeholder-text",
-      "reason": "The page query text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary at :160) and bind()-generated $n placeholders for limit/offset; no request value is interpolated."
+      "reason": "The page query text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary at :123) and bind()-generated $n placeholders for limit/offset; no request value is interpolated."
+    },
+    {
+      "findingId": "RSQL-0229",
+      "id": "e4e6821766b4cb2f49c1",
+      "path": "server/routes/daybookPaginationRoutesSql.ts",
+      "line": 13,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "daybookBaseCtes",
+      "dynamicInputs": [
+        {
+          "expression": "hideStockTransferAmountsParam",
+          "source": "Parameter; the only caller passes hideStockTransferAmountsParam = bind(isPos) (server/routes/daybookPaginationRoutes.ts:122)",
+          "validation": "bind() (server/routes/daybookPaginationRoutes.ts:50-53) pushes the value into values[] and returns a $n placeholder, so only $n reaches the text"
+        },
+        {
+          "expression": "voucherConditions.join(\" AND \")",
+          "source": "Parameter; the only caller passes voucherConditions built at server/routes/daybookPaginationRoutes.ts:54-118: literals, `v.id <> ${ROUTINE_CORRECTION_VOUCHER_ID}` (const 16303), operationalHistoricalSupplierExclusionSql(companyId,\"v\") and bind()-generated $n fragments",
+          "validation": "voucherType, search, min/maxAmount, locationIds go through bind() (server/routes/daybookPaginationRoutes.ts:77, 86-87, 103-106, 118) into values[]; exclusion helper takes alias typed \"v\"|\"vouchers\" and companyId only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80)"
+        },
+        {
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "Parameter; the only caller passes offloadConditions, three string literals (server/routes/daybookPaginationRoutes.ts:69-73)",
+          "validation": "Literal SQL with the fixed $1-$3 placeholders only; nothing is pushed into offloadConditions"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "bind() (server/routes/daybookPaginationRoutes.ts:50-53) pushes the value into values[] and returns a $n placeholder, so only $n reaches the text / voucherType, search, min/maxAmount, locationIds go through bind() (server/routes/daybookPaginationRoutes.ts:77, 86-87, 103-106, 118) into values[]; exclusion helper takes alias typed \"v\"|\"vouchers\" and companyId only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80) / Literal SQL with the fixed $1-$3 placeholders only; nothing is pushed into offloadConditions",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "Each condition is either a literal, a code-owned helper output, or a literal wrapping a bind()-generated $n placeholder; request filters are only ever pushed into the values array. daybookBaseCtes receives the condition lists and the bind() placeholder from its only caller, registerDaybookPaginationRoutes."
     },
     {
       "findingId": "RSQL-0230",
