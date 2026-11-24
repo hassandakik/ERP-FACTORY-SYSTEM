@@ -16,9 +16,9 @@ it("notification rules are scoped by active company on reads, writes and deliver
 
 it("notification read actions cannot mutate records belonging to other companies", () => {
   expect(routes).toMatch(
-    /eq\(notifications\.id, id\), eq\(notifications\.recipientUserId, userId\), eq\(notifications\.companyId, companyId\)/
+    /eq\(notifications\.id, id\),\s*eq\(notifications\.recipientUserId, userId\),\s*eq\(notifications\.companyId, companyId\)/
   );
-  expect(routes).toMatch(/if \(!userId \|\| !companyId\)/);
+  expect(routes).toMatch(/if \(!userId \|\| !companyId/);
 });
 
 it("rule replacement is transactional and concurrent replacements serialize", () => {
