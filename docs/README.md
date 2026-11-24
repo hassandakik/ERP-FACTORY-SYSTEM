@@ -83,6 +83,8 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 
 ## Operations — [`operations/`](operations/)
 
+[CI workflow ownership and validation](operations/ci-workflow-guide.md) explains required checks, functional suites, maintenance entry points, and validation limits.
+
 Deploying, configuring, monitoring and recovering production. The factory-LAN and offline documents describe work that is not enabled in production.
 
 | Doc | What it covers |
@@ -304,3 +306,5 @@ moment to check that it is still true.
 
 Programme folders: [`accounting/`](archive/accounting/), [`christmas-mode/`](archive/christmas-mode/), [`company12-historical-reconciliation/`](archive/company12-historical-reconciliation/), [`cost-centers/`](archive/cost-centers/), [`database-hardening/`](archive/database-hardening/), [`engineering/`](archive/engineering/), [`erp-90/`](archive/erp-90/), [`erp-supplier-returns/`](archive/erp-supplier-returns/), [`factory-dispatch-trip-accounting/`](archive/factory-dispatch-trip-accounting/), [`factory-loading-dispatch/`](archive/factory-loading-dispatch/), [`factory-mix-cost-integrity/`](archive/factory-mix-cost-integrity/), [`golden-coast/`](archive/golden-coast/), [`historical-sales-cogs/`](archive/historical-sales-cogs/), [`intercompany-container-trading/`](archive/intercompany-container-trading/), [`known-issues/`](archive/known-issues/), [`mobile/`](archive/mobile/), [`multi-currency/`](archive/multi-currency/), [`observability/`](archive/observability/), [`offline/`](archive/offline/), [`performance/`](archive/performance/), [`permissions-control-center/`](archive/permissions-control-center/), [`pressing-machine-tracking/`](archive/pressing-machine-tracking/), [`production-target-bonuses/`](archive/production-target-bonuses/), [`properties/`](archive/properties/), [`releases/`](archive/releases/), [`remote-support/`](archive/remote-support/), [`retail-pos-inventory/`](archive/retail-pos-inventory/), [`retail-supplier-stock-import/`](archive/retail-supplier-stock-import/), [`root-reports/`](archive/root-reports/), [`security/`](archive/security/), [`shared-ui/`](archive/shared-ui/), [`stock-transfer-order-whatsapp-approval/`](archive/stock-transfer-order-whatsapp-approval/), [`ticket-management/`](archive/ticket-management/), [`translation/`](archive/translation/), [`ui-unification-audit-2026-11-13/`](archive/ui-unification-audit-2026-11-13/), [`unified-accounting/`](archive/unified-accounting/).
 Older records sit directly in `archive/`.
+
+[CI workflow simplification implementation plan](superpowers/plans/2026-11-24-ci-workflow-simplification.md) records the ten-phase scope and verification decisions.
