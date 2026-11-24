@@ -1,15 +1,16 @@
 import Decimal from "decimal.js";
-import type { FormulaInstruction, FormulaUnit } from "@shared/reportBuilder/formulaDefinition";
+import type { FormulaInstruction } from "@shared/reportBuilder/formulaDefinition";
 import type { TemplateTable } from "@shared/reportBuilder/templateDefinition";
-import type { PlannedWorksheet, SectionRange, PlannedCell } from "@shared/reportBuilder/worksheetLayout";
+import type { SectionRange, PlannedCell } from "@shared/reportBuilder/worksheetLayout";
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
-import { boundedAmount, checked, recordsUnit, type NumericFormulaValue } from "./formulaArithmetic";
+import { recordsUnit, tableTotalUnit } from "@shared/reportBuilder/formulaUnits";
+import { boundedAmount, checked, type NumericFormulaValue } from "./formulaArithmetic";
 
 type TableReference = Extract<FormulaInstruction, { sheetKey: string }> & { op: Exclude<FormulaInstruction["op"], "formula"> };
 const fail = (): never => { throw new WorksheetLayoutError("FORMULA_REFERENCE", "Formula table reference unavailable"); };
 
 export function evaluateTableReference(
-  node: TableReference, table: TemplateTable, sheet: PlannedWorksheet, range: SectionRange,
+  node: TableReference, table: TemplateTable, range: SectionRange,
   cellAt: (row: number, column: number) => PlannedCell | undefined,
   consume: (count: number) => void
 ): NumericFormulaValue {
@@ -20,17 +21,16 @@ export function evaluateTableReference(
   if (!column || !total) return fail();
   // The Phase 8 sum has already checked all actual filtered row currencies,
   // nulls and numeric inputs. Reuse its declared unit for the same range only.
-  const unit: FormulaUnit = total.operation === "count" ? recordsUnit :
-    total.unit.kind === "currency" ? { kind: "currency", code: total.unit.code } : { kind: "quantity", label: total.unit.label };
+  const unit = tableTotalUnit(total);
   if (node.op === "total") {
     if (!range.footer) return fail();
     return checked(boundedAmount(cellAt(range.footer.top, column.column)?.value), unit);
   }
   if (total.operation !== "sum" || !["decimal", "integer"].includes(column.type)) return fail();
   if (node.op === "record") {
+    consume(range.rowCount);
     const index = range.recordIdentities?.findIndex((identity) => identity.companyId === node.companyId && identity.recordId === node.recordId) ?? -1;
     if (index < 0 || !column.data) return fail();
-    consume(1);
     return checked(boundedAmount(cellAt(column.data.top + index, column.column)?.value), unit);
   }
   if (!range.rowCount) {

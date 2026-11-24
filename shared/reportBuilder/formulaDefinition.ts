@@ -25,6 +25,8 @@ const instruction = z.discriminatedUnion("op", [
   z.object({ key, op: z.literal("divide"), left: key, right: key, scale }).strict(),
   z.object({ key, op: z.enum(["abs", "negate"]), input: key }).strict(),
   z.object({ key, op: z.literal("round"), input: key, scale }).strict(),
+  z.object({ key, op: z.literal("if"), left: key, right: key,
+    comparison: z.enum(["eq", "ne", "lt", "lte", "gt", "gte"]), whenTrue: key, whenFalse: key }).strict(),
 ]);
 export type FormulaInstruction = z.output<typeof instruction>;
 
@@ -35,7 +37,8 @@ export const reportFormulaSchema = z.object({
 }).strict().superRefine((formula, ctx) => {
   const seen = new Set<string>();
   for (const node of formula.instructions) {
-    const inputs = "left" in node ? [node.left, node.right] : "input" in node ? [node.input] : [];
+    const inputs = node.op === "if" ? [node.left, node.right, node.whenTrue, node.whenFalse] :
+      "left" in node ? [node.left, node.right] : "input" in node ? [node.input] : [];
     if (seen.has(node.key) || inputs.some((input) => !seen.has(input))) {
       ctx.addIssue({ code: "custom", message: "Formula instructions must use unique keys and previously defined inputs" });
     }

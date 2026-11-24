@@ -1,7 +1,8 @@
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
-import { FORMULA_LIMITS, formulaReferenceKey, type FormulaInstruction } from "@shared/reportBuilder/formulaDefinition";
+import { FORMULA_LIMITS, formulaReferenceKey } from "@shared/reportBuilder/formulaDefinition";
 import { WorksheetLayoutError, type PlannedWorksheet, type PlannedCell, type WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
-import { applyArithmetic, boundedAmount, checked, equalUnit, type NumericFormulaValue } from "./formulaArithmetic";
+import { equalUnit } from "@shared/reportBuilder/formulaUnits";
+import { applyArithmetic, boundedAmount, checked, type NumericFormulaValue } from "./formulaArithmetic";
 import { evaluateTableReference } from "./formulaTableReferences";
 
 const cellKey = (row: number, column: number) => row + ":" + column;
@@ -45,7 +46,7 @@ export function evaluateReportFormulas(definition: TemplateDefinition, sheets: r
         const targetSheet = bySheet.get(node.sheetKey);
         const targetRange = targetSheet?.sections.find((s) => s.key === node.sectionKey);
         if (target?.kind !== "table" || !targetSheet || !targetRange) return fail();
-        result = evaluateTableReference(node, target, targetSheet, targetRange,
+        result = evaluateTableReference(node, target, targetRange,
           (row, col) => cells.get(node.sheetKey)?.get(cellKey(row, col)), consume);
       } else result = applyArithmetic(node, values);
       values.set(node.key, result);

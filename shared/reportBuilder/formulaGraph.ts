@@ -1,5 +1,6 @@
-import { FORMULA_LIMITS, formulaReferenceKey, type FormulaInstruction } from "./formulaDefinition";
+import { FORMULA_LIMITS, formulaReferenceKey, type FormulaUnit } from "./formulaDefinition";
 import type { TemplateWorksheet } from "./templateDefinition";
+import { arithmeticUnit, equalUnit, recordsUnit, tableTotalUnit } from "./formulaUnits";
 
 /** Structural graph validation only. Runtime values and units are checked separately. */
 export function formulaGraphIssues(worksheets: readonly TemplateWorksheet[]): string[] {
@@ -14,25 +15,35 @@ export function formulaGraphIssues(worksheets: readonly TemplateWorksheet[]): st
     if (section.kind !== "formula") continue;
     nodes += section.formula.instructions.length;
     const dependencies: string[] = [];
+    const units = new Map<string, FormulaUnit>();
     for (const node of section.formula.instructions) {
-      if (!("sheetKey" in node)) continue;
+      if (node.op === "constant") { units.set(node.key, node.unit); continue; }
+      if (!("sheetKey" in node)) {
+        const unit = arithmeticUnit(node, units);
+        if (unit) units.set(node.key, unit);
+        else issues.add("Incompatible formula instruction units");
+        continue;
+      }
       const target = formulaReferenceKey(node.sheetKey, node.sectionKey);
       const referenced = sections.get(target);
       if (node.op === "formula") {
         if (referenced?.kind !== "formula") issues.add("Unknown formula reference");
-        else dependencies.push(target);
+        else { dependencies.push(target); units.set(node.key, referenced.formula.unit); }
         continue;
       }
       if (referenced?.kind !== "table") { issues.add("Unknown formula table reference"); continue; }
+      if (node.op === "count") units.set(node.key, recordsUnit);
       if ("field" in node) {
         const field = node.field;
         const total = referenced.totals.find((item) => item.targetField === field);
         if (!referenced.columns.some((c) => c.field === field) || !total ||
             (node.op !== "total" && total.operation !== "sum")) {
           issues.add("Formula numeric references require a configured compatible table total");
-        }
+        } else units.set(node.key, tableTotalUnit(total));
       }
     }
+    const output = units.get(section.formula.result);
+    if (!output || !equalUnit(output, section.formula.unit)) issues.add("Formula output unit mismatch");
     edges.set(key, dependencies);
   }
   if (nodes > FORMULA_LIMITS.nodes) issues.add("Formula instruction budget exceeded");
