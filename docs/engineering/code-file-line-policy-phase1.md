@@ -96,7 +96,7 @@ feature work, where it can be done without artificial fragmentation.
 ## Architecture optimization roadmap
 
 1. Unified engineering standards — implementation on dedicated branch; verification pending.
-2. Complete repository census and structural audit — pending.
+2. Complete repository census and structural audit — tooling implemented; census execution and candidate review pending.
 3. Regression safety foundation — pending.
 4. Backend God-file elimination — pending.
 5. Frontend God-file elimination — pending.
@@ -107,3 +107,9 @@ feature work, where it can be done without artificial fragmentation.
 10. Permanent automated architecture enforcement — pending.
 11. Full-system regression and performance verification — pending.
 12. Final independent architecture audit — pending.
+
+## Phase 2 — reproducible structural census
+
+Run `npm run audit:architecture-census` from a clean Git checkout with installed dependencies and history. The branch-specific PR job runs fixture tests and uploads `architecture-census-report`. The JSON contains the commit, classified per-file inventory, AST function metrics, import edges, SCCs including runtime/type-only distinctions, module coupling, exact and identifier-normalized function clone candidates, risk-ranked findings and recent Git co-change history.
+
+Scope: tracked JS/TS (including module extensions) and policy source types. CSS/SCSS are size-only; logical statement lines and cognitive complexity are explicitly estimates. Nonliteral imports, unresolved imports, syntax diagnostics and skipped files are visible. History covers the most recent 300 nonmerge commits, with commits touching more than 60 tracked source files excluded from pair counts. File/path risk and duplicate signals are screening heuristics, not evidence of a bug or authorization to merge code. No automatic remediation. Phase 2 requires a successful report for the exact branch commit and human/agent classification of significant candidates before certification.

@@ -1453,6 +1453,33 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+  architecture-census:
+    name: Architecture census
+    if: github.event_name == 'pull_request' && github.head_ref == 'refactor/system-architecture-god-file-elimination'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/architecture-census.node.test.mjs tests/file-line-policy.node.test.mjs
+      - run: node scripts/audit-architecture-census.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: architecture-census-report
+          path: artifacts/architecture-census/report.json
+          if-no-files-found: error
+          retention-days: 30
+
   # ----- formerly .github/workflows/loc-size-audit.yml (File line count audit (300/500)) -----
 
   audit:
