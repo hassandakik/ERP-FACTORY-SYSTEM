@@ -384,8 +384,6 @@ export const backendMessagesPhase7TranslationsPart12: readonly Phase7BackendMess
     fr: "La taille de la notification dépasse la limite autorisée",
   },
   { en: "Delivery error", ar: "خطأ في تسليم الإشعار", fr: "Erreur de livraison de la notification" },
-  { en: "Invalid request", ar: "طلب غير صالح", fr: "Requête invalide" },
-  { en: "Unauthorized", ar: "غير مصرح", fr: "Non autorisé" },
   { en: "Dakzo Systems", ar: "داكزو سيستمز", fr: "Dakzo Systems" },
   { en: "Factory bales finalized", ar: "تم إنهاء بالات المصنع", fr: "Balles de l'usine finalisées" },
   { en: "Factory mix batch created", ar: "تم إنشاء خلطة المصنع", fr: "Lot de mélange de l'usine créé" },
