@@ -1,0 +1,5 @@
+# Universal Excel Report Builder — Phase 12 financial analysis
+
+Date: 2026-11-24. Feature branch only. No production access, live balances or confidential mappings committed.
+
+Financial analysis sections use existing authorized account-balance snapshots, explicit saved group selections and a common reporting period. Combined, detailed, combined-plus-detail and per-company presentations; opening, debit, credit, net movement, closing and debit/credit balance columns. Debit-positive or credit-positive signs apply only to signed opening/movement/closing, never to debit/credit movements or gross debit/credit balance buckets. Grand totals require uniform signs and sum underlying accounts once, not displayed summary and detail rows. Missing, duplicate, mismatched, non-USD or unreconciled account records block output; assumed opening side defaults to block and may be explicitly accepted. This is management analysis on canonical posted USD, not a new accounting engine, P&L, native currency valuation or legal consolidation. No implicit conversion or elimination. Further layout integration and tests follow in this phase.

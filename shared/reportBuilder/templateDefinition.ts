@@ -4,6 +4,7 @@ import { reportSnapshotRequestSchema } from "./snapshot";
 import { worksheetFormattingSchema } from "./worksheetFormatting";
 import { reportFormulaSchema } from "./formulaDefinition";
 import { formulaGraphIssues } from "./formulaGraph";
+import { financialConfigSchema } from "./financialAnalysis";
 
 export const TEMPLATE_DEFINITION_VERSION = 1;
 export const TEMPLATE_LIMITS = { sheets: 32, sections: 128, bindings: 64, bytes: 1024 * 1024, versions: 1000 } as const;
@@ -60,6 +61,7 @@ const section = z.discriminatedUnion("kind", [
     footerLabel: z.string().trim().min(1).max(200).default("Total"),
     emptyLabel: z.string().trim().min(1).max(200).default("No records"),
   }).strict(),
+  z.object({ key: templateKey, kind: z.literal("financial"), anchor, placement: placement.optional(), financial: financialConfigSchema }).strict(),
   z.object({ key: templateKey, kind: z.literal("formula"), anchor, placement: placement.optional(), formula: reportFormulaSchema }).strict(),
   z.object({ key: templateKey, kind: z.literal("pending"), anchor, placement: placement.optional(), label: z.string().trim().min(1).max(200) }).strict(),
 ]);
@@ -104,8 +106,9 @@ export const templateDefinitionSchema = z.object({
       for (const entry of [...formatting.overrides, ...formatting.rules]) {
         const section = byKey.get(entry.sectionKey);
         if (!section || section.kind === "pending") { issue("Unknown formatting section"); continue; }
-        if (entry.field && (section.kind !== "table" || !section.columns.some((c) => c.field === entry.field))) issue("Unknown formatting field");
-        if ("conditionField" in entry && (section.kind !== "table" || !section.columns.some((c) => c.field === entry.conditionField))) issue("Unknown condition field");
+        const columns = section.kind === "table" ? section.columns : section.kind === "financial" ? section.financial.columns : [];
+        if (entry.field && !columns.some((c) => c.field === entry.field)) issue("Unknown formatting field");
+        if ("conditionField" in entry && !columns.some((c) => c.field === entry.conditionField)) issue("Unknown condition field");
       }
     }
     for (const section of sheet.sections) {
@@ -119,6 +122,7 @@ export const templateDefinitionSchema = z.object({
       }
     }
     for (const s of sheet.sections) {
+      if (s.kind === "financial" && s.financial.groups.some((g) => value.bindings.find((b) => b.key === g.bindingKey)?.source !== "account-balances")) issue("Financial analysis requires account balance bindings");
       if (s.kind === "table") {
         if (!keys.has(s.bindingKey) || duplicates(s.columns.map((c) => c.field))) issue("Invalid table binding or duplicate field");
         const fields = new Set(s.columns.map((c) => c.field));
@@ -140,6 +144,7 @@ export type TemplateBinding = z.output<typeof binding>;
 export type TemplateSection = z.output<typeof section>;
 export type TemplateWorksheet = z.output<typeof worksheet>;
 export type TemplateTable = Extract<TemplateSection, { kind: "table" }>;
+export type TemplateFinancial = Extract<TemplateSection, { kind: "financial" }>;
 
 export function resolveTemplateBinding(binding: TemplateBinding, reportingDate: string) {
   const { key: _key, period, ...selection } = binding;

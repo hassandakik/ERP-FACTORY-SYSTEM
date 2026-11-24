@@ -1,4 +1,5 @@
 import type { ReportColumnType, ReportCellValue, ReportAccountKind } from "./dataSources";
+import type { FinancialSectionResult } from "./financialAnalysis";
 import type { WorksheetFormatting } from "./worksheetFormatting";
 
 export const WORKSHEET_LAYOUT_LIMITS = { rows: 50000, columns: 512, occupiedCells: 250000, textChars: 32767 } as const;
@@ -17,7 +18,7 @@ export interface ColumnRange {
 }
 export interface SectionRange {
   readonly key: string;
-  readonly kind: "label" | "table" | "formula";
+  readonly kind: "label" | "table" | "formula" | "financial";
   readonly originalAnchor: { readonly row: number; readonly column: number };
   readonly bounds: CellRectangle;
   readonly header: CellRectangle | null;
@@ -50,12 +51,13 @@ export interface WorksheetPlan {
   readonly snapshotSha256: string | null;
   readonly sheets: readonly PlannedWorksheet[];
   readonly occupiedCells: number;
+  readonly financialResults?: readonly FinancialSectionResult[];
   readonly formulaResults?: readonly { sheetKey: string; sectionKey: string; value: string; unit: import("./formulaDefinition").FormulaUnit }[];
 }
 export class WorksheetLayoutError extends Error {
   constructor(readonly code: "INVALID_TEMPLATE" | "MISSING_DATASET" | "SNAPSHOT_MISMATCH" |
     "UNMAPPED_SECTION" | "EMPTY_REQUIRED_TABLE" | "INVALID_FIELD" | "INVALID_TOTAL" |
-    "COLLISION" | "LAYOUT_LIMIT" | "UNSAFE_VALUE" | "IMPORT_STYLE_PENDING" | "FORMAT_CONFIG" | "FORMAT_LIMIT" | "FORMULA_REFERENCE" | "FORMULA_UNIT" | "FORMULA_VALUE" | "FORMULA_LIMIT" | "FORMULA_CYCLE", message: string) {
+    "COLLISION" | "LAYOUT_LIMIT" | "UNSAFE_VALUE" | "IMPORT_STYLE_PENDING" | "FORMAT_CONFIG" | "FORMAT_LIMIT" | "FORMULA_REFERENCE" | "FORMULA_UNIT" | "FORMULA_VALUE" | "FORMULA_LIMIT" | "FORMULA_CYCLE" | "FINANCIAL_DATA" | "FINANCIAL_OVERLAP" | "FINANCIAL_PERIOD", message: string) {
     super(message);
     this.name = "WorksheetLayoutError";
   }
