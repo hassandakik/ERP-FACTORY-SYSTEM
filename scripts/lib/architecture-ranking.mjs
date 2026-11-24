@@ -1,5 +1,18 @@
 import { findCycles } from "./architecture-metrics.mjs";
 
+// Mechanical split names (`FooPart2.ts`, `handleXStep3.ts`, `BarSection1.tsx`)
+// say nothing about responsibility. Shared by the census and the ratchet.
+export const numberedModule = /(?:part|step|section|helper)[_-]?\d+\.[cm]?[jt]sx?$/i;
+
+// Remediation phase that owns each census signal (docs/architecture/README.md).
+const signalPhase = {
+  "over-cap": "god-file", "large-file": "god-file", "large-class": "god-file",
+  "large-function": "god-function", cyclomatic: "god-function", "cognitive-estimate": "god-function", nesting: "god-function", parameters: "god-function",
+  "fan-out": "dependencies", "fan-in": "dependencies",
+  "naming-review": "naming", "facade-review": "simplification",
+};
+const phaseNumber = { "god-file": 0, "god-function": 6, dependencies: 7, naming: 8, simplification: 9 };
+
 export function domainOf(file) {
   const parts = file.split("/");
   if (parts[0] === "client" && parts[1] === "src") return parts.slice(0, parts[2] === "pages" ? 4 : 3).join("/");
@@ -27,9 +40,11 @@ export function rankFiles(records, policy) {
     add(r.outgoing.length > 20, "fan-out", 3);
     add(r.incoming > 30, "fan-in", 2);
     add(r.classes.some((c) => c.members > 20), "large-class", 3);
-    add(/(?:part[_-]?\d+|legacy|v[2-9])\.[^.]+$/i.test(r.file), "naming-review", 1);
+    add(numberedModule.test(r.file) || /(?:legacy|v[2-9])\.[^.]+$/i.test(r.file), "naming-review", 1);
     add(r.lines <= 30 && r.imports.some((i) => i.type === "static") && !r.functions.length, "facade-review", 1);
-    return { file: r.file, risk: riskOf(r.file), signals, score: signals.reduce((n, s) => n + s.weight, 0) };
+    const godFilePhase = r.file.startsWith("client/") ? 5 : 4;
+    const phases = [...new Set(signals.map((s) => phaseNumber[signalPhase[s.name]] || godFilePhase))].sort((a, b) => a - b);
+    return { file: r.file, domain: domainOf(r.file), risk: riskOf(r.file), signals, phases, score: signals.reduce((n, s) => n + s.weight, 0) };
   }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score || a.file.localeCompare(b.file));
 }
 
@@ -58,7 +73,7 @@ export function graphReport(records) {
   for (const r of records.filter((r) => r.category === "application")) {
     for (const c of r.cloneCandidates) for (const k of ["exact", "shape"]) {
       const group = clones[k].get(c[k]) ?? [];
-      group.push({ file: r.file, name: c.name, line: c.line }); clones[k].set(c[k], group);
+      group.push({ file: r.file, name: c.name, line: c.line, [k]: c[k] }); clones[k].set(c[k], group);
     }
   }
   const groups = (map) => [...map.values()].filter((g) => g.length > 1).sort((a, b) => b.length - a.length);

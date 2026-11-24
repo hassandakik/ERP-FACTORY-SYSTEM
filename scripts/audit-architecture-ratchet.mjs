@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { census } from "./audit-architecture-census.mjs";
 import { readSourceLinePolicy } from "./audit-file-lines.mjs";
 import { git } from "./lib/architecture-history.mjs";
-import { compareArchitecture } from "./lib/architecture-ratchet.mjs";
+import { applyExceptions, compareArchitecture, validateExceptions } from "./lib/architecture-ratchet.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -14,6 +14,24 @@ if (args.length !== 2 || args[0] !== "--compare-ref" || !/^[a-f0-9]{40}$/.test(a
   throw new Error("Usage: node scripts/audit-architecture-ratchet.mjs --compare-ref <full commit SHA>");
 }
 const policy = readSourceLinePolicy();
+const exceptionConfig = JSON.parse(fs.readFileSync(path.join(root, "config/architecture-exceptions.json"), "utf8"));
+const { errors: exceptionErrors, exceptions } = validateExceptions(exceptionConfig);
+if (exceptionErrors.length) throw new Error("Invalid config/architecture-exceptions.json:\n" + exceptionErrors.join("\n"));
+
+// git's rename detection: moved and renamed modules keep their history.
+function renamesBetween(base) {
+  const raw = git(root, ["diff", "--name-status", "-z", "-M50%", base, "HEAD"]).split("\0");
+  const renames = new Map();
+  for (let i = 0; i < raw.length; ) {
+    const status = raw[i++];
+    if (!status) continue;
+    if (status.startsWith("R") || status.startsWith("C")) {
+      const from = raw[i++], to = raw[i++];
+      if (status.startsWith("R")) renames.set(from, to);
+    } else i++;
+  }
+  return renames;
+}
 const base = git(root, ["merge-base", "HEAD", args[1]]).trim();
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "architecture-base-"));
 const checkout = path.join(directory, "checkout");
@@ -30,9 +48,11 @@ try {
       throw new Error("Incomplete architecture census at " + report.commit);
     }
   }
-  const findings = compareArchitecture(before, after, policy.reviewTargets);
+  const renames = renamesBetween(base);
+  const { remaining: findings, unused } = applyExceptions(compareArchitecture(before, after, policy.reviewTargets, { renames }), exceptions);
+  for (const entry of unused) console.warn("Unused architecture exception (remove it): " + entry.file + " " + entry.metric);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
-  fs.writeFileSync(destination, JSON.stringify({ base, head: after.commit, findings }, null, 2) + "\n");
+  fs.writeFileSync(destination, JSON.stringify({ base, head: after.commit, renames: renames.size, exceptionsApplied: exceptions.length - unused.length, findings }, null, 2) + "\n");
   console.log("Architecture no-growth findings: " + findings.length);
   for (const finding of findings.slice(0, 100)) {
     console.error(JSON.stringify(finding));

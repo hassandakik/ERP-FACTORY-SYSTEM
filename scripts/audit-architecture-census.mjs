@@ -1,16 +1,58 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { builtinModules } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { classifySourceFile, countPhysicalLines, readSourceLinePolicy, sourceSizeBand } from "./audit-file-lines.mjs";
 import { measureSource } from "./lib/architecture-metrics.mjs";
-import { graphReport, rankFiles } from "./lib/architecture-ranking.mjs";
+import { graphReport, numberedModule, rankFiles } from "./lib/architecture-ranking.mjs";
 import { git, historyReport } from "./lib/architecture-history.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const astExtension = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 const styleExtension = /\.(?:css|scss)$/i;
+const builtins = new Set(builtinModules);
+const assetExtension = /\.(?:css|scss|json|svg|png|jpe?g|gif|webp|ico|woff2?|ttf|otf|html|txt|md|wasm|mp3|mp4)$/i;
+
+// Module specifiers TypeScript does not resolve on its own: Node built-ins and
+// non-code assets (stylesheets, `?raw` imports, JSON, images). Returns null when
+// the specifier is ordinary code that TypeScript should resolve.
+function resolveNonCode(rootDir, importer, specifier) {
+  const bare = specifier.replace(/^node:/, "");
+  if (specifier.startsWith("node:") || builtins.has(bare) || builtins.has(bare.split("/")[0])) return { resolution: "builtin" };
+  const [file] = specifier.split("?");
+  const isAsset = specifier.includes("?") || assetExtension.test(file);
+  if (!isAsset) return null;
+  const candidates = file.startsWith(".")
+    ? [path.resolve(path.dirname(importer), file)]
+    : file.startsWith("@/")
+      ? [path.join(rootDir, "client/src", file.slice(2))]
+      : file.startsWith("@shared/")
+        ? [path.join(rootDir, "shared", file.slice(8))]
+        : [path.join(rootDir, "node_modules", file)];
+  const found = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!found) return { resolution: "unresolved" };
+  const relative = path.relative(rootDir, found).split(path.sep).join("/");
+  return { resolution: relative.startsWith("node_modules/") ? "external-or-untracked" : "asset", asset: relative };
+}
+
+// A bare package specifier TypeScript cannot resolve (no types, or a nested
+// package such as desktop/ or training/ with its own manifest) is still a
+// declared external dependency when the nearest package.json lists it.
+const manifests = new Map();
+function declaredDependency(rootDir, importer, specifier) {
+  if (specifier.startsWith(".") || specifier.startsWith("/") || specifier.startsWith("@/") || specifier.startsWith("@shared/")) return false;
+  const name = specifier.split("/").slice(0, specifier.startsWith("@") ? 2 : 1).join("/");
+  for (let dir = path.dirname(importer); dir.startsWith(rootDir); dir = path.dirname(dir)) {
+    const manifest = path.join(dir, "package.json");
+    if (!manifests.has(manifest)) manifests.set(manifest, fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, "utf8")) : null);
+    const pkg = manifests.get(manifest);
+    if (pkg) return [pkg.dependencies, pkg.devDependencies, pkg.optionalDependencies, pkg.peerDependencies].some((deps) => deps && name in deps);
+    if (dir === rootDir) break;
+  }
+  return false;
+}
 
 export function census(rootDir, policy, { historyLimit = 300 } = {}) {
   const names = git(rootDir, ["ls-files", "-z"]).split("\0").filter(Boolean).sort();
@@ -34,10 +76,17 @@ export function census(rootDir, policy, { historyLimit = 300 } = {}) {
     const measured = astExtension.test(file);
     const metrics = measured ? measureSource(file, content) : { functions: [], imports: [], classes: [], cloneCandidates: [], logicalStatementLines: null, dynamicUnknown: [], parseErrors: [] };
     for (const item of metrics.imports) {
+      const nonCode = resolveNonCode(rootDir, absolute, item.specifier);
+      if (nonCode) {
+        item.target = null;
+        item.resolution = nonCode.resolution;
+        if (nonCode.asset) item.asset = nonCode.asset;
+        continue;
+      }
       const result = ts.resolveModuleName(item.specifier, absolute, parsed.options, host, cache).resolvedModule;
       const target = result && path.relative(rootDir, result.resolvedFileName).split(path.sep).join("/");
       item.target = target && tracked.has(target) && (classifySourceFile(target, policy) || astExtension.test(target)) ? target : null;
-      item.resolution = item.target ? "internal" : result ? "external-or-untracked" : "unresolved";
+      item.resolution = item.target ? "internal" : result || declaredDependency(rootDir, absolute, item.specifier) ? "external-or-untracked" : "unresolved";
     }
     records.push({ file, category, lines, sizeBand: sourceSizeBand(lines, policy), analysis: measured ? "ast" : styleExtension.test(file) ? "style-size-only" : "size-only", ...metrics });
   }
@@ -56,7 +105,7 @@ export function census(rootDir, policy, { historyLimit = 300 } = {}) {
       functions.overCognitiveEstimate += Number(f.cognitiveEstimate > t.cognitiveComplexity); functions.overNesting += Number(f.maxNesting > t.nesting); functions.overParameters += Number(f.parameters > t.parameters);
     }
   }
-  return { version: 1, commit: git(rootDir, ["rev-parse", "HEAD"]).trim(), dirty: !!dirty, thresholds: policy, summary: { files: records.length, skipped: skipped.length, astFiles: records.filter((r) => r.analysis === "ast").length, parseErrorFiles: records.filter((r) => r.parseErrors.length).length, unresolvedImports: records.reduce((n,r) => n+r.imports.filter((i)=>i.resolution==="unresolved").length,0), unknownDynamicImports: records.reduce((n,r)=>n+r.dynamicUnknown.length,0), categories, functions, edges: graph.edges.length, cycles: graph.cycles.length, runtimeCycles: graph.runtimeCycles.length, candidates: backlog.length }, skipped, records, graph, backlog, history: historyReport(rootDir, byFile, historyLimit) };
+  return { version: 1, commit: git(rootDir, ["rev-parse", "HEAD"]).trim(), dirty: !!dirty, thresholds: policy, summary: { files: records.length, skipped: skipped.length, astFiles: records.filter((r) => r.analysis === "ast").length, parseErrorFiles: records.filter((r) => r.parseErrors.length).length, unresolvedImports: records.reduce((n,r) => n+r.imports.filter((i)=>i.resolution==="unresolved").length,0), unknownDynamicImports: records.reduce((n,r)=>n+r.dynamicUnknown.length,0), numberedApplicationFiles: records.filter((r) => r.category === "application" && numberedModule.test(r.file)).length, applicationFilesOver300: (categories.application?.warning ?? 0) + (categories.application?.["over-cap"] ?? 0), applicationFilesOver500: categories.application?.["over-cap"] ?? 0, categories, functions, edges: graph.edges.length, cycles: graph.cycles.length, runtimeCycles: graph.runtimeCycles.length, candidates: backlog.length }, skipped, records, graph, backlog, history: historyReport(rootDir, byFile, historyLimit) };
 }
 
 function main() {

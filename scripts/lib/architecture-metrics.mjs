@@ -13,6 +13,39 @@ function functionName(node, source) {
   return node.name?.getText(source) ?? node.parent?.name?.getText(source) ?? (ts.isArrowFunction(node) ? "<arrow>" : "<anonymous>");
 }
 
+// Leaf tokens of a function body. Comments and whitespace are trivia, so a
+// Prettier reflow or a moved function keeps the same token stream.
+function bodyTokens(node, source) {
+  const tokens = [];
+  function leaves(child) {
+    const children = child.getChildren(source);
+    if (!children.length) {
+      if (child.kind !== kind.EndOfFileToken) tokens.push([child.kind, child.getText(source)]);
+    } else children.forEach(leaves);
+  }
+  leaves(node.body);
+  return tokens;
+}
+
+// Identifier-normalized body hash. It identifies a function across files and
+// renames, so the debt ratchet can tell moved code from new code.
+function shapeHash(tokens) {
+  return hash(JSON.stringify(tokens.map(([k, value]) => [k, k === kind.Identifier ? "<id>" : value])));
+}
+
+function isTypeOnlyImport(node) {
+  if (node.isTypeOnly || node.importClause?.isTypeOnly) return true;
+  const clause = ts.isImportDeclaration(node) ? node.importClause : null;
+  if (ts.isExportDeclaration(node)) {
+    const elements = node.exportClause && ts.isNamedExports(node.exportClause) ? node.exportClause.elements : null;
+    return !!elements?.length && elements.every((e) => e.isTypeOnly);
+  }
+  if (!clause || clause.name) return false;
+  const bindings = clause.namedBindings;
+  // `import { type A, type B } from "x"` is elided by esbuild and tsc alike.
+  return !!bindings && ts.isNamedImports(bindings) && bindings.elements.length > 0 && bindings.elements.every((e) => e.isTypeOnly);
+}
+
 function measureFunction(node, source) {
   const start = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
   const end = source.getLineAndCharacterOfPosition(node.end).line + 1;
@@ -29,7 +62,8 @@ function measureFunction(node, source) {
     ts.forEachChild(child, (item) => walk(item, next));
   }
   walk(node.body, 0);
-  return { name: functionName(node, source), start, end, lines: end - start + 1, parameters: node.parameters.length, cyclomatic, cognitiveEstimate, maxNesting };
+  const tokens = bodyTokens(node, source);
+  return { name: functionName(node, source), start, end, lines: end - start + 1, parameters: node.parameters.length, cyclomatic, cognitiveEstimate, maxNesting, shape: shapeHash(tokens), tokens };
 }
 
 export function measureSource(file, text) {
@@ -43,27 +77,16 @@ export function measureSource(file, text) {
   function walk(node) {
     if (ts.isStatement(node) || ts.isClassElement(node) || ts.isTypeElement(node)) logicalLineSet.add(source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1);
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) && node.moduleSpecifier) {
-      addImport(node, node.moduleSpecifier, node.isTypeOnly || node.importClause?.isTypeOnly ? "type" : "static");
+      addImport(node, node.moduleSpecifier, isTypeOnlyImport(node) ? "type" : "static");
     }
     if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) addImport(node, node.moduleReference.expression, node.isTypeOnly ? "type" : "static");
     if (ts.isCallExpression(node) && (node.expression.kind === kind.ImportKeyword || ts.isIdentifier(node.expression) && node.expression.text === "require")) addImport(node, node.arguments[0], "dynamic");
     if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) classes.push({ name: node.name?.text ?? "<anonymous>", members: node.members.length, lines: countPhysicalLines(node.getText(source)) });
     if (isFunction(node)) {
-      const metrics = measureFunction(node, source);
+      const { tokens, ...metrics } = measureFunction(node, source);
       functions.push(metrics);
-      if (metrics.lines >= 12) {
-        // AST leaves avoid comment/whitespace differences and keep literals intact.
-        const tokens = [];
-        function leaves(child) {
-          const children = child.getChildren(source);
-          if (!children.length) { if (child.kind !== kind.EndOfFileToken) tokens.push([child.kind, child.getText(source)]); }
-          else children.forEach(leaves);
-        }
-        leaves(node.body);
-        const exact = hash(JSON.stringify(tokens));
-        const shape = hash(JSON.stringify(tokens.map(([k, value]) => [k, k === kind.Identifier ? "<id>" : value])));
-        cloneCandidates.push({ name: metrics.name, line: metrics.start, exact, shape });
-      }
+      // AST leaves avoid comment/whitespace differences and keep literals intact.
+      if (metrics.lines >= 12) cloneCandidates.push({ name: metrics.name, line: metrics.start, exact: hash(JSON.stringify(tokens)), shape: metrics.shape });
     }
     ts.forEachChild(node, walk);
   }
