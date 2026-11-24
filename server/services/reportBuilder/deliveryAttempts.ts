@@ -136,16 +136,14 @@ export async function claimReportDelivery(
         updatedAt: now,
       })
       .where(and(eq(reportDeliveries.companyId, companyId), eq(reportDeliveries.id, row.id)));
-    await tx
-      .insert(reportAuditEvents)
-      .values({
-        companyId,
-        entityType: "report-delivery",
-        entityId: row.id,
-        action: "send-started",
-        actorId: grant.actorId,
-        metadata: { attemptNo, senderSha256 },
-      });
+    await tx.insert(reportAuditEvents).values({
+      companyId,
+      entityType: "report-delivery",
+      entityId: row.id,
+      action: "send-started",
+      actorId: grant.actorId,
+      metadata: { attemptNo, senderSha256 },
+    });
     return {
       id: row.id,
       runId: row.runId,
@@ -196,16 +194,14 @@ export async function finishReportDelivery(claim: DeliveryClaim, result: ReportS
         updatedAt: now,
       })
       .where(and(eq(reportDeliveries.companyId, companyId), eq(reportDeliveries.id, row.id)));
-    await tx
-      .insert(reportAuditEvents)
-      .values({
-        companyId,
-        entityType: "report-delivery",
-        entityId: row.id,
-        action: "send-" + outcome,
-        actorId: grant.actorId,
-        metadata: { attemptNo: prior.attemptNo, errorCode },
-      });
+    await tx.insert(reportAuditEvents).values({
+      companyId,
+      entityType: "report-delivery",
+      entityId: row.id,
+      action: "send-" + outcome,
+      actorId: grant.actorId,
+      metadata: { attemptNo: prior.attemptNo, errorCode },
+    });
     return outcome;
   });
 }
@@ -232,16 +228,14 @@ export async function expireReportDelivery(candidate: { id: string; runId: strin
       .update(reportDeliveries)
       .set({ state: "uncertain", claimToken: null, claimExpiresAt: null, nextAttemptAt: null, updatedAt: now })
       .where(and(eq(reportDeliveries.companyId, companyId), eq(reportDeliveries.id, row.id)));
-    await tx
-      .insert(reportAuditEvents)
-      .values({
-        companyId,
-        entityType: "report-delivery",
-        entityId: row.id,
-        action: "send-uncertain",
-        actorId: grant.actorId,
-        metadata: { attemptNo: prior.attemptNo, errorCode: "SEND_LEASE_EXPIRED" },
-      });
+    await tx.insert(reportAuditEvents).values({
+      companyId,
+      entityType: "report-delivery",
+      entityId: row.id,
+      action: "send-uncertain",
+      actorId: grant.actorId,
+      metadata: { attemptNo: prior.attemptNo, errorCode: "SEND_LEASE_EXPIRED" },
+    });
     return true;
   });
 }
@@ -273,16 +267,14 @@ export async function retryFailedReportDelivery(input: unknown, grant: DeliveryG
       .update(reportDeliveries)
       .set({ state: "queued", nextAttemptAt, updatedAt: now })
       .where(and(eq(reportDeliveries.companyId, companyId), eq(reportDeliveries.id, row.id)));
-    await tx
-      .insert(reportAuditEvents)
-      .values({
-        companyId,
-        entityType: "report-delivery",
-        entityId: row.id,
-        action: "retry-requested",
-        actorId: grant.actorId,
-        metadata: { attemptNo: prior.attemptNo + 1 },
-      });
+    await tx.insert(reportAuditEvents).values({
+      companyId,
+      entityType: "report-delivery",
+      entityId: row.id,
+      action: "retry-requested",
+      actorId: grant.actorId,
+      metadata: { attemptNo: prior.attemptNo + 1 },
+    });
     return { id: row.id, state: "queued" as const, nextAttemptAt };
   });
 }
@@ -343,16 +335,14 @@ export async function blockQueuedDelivery(candidate: { id: string; runId: string
       .update(reportDeliveries)
       .set({ state: "blocked", nextAttemptAt: null, updatedAt: new Date() })
       .where(and(eq(reportDeliveries.companyId, companyId), eq(reportDeliveries.id, row.id)));
-    await tx
-      .insert(reportAuditEvents)
-      .values({
-        companyId,
-        entityType: "report-delivery",
-        entityId: row.id,
-        actorId: grant.actorId,
-        action: "delivery-blocked",
-        metadata: { code: "DELIVERY_POLICY_CHANGED" },
-      });
+    await tx.insert(reportAuditEvents).values({
+      companyId,
+      entityType: "report-delivery",
+      entityId: row.id,
+      actorId: grant.actorId,
+      action: "delivery-blocked",
+      metadata: { code: "DELIVERY_POLICY_CHANGED" },
+    });
     return true;
   });
 }

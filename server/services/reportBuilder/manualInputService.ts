@@ -72,16 +72,14 @@ export async function appendReportManualInput(input: unknown, grant: ManualInput
       })
       .returning();
     if (!row) throw new TemplateError("CONFLICT", "Manual input append failed");
-    await tx
-      .insert(reportAuditEvents)
-      .values({
-        companyId,
-        entityType: "report-manual-input",
-        entityId: row.id,
-        action: "revision-created",
-        actorId: context.actorId,
-        metadata: { templateId: template.id, inputKey: command.key, revision: row.revision },
-      });
+    await tx.insert(reportAuditEvents).values({
+      companyId,
+      entityType: "report-manual-input",
+      entityId: row.id,
+      action: "revision-created",
+      actorId: context.actorId,
+      metadata: { templateId: template.id, inputKey: command.key, revision: row.revision },
+    });
     return row;
   });
 }

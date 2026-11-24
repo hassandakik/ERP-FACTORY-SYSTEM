@@ -28,41 +28,35 @@ export async function startReportRun(
       (command.mode === "manual" && version.state !== "published")
     )
       throw new TemplateError("CONFLICT", "Report template changed");
-    await tx
-      .insert(reportRuns)
-      .values({
-        companyId: context.companyId,
-        id: runId,
-        templateId: command.templateId,
-        versionId: command.versionId,
-        mode: command.mode,
-        state: "running",
-        principalUserId: context.actorId,
-        cutoffAt: new Date(),
-        timezone: command.timezone,
-        snapshotMetadata: { reportingDate: command.reportingDate, definitionSha256, companyIds },
-      });
+    await tx.insert(reportRuns).values({
+      companyId: context.companyId,
+      id: runId,
+      templateId: command.templateId,
+      versionId: command.versionId,
+      mode: command.mode,
+      state: "running",
+      principalUserId: context.actorId,
+      cutoffAt: new Date(),
+      timezone: command.timezone,
+      snapshotMetadata: { reportingDate: command.reportingDate, definitionSha256, companyIds },
+    });
     if (companyIds.length)
-      await tx
-        .insert(reportRunSources)
-        .values(
-          companyIds.map((sourceCompanyId) => ({
-            companyId: context.companyId,
-            runId,
-            sourceCompanyId,
-            sourceMetadata: {},
-          }))
-        );
-    await tx
-      .insert(reportAuditEvents)
-      .values({
-        companyId: context.companyId,
-        entityType: "report-run",
-        entityId: runId,
-        action: "generation-started",
-        actorId: context.actorId,
-        metadata: { mode: command.mode, versionId: command.versionId },
-      });
+      await tx.insert(reportRunSources).values(
+        companyIds.map((sourceCompanyId) => ({
+          companyId: context.companyId,
+          runId,
+          sourceCompanyId,
+          sourceMetadata: {},
+        }))
+      );
+    await tx.insert(reportAuditEvents).values({
+      companyId: context.companyId,
+      entityType: "report-run",
+      entityId: runId,
+      action: "generation-started",
+      actorId: context.actorId,
+      metadata: { mode: command.mode, versionId: command.versionId },
+    });
   });
 }
 export async function finishReportRun(input: {
@@ -143,42 +137,36 @@ export async function finishReportRun(input: {
       .returning({ id: reportRuns.id });
     if (!updated) throw new TemplateError("CONFLICT", "Report run already completed");
     if (issues.length)
-      await tx
-        .insert(reportRunValidations)
-        .values(
-          issues.map((i) => ({
-            companyId: context.companyId,
-            runId,
-            code: i.code,
-            severity: i.severity,
-            worksheetKey: i.sheetKey ?? null,
-            details: { sectionKey: i.sectionKey ?? null, bindingKey: i.bindingKey ?? null },
-          }))
-        );
-    if (artifact && quality)
-      await tx
-        .insert(reportRunValidations)
-        .values({
+      await tx.insert(reportRunValidations).values(
+        issues.map((i) => ({
           companyId: context.companyId,
           runId,
-          code: "QUALITY_GATE_PASSED",
-          severity: "pass",
-          details: {
-            version: quality.version,
-            checkedCells: quality.checkedCells,
-            checkedDatasets: quality.checkedDatasets,
-            warningCount: quality.warningCount,
-          },
-        });
-    await tx
-      .insert(reportAuditEvents)
-      .values({
+          code: i.code,
+          severity: i.severity,
+          worksheetKey: i.sheetKey ?? null,
+          details: { sectionKey: i.sectionKey ?? null, bindingKey: i.bindingKey ?? null },
+        }))
+      );
+    if (artifact && quality)
+      await tx.insert(reportRunValidations).values({
         companyId: context.companyId,
-        entityType: "report-run",
-        entityId: runId,
-        action: "generation-" + state,
-        actorId: context.actorId,
-        metadata: { artifactId: artifact?.id ?? null, issueCount: issues.length },
+        runId,
+        code: "QUALITY_GATE_PASSED",
+        severity: "pass",
+        details: {
+          version: quality.version,
+          checkedCells: quality.checkedCells,
+          checkedDatasets: quality.checkedDatasets,
+          warningCount: quality.warningCount,
+        },
       });
+    await tx.insert(reportAuditEvents).values({
+      companyId: context.companyId,
+      entityType: "report-run",
+      entityId: runId,
+      action: "generation-" + state,
+      actorId: context.actorId,
+      metadata: { artifactId: artifact?.id ?? null, issueCount: issues.length },
+    });
   });
 }

@@ -147,21 +147,19 @@ async function insertRecipients(
     .onConflictDoNothing({ target: [reportDeliveries.companyId, reportDeliveries.runId, reportDeliveries.recipientId] })
     .returning();
   for (const row of rows)
-    await tx
-      .insert(reportAuditEvents)
-      .values({
-        companyId: run.companyId,
-        entityType: "report-delivery",
-        entityId: row.id,
-        actorId: grant.actorId,
-        action: "queued",
-        metadata: {
-          runId: run.id,
-          recipientId: row.recipientId,
-          recipientRevision: recipients.find((r) => r.id === row.recipientId)!.updatedAt.toISOString(),
-          artifactSha256: run.snapshotMetadata.artifactSha256,
-        },
-      });
+    await tx.insert(reportAuditEvents).values({
+      companyId: run.companyId,
+      entityType: "report-delivery",
+      entityId: row.id,
+      actorId: grant.actorId,
+      action: "queued",
+      metadata: {
+        runId: run.id,
+        recipientId: row.recipientId,
+        recipientRevision: recipients.find((r) => r.id === row.recipientId)!.updatedAt.toISOString(),
+        artifactSha256: run.snapshotMetadata.artifactSha256,
+      },
+    });
   return rows.map((r) => ({ id: r.id, recipientId: r.recipientId, state: r.state }));
 }
 export async function queueManualReportDelivery(input: unknown, grant: DeliveryGrant) {

@@ -172,26 +172,22 @@ export async function enqueueScheduleOccurrence(candidate: Schedule, grant: Repo
       if (inserted) {
         runId = inserted.id;
         if (companyIds.length)
-          await tx
-            .insert(reportRunSources)
-            .values(
-              companyIds.map((sourceCompanyId) => ({
-                companyId: context.companyId,
-                runId: id,
-                sourceCompanyId,
-                sourceMetadata: {},
-              }))
-            );
-        await tx
-          .insert(reportAuditEvents)
-          .values({
-            companyId: context.companyId,
-            entityType: "report-run",
-            entityId: id,
-            action: "scheduled-queued",
-            actorId: grant.actorId,
-            metadata: { scheduleId: schedule.id, scheduledFor: occurrence.scheduledFor.toISOString() },
-          });
+          await tx.insert(reportRunSources).values(
+            companyIds.map((sourceCompanyId) => ({
+              companyId: context.companyId,
+              runId: id,
+              sourceCompanyId,
+              sourceMetadata: {},
+            }))
+          );
+        await tx.insert(reportAuditEvents).values({
+          companyId: context.companyId,
+          entityType: "report-run",
+          entityId: id,
+          action: "scheduled-queued",
+          actorId: grant.actorId,
+          metadata: { scheduleId: schedule.id, scheduledFor: occurrence.scheduledFor.toISOString() },
+        });
       }
     }
     await tx
@@ -199,16 +195,14 @@ export async function enqueueScheduleOccurrence(candidate: Schedule, grant: Repo
       .set({ nextRunAt: occurrence.nextRunAt })
       .where(and(eq(reportSchedules.companyId, context.companyId), eq(reportSchedules.id, schedule.id)));
     if (occurrence.skippedBacklog)
-      await tx
-        .insert(reportAuditEvents)
-        .values({
-          companyId: context.companyId,
-          entityType: "report-schedule",
-          entityId: schedule.id,
-          action: "stale-occurrences-skipped",
-          actorId: grant.actorId,
-          metadata: { nextRunAt: occurrence.nextRunAt.toISOString() },
-        });
+      await tx.insert(reportAuditEvents).values({
+        companyId: context.companyId,
+        entityType: "report-schedule",
+        entityId: schedule.id,
+        action: "stale-occurrences-skipped",
+        actorId: grant.actorId,
+        metadata: { nextRunAt: occurrence.nextRunAt.toISOString() },
+      });
     return runId;
   });
 }

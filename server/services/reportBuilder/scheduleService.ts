@@ -53,16 +53,14 @@ async function verifyVersion(tx: Tx, context: TemplateContext, templateId: strin
   await repo.validateArtifact(definition, version.sourceArtifactId);
 }
 async function audit(tx: Tx, context: TemplateContext, id: string, action: string) {
-  await tx
-    .insert(reportAuditEvents)
-    .values({
-      companyId: context.companyId,
-      entityType: "report-schedule",
-      entityId: id,
-      action,
-      actorId: context.actorId,
-      metadata: {},
-    });
+  await tx.insert(reportAuditEvents).values({
+    companyId: context.companyId,
+    entityType: "report-schedule",
+    entityId: id,
+    action,
+    actorId: context.actorId,
+    metadata: {},
+  });
 }
 export async function createReportSchedule(input: unknown, grant: ScheduleGrant) {
   const command = parseCommand(createScheduleSchema, input);
