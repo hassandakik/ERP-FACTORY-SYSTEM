@@ -68,7 +68,7 @@ function PilotWorkspace({actorId,companyId}:{actorId:string;companyId:number}){
       </div>
       {inspection!==null&&<details className="rounded border p-2"><summary>Private imported workbook inspection</summary><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify(inspection,null,2)}</pre></details>}
       <ReportLayoutEditor key={opened.version.id} templateId={opened.template.id} latestVersionId={opened.version.id} initialDefinition={opened.definition} sourceArtifactId={opened.sourceArtifactId} sessionScopeKey={actorId+":"+companyId}
-        readOnly={opened.template.archived||versions[0]?.id!==opened.version.id} published={catalog.validatedOutputEnabled===true&&opened.version.state==="published"} canPublish={catalog.validatedOutputEnabled===true&&opened.version.state!=="published"} onPublished={id=>void work(()=>open(opened.template.id,id))} mappingCatalog={catalog} mappingAdapter={api.mapping} previewAdapter={api.preview} historyAdapter={api.history}
+        readOnly={opened.template.archived||versions[0]?.id!==opened.version.id} published={catalog.validatedOutputEnabled===true&&opened.version.state==="published"} canPublish={catalog.validatedOutputEnabled===true} onPublished={id=>void work(()=>open(opened.template.id,id))} mappingCatalog={catalog} mappingAdapter={api.mapping} previewAdapter={api.preview} historyAdapter={api.history}
         scheduleAdapter={api.schedules} deliveryAdapter={api.delivery} onSave={api.save}/>
     </>)}
     {busy&&<p role="status">Working…</p>}{error&&<p role="alert" className="text-destructive">{error}</p>}

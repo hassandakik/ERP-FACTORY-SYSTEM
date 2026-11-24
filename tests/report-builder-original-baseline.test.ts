@@ -58,7 +58,7 @@ describe("original workbook review and reconciliation",()=>{
     const generated=await makeWorkbook(),active=await edit(generated,sheet,x=>x.replace("<v>12.5</v>","<f>1+1</f><v>12.5</v>"));
     expect(compareBaselineWorkbooks(command,generated,active).counts.unavailable).toBe(1);
     const text={sheet:"Summary",address:"A1"};
-    expect(baselineCell(readBaselineCells(generated,[text]),text).state).toBe("missing");
+    expect(baselineCell(readBaselineCells(generated,[text]),text).state).toBe("non-numeric");
   });
   it("strictly decodes bounded binary upload metadata without accepting extra fields",async()=>{
     const file=await makeWorkbook(),metadata=Buffer.from(JSON.stringify(command)),header=Buffer.alloc(4);header.writeUInt32BE(metadata.length);

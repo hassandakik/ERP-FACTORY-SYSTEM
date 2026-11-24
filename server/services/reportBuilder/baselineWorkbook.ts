@@ -47,8 +47,8 @@ export function readBaselineCells(bytes:Buffer,locations:readonly Location[]):Ma
       let answer:BaselineCell;
       if(cell.attrs.t==="e")answer=unavailable("error",formula);
       else if(formula&&(value===undefined||value===""))answer=unavailable("missing-formula-cache",true);
-      else if(value===undefined||value==="")answer=unavailable("missing",formula);
       else if(cell.attrs.t!==undefined&&cell.attrs.t!=="n")answer=unavailable("non-numeric",formula);
+      else if(value===undefined||value==="")answer=unavailable("missing",formula);
       else if(value.length>80||! /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d{1,3})?$/.test(value))answer=unavailable("non-numeric",formula);
       else{
         const n=new D(value);

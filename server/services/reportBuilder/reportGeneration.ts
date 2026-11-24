@@ -42,7 +42,7 @@ async function generateInternal(command:InternalGenerateCommand,grant:ReportRunG
     await startReportRun(context,{...command,mode:command.mode},runId,definitionSha256,companyIds);
   }
   let snapshot:ReportSnapshot|null=null;
-  let issues:ReportGenerationIssue[]=templateReadinessIssues(definition).map(i=>({...i,severity:"error"}));
+  let issues:ReportGenerationIssue[]=[];
   let state:ReportGenerationResult["state"]="blocked";
   let artifact:Parameters<typeof finishReportRun>[0]["artifact"];
   let quality:QualityEvidence|null=null;
@@ -50,6 +50,8 @@ async function generateInternal(command:InternalGenerateCommand,grant:ReportRunG
   const heartbeat=async()=>{checkpoint();if(claim)await renewScheduledClaim(context,command,claim);};
   try{
     await heartbeat();
+    const readiness=templateReadinessIssues(definition);
+    issues=readiness.length>128?[issue("QUALITY_ISSUE_LIMIT")]:readiness.map(i=>({...i,severity:"error"}));
     if(command.mode!=="preview"&&typeof grant.validateGenerated!=="function")issues.push(issue("VALIDATION_GATE_UNAVAILABLE"));
     if(!issues.length){
       snapshot=request?await captureReportSnapshot(request,grant,options):null;
