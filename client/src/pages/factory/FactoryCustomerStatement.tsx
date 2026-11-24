@@ -6,9 +6,9 @@ import { ArrowLeft } from "lucide-react";
 import { CustomerStatementExports } from "./factorycustomerstatement/CustomerStatementExports";
 import { PageHeader } from "@/components/PageHeader";
 import { fmtMoney } from "./factorycustomerstatement/statementHelpers";
-import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementStatePart2";
-import { FactoryCustomerStatementSection, FactoryCustomerStatementSection2 } from "./FactoryCustomerStatementSection";
-import { FactoryCustomerStatementSection1 } from "./FactoryCustomerStatementSection1";
+import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
+import { FactoryCustomerStatementSection, FactoryCustomerPriceListTab } from "./FactoryCustomerStatementSection";
+import { FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
 
 export default function FactoryCustomerStatement() {
   const {
@@ -186,7 +186,7 @@ export default function FactoryCustomerStatement() {
 
           {/* ─── Statement Tab ─── */}
           {showStatementTab && (
-            <FactoryCustomerStatementSection1
+            <FactoryCustomerStatementTab
               filterDestination={filterDestination}
               setFilterDestination={setFilterDestination}
               filterDateFrom={filterDateFrom}
@@ -213,7 +213,7 @@ export default function FactoryCustomerStatement() {
           {/* ─── Price List Tab ─── */}
           {showPriceListTab && (
             <TabsContent value="pricelist">
-              <FactoryCustomerStatementSection2
+              <FactoryCustomerPriceListTab
                 addPriceDestination={addPriceDestination}
                 deletePriceMutation={deletePriceMutation}
                 fileInputRef={fileInputRef}

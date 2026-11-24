@@ -1,4 +1,4 @@
-import type { LedgerRow } from "./brokerStatementStep2";
+import type { LedgerRow } from "./buildBrokerStatementLedger";
 /**
  * Shared state and helpers for the supplierBrokerRoutes routes.
  *
@@ -11,7 +11,7 @@ import { toMoney, sumMoney } from "../../../../lib/money";
 import { factoryContainers } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { brokerStatementStep } from "./brokerStatementStep";
-import { brokerStatementStep2 } from "./brokerStatementStep2";
+import { buildBrokerStatementLedger } from "./buildBrokerStatementLedger";
 
 export const PAYABLE_CONTAINER_STATUSES = new Set(["OFFLOADED", "RECEIVED", "PARTIALLY_RECEIVED"]);
 
@@ -28,8 +28,8 @@ export async function buildBrokerStatement(
   includeOtw = false,
   options: { asOf?: string | null; knownAt?: FactoryNetPositionAsOf; executor?: DatabaseOrTransaction } = {}
 ) {
-  const brh1 = await brokerStatementStep({ options, brokerId, companyId, includeOtw });
-  if (brh1.done) return brh1.value;
+  const brokerInputs = await brokerStatementStep({ options, brokerId, companyId, includeOtw });
+  if (brokerInputs.done) return brokerInputs.value;
   const {
     allContainerOtherCharges,
     filteredContainerIdSet,
@@ -39,9 +39,9 @@ export async function buildBrokerStatement(
     allSuppliers,
     broker,
     linkedRaw,
-  } = brh1;
-  const brh2 = brokerStatementStep2({ brh1, brokerId });
-  const { addRow, ledgerByCurrency } = brh2;
+  } = brokerInputs;
+  const brokerLedger = buildBrokerStatementLedger({ brokerInputs, brokerId });
+  const { addRow, ledgerByCurrency } = brokerLedger;
 
   // Container-level other charge rows (linked via container → supplier)
   for (const oc of allContainerOtherCharges) {

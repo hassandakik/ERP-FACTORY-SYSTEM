@@ -246,7 +246,7 @@ requireText(
   '"/api/factory/production-value-report", 10_000',
   "Production-value reads must use the Phase 3 server microcache."
 );
-requireText(readMicrocache, "const inFlight = new Map", "Simultaneous expensive server reads must be coalesced.");
+requireText(readMicrocache, "inFlight = new Map", "Simultaneous expensive server reads must be coalesced.");
 requireText(readMicrocache, "writeGeneration", "Server read caching must reject responses raced by writes.");
 requireText(readMicrocache, "clearForWrite();", "State-changing requests must invalidate server read caches.");
 requireText(readMicrocache, '"X-ERP-Read-Cache"', "Server cache hit and coalescing state must be observable.");

@@ -11,10 +11,10 @@ import { requireAuth } from "../../../auth";
 
 import { buildLoadingSummary, getCompanyId } from "./_helpers";
 import { renderInvoiceLoadingReportHtml } from "./reportHtml";
-import { registerInvoiceLoadingReportRoutesPart1 } from "./registerInvoiceLoadingReportRoutesPart1";
+import { registerInvoiceLoadingExcelExportRoute } from "./registerInvoiceLoadingExcelExportRoute";
 
 export function registerInvoiceLoadingReportRoutes(app: Express) {
-  registerInvoiceLoadingReportRoutesPart1(app);
+  registerInvoiceLoadingExcelExportRoute(app);
 
   // GET /api/factory/invoices/:invoiceId/loading-report/export/pdf
   app.get(

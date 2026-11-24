@@ -11,7 +11,7 @@ import {
   productionTeamPeriodTotals,
   useProductionBonusWeeklySheetState,
 } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
-export { ProductionBonusWeeklySheetSection3 } from "./ProductionBonusWeeklySheetSection3";
+export { ProductionBonusWeeklySheetHeader } from "./ProductionBonusWeeklySheetHeader";
 
 export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
   arrangedWorkers,

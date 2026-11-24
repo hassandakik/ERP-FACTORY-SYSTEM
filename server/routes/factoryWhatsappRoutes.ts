@@ -38,25 +38,77 @@ const whatsappRuleInput = {
   }),
 } satisfies RequestSchemas;
 
+type WhatsappRuleBody = z.infer<typeof whatsappRuleInput.body>;
+type AccountWhatsappRule = typeof factoryAccountWhatsappRules.$inferSelect;
+type StatementVoucherType = "Payment" | "Receipt" | "Journal";
+
+async function findAccountWhatsappRule(companyId: number, accountId: number): Promise<AccountWhatsappRule | undefined> {
+  const [rule] = await db
+    .select()
+    .from(factoryAccountWhatsappRules)
+    .where(
+      and(
+        eq(factoryAccountWhatsappRules.companyId, companyId),
+        eq(factoryAccountWhatsappRules.ledgerAccountId, accountId)
+      )
+    );
+  return rule;
+}
+
+// Account id from the path and the selected company; answers 400 and returns
+// null when either is missing or invalid.
+function resolveRuleTarget(req: Request, res: Response): { accountId: number; companyId: number } | null {
+  const accountId = parseId(req.params.accountId);
+  if (accountId === null) {
+    res.status(400).json({ message: "Invalid id" });
+    return null;
+  }
+  const companyId = req.session?.currentCompanyId;
+  if (!companyId) {
+    res.status(400).json({ message: "No company selected" });
+    return null;
+  }
+  if (isNaN(accountId)) {
+    res.status(400).json({ message: "Invalid account ID" });
+    return null;
+  }
+  return { accountId, companyId };
+}
+
+// Rule settings as stored, with the same defaults for omitted fields.
+function ruleSettingsFromBody(body: WhatsappRuleBody) {
+  const { enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal } = body;
+  return {
+    enabled: Boolean(enabled),
+    whatsappChatId: whatsappChatId ?? null,
+    sendOnPayment: sendOnPayment ?? true,
+    sendOnReceipt: sendOnReceipt ?? true,
+    sendOnJournal: sendOnJournal ?? true,
+  };
+}
+
+// A rule applies when it is enabled with a chat id and its switch for the
+// voucher type is on.
+function ruleAppliesToVoucher(
+  rule: AccountWhatsappRule | undefined,
+  voucherType: StatementVoucherType
+): rule is AccountWhatsappRule & { whatsappChatId: string } {
+  if (!rule || !rule.enabled || !rule.whatsappChatId) return false;
+  if (voucherType === "Payment" && !rule.sendOnPayment) return false;
+  if (voucherType === "Receipt" && !rule.sendOnReceipt) return false;
+  if (voucherType === "Journal" && !rule.sendOnJournal) return false;
+  return true;
+}
+
 export function registerFactoryWhatsappRoutes(app: Express, requireAuth: RequestHandler) {
   // ── GET rule ──────────────────────────────────────────────────────────────
   app.get("/api/factory/accounts/:accountId/whatsapp-rule", requireAuth, async (req: Request, res: Response) => {
     try {
-      const accountId = parseId(req.params.accountId);
-      if (accountId === null) return res.status(400).json({ message: "Invalid id" });
-      const companyId = req.session?.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });
+      const target = resolveRuleTarget(req, res);
+      if (!target) return;
+      const { accountId, companyId } = target;
 
-      const [rule] = await db
-        .select()
-        .from(factoryAccountWhatsappRules)
-        .where(
-          and(
-            eq(factoryAccountWhatsappRules.companyId, companyId),
-            eq(factoryAccountWhatsappRules.ledgerAccountId, accountId)
-          )
-        );
+      const rule = await findAccountWhatsappRule(companyId, accountId);
 
       // Return null-ish defaults when rule doesn't exist yet
       res.json(
@@ -84,11 +136,9 @@ export function registerFactoryWhatsappRoutes(app: Express, requireAuth: Request
     validateRequest(whatsappRuleInput),
     async (req: Request, res: Response) => {
       try {
-        const accountId = parseId(req.params.accountId);
-        if (accountId === null) return res.status(400).json({ message: "Invalid id" });
-        const companyId = req.session?.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        if (isNaN(accountId)) return res.status(400).json({ message: "Invalid account ID" });
+        const target = resolveRuleTarget(req, res);
+        if (!target) return;
+        const { accountId, companyId } = target;
 
         // Verify account belongs to this company
         const [acct] = await db
@@ -97,28 +147,20 @@ export function registerFactoryWhatsappRoutes(app: Express, requireAuth: Request
           .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId)));
         if (!acct) return res.status(404).json({ message: "Account not found" });
 
-        const { enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal } = req.body;
+        const settings = ruleSettingsFromBody(req.body);
 
         const [upserted] = await db
           .insert(factoryAccountWhatsappRules)
           .values({
             companyId,
             ledgerAccountId: accountId,
-            enabled: Boolean(enabled),
-            whatsappChatId: whatsappChatId ?? null,
-            sendOnPayment: sendOnPayment ?? true,
-            sendOnReceipt: sendOnReceipt ?? true,
-            sendOnJournal: sendOnJournal ?? true,
+            ...settings,
             updatedAt: new Date(),
           })
           .onConflictDoUpdate({
             target: [factoryAccountWhatsappRules.companyId, factoryAccountWhatsappRules.ledgerAccountId],
             set: {
-              enabled: Boolean(enabled),
-              whatsappChatId: whatsappChatId ?? null,
-              sendOnPayment: sendOnPayment ?? true,
-              sendOnReceipt: sendOnReceipt ?? true,
-              sendOnJournal: sendOnJournal ?? true,
+              ...settings,
               updatedAt: new Date(),
             },
           })
@@ -152,19 +194,8 @@ export async function checkAccountWhatsAppRule(opts: {
   const { companyId, accountId, accountType, voucherType, voucherDate } = opts;
   if (accountType !== "ledger") return { prompt: false };
   try {
-    const [rule] = await db
-      .select()
-      .from(factoryAccountWhatsappRules)
-      .where(
-        and(
-          eq(factoryAccountWhatsappRules.companyId, companyId),
-          eq(factoryAccountWhatsappRules.ledgerAccountId, accountId)
-        )
-      );
-    if (!rule || !rule.enabled || !rule.whatsappChatId) return { prompt: false };
-    if (voucherType === "Payment" && !rule.sendOnPayment) return { prompt: false };
-    if (voucherType === "Receipt" && !rule.sendOnReceipt) return { prompt: false };
-    if (voucherType === "Journal" && !rule.sendOnJournal) return { prompt: false };
+    const rule = await findAccountWhatsappRule(companyId, accountId);
+    if (!ruleAppliesToVoucher(rule, voucherType)) return { prompt: false };
     const month = voucherDate.substring(0, 7); // "yyyy-MM"
     return { prompt: true, accountId, voucherDate, month };
   } catch {
@@ -191,22 +222,9 @@ export async function triggerAccountWhatsAppStatement(opts: {
   if (accountType !== "ledger") return { sent: false };
 
   try {
-    const [rule] = await db
-      .select()
-      .from(factoryAccountWhatsappRules)
-      .where(
-        and(
-          eq(factoryAccountWhatsappRules.companyId, companyId),
-          eq(factoryAccountWhatsappRules.ledgerAccountId, accountId)
-        )
-      );
+    const rule = await findAccountWhatsappRule(companyId, accountId);
 
-    if (!rule || !rule.enabled || !rule.whatsappChatId) return { sent: false };
-
-    // Check voucher-type gate
-    if (voucherType === "Payment" && !rule.sendOnPayment) return { sent: false };
-    if (voucherType === "Receipt" && !rule.sendOnReceipt) return { sent: false };
-    if (voucherType === "Journal" && !rule.sendOnJournal) return { sent: false };
+    if (!ruleAppliesToVoucher(rule, voucherType)) return { sent: false };
 
     // Month boundaries from voucher date
     const base = new Date(`${voucherDate}T00:00:00`);

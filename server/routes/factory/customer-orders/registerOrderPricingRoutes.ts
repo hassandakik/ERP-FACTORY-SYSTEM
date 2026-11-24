@@ -15,7 +15,7 @@ import {
   repriceOrderTx,
   type PriceUpdate,
 } from "./repriceOrderTx";
-import { registerOrderPricingRoutesPart1 } from "./registerOrderPricingRoutesPart1";
+import { registerOrderRepricingRoutes } from "./registerOrderRepricingRoutes";
 
 export function registerOrderPricingRoutes(app: Express) {
   app.post(
@@ -197,7 +197,7 @@ export function registerOrderPricingRoutes(app: Express) {
     }
   );
 
-  registerOrderPricingRoutesPart1(app);
+  registerOrderRepricingRoutes(app);
 
   // ─────── CONTAINER DOCUMENT TYPES ───────
 }

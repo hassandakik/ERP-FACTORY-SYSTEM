@@ -7,14 +7,14 @@ import { type NetPositionAccount } from "../../netPositionHelper";
 import { _setCached } from "../../services/shared/ttlCache";
 import { getSupplierPartnerPosProfit } from "./realizedProfit";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
-import { handleGetStatsNetProfitStep1 } from "./handleGetStatsNetProfitStep1";
-import { handleGetStatsNetProfitStep2 } from "./handleGetStatsNetProfitStep2";
+import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
+import { computeNetProfitBalances } from "./computeNetProfitBalances";
 
 export function registerStatsNetProfitRoutes(app: Express) {
   app.get("/api/stats/net-profit", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      const step1Result = await handleGetStatsNetProfitStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);
+      if (netProfitIncomeStatementResult.done) return netProfitIncomeStatementResult.value;
       const {
         snp1,
         companyAccounts,
@@ -41,9 +41,9 @@ export function registerStatsNetProfitRoutes(app: Express) {
         onUsBreakdown,
         expensesBreakdown,
         incomeBreakdown,
-      } = step1Result;
+      } = netProfitIncomeStatementResult;
 
-      const step2Result = await handleGetStatsNetProfitStep2({
+      const netProfitBalancesResult = await computeNetProfitBalances({
         parties,
         categoryTotals,
         round2,
@@ -63,7 +63,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
         expensesAccounts,
         incomeAccounts,
       });
-      const { isSpCompany } = step2Result;
+      const { isSpCompany } = netProfitBalancesResult;
 
       // ── Merge stock accounts into one combined Inventory line ────────────────
       // "Stock In Hand (Inventory)" (computed from inventory table) and ledger

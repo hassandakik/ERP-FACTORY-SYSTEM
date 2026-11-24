@@ -242,7 +242,7 @@ export function PressingHourlyTargetsSection({
   );
 }
 
-export function PressingHourlyTargetsSection2({
+export function PressingHourlyTargetsDayPicker({
   savingSchedule,
   selectedWeekday,
   setSelectedWeekday,

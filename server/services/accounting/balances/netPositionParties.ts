@@ -45,7 +45,7 @@ import {
   type NetPositionPartyOptions,
   type NetPositionParties,
 } from "./netPositionPartiesHelpers";
-import { loadNetPositionPartiesPart1 } from "./loadNetPositionPartiesPart1";
+import { loadNetPositionPartyBalances } from "./loadNetPositionPartyBalances";
 export {
   NET_POSITION_NOT_IN_LEDGER_LABEL,
   ERP_NET_POSITION_INCLUDES_SUPPLIERS,
@@ -63,7 +63,10 @@ export async function loadNetPositionParties(
   companyId: number,
   options: NetPositionPartyOptions
 ): Promise<NetPositionParties> {
-  const { forUs, onUs, memo, customerLedgerIds, payrollSigned } = await loadNetPositionPartiesPart1(companyId, options);
+  const { forUs, onUs, memo, customerLedgerIds, payrollSigned } = await loadNetPositionPartyBalances(
+    companyId,
+    options
+  );
 
   forUs.sort((a, b) => b.value - a.value);
   onUs.sort((a, b) => b.value - a.value);

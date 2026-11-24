@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -13,8 +14,6 @@ import { pruneOverAllocatedPlanAllocations, pruneOverAssignedPlanBales } from ".
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import {
   reconcilePlanInput,
-  companyIdFor,
-  positiveInt,
   loadPlanHeader,
   loadSavedContainers,
   buildLiveReconciliation,

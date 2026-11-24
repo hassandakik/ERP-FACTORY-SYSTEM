@@ -77,7 +77,7 @@ export const updateOpeningBalanceInput = {
     commissionPersonName: optionalText,
     commissionNotes: optionalText,
     commissionFxRateToUsd: optionalNumber,
-    rawStockId: z.unknown().optional(), // sent by client/src/pages/factory/factory-suppliers/useFactorySuppliersModelPart2.ts; not used
+    rawStockId: z.unknown().optional(), // sent by client/src/pages/factory/factory-suppliers/useFactorySuppliersMutations.ts; not used
     clientRequestId,
   }),
 } satisfies RequestSchemas;

@@ -15,27 +15,27 @@ import {
   readOrderDispatchApprovalTx,
 } from "./loadingDispatchOrderReconciliationData";
 import {
-  registerFactoryDispatchOrderReconciliationRoutesStep1,
+  registerOrderReconciliationReadRoute,
   path,
   access,
   read,
   refusal,
   scope,
   handle,
-} from "./registerFactoryDispatchOrderReconciliationRoutesStep1";
+} from "./registerOrderReconciliationReadRoute";
 import {
-  registerFactoryDispatchOrderReconciliationRoutesStep2,
+  registerOrderReconciliationRemoveUnshippedRoute,
   reason,
   expected,
   supervisor,
   locks,
   writeEvent,
-} from "./registerFactoryDispatchOrderReconciliationRoutesStep2";
+} from "./registerOrderReconciliationRemoveUnshippedRoute";
 
 export function registerFactoryDispatchOrderReconciliationRoutes(app:Express):void{
-  registerFactoryDispatchOrderReconciliationRoutesStep1(app);
+  registerOrderReconciliationReadRoute(app);
 
-  registerFactoryDispatchOrderReconciliationRoutesStep2(app);
+  registerOrderReconciliationRemoveUnshippedRoute(app);
 
   app.post(path+"/approve",requireAuth,access,validateRequest(approveReconciliationInput),async(req,res)=>{
     try{

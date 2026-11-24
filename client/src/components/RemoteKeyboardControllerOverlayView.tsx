@@ -14,13 +14,13 @@ import {
   getKeyboardErrorForReason,
   type KeyboardResultView,
 } from "./getKeyboardErrorForReason";
-import { RemoteKeyboardControllerOverlaySection1 } from "./RemoteKeyboardControllerOverlaySection1";
-import { RemoteKeyboardControllerOverlaySection2 } from "./RemoteKeyboardControllerOverlaySection2";
-import { RemoteKeyboardControllerOverlaySection3 } from "./RemoteKeyboardControllerOverlaySection3";
-import { useRemoteKeyboardControllerOverlayPart1 } from "./useRemoteKeyboardControllerOverlayPart1";
+import { RemoteKeyboardCaptureField } from "./RemoteKeyboardCaptureField";
+import { RemoteKeyboardSessionHeader } from "./RemoteKeyboardSessionHeader";
+import { RemoteKeyboardPasswordForm } from "./RemoteKeyboardPasswordForm";
+import { useRemoteKeyboardControlSession } from "./useRemoteKeyboardControlSession";
 
 export function RemoteKeyboardControllerOverlay() {
-  const step1Result = useRemoteKeyboardControllerOverlayPart1();
+  const remoteKeyboardControlSession = useRemoteKeyboardControlSession();
   const {
     language,
     target,
@@ -46,7 +46,7 @@ export function RemoteKeyboardControllerOverlay() {
     confirmPasswordAndEnable,
     stopKeyboard,
     enqueueCommand,
-  } = step1Result;
+  } = remoteKeyboardControlSession;
 
   const flushTextBuffer = useCallback(() => {
     if (textTimerRef.current !== null) window.clearTimeout(textTimerRef.current);
@@ -128,7 +128,7 @@ export function RemoteKeyboardControllerOverlay() {
     : null;
 
   const keyboardCapture = keyboardActive ? (
-    <RemoteKeyboardControllerOverlaySection1
+    <RemoteKeyboardCaptureField
       t={t}
       captureRef={captureRef}
       isComposingRef={isComposingRef}
@@ -167,7 +167,7 @@ export function RemoteKeyboardControllerOverlay() {
       data-testid="remote-keyboard-controller-overlay"
       data-remote-control-panel-section="keyboard"
     >
-      <RemoteKeyboardControllerOverlaySection2
+      <RemoteKeyboardSessionHeader
         keyboardActive={keyboardActive}
         t={t}
         session={session}
@@ -178,7 +178,7 @@ export function RemoteKeyboardControllerOverlay() {
       />
 
       {passwordOpen && !keyboardActive && (
-        <RemoteKeyboardControllerOverlaySection3
+        <RemoteKeyboardPasswordForm
           confirmPasswordAndEnable={confirmPasswordAndEnable}
           t={t}
           password={password}

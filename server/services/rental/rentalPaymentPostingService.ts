@@ -15,7 +15,7 @@ import { sumMoney } from "../../lib/money";
 import { maybeRunAutoTransfer } from "../../routes/rental/shared";
 import { shouldRunRentalAutoTransfer } from "./rentalCashboxPolicy";
 import type { RentalPaymentGroupOptions } from "./rentalPaymentPostingServiceTypes";
-import { createRentalPaymentGroupPart1 } from "./createRentalPaymentGroupPart1";
+import { allocateRentalPaymentGroup } from "./allocateRentalPaymentGroup";
 export type { RentalContractRef, RentalPaymentGroupOptions, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 export { postScheduledGroup } from "./rentalPaymentPostingServicePostScheduledGroup";
 
@@ -43,7 +43,7 @@ export async function createRentalPaymentGroup(opts: RentalPaymentGroupOptions) 
     replayed,
     scheduledRows,
     postedNow,
-  } = await createRentalPaymentGroupPart1(opts);
+  } = await allocateRentalPaymentGroup(opts);
 
   if (replayed) {
     const posted = scheduledRows.every((row) => row.postingStatus === "POSTED");

@@ -9,7 +9,7 @@ import { StatusViewToggle } from "./factorystatusbuilder/components/StatusViewTo
 import { StatusBuilderToolbar } from "./factorystatusbuilder/components/StatusBuilderToolbar";
 import { FactoryStatusBuilderSection, useFactoryStatusBuilderState } from "./useFactoryStatusBuilderState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { FactoryStatusBuilderSection1 } from "./FactoryStatusBuilderSection1";
+import { FactoryStatusBuilderSheetBody } from "./FactoryStatusBuilderSheetBody";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -182,7 +182,7 @@ export default function FactoryStatusBuilder() {
                   </tr>
                 </thead>
 
-                <FactoryStatusBuilderSection1
+                <FactoryStatusBuilderSheetBody
                   activeSheet={activeSheet}
                   fmtLabel={fmtLabel}
                   setRowLabel={setRowLabel}

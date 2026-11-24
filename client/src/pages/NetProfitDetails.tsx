@@ -7,7 +7,7 @@ import { SidePanel } from "./netprofitdetails/NetPositionSidePanel";
 import { FxHistoryDialog } from "@/components/netposition/FxHistoryDialog";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 import { NetProfitDetailsPageHeaderSection, NetProfitDetailsSection } from "./NetProfitDetailsPageHeaderSection";
-import { NetProfitDetailsSection1 } from "./NetProfitDetailsSection1";
+import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
 
 export default function NetProfitDetails() {
   const {
@@ -130,7 +130,7 @@ export default function NetProfitDetails() {
       )}
 
       {/* ── Summary hero ── */}
-      <NetProfitDetailsSection1
+      <NetProfitFormulaCard
         formatAmount={formatAmount}
         forUsTotal={forUsTotal}
         data={data}

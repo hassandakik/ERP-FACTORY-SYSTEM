@@ -11,15 +11,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { PageHeader } from "@/components/PageHeader";
 import {
-  FactoryStockItemDetailSection1,
+  FactoryStockItemCurrentStockCard,
   fmt,
   type PressedEntry,
   type SaleEntry,
   type LoadedEntry,
   type BaleProductDetail,
-} from "./FactoryStockItemDetailSection1";
-import { FactoryStockItemDetailSection2 } from "./FactoryStockItemDetailSection2";
-import { FactoryStockItemDetailSection3 } from "./FactoryStockItemDetailSection3";
+} from "./FactoryStockItemCurrentStockCard";
+import { FactoryStockItemSalesCard } from "./FactoryStockItemSalesCard";
+import { FactoryStockItemLoadingCard } from "./FactoryStockItemLoadingCard";
 
 /** The Pressed, Sales and Loaded tables as worksheets, with their total rows. */
 function detailExportSheets(
@@ -168,7 +168,7 @@ export default function FactoryStockItemDetail() {
       ) : !data ? null : (
         <div className="space-y-4 sm:space-y-6">
           {/* Box 0: Current Stock */}
-          <FactoryStockItemDetailSection1 data={data} />
+          <FactoryStockItemCurrentStockCard data={data} />
 
           {/* Box 1: Pressed / Printed */}
           <Card>
@@ -220,10 +220,10 @@ export default function FactoryStockItemDetail() {
           </Card>
 
           {/* Box 2: Sales */}
-          <FactoryStockItemDetailSection2 data={data} formatDisplayDate={formatDisplayDate} />
+          <FactoryStockItemSalesCard data={data} formatDisplayDate={formatDisplayDate} />
 
           {/* Box 3: Loaded in Containers / OTW */}
-          <FactoryStockItemDetailSection3 data={data} />
+          <FactoryStockItemLoadingCard data={data} />
         </div>
       )}
     </div>

@@ -13,7 +13,7 @@ import StockInSalesReportComparison from "./StockInSalesReportComparison";
 import StockInSalesReportDetail from "./StockInSalesReportDetail";
 import { MultiSelectFilter, SummaryPill } from "./StockInSalesReportFilters";
 import { useStockInSalesReportSummaryModel } from "./StockInSalesReportSummaryModel";
-import { StockInSalesReportSummarySection1 } from "./StockInSalesReportSummarySection1";
+import { StockInSalesReportPeriodTable } from "./StockInSalesReportPeriodTable";
 
 export default function StockInSalesReport() {
   const view = new URLSearchParams(window.location.search).get("view");
@@ -172,7 +172,7 @@ function StockInSalesReportSummary() {
         }
       </ErpMobileFilters>
 
-      <StockInSalesReportSummarySection1 m={m} />
+      <StockInSalesReportPeriodTable m={m} />
 
       <ErpReportPrintFooter
         title="Stock & Sales Report"

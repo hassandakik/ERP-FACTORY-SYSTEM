@@ -14,7 +14,7 @@ import { storage } from "../storage";
 import { requireAuth } from "../auth";
 import { productionRawStock, containers, suppliers, insertMixBatchSourceSchema } from "@shared/schema";
 import { parseMoneyInput, toMoney } from "../lib/money";
-import { registerProductionRawStockRoutesPart1 } from "./registerProductionRawStockRoutesPart1";
+import { registerMixBatchRoutes } from "./registerMixBatchRoutes";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -178,7 +178,7 @@ export function registerProductionRawStockRoutes(app: Express) {
     }
   });
 
-  registerProductionRawStockRoutesPart1(app);
+  registerMixBatchRoutes(app);
 
   app.get("/api/mix-batches/:id/sources", requireAuth, async (req, res) => {
     try {

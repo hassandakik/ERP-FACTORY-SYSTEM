@@ -7,10 +7,10 @@
  */
 
 import { sumMoney } from "./money";
-import { generateAccountStatementPdfStep1, type StatementPdfOptions } from "./generateAccountStatementPdfStep1";
-export type { StatementPdfOptions } from "./generateAccountStatementPdfStep1";
-import { generateAccountStatementPdfStep2 } from "./generateAccountStatementPdfStep2";
-import { generateAccountStatementPdfStep3 } from "./generateAccountStatementPdfStep3";
+import { buildAccountStatementRows, type StatementPdfOptions } from "./buildAccountStatementRows";
+export type { StatementPdfOptions } from "./buildAccountStatementRows";
+import { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
+import { renderAccountStatementPdf } from "./renderAccountStatementPdf";
 export { StatementAccountNotFoundError } from "./accountStatementPdfGeneratorHelpers";
 
 /**
@@ -31,13 +31,13 @@ export interface StatementSourceEntry {
 }
 
 export async function generateAccountStatementPdf(opts: StatementPdfOptions): Promise<Buffer> {
-  const step1Result = await generateAccountStatementPdfStep1(opts);
+  const accountStatementRows = await buildAccountStatementRows(opts);
   const { startDate, isSupplier, companyId, endDate, isRTL, accountName, openingBalance, t, rows, rowsWithBalance } =
-    step1Result;
+    accountStatementRows;
 
-  const step2Result = await generateAccountStatementPdfStep2({ companyId });
-  const { companyName, logoUrl, fmtAmt } = step2Result;
-  const step3Result = await generateAccountStatementPdfStep3({
+  const accountStatementCompanyInfo = await loadAccountStatementCompanyInfo({ companyId });
+  const { companyName, logoUrl, fmtAmt } = accountStatementCompanyInfo;
+  const accountStatementPdf = await renderAccountStatementPdf({
     startDate,
     endDate,
     t,
@@ -63,7 +63,7 @@ export async function generateAccountStatementPdf(opts: StatementPdfOptions): Pr
     HDR_H,
     MIN_ROW_H,
     chunks,
-  } = step3Result;
+  } = accountStatementPdf;
 
   // ── Table header ──
   const drawTableHeader = (y: number) => {

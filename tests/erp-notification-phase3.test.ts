@@ -97,8 +97,8 @@ vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
 }));
 // These dependencies own the accounting transactions. The real route still
 // decides which event to send, whether a replay is eligible, and when to send it.
-vi.mock("../server/routes/vouchers/handlePostVouchersWithEntriesStep1", () => ({
-  handlePostVouchersWithEntriesStep1: h.createWithEntries,
+vi.mock("../server/routes/vouchers/prepareVoucherWithEntriesCreate", () => ({
+  prepareVoucherWithEntriesCreate: h.createWithEntries,
 }));
 vi.mock("../server/services/accounting/centralGenericVoucherCreate", () => ({
   postCentralGenericVoucherTx: h.postCentralVoucher,
@@ -115,14 +115,14 @@ import { stockAdjustmentCreateHandler } from "../server/routes/stockAdjustmentCr
 import { registerVoucherCreateRoutes } from "../server/routes/vouchers/voucherCreateRoutes";
 import { registerCentralGenericVoucherCreateRoute } from "../server/routes/vouchers/centralGenericVoucherCreateRoute";
 import { registerCentralJournalCreateRoute } from "../server/routes/vouchers/centralJournalCreateRoute";
-import { registerVoucherJournalRoutesPart1 } from "../server/routes/vouchers/registerVoucherJournalRoutesPart1";
+import { registerVoucherJournalCreateRoutes } from "../server/routes/vouchers/registerVoucherJournalCreateRoutes";
 import { runErpOverdueNotifications } from "../server/services/scheduler/erpOverdueNotifications";
 import { pinnedDbClient } from "../server/lib/pinnedDbClient";
 
 const voucherRoute = notificationRouteHarness(registerVoucherCreateRoutes);
 const centralRoute = notificationRouteHarness(registerCentralGenericVoucherCreateRoute);
 const activeJournalRoute = notificationRouteHarness(registerCentralJournalCreateRoute);
-const optionalJournalRoute = notificationRouteHarness(registerVoucherJournalRoutesPart1);
+const optionalJournalRoute = notificationRouteHarness(registerVoucherJournalCreateRoutes);
 const voucher = { id: 91, companyId: 4, voucherNumber: "JV-91", voucherType: "Journal", optional: false };
 const stockResult = { voucher, adjustment: { id: 19, voucherId: 91 }, items: [] };
 const stockInput = {

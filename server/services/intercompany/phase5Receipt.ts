@@ -11,19 +11,19 @@ import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMo
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
 import { cents } from "./tradeRevisionMath";
 import { rejectEdit, type EditIdentity, withTradeScope } from "./tradeSync";
-import { receiveLinkedTradeStep1, type ReceiveIntercompanyTradeInput } from "./receiveLinkedTradeStep1";
-export { receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./receiveLinkedTradeStep1";
-import { receiveLinkedTradeStep2 } from "./receiveLinkedTradeStep2";
-export { exactDestinationReceiptPlan, type Phase5ReceivedStockLine } from "./receiveLinkedTradeStep2";
+import { loadReceivableLinkedTrade, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
+export { receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
+import { planLinkedTradeReceipt } from "./planLinkedTradeReceipt";
+export { exactDestinationReceiptPlan, type Phase5ReceivedStockLine } from "./planLinkedTradeReceipt";
 
 export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, actor: EditIdentity) {
-  const step1Result = await receiveLinkedTradeStep1(input, actor);
-  const { fingerprint, trade } = step1Result;
+  const receivableLinkedTrade = await loadReceivableLinkedTrade(input, actor);
+  const { fingerprint, trade } = receivableLinkedTrade;
   return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction(async (tx) => {
-      const step2Result = await receiveLinkedTradeStep2({ trade, fingerprint }, tx, input);
-      if (step2Result.done) return step2Result.value;
-      const { data, account, rows } = step2Result;
+      const linkedTradeReceipt = await planLinkedTradeReceipt({ trade, fingerprint }, tx, input);
+      if (linkedTradeReceipt.done) return linkedTradeReceipt.value;
+      const { data, account, rows } = linkedTradeReceipt;
       const value = cents(data.imported.confirmedLandedCost ?? "0").toFixed(2);
       const voucher = await postErpVoucherTx(tx, {
         companyId: data.trade.destinationCompanyId,

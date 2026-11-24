@@ -1,70 +1,46 @@
 // Extracted from ./FactoryReprintLabels.tsx to keep that module under the source-size cap.
-import { getErrorDetails } from "@shared/errorUtils";
-import { assertReprintMatchesPrepared, preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
-import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
-import { buildZplBatch } from "@/lib/zplBuilder";
-import { getPaperFormat } from "@/components/LabelPrintSettings";
-import {
-  type A4DesignColor,
-  generateA5LabelsHtml,
-  generateCombinedLabelsHtml,
-  generateStickerLabelsHtml,
-  type LabelData,
-  prefetchBannersForPrint,
-} from "@/lib/labelHtml";
+import type { LabelData } from "@/lib/labelHtml";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-interface Location {
-  id: number;
-  code: string;
-  name: string;
-  city: string | null;
-  country: string | null;
-}
+import {
+  createOpenBrowserPrint,
+  filterReprintBales,
+  reprintSelectedBales,
+  uniqueBaleArticleCodes,
+  type ReprintBaleRow,
+  type ReprintLocation,
+} from "./factoryReprintLabelsPrinting";
 
-interface BaleRow {
-  bale: {
-    id: number;
-    baleCode: string;
-    referenceNumber: string;
-    articleCode: string | null;
-    productName: string | null;
-    category: string | null;
-    weightKg: string;
-    quantity: number;
-    status: string;
-  };
-  product: {
-    id: number;
-    articleCode: string;
-    name: string;
-  } | null;
-}
-
-export function useFactoryReprintLabelsState() {
-  const { toast } = useToast();
-  const { colors } = useLabelDesignColors();
-  const appMode = useAppMode();
-  const modeApiRequest = getApiRequest(appMode);
-  // Each reprint is recorded against the bale, so read-only roles cannot reprint.
-  const recordChanges = useExistingRecordChangeAccess();
-
+function useReprintFilterState() {
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
   const [search, setSearch] = useState("");
   const [articleCodeFilters, setArticleCodeFilters] = useState<Set<string>>(new Set());
   const [articleCodeSearch, setArticleCodeSearch] = useState("");
   const [articlePickerOpen, setArticlePickerOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  return {
+    selectedLocationId,
+    setSelectedLocationId,
+    search,
+    setSearch,
+    articleCodeFilters,
+    setArticleCodeFilters,
+    articleCodeSearch,
+    setArticleCodeSearch,
+    articlePickerOpen,
+    setArticlePickerOpen,
+    selectedIds,
+    setSelectedIds,
+  };
+}
 
-  const [designPickerOpen, setDesignPickerOpen] = useState(false);
-  const [pendingLabels, setPendingLabels] = useState<LabelData[]>([]);
-
-  const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
+function useReprintBales(selectedLocationId: string) {
+  const { data: locations = [], isLoading: locationsLoading } = useQuery<ReprintLocation[]>({
     queryKey: ["/api/locations"],
   });
   const {
@@ -72,7 +48,7 @@ export function useFactoryReprintLabelsState() {
     isLoading: balesLoading,
     isError: balesError,
     refetch: refetchBales,
-  } = useQuery<BaleRow[]>({
+  } = useQuery<ReprintBaleRow[]>({
     queryKey: ["/api/factory/bales", selectedLocationId],
     queryFn: async () => {
       if (!selectedLocationId) return [];
@@ -84,36 +60,10 @@ export function useFactoryReprintLabelsState() {
     },
     enabled: !!selectedLocationId,
   });
+  return { locations, locationsLoading, balesData, balesLoading, balesError, refetchBales };
+}
 
-  const uniqueArticleCodes = useMemo(() => {
-    const codes = new Set<string>();
-    for (const row of balesData) {
-      const code = row.product?.articleCode || row.bale.articleCode || "";
-      if (code) codes.add(code);
-    }
-    return Array.from(codes).sort();
-  }, [balesData]);
-
-  const filteredBales = useMemo(() => {
-    return balesData.filter((row) => {
-      const artCode = row.product?.articleCode || row.bale.articleCode || "";
-      if (articleCodeFilters.size > 0 && !articleCodeFilters.has(artCode)) return false;
-      if (!search.trim()) return true;
-      const term = search.toLowerCase();
-      const refNum = (row.bale.referenceNumber || "").toLowerCase();
-      const baleCode = (row.bale.baleCode || "").toLowerCase();
-      const prodName = (row.bale.productName || row.product?.name || "").toLowerCase();
-      return (
-        refNum.includes(term) ||
-        baleCode.includes(term) ||
-        prodName.includes(term) ||
-        artCode.toLowerCase().includes(term)
-      );
-    });
-  }, [balesData, search, articleCodeFilters]);
-
-  const selectedLocation = locations.find((l) => String(l.id) === selectedLocationId);
-
+function baleSelectionActions(setSelectedIds: Dispatch<SetStateAction<Set<number>>>, filteredBales: ReprintBaleRow[]) {
   const toggleSelect = (id: number) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -130,139 +80,60 @@ export function useFactoryReprintLabelsState() {
   const deselectAll = () => {
     setSelectedIds(new Set());
   };
+  return { toggleSelect, selectAll, deselectAll };
+}
 
-  const openBrowserPrint = (labels: LabelData[], designColor?: A4DesignColor) => {
-    prefetchBannersForPrint();
-    const fmt = getPaperFormat();
-    if (fmt === "A4" && !designColor) {
-      setPendingLabels(labels);
-      setDesignPickerOpen(true);
-      return;
-    }
-    const paperHtml = fmt === "A5" ? generateA5LabelsHtml(labels) : generateCombinedLabelsHtml(labels, designColor);
-    const stickerHtml = generateStickerLabelsHtml(labels);
+export function useFactoryReprintLabelsState() {
+  const { toast } = useToast();
+  const { colors } = useLabelDesignColors();
+  const appMode = useAppMode();
+  const modeApiRequest = getApiRequest(appMode);
+  // Each reprint is recorded against the bale, so read-only roles cannot reprint.
+  const recordChanges = useExistingRecordChangeAccess();
 
-    const w1 = window.open("", "_blank", "width=800,height=900");
-    if (w1) {
-      w1.document.write(paperHtml);
-      w1.document.close();
-      w1.focus();
-      setTimeout(() => w1.print(), 500);
-    }
-    const w2 = window.open("", "_blank", "width=400,height=600");
-    if (w2) {
-      w2.document.write(stickerHtml);
-      w2.document.close();
-      w2.focus();
-      const imgs = w2.document.images;
-      let loaded = 0;
-      const total = imgs.length;
-      const tryPrint = () => {
-        loaded++;
-        if (loaded >= total) setTimeout(() => w2.print(), 300);
-      };
-      if (total === 0) {
-        setTimeout(() => w2.print(), 300);
-      } else {
-        for (let i = 0; i < total; i++) {
-          if (imgs[i].complete) tryPrint();
-          else imgs[i].onload = imgs[i].onerror = tryPrint;
-        }
-      }
-    }
-    if (!w1 && !w2) {
-      toast({ title: "Warning", description: "Please allow pop-ups to print labels", variant: "destructive" });
-    }
-  };
+  const filterState = useReprintFilterState();
+  const { selectedLocationId, search, articleCodeFilters, selectedIds } = filterState;
+
+  const [designPickerOpen, setDesignPickerOpen] = useState(false);
+  const [pendingLabels, setPendingLabels] = useState<LabelData[]>([]);
+
+  const bales = useReprintBales(selectedLocationId);
+  const { locations, balesData } = bales;
+
+  const uniqueArticleCodes = useMemo(() => uniqueBaleArticleCodes(balesData), [balesData]);
+
+  const filteredBales = useMemo(() => {
+    return filterReprintBales(balesData, search, articleCodeFilters);
+  }, [balesData, search, articleCodeFilters]);
+
+  const selectedLocation = locations.find((l) => String(l.id) === selectedLocationId);
+
+  const openBrowserPrint = createOpenBrowserPrint(toast, (labels) => {
+    setPendingLabels(labels);
+    setDesignPickerOpen(true);
+  });
 
   const handlePrint = async () => {
     if (!recordChanges.allowed) return;
     const rowsToPrint = filteredBales.filter((r) => selectedIds.has(r.bale.id));
-    if (rowsToPrint.length === 0) {
-      toast({ title: "Nothing selected", description: "Tick at least one bale to print.", variant: "destructive" });
-      return;
-    }
-
-    let labels: LabelData[] = rowsToPrint.map((row) => ({
-      referenceNumber: row.bale.referenceNumber || row.bale.baleCode,
-      articleCode: row.product?.articleCode || row.bale.articleCode || row.bale.category || "",
-      pieces: row.bale.quantity || 1,
-      approxWeightKg: row.bale.weightKg || "0",
-      productName: row.bale.productName || row.product?.name || row.bale.category || "",
-    }));
-
-    try {
-      labels = await preparePriorityPrintLabels(
-        labels,
-        modeApiRequest,
-        rowsToPrint.map((row) => row.bale.id)
-      );
-      // Keep existing per-bale reprint audit records. They repeat the same
-      // server assignment lookup idempotently and must agree with the labels.
-      for (const [index, row] of rowsToPrint.entries()) {
-        const response = await modeApiRequest("POST", "/api/bale-label-prints/reprint", { baleId: row.bale.id });
-        await assertReprintMatchesPrepared(response, labels[index]);
-      }
-    } catch (error) {
-      toast({
-        title: "Reprint preparation failed",
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (isZebraMode() && !labels.some((label) => label.priorityColor)) {
-      try {
-        const zpl = buildZplBatch(labels, true);
-        await printRawZpl(zpl);
-        toast({ title: `${labels.length} label(s) sent to Zebra printer` });
-      } catch (err) {
-        toast({
-          title: "Zebra print failed — falling back to browser",
-          description: getErrorDetails(err).message,
-          variant: "destructive",
-        });
-        openBrowserPrint(labels);
-      }
-    } else {
-      openBrowserPrint(labels);
-    }
+    await reprintSelectedBales({ rowsToPrint, modeApiRequest, toast, openBrowserPrint });
   };
 
   const allFilteredSelected = filteredBales.length > 0 && filteredBales.every((r) => selectedIds.has(r.bale.id));
   return {
-    refetchBales,
-    balesError,
+    ...bales,
+    ...filterState,
+    ...baleSelectionActions(filterState.setSelectedIds, filteredBales),
     allFilteredSelected,
-    articleCodeFilters,
-    articleCodeSearch,
-    articlePickerOpen,
-    balesData,
-    balesLoading,
     colors,
-    deselectAll,
     designPickerOpen,
     filteredBales,
     handlePrint,
-    locations,
-    locationsLoading,
     openBrowserPrint,
     pendingLabels,
     recordChanges,
-    search,
-    selectAll,
-    selectedIds,
     selectedLocation,
-    selectedLocationId,
-    setArticleCodeFilters,
-    setArticleCodeSearch,
-    setArticlePickerOpen,
     setDesignPickerOpen,
-    setSearch,
-    setSelectedIds,
-    setSelectedLocationId,
-    toggleSelect,
     uniqueArticleCodes,
   };
 }

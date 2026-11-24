@@ -4,7 +4,7 @@ import { toArrayBuffer } from "../../lib/bufferCompatibility";
 import { ALT_FILL, HDR_FILL, HDR_FONT } from "./sheet-helpers";
 import { qStream, EXPORT_DATE_INVALID_MESSAGE, assertExportDate } from "./workbookHelpers";
 import { workbookStep } from "./workbookStep";
-import { workbookStep2 } from "./workbookStep2";
+import { appendFactoryWorkbookSheets } from "./appendFactoryWorkbookSheets";
 export { EXPORT_DATE_INVALID_MESSAGE, assertExportDate } from "./workbookHelpers";
 export { buildCompanyWorkbook } from "./buildCompanyWorkbook";
 
@@ -43,7 +43,7 @@ export async function streamCompanyWorkbookDirect(
     if (toPlaceholder) parts.push(`AND ${col} <= ${toPlaceholder}`);
     return parts.join(" ");
   };
-  await workbookStep2({ wb1, companyId, fromDate, toDate });
+  await appendFactoryWorkbookSheets({ wb1, companyId, fromDate, toDate });
 
   // ── Containers ─────────────────────────────────────────────────────────────
   await fetch1(

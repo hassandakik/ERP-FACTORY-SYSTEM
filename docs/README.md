@@ -152,6 +152,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [audit-framework.md](engineering/audit-framework.md) | Server-side audit foundation |
 | [backend-verification.md](engineering/backend-verification.md) | CI-sized backend shards, timing, and merged coverage |
 | [bandwidth-cache-hardening.md](engineering/bandwidth-cache-hardening.md) | Why the caching work exists |
+| [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
 | [coverage-program.md](engineering/coverage-program.md) | Coverage targets and phases, the UI test harness, measured coverage and removal candidates |

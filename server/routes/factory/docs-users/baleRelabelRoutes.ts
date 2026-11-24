@@ -18,7 +18,7 @@ import {
 import { eq, and, desc, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { registerFactoryBaleRelabelRoutesStep1, relabelRows } from "./registerFactoryBaleRelabelRoutesStep1";
+import { registerBaleRelabelValidateRoute, relabelRows } from "./registerBaleRelabelValidateRoute";
 
 const applyRelabelInput = {
   query: emptyQuery,
@@ -49,7 +49,7 @@ export function registerFactoryBaleRelabelRoutes(app: Express) {
   // BALE RELABELING  (validate → apply → audit history)
   // ─────────────────────────────────────────────────────
 
-  registerFactoryBaleRelabelRoutesStep1(app);
+  registerBaleRelabelValidateRoute(app);
 
   /** POST /api/factory/bales/relabel/apply
    *  Atomically reassigns reference codes and records audit.

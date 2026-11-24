@@ -36,6 +36,11 @@ vi.mock("../server/services/scheduler/daily-export", () => ({
   getTodayLabel: () => "2026-10-21",
   WHATSAPP_ATTACHMENT_LIMIT_MB: 64,
 }));
+// net-position and whatsapp-send read these from their owning module.
+vi.mock("../server/services/scheduler/daily-export-helpers", () => ({
+  getTodayLabel: () => "2026-10-21",
+  WHATSAPP_ATTACHMENT_LIMIT_MB: 64,
+}));
 vi.mock("../server/services/scheduler/overdueCustomerQuery", () => ({ loadOverdueCustomerBalances: deps.overdue }));
 vi.mock("../server/helpers/exportAttachmentSource", () => ({ getExportAttachmentSize: deps.size }));
 vi.mock("../server/db", async (importOriginal) => ({

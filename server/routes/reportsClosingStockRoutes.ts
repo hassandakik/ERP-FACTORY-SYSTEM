@@ -13,19 +13,19 @@ import { requireAuth } from "../auth";
 
 import { stockItems } from "@shared/schema";
 import {
-  registerReportsClosingStockRoutesStep1,
+  registerClosingStockSummaryRoutes,
   NO_STOCK,
   averageRate,
   countedInventoryByItem,
   type StockTotal,
-} from "./registerReportsClosingStockRoutesStep1";
-export { TRANSFER_CLOSING_STOCK_RETIRED_MESSAGE } from "./registerReportsClosingStockRoutesStep1";
-import { registerReportsClosingStockRoutesStep2 } from "./registerReportsClosingStockRoutesStep2";
+} from "./registerClosingStockSummaryRoutes";
+export { TRANSFER_CLOSING_STOCK_RETIRED_MESSAGE } from "./registerClosingStockSummaryRoutes";
+import { registerClosingStockCarryForwardRoutes } from "./registerClosingStockCarryForwardRoutes";
 
 export function registerReportsClosingStockRoutes(app: Express) {
-  registerReportsClosingStockRoutesStep1(app);
+  registerClosingStockSummaryRoutes(app);
 
-  registerReportsClosingStockRoutesStep2(app);
+  registerClosingStockCarryForwardRoutes(app);
 
   // Closing Stock Detail - Items in a stock group
   app.get("/api/reports/closing-stock-summary/:stockGroupId/items", requireAuth, async (req, res) => {

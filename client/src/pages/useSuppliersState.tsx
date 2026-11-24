@@ -31,7 +31,7 @@ import {
   voucherTabForType,
 } from "./suppliers/ledgerSummaries";
 import type { SupplierDetailTab } from "./suppliers/SupplierDetailDialog";
-import { SuppliersSectionSection1 } from "./SuppliersSectionSection1";
+import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
 
 export function useSuppliersState() {
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
@@ -265,7 +265,7 @@ export function SuppliersSection({
   "activeSuppliers" | "formatAmount" | "isLoading" | "totalBalance" | "totalContainers"
 >) {
   return (
-    <SuppliersSectionSection1
+    <SuppliersSummaryStats
       isLoading={isLoading}
       activeSuppliers={activeSuppliers}
       totalContainers={totalContainers}

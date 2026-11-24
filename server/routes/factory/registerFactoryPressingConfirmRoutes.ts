@@ -16,8 +16,8 @@ import {
   type ConfirmInput,
 } from "./factoryPressingConfirmationRoutesReceipt";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { handlePostFactoryPressingMachinesConfirmStep1 } from "./handlePostFactoryPressingMachinesConfirmStep1";
-import { handlePostFactoryPressingMachinesConfirmStep2 } from "./handlePostFactoryPressingMachinesConfirmStep2";
+import { lockPressingConfirmationTx } from "./lockPressingConfirmationTx";
+import { recordPressingConfirmationTx } from "./recordPressingConfirmationTx";
 
 // client/src/pages/factory/pressing-scanner/pressingConfirmClient.ts posts the queued row payload.
 const confirmInput = { query: emptyQuery, body: confirmSchema } satisfies RequestSchemas;
@@ -72,15 +72,9 @@ export function registerFactoryPressingConfirmRoutes(app: Express): void {
         }
 
         const result = await db.transaction(async (tx) => {
-          const step1Result = await handlePostFactoryPressingMachinesConfirmStep1(
-            tx,
-            companyId,
-            userId,
-            parsed,
-            reference
-          );
-          if (step1Result.done) return step1Result.value;
-          const { machine, assignment, operator, bale } = step1Result;
+          const confirmationLock = await lockPressingConfirmationTx(tx, companyId, userId, parsed, reference);
+          if (confirmationLock.done) return confirmationLock.value;
+          const { machine, assignment, operator, bale } = confirmationLock;
 
           // Physical pressing is independent of inventory lifecycle. Every
           // active, non-deleted factory item is eligible for its first pressing
@@ -88,7 +82,7 @@ export function registerFactoryPressingConfirmRoutes(app: Express): void {
           // configured non-bale Priority products.
           // The company/bale checks and lifetime duplicate guard above still apply.
 
-          const step2Result = await handlePostFactoryPressingMachinesConfirmStep2(
+          const confirmationRecord = await recordPressingConfirmationTx(
             { machine, assignment, bale, operator },
             parsed,
             tx,
@@ -96,8 +90,8 @@ export function registerFactoryPressingConfirmRoutes(app: Express): void {
             userId,
             reference
           );
-          if (step2Result.done) return step2Result.value;
-          const { created } = step2Result;
+          if (confirmationRecord.done) return confirmationRecord.value;
+          const { created } = confirmationRecord;
           await logAudit(
             {
               userId,

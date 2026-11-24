@@ -3,11 +3,8 @@ import { Loader2, LockKeyhole, MousePointer2, ShieldCheck, Square } from "lucide
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { translateRemoteSupportPhase4Text } from "@/i18n/remoteSupportPhase4Translations";
-import { useRemoteMouseControllerOverlayStatePart1 } from "./useRemoteMouseControllerOverlayStatePart1";
-import {
-  useRemoteMouseControllerOverlayStatePart2,
-  useRemoteMouseControllerOverlayStatePart3,
-} from "./useRemoteMouseControllerOverlayStatePart2";
+import { useRemoteMouseControlSession } from "./useRemoteMouseControlSession";
+import { useRemoteMouseCommandQueue, useRemoteMouseResultSubscription } from "./useRemoteMouseCommandQueue";
 
 function useRemoteMouseControllerOverlayState() {
   const {
@@ -49,8 +46,8 @@ function useRemoteMouseControllerOverlayState() {
     stopMouse,
     t,
     target,
-  } = useRemoteMouseControllerOverlayStatePart1();
-  const { stopCombined } = useRemoteMouseControllerOverlayStatePart2({
+  } = useRemoteMouseControlSession();
+  const { stopCombined } = useRemoteMouseCommandQueue({
     activeSessionIdRef,
     busy,
     commandTailRef,
@@ -76,7 +73,7 @@ function useRemoteMouseControllerOverlayState() {
     setScreenImage,
     t,
   });
-  useRemoteMouseControllerOverlayStatePart3({ controlEnabled, sessionId, setError, setLastResult, t });
+  useRemoteMouseResultSubscription({ controlEnabled, sessionId, setError, setLastResult, t });
   return {
     authorizeCombined,
     authorizeMouse,

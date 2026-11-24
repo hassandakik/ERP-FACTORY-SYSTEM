@@ -19,7 +19,11 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BulkAdvanceDialogSection1, type AdvancesModel, type AmountDueRecord } from "./BulkAdvanceDialogSection1";
+import {
+  BulkAdvanceWorkerAmountsTable,
+  type AdvancesModel,
+  type AmountDueRecord,
+} from "./BulkAdvanceWorkerAmountsTable";
 
 export function BulkAdvanceDialog({
   bulkAmounts,
@@ -129,7 +133,7 @@ export function BulkAdvanceDialog({
           </div>
 
           {/* Worker table */}
-          <BulkAdvanceDialogSection1
+          <BulkAdvanceWorkerAmountsTable
             setBulkSelected={setBulkSelected}
             workers={workers}
             bulkSelected={bulkSelected}

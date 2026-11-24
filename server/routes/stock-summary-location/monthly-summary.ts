@@ -18,24 +18,25 @@ import { calculateHistoricalLocationInventory } from "../_helpers";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { inventory } from "@shared/schema";
-import { handleGetLocationsLocationIdStockItemsStockItemIdMonthlySStep1 } from "./handleGetLocationsLocationIdStockItemsStockItemIdMonthlySStep1";
-import { handleGetLocationsLocationIdStockItemsStockItemIdMonthlySStep2 } from "./handleGetLocationsLocationIdStockItemsStockItemIdMonthlySStep2";
+import { initLocationMonthlyBuckets } from "./initLocationMonthlyBuckets";
+import { accumulateLocationMonthlyMovements } from "./accumulateLocationMonthlyMovements";
 
 export function registerLocationMonthlySummaryRoutes(app: Express) {
   // Location Stock Item Monthly Summary - Get aggregated monthly data for a stock item at a specific location
   app.get("/api/locations/:locationId/stock-items/:stockItemId/monthly-summary", requireAuth, async (req, res) => {
     try {
-      const step1Result = await handleGetLocationsLocationIdStockItemsStockItemIdMonthlySStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { locationId, stockItemId, year, companyId, stockItem, location, monthNames, ZERO } = step1Result;
-      const step2Result = await handleGetLocationsLocationIdStockItemsStockItemIdMonthlySStep2({
+      const locationMonthlyBucketsResult = await initLocationMonthlyBuckets(req, res);
+      if (locationMonthlyBucketsResult.done) return locationMonthlyBucketsResult.value;
+      const { locationId, stockItemId, year, companyId, stockItem, location, monthNames, ZERO } =
+        locationMonthlyBucketsResult;
+      const locationMonthlyMovementsResult = await accumulateLocationMonthlyMovements({
         ZERO,
         stockItemId,
         companyId,
         year,
         locationId,
       });
-      const { monthBuckets } = step2Result;
+      const { monthBuckets } = locationMonthlyMovementsResult;
 
       // Live inventory is the current snapshot source of truth. Use stored
       // total_value as the authoritative asset amount; average_rate is rounded

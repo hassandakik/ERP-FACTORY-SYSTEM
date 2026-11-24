@@ -8,7 +8,7 @@ import {
 } from "./StockEntryDialogs";
 import { StockEntrySidebar } from "./StockEntrySidebar";
 import { openBrowserPrint } from "./StockEntryPrinting";
-import type { StockEntryTabProps } from "./useStockEntryTabStatePart1";
+import type { StockEntryTabProps } from "./useStockEntryTabFormState";
 import { useStockEntryTabState } from "./useStockEntryTabState";
 import { StockEntryTabSection } from "./StockEntryTabSection";
 

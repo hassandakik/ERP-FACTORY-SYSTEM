@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { MapPin, Plus, X } from "lucide-react";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
 import type { EditEmployeeDialogProps } from "./EditEmployeeDialog";
-import { EditEmployeeBaleRatesSectionSection1 } from "./EditEmployeeBaleRatesSectionSection1";
+import { BalePercentRatesEditor } from "./BalePercentRatesEditor";
 
 export function EditEmployeeBaleRatesSection({
   setEditBaleRates,
@@ -165,7 +165,7 @@ export function EditEmployeeBaleRatesSection({
           </div>
         </div>
 
-        <EditEmployeeBaleRatesSectionSection1
+        <BalePercentRatesEditor
           setEditBalePctRates={setEditBalePctRates}
           editBalePctRates={editBalePctRates}
           allCompanyLocations={allCompanyLocations}

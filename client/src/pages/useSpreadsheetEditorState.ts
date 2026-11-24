@@ -4,8 +4,8 @@ import type { Sheet as FortuneSheet } from "@fortune-sheet/core";
 import { ensureCelldata } from "./spreadsheetEditorModel";
 import { isExcelMode, syncFortuneToXlsx } from "@/lib/excelSync";
 import { defaultBlankSheets, fortuneToXlsx } from "./SpreadsheetEditorFortuneToXlsx";
-import { useSpreadsheetEditorStatePart1 } from "./useSpreadsheetEditorStatePart1";
-import { useSpreadsheetEditorStatePart2 } from "./useSpreadsheetEditorStatePart2";
+import { useSpreadsheetEditorData } from "./useSpreadsheetEditorData";
+import { useSpreadsheetEditorNavigation } from "./useSpreadsheetEditorNavigation";
 
 export function useSpreadsheetEditorState() {
   const {
@@ -44,8 +44,8 @@ export function useSpreadsheetEditorState() {
     toast,
     updateMutation,
     workbookRef,
-  } = useSpreadsheetEditorStatePart1();
-  const { handleBack, handleNew, handleOpen, handleUpload } = useSpreadsheetEditorStatePart2({
+  } = useSpreadsheetEditorData();
+  const { handleBack, handleNew, handleOpen, handleUpload } = useSpreadsheetEditorNavigation({
     containerRef,
     createMutation,
     currentDataRef,
@@ -61,7 +61,7 @@ export function useSpreadsheetEditorState() {
     updateMutation,
     workbookRef,
   });
-  const { confirmRename, handleDownload, initialData, startRename } = useSpreadsheetEditorStatePart3({
+  const { confirmRename, handleDownload, initialData, startRename } = useSpreadsheetEditorRenameAndDownload({
     currentDataRef,
     nameInputRef,
     openSheetId,
@@ -112,7 +112,7 @@ export function useSpreadsheetEditorState() {
   };
 }
 
-function useSpreadsheetEditorStatePart3({
+function useSpreadsheetEditorRenameAndDownload({
   currentDataRef,
   nameInputRef,
   openSheetId,
@@ -126,7 +126,7 @@ function useSpreadsheetEditorStatePart3({
   toast,
   updateMutation,
 }: Pick<
-  Awaited<ReturnType<typeof useSpreadsheetEditorStatePart1>>,
+  Awaited<ReturnType<typeof useSpreadsheetEditorData>>,
   | "currentDataRef"
   | "nameInputRef"
   | "openSheetId"

@@ -71,7 +71,7 @@ if (!globalThis[INSTALL_KEY]) {
     return { page, limit, offset: (page - 1) * limit };
   }
 
-  function setPaginationHeaders(res, total, page, limit, totalPages, defaultApplied) {
+  function setPaginationHeaders(res, { total, page, limit, totalPages, defaultApplied }) {
     if (res.headersSent) return;
     res.setHeader("X-Total-Count", String(total));
     res.setHeader("X-Page", String(page));
@@ -108,7 +108,7 @@ if (!globalThis[INSTALL_KEY]) {
       if (!wantsPagination(searchParams)) {
         const limit = defaultLimit;
         const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
-        setPaginationHeaders(this, total, 1, limit, totalPages, true);
+        setPaginationHeaders(this, { total, page: 1, limit, totalPages, defaultApplied: true });
         return originalJson.call(this, profiledBody.slice(0, limit));
       }
 
@@ -116,7 +116,7 @@ if (!globalThis[INSTALL_KEY]) {
       const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
       const items = profiledBody.slice(offset, offset + limit);
 
-      setPaginationHeaders(this, total, page, limit, totalPages, false);
+      setPaginationHeaders(this, { total, page, limit, totalPages, defaultApplied: false });
       return originalJson.call(this, {
         items,
         total,

@@ -5,9 +5,9 @@ import AccountSidebar from "@/components/AccountSidebar";
 import { PayFromAccountSheet } from "@/components/vouchers/PayFromAccountSheet";
 import { usePaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import { PaymentReceiptTabFields } from "./PaymentReceiptTabFields";
-import { PaymentReceiptTabSection1, type PaymentReceiptTabProps } from "./PaymentReceiptTabSection1";
-export type { PaymentReceiptTabProps } from "./PaymentReceiptTabSection1";
-import { PaymentReceiptTabSection2 } from "./PaymentReceiptTabSection2";
+import { PaymentReceiptHero, type PaymentReceiptTabProps } from "./PaymentReceiptHero";
+export type { PaymentReceiptTabProps } from "./PaymentReceiptHero";
+import { PaymentReceiptActionBar } from "./PaymentReceiptActionBar";
 
 export function PaymentReceiptTab({
   form,
@@ -105,7 +105,7 @@ export function PaymentReceiptTab({
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col" noValidate>
               {/* ── Compact header strip ── */}
-              <PaymentReceiptTabSection1
+              <PaymentReceiptHero
                 m={m}
                 isEditMode={isEditMode}
                 voucherNumber={voucherNumber}
@@ -152,7 +152,7 @@ export function PaymentReceiptTab({
                 isAutoCreating={isAutoCreating}
               />
               {/* ── Action bar — the total stays with Save, pinned to the bottom of the card ── */}
-              <PaymentReceiptTabSection2
+              <PaymentReceiptActionBar
                 isEditMode={isEditMode}
                 isPending={isPending}
                 m={m}

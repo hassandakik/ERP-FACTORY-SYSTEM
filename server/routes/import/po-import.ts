@@ -29,7 +29,7 @@ import { FactoryTripPoReceiptError, completeFactoryTripPoReceipt } from "./facto
 import { registerPoImportValidateRoute } from "./po-import-validate";
 import { poImportStep, poImportChargePlan } from "./poImportStep";
 import { poImportPoStep } from "./poImportPoStep";
-import { poImportPoStep2 } from "./poImportPoStep2";
+import { postPoImportOtwVoucher } from "./postPoImportOtwVoucher";
 
 export function registerPoImportRoutes(app: Express) {
   registerPoImportValidateRoute(app);
@@ -80,8 +80,8 @@ export function registerPoImportRoutes(app: Express) {
           poDiscount,
           poOtherCharges,
         } = p1;
-        const p2 = await poImportPoStep2({ s1, res, p1 });
-        if (p2.done) return p2.value;
+        const poImportOtwVoucherResult = await postPoImportOtwVoucher({ s1, res, p1 });
+        if (poImportOtwVoucherResult.done) return poImportOtwVoucherResult.value;
 
         const voucher = await db.transaction(async (tx) => {
           const voucherFields = {

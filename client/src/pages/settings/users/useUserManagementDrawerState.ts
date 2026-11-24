@@ -1,5 +1,5 @@
 // Extracted from ./UserManagementDrawer.tsx
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -7,6 +7,14 @@ import { useToast } from "@/hooks/use-toast";
 import { usePasswordConfirmedAction } from "@/hooks/use-password-confirmed-action";
 import type { SettingsUserRow } from "../settingsTypes";
 import type { Company } from "@shared/schema";
+import {
+  applyUserToForm,
+  isUserFormDirty,
+  useLoadUserIntoForm,
+  useUserDrawerFormState,
+  userUpdatePayload,
+  type UserDrawerForm,
+} from "./userManagementDrawerForm";
 
 export interface UserManagementDrawerProps {
   user: SettingsUserRow;
@@ -16,43 +24,7 @@ export interface UserManagementDrawerProps {
   onUserDeleted: () => void;
 }
 
-export function useUserManagementDrawerState({
-  user,
-  onUserDeleted,
-}: Pick<UserManagementDrawerProps, "user" | "onUserDeleted">) {
-  const { toast } = useToast();
-  const { requestPasswordConfirmation, PasswordConfirmationDialog } = usePasswordConfirmedAction();
-  const isPrivileged = ["admin", "owner", "developer"].includes(user?.role?.toLowerCase() ?? "");
-  const isViewOnly = user?.role?.toLowerCase() === "view only";
-
-  const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [hasErpAccess, setHasErpAccess] = useState(true);
-  const [hasFactoryAccess, setHasFactoryAccess] = useState(true);
-  const [pageAccess, setPageAccess] = useState<Set<string>>(new Set());
-  const [hiddenCostFields, setHiddenCostFields] = useState<string[]>([]);
-  const [hiddenErpCostFields, setHiddenErpCostFields] = useState<string[]>([]);
-
-  const [newPassword, setNewPassword] = useState("");
-  const [, setShowPasswordReset] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [, setAdvancedOpen] = useState(false);
-  const [openTabGroups, setOpenTabGroups] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    if (user) {
-      setUsername(user.username ?? "");
-      setDisplayName(user.displayName ?? "");
-      setHasErpAccess(isPrivileged ? true : (user.hasErpAccess ?? true));
-      setHasFactoryAccess(isPrivileged ? true : (user.hasFactoryAccess ?? true));
-      setPageAccess(new Set(user.pageAccess ?? []));
-      setHiddenCostFields(user.hiddenCostFields ?? []);
-      setNewPassword("");
-      setShowPasswordReset(false);
-      setAdvancedOpen(false);
-    }
-  }, [isPrivileged, user, user?.id]);
-
+function useErpHiddenCosts(user: SettingsUserRow, setHiddenErpCostFields: UserDrawerForm["setHiddenErpCostFields"]) {
   const { data: erpHiddenCostData } = useQuery<{ hiddenCostFields: string[] }>({
     queryKey: ["/api/erp-user-hidden-costs", user?.id],
     queryFn: async () => {
@@ -67,8 +39,24 @@ export function useUserManagementDrawerState({
     if (erpHiddenCostData?.hiddenCostFields) {
       setHiddenErpCostFields(erpHiddenCostData.hiddenCostFields);
     }
-  }, [erpHiddenCostData]);
+  }, [erpHiddenCostData, setHiddenErpCostFields]);
+  return erpHiddenCostData;
+}
 
+type Toast = ReturnType<typeof useToast>["toast"];
+
+function useUserUpdateAndDeleteMutations({
+  user,
+  form,
+  onUserDeleted,
+  toast,
+}: {
+  user: SettingsUserRow;
+  form: UserDrawerForm;
+  onUserDeleted: () => void;
+  toast: Toast;
+}) {
+  const { setNewPassword, setShowPasswordReset, setConfirmDelete } = form;
   const updateMutation = useMutation({
     mutationFn: async (data: unknown) => {
       const res = await factoryApiRequest("PUT", `/api/factory/users/${user.id}`, data);
@@ -109,7 +97,16 @@ export function useUserManagementDrawerState({
     },
   });
 
-  const saveErpRestrictionsMutation = useMutation({
+  return { updateMutation, deleteMutation };
+}
+
+function useSaveErpRestrictionsMutation(
+  user: SettingsUserRow,
+  isPrivileged: boolean,
+  hiddenErpCostFields: string[],
+  toast: Toast
+) {
+  return useMutation({
     mutationFn: async () => {
       const res = await apiRequest("PUT", `/api/erp-user-hidden-costs/${user.id}`, {
         hiddenCostFields: isPrivileged ? [] : hiddenErpCostFields,
@@ -128,6 +125,67 @@ export function useUserManagementDrawerState({
       toast({ title: "Save failed", description: err.message, variant: "destructive" });
     },
   });
+}
+
+function useUserFormDirty(
+  user: SettingsUserRow,
+  form: UserDrawerForm,
+  erpHiddenCostData: { hiddenCostFields: string[] } | undefined,
+  isPrivileged: boolean
+) {
+  const { username, displayName, newPassword, hasErpAccess, hasFactoryAccess, pageAccess } = form;
+  const { hiddenCostFields, hiddenErpCostFields } = form;
+  return useMemo(
+    () =>
+      isUserFormDirty(
+        user,
+        {
+          username,
+          displayName,
+          newPassword,
+          hasErpAccess,
+          hasFactoryAccess,
+          pageAccess,
+          hiddenCostFields,
+          hiddenErpCostFields,
+        },
+        erpHiddenCostData?.hiddenCostFields ?? [],
+        isPrivileged
+      ),
+    [
+      user,
+      username,
+      displayName,
+      newPassword,
+      hasErpAccess,
+      hasFactoryAccess,
+      pageAccess,
+      hiddenCostFields,
+      hiddenErpCostFields,
+      erpHiddenCostData,
+      isPrivileged,
+    ]
+  );
+}
+
+export function useUserManagementDrawerState({
+  user,
+  onUserDeleted,
+}: Pick<UserManagementDrawerProps, "user" | "onUserDeleted">) {
+  const { toast } = useToast();
+  const { requestPasswordConfirmation, PasswordConfirmationDialog } = usePasswordConfirmedAction();
+  const isPrivileged = ["admin", "owner", "developer"].includes(user?.role?.toLowerCase() ?? "");
+  const isViewOnly = user?.role?.toLowerCase() === "view only";
+
+  const form = useUserDrawerFormState();
+  const { hiddenErpCostFields } = form;
+  // Everything but the never-read panel flags and the tab-group setter is returned as is.
+  const { setShowPasswordReset, setAdvancedOpen, setOpenTabGroups, ...formFields } = form;
+
+  useLoadUserIntoForm(user, isPrivileged, form);
+  const erpHiddenCostData = useErpHiddenCosts(user, form.setHiddenErpCostFields);
+  const { updateMutation, deleteMutation } = useUserUpdateAndDeleteMutations({ user, form, onUserDeleted, toast });
+  const saveErpRestrictionsMutation = useSaveErpRestrictionsMutation(user, isPrivileged, hiddenErpCostFields, toast);
 
   const toggleTabGroup = (group: string) => {
     setOpenTabGroups((prev) => {
@@ -138,59 +196,10 @@ export function useUserManagementDrawerState({
     });
   };
 
-  const isDirty = useMemo(() => {
-    if (!user) return false;
-    const origPageAccess = new Set(user.pageAccess ?? []);
-    const pageSetChanged =
-      pageAccess.size !== origPageAccess.size || Array.from(pageAccess).some((k) => !origPageAccess.has(k));
-    const sortedCost = JSON.stringify([...hiddenCostFields].sort());
-    const origSortedCost = JSON.stringify([...(user.hiddenCostFields ?? [])].sort());
-    const sortedErp = JSON.stringify([...hiddenErpCostFields].sort());
-    const origSortedErp = JSON.stringify([...(erpHiddenCostData?.hiddenCostFields ?? [])].sort());
-    return (
-      username !== (user.username ?? "") ||
-      displayName !== (user.displayName ?? "") ||
-      !!newPassword ||
-      (!isPrivileged && hasErpAccess !== (user.hasErpAccess ?? true)) ||
-      (!isPrivileged && hasFactoryAccess !== (user.hasFactoryAccess ?? true)) ||
-      (!isPrivileged && pageSetChanged) ||
-      (!isPrivileged && sortedCost !== origSortedCost) ||
-      (!isPrivileged && sortedErp !== origSortedErp)
-    );
-  }, [
-    user,
-    username,
-    displayName,
-    newPassword,
-    hasErpAccess,
-    hasFactoryAccess,
-    pageAccess,
-    hiddenCostFields,
-    hiddenErpCostFields,
-    erpHiddenCostData,
-    isPrivileged,
-  ]);
+  const isDirty = useUserFormDirty(user, form, erpHiddenCostData, isPrivileged);
 
   const handleSaveAll = () => {
-    const payload: {
-      displayName: string;
-      username?: string;
-      password?: string;
-      hasErpAccess?: boolean;
-      hasFactoryAccess?: boolean;
-      pageAccess?: string[];
-      hiddenCostFields?: string[];
-    } = {
-      displayName,
-    };
-    if (username !== user.username) payload.username = username;
-    if (newPassword) payload.password = newPassword;
-    if (!isPrivileged) {
-      payload.hasErpAccess = hasErpAccess;
-      payload.hasFactoryAccess = hasFactoryAccess;
-      payload.pageAccess = Array.from(pageAccess);
-      payload.hiddenCostFields = hiddenCostFields;
-    }
+    const payload = userUpdatePayload(user, form, isPrivileged);
     requestPasswordConfirmation(
       () =>
         updateMutation.mutate(payload, {
@@ -204,14 +213,9 @@ export function useUserManagementDrawerState({
 
   const handleDiscard = () => {
     if (!user) return;
-    setUsername(user.username ?? "");
-    setDisplayName(user.displayName ?? "");
-    setHasErpAccess(isPrivileged ? true : (user.hasErpAccess ?? true));
-    setHasFactoryAccess(isPrivileged ? true : (user.hasFactoryAccess ?? true));
-    setPageAccess(new Set(user.pageAccess ?? []));
-    setHiddenCostFields(user.hiddenCostFields ?? []);
-    setHiddenErpCostFields(erpHiddenCostData?.hiddenCostFields ?? []);
-    setNewPassword("");
+    applyUserToForm(user, isPrivileged, form);
+    form.setHiddenErpCostFields(erpHiddenCostData?.hiddenCostFields ?? []);
+    form.setNewPassword("");
     setShowPasswordReset(false);
   };
   return {
@@ -219,25 +223,7 @@ export function useUserManagementDrawerState({
     PasswordConfirmationDialog,
     isPrivileged,
     isViewOnly,
-    username,
-    setUsername,
-    displayName,
-    setDisplayName,
-    hasErpAccess,
-    setHasErpAccess,
-    hasFactoryAccess,
-    setHasFactoryAccess,
-    pageAccess,
-    setPageAccess,
-    hiddenCostFields,
-    setHiddenCostFields,
-    hiddenErpCostFields,
-    setHiddenErpCostFields,
-    newPassword,
-    setNewPassword,
-    setConfirmDelete,
-    confirmDelete,
-    openTabGroups,
+    ...formFields,
     updateMutation,
     deleteMutation,
     saveErpRestrictionsMutation,

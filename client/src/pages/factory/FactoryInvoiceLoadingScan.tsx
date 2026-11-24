@@ -15,11 +15,11 @@ import { SessionHistoryCard } from "./factoryinvoiceloadingscan/components/Sessi
 import { useFactoryInvoiceLoadingScanState } from "./useFactoryInvoiceLoadingScanState";
 import {
   FactoryInvoiceLoadingScanCardSection,
-  FactoryInvoiceLoadingScanCardSection2,
-} from "./FactoryInvoiceLoadingScanCardSection2";
+  FactoryInvoiceLoadingStartSessionCard,
+} from "./FactoryInvoiceLoadingStartSessionCard";
 import { EmptyState } from "@/components/ui/page-state";
-import { FactoryInvoiceLoadingScanSection1 } from "./FactoryInvoiceLoadingScanSection1";
-import { FactoryInvoiceLoadingScanSection2 } from "./FactoryInvoiceLoadingScanSection2";
+import { FactoryInvoiceLoadingProgress } from "./FactoryInvoiceLoadingProgress";
+import { FactoryInvoiceLoadingActiveSession } from "./FactoryInvoiceLoadingActiveSession";
 
 export default function FactoryInvoiceLoadingScan() {
   const {
@@ -118,7 +118,7 @@ export default function FactoryInvoiceLoadingScan() {
         }
       />
 
-      <FactoryInvoiceLoadingScanSection1 summary={summary} />
+      <FactoryInvoiceLoadingProgress summary={summary} />
 
       {isFullyLoaded && (
         <Card className="border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950">
@@ -140,7 +140,7 @@ export default function FactoryInvoiceLoadingScan() {
       />
 
       {!activeSessionId && !isFullyLoaded && (
-        <FactoryInvoiceLoadingScanCardSection2
+        <FactoryInvoiceLoadingStartSessionCard
           autosaveForm={autosaveForm}
           createSessionMutation={createSessionMutation}
           driverName={driverName}
@@ -155,7 +155,7 @@ export default function FactoryInvoiceLoadingScan() {
       )}
 
       {activeSessionId && currentSession && (
-        <FactoryInvoiceLoadingScanSection2
+        <FactoryInvoiceLoadingActiveSession
           currentSession={currentSession}
           show50Warning={show50Warning}
           currentBales={currentBales}

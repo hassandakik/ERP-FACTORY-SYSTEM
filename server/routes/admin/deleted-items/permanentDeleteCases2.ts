@@ -21,7 +21,7 @@ import {
   salesItems,
 } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { snapshotRow, ORPHANED_POS_POSTED_MESSAGE, PermanentDeleteRefused } from "./permanent-deleteHelpers";
+import { snapshotRow, ORPHANED_POS_POSTED_MESSAGE, PermanentDeleteRefused } from "./permanent-delete-helpers";
 import type { permanentDeleteStep } from "./permanentDeleteStep";
 import type { Request, Response } from "express";
 import { writeAuditEvent } from "../../../services/audit";

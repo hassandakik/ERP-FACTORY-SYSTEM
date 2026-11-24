@@ -1,12 +1,12 @@
 // Extracted from ./FactoryMonthlyProductionMatrix.tsx to keep that module under the source-size cap.
 import { type EmbeddablePageProps } from "./FactoryMonthlyProductionMatrixCurrentMonth";
-import { useFactoryMonthlyProductionMatrixStatePart1 } from "./useFactoryMonthlyProductionMatrixStatePart1";
-import { useFactoryMonthlyProductionMatrixStatePart2 } from "./useFactoryMonthlyProductionMatrixStatePart2";
-import { useFactoryMonthlyProductionMatrixStatePart3 } from "./useFactoryMonthlyProductionMatrixStatePart3";
-import { useFactoryMonthlyProductionMatrixStatePart4 } from "./useFactoryMonthlyProductionMatrixStatePart4";
+import { useFactoryMonthlyProductionMatrixData } from "./useFactoryMonthlyProductionMatrixData";
+import { useFactoryMonthlyProductionMatrixCategories } from "./useFactoryMonthlyProductionMatrixCategories";
+import { useFactoryMonthlyProductionMatrixRows } from "./useFactoryMonthlyProductionMatrixRows";
+import { useFactoryMonthlyProductionMatrixReordering } from "./useFactoryMonthlyProductionMatrixReordering";
 
 export function useFactoryMonthlyProductionMatrixState({ embedded = false }: EmbeddablePageProps) {
-  const step1Result = useFactoryMonthlyProductionMatrixStatePart1();
+  const factoryMonthlyProductionMatrixData = useFactoryMonthlyProductionMatrixData();
   const {
     mhd,
     showMobileCards,
@@ -52,10 +52,14 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
     setDestinationId,
     months,
     monthLabel,
-  } = step1Result;
-  const step2Result = useFactoryMonthlyProductionMatrixStatePart2({ data, setSelectedCategories, orderedIds });
-  const { counts, categories, toggleCategory, orderedProducts } = step2Result;
-  const step3Result = useFactoryMonthlyProductionMatrixStatePart3({
+  } = factoryMonthlyProductionMatrixData;
+  const factoryMonthlyProductionMatrixCategories = useFactoryMonthlyProductionMatrixCategories({
+    data,
+    setSelectedCategories,
+    orderedIds,
+  });
+  const { counts, categories, toggleCategory, orderedProducts } = factoryMonthlyProductionMatrixCategories;
+  const factoryMonthlyProductionMatrixRows = useFactoryMonthlyProductionMatrixRows({
     mhd,
     search,
     selectedCategories,
@@ -75,8 +79,8 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
     counts,
   });
   const { rowPositionById, visibleProducts, canReorder, byId, openWorkerBreakdown, rowTotal, persistOrder } =
-    step3Result;
-  const step4Result = useFactoryMonthlyProductionMatrixStatePart4({
+    factoryMonthlyProductionMatrixRows;
+  const factoryMonthlyProductionMatrixReordering = useFactoryMonthlyProductionMatrixReordering({
     canReorder,
     persistOrder,
     rowPositionById,
@@ -128,7 +132,7 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
     totals,
     overallTotal,
     headerActions,
-  } = step4Result;
+  } = factoryMonthlyProductionMatrixReordering;
   return {
     addMonth,
     byId,

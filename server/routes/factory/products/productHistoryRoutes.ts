@@ -13,7 +13,7 @@ import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales, locations } from "@shared/schema";
 import { eq, and, sql, inArray, not } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
-import { registerFactoryProductHistoryRoutesPart1 } from "./registerFactoryProductHistoryRoutesPart1";
+import { registerProductLocationHistoryRoutes } from "./registerProductLocationHistoryRoutes";
 
 export function registerFactoryProductHistoryRoutes(app: Express) {
   // Shared implementation for the monthly-overview query (year-level view).
@@ -245,5 +245,5 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
     }
   );
 
-  registerFactoryProductHistoryRoutesPart1(app);
+  registerProductLocationHistoryRoutes(app);
 }

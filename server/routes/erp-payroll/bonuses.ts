@@ -26,8 +26,8 @@ import {
 } from "@shared/schema";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { moneyString, parseMoneyInput } from "../../lib/money";
-import { registerPayrollBonusRoutesPart1 } from "./registerPayrollBonusRoutesPart1";
-export { resolveBonusSalesCompanyId } from "./registerPayrollBonusRoutesPart1";
+import { registerPayrollBonusCalculationRoutes } from "./registerPayrollBonusCalculationRoutes";
+export { resolveBonusSalesCompanyId } from "./registerPayrollBonusCalculationRoutes";
 
 export interface BonusLocationOption {
   id: number;
@@ -156,7 +156,7 @@ export function registerPayrollBonusRoutes(app: Express) {
     }
   });
 
-  registerPayrollBonusRoutesPart1(app);
+  registerPayrollBonusCalculationRoutes(app);
 
   // Payroll - Employee Bonus
   app.post(

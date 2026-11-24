@@ -17,7 +17,7 @@ import { commitAndPush } from "../../lib/githubPush";
 import { registerChatbotPoImportRoutes } from "../chatbotPoImportRoutes";
 
 import { decryptToken } from "./_helpers";
-import { registerChatbotPatchRoutesPart1 } from "./registerChatbotPatchRoutesPart1";
+import { registerChatbotPatchApplyRoutes } from "./registerChatbotPatchApplyRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -37,7 +37,7 @@ export function registerChatbotPatchRoutes(app: Express) {
 
   // Get list of legacy EMP-* salary accounts
 
-  registerChatbotPatchRoutesPart1(app);
+  registerChatbotPatchApplyRoutes(app);
 
   // ── Code Agent: update commit hash after successful git-push ──────────────
   // Called internally by the git-push handler to link the history record.

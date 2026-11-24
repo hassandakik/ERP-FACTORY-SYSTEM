@@ -8,10 +8,10 @@ import { V5ProformaMobileLines } from "./V5ProformaMobileLines";
 import type { Props } from "./createproformav5drawer/types";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
 import { CreateProformaV5DrawerSection } from "./CreateProformaV5DrawerSection";
-import { CreateProformaV5DrawerSection2 } from "./CreateProformaV5DrawerSection2";
+import { CreateProformaV5DetailsForm } from "./CreateProformaV5DetailsForm";
 import { SearchField } from "@/components/ui/search-field";
-import { CreateProformaV5DrawerSection1 } from "./CreateProformaV5DrawerSection1";
-import { CreateProformaV5DrawerSection3 } from "./CreateProformaV5DrawerSection3";
+import { CreateProformaV5DrawerHeader } from "./CreateProformaV5DrawerHeader";
+import { CreateProformaV5DrawerFooter } from "./CreateProformaV5DrawerFooter";
 
 export default function CreateProformaV5Drawer(props: Props) {
   const {
@@ -86,7 +86,7 @@ export default function CreateProformaV5Drawer(props: Props) {
 
   return (
     <div className="flex min-w-0 flex-col bg-background pb-5" data-testid="page-create-proforma-v5">
-      <CreateProformaV5DrawerSection1
+      <CreateProformaV5DrawerHeader
         visibleRows={visibleRows}
         totalQty={totalQty}
         totalExpected={totalExpected}
@@ -95,7 +95,7 @@ export default function CreateProformaV5Drawer(props: Props) {
       />
 
       {/* Top fields */}
-      <CreateProformaV5DrawerSection2
+      <CreateProformaV5DetailsForm
         appliedPrice={appliedPrice}
         applyCatalogProductionPrice={applyCatalogProductionPrice}
         applyCatalogSellingPrice={applyCatalogSellingPrice}
@@ -252,7 +252,7 @@ export default function CreateProformaV5Drawer(props: Props) {
       />
 
       {/* Footer */}
-      <CreateProformaV5DrawerSection3
+      <CreateProformaV5DrawerFooter
         filledLines={filledLines}
         totalQty={totalQty}
         totalKg={totalKg}

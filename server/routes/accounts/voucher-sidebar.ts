@@ -8,19 +8,19 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { sumMoney, toMoney } from "../../lib/money";
-import { registerAccountVoucherSidebarRoutesStep1 } from "./registerAccountVoucherSidebarRoutesStep1";
-import { handleGetAccountsVoucherSidebarStep1 } from "./handleGetAccountsVoucherSidebarStep1";
-import { handleGetAccountsVoucherSidebarStep2 } from "./handleGetAccountsVoucherSidebarStep2";
-import { handleGetAccountsVoucherSidebarStep3 } from "./handleGetAccountsVoucherSidebarStep3";
+import { createVoucherSidebarCache } from "./createVoucherSidebarCache";
+import { loadVoucherSidebarSources } from "./loadVoucherSidebarSources";
+import { selectVoucherSidebarAccounts } from "./selectVoucherSidebarAccounts";
+import { foldVoucherSidebarBalances } from "./foldVoucherSidebarBalances";
 
 export function registerAccountVoucherSidebarRoutes(app: Express) {
-  const step1Result = registerAccountVoucherSidebarRoutesStep1();
-  const { _vsBCache } = step1Result;
+  const voucherSidebarCacheResult = createVoucherSidebarCache();
+  const { _vsBCache } = voucherSidebarCacheResult;
 
   app.get("/api/accounts/voucher-sidebar", requireAuth, async (req, res) => {
     try {
-      const step2Result = await handleGetAccountsVoucherSidebarStep1({ _vsBCache }, req, res);
-      if (step2Result.done) return step2Result.value;
+      const voucherSidebarSourcesResult = await loadVoucherSidebarSources({ _vsBCache }, req, res);
+      if (voucherSidebarSourcesResult.done) return voucherSidebarSourcesResult.value;
       const {
         companyId,
         currentCompany,
@@ -36,16 +36,16 @@ export function registerAccountVoucherSidebarRoutes(app: Express) {
         fPayments,
         movementRows,
         ledgerMovementRows,
-      } = step2Result;
-      const step3Result = await handleGetAccountsVoucherSidebarStep2({
+      } = voucherSidebarSourcesResult;
+      const voucherSidebarAccountsResult = await selectVoucherSidebarAccounts({
         ledgersRaw,
         allSuppliers,
         companyId,
         employees,
       });
-      const { ledgers, suppliers, employeeOpeningSides, supplierOpeningSides } = step3Result;
+      const { ledgers, suppliers, employeeOpeningSides, supplierOpeningSides } = voucherSidebarAccountsResult;
 
-      const step4Result = handleGetAccountsVoucherSidebarStep3({ ledgerMovementRows, movementRows });
+      const voucherSidebarBalancesResult = foldVoucherSidebarBalances({ ledgerMovementRows, movementRows });
       const {
         ZERO,
         NO_MOVEMENT,
@@ -56,7 +56,7 @@ export function registerAccountVoucherSidebarRoutes(app: Express) {
         employeeBalances,
         factorySupplierBalances,
         calculateSignedBalance,
-      } = step4Result;
+      } = voucherSidebarBalancesResult;
 
       // Build simplified account array for sidebar
       const accounts = [

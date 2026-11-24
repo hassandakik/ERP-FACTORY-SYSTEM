@@ -12,14 +12,14 @@ import { plusMoney, toMoney } from "../../lib/money";
 
 import { dayBefore, fetchStockMovements } from "./_helpers";
 import {
-  registerInventoryMovementReportRoutesPart1,
+  registerInventoryMovementSummaryRoutes,
   inventoryMovementLimiter,
   net,
   getCompanyInventoryBalanceAsOf,
-} from "./registerInventoryMovementReportRoutesPart1";
+} from "./registerInventoryMovementSummaryRoutes";
 
 export function registerInventoryMovementReportRoutes(app: Express) {
-  registerInventoryMovementReportRoutesPart1(app);
+  registerInventoryMovementSummaryRoutes(app);
 
   // GET /api/inventory/movement/drill — transaction-level drill for one month
   app.get("/api/inventory/movement/drill", requireAuth, inventoryMovementLimiter, async (req, res) => {

@@ -29,10 +29,10 @@ import {
   saleRateOrRefuse,
   sendSaleError,
   usdAtRate,
-} from "./sale-writeSaleAmounts";
-import { handlePutFactoryPosSalesIdStep1 } from "./handlePutFactoryPosSalesIdStep1";
+} from "./sale-write-amounts";
+import { loadEditablePosSale } from "./loadEditablePosSale";
 
-export function registerPosSaleWriteRoutesPart2(app: Express) {
+export function registerPosSaleUpdateRoute(app: Express) {
   // PUT /api/factory/pos/sales/:id — edit an existing factory POS sale
   app.put(
     "/api/factory/pos/sales/:id",
@@ -40,8 +40,8 @@ export function registerPosSaleWriteRoutesPart2(app: Express) {
     validateRequest(updateFactoryPosSaleInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePutFactoryPosSalesIdStep1(req, res);
-        if (step1Result.done) return step1Result.value;
+        const editablePosSale = await loadEditablePosSale(req, res);
+        if (editablePosSale.done) return editablePosSale.value;
         const {
           companyId,
           saleId,
@@ -57,7 +57,7 @@ export function registerPosSaleWriteRoutesPart2(app: Express) {
           depositAmount,
           items,
           expenses,
-        } = step1Result;
+        } = editablePosSale;
 
         const parsedCustomerId = customerId ? parseInt(customerId) : null;
         const amounts = saleAmounts({ paymentType, depositAmount, items, expenses });

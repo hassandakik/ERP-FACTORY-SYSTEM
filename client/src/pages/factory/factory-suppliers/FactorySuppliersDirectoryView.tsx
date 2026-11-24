@@ -11,8 +11,8 @@ import type { SupplierFilter } from "./useFactorySuppliersModel";
 import { Metric, type SuppliersModel } from "./FactorySuppliersDirectoryMetric";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { SuppliersDirectoryExport } from "./SuppliersDirectoryExport";
-import { FactorySuppliersDirectorySection1 } from "./FactorySuppliersDirectorySection1";
-import { FactorySuppliersDirectorySection2 } from "./FactorySuppliersDirectorySection2";
+import { FactorySuppliersDirectoryIdentity } from "./FactorySuppliersDirectoryIdentity";
+import { FactorySuppliersDirectoryActions } from "./FactorySuppliersDirectoryActions";
 
 export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) {
   // Search only narrows displayed rows; balances remain based on all suppliers.
@@ -202,7 +202,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                 }
                 aria-hidden="true"
               />
-              <FactorySuppliersDirectorySection1
+              <FactorySuppliersDirectoryIdentity
                 isBroker={isBroker}
                 supplier={supplier}
                 otwCount={otwCount}
@@ -242,7 +242,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                   </div>
                 )}
               </div>
-              <FactorySuppliersDirectorySection2
+              <FactorySuppliersDirectoryActions
                 openSupplier={openSupplier}
                 supplier={supplier}
                 model={model}

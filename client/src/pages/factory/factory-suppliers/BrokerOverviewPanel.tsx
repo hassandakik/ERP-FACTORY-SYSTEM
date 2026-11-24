@@ -6,8 +6,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SupplierWithBalance } from "./factorySupplierTypes";
 import { DirectContainer } from "./AssignContainersDialog";
-import { BrokerOverviewPanelSection1, usdText } from "./BrokerOverviewPanelSection1";
-import { BrokerOverviewPanelSection2 } from "./BrokerOverviewPanelSection2";
+import { BrokerOverviewSummaryCards, usdText } from "./BrokerOverviewSummaryCards";
+import { BrokerLinkedSuppliersList } from "./BrokerLinkedSuppliersList";
 
 interface BrokerOverviewLedgerSection {
   currencyCode: string;
@@ -145,7 +145,7 @@ export function BrokerOverviewPanel({
 
       {/* ── Broker KPIs ───────────────────────────────────────────── */}
       {parentSup && (
-        <BrokerOverviewPanelSection1
+        <BrokerOverviewSummaryCards
           parentSup={parentSup}
           children={children}
           directContainersLoading={directContainersLoading}
@@ -215,7 +215,7 @@ export function BrokerOverviewPanel({
       )}
 
       {/* ── Linked Suppliers list ────────────────────────────────────────── */}
-      <BrokerOverviewPanelSection2
+      <BrokerLinkedSuppliersList
         children={children}
         canAddLinkedSupplier={canAddLinkedSupplier}
         onAddLinkedSupplier={onAddLinkedSupplier}

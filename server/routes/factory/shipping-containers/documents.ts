@@ -16,8 +16,8 @@ import fs from "fs";
 import { getCompanyId, safeDownloadName, scrUpload } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
-import { registerShippingContainerDocumentListRoute } from "./documentsPart1";
-import { registerShippingContainerGhostDocumentCleanupRoute } from "./documentsPart2";
+import { registerShippingContainerDocumentListRoute } from "./registerShippingContainerDocumentListRoute";
+import { registerShippingContainerGhostDocumentCleanupRoute } from "./registerShippingContainerGhostDocumentCleanupRoute";
 import { respondWithSavedShippingContainerDocument } from "./documentsSteps";
 import * as queries from "./documentsQueries";
 

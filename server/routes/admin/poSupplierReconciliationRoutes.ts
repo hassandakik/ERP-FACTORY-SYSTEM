@@ -17,10 +17,10 @@ import {
   editPostedVoucherWithClient,
   sendVoucherCorrectionRefusal,
 } from "../../services/factory/factoryVoucherCorrection";
-import { registerPoSupplierReconciliationRoutesPart1 } from "./registerPoSupplierReconciliationRoutesPart1";
+import { registerPoSupplierReconciliationApplyRoutes } from "./registerPoSupplierReconciliationApplyRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { poSupplierReconciliationInput } from "./poSupplierReconciliationSchemas";
-import { handlePostAdminPoSupplierReconciliationRollbackStep1 } from "./handlePostAdminPoSupplierReconciliationRollbackStep1";
+import { loadPoReconciliationRollbackScope } from "./loadPoReconciliationRollbackScope";
 
 /**
  * PO supplier-payable reconciliation and its rollback. Registered directly by
@@ -30,11 +30,11 @@ import { handlePostAdminPoSupplierReconciliationRollbackStep1 } from "./handlePo
  * historical repairs.
  */
 export function registerPoSupplierReconciliationRoutes(app: Express) {
-  registerPoSupplierReconciliationRoutesPart1(app);
-  registerPoSupplierReconciliationRoutesPart2(app);
+  registerPoSupplierReconciliationApplyRoutes(app);
+  registerPoSupplierReconciliationRollbackRoutes(app);
 }
 
-function registerPoSupplierReconciliationRoutesPart2(app: Express) {
+function registerPoSupplierReconciliationRollbackRoutes(app: Express) {
   /**
    * Roll back only the accounting mutations created by the historical PO
    * reconstruction introduced by the reconciliation repair. Dry-run is the
@@ -72,15 +72,15 @@ function registerPoSupplierReconciliationRoutesPart2(app: Express) {
           async () => {
             const client = await pool.connect();
             try {
-              const step1Result = await handlePostAdminPoSupplierReconciliationRollbackStep1(
+              const rollbackScope = await loadPoReconciliationRollbackScope(
                 client,
                 apply,
                 selectedCompanyId,
                 res,
                 accessibleCompanyIds
               );
-              if (step1Result.done) return step1Result.value;
-              const { companyIds, generated, generatedVoucherIds, insertedEntryRows, impactRows } = step1Result;
+              if (rollbackScope.done) return rollbackScope.value;
+              const { companyIds, generated, generatedVoucherIds, insertedEntryRows, impactRows } = rollbackScope;
 
               const linkedPoRows = generatedVoucherIds.length
                 ? await client.query<{ count: string }>(

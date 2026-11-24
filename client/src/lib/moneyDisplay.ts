@@ -5,7 +5,7 @@
  * retranslated using a current exchange rate. Use CurrencyContext for any
  * conversion, and only when the business operation explicitly calls for it.
  */
-import { getCurrencyDisplayMetadata } from "@shared/currencyCatalog";
+import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 
 export interface MoneyDisplayOptions {
   currency: string;
@@ -53,4 +53,19 @@ export function formatUsd(
   maximumFractionDigits = minimumFractionDigits
 ): string {
   return formatMoneyDisplay(amount, { currency: "USD", minimumFractionDigits, maximumFractionDigits });
+}
+
+// Keep original USD text spacing and zero-decimal CFA presentation. ZMW
+// always uses two decimal places (ngwee): K250.00.
+export function formatNativeMoney(amount: number | string | null | undefined, currency: string): string {
+  if (amount === null || amount === undefined || amount === "") return "";
+  const number = typeof amount === "number" ? amount : Number(amount);
+  if (!Number.isFinite(number)) return "";
+  const code = normalizeAccountingCurrencyAlias(currency);
+  if (code === "USD") {
+    const whole = Math.abs(number) % 1 === 0;
+    return "$ " + number.toLocaleString(undefined, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+  }
+  if (code === "CFA") return "CFA " + Math.round(number).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  return formatMoneyDisplay(number, { currency: code });
 }

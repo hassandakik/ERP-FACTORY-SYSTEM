@@ -4,14 +4,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CheckCircle, Download, Upload, XCircle } from "lucide-react";
 import { isDiscountOrNegativeLine, money } from "./SpPOImportSpPost";
-import { useSpPOImportPart1 } from "./useSpPOImportPart1";
-import { SpPOImportSection1 } from "./SpPOImportSection1";
+import { useSpPOImportData } from "./useSpPOImportData";
+import { SpPOImportUploadForm } from "./SpPOImportUploadForm";
 
 /** ERP-style three-step import for Supplier Payable companies.
  * The write stays on /api/sp/containers; it does not create an ERP PO or an ERP voucher.
  */
 export default function SpPOImport() {
-  const step1Result = useSpPOImportPart1();
+  const spPOImportData = useSpPOImportData();
   const {
     navigate,
     copy,
@@ -42,7 +42,7 @@ export default function SpPOImport() {
     parseMutation,
     validateMutation,
     importMutation,
-  } = step1Result;
+  } = spPOImportData;
 
   const canValidate =
     !!selected &&
@@ -63,7 +63,7 @@ export default function SpPOImport() {
           </a>
         </Button>
       </PageHeader>
-      <SpPOImportSection1
+      <SpPOImportUploadForm
         copy={copy}
         parseMutation={parseMutation}
         importMutation={importMutation}

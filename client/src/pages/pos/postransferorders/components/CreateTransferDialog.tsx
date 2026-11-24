@@ -17,7 +17,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { InventoryItem, NewTransferItem } from "../types";
 import { fmtQty } from "../utils";
 import { SearchField } from "@/components/ui/search-field";
-import { CreateTransferDialogSection1 } from "./CreateTransferDialogSection1";
+import { TransferLocationSelects } from "./TransferLocationSelects";
 
 export function CreateTransferDialog({
   open,
@@ -148,7 +148,7 @@ export function CreateTransferDialog({
 
         <div className="space-y-4 pt-1">
           {/* Source & Destination */}
-          <CreateTransferDialogSection1
+          <TransferLocationSelects
             sourceId={sourceId}
             setSourceId={setSourceId}
             setItems={setItems}

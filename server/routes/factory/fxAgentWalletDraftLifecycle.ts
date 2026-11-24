@@ -20,10 +20,10 @@ import {
   writePaymentReceiptDaybookEntry,
 } from "../../services/accounting/paymentReceiptVoucherPosting";
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
-import { registerFactoryFxAgentSettlementRoutesPart1 } from "./registerFactoryFxAgentSettlementRoutesPart1";
+import { createFxAgentSettlementHandlers } from "./createFxAgentSettlementHandlers";
 
 const FX_ROLES = ["Admin", "Owner", "Developer"];
-const { settleWalletPayment } = registerFactoryFxAgentSettlementRoutesPart1();
+const { settleWalletPayment } = createFxAgentSettlementHandlers();
 
 function sessionCompanyId(req: Request): number {
   return Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);

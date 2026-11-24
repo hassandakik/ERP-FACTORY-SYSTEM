@@ -10,7 +10,7 @@ import { bulkAssignParentInput, createLedgerAccountInput } from "./registerLedge
 import { insertLedgerAccountSchema, ledgerAccounts } from "@shared/schema";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { ledgerParentErrorResponse } from "./ledgerParentErrorResponse";
-import { registerLedgerAccountWriteRoutesPart1 } from "./registerLedgerAccountWriteRoutesPart1";
+import { registerLedgerAccountUpdateRoutes } from "./registerLedgerAccountUpdateRoutes";
 import { createLedgerAccountTx, LedgerAccountCreateRefusal } from "./ledgerAccountCreate";
 import { capturePcLedgerAccountCreateTx } from "./ledgerAccountPcCapture";
 
@@ -53,7 +53,7 @@ export function registerLedgerAccountWriteRoutes(app: Express) {
     }
   );
 
-  registerLedgerAccountWriteRoutesPart1(app);
+  registerLedgerAccountUpdateRoutes(app);
 
   // Bulk-assign parentId to multiple ledger accounts. Phase 19 (B), C5: Admin
   // or Owner, every account of this company, one transaction with each

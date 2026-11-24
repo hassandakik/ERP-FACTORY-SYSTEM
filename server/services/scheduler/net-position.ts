@@ -4,7 +4,7 @@ import { pool } from "../../db";
 import { getWaSettings, getActiveRecipients, sendWhatsAppFile, sendWhatsAppText } from "../whatsappService";
 import { generateNetPositionExcel } from "../../helpers/generateNetPositionExcel";
 import { storage } from "../../storage";
-import { getTodayLabel } from "./daily-export";
+import { getTodayLabel } from "./daily-export-helpers";
 import { loadOverdueCustomerBalances } from "./overdueCustomerQuery";
 import { toMoney } from "../../lib/money";
 

@@ -4,10 +4,10 @@ import { useMemo, useRef } from "react";
 import { queryClient } from "@/lib/queryClient";
 
 import type { DashboardCashAccount, PayableAccount } from "./types";
-import { useDashboardPart1, isGloballyHandled, getErrorMessage } from "./useDashboardPart1";
+import { useDashboardData, isGloballyHandled, getErrorMessage } from "./useDashboardData";
 
 export function useDashboard() {
-  const step1Result = useDashboardPart1();
+  const dashboardData = useDashboardData();
   const {
     selectedCompany,
     toast,
@@ -54,7 +54,7 @@ export function useDashboard() {
     addAccountMutation,
     removeAccountMutation,
     addPayableAccountMutation,
-  } = step1Result;
+  } = dashboardData;
 
   const removePayableAccountMutation = useMutation({
     mutationFn: async (id: number) => {

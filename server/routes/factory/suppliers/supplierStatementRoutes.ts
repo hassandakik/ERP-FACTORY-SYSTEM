@@ -11,14 +11,14 @@ import {
   loadFactorySupplierLedgerViews,
 } from "./balance/factorySupplierLedger";
 import { entryNativeAmounts } from "../../../services/factory/voucherEntryCurrency";
-import { handleGetFactorySuppliersIdStatementStep1 } from "./handleGetFactorySuppliersIdStatementStep1";
-import { handleGetFactorySuppliersIdStatementStep2 } from "./handleGetFactorySuppliersIdStatementStep2";
+import { loadSupplierStatementLedger } from "./loadSupplierStatementLedger";
+import { loadSupplierStatementFxTransfers } from "./loadSupplierStatementFxTransfers";
 
 export function registerSupplierStatementRoutes(app: Express) {
   app.get("/api/factory/suppliers/:id/statement", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactorySuppliersIdStatementStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const supplierStatementLedger = await loadSupplierStatementLedger(req, res);
+      if (supplierStatementLedger.done) return supplierStatementLedger.value;
       const {
         allSupplierCharges,
         brokerContainers,
@@ -37,7 +37,7 @@ export function registerSupplierStatementRoutes(app: Express) {
         totalPayments,
         totalValue,
         voucherPaymentRows,
-      } = step1Result;
+      } = supplierStatementLedger;
       const {
         containerMap,
         currencyGroups,
@@ -48,7 +48,7 @@ export function registerSupplierStatementRoutes(app: Express) {
         obCommissions,
         totalNetPayableUsd,
         totalObCommissions,
-      } = await handleGetFactorySuppliersIdStatementStep2({
+      } = await loadSupplierStatementFxTransfers({
         allSupplierCharges,
         commissions,
         companyId,
@@ -60,7 +60,7 @@ export function registerSupplierStatementRoutes(app: Express) {
         supplierId,
         voucherPaymentRows,
       });
-      await handleGetFactorySuppliersIdStatementStep3(
+      await sendSupplierStatement(
         {
           allSupplierCharges,
           brokerContainers,
@@ -100,7 +100,7 @@ export function registerSupplierStatementRoutes(app: Express) {
   // ─────────────────────────────────────────────────────────────────────────
 }
 
-async function handleGetFactorySuppliersIdStatementStep3(
+async function sendSupplierStatement(
   {
     allSupplierCharges,
     brokerContainers,
@@ -126,8 +126,8 @@ async function handleGetFactorySuppliersIdStatementStep3(
     totalValue,
     voucherPaymentRows,
   }: Pick<
-    Extract<Awaited<ReturnType<typeof handleGetFactorySuppliersIdStatementStep1>>, { done: false }> &
-      Awaited<ReturnType<typeof handleGetFactorySuppliersIdStatementStep2>>,
+    Extract<Awaited<ReturnType<typeof loadSupplierStatementLedger>>, { done: false }> &
+      Awaited<ReturnType<typeof loadSupplierStatementFxTransfers>>,
     | "allSupplierCharges"
     | "brokerContainers"
     | "companyId"

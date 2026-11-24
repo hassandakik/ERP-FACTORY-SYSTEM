@@ -13,8 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useCompaniesTabStatePart1 } from "./useCompaniesTabStatePart1";
-export type { CompanyFormValues } from "./useCompaniesTabStatePart1";
+import { useCompaniesTabData } from "./useCompaniesTabData";
+export type { CompanyFormValues } from "./useCompaniesTabData";
 
 export function useCompaniesTabState() {
   const {
@@ -40,7 +40,7 @@ export function useCompaniesTabState() {
     createCompanyMutation,
     deleteCompanyMutation,
     handleEditCompany,
-  } = useCompaniesTabStatePart1();
+  } = useCompaniesTabData();
   return {
     refetchCompanies,
     isCompaniesError,

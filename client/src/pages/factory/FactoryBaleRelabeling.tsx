@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { useFactoryBaleRelabelingState2 } from "./useFactoryBaleRelabelingState2";
 import { FactoryBaleRelabelingSection } from "./FactoryBaleRelabelingSection";
 import { FactoryBaleRelabelingCardSection } from "./FactoryBaleRelabelingCardSection";
-import { FactoryBaleRelabelingSection1 } from "./FactoryBaleRelabelingSection1";
+import { FactoryBaleRelabelingToolbar } from "./FactoryBaleRelabelingToolbar";
 
 export default function FactoryBaleRelabeling() {
   const {
@@ -143,7 +143,7 @@ export default function FactoryBaleRelabeling() {
 
         {/* ── STEP 3: Done ── */}
         {step === "done" && applyResult && (
-          <FactoryBaleRelabelingSection1
+          <FactoryBaleRelabelingToolbar
             applyResult={applyResult}
             printFormatLabel={printFormatLabel}
             handlePrint={handlePrint}

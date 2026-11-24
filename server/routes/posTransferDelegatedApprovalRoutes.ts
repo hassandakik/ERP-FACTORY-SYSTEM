@@ -22,18 +22,18 @@ import {
 import {
   context,
   errorResponse,
-  registerPosTransferDelegatedApprovalRoutesStep1,
+  registerPosTransferApprovalSettingsRoutes,
   type ExcelBuilder,
-} from "./registerPosTransferDelegatedApprovalRoutesStep1";
-import { registerPosTransferDelegatedApprovalRoutesStep2 } from "./registerPosTransferDelegatedApprovalRoutesStep2";
+} from "./registerPosTransferApprovalSettingsRoutes";
+import { registerPosTransferDestinationApprovalRoutes } from "./registerPosTransferDestinationApprovalRoutes";
 
 export function registerPosTransferDelegatedApprovalRoutes(
   app: Express,
   dependencies: { createNoCostExcel: ExcelBuilder }
 ) {
-  registerPosTransferDelegatedApprovalRoutesStep1(app);
-  registerPosTransferDelegatedApprovalRoutesStep2(app, dependencies);
-  registerPosTransferDelegatedApprovalRoutesStep3(app, dependencies);
+  registerPosTransferApprovalSettingsRoutes(app);
+  registerPosTransferDestinationApprovalRoutes(app, dependencies);
+  registerPosTransferRevisionApprovalRoutes(app, dependencies);
 }
 
 const approveSendInput = {
@@ -42,10 +42,7 @@ const approveSendInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
-function registerPosTransferDelegatedApprovalRoutesStep3(
-  app: Express,
-  dependencies: { createNoCostExcel: ExcelBuilder }
-) {
+function registerPosTransferRevisionApprovalRoutes(app: Express, dependencies: { createNoCostExcel: ExcelBuilder }) {
   app.post(
     "/api/pos-transfer-approval/:revisionId/approve-send",
     requireAuth,

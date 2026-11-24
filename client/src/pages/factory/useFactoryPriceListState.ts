@@ -6,7 +6,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { queryClient } from "@/lib/queryClient";
 import { ExcelJS, readFile } from "@/lib/excelHelper";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
-import { useFactoryPriceListStatePart1 } from "./useFactoryPriceListStatePart1";
+import { useFactoryPriceListData } from "./useFactoryPriceListData";
 
 export function useFactoryPriceListState() {
   const {
@@ -33,7 +33,7 @@ export function useFactoryPriceListState() {
     categories,
     updatePriceMutation,
     handleStartEdit,
-  } = useFactoryPriceListStatePart1();
+  } = useFactoryPriceListData();
 
   const handleSave = (advance = false) => {
     if (!editingCell || updatePriceMutation.isPending) return;

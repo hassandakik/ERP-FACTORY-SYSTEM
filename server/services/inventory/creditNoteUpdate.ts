@@ -31,8 +31,8 @@ import {
   normEntryAmounts,
   type CreditNoteItemInput,
 } from "../../routes/getOrCreateSalesReturnsAccount";
-import { updateCreditNoteTxStep1 } from "./updateCreditNoteTxStep1";
-export { CreditNoteRefusal } from "./updateCreditNoteTxStep1";
+import { prepareCreditNoteUpdate } from "./prepareCreditNoteUpdate";
+export { CreditNoteRefusal } from "./prepareCreditNoteUpdate";
 
 /** Returns the note's type ("Credit Note" / "Debit Note"). */
 export async function updateCreditNoteTx(
@@ -42,7 +42,7 @@ export async function updateCreditNoteTx(
   input: unknown,
   actor: { userId: string; username: string }
 ): Promise<string> {
-  const step1Result = await updateCreditNoteTxStep1(input, tx, voucherId, companyId);
+  const creditNoteUpdate = await prepareCreditNoteUpdate(input, tx, voucherId, companyId);
   const {
     voucherDate,
     cashAccountId,
@@ -55,7 +55,7 @@ export async function updateCreditNoteTx(
     subLedgerDeltas,
     totalRefundAmount,
     totalInventoryValue,
-  } = step1Result;
+  } = creditNoteUpdate;
 
   const inventoryAccount = await getOrCreateInventoryControlAccount(tx, companyId);
   let documentValue = toInventoryDecimal(0);

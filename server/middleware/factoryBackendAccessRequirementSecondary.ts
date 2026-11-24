@@ -9,14 +9,14 @@ import {
   type FactoryApiAccessRequirement,
 } from "./factoryBackendAccessBoundaryRules";
 import { PAYROLL_WORKERS, WORKERS_PAYROLL } from "./factoryBackendAccessRequirementHelpers";
-import { resolveSecondaryRequirementStep1 } from "./resolveSecondaryRequirementStep1";
-import { resolveSecondaryRequirementStep2 } from "./resolveSecondaryRequirementStep2";
+import { resolveOperationsWorkforceRequirement } from "./resolveOperationsWorkforceRequirement";
+import { resolveCanonicalPageRequirement } from "./resolveCanonicalPageRequirement";
 
 export function resolveSecondaryRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
-  const step1 = resolveSecondaryRequirementStep1(req, path);
-  if (step1 !== undefined) return step1;
-  const step2 = resolveSecondaryRequirementStep2(req, path);
-  if (step2 !== undefined) return step2;
+  const operationsWorkforceRequirement = resolveOperationsWorkforceRequirement(req, path);
+  if (operationsWorkforceRequirement !== undefined) return operationsWorkforceRequirement;
+  const canonicalPageRequirement = resolveCanonicalPageRequirement(req, path);
+  if (canonicalPageRequirement !== undefined) return canonicalPageRequirement;
 
   // Scheduled Containers is shown in both Invoicing > Invoices and the
   // Production Report shipping section. Own its CRUD API under either visible

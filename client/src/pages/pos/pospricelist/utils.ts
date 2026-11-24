@@ -6,6 +6,8 @@
 
 export const ALL_LOCATIONS_ID = -1;
 
+export const PRIVILEGED_ROLES = ["Admin", "Owner", "Manager", "Developer"];
+
 export function formatQty(raw: string | number | null | undefined): string {
   if (raw == null) return "—";
   const n = typeof raw === "string" ? parseFloat(raw) : raw;

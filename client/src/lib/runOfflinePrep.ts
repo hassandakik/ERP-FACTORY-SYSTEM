@@ -8,13 +8,13 @@ import {
   type DatasetResult,
   type PrepProgress,
 } from "./offlinePrepBuildPacks";
-import { runOfflinePrepStep1 } from "./runOfflinePrepStep1";
-import { runOfflinePrepStep2 } from "./runOfflinePrepStep2";
+import { beginOfflinePrepRun } from "./beginOfflinePrepRun";
+import { downloadOfflinePrepDatasets } from "./downloadOfflinePrepDatasets";
 
 export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProgress) => void): Promise<PrepProgress> {
-  const step1Result = runOfflinePrepStep1(companyId, onProgress);
-  if (step1Result.done) return step1Result.value;
-  const { packs, allDatasets } = step1Result;
+  const offlinePrepRun = beginOfflinePrepRun(companyId, onProgress);
+  if (offlinePrepRun.done) return offlinePrepRun.value;
+  const { packs, allDatasets } = offlinePrepRun;
   let total = allDatasets.length;
   const results: DatasetResult[] = [];
   const errors: string[] = [];
@@ -35,8 +35,14 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
     });
   };
 
-  const step2Result = await runOfflinePrepStep2({ packs }, emit, results, companyId, errors);
-  const { pageChunks } = step2Result;
+  const downloadOfflinePrepDatasetsResult = await downloadOfflinePrepDatasets(
+    { packs },
+    emit,
+    results,
+    companyId,
+    errors
+  );
+  const { pageChunks } = downloadOfflinePrepDatasetsResult;
   total += pageChunks.length;
   for (const chunk of pageChunks) {
     emit("preparing", `Pre-caching page: ${chunk.label}…`);

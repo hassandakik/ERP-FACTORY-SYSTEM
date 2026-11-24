@@ -28,7 +28,7 @@ import { FactoryStockAllocationV5Dialog6 } from "./factorystockallocationv5/comp
 import { FactoryStockAllocationV5Dialog7 } from "./factorystockallocationv5/components/FactoryStockAllocationV5Dialog7";
 import { FactoryStockAllocationV5Dialog8 } from "./factorystockallocationv5/components/FactoryStockAllocationV5Dialog8";
 import { FactoryStockAllocationV5Table } from "./FactoryStockAllocationV5Table";
-import { FactoryStockAllocationV5Section1 } from "./FactoryStockAllocationV5Section1";
+import { FactoryStockAllocationV5Toolbar } from "./FactoryStockAllocationV5Toolbar";
 
 export default function FactoryStockAllocationV5() {
   const model = useFactoryStockAllocationV5Model();
@@ -168,7 +168,7 @@ export default function FactoryStockAllocationV5() {
       </section>
 
       {/* ── Row 2: Toolbar (search + filters + icon buttons) ──────────────── */}
-      <FactoryStockAllocationV5Section1 model={model} />
+      <FactoryStockAllocationV5Toolbar model={model} />
 
       {/* Content */}
       <FactoryStockAllocationV5Table

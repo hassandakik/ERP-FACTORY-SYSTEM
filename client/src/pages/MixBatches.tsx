@@ -12,8 +12,8 @@ import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recorde
 import { BatchDetail, useMixBatchesState } from "./useMixBatchesState";
 import { MixBatchesDialogSection } from "./MixBatchesDialogSection";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { MixBatchesSection1 } from "./MixBatchesSection1";
-import { MixBatchesSection2 } from "./MixBatchesSection2";
+import { MixBatchesHeader } from "./MixBatchesHeader";
+import { MixBatchesDeleteDialog } from "./MixBatchesDeleteDialog";
 
 export default function MixBatches() {
   const {
@@ -76,7 +76,7 @@ export default function MixBatches() {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      <MixBatchesSection1
+      <MixBatchesHeader
         handleExportReport={handleExportReport}
         recordChanges={recordChanges}
         setSourceBatchId={setSourceBatchId}
@@ -255,7 +255,7 @@ export default function MixBatches() {
       />
 
       {/* Delete Confirmation Dialog */}
-      <MixBatchesSection2
+      <MixBatchesDeleteDialog
         deleteId={deleteId}
         setDeleteId={setDeleteId}
         deleteBatch={deleteBatch}

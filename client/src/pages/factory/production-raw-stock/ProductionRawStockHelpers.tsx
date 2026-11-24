@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { useSupplierCategoriesDialogPart1 } from "./useSupplierCategoriesDialogPart1";
+import { useSupplierCategoriesData } from "./useSupplierCategoriesData";
 
 export function parseAccountValue(val: string): { type: "ledger" | "supplier"; id: number } | null {
   if (!val) return null;
@@ -64,7 +64,7 @@ export function AccountCombobox({
 }
 
 export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const step1Result = useSupplierCategoriesDialogPart1(open);
+  const supplierCategoriesData = useSupplierCategoriesData(open);
   const {
     newCatName,
     setNewCatName,
@@ -84,7 +84,7 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
     renameMutation,
     deleteMutation,
     assignMutation,
-  } = step1Result;
+  } = supplierCategoriesData;
 
   const catToDelete = deletingId ? categories.find((c) => c.id === deletingId) : null;
   const supplierCountForCat = (catId: number) => fullSuppliers.filter((s) => s.supplierCategoryId === catId).length;

@@ -18,7 +18,7 @@ import {
 } from "../../edge/phase9PaymentOutbox";
 import { assertPcLocalCaptured } from "../../offline/pcLocal/pcCapture";
 import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../../services/accounting/paymentReceiptVoucherEdit";
-import { registerVoucherPaymentRoutesPart1 } from "./registerVoucherPaymentRoutesPart1";
+import { registerVoucherPaymentCreateRoutes } from "./registerVoucherPaymentCreateRoutes";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { paymentReceiptBodyFields } from "./voucherWriteInputSchemas";
@@ -36,7 +36,7 @@ const updatePaymentReceiptInput = {
  */
 
 export function registerVoucherPaymentRoutes(app: Express) {
-  registerVoucherPaymentRoutesPart1(app);
+  registerVoucherPaymentCreateRoutes(app);
 
   // Update Payment or Receipt voucher with all entries in one batch
   app.patch(

@@ -24,13 +24,13 @@ import {
 } from "./remoteControlSessionHelpers";
 import { validateRequest } from "../lib/validateRequest";
 import * as input from "./remoteControlSessionRoutesSchemas";
-import { registerRemoteControlSessionRoutesStep1 } from "./registerRemoteControlSessionRoutesStep1";
-import { registerRemoteControlSessionRoutesStep2 } from "./registerRemoteControlSessionRoutesStep2";
+import { registerRemoteControlSessionSetupRoutes } from "./registerRemoteControlSessionSetupRoutes";
+import { registerRemoteControlCommandRoutes } from "./registerRemoteControlCommandRoutes";
 
 export function registerRemoteControlSessionRoutes(app: Express): void {
-  registerRemoteControlSessionRoutesStep1(app);
+  registerRemoteControlSessionSetupRoutes(app);
 
-  registerRemoteControlSessionRoutesStep2(app);
+  registerRemoteControlCommandRoutes(app);
 
   app.get("/api/screen-feed/control/sessions/:sessionId/results", requireAuth, mousePermission, (req, res) => {
     if (!requireController(req, res)) return;

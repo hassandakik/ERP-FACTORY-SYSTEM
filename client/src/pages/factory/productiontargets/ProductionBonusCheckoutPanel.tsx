@@ -8,14 +8,14 @@ import { ProductionTargetWeeklyBonusPaymentsPanel } from "./ProductionTargetWeek
 import { useProductionBonusCheckoutPanelState } from "./useProductionBonusCheckoutPanelState";
 import {
   ProductionBonusCheckoutPanelSection,
-  ProductionBonusCheckoutPanelSection2,
-  ProductionBonusCheckoutPanelSection3,
-  ProductionBonusCheckoutPanelSection4,
+  ProductionBonusCheckoutFilters,
+  ProductionBonusCheckoutPeriodControls,
+  ProductionBonusCheckoutModeToggle,
 } from "./ProductionBonusCheckoutPanelSection";
 import { ProductionBonusCheckoutPanelDialogSection } from "./ProductionBonusCheckoutPanelDialogSection";
-import { ProductionBonusCheckoutPanelSection1 } from "./ProductionBonusCheckoutPanelSection1";
-import { ProductionBonusCheckoutPanelSection5 } from "./ProductionBonusCheckoutPanelSection5";
-import { ProductionBonusCheckoutPanelSection6 } from "./ProductionBonusCheckoutPanelSection6";
+import { ProductionBonusCheckoutSheet } from "./ProductionBonusCheckoutSheet";
+import { ProductionBonusRateDialog } from "./ProductionBonusRateDialog";
+import { ProductionBonusReverseDialog } from "./ProductionBonusReverseDialog";
 
 /** A single checkout: select workers, verify locked amounts, then approve and post. */
 export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
@@ -92,7 +92,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
           </div>
         </div>
 
-        <ProductionBonusCheckoutPanelSection3
+        <ProductionBonusCheckoutPeriodControls
           from={from}
           method={method}
           setFrom={setFrom}
@@ -138,12 +138,12 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
           )}
         </div>
 
-        <ProductionBonusCheckoutPanelSection4
+        <ProductionBonusCheckoutModeToggle
           manualMode={manualMode}
           setManualMode={setManualMode}
           setShowAll={setShowAll}
         />
-        <ProductionBonusCheckoutPanelSection2
+        <ProductionBonusCheckoutFilters
           allSelected={allSelected}
           manualMode={manualMode}
           search={search}
@@ -167,7 +167,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
               : "Only bonuses with positive, approved or pending extra-bale amounts can be selected. Check rates, targets, and approval status."}
           </div>
         )}
-        <ProductionBonusCheckoutPanelSection1
+        <ProductionBonusCheckoutSheet
           from={from}
           to={to}
           visibleGroups={visibleGroups}
@@ -275,7 +275,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         tooMany={tooMany}
         total={total}
       />
-      <ProductionBonusCheckoutPanelSection5
+      <ProductionBonusRateDialog
         editingRate={editingRate}
         setEditingRate={setEditingRate}
         t={t}
@@ -283,7 +283,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         setNewRate={setNewRate}
         saveRate={saveRate}
       />
-      <ProductionBonusCheckoutPanelSection6
+      <ProductionBonusReverseDialog
         reverse={reverse}
         setReverse={setReverse}
         t={t}

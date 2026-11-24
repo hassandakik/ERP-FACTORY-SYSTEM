@@ -1,6 +1,6 @@
 # Phase 1 — ERP + Factory application source-size policy
 
-Phase 1 status: policy implemented on audit/loc-300-500-20261113, not merged into main.
+The original 300/500 policy is already present on main. The architecture optimization program consolidates its ownership here; verification of the new branch is required before Phase 1 is certified.
 
 ## Rules
 - More than **300 physical lines** (301–500) in application source: CI warning only.
@@ -14,7 +14,9 @@ Eligible extensions: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.mts`, `.cjs`, `.css
 Application roots: `client/src/`, `server/`, `shared/`, `desktop/`, `build/`.
 Non-application files such as tests, translations, scripts/tooling, schema/migrations, generated outputs and other repository material are measured or otherwise classified but not hard-blocked under this Phase 1 policy. They retain their separate existing safety contracts.
 Generated exceptions apply only to files with `.generated.` or inside `generated/` or `__generated__/` directories. Deliberately broad exceptions for live ERP application pages are not permitted.
-Architecture constraints in `config/ratchets.json` (`god-file-boundaries`) still apply independently, including stricter limits for selected composition roots.
+`config/ratchets.json` → `code-line-policy` is the application size source of truth. `god-file-boundaries` retains the 900-line repository backstop, stricter explicit composition limits, retired paths and historical backlog accounting. It reports the same application size bands; `audit:file-lines` alone performs the Git-history application no-growth check. Neither audit grants an exception to the other.
+
+Preferred file size is 250 lines; advisory review targets are stored in `code-line-policy.reviewTargets`. Complexity and function metrics are measured in Phase 2 and ratcheted in Phase 10. Do not compress code, move business logic to excluded categories, or split into meaningless numbered files merely to pass a line limit. Existing non-application classifications are not permission to move live application code into them. Exceptions require documented rationale, exact scope and review; no blanket expansion.
 
 ## Frozen audit baseline
 The original audit was obtained from main on 13 November 2026 (historical reference). The enforcement baseline is instead the 14 November 2026 main commit immediately preceding this phase, to avoid retroactively failing unrelated changes already on main:
@@ -90,3 +92,70 @@ The warning band grew because most extracted modules land between 300 and
 500 lines, which the policy deliberately accepts (warning, not failure).
 Further reduction toward 300 lines is recommended file by file during normal
 feature work, where it can be done without artificial fragmentation.
+
+## Architecture optimization roadmap
+
+This section records the initial implementation slices. The current measured status,
+independent review and required-check integration are maintained in
+[Architecture optimization program](architecture-optimization-program.md).
+
+1. Unified engineering standards — implementation on dedicated branch; verification pending.
+2. Complete repository census and structural audit — tooling implemented; census execution and candidate review pending.
+3. Regression safety foundation — focused suite manifest and evidence gate implemented; execution and gap review pending.
+4. Backend God-file elimination — SMTP and approved WhatsApp workbook/alias extraction implemented; financial refactors blocked pending census and regression evidence.
+5. Frontend God-file elimination — initial dispatch dashboard presentation extraction implemented; full census and verification pending.
+6. God-function elimination — initial same-chat delivery function decomposition implemented; census and regression verification pending.
+7. God-module and dependency restructuring — initial UI state/presentation boundary implemented; dependency census and cycle review pending.
+8. Naming and file organization — initial semantic header rename implemented; repository-wide review pending.
+9. Duplication and unnecessary abstraction cleanup — initial identical ticket recipient access SQL consolidated; broader review pending.
+10. Permanent automated architecture enforcement — merge-base debt gate implemented for main-target PRs; first execution and required-check integration pending.
+11. Full-system regression and performance verification — pending.
+12. Final independent architecture audit — pending.
+
+## Phase 2 — reproducible structural census
+
+Run `npm run audit:architecture-census` from a clean Git checkout with installed dependencies and history. The branch-specific PR job runs fixture tests and uploads `architecture-census-report`. The JSON contains the commit, classified per-file inventory, AST function metrics, import edges, SCCs including runtime/type-only distinctions, module coupling, exact and identifier-normalized function clone candidates, risk-ranked findings and recent Git co-change history.
+
+Scope: tracked JS/TS (including module extensions) and policy source types. CSS/SCSS are size-only; logical statement lines and cognitive complexity are explicitly estimates. Nonliteral imports, unresolved imports, syntax diagnostics and skipped files are visible. History covers the most recent 300 nonmerge commits, with commits touching more than 60 tracked source files excluded from pair counts. File/path risk and duplicate signals are screening heuristics, not evidence of a bug or authorization to merge code. No automatic remediation. Phase 2 requires a successful report for the exact branch commit and human/agent classification of significant candidates before certification.
+
+## Phase 3 — regression safety foundation
+
+The existing route manifest, report-response characterization pins and inventory costing snapshots are byte-pinned to the pre-program main commit. The focused suite in `config/architecture-regression.json` covers 11 risk domains, 52 backend suites and 16 frontend suites. It supplements, never replaces, normal full CI. A dedicated branch PR job runs both lanes and records machine-readable results, exact commit, golden hashes and missing or incomplete suites. Backend execution requires explicit disposable local test DB opt-in; no production database access. No golden refresh or snapshot update is allowed merely to pass a refactor.
+
+List with `npm run test:architecture-regression -- --list`. Run `npm run test:architecture-regression -- --lane frontend` or the backend lane on a freshly migrated local heliumdb with NODE_ENV=test and ARCHITECTURE_REGRESSION_DISPOSABLE_DB=1. Before moving sensitive implementations, inspect individual census candidates and their behavioral tests; add missing characterization fixtures against unchanged behavior. Existing coverage contracts may be structural rather than behavioral. Passing the focused suite does not establish exhaustive behavior equivalence, and source-text assertion cleanup must be justified by replacement behavioral evidence. Phase 3 is not certified until both lanes pass and remaining coverage gaps are reviewed.
+
+## Phase 4 — backend decomposition, initial slice
+
+Extracted ticket SMTP readiness and transport into a dedicated module (now `server/services/ticketNotificationsChannels.ts`, from the later split on main); the original scheduler entry point, database queries, authorization, outbox transaction boundaries, provider uncertainty and retry semantics remain in place. Added direct mocked provider tests and included the existing ticket worker database behavior suite in the focused regression manifest. The manifest now covers 12 domains, 54 backend suites and 16 frontend suites. Phase 3 counts above describe the initial snapshot.
+
+The financial/service review queue includes monetary FX valuation, factory stock journal, dispatch posting/reconciliation, account migration, credit sales imports, mix-batch top-up, payroll, container costing and daybook pagination. This list is preliminary, not a completed census. Do not move financial or inventory behavior until the Phase 2 report and Phase 3 baseline lanes pass; individual sensitive candidates need specific characterization evidence before extraction. Phase 4 completion requires a fresh structural census, reviewed exceptions, no unjustified backend over-cap files and successful behavior regression checks.
+
+### Phase 4 continuation — stock transfer WhatsApp delivery
+
+The delivery worker retains scheduling, feature flags, maintenance scope, claim and completion transactions and provider dispatch. Immutable workbook rendering/storage/checksum validation and same-chat alias reconciliation are now separate modules; their bodies are moved without changing SQL, conditions, or retry limits. The retry limit is passed from the original owner. Existing module-family contract checks still see both extracted siblings. The existing database worker and Phase 5/6 contract tests are included in the focused regression manifest (57 backend, 16 frontend). No tests or census results are claimed until execution evidence is available.
+
+### Phase 5 initial slice
+
+Dispatch order dashboard summary, charges and manual ERP PO file panels have been extracted without changing hooks, requests, state, callbacks, visible text or DOM structure. Added focused UI behavioral tests and retained the existing source contract through module-family reading. Remaining frontend candidates need census evidence and individual review. Phase 4 remains open.
+
+### Phase 6 initial slice
+
+Extracted unconfirmed primary delivery propagation from recordSameChatAlias into a focused helper, retaining the existing SQL, attempt limits, branch order and no-duplicate-send return. Existing worker database and phase contracts remain the regression targets. Full function census and sensitive financial baseline remain outstanding; no claim of complete elimination.
+
+### Phase 7 initial slice
+
+Dispatch dashboard state now owns queries and state only. History and trip row presentation live in named sibling modules; the page composes them directly. Presentation imports the state hook type only (no runtime edge back to query/state implementation). Existing extraction-family markers preserve contract discovery. No API, query key, timing, UI behavior or permission changes intended. Full graph evidence and cycle remediation remain open.
+
+### Phase 8 initial slice
+
+Renamed FactoryDispatchOrderDashboardSection3 to DispatchDashboardHeader, updated the dashboard's direct import and JSX reference, retained extraction-family attribution, and made the header's state-hook dependency explicitly type-only. No compatibility wrapper added. Repository-wide numbered names and legitimate versioned interfaces still require review and verification.
+
+### Phase 9 initial slice
+
+Consolidated the duplicated ticket recipient access SQL into one module-local constant after verifying whitespace-insensitive equality. Both channels still issue their own query on the same existing transaction, with unchanged parameter ordering, authorization conditions, suppression behavior and delivery semantics. Existing real database ticket worker tests remain the behavioral evidence target. No general repository-wide duplicate removal is claimed until census and tests complete.
+
+### Phase 10 — permanent architecture no-growth gate
+
+The architecture census job now runs for every main-target pull request, not just this branch. The gate compares the exact head and merge base using the same AST analysis and thresholds. It rejects per-file increases in function length, estimated complexity, nesting and parameter debt (count, sum and maximum excess), newly numbered Part/Step/Section files, new runtime cycle edges, new runtime client/server/shared layer violations and increases in exact clone pair debt per file. Type-only imports do not count as runtime edges. Existing 300/500 policy remains independently enforced. Identifier-normalized clones, fan-in/out and unresolved imports remain review signals, not automatic proof of defects.
+
+No automatic exception or threshold increase is granted. Current exceptions are exact file/metric entries in `config/architecture-exceptions.json`, with a technical justification, owner, different reviewer and expiry within 180 days. The list is empty. The no-growth report identifies the file, metric and before/after values. The architecture census is a dependency of the required Check / Build / Lint / Test context; the architecture branch also requires its focused regression matrix through that aggregate. Existing architectural review debt remains documented in the current program report.

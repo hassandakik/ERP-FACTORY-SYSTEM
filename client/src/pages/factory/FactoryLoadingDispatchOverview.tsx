@@ -7,7 +7,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import FactoryDispatchOrderDashboard from "./FactoryDispatchOrderDashboard";
 import { json, type Overview, type ReleaseGate } from "./FactoryDispatchOrderDashboardTypes";
 import { printNumber, tripPath } from "./FactoryLoadingDispatchTripEditor";
-import { FactoryLoadingDispatchOverviewSection1, type Tab, type State } from "./FactoryLoadingDispatchOverviewSection1";
+import { FactoryLoadingDispatchOverviewTabs, type Tab, type State } from "./FactoryLoadingDispatchOverviewTabs";
 
 export default function FactoryLoadingDispatchOverview({ state }: { state: State }) {
   const [tab, setTab] = useState<Tab>("trips");
@@ -81,7 +81,7 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
         ))}
       </div>
 
-      <FactoryLoadingDispatchOverviewSection1
+      <FactoryLoadingDispatchOverviewTabs
         activeTab={activeTab}
         setTab={setTab}
         trips={trips}

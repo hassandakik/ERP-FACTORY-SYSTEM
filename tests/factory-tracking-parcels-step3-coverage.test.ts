@@ -38,7 +38,7 @@ vi.mock("../server/lib/parcelsAppClient", async (importOriginal) => ({
 }));
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { trackViaParcelsAppStep3 } from "../server/services/factory-container-tracking/trackViaParcelsAppStep3";
+import { trackViaScrapersAndParcelsApi } from "../server/services/factory-container-tracking/trackViaScrapersAndParcelsApi";
 
 const NOW = new Date("2026-11-01T10:00:00Z");
 const PREFIXES = { CMA_PREFIXES: /^CMAU/, MAERSK_PREFIXES_FC: /^MSKU/ };
@@ -80,7 +80,7 @@ const step = (
   id: number,
   opts: { eta?: string | null; hint?: string | null; detected?: string | null; number?: string } = {}
 ) =>
-  trackViaParcelsAppStep3(
+  trackViaScrapersAndParcelsApi(
     PREFIXES,
     id,
     opts.number ?? "TGHU1234567",

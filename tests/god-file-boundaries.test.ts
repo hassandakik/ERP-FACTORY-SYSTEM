@@ -5,7 +5,7 @@ import { readRatchet } from "../scripts/lib/ratchets.mjs";
 interface BoundariesConfig {
   version: number;
   repositoryScan: {
-    softMaxLines: number;
+    repositoryBackstopLines: number;
     ratchetBucketLines: number;
     grandfathered: Record<string, number>;
     excludeFiles: string[];
@@ -39,7 +39,7 @@ describe("repository-wide god-file architecture boundaries", () => {
       return !mentionsReviewedPath || mentionsUnexpectedPath;
     });
 
-    expect(report.version).toBe(33);
+    expect(report.version).toBe(34);
     expect(unexpectedFailureMessages, unexpectedFailureMessages.join("\n")).toEqual([]);
     expect(report.summary.retiredFiles).toBe(4);
     expect(report.summary.boundedFiles).toBe(8);
@@ -50,6 +50,20 @@ describe("repository-wide god-file architecture boundaries", () => {
     expect(report.files.every((file) => file.lines <= file.maxLines)).toBe(true);
     expect(report.files.every((file) => file.matchedPatterns.length === 0)).toBe(true);
     expect(unexpectedScanFailures).toEqual([]);
+  });
+
+  it("reports application warning and over-cap bands separately from the repository backstop", () => {
+    const report = auditGodFileBoundaries();
+    expect(
+      report.scannedFiles.every(
+        (file) =>
+          file.category !== "application" ||
+          file.applicationSizeBand === (file.lines > 500 ? "over-cap" : file.lines > 300 ? "warning" : "ok")
+      )
+    ).toBe(true);
+    expect(report.summary.applicationOverCapFiles).toBe(
+      report.scannedFiles.filter((file) => file.applicationSizeBand === "over-cap").length
+    );
   });
 
   it("holds every oversized file at or below its frozen or reviewed cap", () => {
@@ -94,7 +108,7 @@ describe("repository-wide god-file architecture boundaries", () => {
       const lines = scanned.get(filePath);
       // Either the file is gone, or it has shrunk back under the repository
       // limit - both mean the entry should be removed to lock in the gain.
-      return lines === undefined || lines <= config.repositoryScan.softMaxLines;
+      return lines === undefined || lines <= config.repositoryScan.repositoryBackstopLines;
     });
 
     expect(

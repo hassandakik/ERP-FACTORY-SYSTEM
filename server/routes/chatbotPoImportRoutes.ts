@@ -20,16 +20,16 @@ import { requireAIActionPermission, logAIAction } from "../lib/aiActionPermissio
 import { poLineItems, purchaseOrders, supplierProformas } from "@shared/schema";
 import { supplierService } from "./suppliers/supplierService";
 import { MoneyDecimal, moneyString, parseMoneyInput } from "../lib/money";
-import { amountOrZero, registerChatbotPoImportRoutesPart1 } from "./registerChatbotPoImportRoutesPart1";
+import { amountOrZero, registerChatbotPoParseRoutes } from "./registerChatbotPoParseRoutes";
 import { validateRequest } from "../lib/validateRequest";
 import { confirmPoImportInput } from "./chatbotPoImportRoutesHelpers";
 
 export function registerChatbotPoImportRoutes(app: Express) {
-  registerChatbotPoImportRoutesPart1(app);
-  registerChatbotPoImportRoutesPart2(app);
+  registerChatbotPoParseRoutes(app);
+  registerChatbotPoConfirmRoutes(app);
 }
 
-function registerChatbotPoImportRoutesPart2(app: Express) {
+function registerChatbotPoConfirmRoutes(app: Express) {
   // ── PO Import Confirm ─────────────────────────────────────────────
   app.post(
     "/api/chatbot/confirm-po-import",

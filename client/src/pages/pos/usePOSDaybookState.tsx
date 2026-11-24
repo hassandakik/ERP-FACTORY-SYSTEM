@@ -6,7 +6,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useDaybookDayKeys } from "@/components/daybook/useDaybookDayKeys";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Voucher } from "./posdaybook/types";
-import { usePOSDaybookStatePart1 } from "./usePOSDaybookStatePart1";
+import { usePOSDaybookViewState } from "./usePOSDaybookViewState";
 
 export function usePOSDaybookState() {
   const {
@@ -53,7 +53,7 @@ export function usePOSDaybookState() {
     visibleVouchers,
     voucherDetails,
     whatsappMutation,
-  } = usePOSDaybookStatePart1();
+  } = usePOSDaybookViewState();
   const {
     clearAllFilters,
     fmtPrint,
@@ -67,7 +67,7 @@ export function usePOSDaybookState() {
     subtitle,
     totalSales,
     transfersOnly,
-  } = usePOSDaybookStatePart2({
+  } = usePOSDaybookOptionalSale({
     filteredVouchers,
     formatDisplayDate,
     isError,
@@ -140,7 +140,7 @@ export function usePOSDaybookState() {
   };
 }
 
-function usePOSDaybookStatePart2({
+function usePOSDaybookOptionalSale({
   filteredVouchers,
   formatDisplayDate,
   isError,
@@ -158,7 +158,7 @@ function usePOSDaybookStatePart2({
   toast,
   transactionSearch,
 }: Pick<
-  Awaited<ReturnType<typeof usePOSDaybookStatePart1>>,
+  Awaited<ReturnType<typeof usePOSDaybookViewState>>,
   | "filteredVouchers"
   | "formatDisplayDate"
   | "isError"

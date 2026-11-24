@@ -37,7 +37,7 @@ import { getOperationalEventSnapshot } from "../../lib/operationalEvents";
 import { computeEffectivePermissions } from "@shared/effectivePermissions";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { requirePolicyAdmin, handle } from "./permissionControlCenterRoutesHelpers";
-import { registerPermissionControlCenterRoutesPart1 } from "./registerPermissionControlCenterRoutesPart1";
+import { registerPermissionCatalogRoutes } from "./registerPermissionCatalogRoutes";
 
 const changeSchema = z
   .object({
@@ -84,7 +84,7 @@ const previewParams = z
   .strict();
 
 export function registerPermissionControlCenterRoutes(app: Express): void {
-  registerPermissionControlCenterRoutesPart1(app);
+  registerPermissionCatalogRoutes(app);
 
   app.get(
     "/api/permissions-v2/preview",

@@ -4,8 +4,8 @@ import { suppliers, voucherEntries, vouchers } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import type { ImportCycleBalanceSnapshot } from "./importCycleDiagnosticTypes";
 import { plusMoney, toMoney } from "../../lib/money";
-import { buildImportCycleDiagnosticsStep1 } from "./buildImportCycleDiagnosticsStep1";
-import { buildImportCycleDiagnosticsStep2 } from "./buildImportCycleDiagnosticsStep2";
+import { computeImportCycleAccountBalances } from "./computeImportCycleAccountBalances";
+import { auditImportCycleContainers } from "./auditImportCycleContainers";
 
 export async function buildImportCycleDiagnostics(companyId: number, snapshot: ImportCycleBalanceSnapshot) {
   const {
@@ -37,8 +37,8 @@ export async function buildImportCycleDiagnostics(companyId: number, snapshot: I
     transporterAgentBalance,
     uncategorizedAccounts,
     variances,
-  } = await buildImportCycleDiagnosticsStep1(companyId, snapshot);
-  const { containerAudit, offloadedContainers, reconciliation } = await buildImportCycleDiagnosticsStep2(
+  } = await computeImportCycleAccountBalances(companyId, snapshot);
+  const { containerAudit, offloadedContainers, reconciliation } = await auditImportCycleContainers(
     {
       assetBalance,
       bankBalance,
@@ -67,7 +67,7 @@ export async function buildImportCycleDiagnostics(companyId: number, snapshot: I
     },
     companyId
   );
-  const { totalAssets, totalExpenses, totalIssueImpact, totalLiabilities } = await buildImportCycleDiagnosticsStep3(
+  const { totalAssets, totalExpenses, totalIssueImpact, totalLiabilities } = await summarizeImportCycleTotals(
     {
       apTransactionBalance,
       assetBalance,
@@ -139,7 +139,7 @@ export async function buildImportCycleDiagnostics(companyId: number, snapshot: I
   };
 }
 
-async function buildImportCycleDiagnosticsStep3(
+async function summarizeImportCycleTotals(
   {
     apTransactionBalance,
     assetBalance,
@@ -165,8 +165,8 @@ async function buildImportCycleDiagnosticsStep3(
     supplierBalance,
     transporterAgentBalance,
   }: Pick<
-    Awaited<ReturnType<typeof buildImportCycleDiagnosticsStep1>> &
-      Awaited<ReturnType<typeof buildImportCycleDiagnosticsStep2>>,
+    Awaited<ReturnType<typeof computeImportCycleAccountBalances>> &
+      Awaited<ReturnType<typeof auditImportCycleContainers>>,
     | "apTransactionBalance"
     | "assetBalance"
     | "bankBalance"

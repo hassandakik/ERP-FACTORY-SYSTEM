@@ -6,7 +6,7 @@ import { AlertTriangle, History } from "lucide-react";
 import { type CostCenter } from "@/api/costCentersApi";
 import { fmt } from "./CostCenterHistoricalTypes";
 import { useCostCenterHistoricalState } from "./useCostCenterHistoricalState";
-import { CostCenterHistoricalSection, CostCenterHistoricalSection2 } from "./CostCenterHistoricalSection2";
+import { CostCenterHistoricalReconciliation, CostCenterHistoricalPanels } from "./CostCenterHistoricalPanels";
 import { CostCenterHistoricalContent } from "./CostCenterHistoricalContent";
 /** Rows drawn in the preview table; totals and Apply always cover the whole batch. */
 const PREVIEW_ROWS_SHOWN = 500;
@@ -81,7 +81,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
           setTo={setTo}
           to={to}
         />
-        <CostCenterHistoricalSection
+        <CostCenterHistoricalReconciliation
           reconError={reconError}
           reconErrorText={reconErrorText}
           reconLoading={reconLoading}
@@ -89,7 +89,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
           refreshRecon={refreshRecon}
         />
         {canWrite && (
-          <CostCenterHistoricalSection2
+          <CostCenterHistoricalPanels
             applyWrite={applyWrite}
             centers={centers}
             changeSplit={changeSplit}

@@ -16,13 +16,13 @@ import {
   recordScheduledWhatsAppAttachmentPreparationFailure,
   recordScheduledWhatsAppAttachmentUncertain,
 } from "./scheduledWhatsAppDelivery";
-import { checkAndRunStockReportStep1, withSchedulerPreflightTimeout } from "./checkAndRunStockReportStep1";
+import { claimDueStockReport, withSchedulerPreflightTimeout } from "./claimDueStockReport";
 
 export async function checkAndRunStockReport(): Promise<void> {
   try {
-    const step1Result = await checkAndRunStockReportStep1();
-    if (step1Result.done) return step1Result.value;
-    const { row, chatId, company, recipientKey, claim, reportDate, yearStart } = step1Result;
+    const dueReport = await claimDueStockReport();
+    if (dueReport.done) return dueReport.value;
+    const { row, chatId, company, recipientKey, claim, reportDate, yearStart } = dueReport;
 
     const excelState = claim.attachments.find((attachment) => attachment.key === "excel");
     if (excelState?.status !== "sent") {

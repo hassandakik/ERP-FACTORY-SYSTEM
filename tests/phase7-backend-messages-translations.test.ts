@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translateApprovedInterfaceText } from "../client/src/components/ApplicationInterfaceTranslatorHelpers";
 import {
   backendMessagesPhase7Translations,
   isPhase7BackendMessageText,
@@ -26,8 +27,10 @@ describe("Phase 7 backend-message translations", () => {
     // export center, unknown API route, account migration), for a total of 792.
     // Notification Phases 1–4 and the latest-main catalog bring the total to 836;
     // 5 preference and history validation phrases from Phases 5–6 bring it to 841.
-    expect(backendMessagesPhase7Translations).toHaveLength(841);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(841);
+    // The 9 chat, route and journal messages surfaced by the architecture
+    // refactor bring the combined catalog to 850.
+    expect(backendMessagesPhase7Translations).toHaveLength(850);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(850);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");
@@ -170,5 +173,61 @@ describe("Phase 7 backend-message translations", () => {
     expect(translatePhase7BackendMessageText("HMD INTERNATIONAL GROUP", "ar")).toBeNull();
     expect(translatePhase7BackendMessageText("MSKU1786517", "fr")).toBeNull();
     expect(translatePhase7BackendMessageText("JV-2026-0042", "ar")).toBeNull();
+  });
+
+  it.each([
+    ["This location is not assigned to you", "هذا الموقع غير مخصص لك", "Cet emplacement ne vous est pas attribué"],
+    [
+      "Invalid cash ledger account",
+      "حساب النقد في دفتر الأستاذ غير صالح",
+      "Compte de trésorerie du grand livre invalide",
+    ],
+    ["Invalid company selected", "الشركة المحددة غير صالحة", "La société sélectionnée est invalide"],
+    [
+      "No access to the requested company",
+      "ليس لديك صلاحية الوصول إلى الشركة المطلوبة",
+      "Vous n’avez pas accès à la société demandée",
+    ],
+  ])("translates extracted route messages without changing their English response: %s", (english, arabic, french) => {
+    expect(translatePhase7BackendMessageText(english, "en")).toBe(english);
+    expect(translatePhase7BackendMessageText(english, "ar")).toBe(arabic);
+    expect(translatePhase7BackendMessageText(english, "fr")).toBe(french);
+  });
+
+  it("keeps container and purchase-order identifiers intact in the displayed journal description", () => {
+    const description = "MSCU-42 - PO PO-2026-118";
+    expect(translatePhase7BackendMessageText(description, "en")).toBe(description);
+    expect(translatePhase7BackendMessageText(description, "ar")).toBe("MSCU-42 - أمر شراء PO-2026-118");
+    expect(translatePhase7BackendMessageText(description, "fr")).toBe("MSCU-42 - BC PO-2026-118");
+  });
+
+  it.each([
+    ["start - PO today", "start - أمر شراء today", "start - BC today"],
+    ["today - PO start", "today - أمر شراء start", "today - BC start"],
+    ["MSCU-42 - PO start", "MSCU-42 - أمر شراء start", "MSCU-42 - BC start"],
+  ])("preserves catalog words used as container and PO identifiers: %s", (english, arabic, french) => {
+    expect(translateApprovedInterfaceText(english, "ar")).toBe(arabic);
+    expect(translateApprovedInterfaceText(english, "fr")).toBe(french);
+    expect(translateApprovedInterfaceText(arabic, "fr")).toBe(french);
+    expect(translateApprovedInterfaceText(french, "en")).toBe(english);
+  });
+
+  it.each([
+    [
+      "Voucher created: JV of $1234.5 on 2026-11-24",
+      "تم إنشاء السند: JV بقيمة $1234.5 بتاريخ 2026-11-24",
+      "Pièce créée : JV de $1234.5 le 2026-11-24",
+    ],
+    ["Voucher creation failed: TEST-42", "فشل إنشاء السند: TEST-42", "Échec de la création de la pièce : TEST-42"],
+    ["Stock transfer failed: TEST-42", "فشل تحويل المخزون: TEST-42", "Échec du transfert de stock : TEST-42"],
+    [
+      "This draft is incomplete (missing a resolved source/destination location or item quantities), so I didn't submit it. Please provide the exact source location, destination location, and item(s)/quantities.",
+      "هذه المسودة غير مكتملة (لم يُحدَّد موقع المصدر أو الوجهة أو كميات الأصناف)، لذلك لم أرسلها. يرجى تحديد موقع المصدر وموقع الوجهة والأصناف وكمياتها بدقة.",
+      "Ce brouillon est incomplet (emplacement source ou destination non résolu, ou quantités manquantes), je ne l’ai donc pas envoyé. Veuillez préciser les emplacements source et destination ainsi que les articles et leurs quantités.",
+    ],
+  ])("translates complete chat confirmations before generic voucher labels: %s", (english, arabic, french) => {
+    expect(translateApprovedInterfaceText(english, "en")).toBe(english);
+    expect(translateApprovedInterfaceText(english, "ar")).toBe(arabic);
+    expect(translateApprovedInterfaceText(english, "fr")).toBe(french);
   });
 });

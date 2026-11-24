@@ -9,8 +9,8 @@ import {
   fmt,
   useFactoryFxAgentWalletCardState,
 } from "./useFactoryFxAgentWalletCardState";
-import { FactoryFxAgentWalletCardSection1 } from "./FactoryFxAgentWalletCardSection1";
-import { FactoryFxAgentWalletCardSection2 } from "./FactoryFxAgentWalletCardSection2";
+import { FactoryFxAgentWalletForms } from "./FactoryFxAgentWalletForms";
+import { FactoryFxAgentConversionHistory } from "./FactoryFxAgentConversionHistory";
 
 export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolean; scopeAccountId?: number }) {
   const {
@@ -198,7 +198,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               </section>
             )}
             {canEdit && active?.synchronized && (
-              <FactoryFxAgentWalletCardSection1
+              <FactoryFxAgentWalletForms
                 usdAmount={usdAmount}
                 setUsdAmount={setUsdAmount}
                 convertRate={convertRate}
@@ -218,7 +218,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               />
             )}
             {!!active && (
-              <FactoryFxAgentWalletCardSection2
+              <FactoryFxAgentConversionHistory
                 reversalHistory={reversalHistory}
                 canEdit={canEdit}
                 active={active}

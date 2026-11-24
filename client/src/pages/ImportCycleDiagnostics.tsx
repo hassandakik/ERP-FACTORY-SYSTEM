@@ -10,7 +10,7 @@ import type { ImportCycleData } from "./importCycleDiagnosticsTypes";
 import { useImportCycleDiagnosticsModel } from "./ImportCycleDiagnosticsModel";
 import { ImportCycleContainerAuditCard } from "./ImportCycleContainerAuditCard";
 import { ImportCycleReconciliationCard } from "./ImportCycleReconciliationCard";
-import { ImportCycleDiagnosticsSection1 } from "./ImportCycleDiagnosticsSection1";
+import { ImportCycleDiagnosticsIssuesCard } from "./ImportCycleDiagnosticsIssuesCard";
 
 export default function ImportCycleDiagnostics() {
   const m = useImportCycleDiagnosticsModel();
@@ -134,7 +134,7 @@ export default function ImportCycleDiagnostics() {
       </div>
 
       {/* ── Diagnostics (only when imbalanced) ── */}
-      {!isBalanced && <ImportCycleDiagnosticsSection1 m={m} issues={issues} />}
+      {!isBalanced && <ImportCycleDiagnosticsIssuesCard m={m} issues={issues} />}
 
       {/* ── Components breakdown (grouped by category) ── */}
       <Card data-testid="card-components">

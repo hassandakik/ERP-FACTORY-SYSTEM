@@ -11,12 +11,9 @@ import { ContainerPlannerOptimizer } from "./ContainerPlannerOptimizer";
 import { formatCount as formatQty } from "@/lib/formatNumber";
 import { type Props } from "./ContainerPlannerSavedPlansTypes";
 import { useContainerPlannerSavedPlansState } from "./useContainerPlannerSavedPlansState";
-import {
-  ContainerPlannerSavedPlansSection,
-  ContainerPlannerSavedPlansSection2,
-} from "./ContainerPlannerSavedPlansSection";
-import { ContainerPlannerSavedPlansSection1 } from "./ContainerPlannerSavedPlansSection1";
-import { ContainerPlannerSavedPlansSection3 } from "./ContainerPlannerSavedPlansSection3";
+import { ContainerPlannerSavedPlansSection, ContainerPlanSaveForm } from "./ContainerPlannerSavedPlansSection";
+import { ContainerPlanMovePanel } from "./ContainerPlanMovePanel";
+import { ContainerPlanMatrix } from "./ContainerPlanMatrix";
 
 export function ContainerPlannerSavedPlans(props: Props) {
   const {
@@ -53,7 +50,7 @@ export function ContainerPlannerSavedPlans(props: Props) {
 
   return (
     <div className="space-y-4" data-testid="container-planner-phase-2">
-      <ContainerPlannerSavedPlansSection2
+      <ContainerPlanSaveForm
         planName={planName}
         previewTotal={previewTotal}
         saveMutation={saveMutation}
@@ -231,7 +228,7 @@ export function ContainerPlannerSavedPlans(props: Props) {
               </div>
 
               {moveSource && (
-                <ContainerPlannerSavedPlansSection1
+                <ContainerPlanMovePanel
                   moveSource={moveSource}
                   moveQty={moveQty}
                   setMoveQty={setMoveQty}
@@ -244,7 +241,7 @@ export function ContainerPlannerSavedPlans(props: Props) {
                 />
               )}
 
-              <ContainerPlannerSavedPlansSection3
+              <ContainerPlanMatrix
                 detail={detail}
                 productRows={productRows}
                 lineLookup={lineLookup}

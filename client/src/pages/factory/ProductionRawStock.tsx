@@ -14,12 +14,12 @@ import { DeductStockDialog } from "./production-raw-stock/DeductStockDialog";
 import { AddToBatchDialog } from "./production-raw-stock/AddToBatchDialog";
 import { CreateMixBatchDialog } from "@/components/CreateMixBatchDialog";
 import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
-import { ProductionRawStockSection1 } from "./ProductionRawStockSection1";
-import { ProductionRawStockSection2 } from "./ProductionRawStockSection2";
-import { useProductionRawStockPart1 } from "./useProductionRawStockPart1";
+import { ProductionRawStockHeader } from "./ProductionRawStockHeader";
+import { ProductionRawStockTableSection } from "./ProductionRawStockTableSection";
+import { useProductionRawStockData } from "./useProductionRawStockData";
 
 export default function ProductionRawStock() {
-  const step1Result = useProductionRawStockPart1();
+  const productionRawStockData = useProductionRawStockData();
   const {
     wrapAdminAction,
     AdminDialog,
@@ -75,7 +75,7 @@ export default function ProductionRawStock() {
     deductReceivedMutation,
     addToBatchMutation,
     deleteMixBatchMutation,
-  } = step1Result;
+  } = productionRawStockData;
 
   const sendWhatsAppMutation = useMutation({
     mutationFn: async () => {
@@ -127,7 +127,7 @@ export default function ProductionRawStock() {
 
   return (
     <div className="min-w-0 space-y-4 p-3 sm:space-y-6 sm:p-6" data-testid="production-raw-stock-page">
-      <ProductionRawStockSection1
+      <ProductionRawStockHeader
         setFixedPlannerOpen={setFixedPlannerOpen}
         language={language}
         recordChanges={recordChanges}
@@ -139,7 +139,7 @@ export default function ProductionRawStock() {
       <KpiCards {...kpiData} />
 
       <div className="grid min-w-0 gap-4 sm:gap-6">
-        <ProductionRawStockSection2
+        <ProductionRawStockTableSection
           rawStock={rawStock}
           setAdjIsNewMaterial={setAdjIsNewMaterial}
           setAdjustingRow={setAdjustingRow}

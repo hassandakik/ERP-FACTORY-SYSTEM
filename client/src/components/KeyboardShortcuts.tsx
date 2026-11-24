@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Keyboard } from "lucide-react";
-import { ShortcutsDialogSection1, type ShortcutDef, type ShortcutGroup } from "./ShortcutsDialogSection1";
-import { useKeyboardShortcutsPart1 } from "./useKeyboardShortcutsPart1";
+import { ShortcutsDialogView, type ShortcutDef, type ShortcutGroup } from "./ShortcutsDialogView";
+import { useKeyboardShortcutHandler } from "./useKeyboardShortcutHandler";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 
@@ -65,7 +65,7 @@ function ShortcutsDialog({ open, onClose, isFactory }: { open: boolean; onClose:
 
   const groups = [modeGroup, ...GLOBAL_SHORTCUTS];
 
-  return <ShortcutsDialogSection1 open={open} onClose={onClose} groups={groups} />;
+  return <ShortcutsDialogView open={open} onClose={onClose} groups={groups} />;
 }
 
 export function openKeyboardShortcutsDialog() {
@@ -87,8 +87,8 @@ export function KeyboardShortcutsButton() {
 }
 
 export function KeyboardShortcuts() {
-  const step1Result = useKeyboardShortcutsPart1();
-  const { open, setOpen, isFactory, clearLChord } = step1Result;
+  const keyboardShortcutHandler = useKeyboardShortcutHandler();
+  const { open, setOpen, isFactory, clearLChord } = keyboardShortcutHandler;
 
   useEffect(() => () => clearLChord(), [clearLChord]);
 

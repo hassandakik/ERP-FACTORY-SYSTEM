@@ -12,7 +12,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
-import { registerFactoryProductReadRoutesPart1 } from "./registerFactoryProductReadRoutesPart1";
+import { registerProductDetailRoute } from "./registerProductDetailRoute";
 
 export function registerFactoryProductReadRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -168,5 +168,5 @@ export function registerFactoryProductReadRoutes(app: Express) {
     }
   });
 
-  registerFactoryProductReadRoutesPart1(app);
+  registerProductDetailRoute(app);
 }

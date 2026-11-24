@@ -6,10 +6,10 @@ import { zodResolver } from "@/lib/form-resolver";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { insertBankAccountSchema, updateLedgerAccountSchema } from "@shared/schema";
 import type { InsertBankAccount, UpdateLedgerAccount } from "@shared/schema";
-import { useAccountsLegacyDialogsModelPart1 } from "./useAccountsLegacyDialogsModelPart1";
+import { useAccountsLegacyDialogsState } from "./useAccountsLegacyDialogsState";
 
 export function useAccountsLegacyDialogsModel() {
-  const step1Result = useAccountsLegacyDialogsModelPart1();
+  const dialogsState = useAccountsLegacyDialogsState();
   const {
     selectedCompany,
     toast,
@@ -68,7 +68,7 @@ export function useAccountsLegacyDialogsModel() {
     bulkDeleteMutation,
     voucherSearchResults,
     voucherSearchLoading,
-  } = step1Result;
+  } = dialogsState;
 
   // Form instances are created before the mutations whose callbacks reset them.
   const bankForm = useForm<Omit<InsertBankAccount, "companyId">>({

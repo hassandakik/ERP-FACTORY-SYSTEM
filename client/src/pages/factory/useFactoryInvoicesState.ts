@@ -1,6 +1,6 @@
 // Extracted from ./FactoryInvoicesSection.tsx
-import { useFactoryInvoicesStatePart1 } from "./useFactoryInvoicesStatePart1";
-import { useFactoryInvoicesStatePart2 } from "./useFactoryInvoicesStatePart2";
+import { useFactoryInvoicesData } from "./useFactoryInvoicesData";
+import { useFactoryInvoicesGrouping } from "./useFactoryInvoicesGrouping";
 
 export function useFactoryInvoicesState() {
   const {
@@ -49,7 +49,7 @@ export function useFactoryInvoicesState() {
     toast,
     toggleCustomer,
     visibleOptionalColumns,
-  } = useFactoryInvoicesStatePart1();
+  } = useFactoryInvoicesData();
   const {
     colCount,
     customerGroups,
@@ -62,7 +62,7 @@ export function useFactoryInvoicesState() {
     orderedCustomerGroups,
     scopedOrders,
     statusFilters,
-  } = useFactoryInvoicesStatePart2({
+  } = useFactoryInvoicesGrouping({
     allOrders,
     customGroupOrders,
     customerFilter,

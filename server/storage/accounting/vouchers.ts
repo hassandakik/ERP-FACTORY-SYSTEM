@@ -4,7 +4,7 @@ import { BANK_OWNED_LINE, EMPLOYEE_OWNED_LINE, FIXED_ASSET_OWNED_LINE, SUPPLIER_
 import type { AccountStatementEntryRow, StatementQueryParams } from "./vouchersTypes";
 
 export type { AccountStatementEntryRow };
-export { createVoucher, getVoucherById, getVoucherEntriesByVoucher, getVouchersByDateRange } from "./vouchersPart2";
+export { createVoucher, getVoucherById, getVoucherEntriesByVoucher, getVouchersByDateRange } from "./voucherRecords";
 
 export async function getVoucherEntriesByLedger(
   ledgerAccountId: number,

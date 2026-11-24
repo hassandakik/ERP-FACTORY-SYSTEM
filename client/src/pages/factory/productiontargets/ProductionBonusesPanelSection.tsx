@@ -83,7 +83,7 @@ export function ProductionBonusesPanelSection({
   );
 }
 
-export function ProductionBonusesPanelSection2({
+export function ProductionBonusesBulkReviewBar({
   allVisibleSelected,
   canApproveSelected,
   eligible,

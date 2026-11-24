@@ -24,7 +24,7 @@ import {
 } from "./baleProductRoutesSchemas";
 import { readExcel, sheetToJson } from "../excelHelper";
 import { baleProducts, baleProductCategories, insertPendingBarcodeSchema } from "@shared/schema";
-import { registerBaleProductRoutesPart1 } from "./registerBaleProductRoutesPart1";
+import { registerBaleProductCatalogRoutes } from "./registerBaleProductCatalogRoutes";
 
 /** Editable pending-barcode fields; anything else in the body (id, companyId, createdAt) is dropped. */
 const pendingBarcodePatchSchema = z.object({
@@ -156,7 +156,7 @@ export function registerBaleProductRoutes(app: Express) {
     }
   });
 
-  registerBaleProductRoutesPart1(app);
+  registerBaleProductCatalogRoutes(app);
 
   app.post(
     "/api/bale-products/import-excel",

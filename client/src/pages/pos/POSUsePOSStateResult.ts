@@ -1,10 +1,10 @@
 // Extracted from ./POSUsePOSState.ts
-import type { usePOSStatePart1XXX } from "./POSUsePOSStatePart1XXX";
-import type { usePOSStatePart2XXX } from "./POSUsePOSStatePart2XXX";
+import type { usePOSSaleSetup } from "./usePOSSaleSetup";
+import type { usePOSActions } from "./usePOSActions";
 
 export function buildPOSStateResult(
-  part1: ReturnType<typeof usePOSStatePart1XXX>,
-  part2: ReturnType<typeof usePOSStatePart2XXX>
+  part1: ReturnType<typeof usePOSSaleSetup>,
+  part2: ReturnType<typeof usePOSActions>
 ) {
   const {
     activeCurrency,

@@ -18,9 +18,9 @@ import { eq, and, sql } from "drizzle-orm";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { lockCustomerOrderTx, syncOrderTotalsTx } from "../orderChargeLedger";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
-import { registerOrderBaleRemovalRoutesPart1 } from "./registerOrderBaleRemovalRoutesPart1";
-import { registerOrderBaleRemovalRoutesPart2 } from "./registerOrderBaleRemovalRoutesPart2";
-import { registerOrderBaleRemovalRoutesPart4 } from "./registerOrderBaleRemovalRoutesPart4";
+import { registerOrderEmptyBalesRoute } from "./registerOrderEmptyBalesRoute";
+import { registerOrderBaleDeleteRoute } from "./registerOrderBaleDeleteRoute";
+import { registerBaleReleaseFromLoadingRoute } from "./registerBaleReleaseFromLoadingRoute";
 import {
   emptyBody,
   emptyQuery,
@@ -34,13 +34,13 @@ import {
 const baleActionInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerOrderBaleRemovalRoutes(app: Express) {
-  registerOrderBaleRemovalRoutesPart1(app);
-  registerOrderBaleRemovalRoutesPart2(app);
-  registerOrderBaleRemovalRoutesPart3(app);
+  registerOrderEmptyBalesRoute(app);
+  registerOrderBaleDeleteRoute(app);
+  registerBaleReturnToStockRoutes(app);
 }
 
-function registerOrderBaleRemovalRoutesPart3(app: Express) {
-  registerOrderBaleRemovalRoutesPart4(app);
+function registerBaleReturnToStockRoutes(app: Express) {
+  registerBaleReleaseFromLoadingRoute(app);
 
   // POST /api/factory/bales/:id/return-to-stock — remove a bale from its order and return it to stock
   // Works for any order status. For FINALIZED orders: updates customer_balances + daybook. Admin-gated.

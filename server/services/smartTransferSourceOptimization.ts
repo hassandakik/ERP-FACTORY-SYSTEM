@@ -14,7 +14,7 @@ import {
   type SmartTransferSourceOptimizedResult,
   type SourceCandidate,
 } from "./calculateSourceSales";
-import { buildSmartTransferSourceOptimizedPreviewStep1 } from "./buildSmartTransferSourceOptimizedPreviewStep1";
+import { loadSourceOptimizationInputs } from "./loadSourceOptimizationInputs";
 export type {
   SmartTransferSourceOptimizationFields,
   SmartTransferSourceOptimizedLine,
@@ -28,14 +28,14 @@ export async function buildSmartTransferSourceOptimizedPreview(
   targetQuantity: number,
   options: SmartTransferPreviewOptions = {}
 ): Promise<SmartTransferSourceOptimizedResult> {
-  const step1Result = await buildSmartTransferSourceOptimizedPreviewStep1(
+  const sourceOptimizationInputs = await loadSourceOptimizationInputs(
     companyId,
     sourceLocationIds,
     destinationLocationId,
     targetQuantity,
     options
   );
-  if (step1Result.done) return step1Result.value;
+  if (sourceOptimizationInputs.done) return sourceOptimizationInputs.value;
   const {
     base,
     sevenDayStart,
@@ -45,7 +45,7 @@ export async function buildSmartTransferSourceOptimizedPreview(
     sourceSalesRows,
     pendingRows,
     routeRows,
-  } = step1Result;
+  } = sourceOptimizationInputs;
 
   const salesBySourceItem = new Map<string, Array<{ date: string; quantity: number }>>();
   for (const row of sourceSalesRows) {

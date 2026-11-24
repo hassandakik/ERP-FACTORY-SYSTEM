@@ -14,7 +14,7 @@ import {
   tryCapture,
   type CaptureSource,
   type EncodedFrame,
-} from "./screen-feed-capture-engineSanitizeClone";
+} from "./screen-feed-sanitize-clone";
 
 async function withSafeCreatePattern<T>(fn: () => Promise<T>): Promise<T> {
   const original = CanvasRenderingContext2D.prototype.createPattern;

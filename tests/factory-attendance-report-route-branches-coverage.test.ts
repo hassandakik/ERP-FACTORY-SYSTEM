@@ -1,6 +1,6 @@
 /**
  * Monthly attendance report
- * (server/routes/factory/employee-pos/registerEmployeeAttendanceRoutesPart2.ts)
+ * (server/routes/factory/employee-pos/registerWorkersAttendanceReportRoute.ts)
  * over HTTP in one rolled-back factory company per test: every date and
  * year/month refusal, the default month, the empty company, multi-month
  * labels, Present/Absent/other statuses, inactive workers (with and without a

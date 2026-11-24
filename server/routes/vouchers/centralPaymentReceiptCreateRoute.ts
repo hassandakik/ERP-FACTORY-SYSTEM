@@ -22,7 +22,7 @@ type CentralPaymentReceiptBody = Omit<
 > & { optional?: unknown };
 import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
 import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../_helpers";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { paymentReceiptWhatsAppPrompt } from "./paymentReceiptWhatsAppPrompt";
 import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
 import type { FactoryDaybookVoucherLike } from "../../services/accounting/daybookConvergence";
 
@@ -212,29 +212,10 @@ async function createCentralPaymentReceipt(req: Request, res: Response, next: Ne
     });
 
     const { posted, clientRequestId } = result;
-    let whatsapp: {
-      prompt: boolean;
-      accountId?: number;
-      voucherDate?: string;
-      month?: string;
-    } = { prompt: false };
+    let whatsapp: Awaited<ReturnType<typeof paymentReceiptWhatsAppPrompt>> = { prompt: false };
 
     if (!posted.replayed) {
-      try {
-        whatsapp = await checkAccountWhatsAppRule({
-          companyId,
-          accountId: Number(req.body.paymentAccountId),
-          accountType: String(req.body.paymentAccountType),
-          voucherType: req.body.voucherType,
-          voucherDate: req.body.voucherDate,
-        });
-      } catch (error: unknown) {
-        logger.error("Central Payment/Receipt WhatsApp check failed (non-fatal)", {
-          companyId,
-          voucherId: posted.voucher.id,
-          error,
-        });
-      }
+      whatsapp = await paymentReceiptWhatsAppPrompt(companyId, posted.voucher.id, req.body, "create");
 
       triggerIntercompanyNotifications(
         companyId,

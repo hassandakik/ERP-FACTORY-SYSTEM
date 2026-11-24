@@ -28,15 +28,15 @@ import {
 } from "../../../services/accounting/durableFinancialOperation";
 import { toMoney } from "../../../lib/money";
 import {
-  registerPayrollMarkPaidRoutesPart1,
+  registerPayrollDetailAndMarkPaidRoutes,
   ensureNoPendingProductionBonuses,
   postPayrollPaymentVoucherTx,
   workerDisplayName,
   writePayrollPaymentDaybook,
-} from "./registerPayrollMarkPaidRoutesPart1";
+} from "./registerPayrollDetailAndMarkPaidRoutes";
 
 export function registerPayrollMarkPaidRoutes(app: Express) {
-  registerPayrollMarkPaidRoutesPart1(app);
+  registerPayrollDetailAndMarkPaidRoutes(app);
 
   app.patch(
     "/api/factory/payrolls/:id/fix-accounting",

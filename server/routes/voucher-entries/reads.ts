@@ -11,8 +11,8 @@ import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { stockItems, stockTransferVouchers, stockTransferItems, locations } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
-import { handleGetVouchersIdViewEntriesStep1 } from "./handleGetVouchersIdViewEntriesStep1";
-import { handleGetVouchersIdViewEntriesStep2 } from "./handleGetVouchersIdViewEntriesStep2";
+import { loadVoucherViewEntries } from "./loadVoucherViewEntries";
+import { loadVoucherViewLineItems } from "./loadVoucherViewLineItems";
 
 export function registerVoucherEntryReadRoutes(app: Express) {
   app.get("/api/vouchers/:id/entries", requireAuth, async (req, res) => {
@@ -79,13 +79,13 @@ export function registerVoucherEntryReadRoutes(app: Express) {
   // Get voucher entries with full details for viewing (includes account names and stock items)
   app.get("/api/vouchers/:id/view-entries", requireAuth, async (req, res) => {
     try {
-      const step1Result = await handleGetVouchersIdViewEntriesStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { id, voucher, entries } = step1Result;
+      const voucherViewEntriesResult = await loadVoucherViewEntries(req, res);
+      if (voucherViewEntriesResult.done) return voucherViewEntriesResult.value;
+      const { id, voucher, entries } = voucherViewEntriesResult;
 
-      const step2Result = await handleGetVouchersIdViewEntriesStep2({ voucher, id, entries }, req, res);
-      if (step2Result.done) return step2Result.value;
-      const { isPOSUser } = step2Result;
+      const voucherViewLineItemsResult = await loadVoucherViewLineItems({ voucher, id, entries }, req, res);
+      if (voucherViewLineItemsResult.done) return voucherViewLineItemsResult.value;
+      const { isPOSUser } = voucherViewLineItemsResult;
 
       // For Stock Transfer vouchers, get stock transfer items
       if (

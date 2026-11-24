@@ -16,10 +16,10 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { MoneyDecimal, debitMinusCredit, sumMoney, toMoney } from "../../lib/money";
 import type { ImportCycleBalanceSnapshot } from "./importCycleDiagnosticTypes";
 import { drOpening, getAccountTypeBalance, getTransactionOnlyBalance } from "./importCycleDiagnosticFoundationHelpers";
-import { collectImportCycleBalanceSnapshotPart1 } from "./collectImportCycleBalanceSnapshotPart1";
+import { collectImportCycleInventoryIssues } from "./collectImportCycleInventoryIssues";
 
 export async function collectImportCycleBalanceSnapshot(companyId: number): Promise<ImportCycleBalanceSnapshot> {
-  const { issues } = await collectImportCycleBalanceSnapshotPart1(companyId);
+  const { issues } = await collectImportCycleInventoryIssues(companyId);
 
   const supplierEntries = await db
     .select({

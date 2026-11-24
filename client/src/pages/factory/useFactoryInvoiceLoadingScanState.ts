@@ -2,10 +2,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { translateCameraScanMessage } from "@/i18n/mobileCameraScanTranslations";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useFactoryInvoiceLoadingScanStatePart1 } from "./useFactoryInvoiceLoadingScanStatePart1";
+import { useFactoryInvoiceLoadingScanData } from "./useFactoryInvoiceLoadingScanData";
 
 export function useFactoryInvoiceLoadingScanState() {
-  const step1Result = useFactoryInvoiceLoadingScanStatePart1();
+  const factoryInvoiceLoadingScanData = useFactoryInvoiceLoadingScanData();
   const {
     navigate,
     invoiceId,
@@ -45,7 +45,7 @@ export function useFactoryInvoiceLoadingScanState() {
     error,
     flashFeedback,
     createSessionMutation,
-  } = step1Result;
+  } = factoryInvoiceLoadingScanData;
 
   const scanBaleMutation = useMutation({
     mutationFn: async (barcode: string) => {

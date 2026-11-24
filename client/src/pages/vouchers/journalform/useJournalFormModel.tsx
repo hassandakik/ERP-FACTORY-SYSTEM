@@ -1,8 +1,8 @@
 import { type KeyboardEvent } from "react";
 import type { JournalFormData, JournalFormProps } from "./types";
-import { emptyJournal, useJournalFormModelPart1 } from "./useJournalFormModelPart1";
-import { useJournalFormModelPart2 } from "./useJournalFormModelPart2";
-import { useJournalFormModelPart3 } from "./useJournalFormModelPart3";
+import { emptyJournal, useJournalFormState } from "./useJournalFormState";
+import { useJournalAccountSidebar } from "./useJournalAccountSidebar";
+import { useJournalFormSubmit } from "./useJournalFormSubmit";
 
 export function useJournalFormModel(props: JournalFormProps) {
   const {
@@ -54,7 +54,7 @@ export function useJournalFormModel(props: JournalFormProps) {
     voucherIdToEdit,
     voucherToEdit,
     waPendingPrompt,
-  } = useJournalFormModelPart1(props);
+  } = useJournalFormState(props);
   const {
     createAccountContext,
     filteredJournalAccounts,
@@ -74,7 +74,7 @@ export function useJournalFormModel(props: JournalFormProps) {
     setShowCreateAccountModal,
     showAccountSidebar,
     showCreateAccountModal,
-  } = useJournalFormModelPart2({
+  } = useJournalAccountSidebar({
     activeJournalRow,
     allAccounts,
     bankAccounts,
@@ -97,7 +97,7 @@ export function useJournalFormModel(props: JournalFormProps) {
     voucherToEdit,
   });
   const { handleExportJournalVoucher, journalMutation, onJournalSubmit, sendWaStatementMutation } =
-    useJournalFormModelPart3({
+    useJournalFormSubmit({
       appMode,
       discardJournalDraft,
       formatAmount,
@@ -116,7 +116,7 @@ export function useJournalFormModel(props: JournalFormProps) {
       voucherIdToEdit,
     });
   const { handleAccountCreated, handleJournalKeyDown, handleOpenCreateAccountModal, restoreJournalDraft } =
-    useJournalFormModelPart4({
+    useJournalFormRowActions({
       appendJournal,
       createAccountContext,
       discardJournalDraft,
@@ -185,7 +185,7 @@ export function useJournalFormModel(props: JournalFormProps) {
   };
 }
 
-function useJournalFormModelPart4({
+function useJournalFormRowActions({
   appendJournal,
   createAccountContext,
   discardJournalDraft,
@@ -199,7 +199,7 @@ function useJournalFormModelPart4({
   setShowAccountSidebar,
   setShowCreateAccountModal,
 }: Pick<
-  Awaited<ReturnType<typeof useJournalFormModelPart1>> & Awaited<ReturnType<typeof useJournalFormModelPart2>>,
+  Awaited<ReturnType<typeof useJournalFormState>> & Awaited<ReturnType<typeof useJournalAccountSidebar>>,
   | "appendJournal"
   | "createAccountContext"
   | "discardJournalDraft"

@@ -2,7 +2,7 @@
 import { readFromBuffer } from "@/lib/excelHelper";
 import { getPreviewType } from "./FileStorageSections";
 import type { StoredFile } from "./FileStorageTabTypes";
-import { useFileStorageTabStatePart1 } from "./useFileStorageTabStatePart1";
+import { useFileStorageFolderState } from "./useFileStorageFolderState";
 
 export function useFileStorageTabState() {
   const {
@@ -61,8 +61,8 @@ export function useFileStorageTabState() {
     setSearch,
     setSelectedFolderId,
     uploadMutation,
-  } = useFileStorageTabStatePart1();
-  const { currentFolderName, openPreview } = useFileStorageTabStatePart2({
+  } = useFileStorageFolderState();
+  const { currentFolderName, openPreview } = useFileStoragePreview({
     folders,
     previewBlobUrl,
     selectedFolderId,
@@ -127,13 +127,13 @@ export function useFileStorageTabState() {
   };
 }
 
-function useFileStorageTabStatePart2({
+function useFileStoragePreview({
   folders,
   previewBlobUrl,
   selectedFolderId,
   setPreview,
 }: Pick<
-  Awaited<ReturnType<typeof useFileStorageTabStatePart1>>,
+  Awaited<ReturnType<typeof useFileStorageFolderState>>,
   "folders" | "previewBlobUrl" | "selectedFolderId" | "setPreview"
 >) {
   const openPreview = async (file: StoredFile) => {

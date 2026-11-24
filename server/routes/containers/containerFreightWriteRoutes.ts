@@ -20,7 +20,7 @@ import { registerPoImportBackfillRoute } from "./poImportBackfillRoute";
 import { syncPurchaseOrderGitTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import { containerFreightWriteRoutesStep } from "./containerFreightWriteRoutesStep";
-import { containerFreightWriteRoutesStep2 } from "./containerFreightWriteRoutesStep2";
+import { updateLockedPurchaseOrder } from "./updateLockedPurchaseOrder";
 import { resyncPurchaseOrderVoucher } from "./containerFreightWriteRoutesVoucherResync";
 
 export function registerContainerFreightWriteRoutes(app: Express) {
@@ -63,8 +63,9 @@ export function registerContainerFreightWriteRoutes(app: Express) {
       // its ledger disagreeing).
       const updatedPO = await runWithVerifiedPoParentScope(existingPO.companyId, (linkedParentCompanyId) =>
         db.transaction(async (tx) => {
-          const cfw2 = await containerFreightWriteRoutesStep2({ cfw1, tx, req, linkedParentCompanyId });
-          const { voucherTotalMismatch, _pfParentId, _isSameCompanyOrNoInterco, _freightNarration, updated } = cfw2;
+          const lockedPurchaseOrderResult = await updateLockedPurchaseOrder({ cfw1, tx, req, linkedParentCompanyId });
+          const { voucherTotalMismatch, _pfParentId, _isSameCompanyOrNoInterco, _freightNarration, updated } =
+            lockedPurchaseOrderResult;
 
           // Update voucher entries when local voucher total, freight payer, or own-account changes,
           // OR when the actual DB voucher total doesn't match the expected total.

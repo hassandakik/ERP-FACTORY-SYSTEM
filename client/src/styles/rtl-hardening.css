@@ -6,5 +6,5 @@
  * file may load before index.css.
  */
 @layer theme, base, components, utilities;
-@import "./rtl-hardeningPart1.css";
-@import "./rtl-hardeningPart2.css";
+@import "./rtl-hardening-direction.css";
+@import "./rtl-hardening-accessibility.css";

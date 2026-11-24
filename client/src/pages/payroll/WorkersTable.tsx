@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
-import { WorkersTableSection1, type PayrollWorker, type WorkersTableProps } from "./WorkersTableSection1";
+import { WorkerRowActions, type PayrollWorker, type WorkersTableProps } from "./WorkerRowActions";
 
 export function WorkersTable({
   workers,
@@ -32,7 +32,7 @@ export function WorkersTable({
   const renderActions = (worker: PayrollWorker) => {
     if (!canChangeExistingRecords) return null;
     return (
-      <WorkersTableSection1
+      <WorkerRowActions
         groupId={groupId}
         workerGroups={workerGroups}
         addWorkerToWorkerGroupMutation={addWorkerToWorkerGroupMutation}

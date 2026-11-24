@@ -10,10 +10,10 @@ import {
 } from "./factoryProductionTargetsModel";
 import type { ProductionExportDates } from "./productiontargets/ProductionExcelRangeDialog";
 import { exportWeeklyProductionExcel, ProductionDateRangeError } from "./productiontargets/productionWeeklyExcel";
-import { useFactoryProductionTargetsStatePart1 } from "./useFactoryProductionTargetsStatePart1";
+import { useFactoryProductionTargetsData } from "./useFactoryProductionTargetsData";
 
 export function useFactoryProductionTargetsState() {
-  const step1Result = useFactoryProductionTargetsStatePart1();
+  const factoryProductionTargetsData = useFactoryProductionTargetsData();
   const {
     toast,
     navigate,
@@ -48,7 +48,7 @@ export function useFactoryProductionTargetsState() {
     finalized,
     sendWhatsappMutation,
     endProductionMutation,
-  } = step1Result;
+  } = factoryProductionTargetsData;
 
   const exportWeeklyMutation = useMutation({
     mutationFn: (dates: ProductionExportDates) => exportWeeklyProductionExcel(dates.start, dates.end),

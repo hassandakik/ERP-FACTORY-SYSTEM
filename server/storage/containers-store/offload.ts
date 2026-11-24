@@ -6,8 +6,8 @@ import { inventoryMoney, inventoryQuantity, inventoryUnitCost, toInventoryDecima
 import { db } from "../../db";
 import * as schema from "@shared/schema";
 import type { ContainerOffload } from "@shared/schema";
-import { offloadContainerStep1 } from "./offloadContainerStep1";
-import { offloadContainerStep2 } from "./offloadContainerStep2";
+import { prepareContainerOffload } from "./prepareContainerOffload";
+import { recordOffloadStockAndCharges } from "./recordOffloadStockAndCharges";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -26,7 +26,7 @@ export async function offloadContainer(
   offloadDate?: string,
   inventoryCostCorrections: Array<{ stockItemId: number; correctRate: number }> = []
 ): Promise<ContainerOffload> {
-  const step1Result = await offloadContainerStep1(
+  const offloadPlan = await prepareContainerOffload(
     containerId,
     additionalCharges,
     duties,
@@ -34,10 +34,10 @@ export async function offloadContainer(
     transferCharges,
     transportFees
   );
-  const { off1, container, totalCharges, totalBales, additionalCostPerBale, offloadItemsToStore } = step1Result;
+  const { off1, container, totalCharges, totalBales, additionalCostPerBale, offloadItemsToStore } = offloadPlan;
 
   const offload = await db.transaction(async (tx) => {
-    const step2Result = await offloadContainerStep2(
+    const offloadPosting = await recordOffloadStockAndCharges(
       { off1, container },
       inventoryCostCorrections,
       tx,
@@ -52,7 +52,7 @@ export async function offloadContainer(
       transportFees,
       transportAccountId
     );
-    const { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId } = step2Result;
+    const { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId } = offloadPosting;
 
     if (toInventoryDecimal(transferCharges).isPositive()) {
       const transferExpenseAccountId = await findOrCreateExpenseAccount(

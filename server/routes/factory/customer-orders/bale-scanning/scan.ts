@@ -10,8 +10,8 @@ import { logger } from "../../../../lib/logger";
 import { EXPECTED_CLIENT_RESPONSE_CODES, markExpectedClientResponse } from "../../../../lib/expectedClientResponse";
 import { requireAuth } from "../../../../auth";
 import { advanceSatisfiedPriorityScanConfigs } from "../priorityScanQueue";
-import { handlePostFactoryCustomerOrdersIdBalesStep1 } from "./handlePostFactoryCustomerOrdersIdBalesStep1";
-import { handlePostFactoryCustomerOrdersIdBalesStep2 } from "./handlePostFactoryCustomerOrdersIdBalesStep2";
+import { validateOrderBaleScanRequest } from "./validateOrderBaleScanRequest";
+import { recordOrderBaleScan } from "./recordOrderBaleScan";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 
@@ -31,18 +31,18 @@ const scanBaleInput = {
 } satisfies RequestSchemas;
 
 export function registerOrderBaleScanRoutes(app: Express) {
-  registerOrderBaleScanRoutesPart1(app);
+  registerOrderBaleScanRoute(app);
 }
 
-function registerOrderBaleScanRoutesPart1(app: Express) {
+function registerOrderBaleScanRoute(app: Express) {
   app.post(
     "/api/factory/customer-orders/:id/bales",
     requireAuth,
     validateRequest(scanBaleInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePostFactoryCustomerOrdersIdBalesStep1(req, res);
-        if (step1Result.done) return step1Result.value;
+        const orderBaleScanRequest = await validateOrderBaleScanRequest(req, res);
+        if (orderBaleScanRequest.done) return orderBaleScanRequest.value;
         const {
           availableNameCondition,
           companyId,
@@ -55,8 +55,8 @@ function registerOrderBaleScanRoutesPart1(app: Express) {
           scanLower,
           scannerName,
           uniqueIdentifierCondition,
-        } = step1Result;
-        const { result } = await handlePostFactoryCustomerOrdersIdBalesStep2(
+        } = orderBaleScanRequest;
+        const { result } = await recordOrderBaleScan(
           {
             availableNameCondition,
             companyId,
@@ -72,12 +72,8 @@ function registerOrderBaleScanRoutesPart1(app: Express) {
           },
           req
         );
-        const step3Result = await handlePostFactoryCustomerOrdersIdBalesStep3(
-          { companyId, order, orderId, result },
-          req,
-          res
-        );
-        if (step3Result.done) return step3Result.value;
+        const orderBaleScan = await finishOrderBaleScan({ companyId, order, orderId, result }, req, res);
+        if (orderBaleScan.done) return orderBaleScan.value;
       } catch (error: unknown) {
         logger.error("Error adding bale to order:", { error });
         res.status(500).json({ message: getErrorMessage(error) });
@@ -86,15 +82,15 @@ function registerOrderBaleScanRoutesPart1(app: Express) {
   );
 }
 
-async function handlePostFactoryCustomerOrdersIdBalesStep3(
+async function finishOrderBaleScan(
   {
     companyId,
     order,
     orderId,
     result,
   }: Pick<
-    Extract<Awaited<ReturnType<typeof handlePostFactoryCustomerOrdersIdBalesStep1>>, { done: false }> &
-      Awaited<ReturnType<typeof handlePostFactoryCustomerOrdersIdBalesStep2>>,
+    Extract<Awaited<ReturnType<typeof validateOrderBaleScanRequest>>, { done: false }> &
+      Awaited<ReturnType<typeof recordOrderBaleScan>>,
     "companyId" | "order" | "orderId" | "result"
   >,
   req: Request,

@@ -2,7 +2,7 @@ import { CheckCircle2, Download, PackageMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState";
 import { FactorySupplierReturnsSection } from "./FactorySupplierReturnsSection";
-import { FactorySupplierReturnsSection2 } from "./FactorySupplierReturnsSection2";
+import { FactorySupplierReturnsEntryForm } from "./FactorySupplierReturnsEntryForm";
 import { FactorySupplierReturnsContent } from "./FactorySupplierReturnsContent";
 
 export default function FactorySupplierReturns() {
@@ -68,7 +68,7 @@ export default function FactorySupplierReturns() {
           {copy.template}
         </Button>
       </div>
-      <FactorySupplierReturnsSection2
+      <FactorySupplierReturnsEntryForm
         addManual={addManual}
         busy={busy}
         copy={copy}

@@ -10,7 +10,10 @@ import { logger } from "../../lib/logger";
 import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { registerGitWhatsappRoutesStep1, INVALID_IMAGE_PAYLOAD } from "./registerGitWhatsappRoutesStep1";
+import {
+  registerGitTransferAndDutyWhatsappRoutes,
+  INVALID_IMAGE_PAYLOAD,
+} from "./registerGitTransferAndDutyWhatsappRoutes";
 
 const containersWaSettingsInput = {
   query: emptyQuery,
@@ -28,7 +31,7 @@ const sendContainersWhatsappInput = {
 } satisfies RequestSchemas;
 
 export function registerGitWhatsappRoutes(app: Express) {
-  registerGitWhatsappRoutesStep1(app);
+  registerGitTransferAndDutyWhatsappRoutes(app);
 
   // ── Containers WhatsApp Settings ────────────────────────────────────────────
 

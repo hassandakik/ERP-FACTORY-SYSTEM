@@ -9,7 +9,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import ExcelJS from "exceljs";
 
-import { handleGetSuppliersSupplierIdContainersContainerIdVerificaStep3 } from "./handleGetSuppliersSupplierIdContainersContainerIdVerificaStep3";
+import { loadVerificationSummaryExportData } from "./loadVerificationSummaryExportData";
 
 export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAuth: RequestHandler) {
   app.get(
@@ -17,8 +17,8 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
     requireAuth,
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handleGetSuppliersSupplierIdContainersContainerIdVerificaStep3(req, res);
-        if (step1Result.done) return step1Result.value;
+        const verificationSummaryExportDataResult = await loadVerificationSummaryExportData(req, res);
+        if (verificationSummaryExportDataResult.done) return verificationSummaryExportDataResult.value;
         const {
           supplierId,
           containerId,
@@ -30,7 +30,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
           notRequested,
           priceDiffs,
           fullComparison,
-        } = step1Result;
+        } = verificationSummaryExportDataResult;
 
         const wb = new ExcelJS.Workbook();
         wb.creator = "ERP POS System";

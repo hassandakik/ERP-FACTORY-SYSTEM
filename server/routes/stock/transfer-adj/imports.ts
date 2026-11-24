@@ -18,7 +18,7 @@ import {
   finishStockItemEditCaptureTx,
   stockItemEditRecorder,
 } from "../../../services/inventory/stockItemEditCapture";
-import { registerStockItemImportRoutesPart1 } from "./registerStockItemImportRoutesPart1";
+import { registerStockItemCategoryImportRoutes } from "./registerStockItemCategoryImportRoutes";
 
 export function registerStockItemImportRoutes(app: Express) {
   // Bulk import stock items
@@ -216,5 +216,5 @@ export function registerStockItemImportRoutes(app: Express) {
     }
   );
 
-  registerStockItemImportRoutesPart1(app);
+  registerStockItemCategoryImportRoutes(app);
 }

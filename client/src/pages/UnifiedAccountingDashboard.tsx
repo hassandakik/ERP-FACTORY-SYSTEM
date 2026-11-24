@@ -8,7 +8,7 @@ import {
   UnifiedAccountingDashboardCardSection,
   useUnifiedAccountingDashboardState,
 } from "./useUnifiedAccountingDashboardState";
-import { UnifiedAccountingDashboardSection1 } from "./UnifiedAccountingDashboardSection1";
+import { UnifiedAccountingCostComparisonCard } from "./UnifiedAccountingCostComparisonCard";
 
 export default function UnifiedAccountingDashboard() {
   const {
@@ -186,7 +186,7 @@ export default function UnifiedAccountingDashboard() {
             />
           )}
           {tab === "stock" && (
-            <UnifiedAccountingDashboardSection1
+            <UnifiedAccountingCostComparisonCard
               showOperations={showOperations}
               setShowOperations={setShowOperations}
               x={x}

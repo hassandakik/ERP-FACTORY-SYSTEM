@@ -1,6 +1,6 @@
 /**
  * Request schemas for the Supplier Partner container write routes
- * (registerSpContainerRoutesPart1.ts, registerSpContainerRoutesPart3.ts).
+ * (registerSpContainerImportValidateRoutes.ts, registerSpContainerUpdateRoutes.ts).
  */
 import { z } from "zod";
 import { idParams, type RequestSchemas } from "../../lib/validateRequest";

@@ -3,13 +3,13 @@ import { FACTORY_INVOICE_EXTRA_LABELS } from "./factoryInvoiceTranslations";
 import type { CanonicalInvoiceDocument, InvoiceRenderOptions } from "./factoryInvoiceDocumentModel";
 import { buildInvoiceRenderGroups, localizedLineCategory, localizedLineProduct } from "./factoryInvoiceRenderGroups";
 import { buildCanonicalInvoiceFilename } from "./buildCanonicalInvoiceExcel";
-import { buildCanonicalInvoicePdfStep1 } from "./buildCanonicalInvoicePdfStep1";
+import { createCanonicalInvoicePdfLayout } from "./createCanonicalInvoicePdfLayout";
 
 export async function buildCanonicalInvoicePdf(
   document: CanonicalInvoiceDocument,
   options: InvoiceRenderOptions = {}
 ): Promise<{ buffer: Buffer; fileName: string }> {
-  const step1Result = await buildCanonicalInvoicePdfStep1(options, document);
+  const canonicalInvoicePdfLayout = await createCanonicalInvoicePdfLayout(options, document);
   const {
     language,
     hideSelling,
@@ -28,7 +28,7 @@ export async function buildCanonicalInvoicePdf(
     drawPageBranding,
     columns,
     drawTableHeader,
-  } = step1Result;
+  } = canonicalInvoicePdfLayout;
 
   let y = drawTableHeader(drawPageBranding(true));
   let totalQty = 0;

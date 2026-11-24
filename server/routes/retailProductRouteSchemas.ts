@@ -1,5 +1,5 @@
 // Request schemas for the retail brand and product write routes
-// (registerRetailRoutesPart1.ts). The product handlers still parse with
+// (registerRetailProductEditRoutes.ts). The product handlers still parse with
 // retailProductWriteSchema; this is the same shape made strict at every depth.
 import { z } from "zod";
 import { retailProductWriteSchema, retailVariantInputSchema } from "@shared/schema";

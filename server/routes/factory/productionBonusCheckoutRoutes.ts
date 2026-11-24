@@ -21,7 +21,7 @@ import {
 import { isRealBonusDate } from "../../services/factory/targetBonusPaymentPolicy";
 import { actor, allowed, company, guard, rows } from "./productionBonusCheckoutRoutesCreditedCategories";
 import { calculateOffers } from "./productionBonusCheckoutRoutesCalculateOffers";
-import { registerProductionBonusCheckoutRoutesPart1 } from "./registerProductionBonusCheckoutRoutesPart1";
+import { registerProductionBonusCheckoutPayRoute } from "./registerProductionBonusCheckoutPayRoute";
 import { z } from "zod";
 import {
   emptyQuery,
@@ -193,5 +193,5 @@ export function registerProductionBonusCheckoutRoutes(app: Express): void {
       }
     }
   );
-  registerProductionBonusCheckoutRoutesPart1(app);
+  registerProductionBonusCheckoutPayRoute(app);
 }

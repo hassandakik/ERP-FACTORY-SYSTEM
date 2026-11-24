@@ -60,116 +60,130 @@ export async function logAudit(
 }
 
 export async function snapshotVoucherEntries(
-  entries: Array<{
-    ledgerAccountId?: number | null;
-    bankAccountId?: number | null;
-    supplierId?: number | null;
-    employeeId?: number | null;
-    customerId?: number | null;
-    factorySupplierId?: number | null;
-    debitAmount?: string | null;
-    creditAmount?: string | null;
-    narration?: string | null;
-  }>,
+  entries: Array<
+    VoucherEntryParties & {
+      debitAmount?: string | null;
+      creditAmount?: string | null;
+      narration?: string | null;
+    }
+  >,
   // Wave 12: an audit written in a transaction resolves names on that transaction.
   reader: DatabaseOrTransaction = db
 ): Promise<EntrySnap[]> {
-  // Resolve ledger account names
-  const ledgerIds = [...new Set(entries.map((e) => e.ledgerAccountId).filter((id): id is number => id != null))];
-  const ledgerNames: Record<number, string> = {};
-  if (ledgerIds.length > 0) {
-    const accts = await reader
-      .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
-      .from(ledgerAccounts)
-      .where(inArray(ledgerAccounts.id, ledgerIds));
-    accts.forEach((a) => {
-      ledgerNames[a.id] = a.name;
-    });
-  }
-
-  // Resolve bank account names
-  const bankIds = [...new Set(entries.map((e) => e.bankAccountId).filter((id): id is number => id != null))];
-  const bankNames: Record<number, string> = {};
-  if (bankIds.length > 0) {
-    const bnks = await reader
-      .select({ id: bankAccounts.id, name: bankAccounts.name })
-      .from(bankAccounts)
-      .where(inArray(bankAccounts.id, bankIds));
-    bnks.forEach((b) => {
-      bankNames[b.id] = b.name;
-    });
-  }
-
-  // Resolve supplier names
-  const supplierIds = [...new Set(entries.map((e) => e.supplierId).filter((id): id is number => id != null))];
-  const supplierNames: Record<number, string> = {};
-  if (supplierIds.length > 0) {
-    const supps = await reader
-      .select({ id: suppliers.id, name: suppliers.legalName })
-      .from(suppliers)
-      .where(inArray(suppliers.id, supplierIds));
-    supps.forEach((s) => {
-      supplierNames[s.id] = s.name;
-    });
-  }
-
-  // Resolve employee names (firstName + lastName)
-  const employeeIds = [...new Set(entries.map((e) => e.employeeId).filter((id): id is number => id != null))];
-  const employeeNames: Record<number, string> = {};
-  if (employeeIds.length > 0) {
-    const emps = await reader
-      .select({ id: employees.id, firstName: employees.firstName, lastName: employees.lastName })
-      .from(employees)
-      .where(inArray(employees.id, employeeIds));
-    emps.forEach((emp) => {
-      employeeNames[emp.id] = `${emp.firstName} ${emp.lastName}`.trim();
-    });
-  }
-
-  // Resolve customer names
-  const customerIds = [...new Set(entries.map((e) => e.customerId).filter((id): id is number => id != null))];
-  const customerNames: Record<number, string> = {};
-  if (customerIds.length > 0) {
-    const custs = await reader
-      .select({ id: customers.id, name: customers.legalName })
-      .from(customers)
-      .where(inArray(customers.id, customerIds));
-    custs.forEach((c) => {
-      customerNames[c.id] = c.name;
-    });
-  }
-
-  // Resolve factory supplier names
-  const factorySupplierIds = [
-    ...new Set(entries.map((e) => e.factorySupplierId).filter((id): id is number => id != null)),
-  ];
-  const factorySupplierNames: Record<number, string> = {};
-  if (factorySupplierIds.length > 0) {
-    const fsupps = await reader
-      .select({ id: factorySuppliers.id, name: factorySuppliers.name })
-      .from(factorySuppliers)
-      .where(inArray(factorySuppliers.id, factorySupplierIds));
-    fsupps.forEach((s) => {
-      factorySupplierNames[s.id] = s.name;
-    });
-  }
+  const names = await resolveVoucherEntryPartyNames(entries, reader);
 
   return entries.map((e) => {
-    const account = e.ledgerAccountId
-      ? (ledgerNames[e.ledgerAccountId] ?? `Account #${e.ledgerAccountId}`)
-      : e.bankAccountId
-        ? (bankNames[e.bankAccountId] ?? `Bank #${e.bankAccountId}`)
-        : e.supplierId
-          ? (supplierNames[e.supplierId] ?? `Supplier #${e.supplierId}`)
-          : e.employeeId
-            ? (employeeNames[e.employeeId] ?? `Employee #${e.employeeId}`)
-            : e.customerId
-              ? (customerNames[e.customerId] ?? `Customer #${e.customerId}`)
-              : e.factorySupplierId
-                ? (factorySupplierNames[e.factorySupplierId] ?? `Supplier #${e.factorySupplierId}`)
-                : "—";
+    const account = voucherEntryAccountLabel(e, names);
     const snap: EntrySnap = { account, debit: e.debitAmount || "0", credit: e.creditAmount || "0" };
     if (e.narration) snap.narration = e.narration;
     return snap;
   });
+}
+
+// ── Voucher entry party names, used by the audit snapshot above ──
+
+export type VoucherEntryParties = {
+  ledgerAccountId?: number | null;
+  bankAccountId?: number | null;
+  supplierId?: number | null;
+  employeeId?: number | null;
+  customerId?: number | null;
+  factorySupplierId?: number | null;
+};
+
+type PartyKey = keyof VoucherEntryParties;
+type NamesById = Record<number, string>;
+export type VoucherEntryPartyNames = Record<PartyKey, NamesById>;
+
+// Party references in account priority order: an entry is labelled by the
+// first one it carries. Unresolved ids fall back to "<label> #<id>".
+const ENTRY_PARTIES: ReadonlyArray<{ key: PartyKey; fallbackLabel: string }> = [
+  { key: "ledgerAccountId", fallbackLabel: "Account" },
+  { key: "bankAccountId", fallbackLabel: "Bank" },
+  { key: "supplierId", fallbackLabel: "Supplier" },
+  { key: "employeeId", fallbackLabel: "Employee" },
+  { key: "customerId", fallbackLabel: "Customer" },
+  { key: "factorySupplierId", fallbackLabel: "Supplier" },
+];
+
+function distinctPartyIds(entries: readonly VoucherEntryParties[], key: PartyKey): number[] {
+  return [...new Set(entries.map((e) => e[key]).filter((id): id is number => id != null))];
+}
+
+// Loads names only when there is something to look up.
+async function lookupNames(
+  ids: number[],
+  load: (ids: number[]) => Promise<Array<{ id: number; name: string }>>
+): Promise<NamesById> {
+  const names: NamesById = {};
+  if (ids.length > 0) {
+    const rows = await load(ids);
+    rows.forEach((row) => {
+      names[row.id] = row.name;
+    });
+  }
+  return names;
+}
+
+// Resolves every referenced party's name, one query per party kind, in
+// account priority order.
+export async function resolveVoucherEntryPartyNames(
+  entries: readonly VoucherEntryParties[],
+  reader: DatabaseOrTransaction
+): Promise<VoucherEntryPartyNames> {
+  const ledgerNames = await lookupNames(distinctPartyIds(entries, "ledgerAccountId"), (ledgerIds) =>
+    reader
+      .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
+      .from(ledgerAccounts)
+      .where(inArray(ledgerAccounts.id, ledgerIds))
+  );
+  const bankNames = await lookupNames(distinctPartyIds(entries, "bankAccountId"), (bankIds) =>
+    reader
+      .select({ id: bankAccounts.id, name: bankAccounts.name })
+      .from(bankAccounts)
+      .where(inArray(bankAccounts.id, bankIds))
+  );
+  const supplierNames = await lookupNames(distinctPartyIds(entries, "supplierId"), (supplierIds) =>
+    reader
+      .select({ id: suppliers.id, name: suppliers.legalName })
+      .from(suppliers)
+      .where(inArray(suppliers.id, supplierIds))
+  );
+  const employeeNames = await lookupNames(distinctPartyIds(entries, "employeeId"), async (employeeIds) => {
+    const emps = await reader
+      .select({ id: employees.id, firstName: employees.firstName, lastName: employees.lastName })
+      .from(employees)
+      .where(inArray(employees.id, employeeIds));
+    return emps.map((emp) => ({ id: emp.id, name: `${emp.firstName} ${emp.lastName}`.trim() }));
+  });
+  const customerNames = await lookupNames(distinctPartyIds(entries, "customerId"), (customerIds) =>
+    reader
+      .select({ id: customers.id, name: customers.legalName })
+      .from(customers)
+      .where(inArray(customers.id, customerIds))
+  );
+  const factorySupplierNames = await lookupNames(distinctPartyIds(entries, "factorySupplierId"), (factorySupplierIds) =>
+    reader
+      .select({ id: factorySuppliers.id, name: factorySuppliers.name })
+      .from(factorySuppliers)
+      .where(inArray(factorySuppliers.id, factorySupplierIds))
+  );
+
+  return {
+    ledgerAccountId: ledgerNames,
+    bankAccountId: bankNames,
+    supplierId: supplierNames,
+    employeeId: employeeNames,
+    customerId: customerNames,
+    factorySupplierId: factorySupplierNames,
+  };
+}
+
+// The entry's account label: the name of the first party it references, or "—".
+export function voucherEntryAccountLabel(entry: VoucherEntryParties, names: VoucherEntryPartyNames): string {
+  for (const { key, fallbackLabel } of ENTRY_PARTIES) {
+    const id = entry[key];
+    if (id) return names[key][id] ?? `${fallbackLabel} #${id}`;
+  }
+  return "—";
 }

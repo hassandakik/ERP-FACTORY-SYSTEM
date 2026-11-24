@@ -11,10 +11,10 @@ import {
   eur,
   fxEurStatementUrl,
 } from "./fxEurStatementUrl";
-import { FxAgentEurStatementSection1 } from "./FxAgentEurStatementSection1";
-import { useFxAgentEurStatementPart1 } from "./useFxAgentEurStatementPart1";
-import { FxAgentEurStatementSection2 } from "./FxAgentEurStatementSection2";
-import { FxAgentEurStatementSection3 } from "./FxAgentEurStatementSection3";
+import { FxAgentEurStatementToolbar } from "./FxAgentEurStatementToolbar";
+import { useFxAgentEurStatementModel } from "./useFxAgentEurStatementModel";
+import { FxAgentEurStatementTableHeader } from "./FxAgentEurStatementTableHeader";
+import { FxAgentEurOpeningBalanceRow } from "./FxAgentEurOpeningBalanceRow";
 export { fxEurStatementUrl } from "./fxEurStatementUrl";
 
 /** Native EUR operations only; historical USD GL is shown in the other tab. */
@@ -23,7 +23,7 @@ export function FxAgentEurStatement(props: {
   periodFilter: PeriodFilterValue;
   hideBalances: boolean;
 }) {
-  const step1Result = useFxAgentEurStatementPart1(props);
+  const statementState = useFxAgentEurStatementModel(props);
   const {
     allSelected,
     confirmDelete,
@@ -48,7 +48,7 @@ export function FxAgentEurStatement(props: {
     showDeleted,
     toggle,
     walletId,
-  } = step1Result;
+  } = statementState;
 
   if (isPending) return <Skeleton className="h-44 w-full" />;
   if (error)
@@ -65,7 +65,7 @@ export function FxAgentEurStatement(props: {
 
   return (
     <section className="space-y-3" data-testid="fx-agent-eur-statement">
-      <FxAgentEurStatementSection1
+      <FxAgentEurStatementToolbar
         data={data}
         selectedPayments={selectedPayments}
         deleteMutation={deleteMutation}
@@ -103,7 +103,7 @@ export function FxAgentEurStatement(props: {
         data-testid="fx-agent-eur-scroll-region"
       >
         <Table>
-          <FxAgentEurStatementSection2
+          <FxAgentEurStatementTableHeader
             recordChanges={recordChanges}
             allSelected={allSelected}
             selectable={selectable}
@@ -111,7 +111,7 @@ export function FxAgentEurStatement(props: {
             hideBalances={hideBalances}
           />
           <TableBody>
-            <FxAgentEurStatementSection3 hideBalances={hideBalances} format={format} data={data} />
+            <FxAgentEurOpeningBalanceRow hideBalances={hideBalances} format={format} data={data} />
             {operations.map((op) => {
               const canDelete =
                 recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;

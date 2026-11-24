@@ -12,11 +12,8 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { updateMixBatchInput } from "./mixBatchWriteSchemas";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";
 import { MixEditRequestError } from "../../../services/factory/mixBatchEditRequest";
-import {
-  CompletedMixBatchSourceEditError,
-  handlePatchFactoryMixBatchesIdStep1,
-} from "./handlePatchFactoryMixBatchesIdStep1";
-import { handlePatchFactoryMixBatchesIdStep2 } from "./handlePatchFactoryMixBatchesIdStep2";
+import { CompletedMixBatchSourceEditError, prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
+import { applyMixBatchUpdateTx } from "./applyMixBatchUpdateTx";
 
 export function registerFactoryMixBatchUpdateRoutes(app: Express) {
   app.patch(
@@ -25,14 +22,14 @@ export function registerFactoryMixBatchUpdateRoutes(app: Express) {
     validateRequest(updateMixBatchInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePatchFactoryMixBatchesIdStep1(req, res);
-        if (step1Result.done) return step1Result.value;
-        const { ZERO, batchDate, companyId, id, name, notes, reason, sourceInputs, weightOf } = step1Result;
-        const { result } = await handlePatchFactoryMixBatchesIdStep2(
+        const mixBatchUpdate = await prepareMixBatchUpdate(req, res);
+        if (mixBatchUpdate.done) return mixBatchUpdate.value;
+        const { ZERO, batchDate, companyId, id, name, notes, reason, sourceInputs, weightOf } = mixBatchUpdate;
+        const { result } = await applyMixBatchUpdateTx(
           { ZERO, batchDate, companyId, id, name, notes, reason, sourceInputs, weightOf },
           req
         );
-        handlePatchFactoryMixBatchesIdStep3({ result }, res);
+        sendMixBatchUpdateResult({ result }, res);
       } catch (error: unknown) {
         if (error instanceof MixEditRequestError) {
           return res.status(error.status).json({ code: error.code, message: error.message });
@@ -48,8 +45,8 @@ export function registerFactoryMixBatchUpdateRoutes(app: Express) {
   );
 }
 
-function handlePatchFactoryMixBatchesIdStep3(
-  { result }: Pick<Awaited<ReturnType<typeof handlePatchFactoryMixBatchesIdStep2>>, "result">,
+function sendMixBatchUpdateResult(
+  { result }: Pick<Awaited<ReturnType<typeof applyMixBatchUpdateTx>>, "result">,
   res: Response
 ) {
   res.json(result);

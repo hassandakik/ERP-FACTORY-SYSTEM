@@ -1,12 +1,12 @@
 // Extracted from ./useFactoryWorkerDetailModel.tsx
-import type { useFactoryWorkerDetailModelPart1 } from "./useFactoryWorkerDetailModelPart1";
-import type { useFactoryWorkerDetailModelPart2 } from "./useFactoryWorkerDetailModelPart2";
-import type { useFactoryWorkerDetailModelPart3 } from "./useFactoryWorkerDetailModelPart3";
+import type { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
+import type { useFactoryWorkerDetailMutations } from "./useFactoryWorkerDetailMutations";
+import type { useFactoryWorkerDetailSettlement } from "./useFactoryWorkerDetailSettlement";
 
 export function buildFactoryWorkerDetailModelResult(
-  part1: ReturnType<typeof useFactoryWorkerDetailModelPart1>,
-  part2: ReturnType<typeof useFactoryWorkerDetailModelPart2>,
-  part3: ReturnType<typeof useFactoryWorkerDetailModelPart3>
+  part1: ReturnType<typeof useFactoryWorkerDetailState>,
+  part2: ReturnType<typeof useFactoryWorkerDetailMutations>,
+  part3: ReturnType<typeof useFactoryWorkerDetailSettlement>
 ) {
   const {
     AdminDialog,

@@ -4,10 +4,10 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { useFactoryEmployeeDetailStatePart1 } from "./useFactoryEmployeeDetailStatePart1";
+import { useFactoryEmployeeDetailData } from "./useFactoryEmployeeDetailData";
 
 export function useFactoryEmployeeDetailState() {
-  const step1Result = useFactoryEmployeeDetailStatePart1();
+  const factoryEmployeeDetailData = useFactoryEmployeeDetailData();
   const {
     wrapAdminAction,
     AdminDialog,
@@ -58,7 +58,7 @@ export function useFactoryEmployeeDetailState() {
     statementRows,
     exportStatement,
     updateMutation,
-  } = step1Result;
+  } = factoryEmployeeDetailData;
 
   const recalcMutation = useMutation({
     mutationFn: async () => {

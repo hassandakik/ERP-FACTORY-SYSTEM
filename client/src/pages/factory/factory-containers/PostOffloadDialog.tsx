@@ -16,8 +16,8 @@ import { RateCell } from "./postoffloaddialog/components/RateCell";
 import { MutationResultPanel } from "./postoffloaddialog/components/MutationResultPanel";
 import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 import { PostOffloadDialogDialogSection } from "./PostOffloadDialogDialogSection";
-import { PostOffloadDialogSection1 } from "./PostOffloadDialogSection1";
-import { PostOffloadDialogSection2 } from "./PostOffloadDialogSection2";
+import { PostOffloadUndoChargeDialog } from "./PostOffloadUndoChargeDialog";
+import { PostOffloadEditChargeFields } from "./PostOffloadEditChargeFields";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -77,7 +77,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
   if (undoCharge && !undoResult) {
     const isLegacy = undoCharge.supplierLockedRateBefore === null;
     return (
-      <PostOffloadDialogSection1
+      <PostOffloadUndoChargeDialog
         container={container}
         handleClose={handleClose}
         undoCharge={undoCharge}
@@ -176,7 +176,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
                     </div>
                   )}
 
-                  <PostOffloadDialogSection2
+                  <PostOffloadEditChargeFields
                     editDesc={editDesc}
                     setEditDesc={setEditDesc}
                     editAmount={editAmount}

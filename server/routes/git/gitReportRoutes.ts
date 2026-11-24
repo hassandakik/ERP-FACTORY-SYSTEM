@@ -29,9 +29,9 @@ import {
   GitContinuousSnapshotError,
   readGitContinuousSnapshot,
 } from "./gitContinuousSnapshots";
-import { registerGitReportRoutesStep1 } from "./registerGitReportRoutesStep1";
-import { registerGitReportRoutesStep2 } from "./registerGitReportRoutesStep2";
-import { registerGitReportRoutesStep3 } from "./registerGitReportRoutesStep3";
+import { registerGitAgentDutySummaryRoutes } from "./registerGitAgentDutySummaryRoutes";
+import { registerGitContainerRoutes } from "./registerGitContainerRoutes";
+import { registerGitSummaryRoutes } from "./registerGitSummaryRoutes";
 
 function continuousChunkSize(req: Request): number {
   const parsed = Number.parseInt(String(req.query.limit ?? req.query.pageSize ?? "50"), 10);
@@ -52,7 +52,7 @@ function continuousQueryIdentity(req: Request): Array<[string, string | string[]
 }
 
 export function registerGitReportRoutes(app: Express) {
-  registerGitReportRoutesStep1(app);
+  registerGitAgentDutySummaryRoutes(app);
 
   // ─── Shared inner helper ────────────────────────────────────────────────────
   // Resolves scope, fetches+enriches active containers, applies query filters,
@@ -203,9 +203,9 @@ export function registerGitReportRoutes(app: Express) {
     }
   }
 
-  registerGitReportRoutesStep2(app, handleGitListing);
+  registerGitContainerRoutes(app, handleGitListing);
 
-  registerGitReportRoutesStep3(app, handleGitListing);
+  registerGitSummaryRoutes(app, handleGitListing);
 
   /**
    * GET /api/git/truck-location

@@ -14,14 +14,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Zap } from "lucide-react";
 import { readCostCenterApi, writeCostCenterApi, type CostCenter } from "@/api/costCentersApi";
-import { CostCenterAutomationRulesSection1, type Rule } from "./CostCenterAutomationRulesSection1";
+import { CostCenterAutomationRuleRow, type Rule } from "./CostCenterAutomationRuleRow";
 import {
-  CostCenterAutomationRulesSection2,
+  CostCenterAutomationRuleDialog,
   initialForm,
   type DraftSplit,
   type FormState,
   type Account,
-} from "./CostCenterAutomationRulesSection2";
+} from "./CostCenterAutomationRuleDialog";
 
 function idFor(rule: Rule): string {
   return [rule.sourceKind, rule.ledgerAccountId ?? "", rule.sourceModule ?? "", rule.factoryTxType ?? ""].join("|");
@@ -225,7 +225,7 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
         {grouped.map((rows) => {
           const first = rows[0];
           return (
-            <CostCenterAutomationRulesSection1
+            <CostCenterAutomationRuleRow
               key={idFor(first)}
               first={first}
               rows={rows}
@@ -236,7 +236,7 @@ export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: strin
           );
         })}
       </CardContent>
-      <CostCenterAutomationRulesSection2
+      <CostCenterAutomationRuleDialog
         open={open}
         setOpen={setOpen}
         editing={editing}

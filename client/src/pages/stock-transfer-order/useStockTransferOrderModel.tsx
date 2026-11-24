@@ -1,6 +1,6 @@
-import { useStockTransferOrderModelPart1 } from "./useStockTransferOrderModelPart1";
-import { useStockTransferOrderModelPart2 } from "./useStockTransferOrderModelPart2";
-import { useStockTransferOrderModelPart3, useStockTransferOrderModelPart4 } from "./useStockTransferOrderModelPart3";
+import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
+import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
+import { useStockTransferOrderProcessing, useStockTransferOrderSubmission } from "./useStockTransferOrderProcessing";
 
 export function useStockTransferOrderModel() {
   const {
@@ -84,7 +84,7 @@ export function useStockTransferOrderModel() {
     toast,
     transferDate,
     validationErrors,
-  } = useStockTransferOrderModelPart1();
+  } = useStockTransferOrderQueries();
   const {
     availableDestinations,
     discardDraft,
@@ -97,7 +97,7 @@ export function useStockTransferOrderModel() {
     sortedGroupItems,
     toggleGroup,
     toggleLocation,
-  } = useStockTransferOrderModelPart2({
+  } = useStockTransferOrderSelection({
     autosaveTimer,
     destinationLocationId,
     editDataLoaded,
@@ -143,7 +143,7 @@ export function useStockTransferOrderModel() {
     processOrderMutation,
     removeFromOrder,
     validateOrder,
-  } = useStockTransferOrderModelPart3({
+  } = useStockTransferOrderProcessing({
     destinationLocationId,
     editVoucherId,
     existingTransfer,
@@ -170,7 +170,7 @@ export function useStockTransferOrderModel() {
     toast,
     transferDate,
   });
-  const { handleProcessOrder, totalBales, workflows } = useStockTransferOrderModelPart4({
+  const { handleProcessOrder, totalBales, workflows } = useStockTransferOrderSubmission({
     destinationLocationId,
     editVoucherId,
     existingTransfer,

@@ -1,5 +1,5 @@
 // Request schemas for the V5 container plan shipment and document write routes
-// (registerV5ContainerPlanShipmentRoutes.ts and registerV5ContainerPlanShipmentRoutesPart1.ts).
+// (registerV5ContainerPlanShipmentRoutes.ts and registerV5ContainerShipmentRoutes.ts).
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, type RequestSchemas } from "../../../lib/validateRequest";
 

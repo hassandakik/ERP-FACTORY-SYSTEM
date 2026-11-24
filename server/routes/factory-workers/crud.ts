@@ -23,7 +23,7 @@ import {
 
 import { getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { sumMoney } from "../../lib/money";
-import { registerFactoryWorkerCrudRoutesPart1 } from "./registerFactoryWorkerCrudRoutesPart1";
+import { registerFactoryWorkerLifecycleRoutes } from "./registerFactoryWorkerLifecycleRoutes";
 
 export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // GET /api/factory/workers/:id - Get single worker with computed stats
@@ -181,5 +181,5 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
     }
   );
 
-  registerFactoryWorkerCrudRoutesPart1(app, requireAuth, db);
+  registerFactoryWorkerLifecycleRoutes(app, requireAuth, db);
 }

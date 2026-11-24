@@ -1,9 +1,9 @@
 import {
-  createStockEntryHistoryReportsStep1,
+  createStockEntryHistoryExcelExport,
   type StockEntryHistoryReportsInput,
-} from "./createStockEntryHistoryReportsStep1";
-import { handlePrintMatrixStep1 } from "./handlePrintMatrixStep1";
-import { handleExportWorkerPDFStep1 } from "./handleExportWorkerPDFStep1";
+} from "./createStockEntryHistoryExcelExport";
+import { buildWorkerMatrixPrintData } from "./buildWorkerMatrixPrintData";
+import { groupBalesByWorker } from "./groupBalesByWorker";
 
 export function createStockEntryHistoryReports({
   filteredGroups,
@@ -11,13 +11,13 @@ export function createStockEntryHistoryReports({
   fromDate,
   toDate,
 }: StockEntryHistoryReportsInput) {
-  const step1Result = createStockEntryHistoryReportsStep1(filteredGroups, fetchGroupsWithBales, fromDate, toDate);
-  const { exportExcel } = step1Result;
+  const excelExport = createStockEntryHistoryExcelExport(filteredGroups, fetchGroupsWithBales, fromDate, toDate);
+  const { exportExcel } = excelExport;
 
   async function handlePrintMatrix() {
-    const step2Result = await handlePrintMatrixStep1(filteredGroups, fetchGroupsWithBales);
-    if (step2Result.done) return step2Result.value;
-    const { cols, rows, grandTotal, fontSize, headerCells, dataRows, totalCells } = step2Result;
+    const matrixData = await buildWorkerMatrixPrintData(filteredGroups, fetchGroupsWithBales);
+    if (matrixData.done) return matrixData.value;
+    const { cols, rows, grandTotal, fontSize, headerCells, dataRows, totalCells } = matrixData;
 
     // Column widths: product = 12%, total = 7%, workers share the remaining 81%
     const workerColPct = Math.max(2, Math.floor(81 / Math.max(cols.length, 1)));
@@ -96,9 +96,9 @@ export function createStockEntryHistoryReports({
   }
 
   async function handleExportWorkerPDF() {
-    const step3Result = await handleExportWorkerPDFStep1(filteredGroups, fetchGroupsWithBales);
-    if (step3Result.done) return step3Result.value;
-    const { byWorker, sortedWorkers } = step3Result;
+    const workerGroups = await groupBalesByWorker(filteredGroups, fetchGroupsWithBales);
+    if (workerGroups.done) return workerGroups.value;
+    const { byWorker, sortedWorkers } = workerGroups;
 
     // Build detail rows (grouped by worker, bales sorted by product)
     let detailRowsHtml = "";

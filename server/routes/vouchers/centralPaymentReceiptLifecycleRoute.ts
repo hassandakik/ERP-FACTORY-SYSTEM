@@ -16,7 +16,7 @@ import { PostingValidationError } from "../../services/accounting/centralPosting
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
 import { buildPaymentReceiptPostingRequest } from "../../services/accounting/paymentReceiptPosting";
 import { syncContainerChargeVoucherEditTx } from "../../services/containers/offload-lifecycle/charge-voucher-sync";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { paymentReceiptWhatsAppPrompt } from "./paymentReceiptWhatsAppPrompt";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import {
   assertVoucherEditableTx,
@@ -243,27 +243,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
       };
     });
 
-    let whatsapp: {
-      prompt: boolean;
-      accountId?: number;
-      voucherDate?: string;
-      month?: string;
-    } = { prompt: false };
-    try {
-      whatsapp = await checkAccountWhatsAppRule({
-        companyId,
-        accountId: Number(body.paymentAccountId),
-        accountType: String(body.paymentAccountType),
-        voucherType: body.voucherType,
-        voucherDate: body.voucherDate,
-      });
-    } catch (error: unknown) {
-      logger.error("Central Payment/Receipt update WhatsApp check failed (non-fatal)", {
-        companyId,
-        voucherId,
-        error,
-      });
-    }
+    const whatsapp = await paymentReceiptWhatsAppPrompt(companyId, voucherId, body, "update");
 
     logger.info("central Payment/Receipt update succeeded", {
       module: "vouchers",

@@ -44,12 +44,12 @@ import { writeAuditEvent } from "../audit";
 import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import {
-  derivePlanPart1,
+  deriveLegacyPrepaidPlanBody,
   PREPAID_ACCOUNT_NAME,
   type PlanLine,
   type LegacyPrepaidRecognitionPlan,
-} from "./derivePlanPart1";
-export type { LegacyPrepaidPlanRow, LegacyPrepaidRecognitionPlan } from "./derivePlanPart1";
+} from "./deriveLegacyPrepaidPlanBody";
+export type { LegacyPrepaidPlanRow, LegacyPrepaidRecognitionPlan } from "./deriveLegacyPrepaidPlanBody";
 
 export const LEGACY_PREPAID_MESSAGES = {
   NOT_SHOP_RENTAL_MODULE: "The legacy prepaid rent recognition applies to the ERP and factory shop rentals only.",
@@ -74,7 +74,7 @@ async function derivePlan(
   expenseAccountName: string,
   lock: boolean
 ): Promise<LegacyPrepaidRecognitionPlan> {
-  const { body } = await derivePlanPart1(executor, companyId, module, expenseAccountName, lock);
+  const { body } = await deriveLegacyPrepaidPlanBody(executor, companyId, module, expenseAccountName, lock);
   const planHash = createHash("sha256").update(JSON.stringify(body)).digest("hex");
   return { ...body, planHash };
 }

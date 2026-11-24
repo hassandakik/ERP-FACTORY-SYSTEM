@@ -18,7 +18,7 @@ import { factoryMixBatches } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { MixLifecycleRefusal, requireMixFinalizeDecision } from "../../../services/factory/mixLifecyclePhase6";
-import { registerFactoryMixBatchFinalizeDeleteRoutesPart1 } from "./registerFactoryMixBatchFinalizeDeleteRoutesPart1";
+import { registerMixBatchDeleteRoute } from "./registerMixBatchDeleteRoute";
 
 export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
   // ── Finalize a mix batch (mark as fully consumed/completed) ──
@@ -115,5 +115,5 @@ export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
     }
   );
 
-  registerFactoryMixBatchFinalizeDeleteRoutesPart1(app);
+  registerMixBatchDeleteRoute(app);
 }

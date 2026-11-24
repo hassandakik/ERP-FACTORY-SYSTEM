@@ -110,54 +110,65 @@ function isEligibleTextElement(element: Element): boolean {
   return element.matches(ELIGIBLE_TEXT_SELECTOR) || Boolean(element.closest(ELIGIBLE_TEXT_SELECTOR));
 }
 
+/** Approved text that may be translated even where visual translation is otherwise off. */
+const APPROVED_NON_VISUAL_TEXT: ReadonlyArray<(value: string) => boolean> = [
+  isFinalCloseoutText,
+  isPhase3SharedUiText,
+  isPhase4SupplierPartnerText,
+  isPhase5PropertiesRentalsText,
+  isPhase6ReportsExportsText,
+  isPhase7BackendMessageText,
+  isPosItemReplacementText,
+  isRetailWave1Text,
+  isRetailWave2Text,
+  isRetailWave3Text,
+  isRetailFinancialText,
+  isRetailFashionText,
+  isWave8ReleaseText,
+  isPayrollUiText,
+  isSupplierProfitReconciliationText,
+  isIntercompanyContainerTradingText,
+];
+
 function isApprovedNonVisualText(value: string): boolean {
-  return (
-    isFinalCloseoutText(value) ||
-    isPhase3SharedUiText(value) ||
-    isPhase4SupplierPartnerText(value) ||
-    isPhase5PropertiesRentalsText(value) ||
-    isPhase6ReportsExportsText(value) ||
-    isPhase7BackendMessageText(value) ||
-    isPosItemReplacementText(value) ||
-    isRetailWave1Text(value) ||
-    isRetailWave2Text(value) ||
-    isRetailWave3Text(value) ||
-    isRetailFinancialText(value) ||
-    isRetailFashionText(value) ||
-    isWave8ReleaseText(value) ||
-    isPayrollUiText(value) ||
-    isSupplierProfitReconciliationText(value) ||
-    isIntercompanyContainerTradingText(value)
-  );
+  return APPROVED_NON_VISUAL_TEXT.some((isApproved) => isApproved(value));
 }
 
+/** Translation catalogs in priority order; the first that knows the text wins. */
+const APPROVED_INTERFACE_TRANSLATORS = [
+  translateFinalCloseoutText,
+  translateApplicationLiteral,
+  translateRetailWave1Text,
+  translateRetailWave2Text,
+  translateRetailWave3Text,
+  translateRetailFinancialText,
+  translateRetailFashionText,
+  translateWave8ReleaseText,
+  translatePayrollUiText,
+  translateSupplierProfitReconciliationText,
+  translateIntercompanyContainerTradingText,
+  translateTabsFiltersText,
+  translateVoucherKpiText,
+  translatePhase7BackendMessageText,
+  translatePosItemReplacementLiteral,
+  translateFactoryProductionPlannerText,
+  translateFactoryInsuranceText,
+  translateAutomaticPriorityPrintingText,
+  translatePhase6ReportsExportsText,
+  translatePhase5PropertiesRentalsText,
+  translatePhase4SupplierPartnerText,
+  translatePhase3SharedUiText,
+  translateSharedInterfaceText,
+  translateAccountingDocumentText,
+] as const;
+
 export function translateApprovedInterfaceText(value: string, language: ApplicationLanguage): string | null {
-  return (
-    translateFinalCloseoutText(value, language) ??
-    translateApplicationLiteral(value, language) ??
-    translateRetailWave1Text(value, language) ??
-    translateRetailWave2Text(value, language) ??
-    translateRetailWave3Text(value, language) ??
-    translateRetailFinancialText(value, language) ??
-    translateRetailFashionText(value, language) ??
-    translateWave8ReleaseText(value, language) ??
-    translatePayrollUiText(value, language) ??
-    translateSupplierProfitReconciliationText(value, language) ??
-    translateIntercompanyContainerTradingText(value, language) ??
-    translateTabsFiltersText(value, language) ??
-    translateVoucherKpiText(value, language) ??
-    translatePhase7BackendMessageText(value, language) ??
-    translatePosItemReplacementLiteral(value, language) ??
-    translateFactoryProductionPlannerText(value, language) ??
-    translateFactoryInsuranceText(value, language) ??
-    translateAutomaticPriorityPrintingText(value, language) ??
-    translatePhase6ReportsExportsText(value, language) ??
-    translatePhase5PropertiesRentalsText(value, language) ??
-    translatePhase4SupplierPartnerText(value, language) ??
-    translatePhase3SharedUiText(value, language) ??
-    translateSharedInterfaceText(value, language) ??
-    translateAccountingDocumentText(value, language)
-  );
+  let translated: string | null = null;
+  for (const translate of APPROVED_INTERFACE_TRANSLATORS) {
+    translated = translate(value, language);
+    if (translated != null) return translated;
+  }
+  return translated;
 }
 
 function getTextMemory(node: Text, currentValue: string): TranslationMemory {
@@ -167,6 +178,14 @@ function getTextMemory(node: Text, currentValue: string): TranslationMemory {
   const next = { source: currentValue, applied: currentValue };
   textTranslationMemory.set(node, next);
   return next;
+}
+
+/** Put the untranslated source text back (and remember it as applied). */
+function restoreSourceText(node: Text, memory: TranslationMemory, currentValue: string) {
+  if (currentValue !== memory.source) {
+    memory.applied = memory.source;
+    node.nodeValue = memory.source;
+  }
 }
 
 export function translateTextNode(node: Text, language: ApplicationLanguage) {
@@ -179,10 +198,7 @@ export function translateTextNode(node: Text, language: ApplicationLanguage) {
   if (isSoftProtected(parent) && !approved) return;
 
   if (!isEligibleTextElement(parent) && !approved) {
-    if (currentValue !== memory.source) {
-      memory.applied = memory.source;
-      node.nodeValue = memory.source;
-    }
+    restoreSourceText(node, memory, currentValue);
     return;
   }
 
@@ -193,8 +209,5 @@ export function translateTextNode(node: Text, language: ApplicationLanguage) {
     return;
   }
 
-  if (currentValue !== memory.source) {
-    memory.applied = memory.source;
-    node.nodeValue = memory.source;
-  }
+  restoreSourceText(node, memory, currentValue);
 }

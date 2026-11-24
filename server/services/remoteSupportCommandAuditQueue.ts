@@ -25,7 +25,7 @@
 import { auditLog } from "@shared/schema";
 import { db } from "../db";
 import { logger } from "../lib/logger";
-import { buildRemoteSupportAuditRow, type RemoteSupportAuditInput } from "./remoteSupportAuditService";
+import { buildRemoteSupportAuditRow, type RemoteSupportAuditInput } from "./remoteSupportAuditRow";
 
 export interface RemoteSupportCommandAuditHealth {
   pending: number;
@@ -83,8 +83,7 @@ function scheduleFlush(): void {
 
 function isPointerMoveRow(row: AuditRow): boolean {
   return (
-    row.action === "remote_support_mouse_command" &&
-    String(row.changes?.commandType?.new ?? "") === "pointer-move"
+    row.action === "remote_support_mouse_command" && String(row.changes?.commandType?.new ?? "") === "pointer-move"
   );
 }
 

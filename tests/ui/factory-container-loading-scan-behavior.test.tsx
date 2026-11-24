@@ -318,7 +318,7 @@ describe("factory container loading scan behavior", () => {
       callback: () => void,
       delay?: number
     ) => {
-      const fromScanModel = new Error().stack?.includes("useFactoryContainerLoadingScanModel") ?? false;
+      const fromScanModel = new Error().stack?.includes("useFactoryContainerLoadingScan") ?? false;
       const timer: ReturnType<typeof setTimeout> = realSetTimeout(() => {
         pending.delete(timer);
         callback();

@@ -20,7 +20,7 @@ import { VoucherMobileTabs } from "@/pages/vouchers/VoucherTabNav";
 
 import { ErrorState } from "@/components/ui/page-state";
 import { useVouchersModel } from "./VouchersModel";
-import { VouchersSection1 } from "./VouchersSection1";
+import { VouchersWorkspace } from "./VouchersWorkspace";
 
 export default function Vouchers({ posUser }: VouchersProps = {}) {
   const m = useVouchersModel({ posUser });
@@ -89,7 +89,7 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
         />
       )}
 
-      <VouchersSection1 m={m} posUser={posUser} />
+      <VouchersWorkspace m={m} posUser={posUser} />
       <CreateAccountModal
         open={m.showCreateAccountModal}
         onClose={() => {

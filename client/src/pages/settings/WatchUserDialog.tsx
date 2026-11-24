@@ -3,45 +3,19 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle, Clock, Eye } from "lucide-react";
 import { formatScreenFeedDelay } from "./screen-feed-viewer-layout";
 import { useWatchUserDialogModel } from "./WatchUserDialogModel";
-import { WatchUserDialogSection1 } from "./WatchUserDialogSection1";
-import { WatchUserDialogSection2 } from "./WatchUserDialogSection2";
-export type { ScreenFeedCursor, ScreenFrame } from "./WatchUserDialogSection2";
-import { WatchUserDialogSection3 } from "./WatchUserDialogSection3";
-export { getPageLabel } from "./WatchUserDialogSection3";
+import { WatchUserFeedToolbar } from "./WatchUserFeedToolbar";
+import { WatchUserScreenFrame } from "./WatchUserScreenFrame";
+export type { ScreenFeedCursor, ScreenFrame } from "./WatchUserScreenFrame";
+import { WatchUserActivityPanel } from "./WatchUserActivityPanel";
+export { getPageLabel } from "./WatchUserActivityPanel";
 
-export interface ActivityEvent {
-  id: string | number;
-  route: string;
-  occurredAt: string;
-}
-
-interface GroupedActivityEvent extends ActivityEvent {
-  count: number;
-  firstOccurredAt: string;
-}
-
-export type DisplayMode = "fit" | "actual";
-export type RecoveryState = "live" | "delayed" | "recovering" | "fallback" | "waiting";
-
-export function formatBytes(bytes: number | undefined): string {
-  if (!bytes || !Number.isFinite(bytes)) return "—";
-  if (bytes < 1024) return `${Math.round(bytes)} B`;
-  return `${Math.round(bytes / 1024)} KB`;
-}
-
-export function groupConsecutiveActivity(activity: ActivityEvent[]): GroupedActivityEvent[] {
-  const grouped: GroupedActivityEvent[] = [];
-  for (const event of activity) {
-    const previous = grouped[grouped.length - 1];
-    if (previous && previous.route === event.route) {
-      previous.count += 1;
-      previous.firstOccurredAt = event.occurredAt;
-      continue;
-    }
-    grouped.push({ ...event, count: 1, firstOccurredAt: event.occurredAt });
-  }
-  return grouped;
-}
+export {
+  formatBytes,
+  groupConsecutiveActivity,
+  type ActivityEvent,
+  type DisplayMode,
+  type RecoveryState,
+} from "./watchUserActivity";
 
 export function WatchUserDialog({
   userId,
@@ -65,7 +39,7 @@ export function WatchUserDialog({
         data-watched-user-id={String(userId)}
         data-screenfeed-ignore="true"
       >
-        <WatchUserDialogSection1 m={m} username={username} hasScreen={hasScreen} />
+        <WatchUserFeedToolbar m={m} username={username} hasScreen={hasScreen} />
 
         {(m.streamError || m.frameMetadata.failureReason || m.isFallback) && (
           <div
@@ -93,7 +67,7 @@ export function WatchUserDialog({
               data-testid="screen-feed-viewport"
             >
               {hasScreen ? (
-                <WatchUserDialogSection2 m={m} screenFrame={screenFrame} />
+                <WatchUserScreenFrame m={m} screenFrame={screenFrame} />
               ) : (
                 <div className="flex flex-col items-center gap-2 text-muted-foreground m-auto">
                   <Clock className="h-10 w-10 opacity-30" />
@@ -153,7 +127,7 @@ export function WatchUserDialog({
             )}
           </div>
 
-          <WatchUserDialogSection3 m={m} />
+          <WatchUserActivityPanel m={m} />
         </div>
       </DialogContent>
     </Dialog>

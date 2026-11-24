@@ -28,20 +28,20 @@ import {
   postErpVoucherTx,
   sessionPostingActor as postingActor,
 } from "../../../services/accounting/erpVoucherPosting";
-import { registerRentalGuaranteeRoutesStep1 } from "./registerRentalGuaranteeRoutesStep1";
-import { registerRentalGuaranteeRoutesStep3 } from "./registerRentalGuaranteeRoutesStep3";
+import { registerGuaranteeToStatementRoutes } from "./registerGuaranteeToStatementRoutes";
+import { registerGuaranteeToRentRoutes } from "./registerGuaranteeToRentRoutes";
 
 export function registerRentalGuaranteeRoutes(app: Express, ctx: RentalRoutesContext) {
-  const { incomeAccountName, module, shopExpenseAccountName, urlPrefix } = registerRentalGuaranteeRoutesStep1(app, ctx);
-  registerRentalGuaranteeRoutesStep2({ module, urlPrefix }, app);
-  registerRentalGuaranteeRoutesStep3({ incomeAccountName, module, shopExpenseAccountName, urlPrefix }, app);
-  registerRentalGuaranteeRoutesStep4({ urlPrefix }, app);
+  const { incomeAccountName, module, shopExpenseAccountName, urlPrefix } = registerGuaranteeToStatementRoutes(app, ctx);
+  registerGuaranteeToCashRoutes({ module, urlPrefix }, app);
+  registerGuaranteeToRentRoutes({ incomeAccountName, module, shopExpenseAccountName, urlPrefix }, app);
+  registerGuaranteeAsRentUndoRoutes({ urlPrefix }, app);
 
   // ── RECORD PAYMENT ──
 }
 
-function registerRentalGuaranteeRoutesStep2(
-  { module, urlPrefix }: Pick<Awaited<ReturnType<typeof registerRentalGuaranteeRoutesStep1>>, "module" | "urlPrefix">,
+function registerGuaranteeToCashRoutes(
+  { module, urlPrefix }: Pick<Awaited<ReturnType<typeof registerGuaranteeToStatementRoutes>>, "module" | "urlPrefix">,
   app: Express
 ) {
   // ── GUARANTEE TO CASH (release / apply guarantee deposit) ──
@@ -159,8 +159,8 @@ function registerRentalGuaranteeRoutesStep2(
   return {};
 }
 
-function registerRentalGuaranteeRoutesStep4(
-  { urlPrefix }: Pick<Awaited<ReturnType<typeof registerRentalGuaranteeRoutesStep1>>, "urlPrefix">,
+function registerGuaranteeAsRentUndoRoutes(
+  { urlPrefix }: Pick<Awaited<ReturnType<typeof registerGuaranteeToStatementRoutes>>, "urlPrefix">,
   app: Express
 ) {
   // ── UNDO GUARANTEE APPLIED AS RENT ──

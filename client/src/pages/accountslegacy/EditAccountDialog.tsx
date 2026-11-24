@@ -18,9 +18,9 @@ import { Switch } from "@/components/ui/switch";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
 import { FactoryFxAgentWalletCard } from "../factory/factorynetposition/components/FactoryFxAgentWalletCard";
 import { todayStr } from "../factory/factorynetposition/utils";
-import { EditAccountDialogSection1 } from "./EditAccountDialogSection1";
-import { EditAccountDialogSection2 } from "./EditAccountDialogSection2";
-import { EditAccountDialogSection3 } from "./EditAccountDialogSection3";
+import { EditAccountOpeningBalanceFields } from "./EditAccountOpeningBalanceFields";
+import { EditAccountParentGroupField } from "./EditAccountParentGroupField";
+import { EditAccountDialogActions } from "./EditAccountDialogActions";
 
 const ACCOUNT_TYPES = [
   "Asset",
@@ -183,11 +183,11 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                 )}
 
                 {/* Opening Balance */}
-                <EditAccountDialogSection1 editForm={editForm} />
+                <EditAccountOpeningBalanceFields editForm={editForm} />
 
                 {/* Parent Group */}
                 {alterSelectedAccount?.subType !== "Group" && (
-                  <EditAccountDialogSection2
+                  <EditAccountParentGroupField
                     editForm={editForm}
                     model={model}
                     alterSelectedAccount={alterSelectedAccount}
@@ -231,7 +231,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                   </Button>
                 )}
 
-                <EditAccountDialogSection3
+                <EditAccountDialogActions
                   model={model}
                   deleteLedgerMutation={deleteLedgerMutation}
                   updateLedgerMutation={updateLedgerMutation}

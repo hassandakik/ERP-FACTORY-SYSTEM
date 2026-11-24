@@ -8,7 +8,7 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { money } from "./IntercompanyPaymentsTypes";
 import { useIntercompanyPaymentsContentState } from "./useIntercompanyPaymentsContentState";
 import { IntercompanyPaymentsContentCardSection } from "./IntercompanyPaymentsContentCardSection";
-import { IntercompanyPaymentsContentSection1 } from "./IntercompanyPaymentsContentSection1";
+import { IntercompanyPaymentHistoryRow } from "./IntercompanyPaymentHistoryRow";
 
 export function IntercompanyPaymentsContent(props: { embedded?: boolean }) {
   const {
@@ -185,7 +185,7 @@ export function IntercompanyPaymentsContent(props: { embedded?: boolean }) {
                 </TableHeader>
                 <TableBody>
                   {history.data.history.map((row) => (
-                    <IntercompanyPaymentsContentSection1
+                    <IntercompanyPaymentHistoryRow
                       key={row.id}
                       row={row}
                       selectedCompany={selectedCompany}

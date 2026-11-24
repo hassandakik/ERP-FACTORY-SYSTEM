@@ -7,12 +7,12 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getFactoryBalanceOnTableSnapshot } from "../../../services/factory/productionBalanceOnTable";
 import { getLockedSupplierRatesReadOnlyBulk } from "../../../services/factory/rawStockLockedRateBulk";
 import {
-  computeNetPositionInventoryPart1,
+  loadNetPositionInventoryInputs,
   col,
   cents,
   type NetPositionInventoryContext,
-} from "./computeNetPositionInventoryPart1";
-export type { NetPositionInventoryContext } from "./computeNetPositionInventoryPart1";
+} from "./loadNetPositionInventoryInputs";
+export type { NetPositionInventoryContext } from "./loadNetPositionInventoryInputs";
 
 const ZERO = new MoneyDecimal(0);
 
@@ -48,7 +48,7 @@ function drawDown(stock: { recv: Decimal; used: Decimal; remValUsd: Decimal; rem
 
 export async function computeNetPositionInventory(ctx: NetPositionInventoryContext): Promise<NetPositionInventory> {
   const { inventorySellValue, inventorySellingValue, reservedBaleCost, reservedBaleCount, rawRows, adjRows, supMap } =
-    await computeNetPositionInventoryPart1(ctx);
+    await loadNetPositionInventoryInputs(ctx);
   for (const a of adjRows) {
     // DEDUCT is history-only — it already reduced received_kg on the underlying
     // factory_raw_stock row directly, so applying it again here (on top of the

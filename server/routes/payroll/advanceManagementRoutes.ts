@@ -15,19 +15,16 @@ import { factoryWorkers, factoryWorkerAdvances, ledgerAccounts, vouchers, vouche
 import { toMoney } from "../../lib/money";
 import { getFactoryCompanyId, writeDaybookEntry } from "./advanceRouteHelpers";
 import { registerWorkerAdvanceBalanceRoute } from "./advanceReadRoutes";
-import { registerAdvanceManagementRoutesPart1 } from "./registerAdvanceManagementRoutesPart1";
-import { registerAdvanceManagementRoutesPart2 } from "./registerAdvanceManagementRoutesPart2";
+import { registerAdvanceDeleteRoutes } from "./registerAdvanceDeleteRoutes";
+import { registerAdvanceReverseAndPostingRoutes } from "./registerAdvanceReverseAndPostingRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-export {
-  ADVANCE_HAS_PAYROLL_RECOVERY_MESSAGE,
-  ADVANCE_HAS_REPAYMENTS_MESSAGE,
-} from "./registerAdvanceManagementRoutesPart1";
+export { ADVANCE_HAS_PAYROLL_RECOVERY_MESSAGE, ADVANCE_HAS_REPAYMENTS_MESSAGE } from "./registerAdvanceDeleteRoutes";
 
 export function registerAdvanceManagementRoutes(app: Express) {
-  registerAdvanceManagementRoutesPart1(app);
-  registerAdvanceManagementRoutesPart2(app);
-  registerAdvanceManagementRoutesPart3(app);
+  registerAdvanceDeleteRoutes(app);
+  registerAdvanceReverseAndPostingRoutes(app);
+  registerAdvanceCashAccountRoutes(app);
 }
 
 const numeric = z.union([z.number(), z.string()]);
@@ -41,7 +38,7 @@ const bulkUpdateCashAccountInput = {
   }),
 } satisfies RequestSchemas;
 
-function registerAdvanceManagementRoutesPart3(app: Express) {
+function registerAdvanceCashAccountRoutes(app: Express) {
   // POST /api/factory/advances/bulk-update-cash-account
   // Updates cashAccountId on selected advances, creates/patches PAYMENT-ADV-* vouchers, and writes daybook entries.
   app.post(

@@ -14,7 +14,7 @@ import { type InsertVoucher } from "@shared/schema";
 import Decimal from "decimal.js";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
-import { handlePostVouchersWithEntriesStep1 } from "./handlePostVouchersWithEntriesStep1";
+import { prepareVoucherWithEntriesCreate } from "./prepareVoucherWithEntriesCreate";
 import { validateRequest } from "../../lib/validateRequest";
 import { createVoucherInput, createVoucherWithEntriesInput } from "./voucherCreateRoutesSchemas";
 
@@ -162,9 +162,9 @@ export function registerVoucherCreateRoutes(app: Express) {
         companyId: _cid,
       });
       try {
-        const step1Result = await handlePostVouchersWithEntriesStep1(req, res);
-        if (step1Result.done) return step1Result.value;
-        const { createdVoucher, createdEntries } = step1Result;
+        const voucherWithEntriesCreateResult = await prepareVoucherWithEntriesCreate(req, res);
+        if (voucherWithEntriesCreateResult.done) return voucherWithEntriesCreateResult.value;
+        const { createdVoucher, createdEntries } = voucherWithEntriesCreateResult;
 
         const result = { voucher: createdVoucher, entries: createdEntries };
 

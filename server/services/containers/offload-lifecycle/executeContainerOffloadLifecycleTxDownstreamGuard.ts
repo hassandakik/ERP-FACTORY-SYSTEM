@@ -12,11 +12,11 @@ import {
   OFFLOAD_COST_CORRECTION_ROLES,
   type OffloadCostCorrectionApprover,
 } from "./assertOffloadCurrencyValuedTx";
-import { executeContainerOffloadLifecycleTxStep1 } from "./executeContainerOffloadLifecycleTxStep1";
+import { prepareContainerOffloadLifecycle } from "./prepareContainerOffloadLifecycle";
 
 export async function executeContainerOffloadLifecycleTxDownstreamGuard(
   existingOffload: Pick<
-    Awaited<ReturnType<typeof executeContainerOffloadLifecycleTxStep1>>,
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
     | "additionalCostPerBale"
     | "container"
     | "correctionLines"
@@ -35,7 +35,7 @@ export async function executeContainerOffloadLifecycleTxDownstreamGuard(
   >["existingOffload"],
   tx: DbTransaction,
   entries: Pick<
-    Awaited<ReturnType<typeof executeContainerOffloadLifecycleTxStep1>>,
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
     | "additionalCostPerBale"
     | "container"
     | "correctionLines"
@@ -53,7 +53,7 @@ export async function executeContainerOffloadLifecycleTxDownstreamGuard(
     | "validCorrectionIds"
   >["entries"],
   additionalCostPerBale: Pick<
-    Awaited<ReturnType<typeof executeContainerOffloadLifecycleTxStep1>>,
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
     | "additionalCostPerBale"
     | "container"
     | "correctionLines"
@@ -71,7 +71,7 @@ export async function executeContainerOffloadLifecycleTxDownstreamGuard(
     | "validCorrectionIds"
   >["additionalCostPerBale"],
   roundingDifference: Pick<
-    Awaited<ReturnType<typeof executeContainerOffloadLifecycleTxStep1>>,
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
     | "additionalCostPerBale"
     | "container"
     | "correctionLines"
@@ -89,7 +89,7 @@ export async function executeContainerOffloadLifecycleTxDownstreamGuard(
     | "validCorrectionIds"
   >["roundingDifference"],
   requestsCorrection: Pick<
-    Awaited<ReturnType<typeof executeContainerOffloadLifecycleTxStep1>>,
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
     | "additionalCostPerBale"
     | "container"
     | "correctionLines"

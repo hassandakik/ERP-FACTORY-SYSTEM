@@ -204,7 +204,7 @@ export function BalesHistorySection({
   );
 }
 
-export function BalesHistorySection2({
+export function BalesHistoryRemovalAuthFields({
   authError,
   removalReason,
   setAuthError,

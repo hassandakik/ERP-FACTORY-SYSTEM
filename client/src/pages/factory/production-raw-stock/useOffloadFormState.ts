@@ -11,14 +11,14 @@
 import { useEffect } from "react";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { OffloadContainer, OffloadSupplierOption } from "./offloadDialogTypes";
-import { useOffloadFormStatePart1 } from "./useOffloadFormStatePart1";
+import { useOffloadFormFields } from "./useOffloadFormFields";
 
 export function useOffloadFormState(
   open: boolean,
   availableContainers: OffloadContainer[],
   factorySuppliers: OffloadSupplierOption[]
 ) {
-  const step1Result = useOffloadFormStatePart1(open, availableContainers);
+  const offloadFormFields = useOffloadFormFields(open, availableContainers);
   const {
     idempotencyKeyRef,
     setOffloadDate,
@@ -67,7 +67,7 @@ export function useOffloadFormState(
     receiptValue,
     fields,
     estimatedAvgCostKg,
-  } = step1Result;
+  } = offloadFormFields;
 
   // Auto-fetch the live USD exchange rate whenever the freight currency is changed
   // away from USD (and isn't already pinned to the container's own fx rate). Without

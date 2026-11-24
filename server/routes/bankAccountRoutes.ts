@@ -32,7 +32,7 @@ import {
   requestRole,
 } from "../services/accounting/accountHistoryPolicy";
 import { logAudit } from "./_helpers";
-import { registerBankAccountRoutesPart1, BANK_ACCOUNT_AUDIT_FIELDS } from "./registerBankAccountRoutesPart1";
+import { registerBankAccountListCreateRoutes, BANK_ACCOUNT_AUDIT_FIELDS } from "./registerBankAccountListCreateRoutes";
 import { deleteBankAccountInput, updateBankAccountInput } from "./bankAccountRoutesSchemas";
 
 class BankAccountRouteError extends Error {
@@ -60,7 +60,7 @@ function bankRouteErrorBody(error: BankAccountRouteError) {
 const BANK_ACCOUNT_ADMIN_ROLES = ["Admin", "Owner"] as const;
 
 export function registerBankAccountRoutes(app: Express) {
-  registerBankAccountRoutesPart1(app);
+  registerBankAccountListCreateRoutes(app);
 
   // Wave 16 (B): an account with posted lines changes its opening only by an
   // Admin or Owner, never moves company, and every change is audited in the

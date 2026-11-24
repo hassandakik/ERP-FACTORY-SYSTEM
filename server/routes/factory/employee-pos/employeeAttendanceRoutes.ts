@@ -10,15 +10,15 @@ import { loadFactoryNetPositionEmployees } from "../../../services/factory/netPo
 import { factoryWorkers, employees } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { registerEmployeeAttendanceRoutesPart2 } from "./registerEmployeeAttendanceRoutesPart2";
+import { registerWorkersAttendanceReportRoute } from "./registerWorkersAttendanceReportRoute";
 
 export function registerEmployeeAttendanceRoutes(app: Express) {
-  registerEmployeeAttendanceRoutesPart1(app);
-  registerEmployeeAttendanceRoutesPart2(app);
-  registerEmployeeAttendanceRoutesPart3(app);
+  registerPayrollBreakdownRoute(app);
+  registerWorkersAttendanceReportRoute(app);
+  registerMonthlySalarySummaryRoute(app);
 }
 
-function registerEmployeeAttendanceRoutesPart1(app: Express) {
+function registerPayrollBreakdownRoute(app: Express) {
   app.get("/api/factory/net-position/payroll-breakdown", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -50,7 +50,7 @@ function registerEmployeeAttendanceRoutesPart1(app: Express) {
   });
 }
 
-function registerEmployeeAttendanceRoutesPart3(app: Express) {
+function registerMonthlySalarySummaryRoute(app: Express) {
   // GET /api/factory/monthly-salary-summary?date=YYYY-MM-DD
   // Returns month totals prorated to the given date (defaults to today)
   app.get("/api/factory/monthly-salary-summary", requireAuth, async (req: Request, res: Response) => {

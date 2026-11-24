@@ -21,9 +21,9 @@ import {
 } from "./historicalSalesCostRepairTypes";
 import { compareMovementMutationAscending } from "./historicalSalesCostRepairEvidence";
 import { historicalSalesCostRepairRewindStep } from "./historicalSalesCostRepairRewindStep";
-import { historicalSalesCostRepairRewindStep2 } from "./historicalSalesCostRepairRewindStep2";
-import { historicalSalesCostRepairRewindStep3 } from "./historicalSalesCostRepairRewindStep3";
-import { historicalSalesCostRepairRewindStep4 } from "./historicalSalesCostRepairRewindStep4";
+import { rewindMovementState } from "./rewindMovementState";
+import { resolveRewindInverseConflicts } from "./resolveRewindInverseConflicts";
+import { recordRewoundMovement } from "./recordRewoundMovement";
 import type { RewindCheckpointArgs } from "./historicalSalesCostRepairRewindTypes";
 
 /** Rewinds the immutable checkpoint through every durable movement to price legacy sales, tracking alternate branches. */
@@ -70,7 +70,7 @@ export function rewindCheckpointToLegacySales({
   } = hrw1;
 
   const rewindMovement = (movement: HistoricalSalesRepairMovement): void => {
-    const hrw2 = historicalSalesCostRepairRewindStep2({
+    const hrw2 = rewindMovementState({
       movement,
       checkpointTargetKeys,
       unavailableKeys,
@@ -86,7 +86,7 @@ export function rewindCheckpointToLegacySales({
     });
     if (hrw2.done) return hrw2.value;
     const { stateAfter, key } = hrw2;
-    const hrw3 = historicalSalesCostRepairRewindStep3({
+    const hrw3 = resolveRewindInverseConflicts({
       hrw2,
       priorCostMemoryRateHints,
       movement,
@@ -243,7 +243,7 @@ export function rewindCheckpointToLegacySales({
       }
     }
 
-    historicalSalesCostRepairRewindStep4({
+    recordRewoundMovement({
       hrw1,
       movement,
       key,

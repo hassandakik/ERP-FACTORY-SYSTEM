@@ -15,15 +15,15 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 
 import { isUniqueViolation, parseOptionalText, parseTripNumber, resolveOrder } from "./loadingDispatchRouteHelpers";
-import { registerFactoryLoadingDispatchRoutesStep1, loadingAccess } from "./registerFactoryLoadingDispatchRoutesStep1";
-import { registerFactoryLoadingDispatchRoutesStep2 } from "./registerFactoryLoadingDispatchRoutesStep2";
+import { registerLoadingDispatchReadAndEditRoutes, loadingAccess } from "./registerLoadingDispatchReadAndEditRoutes";
+import { registerLoadingDispatchCancelRoute } from "./registerLoadingDispatchCancelRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createDispatchInput } from "./loadingDispatchRoutesSchemas";
 
 export function registerFactoryLoadingDispatchRoutes(app: Express): void {
-  registerFactoryLoadingDispatchRoutesStep1(app);
+  registerLoadingDispatchReadAndEditRoutes(app);
 
-  registerFactoryLoadingDispatchRoutesStep2(app);
+  registerLoadingDispatchCancelRoute(app);
 
   // Phase 1 create endpoint. Serializing by order-row lock assigns unique,
   // gap-safe trip numbers even when multiple dispatchers create at once.

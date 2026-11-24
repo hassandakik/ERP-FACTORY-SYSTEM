@@ -10,8 +10,8 @@ import {
   type ContainerFormDialogProps,
   type FormData,
 } from "./ContainerFormDialogEnsureDatedAutoFxRate";
-import { useContainerFormDialogStatePart1 } from "./useContainerFormDialogStatePart1";
-import { useContainerFormDialogStatePart2 } from "./useContainerFormDialogStatePart2";
+import { useContainerFormDialogFormState } from "./useContainerFormDialogFormState";
+import { useContainerFormDialogCreation } from "./useContainerFormDialogCreation";
 
 export function useContainerFormDialogState({
   open,
@@ -20,7 +20,7 @@ export function useContainerFormDialogState({
   ledgerAccounts,
   onClose,
 }: ContainerFormDialogProps) {
-  const step1Result = useContainerFormDialogStatePart1(editingContainer);
+  const containerFormDialogFormState = useContainerFormDialogFormState(editingContainer);
   const {
     toast,
     wrapAdminAction,
@@ -38,15 +38,16 @@ export function useContainerFormDialogState({
     otherChargeLines,
     setOtherChargeLines,
     resetForm,
-  } = step1Result;
+  } = containerFormDialogFormState;
 
-  const step2Result = useContainerFormDialogStatePart2(
+  const containerFormDialogCreation = useContainerFormDialogCreation(
     { setFormData, currency, formData, fxRateSource, fxRate, otherChargeLines, toast, resetForm },
     editingContainer,
     suppliers,
     onClose
   );
-  const { activeSuppliers, filteredSupplierList, selectedSupplier, brokerMismatch, createMutation } = step2Result;
+  const { activeSuppliers, filteredSupplierList, selectedSupplier, brokerMismatch, createMutation } =
+    containerFormDialogCreation;
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: FormData }) => {
