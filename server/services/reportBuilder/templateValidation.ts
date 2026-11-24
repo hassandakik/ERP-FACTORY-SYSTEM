@@ -2,6 +2,8 @@ import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinitio
 import { tableFieldIssues } from "@shared/reportBuilder/layoutFieldValidation";
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
 import { listReportSourceDescriptors } from "./sourceEngine";
+import { expectedFinancialMembers } from "./financialAnalysisEngine";
+import { accountIdentityKey } from "@shared/reportBuilder/dataSources";
 
 export interface TemplateReadinessIssue { code: string; sheetKey?: string; sectionKey?: string; bindingKey?: string }
 
@@ -34,10 +36,22 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
         issues.push({ code: "SECTION_OUTSIDE_WORKSHEET", ...location });
       }
       if (section.kind === "financial") {
+        const selected = new Set<string>();
+        let overlap = false;
         for (const group of section.financial.groups) {
           used.add(group.bindingKey);
-          if (bindings.get(group.bindingKey)?.source !== "account-balances") issues.push({ code: "INVALID_FINANCIAL_BINDING", ...location, bindingKey: group.bindingKey });
+          const binding = bindings.get(group.bindingKey);
+          if (!binding || binding.source !== "account-balances") {
+            issues.push({ code: "INVALID_FINANCIAL_BINDING", ...location, bindingKey: group.bindingKey });
+            continue;
+          }
+          for (const account of expectedFinancialMembers(binding)) {
+            const key = accountIdentityKey(account);
+            if (selected.has(key)) overlap = true;
+            selected.add(key);
+          }
         }
+        if (overlap) issues.push({ code: "FINANCIAL_GROUP_OVERLAP", ...location });
         continue;
       }
       if (section.kind !== "table") continue;

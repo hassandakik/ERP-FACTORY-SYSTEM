@@ -70,6 +70,7 @@ export function evaluateReportFormulas(definition: TemplateDefinition, sheets: r
         localLineage.set(node.key, propagateFinancialLineage(node, localLineage));
         result = applyArithmetic(node, values);
       }
+      if (node.op !== "financial") consume(localLineage.get(node.key)?.size ?? 0);
       values.set(node.key, result);
     }
     const value = values.get(section.formula.result);

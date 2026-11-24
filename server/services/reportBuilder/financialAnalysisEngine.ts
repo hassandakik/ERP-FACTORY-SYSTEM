@@ -34,7 +34,8 @@ function display(label: string, group: string, sign: string, rowType: string, va
 }
 
 export function prepareFinancialAnalysis(section: TemplateFinancial, sheetKey: string,
-  bindings: ReadonlyMap<string, TemplateBinding>, datasets: ReadonlyMap<string, ReportSourceResult>): PreparedFinancial {
+  bindings: ReadonlyMap<string, TemplateBinding>, datasets: ReadonlyMap<string, ReportSourceResult>,
+  consume: (accounts: number) => void = () => {}): PreparedFinancial {
   const config = section.financial;
   const seen = new Set<string>();
   const rows: DisplayRow[] = [];
@@ -53,6 +54,7 @@ export function prepareFinancialAnalysis(section: TemplateFinancial, sheetKey: s
       throw new WorksheetLayoutError("FINANCIAL_PERIOD", "Financial groups must use the same period");
     }
     period = { from: data.from, asOf: data.asOf };
+    consume(data.rows.length);
     const expected = new Set(expectedFinancialMembers(binding).map(accountIdentityKey));
     const accounts = data.rows.map((row) => {
       if (!REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind) || !Number.isSafeInteger(row.companyId) ||

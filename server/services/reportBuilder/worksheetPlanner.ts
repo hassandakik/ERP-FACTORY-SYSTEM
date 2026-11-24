@@ -18,7 +18,7 @@ export function rectanglesOverlap(a: CellRectangle, b: CellRectangle): boolean {
 const rect = (top: number, left: number, height: number, width: number): CellRectangle =>
   ({ top, left, bottom: top + height - 1, right: left + width - 1 });
 
-function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceResult>, bindings: ReadonlyMap<string, TemplateBinding>, financialResults: FinancialSectionResult[], consume: (cells: number) => void): PlannedWorksheet {
+function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceResult>, bindings: ReadonlyMap<string, TemplateBinding>, financialResults: FinancialSectionResult[], consume: (cells: number) => void, consumeFinancial: (accounts: number) => void): PlannedWorksheet {
   const byKey = new Map(sheet.sections.map((section) => [section.key, section]));
   const placed = new Map<string, SectionRange>();
   const tables = new Map<string, PreparedTable>();
@@ -27,7 +27,7 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
   for (const section of sheet.sections) {
     if (section.kind === "pending") throw new WorksheetLayoutError("UNMAPPED_SECTION", "Imported section still needs mapping");
     if (section.kind === "financial") {
-      const prepared = prepareFinancialAnalysis(section, sheet.key, bindings, datasets);
+      const prepared = prepareFinancialAnalysis(section, sheet.key, bindings, datasets, consumeFinancial);
       financial.set(section.key, prepared);
       financialResults.push(prepared.result);
       continue;
@@ -144,11 +144,15 @@ export function planReportWorksheets(input: unknown, snapshot: ReportSnapshot | 
   let occupiedCells = 0;
   const bindings = new Map(definition.bindings.map((b) => [b.key, b]));
   const financialResults: FinancialSectionResult[] = [];
+  let financialAccounts = 0;
   const sheets = definition.worksheets.map((sheet) => {
     if (!sheet.sections.length) throw new WorksheetLayoutError("INVALID_TEMPLATE", "Empty worksheet definition");
     return planSheet(sheet, datasets, bindings, financialResults, (count) => {
       occupiedCells += count;
       if (occupiedCells > L.occupiedCells) throw new WorksheetLayoutError("LAYOUT_LIMIT", "Report layout exceeds occupied cell budget");
+    }, (accounts) => {
+      financialAccounts += accounts;
+      if (financialAccounts > 50000) throw new WorksheetLayoutError("LAYOUT_LIMIT", "Financial analysis account-read budget exceeded");
     });
   });
   const calculated = evaluateReportFormulas(definition, sheets, financialResults);
