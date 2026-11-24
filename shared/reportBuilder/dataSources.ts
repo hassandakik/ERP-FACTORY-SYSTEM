@@ -1,0 +1,103 @@
+import { z } from "zod";
+
+export const REPORT_SOURCE_LIMITS = { companies: 20, ids: 200, rows: 5000 } as const;
+
+export const REPORT_SOURCE_IDS = [
+  "account-balances",
+  "posted-voucher-lines",
+  "erp-containers",
+  "factory-containers",
+  "supplier-partner-containers",
+  "supplier-partner-prepayments",
+  "supplier-partner-offloads",
+  "transporter-due-dates",
+  "transporter-allocations",
+  "retail-completed-sales",
+  "property-contracts",
+  "property-posted-payments",
+  "stock-item-master",
+  "factory-bale-records",
+] as const;
+export type ReportSourceId = (typeof REPORT_SOURCE_IDS)[number];
+
+export const REPORT_ACCOUNT_KINDS = [
+  "ledger", "bank", "fixedAsset", "supplier", "employee", "factorySupplier", "customer",
+] as const;
+export type ReportAccountKind = (typeof REPORT_ACCOUNT_KINDS)[number];
+
+const positiveId = z.number().int().min(1).max(2147483647);
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && !value.startsWith("0000");
+}, "Invalid calendar date");
+const ids = z.array(positiveId).min(1).max(REPORT_SOURCE_LIMITS.ids).refine(
+  (values) => new Set(values).size === values.length, "Duplicate IDs"
+);
+
+export const reportSourceRequestSchema = z.object({
+  source: z.enum(REPORT_SOURCE_IDS),
+  companyIds: z.array(positiveId).min(1).max(REPORT_SOURCE_LIMITS.companies).refine(
+    (values) => new Set(values).size === values.length, "Duplicate companies"
+  ),
+  recordIds: ids.optional(),
+  accountKind: z.enum(REPORT_ACCOUNT_KINDS).optional(),
+  from: date.optional(),
+  asOf: date.optional(),
+  maxRows: z.number().int().min(1).max(REPORT_SOURCE_LIMITS.rows).default(REPORT_SOURCE_LIMITS.rows),
+}).strict().superRefine((request, context) => {
+  if (request.from && (!request.asOf || request.from > request.asOf)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid date range", path: ["from"] });
+  }
+  if (request.source === "account-balances") {
+    if (!request.accountKind || !request.recordIds || !request.asOf) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: "Balances require account kind, explicit IDs and as-of date" });
+    }
+  } else if (request.accountKind) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: "Account kind is only supported for balances" });
+  }
+  if (["posted-voucher-lines", "property-posted-payments", "supplier-partner-offloads"].includes(request.source)) {
+    if (!request.asOf) context.addIssue({ code: z.ZodIssueCode.custom, message: "As-of date required" });
+  } else if (request.source !== "account-balances" && (request.from || request.asOf)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: "Current-state source does not support historical periods" });
+  }
+});
+export type ReportSourceRequest = z.output<typeof reportSourceRequestSchema>;
+
+export type ReportCellValue = string | number | boolean | null;
+export type ReportSourceRow = Readonly<Record<string, ReportCellValue>> & {
+  readonly companyId: number;
+  readonly recordId: number;
+};
+export type ReportColumnType = "text" | "integer" | "decimal" | "date" | "timestamp" | "boolean";
+export interface ReportSourceColumn {
+  key: string;
+  type: ReportColumnType;
+  nullable: boolean;
+}
+export interface ReportSourceDescriptor {
+  id: ReportSourceId;
+  label: string;
+  basis: "posted-ledger-usd" | "recorded-transaction" | "current-state";
+  columns: readonly ReportSourceColumn[];
+  notes: string;
+}
+export interface ReportSourceResult {
+  source: ReportSourceId;
+  companyIds: readonly number[];
+  columns: readonly ReportSourceColumn[];
+  rows: readonly ReportSourceRow[];
+  emptyCompanyIds: readonly number[];
+  basis: ReportSourceDescriptor["basis"];
+  from: string | null;
+  asOf: string | null;
+  // Phase 5 coordinates multiple sources under one report-wide snapshot.
+  consistency: "single-read-transaction";
+}
+
+export class ReportSourceError extends Error {
+  constructor(readonly code: "FORBIDDEN" | "INVALID_REQUEST" | "SOURCE_LIMIT" | "MISSING_RECORD" |
+    "SOURCE_CONTRACT" | "SOURCE_UNAVAILABLE", message: string) {
+    super(message);
+    this.name = "ReportSourceError";
+  }
+}
