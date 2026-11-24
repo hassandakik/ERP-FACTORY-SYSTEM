@@ -77,7 +77,7 @@ const replaceLineItem = z.strictObject({
   pricePerKg: optionalNumber,
 });
 
-// Callers: CreateProformaDrawerModel.ts, useCustomerLoadingActions.ts,
+// Callers: useCustomerLoadingActions.ts,
 // useFactoryLocationInventoryActions.ts and the Excel import in useFactoryProformasPricingImport.ts.
 export const bulkCreateProformaInput = {
   query: emptyQuery,
