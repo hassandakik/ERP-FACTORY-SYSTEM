@@ -17,7 +17,7 @@ export async function listAccountPickerCompanies(grant: AccountPickerGrant): Pro
   }
   if (!allowed.length) return [];
   return db.transaction(async (tx) => tx.select({
-    companyId: companies.id, name: companies.name, appMode: companies.appMode,
+    companyId: companies.id, name: companies.name, appMode: companies.companyType,
   }).from(companies).where(and(inArray(companies.id, allowed), eq(companies.active, true))).orderBy(companies.id),
   { accessMode: "read only" });
 }
