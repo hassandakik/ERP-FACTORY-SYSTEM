@@ -1,14 +1,3 @@
-# Consolidated workflow. Each job below carries a `----- formerly ... -----`
-# marker naming the workflow file it came from. Job ids and job names (the
-# status-check contexts) are unchanged. Each job's `if:` restates the triggers,
-# branches, schedules and path filters of its former workflow, so it runs under
-# exactly the conditions it ran under before. Former workflow-level
-# permissions/env are now set on each job; the workflow itself grants nothing.
-#
-# Scorecards publishes results (publish_results: true). The Scorecard API then
-# validates this file: no top-level env/defaults, no workflow-level write
-# permissions, and only the Scorecards job may hold id-token: write. Keep it so.
-
 name: Security
 
 on:
@@ -21,14 +10,11 @@ on:
   schedule:
     - cron: "17 4 * * 1"
     - cron: "23 4 * * 1"
-    - cron: "41 5 * * 3"
     - cron: "31 3 * * 2"
-    - cron: "17 7 * * 2"
-  branch_protection_rule:
   workflow_dispatch:
     inputs:
       only:
-        description: Run only the jobs that came from this former workflow
+        description: Select the checks to run
         required: true
         default: all
         type: choice
@@ -36,9 +22,7 @@ on:
           - all
           - security
           - codeql
-          - semgrep
           - security-fuzz
-          - scorecards
 
 permissions: {}
 
@@ -47,9 +31,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-
-  # ----- formerly .github/workflows/security.yml (Security) -----
-
   dependency-audit:
     name: Dependency audit
     if: |-
@@ -255,8 +236,6 @@ jobs:
           PROGRAM6_SKIP_TYPESCRIPT: "1"
         run: npm run check:security
 
-  # ----- formerly .github/workflows/codeql.yml (CodeQL) -----
-
   analyze:
     name: Analyze JavaScript / TypeScript
     if: |-
@@ -289,15 +268,9 @@ jobs:
         with:
           category: "/language:javascript-typescript"
 
-  # ----- formerly .github/workflows/semgrep.yml (Semgrep) -----
-
   regression-scan:
     name: Semgrep CE new-findings gate
-    if: |-
-      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'schedule' && (github.event.schedule == '41 5 * * 3'))
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'semgrep')))
-      && (github.actor != 'dependabot[bot]' && github.event_name == 'pull_request')
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     permissions:
       contents: read
 
@@ -335,32 +308,6 @@ jobs:
       - name: Scan for newly introduced findings
         run: semgrep scan --config auto --baseline-commit "$SEMGREP_BASELINE_COMMIT" --error
 
-  full-audit:
-    name: Semgrep CE full repository audit
-    if: |-
-      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'schedule' && (github.event.schedule == '41 5 * * 3'))
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'semgrep')))
-      && (github.actor != 'dependabot[bot]' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))
-    permissions:
-      contents: read
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    container:
-      image: semgrep/semgrep:1.184.0@sha256:cc1b68266f267878b39739373ea9985b9a78e5d64497dd875c8de100b22695ed
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Audit complete repository
-        run: semgrep scan --config auto
-
-  # ----- formerly .github/workflows/security-fuzz.yml (Security Property Fuzzing) -----
-
   fuzz:
     name: Fuzz security input boundaries
     if: |-
@@ -395,48 +342,3 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run property-based security fuzz tests
         run: npm run test:fuzz
-
-  # ----- formerly .github/workflows/scorecards.yml (Scorecards supply-chain security) -----
-
-  analysis:
-    name: Scorecards analysis
-    if: |-
-      ((github.event_name == 'branch_protection_rule')
-      || (github.event_name == 'schedule' && (github.event.schedule == '17 7 * * 2'))
-      || (github.event_name == 'push' && (github.ref == 'refs/heads/main'))
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'scorecards')))
-    runs-on: ubuntu-latest
-    permissions:
-      # Scorecard metadata reads must be explicit; do not use read-all.
-      contents: read
-      actions: read
-      checks: read
-      issues: read
-      pull-requests: read
-      security-events: write
-      id-token: write
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Run OpenSSF Scorecard analysis
-        uses: ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e # v2.5.0
-        with:
-          results_file: results.sarif
-          results_format: sarif
-          publish_results: true
-
-      - name: Upload SARIF artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: scorecard-sarif
-          path: results.sarif
-          retention-days: 5
-
-      - name: Upload results to code scanning
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
-        with:
-          sarif_file: results.sarif

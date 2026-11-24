@@ -2,15 +2,19 @@
 
 This document records how the `main` protection model got to where it is: the Wave 1 CI-consolidation audit completed on 2026-09-13, the 2026-11-21 ruleset finding and the 2026-11-23 workflow consolidation.
 
-**The current required checks are not listed here.** They are the nine contexts in `config/pr-protection-policy.json`, explained in `.github/RELEASE_GOVERNANCE.md`. The 16-context list and the inventory tables below are the state at the Wave 1 audit, kept as history; the five `ci/circleci: *` contexts in them are retired and no longer required.
+**The current required checks are not listed here.** They are the ten contexts in `config/pr-protection-policy.json`, explained in `.github/RELEASE_GOVERNANCE.md`. The 16-context list and the inventory tables below are the state at the Wave 1 audit, kept as history; the five `ci/circleci: *` contexts in them are retired and no longer required.
 
 Audit baseline: `cefa631f157559ceca6d604818a9a003d63dc338`.
 
 Wave 1 is an inventory and ownership exercise only. It does **not** weaken, delete, rename, or change the trigger of any check. Later consolidation waves must preserve equivalent or stronger coverage before retiring a workflow or required status context.
 
-## Workflow consolidation (2026-11-23)
+## Current workflow ownership (2026-11-24)
 
-The 52 workflow files were consolidated into 18. **No status-check name changed**, so the branch ruleset needs no edit. Workflow file names in the Wave 1 inventory tables further down are the pre-consolidation names; use this table to find where each job now lives.
+See [CI workflow ownership and validation](../operations/ci-workflow-guide.md) for current entry points, the 45-job ordinary PR inventory, retained domain coverage, and validation boundaries. Required contexts remain unchanged from the live ruleset. The following consolidation table is historical; it describes the 2026-11-23 layout before event separation.
+
+## Workflow consolidation (2026-11-23, historical)
+
+The 52 workflow files were consolidated into 18. **No status-check name changed**, so the branch ruleset needs no edit. Workflow file names in the Wave 1 inventory tables further down are the pre-consolidation names; the table records where each job lived on that date.
 
 How a moved job keeps its exact former behaviour:
 
@@ -84,7 +88,7 @@ Files deliberately **not** merged:
 
 ## Main ruleset at the Wave 1 audit (historical)
 
-> Superseded. The ruleset now requires the nine contexts in `config/pr-protection-policy.json`, as recommended in
+> Superseded. The ruleset now requires the ten contexts in `config/pr-protection-policy.json`, as recommended in
 > the 2026-11-21 finding below; see `.github/RELEASE_GOVERNANCE.md`. The list in this section is the state that
 > finding replaced.
 

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { measureSource } from "../scripts/lib/architecture-metrics.mjs";
+import { graphReport } from "../scripts/lib/architecture-ranking.mjs";
 import { compareArchitecture } from "../scripts/lib/architecture-ratchet.mjs";
 
 const targets = { functionWarning: 75, cyclomaticComplexity: 10, cognitiveComplexity: 15, nesting: 4, parameters: 5 };
@@ -49,6 +51,53 @@ test("exact clone debt is tracked per participating module", () => {
 
 const shaped = (shape, lines) => ({ ...fn(lines), shape });
 const withFns = (file, functions, imports = []) => ({ file, category: "application", functions, imports });
+const measured = (file, source) => ({ file, category: "application", ...measureSource(file, source) });
+const measuredReport = (records) => ({ records, graph: graphReport(records) });
+
+test("adding a parameter increases existing debt even when the body is unchanged", () => {
+  const file = "server/worker.ts";
+  const before = measuredReport([measured(file, "function work(a, b, c, d, e, f) { return a; }")]);
+  const after = measuredReport([measured(file, "function work(a, b, c, d, e, f, g) { return a; }")]);
+  assert.deepEqual(compareArchitecture(before, after, targets), [
+    { file, metric: "parameters:max", before: 1, after: 2 },
+    { file, metric: "parameters:total", before: 1, after: 2 },
+  ]);
+});
+
+test("a matching body shape cannot hide deeper nesting or cognitive complexity", () => {
+  const file = "server/worker.ts";
+  const before = measuredReport([
+    measured(file, "function work() { return ((a ? b : c) ? d : e) ? f : ((g ? h : i) ? j : (k ? l : m)); }"),
+  ]);
+  const after = measuredReport([
+    measured(file, "function work() { return a ? b : c ? d : e ? f : g ? h : i ? j : k ? l : m; }"),
+  ]);
+  assert.deepEqual(compareArchitecture(before, after, targets), [
+    { file, metric: "cognitiveEstimate:count", before: 0, after: 1 },
+    { file, metric: "cognitiveEstimate:max", before: 0, after: 6 },
+    { file, metric: "cognitiveEstimate:total", before: 0, after: 6 },
+    { file, metric: "maxNesting:count", before: 0, after: 1 },
+    { file, metric: "maxNesting:max", before: 0, after: 2 },
+    { file, metric: "maxNesting:total", before: 0, after: 2 },
+  ]);
+});
+
+test("a normalized copy of a long function cannot claim the original's debt", () => {
+  const original = "server/worker.ts";
+  const copy = "server/another-worker.ts";
+  const longFunction = (name, callback) => {
+    const body = Array.from({ length: 80 }, (_, line) => `  ${callback}(${line});`).join("\n");
+    return `function ${name}(${callback}) {\n${body}\n}`;
+  };
+  const source = longFunction("work", "run");
+  const before = measuredReport([measured(original, source)]);
+  const after = measuredReport([measured(copy, longFunction("duplicate", "invoke")), measured(original, source)]);
+  assert.deepEqual(compareArchitecture(before, after, targets), [
+    { file: copy, metric: "lines:count", before: 0, after: 1 },
+    { file: copy, metric: "lines:max", before: 0, after: 7 },
+    { file: copy, metric: "lines:total", before: 0, after: 7 },
+  ]);
+});
 
 test("moving an unchanged function to another module carries its debt", () => {
   const before = report([withFns("server/a.ts", [shaped("big", 120), shaped("small", 10)])]);
@@ -90,6 +139,16 @@ test("renamed modules keep their debt, cycle edges and numbered-name history", (
   );
   assert.ok(compareArchitecture(before, after, targets).length > 0, "without rename information the move looks new");
   assert.deepEqual(compareArchitecture(before, after, targets, { renames: new Map([[a, a2]]) }), []);
+});
+
+test("renaming an ordinary module to a numbered filename introduces naming debt", () => {
+  const old = "server/worker.ts";
+  const file = "server/workerPart2.ts";
+  const before = report([row(old)]);
+  const after = report([row(file)]);
+  assert.deepEqual(compareArchitecture(before, after, targets, { renames: new Map([[old, file]]) }), [
+    { file, metric: "numbered-filename", before: 0, after: 1 },
+  ]);
 });
 
 test("moving a member of an existing clone group is not new duplication", () => {

@@ -9,6 +9,7 @@
     "Focused security readiness",
     "Analyze JavaScript / TypeScript",
     "Semgrep CE new-findings gate",
+    "Dependency Review",
     "actionlint",
     "zizmor",
     "Classified untranslated-text audit"
@@ -18,7 +19,6 @@
     "Main Certification"
   ],
   "retiredCompatibilityContexts": [
-    "Dependency Review",
     "ci/circleci: static-build",
     "ci/circleci: postgres-regression",
     "ci/circleci: backend-core-regression",
@@ -34,6 +34,7 @@
     "Semgrep CE new-findings gate": ".github/workflows/security.yml",
     "actionlint": ".github/workflows/pr-checks.yml",
     "zizmor": ".github/workflows/pr-checks.yml",
-    "Classified untranslated-text audit": ".github/workflows/pr-checks.yml"
+    "Classified untranslated-text audit": ".github/workflows/pr-checks.yml",
+    "Dependency Review": ".github/workflows/security.yml"
   }
 }

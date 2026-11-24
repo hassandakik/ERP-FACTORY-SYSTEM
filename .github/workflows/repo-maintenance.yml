@@ -57,13 +57,13 @@ jobs:
       dependency-toolchain-health-push: ${{ steps.filter.outputs.dependency-toolchain-health-push }}
     steps:
       - name: Checkout path filter
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci-path-filter.mjs
           sparse-checkout-cone-mode: false
       - name: Set up canonical Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24.22.2
       - name: Evaluate former workflow path filters (fails open)
@@ -366,6 +366,15 @@ jobs:
       EVENT_NAME: ${{ github.event_name }}
       HEAD_SHA: ${{ github.sha }}
     steps:
+      - name: Checkout protection policy validator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci-live-protection.mjs
+            config/pr-protection-policy.json
+          sparse-checkout-cone-mode: false
+
       - name: Set up Node.js 24.22.2
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -378,11 +387,13 @@ jobs:
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
+          import { validateLiveProtection } from "./scripts/ci-live-protection.mjs";
 
           const repo = process.env.REPOSITORY;
           const token = process.env.GH_TOKEN;
           const eventName = process.env.EVENT_NAME;
           const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+          const policy = JSON.parse(fs.readFileSync("config/pr-protection-policy.json", "utf8"));
           const headers = {
             Accept: "application/vnd.github+json",
             Authorization: `Bearer ${token}`,
@@ -411,24 +422,18 @@ jobs:
             );
           }
 
+          const protectionErrors = validateLiveProtection(rules, policy);
+          if (protectionErrors.length > 0) {
+            throw new Error(`Live main status-check policy drift:\n${protectionErrors.join("\n")}`);
+          }
+
           const ruleTypes = new Set(rules.map((rule) => rule.type));
-          const mandatoryRuleTypes = ["pull_request", "non_fast_forward", "deletion"];
+          const mandatoryRuleTypes = ["pull_request", "required_status_checks", "non_fast_forward", "deletion"];
           const missingRuleTypes = mandatoryRuleTypes.filter((type) => !ruleTypes.has(type));
           if (missingRuleTypes.length > 0) {
             throw new Error(`main ruleset is missing required rule(s): ${missingRuleTypes.join(", ")}`);
           }
-
-          const statusRules = rules.filter((rule) => rule.type === "required_status_checks");
-          if (statusRules.length > 0) {
-            const configuredContexts = statusRules.flatMap((rule) =>
-              Array.isArray(rule.parameters?.required_status_checks)
-                ? rule.parameters.required_status_checks.map((check) => check.context)
-                : [],
-            );
-            console.log(
-              `Main currently has ${configuredContexts.length} required status context(s); status checks are no longer part of the release-governance contract because automatic validation runs after merge on main.`,
-            );
-          }
+          console.log(`Main requires all ${policy.requiredContexts.length} policy contexts with strict status checks.`);
 
           if (eventName === "push") {
             if (event.forced === true) {

@@ -1,0 +1,123 @@
+# Scorecards publication requires job-scoped permissions and a single OIDC writer.
+name: Security Maintenance
+
+on:
+  push:
+    branches: [main]
+  branch_protection_rule:
+  schedule:
+    - cron: "41 5 * * 3"
+    - cron: "17 7 * * 2"
+    - cron: "37 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Select the checks to run
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - semgrep
+          - scorecards
+          - actions-quality
+
+permissions: {}
+
+concurrency:
+  group: security-maintenance-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full-audit:
+    name: Semgrep CE full repository audit
+    if: |-
+      github.actor != 'dependabot[bot]'
+      && (github.event.schedule == '41 5 * * 3' || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'semgrep')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: semgrep/semgrep:1.184.0@sha256:cc1b68266f267878b39739373ea9985b9a78e5d64497dd875c8de100b22695ed
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Audit complete repository
+        run: semgrep scan --config auto
+
+  analysis:
+    name: Scorecards analysis
+    if: |-
+      github.event_name == 'branch_protection_rule'
+      || github.event_name == 'push'
+      || github.event.schedule == '17 7 * * 2'
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'scorecards'))
+    runs-on: ubuntu-latest
+    permissions:
+      # Scorecard metadata reads must be explicit; do not use read-all.
+      contents: read
+      actions: read
+      checks: read
+      issues: read
+      pull-requests: read
+      security-events: write
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run OpenSSF Scorecard analysis
+        uses: ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e # v2.5.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+
+      - name: Upload SARIF artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scorecard-sarif
+          path: results.sarif
+          retention-days: 5
+
+      - name: Upload results to code scanning
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: results.sarif
+
+  zizmor:
+    name: zizmor
+    if: |-
+      github.event.schedule == '37 5 * * 1'
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality'))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Audit GitHub Actions security
+        # Pinned action resolves its own verified tool version; do not override it
+        # with a zizmor release that is not in the pinned action's digest list.
+        uses: zizmorcore/zizmor-action@85b2b9fb8e3325e7a23d7d0a9d7ba5ae0f999e3e
+        with:
+          inputs: .github
+          version: "latest"
+          persona: regular
+          min-severity: low
+          min-confidence: medium
+          online-audits: true

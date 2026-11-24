@@ -1,12 +1,9 @@
 // Architectural debt no-growth comparison between two census reports.
 //
 // Debt is compared per module, not as aggregate totals that can hide a
-// regression behind an unrelated improvement. Code that merely moves (a file
-// rename, a function moved to a sibling module, a Prettier reflow) keeps the
-// debt it already had: functions are identified by their identifier-normalized
-// body hash (`shape`), and file paths are mapped through git's rename list.
-// Debt can therefore neither grow in place nor be laundered by moving a
-// function, changing it, and calling the result new.
+// regression behind an unrelated improvement. A function can carry its debt
+// across a move or reflow when its body shape and non-line metrics match one
+// baseline occurrence. File paths are mapped through git's rename list.
 import { numberedModule } from "./architecture-ranking.mjs";
 
 const limits = {
@@ -30,10 +27,48 @@ function debt(functions, targets) {
 
 const applicationRows = (report) => report.records.filter((r) => r.category === "application");
 
-function shapes(report) {
-  const result = new Set();
-  for (const row of applicationRows(report)) for (const fn of row.functions) if (fn.shape) result.add(fn.shape);
-  return result;
+const structuralMetrics = Object.keys(limits).filter((metric) => metric !== "lines");
+
+function functionOccurrences(rows) {
+  return new Map(
+    [...rows].map(([file, row]) => [
+      file,
+      row.functions.map((fn) => ({ fn, structure: structuralMetrics.map((metric) => fn[metric]).join("\0") })),
+    ])
+  );
+}
+
+function matchFunctions(before, after) {
+  function match(keyFor) {
+    const available = new Map();
+    for (const [file, functions] of before) {
+      for (const occurrence of functions) {
+        if (occurrence.match || !occurrence.fn.shape) continue;
+        const key = keyFor(file, occurrence);
+        const candidates = available.get(key) ?? [];
+        candidates.push(occurrence);
+        available.set(key, candidates);
+      }
+    }
+    for (const [file, functions] of after) {
+      for (const occurrence of functions) {
+        if (occurrence.match || !occurrence.fn.shape) continue;
+        const previous = available.get(keyFor(file, occurrence))?.pop();
+        if (!previous) continue;
+        occurrence.match = previous;
+        previous.match = occurrence;
+      }
+    }
+  }
+
+  // Reserve in-place matches before considering moves. Within a module, pair
+  // the same named function first, including when its metrics have changed.
+  const namedBody = (file, fn) => [file, fn.shape, fn.name].join("\0");
+  match((file, { fn, structure }) => [namedBody(file, fn), structure].join("\0"));
+  match((file, { fn }) => namedBody(file, fn));
+  match((file, { fn, structure }) => [file, fn.shape, structure].join("\0"));
+  match((file, { fn }) => [file, fn.shape].join("\0"));
+  match((file, { fn, structure }) => [fn.shape, structure].join("\0"));
 }
 
 // Map a before-path to its after-path so edge sets compare like for like.
@@ -94,23 +129,25 @@ function cloneGroups(report) {
 export function compareArchitecture(before, after, targets, { renames = new Map() } = {}) {
   const findings = [];
   const previous = new Map(applicationRows(before).map((r) => [renamed(renames, r.file), r]));
-  const beforeShapes = shapes(before);
-  const afterShapes = shapes(after);
+  const current = new Map(applicationRows(after).map((r) => [r.file, r]));
+  const beforeFunctions = functionOccurrences(previous);
+  const afterFunctions = functionOccurrences(current);
+  matchFunctions(beforeFunctions, afterFunctions);
   const changed = (file, metric, oldValue, newValue) => {
     if (newValue > oldValue) findings.push({ file, metric, before: oldValue, after: newValue });
   };
-  for (const row of applicationRows(after)) {
-    const old = previous.get(row.file);
-    // Unchanged functions (by body shape) carry their debt wherever they live.
-    // The remaining functions are compared with the old module's functions
-    // that did not survive unchanged anywhere, i.e. the ones edited in place.
-    const fresh = row.functions.filter((fn) => !fn.shape || !beforeShapes.has(fn.shape));
-    const replaced = (old?.functions ?? []).filter((fn) => !fn.shape || !afterShapes.has(fn.shape));
+  for (const [file, functions] of afterFunctions) {
+    // Preserve line debt through reflow of matched functions. A change to
+    // parameters or complexity puts both occurrences back in the comparison.
+    const changedFunction = ({ match, structure }) => !match || match.structure !== structure;
+    const fresh = functions.filter(changedFunction).map(({ fn }) => fn);
+    const replaced = (beforeFunctions.get(file) ?? []).filter(changedFunction).map(({ fn }) => fn);
     const oldDebt = debt(replaced, targets);
     for (const [metric, value] of Object.entries(debt(fresh, targets))) {
-      changed(row.file, metric, oldDebt[metric], value);
+      changed(file, metric, oldDebt[metric], value);
     }
-    if (!old && numberedModule.test(row.file)) changed(row.file, "numbered-filename", 0, 1);
+    const old = previous.get(file);
+    changed(file, "numbered-filename", Number(numberedModule.test(old?.file ?? "")), Number(numberedModule.test(file)));
   }
   const rename = (file) => renamed(renames, file);
   for (const [metric, collect] of [["runtime-cycle-edge", cycleEdges], ["cross-layer-runtime-edge", layerEdges]]) {

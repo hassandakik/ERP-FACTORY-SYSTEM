@@ -74,6 +74,7 @@ describe("GitHub token permission boundaries", () => {
     expect(job(dependabot, "inspect")).toContain("dependabot/fetch-metadata");
     expect(job(dependabot, "enable-automerge")).toContain("pull-requests: write");
     expect(job(dependabot, "enable-automerge")).toContain("EXPECTED_HEAD_SHA");
+    expect(job(dependabot, "enable-automerge")).toContain('--match-head-commit "$EXPECTED_HEAD_SHA"');
   });
 
   it("limits CI repair and Scorecard token privileges to their required operations", () => {
@@ -83,7 +84,7 @@ describe("GitHub token permission boundaries", () => {
     const sweep = job(repair, "continue-sweep");
     expect(sweep).toContain("actions: write");
     expect(sweep).not.toContain("contents: write");
-    const scorecard = workflow("security");
+    const scorecard = workflow("security-maintenance");
     expect(scorecard).toContain("\npermissions: {}\n");
     // Scorecard publishing rejects the workflow if any other job holds id-token: write.
     expect(scorecard.match(/^\s+id-token: write\s*$/gm)).toHaveLength(1);
