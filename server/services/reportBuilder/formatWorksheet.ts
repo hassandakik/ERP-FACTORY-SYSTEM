@@ -23,7 +23,7 @@ export function columnLetter(column: number): string {
 const address = (row: number, col: number) => columnLetter(col) + row;
 const rangeRef = (r: CellRectangle) => address(r.top, r.left) + ":" + address(r.bottom, r.right);
 function roleAt(section: SectionRange, row: number): Role {
-  if (section.kind === "label") return "label";
+  if (section.kind !== "table") return "label";
   if (contains(section.header, row)) return "header";
   if (contains(section.footer, row)) return "footer";
   if (contains(section.empty, row)) return "empty";
@@ -100,7 +100,7 @@ export function formatWorksheet(sheet: PlannedWorksheet, styles: StyleRegistry, 
     if (source && !sample) fail("Every imported section requires a style sample");
     safeRuleTypes(config?.rules ?? [], section);
     if (source && sample) {
-      if (section.kind === "label" && !sample.labelRow ||
+      if (section.kind !== "table" && !sample.labelRow ||
           section.kind === "table" && (!sample.headerRow || !sample.detailRows?.length || (section.footer && !sample.footerRow))) fail("Incomplete imported style sample");
     }
     const checkedSamples = new Set<string>();

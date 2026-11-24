@@ -8,6 +8,7 @@ import {
 import { resolveLayoutDatasets } from "./layoutSnapshot";
 import { prepareLayoutTable, type PreparedTable } from "./layoutTable";
 import { freezeReportData } from "./snapshotProvenance";
+import { evaluateReportFormulas } from "./formulaEngine";
 
 export function rectanglesOverlap(a: CellRectangle, b: CellRectangle): boolean {
   return a.top <= b.bottom && a.bottom >= b.top && a.left <= b.right && a.right >= b.left;
@@ -60,7 +61,7 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       header: table ? rect(top, left, 1, width) : null,
       data, empty: table && !rowCount ? rect(top + 1, left, 1, width) : null,
       footer: table?.totals.size ? rect(bounds.bottom, left, 1, width) : null,
-      rowCount, columns: table?.fields.map((field, i) => ({
+      rowCount, recordIdentities: table?.rows.map((row) => ({ companyId: row.companyId, recordId: row.recordId })), columns: table?.fields.map((field, i) => ({
         field: field.key, type: field.type, column: left + i,
         data: data ? rect(data.top, left + i, rowCount, 1) : null,
       })) ?? [],
@@ -80,6 +81,7 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       if (right > left) merges.push(range.bounds);
       continue;
     }
+    if (section.kind === "formula") continue; // Calculated after every worksheet has resolved its ranges.
     if (section.kind !== "table") throw new WorksheetLayoutError("UNMAPPED_SECTION", "Section still needs mapping");
     const table = tables.get(section.key)!;
     section.columns.forEach((column, i) => cells.push({ row: top, column: left + i, value: column.header, type: "text", role: "header" }));
@@ -120,5 +122,6 @@ export function planReportWorksheets(input: unknown, snapshot: ReportSnapshot | 
       if (occupiedCells > L.occupiedCells) throw new WorksheetLayoutError("LAYOUT_LIMIT", "Report layout exceeds occupied cell budget");
     });
   });
-  return freezeReportData({ version: 1, origin: definition.origin, importReview: definition.importReview, snapshotSha256: snapshot?.metadata.sha256 ?? null, sheets, occupiedCells });
+  const calculated = evaluateReportFormulas(definition, sheets);
+  return freezeReportData({ version: 1, origin: definition.origin, importReview: definition.importReview, snapshotSha256: snapshot?.metadata.sha256 ?? null, sheets: calculated.sheets, occupiedCells, formulaResults: calculated.formulaResults });
 }

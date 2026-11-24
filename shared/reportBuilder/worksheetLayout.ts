@@ -17,7 +17,7 @@ export interface ColumnRange {
 }
 export interface SectionRange {
   readonly key: string;
-  readonly kind: "label" | "table";
+  readonly kind: "label" | "table" | "formula";
   readonly originalAnchor: { readonly row: number; readonly column: number };
   readonly bounds: CellRectangle;
   readonly header: CellRectangle | null;
@@ -26,6 +26,7 @@ export interface SectionRange {
   readonly footer: CellRectangle | null;
   readonly rowCount: number;
   readonly columns: readonly ColumnRange[];
+  readonly recordIdentities?: readonly { companyId: number; recordId: number }[];
 }
 export interface PlannedCell {
   readonly row: number;
@@ -49,11 +50,12 @@ export interface WorksheetPlan {
   readonly snapshotSha256: string | null;
   readonly sheets: readonly PlannedWorksheet[];
   readonly occupiedCells: number;
+  readonly formulaResults?: readonly { sheetKey: string; sectionKey: string; value: string; unit: import("./formulaDefinition").FormulaUnit }[];
 }
 export class WorksheetLayoutError extends Error {
   constructor(readonly code: "INVALID_TEMPLATE" | "MISSING_DATASET" | "SNAPSHOT_MISMATCH" |
     "UNMAPPED_SECTION" | "EMPTY_REQUIRED_TABLE" | "INVALID_FIELD" | "INVALID_TOTAL" |
-    "COLLISION" | "LAYOUT_LIMIT" | "UNSAFE_VALUE" | "IMPORT_STYLE_PENDING" | "FORMAT_CONFIG" | "FORMAT_LIMIT", message: string) {
+    "COLLISION" | "LAYOUT_LIMIT" | "UNSAFE_VALUE" | "IMPORT_STYLE_PENDING" | "FORMAT_CONFIG" | "FORMAT_LIMIT" | "FORMULA_REFERENCE" | "FORMULA_UNIT" | "FORMULA_VALUE" | "FORMULA_LIMIT" | "FORMULA_CYCLE", message: string) {
     super(message);
     this.name = "WorksheetLayoutError";
   }

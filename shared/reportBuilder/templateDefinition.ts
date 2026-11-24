@@ -2,6 +2,8 @@ import { z } from "zod";
 import { REPORT_SOURCE_IDS, REPORT_ACCOUNT_KINDS, REPORT_SOURCE_LIMITS, reportSourceRequestSchema } from "./dataSources";
 import { reportSnapshotRequestSchema } from "./snapshot";
 import { worksheetFormattingSchema } from "./worksheetFormatting";
+import { reportFormulaSchema } from "./formulaDefinition";
+import { formulaGraphIssues } from "./formulaGraph";
 
 export const TEMPLATE_DEFINITION_VERSION = 1;
 export const TEMPLATE_LIMITS = { sheets: 32, sections: 128, bindings: 64, bytes: 1024 * 1024, versions: 1000 } as const;
@@ -57,6 +59,7 @@ const section = z.discriminatedUnion("kind", [
     footerLabel: z.string().trim().min(1).max(200).default("Total"),
     emptyLabel: z.string().trim().min(1).max(200).default("No records"),
   }).strict(),
+  z.object({ key: templateKey, kind: z.literal("formula"), anchor, placement: placement.optional(), formula: reportFormulaSchema }).strict(),
   z.object({ key: templateKey, kind: z.literal("pending"), anchor, placement: placement.optional(), label: z.string().trim().min(1).max(200) }).strict(),
 ]);
 
@@ -124,6 +127,7 @@ export const templateDefinitionSchema = z.object({
       }
     }
   }
+  for (const message of formulaGraphIssues(value.worksheets)) issue(message);
   // Validate source contracts independently of the future run date.
   for (const b of value.bindings) {
     const date = b.period.mode === "report-date" && b.period.from ? b.period.from : "2099-12-31";
