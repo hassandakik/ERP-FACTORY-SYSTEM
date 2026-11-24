@@ -11,6 +11,42 @@ export type DeliveryRow = {
   attempt_count: number;
 };
 
+async function propagateUnconfirmedPrimary(item: DeliveryRow, primary: { status: string; attempt_count: number }, MAX_ATTEMPTS: number): Promise<void> {
+  if (primary.status === "failed" && primary.attempt_count >= MAX_ATTEMPTS) {
+    await pool.query(
+      "WITH alias AS (UPDATE stock_transfer_order_approval_deliveries d " +
+      "SET status='failed',attempt_count=$3,available_at=clock_timestamp()+interval '100 years'," +
+      "last_error='Same WhatsApp chat as approval group; its upload exhausted safe retries'," +
+      "updated_at=clock_timestamp() " +
+      "WHERE d.id=$1 AND d.company_id=$2 AND d.status IN ('pending','failed') " +
+      "AND EXISTS (SELECT 1 FROM stock_transfer_order_approval_deliveries p " +
+      "WHERE p.company_id=d.company_id AND p.batch_id=d.batch_id " +
+      "AND p.recipient_kind='approval_group' AND p.status='failed' AND p.attempt_count >= $3) " +
+      "RETURNING d.id,d.company_id,d.batch_id) " +
+      "INSERT INTO stock_transfer_order_approval_events(company_id,batch_id,event_type,details) " +
+      "SELECT company_id,batch_id,'delivery_failed'," +
+      "jsonb_build_object('deliveryId',id,'recipientKind','destination','reason','same_chat_primary_failed') FROM alias",
+      [item.id,item.company_id,MAX_ATTEMPTS]
+    );
+  }
+  if (primary.status === "uncertain") {
+    await pool.query(
+      "WITH alias AS (UPDATE stock_transfer_order_approval_deliveries d " +
+      "SET status='uncertain',last_error='Same chat as approval group; first send is uncertain'," +
+      "updated_at=clock_timestamp() " +
+      "WHERE d.id=$1 AND d.company_id=$2 AND d.status IN ('pending','failed') " +
+      "AND EXISTS (SELECT 1 FROM stock_transfer_order_approval_deliveries p " +
+      "WHERE p.company_id=d.company_id AND p.batch_id=d.batch_id " +
+      "AND p.recipient_kind='approval_group' AND p.status='uncertain') " +
+      "RETURNING d.id,d.company_id,d.batch_id) " +
+      "INSERT INTO stock_transfer_order_approval_events(company_id,batch_id,event_type,details) " +
+      "SELECT company_id,batch_id,'delivery_uncertain'," +
+      "jsonb_build_object('deliveryId',id,'recipientKind','destination','reason','same_chat_primary_uncertain') FROM alias",
+      [item.id,item.company_id]
+    );
+  }
+}
+
 export async function recordSameChatAlias(item: DeliveryRow, MAX_ATTEMPTS: number): Promise<boolean> {
   if (item.recipient_kind !== "destination") return false;
   // An alias must still match the immutable destination selected when the
@@ -70,39 +106,7 @@ export async function recordSameChatAlias(item: DeliveryRow, MAX_ATTEMPTS: numbe
     return true;
   }
   if (primary.status !== "accepted" || !primary.provider_message_id) {
-    if (primary.status === "failed" && primary.attempt_count >= MAX_ATTEMPTS) {
-      await pool.query(
-        "WITH alias AS (UPDATE stock_transfer_order_approval_deliveries d " +
-        "SET status='failed',attempt_count=$3,available_at=clock_timestamp()+interval '100 years'," +
-        "last_error='Same WhatsApp chat as approval group; its upload exhausted safe retries'," +
-        "updated_at=clock_timestamp() " +
-        "WHERE d.id=$1 AND d.company_id=$2 AND d.status IN ('pending','failed') " +
-        "AND EXISTS (SELECT 1 FROM stock_transfer_order_approval_deliveries p " +
-        "WHERE p.company_id=d.company_id AND p.batch_id=d.batch_id " +
-        "AND p.recipient_kind='approval_group' AND p.status='failed' AND p.attempt_count >= $3) " +
-        "RETURNING d.id,d.company_id,d.batch_id) " +
-        "INSERT INTO stock_transfer_order_approval_events(company_id,batch_id,event_type,details) " +
-        "SELECT company_id,batch_id,'delivery_failed'," +
-        "jsonb_build_object('deliveryId',id,'recipientKind','destination','reason','same_chat_primary_failed') FROM alias",
-        [item.id,item.company_id,MAX_ATTEMPTS]
-      );
-    }
-    if (primary.status === "uncertain") {
-      await pool.query(
-        "WITH alias AS (UPDATE stock_transfer_order_approval_deliveries d " +
-        "SET status='uncertain',last_error='Same chat as approval group; first send is uncertain'," +
-        "updated_at=clock_timestamp() " +
-        "WHERE d.id=$1 AND d.company_id=$2 AND d.status IN ('pending','failed') " +
-        "AND EXISTS (SELECT 1 FROM stock_transfer_order_approval_deliveries p " +
-        "WHERE p.company_id=d.company_id AND p.batch_id=d.batch_id " +
-        "AND p.recipient_kind='approval_group' AND p.status='uncertain') " +
-        "RETURNING d.id,d.company_id,d.batch_id) " +
-        "INSERT INTO stock_transfer_order_approval_events(company_id,batch_id,event_type,details) " +
-        "SELECT company_id,batch_id,'delivery_uncertain'," +
-        "jsonb_build_object('deliveryId',id,'recipientKind','destination','reason','same_chat_primary_uncertain') FROM alias",
-        [item.id,item.company_id]
-      );
-    }
+    await propagateUnconfirmedPrimary(item, primary, MAX_ATTEMPTS);
     return true; // Always wait for primary rather than send a duplicate.
   }
   await pool.query(

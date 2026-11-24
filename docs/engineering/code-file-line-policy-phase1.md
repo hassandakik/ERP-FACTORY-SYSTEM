@@ -100,7 +100,7 @@ feature work, where it can be done without artificial fragmentation.
 3. Regression safety foundation — focused suite manifest and evidence gate implemented; execution and gap review pending.
 4. Backend God-file elimination — SMTP and approved WhatsApp workbook/alias extraction implemented; financial refactors blocked pending census and regression evidence.
 5. Frontend God-file elimination — initial dispatch dashboard presentation extraction implemented; full census and verification pending.
-6. God-function elimination — pending.
+6. God-function elimination — initial same-chat delivery function decomposition implemented; census and regression verification pending.
 7. God-module and dependency restructuring — pending.
 8. Naming and file organization — pending.
 9. Duplication and unnecessary abstraction cleanup — pending.
@@ -133,3 +133,7 @@ The delivery worker retains scheduling, feature flags, maintenance scope, claim 
 ### Phase 5 initial slice
 
 Dispatch order dashboard summary, charges and manual ERP PO file panels have been extracted without changing hooks, requests, state, callbacks, visible text or DOM structure. Added focused UI behavioral tests and retained the existing source contract through module-family reading. Remaining frontend candidates need census evidence and individual review. Phase 4 remains open.
+
+### Phase 6 initial slice
+
+Extracted unconfirmed primary delivery propagation from recordSameChatAlias into a focused helper, retaining the existing SQL, attempt limits, branch order and no-duplicate-send return. Existing worker database and phase contracts remain the regression targets. Full function census and sensitive financial baseline remain outstanding; no claim of complete elimination.
