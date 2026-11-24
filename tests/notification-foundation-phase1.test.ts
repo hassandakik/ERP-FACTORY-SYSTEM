@@ -1,6 +1,49 @@
-import { describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
+import { describe, expect, it, vi } from "vitest";
+import { pool } from "../server/db";
 import { dispatchNotification, NOTIFICATION_EVENT_TYPES } from "../server/lib/notificationService";
-import { withNotificationWorld } from "./helpers/notificationFixture";
+import { processPendingWebPush } from "../server/services/notificationPushDelivery";
+import { configureTestPush, withNotificationWorld } from "./helpers/notificationFixture";
+
+// Exercise the inbox and durable delivery writes without starting a provider worker.
+vi.mock("../server/services/notificationPushDelivery", () => ({
+  processPendingWebPush: vi.fn(async () => {}),
+  startWebPushRetryWorker: vi.fn(),
+}));
+
+async function withConcurrentRecipient(work: (holder: PoolClient, companyId: number, userId: string) => Promise<void>) {
+  // The dispatchers use separate sessions, so they need a committed fixture.
+  const holder = await pool.connect();
+  try {
+    const tag = `NT${randomUUID().replaceAll("-", "").slice(0, 12)}`;
+    const fixture = await holder.query<{ company_id: number; user_id: string }>(
+      `WITH company AS (INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id),
+            recipient AS (INSERT INTO users (username, password) VALUES ($1, 'test-only') RETURNING id),
+            membership AS (INSERT INTO user_company_roles (company_id, user_id, role)
+                           SELECT company.id, recipient.id, 'Admin' FROM company, recipient),
+            rule AS (INSERT INTO notification_rules (company_id, recipient_user_id, event_type)
+                     SELECT company.id, recipient.id, 'LOADING_STARTED' FROM company, recipient)
+       SELECT company.id AS company_id, recipient.id AS user_id FROM company, recipient`,
+      [tag]
+    );
+    const { company_id: companyId, user_id: userId } = fixture.rows[0];
+    try {
+      await work(holder, companyId, userId);
+    } finally {
+      await holder.query(
+        `WITH inbox AS (DELETE FROM notifications WHERE company_id = $1 AND recipient_user_id = $2),
+              rules AS (DELETE FROM notification_rules WHERE company_id = $1 AND recipient_user_id = $2),
+              membership AS (DELETE FROM user_company_roles WHERE company_id = $1 AND user_id = $2),
+              recipient AS (DELETE FROM users WHERE id = $2)
+         DELETE FROM companies WHERE id = $1`,
+        [companyId, userId]
+      );
+    }
+  } finally {
+    holder.release();
+  }
+}
 
 describe("company-scoped notification foundation", () => {
   it("replaces only active-company rules and refuses foreign or inactive recipients atomically", () =>
@@ -127,6 +170,91 @@ describe("company-scoped notification foundation", () => {
       expect(
         await w.rows("SELECT count(*)::int AS count FROM notifications WHERE company_id = $1", [w.companyId])
       ).toEqual([{ count: 1 }]);
+    }));
+
+  it("serializes concurrent unkeyed deliveries for the same recipient and entity", () =>
+    withConcurrentRecipient(async (holder, companyId, userId) => {
+      const event = {
+        companyId,
+        eventType: NOTIFICATION_EVENT_TYPES.LOADING_STARTED,
+        entityType: "customer_order",
+        entityId: 42,
+        title: "Loading",
+        message: "Loading",
+      };
+      const identity = [companyId, userId, event.eventType, event.entityType, event.entityId, ""].join(":");
+      await holder.query("SELECT pg_advisory_lock(hashtextextended($1, 0))", [identity]);
+      const dispatches = Promise.all([dispatchNotification(event), dispatchNotification(event)]);
+      try {
+        // Both real dispatcher transactions must be waiting on this session's exact key.
+        await vi.waitFor(
+          async () => {
+            const waiters = await holder.query<{ count: number }>(
+              `SELECT count(DISTINCT waiting.pid)::int AS count
+             FROM pg_locks held JOIN pg_locks waiting USING (locktype, database, classid, objid, objsubid)
+             WHERE held.locktype = 'advisory' AND held.pid = pg_backend_pid() AND held.granted AND NOT waiting.granted`
+            );
+            expect(waiters.rows[0].count).toBe(2);
+          },
+          { timeout: 5000 }
+        );
+      } finally {
+        await holder.query("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [identity]);
+        await dispatches;
+      }
+      const inbox = await holder.query(
+        "SELECT entity_id, idempotency_key FROM notifications WHERE company_id = $1 AND recipient_user_id = $2",
+        [companyId, userId]
+      );
+      expect(inbox.rows).toEqual([{ entity_id: event.entityId, idempotency_key: null }]);
+    }));
+
+  it("rolls back the inbox write on outbox insertion failure and permits a retry", () =>
+    withNotificationWorld(async (w) => {
+      const device = configureTestPush();
+      await w.rows(
+        "INSERT INTO notification_push_subscriptions (user_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4)",
+        [w.userId, device.endpoint, device.keys.p256dh, device.keys.auth]
+      );
+      const event = {
+        companyId: w.companyId,
+        eventType: NOTIFICATION_EVENT_TYPES.ERP_VOUCHER_CREATED,
+        title: "Created",
+        message: "Created",
+        idempotencyKey: "outbox-failure-retry",
+      };
+      await w.rows("INSERT INTO notification_rules (company_id, event_type, recipient_user_id) VALUES ($1, $2, $3)", [
+        w.companyId,
+        event.eventType,
+        w.userId,
+      ]);
+      // Only this fixture connection sees the shadow table. Sequence advancement
+      // survives savepoint rollback and proves the INSERT reached its failing check.
+      await w.rows("CREATE TEMP SEQUENCE notification_outbox_attempt");
+      await w.rows(
+        `CREATE TEMP TABLE notification_push_deliveries (
+           LIKE public.notification_push_deliveries INCLUDING DEFAULTS,
+           CHECK (nextval('pg_temp.notification_outbox_attempt') < 0)
+         ) ON COMMIT DROP`
+      );
+      const wake = vi.mocked(processPendingWebPush);
+      wake.mockClear();
+      await dispatchNotification(event);
+      expect(await w.rows("SELECT is_called FROM pg_temp.notification_outbox_attempt")).toEqual([{ is_called: true }]);
+      expect(await w.rows("SELECT id FROM notifications WHERE company_id = $1", [w.companyId])).toEqual([]);
+      expect(wake).not.toHaveBeenCalled();
+
+      await w.rows("DROP TABLE pg_temp.notification_push_deliveries");
+      await dispatchNotification(event);
+      expect(
+        await w.rows(
+          `SELECT n.recipient_user_id, d.status FROM notifications n
+         JOIN notification_push_deliveries d ON d.notification_id = n.id
+         WHERE n.company_id = $1`,
+          [w.companyId]
+        )
+      ).toEqual([{ recipient_user_id: w.userId, status: "pending" }]);
+      expect(wake).toHaveBeenCalledOnce();
     }));
 
   it("retains the five established event names", () => {

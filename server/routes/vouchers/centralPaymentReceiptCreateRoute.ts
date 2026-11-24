@@ -215,7 +215,7 @@ async function createCentralPaymentReceipt(req: Request, res: Response, next: Ne
     let whatsapp: Awaited<ReturnType<typeof paymentReceiptWhatsAppPrompt>> = { prompt: false };
 
     if (!posted.replayed) {
-      whatsapp = await paymentReceiptWhatsAppPrompt(companyId, posted.voucher.id, req.body, "create");
+      whatsapp = await paymentReceiptWhatsAppPrompt(companyId, posted.voucher.id, body, req.body.voucherType, "create");
 
       triggerIntercompanyNotifications(
         companyId,

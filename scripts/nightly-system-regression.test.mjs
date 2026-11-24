@@ -126,7 +126,28 @@ test("reviewable training videos narrate every visible control as H.264 + AAC MP
 
 test("the recording workflow installs the offline narration voice with pinned checksums", () => {
   const workflow = read(".github/workflows/training-videos.yml");
-  assert.ok(workflow.includes("piper-tts==1.8.0"));
+  assert.match(
+    workflow,
+    /^\s+python3 -m pip install[^\n]*--require-hashes\s+-r\s+\.github\/requirements\/training-voice\.txt\s*$/m,
+    "the workflow installs the hash-verified voice requirements"
+  );
+  const requirements = read(".github/requirements/training-voice.txt");
+  const piper = requirements.match(
+    /^piper-tts==([^\s]+)[^\n]*\n((?:[ \t]+--hash=sha256:[a-f0-9]{64}[^\n]*\n)+)/m
+  );
+  assert.ok(piper, "Piper is version-pinned with SHA-256 hashes in the installed manifest");
+  assert.equal(piper[1], "1.8.0");
+  assert.deepEqual(
+    Array.from(piper[2].matchAll(/--hash=sha256:([a-f0-9]{64})/g), ([, hash]) => hash).sort(),
+    [
+      "25b4d3f31ff70c8fa7151908e00aaa5650cbdf16bca8fcf21299f3941b89a7d3",
+      "33e7425933e9290fe651ae127916ed1ca6104cfa3d94e9049295dd3a5c449382",
+      "3f60c1917de6d8e8033f395878ad3f88f6dfee88a8b05f98971a275f76a38484",
+      "5da9bfdb05dfe15da3536859d422e605483ffa6d2b3ec2c5b9593bae6b5aa6a4",
+      "830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904",
+      "98c7dd791b2be0f8732e5c9cefd86c54200ac0360e43c643c937bf18ac0e941a",
+    ]
+  );
   assert.ok(workflow.includes("TRAINING_TTS_MODEL"));
   assert.ok(workflow.includes("sha256sum -c"), "voice files are verified before use");
   assert.ok(workflow.includes("4ba07d8549906668ee855fd9abf9faf66c5db74742712ff026a159f7277fca9f"), "en_US-lessac-medium.onnx checksum");
