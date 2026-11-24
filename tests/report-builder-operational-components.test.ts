@@ -276,16 +276,42 @@ describe("operational components", () => {
     }
     expect(() => allocateDutyEstimate([{ ...rows[0], dutyFee: null }], balance("0"), duties, day)).toThrow();
   });
-  it("accepts scale-four Supplier Partner duty fees that are exact cents and refuses sub-cent fees", () => {
-    const rows = [deriveLogisticsRow(row(1), duties, day)];
-    const exact = allocateDutyEstimate([{ ...rows[0], dutyFee: "100.0000" }], balance("0"), duties, day);
-    const text = allocateDutyEstimate([{ ...rows[0], dutyFee: "100.00" }], balance("0"), duties, day);
-    expect(exact.map((r) => [r.estimatedClearedUsd, r.estimatedRemainingUsd])).toEqual(
-      text.map((r) => [r.estimatedClearedUsd, r.estimatedRemainingUsd])
-    );
-    expect(() => allocateDutyEstimate([{ ...rows[0], dutyFee: "100.0050" }], balance("0"), duties, day)).toThrow(
-      "whole number of cents"
-    );
+  it("accepts exact-cent duty fees whatever their stored scale, without rounding", () => {
+    const base = deriveLogisticsRow(row(1), duties, day);
+    const outcome = (fee: string) =>
+      allocateDutyEstimate([{ ...base, dutyFee: fee }], balance("0"), duties, day).map((r) => [
+        r.estimatedClearedUsd,
+        r.estimatedRemainingUsd,
+      ]);
+    expect(outcome("100.0000")).toEqual(outcome("100.00"));
+    expect(outcome("100.1200")).toEqual(outcome("100.12"));
+    expect(outcome("0.0000")).toEqual(outcome("0.00"));
+  });
+  it("keeps mixed ERP and SP FIFO totals identical when SP fees arrive at scale four", () => {
+    const expected = [
+      ["erp", "50.00", "50.00"],
+      ["sp", "0.00", "100.00"],
+    ];
+    const completed = (data: ReturnType<typeof sources>) =>
+      prepare(definition("duties"), data)
+        .rows.filter((r) => r.stage === "completed")
+        .map((r) => [r.sourceKind, r.estimatedClearedUsd, r.estimatedRemainingUsd]);
+    expect(completed(sources())).toEqual(expected);
+    const scaleFour = sources(undefined, [{ ...spRow, dutyFee: "100.0000" }]);
+    expect(completed(scaleFour)).toEqual(expected);
+  });
+  it("fails closed on sub-cent, negative, malformed, oversized and missing duty fees", () => {
+    const base = deriveLogisticsRow(row(1), duties, day);
+    const allocate = (fee: string | null) =>
+      allocateDutyEstimate([{ ...base, dutyFee: fee }], balance("0"), duties, day);
+    for (const fee of ["100.0001", "0.0010", "100.0050"]) {
+      expect(() => allocate(fee), fee).toThrow("whole number of cents");
+    }
+    expect(() => allocate("-100.00")).toThrow("Unsupported duty fee currency or sign");
+    for (const fee of ["", "abc", "1e2", "100.", ".50", "100,00", " 100.00", "1".repeat(61)]) {
+      expect(() => allocate(fee), JSON.stringify(fee)).toThrow("Missing or invalid duty amount");
+    }
+    expect(() => allocate(null)).toThrow("missing duty fee evidence");
   });
   it("prevents duty allocation based on a selected subset of containers", () => {
     const def = definition("duties");
