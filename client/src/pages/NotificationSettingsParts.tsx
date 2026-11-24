@@ -24,6 +24,9 @@ export const GROUP_COLORS: Record<string, string> = {
   Accounting: "text-emerald-500",
   Inventory: "text-amber-500",
   Purchasing: "text-blue-500",
+  Production: "text-emerald-500",
+  Dispatch: "text-blue-500",
+  Attendance: "text-amber-500",
 };
 
 export function initials(name: string) {
