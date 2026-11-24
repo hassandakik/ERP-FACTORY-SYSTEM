@@ -6,6 +6,8 @@ import {getDatabaseScopeRuntimeContext} from "../security/databaseScopeRuntimeCo
 import {getCompanyRequestRuntimeContext} from "../security/companyRequestRuntimeContext";
 import {pilotActorEnabled,pilotMembershipAllowed} from "./pilotPolicy";
 import {TemplateError} from "./templateAccess";
+import {reportApiStore} from "./reportApiStorage";
+import {downloadGeneratedReport} from "./reportRunRead";
 import type {DeliveryGrant} from "./deliveryAccess";
 import type {AccountPickerGrant} from "./accountPickerAccess";
 import type {ScheduleGrant} from "./scheduleService";
@@ -30,9 +32,10 @@ export async function makeReportApiGrant(actorId:string,ownerId:number):Promise<
   if(!request||request.userId!==actorId||request.companyId!==ownerId||request.role!=="Developer"||!await checkPilotCompany(actorId,ownerId))throw new TemplateError("FORBIDDEN","Report pilot unavailable");
   const owner=async(id:number)=>id===ownerId&&await checkPilotCompany(actorId,ownerId);
   const sourceCompany=async(id:number)=>await owner(ownerId)&&await checkPilotCompany(actorId,id);
-  return {
+  const validatedOutputEnabled=()=>process.env.REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED==="true";
+  const grant:ReportApiGrant={
     actorId,
-    canManage:async(_action,id)=>owner(id),
+    canManage:async(action,id)=>(action!=="publish"||validatedOutputEnabled())&&await owner(id),
     canUseArtifact:async(id)=>owner(id),
     canBindSource:async(id,binding)=>REPORT_SOURCE_IDS.includes(binding.source)&&await sourceCompany(id),
     canRead:async(source,id,selection)=>REPORT_SOURCE_IDS.includes(source)&&selection.source===source&&selection.companyIds.includes(id)&&await sourceCompany(id),
@@ -41,7 +44,7 @@ export async function makeReportApiGrant(actorId:string,ownerId:number):Promise<
     canReadAccount:async(account)=>REPORT_ACCOUNT_KINDS.includes(account.accountKind)&&await sourceCompany(account.companyId),
     canManageGroup:async(_action,id)=>owner(id),
     canWriteManualInput:async(id)=>owner(id),
-    canGenerate:async(id,_template,mode)=>mode==="preview"&&await owner(id),
+    canGenerate:async(id,_template,mode)=>(mode==="preview"||mode==="manual"&&validatedOutputEnabled())&&await owner(id),
     canReadRun:async(id)=>owner(id),
     canDownloadRun:async(id)=>owner(id),
     canManageSchedule:async(_action,id)=>owner(id),
@@ -50,7 +53,13 @@ export async function makeReportApiGrant(actorId:string,ownerId:number):Promise<
     canConfigureRecipients:async(id)=>owner(id),
     canDeliverReport:async()=>false,
     canRetryDelivery:async()=>false,
-    // No validation bypass: publish, manual generation and automated delivery
-    // remain unavailable until Phase 23 and reviewed audience/worker policies.
+    validateForPublish:async input=>{
+      if(!validatedOutputEnabled()||!await owner(input.companyId))return {ok:false};
+      const file=await downloadGeneratedReport({runId:input.previewRunId},grant,await reportApiStore());
+      return {ok:file.sha256===input.artifactSha256};
+    },
+    validateGenerated:async({command})=>({ok:command.mode==="manual"&&validatedOutputEnabled()&&await owner(ownerId),issues:[]}),
+    // Scheduling and delivery stay denied pending separate audience/worker policy.
   };
+  return grant;
 }

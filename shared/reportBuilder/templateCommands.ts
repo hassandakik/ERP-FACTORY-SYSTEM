@@ -16,7 +16,7 @@ export const saveTemplateDraftSchema = z.object({
   sourceArtifactId: uuid.nullable(),
 }).strict();
 
-export const publishTemplateSchema = z.object({ templateId: uuid, expectedLatestVersionId: uuid }).strict();
+export const publishTemplateSchema = z.object({ templateId: uuid, expectedLatestVersionId: uuid, previewRunId: uuid, acknowledgeWarnings:z.boolean().default(false) }).strict();
 
 export const copyTemplateSchema = z.object({
   templateId: uuid, sourceVersionId: uuid, name, retentionDays: retention.optional(),

@@ -31,7 +31,7 @@ const command=<T extends z.ZodType>(schema:T)=>({query:emptyQuery,body:z.strictO
 // Exact manifest-declared paths, no dynamic operation dispatch. Nested input
 // keeps explicit source company choices separate from the active owner company.
 export function registerReportBuilderRoutes(app:Express){
-  app.post("/api/report-builder/catalog",requireAuth,validateRequest(command(empty)),reportAction(empty,async(_input,grant)=>({companies:await listAccountPickerCompanies(grant),sources:listReportSourceDescriptors()})));
+  app.post("/api/report-builder/catalog",requireAuth,validateRequest(command(empty)),reportAction(empty,async(_input,grant)=>({companies:await listAccountPickerCompanies(grant),sources:listReportSourceDescriptors(),validatedOutputEnabled:process.env.REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED==="true"})));
   app.post("/api/report-builder/templates/list",requireAuth,validateRequest(command(templateListSchema)),reportAction(templateListSchema,listReportTemplates));
   app.post("/api/report-builder/templates/create",requireAuth,validateRequest(command(createTemplateSchema)),reportAction(createTemplateSchema,createReportTemplate));
   app.post("/api/report-builder/templates/save",requireAuth,validateRequest(command(saveTemplateDraftSchema)),reportAction(saveTemplateDraftSchema,saveReportTemplateDraft));

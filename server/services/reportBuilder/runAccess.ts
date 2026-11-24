@@ -7,6 +7,7 @@ import { authorizeDefinition, templateContext, TemplateError, type TemplateGrant
 import { TemplateRepository, readDefinition } from "./templateRepository";
 import { authorizeReportSource, type ReportSourceGrant } from "./sourceEngine";
 import { sha256 } from "./snapshotProvenance";
+import {qualityMatches} from "@shared/reportBuilder/quality";
 import type { ReportSnapshot } from "@shared/reportBuilder/snapshot";
 import type { WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
 import type { ReportGenerationIssue } from "@shared/reportBuilder/generationCommands";
@@ -65,6 +66,6 @@ export async function loadReadableRun(runId:string,grant:ReportRunGrant,download
   if(typeof grant.canUseArtifact!=="function"||await grant.canUseArtifact(scope.companyId,run.artifactId)!==true)throw new TemplateError("FORBIDDEN","Report artifact permission denied");
   const [artifact]=await db.select().from(reportArtifacts).where(and(eq(reportArtifacts.companyId,scope.companyId),eq(reportArtifacts.id,run.artifactId))).limit(1);
   if(!artifact||artifact.kind!=="generated"||artifact.deletedAt||!artifact.expiresAt||artifact.expiresAt.getTime()<=Date.now()||
-    artifact.sha256!==run.snapshotMetadata.artifactSha256)throw new TemplateError("NOT_FOUND","Report artifact unavailable");
+    artifact.sha256!==run.snapshotMetadata.artifactSha256||!qualityMatches(run.snapshotMetadata,artifact.sha256))throw new TemplateError("NOT_FOUND","Report artifact unavailable");
   return {run,artifact,context:loaded.context as TemplateContext};
 }

@@ -22,7 +22,7 @@ export interface TemplateGrant {
   canBindSource(companyId: number, binding: TemplateBinding): Promise<boolean>;
   // Required future validation integration; absent means publishing is disabled.
   validateForPublish?(input: { companyId: number; templateId: string; versionId: string;
-    definition: TemplateDefinition; sourceArtifactId: string | null }): Promise<{ ok: boolean }>;
+    definition: TemplateDefinition; sourceArtifactId: string | null; previewRunId:string; artifactSha256:string }): Promise<{ ok: boolean }>;
 }
 export interface TemplateContext { companyId: number; actorId: string; grant: TemplateGrant }
 

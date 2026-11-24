@@ -7,6 +7,8 @@ import { blankTemplateDefinition } from "@shared/reportBuilder/templateDefinitio
 import { authorizeDefinition, parseCommand, templateContext, TemplateError, type TemplateGrant } from "./templateAccess";
 import { TemplateRepository, readDefinition, assertDefinitionSize, summarizeVersion, type TemplateRow, type VersionRow } from "./templateRepository";
 import { templateReadinessIssues } from "./templateValidation";
+import {readPublicationEvidence} from "./publicationQuality";
+import {sha256} from "./snapshotProvenance";
 
 function active(row: TemplateRow): void {
   if (row.archived) throw new TemplateError("ARCHIVED", "Archived template must be restored first");
@@ -73,10 +75,12 @@ export async function publishReportTemplate(input: unknown, grant: TemplateGrant
     await authorizeDefinition(context, definition);
     await repo.validateArtifact(definition, latest.sourceArtifactId);
     if (templateReadinessIssues(definition).length) throw new TemplateError("NOT_READY", "Template has unresolved sections or bindings");
-    return { latest, definition };
+    const proofInput={templateId:template.id,versionId:latest.id,previewRunId:command.previewRunId,acknowledgeWarnings:command.acknowledgeWarnings,definitionSha256:sha256(JSON.stringify(definition))};
+    const proof=await readPublicationEvidence(tx,context,proofInput);
+    return { latest, definition,proof,proofInput };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
   const verdict = await validate({ companyId: context.companyId, templateId: command.templateId, versionId: candidate.latest.id,
-    definition: structuredClone(candidate.definition), sourceArtifactId: candidate.latest.sourceArtifactId });
+    definition: structuredClone(candidate.definition), sourceArtifactId: candidate.latest.sourceArtifactId,previewRunId:candidate.proof.runId,artifactSha256:candidate.proof.artifactSha256 });
   if (verdict?.ok !== true) throw new TemplateError("NOT_READY", "Template did not pass publication validation");
   const freshContext = await templateContext(grant, "publish", command.templateId);
   if (freshContext.companyId !== context.companyId || freshContext.actorId !== context.actorId) throw new TemplateError("FORBIDDEN", "Template principal changed");
@@ -92,9 +96,11 @@ export async function publishReportTemplate(input: unknown, grant: TemplateGrant
     }
     await authorizeDefinition(freshContext, candidate.definition);
     await repo.validateArtifact(candidate.definition, latest.sourceArtifactId);
+    const proof=await readPublicationEvidence(tx,freshContext,candidate.proofInput,true);
+    if(proof.artifactId!==candidate.proof.artifactId||proof.artifactSha256!==candidate.proof.artifactSha256||JSON.stringify(proof.quality)!==JSON.stringify(candidate.proof.quality))throw new TemplateError("CONFLICT","Publication proof changed");
     const published = await repo.publish(latest);
     await repo.updateTemplate(template);
-    await repo.audit(template.id, "published", { versionId: published.id, versionNo: published.versionNo });
+    await repo.audit(template.id, "published", { versionId: published.id, versionNo: published.versionNo,previewRunId:proof.runId,artifactSha256:proof.artifactSha256,qualityVersion:proof.quality.version,warningCount:proof.quality.warningCount,acknowledgedWarnings:command.acknowledgeWarnings });
     // Schedules remain pinned to their existing version.
     return summarizeVersion(published);
   });

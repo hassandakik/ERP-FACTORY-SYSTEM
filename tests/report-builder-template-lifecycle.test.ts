@@ -21,6 +21,7 @@ vi.mock("../server/services/reportBuilder/templateRepository", () => ({
   assertDefinitionSize: vi.fn(),
   summarizeVersion: ({ definition: _d, sourceArtifactId: _a, ...rest }: Record<string, unknown>) => rest,
 }));
+vi.mock("../server/services/reportBuilder/publicationQuality",()=>({readPublicationEvidence:vi.fn(async()=>({runId:"preview",artifactId:"artifact",artifactSha256:"a".repeat(64),quality:{version:1,warningCount:0}}))}));
 import { archiveReportTemplate, createReportTemplate, duplicateReportTemplate, publishReportTemplate,
   restoreReportTemplateVersion, saveReportTemplateDraft } from "../server/services/reportBuilder/templateLifecycle";
 
@@ -37,7 +38,7 @@ const grant: TemplateGrant = { actorId: "test", canManage: async () => true, can
   canBindSource: async () => true, validateForPublish: async () => ({ ok: true }) };
 const scope = <T>(work: () => T) => runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(1), work);
 const edit = { templateId: id, expectedLatestVersionId: versionId, definition, sourceArtifactId: null };
-const publish = { templateId: id, expectedLatestVersionId: versionId };
+const publish = { templateId: id, expectedLatestVersionId: versionId,previewRunId:priorId };
 
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
@@ -100,7 +101,7 @@ describe("template lifecycle service", () => {
     expect(mocks.disableSchedules).not.toHaveBeenCalled();
   });
   it("restores an older version by creating a new draft", async () => {
-    const result = await scope(() => restoreReportTemplateVersion({ ...publish, sourceVersionId: priorId }, grant));
+    const result = await scope(() => restoreReportTemplateVersion({ templateId:id,expectedLatestVersionId:versionId,sourceVersionId:priorId }, grant));
     expect(result.versionNo).toBe(5);
     expect(mocks.audit).toHaveBeenCalledWith(id, "version-restored-as-draft", expect.objectContaining({ sourceVersionId: priorId }));
   });
