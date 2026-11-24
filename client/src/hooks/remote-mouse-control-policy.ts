@@ -93,6 +93,22 @@ export function isRemoteMouseBlockedElement(element: Element | null): boolean {
   return hasDangerousEnclosingControl(clickable);
 }
 
+/**
+ * Controls without a registry action: explicitly marked safe, tabs and
+ * disclosure summaries, same-origin links, or safe-sounding action text —
+ * never anything that reads as dangerous.
+ */
+function isHeuristicallySafeControl(clickable: HTMLElement, location: Location): boolean {
+  if (clickable.getAttribute("data-remote-control-safe") === "true") return true;
+  if (clickable.getAttribute("role") === "tab" || clickable.tagName === "SUMMARY") return true;
+  if (clickable instanceof HTMLAnchorElement) {
+    return isSameOriginNavigation(clickable, location) && !DANGEROUS_TEXT.test(elementDescriptor(clickable));
+  }
+
+  const descriptor = elementDescriptor(clickable);
+  return !!descriptor && SAFE_ACTION_TEXT.test(descriptor) && !DANGEROUS_TEXT.test(descriptor);
+}
+
 export function isAllowedRemoteClickElement(
   element: Element | null,
   location: Location = window.location
@@ -114,14 +130,7 @@ export function isAllowedRemoteClickElement(
     return false;
   }
 
-  if (clickable.getAttribute("data-remote-control-safe") === "true") return true;
-  if (clickable.getAttribute("role") === "tab" || clickable.tagName === "SUMMARY") return true;
-  if (clickable instanceof HTMLAnchorElement) {
-    return isSameOriginNavigation(clickable, location) && !DANGEROUS_TEXT.test(elementDescriptor(clickable));
-  }
-
-  const descriptor = elementDescriptor(clickable);
-  return !!descriptor && SAFE_ACTION_TEXT.test(descriptor) && !DANGEROUS_TEXT.test(descriptor);
+  return isHeuristicallySafeControl(clickable, location);
 }
 
 export const REMOTE_WHEEL_DELTA_MODE_PIXEL = 0;
@@ -157,6 +166,83 @@ function nearestScrollableElement(
   return null;
 }
 
+function applyRemoteScroll(
+  command: RemoteMouseCommandView,
+  target: Element | null,
+  view: Window,
+  clientX: number,
+  clientY: number
+): RemoteMouseExecutionResult {
+  const deltaX = typeof command.deltaX === "number" && Number.isFinite(command.deltaX) ? command.deltaX : 0;
+  const deltaY = typeof command.deltaY === "number" && Number.isFinite(command.deltaY) ? command.deltaY : 0;
+  if (deltaX === 0 && deltaY === 0) {
+    return { status: "ignored", reason: "empty-scroll", clientX, clientY };
+  }
+  if (!target) {
+    return { status: "ignored", reason: "no-target", clientX, clientY };
+  }
+
+  // Scrolling is exempt from frame-viewport staleness by design: the scroll
+  // itself is what invalidates the captured scroll position, so requiring a
+  // fresh frame would drop every scroll after the first. The anchor above
+  // was still remapped through the frame snapshot, so the scroll targets
+  // the container the controller was pointing at.
+  const scrollTarget = nearestScrollableElement(target, view, deltaX, deltaY);
+  if (scrollTarget) {
+    scrollTarget.scrollBy({ left: deltaX, top: deltaY, behavior: "auto" });
+  } else {
+    view.scrollBy({ left: deltaX, top: deltaY, behavior: "auto" });
+  }
+  return { status: "executed", reason: null, clientX, clientY };
+}
+
+function applyRemoteClick(
+  target: Element | null,
+  onScreen: boolean,
+  view: Window,
+  options: RemoteMouseExecutionOptions,
+  point: { clientX: number; clientY: number }
+): RemoteMouseExecutionResult {
+  // The click point was remapped through the frame snapshot above, so pure
+  // viewport drift keeps the click on the aimed content. When the remapped
+  // point falls outside the live viewport, the aimed content is no longer
+  // visible and there is nothing accurate to click — ignore rather than land
+  // on whatever moved into the clamped position.
+  if (!onScreen) {
+    return { status: "ignored", reason: "frame-point-offscreen", ...point };
+  }
+
+  if (!target) {
+    return { status: "ignored", reason: "no-target", ...point };
+  }
+
+  if (options.keyboardEnabled && focusRemoteEditableElement(target)) {
+    return { status: "executed", reason: null, ...point };
+  }
+  clearRemoteEditableFocus();
+
+  if (isRemoteMouseBlockedElement(target)) {
+    return { status: "blocked", reason: "protected-element", ...point };
+  }
+
+  if (!isAllowedRemoteClickElement(target, view.location)) {
+    return { status: "blocked", reason: "action-not-allowlisted", ...point };
+  }
+
+  const clickable = target.closest(CLICKABLE_SELECTOR);
+  if (!(clickable instanceof HTMLElement)) {
+    return { status: "ignored", reason: "no-clickable-target", ...point };
+  }
+
+  try {
+    clickable.focus({ preventScroll: true });
+    clickable.click();
+    return { status: "executed", reason: null, ...point };
+  } catch {
+    return { status: "ignored", reason: "click-failed", ...point };
+  }
+}
+
 export function applyRemoteMouseCommand(
   command: RemoteMouseCommandView,
   documentRef: Document = document,
@@ -179,66 +265,7 @@ export function applyRemoteMouseCommand(
     return { status: "executed", reason: null, clientX, clientY };
   }
 
-  if (command.type === "scroll") {
-    const deltaX = typeof command.deltaX === "number" && Number.isFinite(command.deltaX) ? command.deltaX : 0;
-    const deltaY = typeof command.deltaY === "number" && Number.isFinite(command.deltaY) ? command.deltaY : 0;
-    if (deltaX === 0 && deltaY === 0) {
-      return { status: "ignored", reason: "empty-scroll", clientX, clientY };
-    }
-    if (!target) {
-      return { status: "ignored", reason: "no-target", clientX, clientY };
-    }
+  if (command.type === "scroll") return applyRemoteScroll(command, target, view, clientX, clientY);
 
-    // Scrolling is exempt from frame-viewport staleness by design: the scroll
-    // itself is what invalidates the captured scroll position, so requiring a
-    // fresh frame would drop every scroll after the first. The anchor above
-    // was still remapped through the frame snapshot, so the scroll targets
-    // the container the controller was pointing at.
-    const scrollTarget = nearestScrollableElement(target, view, deltaX, deltaY);
-    if (scrollTarget) {
-      scrollTarget.scrollBy({ left: deltaX, top: deltaY, behavior: "auto" });
-    } else {
-      view.scrollBy({ left: deltaX, top: deltaY, behavior: "auto" });
-    }
-    return { status: "executed", reason: null, clientX, clientY };
-  }
-
-  // The click point was remapped through the frame snapshot above, so pure
-  // viewport drift keeps the click on the aimed content. When the remapped
-  // point falls outside the live viewport, the aimed content is no longer
-  // visible and there is nothing accurate to click — ignore rather than land
-  // on whatever moved into the clamped position.
-  if (!onScreen) {
-    return { status: "ignored", reason: "frame-point-offscreen", clientX, clientY };
-  }
-
-  if (!target) {
-    return { status: "ignored", reason: "no-target", clientX, clientY };
-  }
-
-  if (options.keyboardEnabled && focusRemoteEditableElement(target)) {
-    return { status: "executed", reason: null, clientX, clientY };
-  }
-  clearRemoteEditableFocus();
-
-  if (isRemoteMouseBlockedElement(target)) {
-    return { status: "blocked", reason: "protected-element", clientX, clientY };
-  }
-
-  if (!isAllowedRemoteClickElement(target, view.location)) {
-    return { status: "blocked", reason: "action-not-allowlisted", clientX, clientY };
-  }
-
-  const clickable = target.closest(CLICKABLE_SELECTOR);
-  if (!(clickable instanceof HTMLElement)) {
-    return { status: "ignored", reason: "no-clickable-target", clientX, clientY };
-  }
-
-  try {
-    clickable.focus({ preventScroll: true });
-    clickable.click();
-    return { status: "executed", reason: null, clientX, clientY };
-  } catch {
-    return { status: "ignored", reason: "click-failed", clientX, clientY };
-  }
+  return applyRemoteClick(target, onScreen, view, options, { clientX, clientY });
 }

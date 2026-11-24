@@ -1,18 +1,15 @@
 // Extracted from ./use-screen-feed-state.ts
-import { ACTIVE_CAPTURE_MIN_GAP_MS } from "./screen-feed-capture-policy";
-import type { RefObject } from "react";
+import { flagScreenFeedDirty, type ScreenFeedRefs } from "./screenFeedRefs";
 
-export function screenFeedCaptureCycle(
-  lastCaptureAtRef: RefObject<number>,
-  lastCaptureDurationRef: RefObject<number>,
-  watchedRef: RefObject<boolean>,
-  dirtyRef: RefObject<boolean>,
-  dirtySinceRef: RefObject<number>,
-  pendingMinGapRef: RefObject<number>,
-  lastSignatureRef: RefObject<string | null>,
-  lastUploadedClickTsRef: RefObject<number>,
-  consecutiveFailuresRef: RefObject<number>
-) {
+export function screenFeedCaptureCycle(refs: ScreenFeedRefs) {
+  const {
+    lastCaptureAtRef,
+    lastCaptureDurationRef,
+    watchedRef,
+    lastSignatureRef,
+    lastUploadedClickTsRef,
+    consecutiveFailuresRef,
+  } = refs;
   function completeCaptureCycle(result: {
     uploaded: boolean;
     unchanged: boolean;
@@ -26,11 +23,7 @@ export function screenFeedCaptureCycle(
     lastCaptureDurationRef.current = Math.max(0, result.durationMs);
     if (result.cancelled) {
       if (watchedRef.current && document.visibilityState === "visible") {
-        if (!dirtyRef.current) {
-          dirtySinceRef.current = Date.now();
-          pendingMinGapRef.current = ACTIVE_CAPTURE_MIN_GAP_MS;
-        }
-        dirtyRef.current = true;
+        flagScreenFeedDirty(refs);
       }
       return;
     }
@@ -43,11 +36,7 @@ export function screenFeedCaptureCycle(
     if (!result.failed) consecutiveFailuresRef.current = 0;
     if (result.failed) {
       consecutiveFailuresRef.current += 1;
-      if (!dirtyRef.current) {
-        dirtySinceRef.current = Date.now();
-        pendingMinGapRef.current = ACTIVE_CAPTURE_MIN_GAP_MS;
-      }
-      dirtyRef.current = true;
+      flagScreenFeedDirty(refs);
     }
   }
   return { completeCaptureCycle };

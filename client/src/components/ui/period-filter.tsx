@@ -1,19 +1,10 @@
 import { useState } from "react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  format,
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  startOfMonth,
-  endOfMonth,
-  subMonths,
-  startOfYear,
-  subDays,
-} from "date-fns";
+import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
 import { PeriodFilterView, type PeriodPreset } from "./PeriodFilterView";
+import { getPresetDates, periodFilterLabel } from "./period-filter-presets";
 export type { PeriodPreset } from "./PeriodFilterView";
 
 export interface PeriodFilterValue {
@@ -56,88 +47,15 @@ export function parsePeriodFilterDate(dateValue: string): Date | undefined {
   return parsed;
 }
 
-function getPresetDates(preset: PeriodPreset): { fromDate: string; toDate: string } {
-  const today = new Date();
-  const formatDate = (d: Date) => format(d, "yyyy-MM-dd");
-
-  switch (preset) {
-    case "all_time":
-      return { fromDate: "", toDate: "" };
-    case "today":
-      return {
-        fromDate: formatDate(startOfDay(today)),
-        toDate: formatDate(endOfDay(today)),
-      };
-    case "yesterday": {
-      const yesterday = subDays(today, 1);
-      return {
-        fromDate: formatDate(startOfDay(yesterday)),
-        toDate: formatDate(endOfDay(yesterday)),
-      };
-    }
-    case "this_week":
-      return {
-        fromDate: formatDate(startOfWeek(today, { weekStartsOn: 1 })),
-        toDate: formatDate(today),
-      };
-    case "this_month":
-      return {
-        fromDate: formatDate(startOfMonth(today)),
-        toDate: formatDate(today),
-      };
-    case "last_1_month": {
-      const lastMonth = subMonths(today, 1);
-      return {
-        fromDate: formatDate(startOfMonth(lastMonth)),
-        toDate: formatDate(endOfMonth(lastMonth)),
-      };
-    }
-    case "last_6_months": {
-      return {
-        fromDate: formatDate(subMonths(today, 6)),
-        toDate: formatDate(today),
-      };
-    }
-    case "this_year":
-      return {
-        fromDate: formatDate(startOfYear(today)),
-        toDate: formatDate(today),
-      };
-    case "custom":
-    default:
-      return {
-        fromDate: formatDate(startOfMonth(today)),
-        toDate: formatDate(today),
-      };
-  }
-}
-
 export function getDefaultPeriodValue(preset: PeriodPreset = "this_month"): PeriodFilterValue {
   const dates = getPresetDates(preset);
   return { ...dates, preset };
 }
 
-export function PeriodFilter({
-  value,
-  onChange,
-  className,
-  hideCustomInputs = false,
-  requireBoundedRange = false,
-  "data-testid": testId,
-}: PeriodFilterProps) {
-  const { formatDisplayDate } = useDateFormat();
-  const isMobile = useIsMobile();
+/** The custom-range dialog: open state, the two-click draft and the preset/open-range shortcuts. */
+function usePeriodRangeSelection(onChange: (value: PeriodFilterValue) => void) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [draftFromDate, setDraftFromDate] = useState<Date | undefined>(undefined);
-
-  // Never pass an Invalid Date into react-day-picker/date-fns. Old session
-  // storage or manually edited state may contain malformed/impossible dates,
-  // and date-fns throws RangeError("Invalid time value") when formatting them.
-  const fromDateObj = parsePeriodFilterDate(value.fromDate);
-  const toDateObj = parsePeriodFilterDate(value.toDate);
-
-  const calendarRange: DateRange | undefined =
-    fromDateObj || toDateObj ? { from: fromDateObj, to: toDateObj } : undefined;
 
   const handlePresetChange = (preset: PeriodPreset) => {
     if (preset === "custom") {
@@ -177,27 +95,32 @@ export function PeriodFilter({
     setCalendarOpen(false);
   };
 
-  function buildLabel(): string {
-    if (value.preset === "all_time") return "All Time";
-    if (value.preset === "today") return "Today";
-    if (value.preset === "yesterday") return "Yesterday";
-    if (value.preset === "this_week") return "This Week";
-    if (value.preset === "this_month") return "This Month";
-    if (value.preset === "this_year") return "This Year";
-    if (fromDateObj && toDateObj) {
-      const from = formatDisplayDate(fromDateObj);
-      const to = formatDisplayDate(toDateObj);
-      if (from === to) return from;
-      return `${from} – ${to}`;
-    }
-    // Open ranges: "from a date onward" or "up to a date".
-    if (fromDateObj) return `${formatDisplayDate(fromDateObj)} –`;
-    if (toDateObj) return `– ${formatDisplayDate(toDateObj)}`;
-    if (value.preset === "custom") return "Custom Range";
-    return "Select period";
-  }
+  return { calendarOpen, setCalendarOpen, draftFromDate, handlePresetChange, handleDayClick, applyOpenRange };
+}
 
-  const displayLabel = buildLabel();
+export function PeriodFilter({
+  value,
+  onChange,
+  className,
+  hideCustomInputs = false,
+  requireBoundedRange = false,
+  "data-testid": testId,
+}: PeriodFilterProps) {
+  const { formatDisplayDate } = useDateFormat();
+  const isMobile = useIsMobile();
+  const { calendarOpen, setCalendarOpen, draftFromDate, handlePresetChange, handleDayClick, applyOpenRange } =
+    usePeriodRangeSelection(onChange);
+
+  // Never pass an Invalid Date into react-day-picker/date-fns. Old session
+  // storage or manually edited state may contain malformed/impossible dates,
+  // and date-fns throws RangeError("Invalid time value") when formatting them.
+  const fromDateObj = parsePeriodFilterDate(value.fromDate);
+  const toDateObj = parsePeriodFilterDate(value.toDate);
+
+  const calendarRange: DateRange | undefined =
+    fromDateObj || toDateObj ? { from: fromDateObj, to: toDateObj } : undefined;
+
+  const displayLabel = periodFilterLabel(value.preset, fromDateObj, toDateObj, formatDisplayDate);
 
   return (
     <PeriodFilterView

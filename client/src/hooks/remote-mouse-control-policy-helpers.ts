@@ -67,32 +67,16 @@ function finiteFrameNumber(value: unknown): number | null {
  * carries no snapshot (legacy frame) so the command falls back to the
  * live-viewport mapping instead of failing.
  */
+function datasetFrameNumber(value: string | undefined): number | null {
+  return finiteFrameNumber(value !== undefined && value !== "" ? Number(value) : NaN);
+}
+
 export function parseFrameViewportFromDataset(dataset: DOMStringMap): RemoteMouseFrameViewport | undefined {
-  const width = finiteFrameNumber(
-    dataset.frameViewportWidth !== undefined && dataset.frameViewportWidth !== ""
-      ? Number(dataset.frameViewportWidth)
-      : NaN
-  );
-  const height = finiteFrameNumber(
-    dataset.frameViewportHeight !== undefined && dataset.frameViewportHeight !== ""
-      ? Number(dataset.frameViewportHeight)
-      : NaN
-  );
-  const scrollX = finiteFrameNumber(
-    dataset.frameViewportScrollX !== undefined && dataset.frameViewportScrollX !== ""
-      ? Number(dataset.frameViewportScrollX)
-      : NaN
-  );
-  const scrollY = finiteFrameNumber(
-    dataset.frameViewportScrollY !== undefined && dataset.frameViewportScrollY !== ""
-      ? Number(dataset.frameViewportScrollY)
-      : NaN
-  );
-  const visualScale = finiteFrameNumber(
-    dataset.frameViewportVisualScale !== undefined && dataset.frameViewportVisualScale !== ""
-      ? Number(dataset.frameViewportVisualScale)
-      : NaN
-  );
+  const width = datasetFrameNumber(dataset.frameViewportWidth);
+  const height = datasetFrameNumber(dataset.frameViewportHeight);
+  const scrollX = datasetFrameNumber(dataset.frameViewportScrollX);
+  const scrollY = datasetFrameNumber(dataset.frameViewportScrollY);
+  const visualScale = datasetFrameNumber(dataset.frameViewportVisualScale);
   if (width === null || height === null || scrollX === null || scrollY === null || visualScale === null) {
     return undefined;
   }

@@ -29,5 +29,10 @@ export function screenFeedPointerLoop(
     sendPointerUpdate();
     pointerTimerRef.current = setInterval(sendPointerUpdate, POINTER_INTERVAL_MS);
   };
-  return { sendPointerUpdate, startPointerLoop };
+  const stopPointerLoop = () => {
+    if (pointerTimerRef.current) clearInterval(pointerTimerRef.current);
+    pointerTimerRef.current = null;
+    lastSentPointerRef.current = null;
+  };
+  return { sendPointerUpdate, startPointerLoop, stopPointerLoop };
 }
