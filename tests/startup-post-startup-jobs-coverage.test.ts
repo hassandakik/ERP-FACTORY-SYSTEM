@@ -5,19 +5,23 @@
  * rolled-back transaction; modules are reset per test so the module-level
  * `installed` and in-flight guards never leak between tests.
  */
-import type { PoolClient, QueryResult } from "pg";
+import type { QueryResult } from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as dbModule from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
-const logs = vi.hoisted(() => ({ info: [] as string[], warn: [] as string[] }));
+const logs = vi.hoisted(() => ({ info: [] as string[], warn: [] as string[], failures: [] as string[] }));
 const recovery = vi.hoisted(() => ({ fn: vi.fn(async () => undefined) }));
+const realSetTimeout = globalThis.setTimeout;
 
 vi.mock("../server/lib/logger", () => ({
   logger: {
     info: (message: string) => logs.info.push(message),
-    warn: (message: string) => logs.warn.push(message),
+    warn: (message: string, details?: { error?: string }) => {
+      logs.warn.push(message);
+      if (details?.error) logs.failures.push(`${message} ${details.error}`);
+    },
     error: () => undefined,
     debug: () => undefined,
   },
@@ -35,6 +39,19 @@ async function flush() {
   for (let i = 0; i < 20; i += 1) {
     await vi.advanceTimersByTimeAsync(0);
     await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
+// The fake clock starts scheduled jobs; the real database finishes them. Wait
+// for each seeded job's success log without advancing later scheduled jobs.
+async function waitForJobLog(fragment: string) {
+  const deadline = performance.now() + 5_000;
+  while (!logs.info.some((message) => message.includes(fragment))) {
+    if (logs.failures.length) throw new Error(logs.failures.join("\n"));
+    if (performance.now() >= deadline) {
+      throw new Error(`Timed out waiting for ${fragment}. Observed logs: ${JSON.stringify(logs)}`);
+    }
+    await new Promise<void>((resolve) => realSetTimeout(resolve, 10));
   }
 }
 
@@ -62,6 +79,7 @@ async function idOf(result: Promise<QueryResult<{ id: number }>>): Promise<numbe
 beforeEach(() => {
   logs.info.length = 0;
   logs.warn.length = 0;
+  logs.failures.length = 0;
   recovery.fn.mockReset();
   recovery.fn.mockResolvedValue(undefined);
   vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
@@ -129,7 +147,8 @@ describe("runPostStartupJobs", () => {
       const { runPostStartupJobs } = await freshJobs();
       runPostStartupJobs();
       runPostStartupJobs(); // second call is a no-op behind the installed guard
-      await flush();
+      await waitForJobLog("[ContainerTracking] Disabled automated tracking");
+      await waitForJobLog("[BaleStatusFix] Fixed");
 
       const flags = await client.query(
         `SELECT tracking_enabled, tracking_auto_update FROM containers WHERE id = $1
@@ -143,34 +162,27 @@ describe("runPostStartupJobs", () => {
       expect((await client.query(`SELECT status FROM factory_bales WHERE id = $1`, [bale])).rows[0].status).toBe(
         "DELETED"
       );
-      expect(logs.info.some((m) => m.includes("[ContainerTracking] Disabled automated tracking"))).toBe(true);
-      expect(logs.info.some((m) => m.includes("[BaleStatusFix] Fixed"))).toBe(true);
 
       await vi.advanceTimersByTimeAsync(3000);
-      await flush();
+      await waitForJobLog("[ExportRun] Startup: marked");
       const runs = await client.query(`SELECT id, status, skipped_reason FROM daily_export_runs WHERE id = ANY($1)`, [
         [orphan, hung],
       ]);
       expect(runs.rows.every((row) => row.status === "failed")).toBe(true);
-      expect(logs.info.some((m) => m.includes("Startup: marked"))).toBe(true);
 
       await vi.advanceTimersByTimeAsync(30000);
-      await client.query("SELECT 1");
-      await flush();
-      expect(logs.info.some((m) => m.includes("[MigrationDiag] POS roles"))).toBe(true);
+      await waitForJobLog("[MigrationDiag] POS roles");
       expect(logs.warn.some((m) => m.includes("still have old roles"))).toBe(true);
 
       await vi.advanceTimersByTimeAsync(60000);
-      await flush();
       expect(recovery.fn).toHaveBeenCalledTimes(1);
 
       await client.query(`UPDATE daily_export_runs SET status = 'running' WHERE id = $1`, [hung]);
       await vi.advanceTimersByTimeAsync(30 * 60 * 1000);
-      await flush();
+      await waitForJobLog("[ExportRun] Periodic: timed out");
       expect((await client.query(`SELECT status FROM daily_export_runs WHERE id = $1`, [hung])).rows[0].status).toBe(
         "failed"
       );
-      expect(logs.info.some((m) => m.includes("Periodic: timed out"))).toBe(true);
     });
   });
 

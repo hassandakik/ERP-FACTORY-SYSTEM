@@ -8,7 +8,9 @@
  * wait stops as soon as the server has said no instead of burning its timeout.
  */
 import { describe, expect, it, vi } from "vitest";
+import { parse } from "yaml";
 
+import { classifyChanges } from "../scripts/ci-classify-changes.mjs";
 import {
   awaitAuthenticatedShell,
   signInWithOneRetry,
@@ -125,13 +127,24 @@ describe("browser smoke sign-in guard", () => {
 
   it("is covered by the UI Quality mobile change classifier", async () => {
     const { readFile } = await import("node:fs/promises");
-    const workflow = await readFile(".github/workflows/pr-checks.yml", "utf8");
+    const workflow = parse(await readFile(".github/workflows/pr-checks.yml", "utf8"));
 
     // The suites that consume this helper only run when the classifier marks a
     // change "mobile". Without the helper's own path there, a PR touching only
     // this file would skip the browser job that exercises its real Puppeteer
     // integration.
-    expect(workflow).toContain("scripts/lib/browser-smoke-*.mjs");
+    expect(classifyChanges(["scripts/lib/browser-smoke-signin.mjs"]).mobile).toBe(true);
+    expect(classifyChanges(["scripts/lib/unrelated-helper.mjs"]).mobile).toBe(false);
+
+    const changes = workflow.jobs.changes;
+    expect(changes.steps).toContainEqual(
+      expect.objectContaining({ id: "filter", run: "node scripts/ci-classify-changes.mjs" })
+    );
+    expect(changes.outputs.mobile).toBe("${{ steps.filter.outputs.mobile }}");
+
+    const browser = workflow.jobs["mobile-responsive"];
+    expect([browser.needs].flat()).toContain("changes");
+    expect(browser.if).toContain("needs.changes.outputs.mobile == 'true'");
   });
 
   it("does not treat an uninspectable response as a rejection", async () => {
