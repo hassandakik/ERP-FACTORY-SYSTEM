@@ -52,12 +52,39 @@ export interface WorksheetPlan {
   readonly sheets: readonly PlannedWorksheet[];
   readonly occupiedCells: number;
   readonly financialResults?: readonly FinancialSectionResult[];
-  readonly formulaResults?: readonly { sheetKey: string; sectionKey: string; value: string; unit: import("./formulaDefinition").FormulaUnit }[];
+  readonly formulaResults?: readonly {
+    sheetKey: string;
+    sectionKey: string;
+    value: string;
+    unit: import("./formulaDefinition").FormulaUnit;
+  }[];
 }
 export class WorksheetLayoutError extends Error {
-  constructor(readonly code: "INVALID_TEMPLATE" | "MISSING_DATASET" | "SNAPSHOT_MISMATCH" |
-    "UNMAPPED_SECTION" | "EMPTY_REQUIRED_TABLE" | "INVALID_FIELD" | "INVALID_TOTAL" |
-    "COLLISION" | "LAYOUT_LIMIT" | "UNSAFE_VALUE" | "IMPORT_STYLE_PENDING" | "FORMAT_CONFIG" | "FORMAT_LIMIT" | "FORMULA_REFERENCE" | "FORMULA_UNIT" | "FORMULA_VALUE" | "FORMULA_LIMIT" | "FORMULA_CYCLE" | "FINANCIAL_DATA" | "FINANCIAL_OVERLAP" | "FINANCIAL_PERIOD", message: string) {
+  constructor(
+    readonly code:
+      | "INVALID_TEMPLATE"
+      | "MISSING_DATASET"
+      | "SNAPSHOT_MISMATCH"
+      | "UNMAPPED_SECTION"
+      | "EMPTY_REQUIRED_TABLE"
+      | "INVALID_FIELD"
+      | "INVALID_TOTAL"
+      | "COLLISION"
+      | "LAYOUT_LIMIT"
+      | "UNSAFE_VALUE"
+      | "IMPORT_STYLE_PENDING"
+      | "FORMAT_CONFIG"
+      | "FORMAT_LIMIT"
+      | "FORMULA_REFERENCE"
+      | "FORMULA_UNIT"
+      | "FORMULA_VALUE"
+      | "FORMULA_LIMIT"
+      | "FORMULA_CYCLE"
+      | "FINANCIAL_DATA"
+      | "FINANCIAL_OVERLAP"
+      | "FINANCIAL_PERIOD",
+    message: string
+  ) {
     super(message);
     this.name = "WorksheetLayoutError";
   }

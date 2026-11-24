@@ -17,7 +17,9 @@ export interface SourceStyleSheet {
   columns: XmlNode[];
   merges: CellRectangle[];
 }
-const fail = (): never => { throw new WorksheetLayoutError("FORMAT_CONFIG", "Invalid or unavailable imported layout"); };
+const fail = (): never => {
+  throw new WorksheetLayoutError("FORMAT_CONFIG", "Invalid or unavailable imported layout");
+};
 const key = (row: number, column: number) => row + ":" + column;
 function index(raw: string | undefined, max: number): number {
   if (raw === undefined || !/^\d+$/.test(raw)) return fail();
@@ -27,21 +29,36 @@ function index(raw: string | undefined, max: number): number {
 }
 
 export function readStyleSource(artifact: PrivateLayoutArtifact) {
-  if (!Buffer.isBuffer(artifact.bytes) || !/^[a-f0-9]{64}$/.test(artifact.sha256) ||
-      createHash("sha256").update(artifact.bytes).digest("hex") !== artifact.sha256) return fail();
+  if (
+    !Buffer.isBuffer(artifact.bytes) ||
+    !/^[a-f0-9]{64}$/.test(artifact.sha256) ||
+    createHash("sha256").update(artifact.bytes).digest("hex") !== artifact.sha256
+  )
+    return fail();
   const entries = readBoundedWorkbookZip(artifact.bytes);
   const { workbook, rels, styleCount, styleXml, themeXml } = inspectPackage(entries);
   // Only the layout-only package from Phase 7 is accepted. The output is
   // rebuilt independently; raw source parts, values, links and caches never pass through.
   for (const part of entries.keys()) {
-    if (!/^(?:\[Content_Types\]\.xml|_rels\/\.rels|xl\/(?:workbook\.xml|_rels\/workbook\.xml\.rels|styles\.xml|theme\/theme1\.xml|worksheets\/sheet[1-9]\d*\.xml))$/.test(part)) return fail();
+    if (
+      !/^(?:\[Content_Types\]\.xml|_rels\/\.rels|xl\/(?:workbook\.xml|_rels\/workbook\.xml\.rels|styles\.xml|theme\/theme1\.xml|worksheets\/sheet[1-9]\d*\.xml))$/.test(
+        part
+      )
+    )
+      return fail();
   }
   const sheets = new Map<string, SourceStyleSheet>();
   for (const descriptor of children(child(workbook, "sheets") ?? workbook, "sheet")) {
     const name = descriptor.attrs.name;
     const relation = rels.get(descriptor.attrs["r:id"]);
-    if (!name || sheets.has(name) || (descriptor.attrs.state ?? "visible") !== "visible" ||
-        relation?.type !== REL + "/worksheet" || relation.external) return fail();
+    if (
+      !name ||
+      sheets.has(name) ||
+      (descriptor.attrs.state ?? "visible") !== "visible" ||
+      relation?.type !== REL + "/worksheet" ||
+      relation.external
+    )
+      return fail();
     const root = parseXml(entries.get(relation.target));
     if (root.name !== "worksheet" || root.uri !== NS) return fail();
     const rows = new Map<number, XmlNode>();
@@ -52,7 +69,14 @@ export function readStyleSource(artifact: PrivateLayoutArtifact) {
       rows.set(r, row);
       for (const cell of children(row, "c")) {
         const [rr, c] = cellPosition(cell.attrs.r ?? "");
-        if (rr !== r || cell.children.length || cell.text.trim() || cell.attrs.t !== undefined || cellStyles.has(key(r, c))) return fail();
+        if (
+          rr !== r ||
+          cell.children.length ||
+          cell.text.trim() ||
+          cell.attrs.t !== undefined ||
+          cellStyles.has(key(r, c))
+        )
+          return fail();
         cellStyles.set(key(r, c), index(cell.attrs.s ?? "0", styleCount - 1));
       }
     }
@@ -80,5 +104,8 @@ export function sourceStyleId(sheet: SourceStyleSheet, row: number, column: numb
   const fallback = r?.attrs.s ?? col?.attrs.style;
   if (fallback !== undefined) return index(fallback, 4095);
   if (allowDefault) return 0;
-  throw new WorksheetLayoutError("FORMAT_CONFIG", "Style sample cell missing; select a sample or explicitly permit default style");
+  throw new WorksheetLayoutError(
+    "FORMAT_CONFIG",
+    "Style sample cell missing; select a sample or explicitly permit default style"
+  );
 }

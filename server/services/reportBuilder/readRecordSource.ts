@@ -20,9 +20,13 @@ export async function readRecordSource(
 ): Promise<ReportSourceRow[]> {
   const conditions = [sql`${sql.raw(source.company)} = ${companyId}`];
   if (source.predicate) conditions.push(sql.raw(source.predicate));
-  if (request.recordIds) conditions.push(sql`${sql.raw(source.id)} IN (${sql.join(
-    request.recordIds.map((id) => sql`${id}`), sql`, `
-  )})`);
+  if (request.recordIds)
+    conditions.push(
+      sql`${sql.raw(source.id)} IN (${sql.join(
+        request.recordIds.map((id) => sql`${id}`),
+        sql`, `
+      )})`
+    );
   if (source.dateExpression && request.asOf) {
     conditions.push(sql`${sql.raw(source.dateExpression)} <= ${request.asOf}::date`);
     if (request.from) conditions.push(sql`${sql.raw(source.dateExpression)} >= ${request.from}::date`);

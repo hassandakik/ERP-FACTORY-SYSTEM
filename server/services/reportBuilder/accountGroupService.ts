@@ -1,5 +1,11 @@
 import { db } from "../../db";
-import { accountGroupReadSchema, accountGroupListSchema, createAccountGroupSchema, updateAccountGroupSchema, archiveAccountGroupSchema } from "@shared/reportBuilder/accountGroups";
+import {
+  accountGroupReadSchema,
+  accountGroupListSchema,
+  createAccountGroupSchema,
+  updateAccountGroupSchema,
+  archiveAccountGroupSchema,
+} from "@shared/reportBuilder/accountGroups";
 import { accountSelectionSchema, sortAccountIdentities } from "@shared/reportBuilder/dataSources";
 import { templateDefinitionSchema, type TemplateBinding } from "@shared/reportBuilder/templateDefinition";
 import { accountPickerContext, requireGroup, requireAccounts, type AccountPickerGrant } from "./accountPickerAccess";
@@ -8,7 +14,8 @@ import { verifyPickerMembers } from "./accountPickerCatalog";
 import { parseCommand, TemplateError } from "./templateAccess";
 
 function expected(row: AccountGroupRow, revision: string): void {
-  if (row.updatedAt.getTime() !== Date.parse(revision)) throw new TemplateError("CONFLICT", "Account group changed; refresh before editing");
+  if (row.updatedAt.getTime() !== Date.parse(revision))
+    throw new TemplateError("CONFLICT", "Account group changed; refresh before editing");
 }
 
 export async function createReportAccountGroup(input: unknown, grant: AccountPickerGrant) {
@@ -69,42 +76,61 @@ export async function listReportAccountGroups(input: unknown, grant: AccountPick
   const command = parseCommand(accountGroupListSchema, input);
   const context = accountPickerContext(grant);
   await requireGroup(context, "list");
-  return db.transaction(async (tx) => {
-    const repo = new AccountGroupRepository(tx, context);
-    const rows = await repo.list(command.archived, command.limit + 1, command.after);
-    const page = rows.slice(0, command.limit);
-    const items: AccountGroupRow[] = [];
-    for (const row of page) if (await grant.canManageGroup("read", context.ownerCompanyId, row.id) === true) items.push(row);
-    return { items, next: rows.length > command.limit ? page[page.length - 1].id : null };
-  }, { accessMode: "read only" });
+  return db.transaction(
+    async (tx) => {
+      const repo = new AccountGroupRepository(tx, context);
+      const rows = await repo.list(command.archived, command.limit + 1, command.after);
+      const page = rows.slice(0, command.limit);
+      const items: AccountGroupRow[] = [];
+      for (const row of page)
+        if ((await grant.canManageGroup("read", context.ownerCompanyId, row.id)) === true) items.push(row);
+      return { items, next: rows.length > command.limit ? page[page.length - 1].id : null };
+    },
+    { accessMode: "read only" }
+  );
 }
 
 export async function readReportAccountGroup(input: unknown, grant: AccountPickerGrant) {
   const command = parseCommand(accountGroupReadSchema, input);
   const context = accountPickerContext(grant);
   await requireGroup(context, "read", command.groupId);
-  return db.transaction(async (tx) => {
-    const repo = new AccountGroupRepository(tx, context);
-    const group = await repo.get(command.groupId);
-    const members = await repo.members(group);
-    await requireAccounts(context, members);
-    return { group, members };
-  }, { isolationLevel: "repeatable read", accessMode: "read only" });
+  return db.transaction(
+    async (tx) => {
+      const repo = new AccountGroupRepository(tx, context);
+      const group = await repo.get(command.groupId);
+      const members = await repo.members(group);
+      await requireAccounts(context, members);
+      return { group, members };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" }
+  );
 }
 
 /** Copy a preset into a saved binding; publication never follows mutable group IDs.
  * The normal template service reauthorizes the resulting binding before saving.
  */
 export async function buildAccountGroupBinding(
-  input: unknown, binding: Pick<TemplateBinding, "key" | "period">, grant: AccountPickerGrant
+  input: unknown,
+  binding: Pick<TemplateBinding, "key" | "period">,
+  grant: AccountPickerGrant
 ): Promise<TemplateBinding> {
   const { group, members } = await readReportAccountGroup(input, grant);
   if (group.archived) throw new TemplateError("ARCHIVED", "Archived account group cannot be selected");
   const selection = accountSelectionSchema.parse(members);
   const parsed = templateDefinitionSchema.safeParse({
-    version: 1, origin: "blank", importReview: "not-required", worksheets: [],
-    bindings: [{ ...binding, source: "account-balances", companyIds: [...new Set(selection.map((a) => a.companyId))],
-      accountSelections: selection, maxRows: selection.length }],
+    version: 1,
+    origin: "blank",
+    importReview: "not-required",
+    worksheets: [],
+    bindings: [
+      {
+        ...binding,
+        source: "account-balances",
+        companyIds: [...new Set(selection.map((a) => a.companyId))],
+        accountSelections: selection,
+        maxRows: selection.length,
+      },
+    ],
   });
   if (!parsed.success) throw new TemplateError("INVALID_REQUEST", "Invalid account group binding");
   return parsed.data.bindings[0];

@@ -5,7 +5,9 @@ import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 
 const Exact = Decimal.clone({ precision: 100 });
 export type Amounts = Record<FinancialMetric, Decimal>;
-const fail = (): never => { throw new WorksheetLayoutError("FINANCIAL_DATA", "Invalid or inconsistent posted account balance"); };
+const fail = (): never => {
+  throw new WorksheetLayoutError("FINANCIAL_DATA", "Invalid or inconsistent posted account balance");
+};
 function amount(raw: unknown): Decimal {
   if (typeof raw !== "string" || !/^-?\d+(\.\d{1,2})?$/.test(raw) || raw.length > 60) return fail();
   return new Exact(raw);
@@ -19,8 +21,13 @@ export function accountAmounts(row: ReportSourceRow, sign: "debit-positive" | "c
   if (debit.lt(0) || credit.lt(0) || !opening.plus(debit).minus(credit).eq(closing)) return fail();
   const factor = sign === "credit-positive" ? -1 : 1;
   return {
-    opening: opening.times(factor), debit, credit, movement: debit.minus(credit).times(factor),
-    closing: closing.times(factor), debitBalance: Exact.max(closing, 0), creditBalance: Exact.max(closing.neg(), 0),
+    opening: opening.times(factor),
+    debit,
+    credit,
+    movement: debit.minus(credit).times(factor),
+    closing: closing.times(factor),
+    debitBalance: Exact.max(closing, 0),
+    creditBalance: Exact.max(closing.neg(), 0),
   };
 }
 export function combineAmounts(values: readonly Amounts[]): Amounts {
@@ -29,5 +36,7 @@ export function combineAmounts(values: readonly Amounts[]): Amounts {
   return totals;
 }
 export function formatAmounts(values: Amounts): FinancialValues {
-  return Object.fromEntries(FINANCIAL_METRICS.map((metric) => [metric, values[metric].toFixed(2)])) as unknown as FinancialValues;
+  return Object.fromEntries(
+    FINANCIAL_METRICS.map((metric) => [metric, values[metric].toFixed(2)])
+  ) as unknown as FinancialValues;
 }

@@ -4,8 +4,10 @@ import { assertIndependentReportTransaction } from "./sourceEngine";
 import type { TemplateBinding, TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 
 export class TemplateError extends Error {
-  constructor(readonly code: "INVALID_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "ARCHIVED" |
-    "NOT_READY" | "LIMIT", message: string) {
+  constructor(
+    readonly code: "INVALID_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "ARCHIVED" | "NOT_READY" | "LIMIT",
+    message: string
+  ) {
     super(message);
     this.name = "TemplateError";
   }
@@ -21,10 +23,21 @@ export interface TemplateGrant {
   // Runtime source grants still apply separately at each actual capture.
   canBindSource(companyId: number, binding: TemplateBinding): Promise<boolean>;
   // Required future validation integration; absent means publishing is disabled.
-  validateForPublish?(input: { companyId: number; templateId: string; versionId: string;
-    definition: TemplateDefinition; sourceArtifactId: string | null; previewRunId:string; artifactSha256:string }): Promise<{ ok: boolean }>;
+  validateForPublish?(input: {
+    companyId: number;
+    templateId: string;
+    versionId: string;
+    definition: TemplateDefinition;
+    sourceArtifactId: string | null;
+    previewRunId: string;
+    artifactSha256: string;
+  }): Promise<{ ok: boolean }>;
 }
-export interface TemplateContext { companyId: number; actorId: string; grant: TemplateGrant }
+export interface TemplateContext {
+  companyId: number;
+  actorId: string;
+  grant: TemplateGrant;
+}
 
 export function parseCommand<T>(schema: z.ZodType<T>, input: unknown): T {
   const parsed = schema.safeParse(input);
@@ -32,12 +45,23 @@ export function parseCommand<T>(schema: z.ZodType<T>, input: unknown): T {
   return parsed.data;
 }
 
-export async function templateContext(grant: TemplateGrant, action: TemplateAction, templateId?: string): Promise<TemplateContext> {
+export async function templateContext(
+  grant: TemplateGrant,
+  action: TemplateAction,
+  templateId?: string
+): Promise<TemplateContext> {
   assertIndependentReportTransaction();
   const scope = getDatabaseScopeRuntimeContext();
-  if (!scope || scope.kind !== "tenant" || !grant || typeof grant.actorId !== "string" ||
-      !grant.actorId.trim() || grant.actorId.length > 255 || typeof grant.canManage !== "function" ||
-      await grant.canManage(action, scope.companyId, templateId) !== true) {
+  if (
+    !scope ||
+    scope.kind !== "tenant" ||
+    !grant ||
+    typeof grant.actorId !== "string" ||
+    !grant.actorId.trim() ||
+    grant.actorId.length > 255 ||
+    typeof grant.canManage !== "function" ||
+    (await grant.canManage(action, scope.companyId, templateId)) !== true
+  ) {
     throw new TemplateError("FORBIDDEN", "Template permission denied");
   }
   return { companyId: scope.companyId, actorId: grant.actorId, grant };
@@ -48,12 +72,22 @@ export async function authorizeDefinition(context: TemplateContext, definition: 
   if (!scope || scope.kind !== "tenant" || scope.companyId !== context.companyId) {
     throw new TemplateError("FORBIDDEN", "Template tenant scope changed");
   }
-  const allowed = new Set([scope.companyId, ...(scope.scopeMode === "authorized-companies" ? scope.authorizedCompanyIds : [])]);
+  const allowed = new Set([
+    scope.companyId,
+    ...(scope.scopeMode === "authorized-companies" ? scope.authorizedCompanyIds : []),
+  ]);
   for (const binding of definition.bindings) {
-    if (binding.source === "manual-inputs" && (binding.companyIds.length !== 1 || binding.companyIds[0] !== context.companyId)) throw new TemplateError("FORBIDDEN", "Manual inputs require owning tenant");
+    if (
+      binding.source === "manual-inputs" &&
+      (binding.companyIds.length !== 1 || binding.companyIds[0] !== context.companyId)
+    )
+      throw new TemplateError("FORBIDDEN", "Manual inputs require owning tenant");
     for (const companyId of binding.companyIds) {
-      if (!allowed.has(companyId) || typeof context.grant.canBindSource !== "function" ||
-          await context.grant.canBindSource(companyId, structuredClone(binding)) !== true) {
+      if (
+        !allowed.has(companyId) ||
+        typeof context.grant.canBindSource !== "function" ||
+        (await context.grant.canBindSource(companyId, structuredClone(binding))) !== true
+      ) {
         throw new TemplateError("FORBIDDEN", "Template source permission denied");
       }
     }

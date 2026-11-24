@@ -8,12 +8,20 @@ export const PKG = "http://schemas.openxmlformats.org/package/2006/relationships
 export const DRAW = "http://schemas.openxmlformats.org/drawingml/2006/main";
 export const CONTENT = "http://schemas.openxmlformats.org/package/2006/content-types";
 export interface XmlNode {
-  name: string; uri: string; attrs: Record<string, string>; children: XmlNode[]; text: string;
+  name: string;
+  uri: string;
+  attrs: Record<string, string>;
+  children: XmlNode[];
+  text: string;
 }
 export function parseXml(data: Buffer | undefined): XmlNode {
   if (!data) return invalid();
   let xml: string;
-  try { xml = new TextDecoder("utf-8", { fatal: true }).decode(data); } catch { return invalid(); }
+  try {
+    xml = new TextDecoder("utf-8", { fatal: true }).decode(data);
+  } catch {
+    return invalid();
+  }
   const parser = new SaxesParser({ xmlns: true });
   const stack: XmlNode[] = [];
   let root: XmlNode | undefined;
@@ -32,7 +40,9 @@ export function parseXml(data: Buffer | undefined): XmlNode {
     else root = node;
     stack.push(node);
   });
-  parser.on("closetag", () => { stack.pop(); });
+  parser.on("closetag", () => {
+    stack.pop();
+  });
   const append = (value: string) => {
     if (stack.length) stack[stack.length - 1].text += value;
   };
@@ -49,11 +59,17 @@ export function child(node: XmlNode, name: string, uri = node.uri): XmlNode | un
   return children(node, name, uri)[0];
 }
 export function escapeXml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 export function element(name: string, attrs: Record<string, string>, body = ""): string {
-  const a = Object.entries(attrs).map(([key, value]) => " " + key + '="' + escapeXml(value) + '"').join("");
+  const a = Object.entries(attrs)
+    .map(([key, value]) => " " + key + '="' + escapeXml(value) + '"')
+    .join("");
   return body ? "<" + name + a + ">" + body + "</" + name + ">" : "<" + name + a + "/>";
 }
 export function pick(node: XmlNode, keys: string[]): Record<string, string> {

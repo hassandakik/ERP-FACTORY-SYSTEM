@@ -3,13 +3,32 @@ import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 import { NS, XML_HEADER, child, children, element, formatTree, parseXml, type XmlNode } from "./importXml";
 
 const MAX_STYLES = 4096;
-const formats = { general: 0, integer: 3, decimal: "0.###############", decimal2: 4, decimal3: "#,##0.000", percent2: 10, date: "dd/mm/yyyy", text: 49 } as const;
-const node = (name: string, attrs: Record<string, string> = {}, children: XmlNode[] = []): XmlNode =>
-  ({ name, uri: NS, attrs, children, text: "" });
+const formats = {
+  general: 0,
+  integer: 3,
+  decimal: "0.###############",
+  decimal2: 4,
+  decimal3: "#,##0.000",
+  percent2: 10,
+  date: "dd/mm/yyyy",
+  text: 49,
+} as const;
+const node = (name: string, attrs: Record<string, string> = {}, children: XmlNode[] = []): XmlNode => ({
+  name,
+  uri: NS,
+  attrs,
+  children,
+  text: "",
+});
 const argb = (color: string) => "FF" + color.slice(1);
-const fail = (): never => { throw new WorksheetLayoutError("FORMAT_CONFIG", "Invalid source style definition"); };
+const fail = (): never => {
+  throw new WorksheetLayoutError("FORMAT_CONFIG", "Invalid source style definition");
+};
 
-const DEFAULT_STYLES = '<styleSheet xmlns="' + NS + '">' +
+const DEFAULT_STYLES =
+  '<styleSheet xmlns="' +
+  NS +
+  '">' +
   '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>' +
   '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
@@ -42,7 +61,8 @@ export class StyleRegistry {
     const serialized = formatTree(item, NS);
     const existing = index.get(serialized);
     if (existing !== undefined) return existing;
-    if (collection.children.length >= MAX_STYLES) throw new WorksheetLayoutError("FORMAT_LIMIT", "Too many style variants");
+    if (collection.children.length >= MAX_STYLES)
+      throw new WorksheetLayoutError("FORMAT_LIMIT", "Too many style variants");
     collection.children.push(item);
     collection.attrs.count = String(collection.children.length);
     const next = collection.children.length - 1;
@@ -79,7 +99,12 @@ export class StyleRegistry {
       if (i < 0) parent.children.push(value);
       else parent.children[i] = value;
     };
-    if (patch.fontColor !== undefined || patch.bold !== undefined || patch.italic !== undefined || patch.fontSize !== undefined) {
+    if (
+      patch.fontColor !== undefined ||
+      patch.bold !== undefined ||
+      patch.italic !== undefined ||
+      patch.fontSize !== undefined
+    ) {
       const fonts = this.collection("fonts");
       const original = fonts.children[Number(xf.attrs.fontId ?? 0)];
       if (!original) return fail();
@@ -92,9 +117,17 @@ export class StyleRegistry {
       xf.attrs.applyFont = "1";
     }
     if (patch.fill) {
-      xf.attrs.fillId = String(this.append(this.collection("fills"), node("fill", {}, [
-        node("patternFill", { patternType: "solid" }, [node("fgColor", { rgb: argb(patch.fill) }), node("bgColor", { indexed: "64" })]),
-      ])));
+      xf.attrs.fillId = String(
+        this.append(
+          this.collection("fills"),
+          node("fill", {}, [
+            node("patternFill", { patternType: "solid" }, [
+              node("fgColor", { rgb: argb(patch.fill) }),
+              node("bgColor", { indexed: "64" }),
+            ]),
+          ])
+        )
+      );
       xf.attrs.applyFill = "1";
     }
     if (patch.border) {
@@ -103,7 +136,11 @@ export class StyleRegistry {
       if (!original) return fail();
       const border = structuredClone(original);
       for (const side of ["left", "right", "top", "bottom"]) {
-        replace(border, side, node(side, { style: patch.border.weight }, [node("color", { rgb: argb(patch.border.color) })]));
+        replace(
+          border,
+          side,
+          node(side, { style: patch.border.weight }, [node("color", { rgb: argb(patch.border.color) })])
+        );
       }
       xf.attrs.borderId = String(this.append(borders, border));
       xf.attrs.applyBorder = "1";

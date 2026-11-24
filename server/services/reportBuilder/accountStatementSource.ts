@@ -1,31 +1,67 @@
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
-import { customerOwnedLinePredicate, higherPriorityTargetsAbsent, intLiteral, type PartyTargetColumn } from "../accounting/balances/partyLineRules";
+import {
+  customerOwnedLinePredicate,
+  higherPriorityTargetsAbsent,
+  intLiteral,
+  type PartyTargetColumn,
+} from "../accounting/balances/partyLineRules";
 import { HADI_ERP_RENT_MERGE } from "../rental/hadiRentExpenseConsolidation";
-import { ReportSourceError, type ReportSourceDescriptor, type ReportSourceRequest } from "@shared/reportBuilder/dataSources";
+import {
+  ReportSourceError,
+  type ReportSourceDescriptor,
+  type ReportSourceRequest,
+} from "@shared/reportBuilder/dataSources";
 import { readAccountBalances } from "./accountBalanceSource";
 import { buildStatementRows, type StatementLine } from "./statementRows";
-const fields = { ledger: "ledger_account_id", bank: "bank_account_id", fixedAsset: "fixed_asset_id", supplier: "supplier_id", employee: "employee_id", factorySupplier: "factory_supplier_id" } as const;
+const fields = {
+  ledger: "ledger_account_id",
+  bank: "bank_account_id",
+  fixedAsset: "fixed_asset_id",
+  supplier: "supplier_id",
+  employee: "employee_id",
+  factorySupplier: "factory_supplier_id",
+} as const;
 export const ACCOUNT_STATEMENT_DESCRIPTOR: ReportSourceDescriptor = {
-  id: "account-statement", label: "Canonical posted account statement", basis: "posted-ledger-usd",
+  id: "account-statement",
+  label: "Canonical posted account statement",
+  basis: "posted-ledger-usd",
   notes: "One account, opening and closing rows, chronological posted net movements; debit positive USD.",
   columns: [
-    ...["companyId","recordId","accountId"].map(key => ({ key, type: "integer" as const, nullable: false })),
-    ...["accountKind","accountName","rowKind","currency"].map(key => ({ key, type: "text" as const, nullable: false })),
-    ...["entryId","voucherId"].map(key => ({ key, type: "integer" as const, nullable: true })),
+    ...["companyId", "recordId", "accountId"].map((key) => ({ key, type: "integer" as const, nullable: false })),
+    ...["accountKind", "accountName", "rowKind", "currency"].map((key) => ({
+      key,
+      type: "text" as const,
+      nullable: false,
+    })),
+    ...["entryId", "voucherId"].map((key) => ({ key, type: "integer" as const, nullable: true })),
     { key: "bookedDate", type: "date", nullable: true },
-    ...["voucherNumber","voucherType","description","narration"].map(key => ({ key, type: "text" as const, nullable: true })),
-    ...["debit","credit","runningBalance"].map(key => ({ key, type: "decimal" as const, nullable: false })),
+    ...["voucherNumber", "voucherType", "description", "narration"].map((key) => ({
+      key,
+      type: "text" as const,
+      nullable: true,
+    })),
+    ...["debit", "credit", "runningBalance"].map((key) => ({ key, type: "decimal" as const, nullable: false })),
   ],
 };
-export async function readAccountStatement(tx: DatabaseOrTransaction, request: ReportSourceRequest, companyId: number, remaining: number) {
-  const kind = request.accountKind, id = request.recordIds?.[0], asOf = request.asOf;
-  if (!kind || !id || !asOf || request.recordIds?.length !== 1) throw new ReportSourceError("INVALID_REQUEST", "Explicit statement account required");
+export async function readAccountStatement(
+  tx: DatabaseOrTransaction,
+  request: ReportSourceRequest,
+  companyId: number,
+  remaining: number
+) {
+  const kind = request.accountKind,
+    id = request.recordIds?.[0],
+    asOf = request.asOf;
+  if (!kind || !id || !asOf || request.recordIds?.length !== 1)
+    throw new ReportSourceError("INVALID_REQUEST", "Explicit statement account required");
   if (remaining < 2) throw new ReportSourceError("SOURCE_LIMIT", "Statement requires opening and closing rows");
   const [account] = await readAccountBalances(tx, { ...request, source: "account-balances" }, companyId);
-  const column = kind === "customer" ? null : fields[kind] as PartyTargetColumn;
-  let predicate = kind === "customer" ? sql.raw(customerOwnedLinePredicate("ve", intLiteral(companyId), intLiteral(id))) :
-    sql`ve.${sql.identifier(column!)} = ${id} AND ${sql.raw(higherPriorityTargetsAbsent("ve", column!))}`;
+  const column = kind === "customer" ? null : (fields[kind] as PartyTargetColumn);
+  let predicate =
+    kind === "customer"
+      ? sql.raw(customerOwnedLinePredicate("ve", intLiteral(companyId), intLiteral(id)))
+      : sql`ve.${sql.identifier(column!)} = ${id} AND ${sql.raw(higherPriorityTargetsAbsent("ve", column!))}`;
   if (kind === "ledger" && companyId === HADI_ERP_RENT_MERGE.companyId && id === HADI_ERP_RENT_MERGE.targetLedgerId) {
     const legacy = HADI_ERP_RENT_MERGE.legacyLedgerId;
     predicate = sql`(${predicate} OR (ve.ledger_account_id = ${legacy} AND EXISTS (

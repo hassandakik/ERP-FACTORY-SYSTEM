@@ -16,7 +16,10 @@ function fixture(pages: ReturnType<typeof row>[][]) {
 
 describe("report source keyset pagination", () => {
   it("uses an ordered keyset and retains the lookahead row on the following page", async () => {
-    const { execute, executor } = fixture([[row(1), row(4), row(8)], [row(8), row(11)]]);
+    const { execute, executor } = fixture([
+      [row(1), row(4), row(8)],
+      [row(8), row(11)],
+    ]);
     const result = await readRecordSource(executor, source, request, 1, 4, { pageSize: 2 });
     expect(result.map((record) => record.recordId)).toEqual([1, 4, 8, 11]);
     const dialect = new PgDialect();
@@ -30,39 +33,49 @@ describe("report source keyset pagination", () => {
 
   it("rejects a duplicate identity at the page boundary", async () => {
     const { executor } = fixture([[row(1), row(2), row(2)]]);
-    await expect(readRecordSource(executor, source, request, 1, 10, { pageSize: 2 }))
-      .rejects.toMatchObject({ code: "SOURCE_CONTRACT" });
+    await expect(readRecordSource(executor, source, request, 1, 10, { pageSize: 2 })).rejects.toMatchObject({
+      code: "SOURCE_CONTRACT",
+    });
   });
 
   it("rejects wrong-company rows and non-advancing identities", async () => {
     const other = fixture([[row(1, 2)]]);
-    await expect(readRecordSource(other.executor, source, request, 1, 10, { pageSize: 2 }))
-      .rejects.toMatchObject({ code: "SOURCE_CONTRACT" });
+    await expect(readRecordSource(other.executor, source, request, 1, 10, { pageSize: 2 })).rejects.toMatchObject({
+      code: "SOURCE_CONTRACT",
+    });
     const backward = fixture([[row(1), row(4), row(8)], [row(4)]]);
-    await expect(readRecordSource(backward.executor, source, request, 1, 10, { pageSize: 2 }))
-      .rejects.toMatchObject({ code: "SOURCE_CONTRACT" });
+    await expect(readRecordSource(backward.executor, source, request, 1, 10, { pageSize: 2 })).rejects.toMatchObject({
+      code: "SOURCE_CONTRACT",
+    });
   });
 
   it("blocks overflow instead of returning truncated data", async () => {
-    const { executor } = fixture([[row(1), row(2), row(3)], [row(3), row(4)]]);
-    await expect(readRecordSource(executor, source, request, 1, 3, { pageSize: 2 }))
-      .rejects.toMatchObject({ code: "SOURCE_LIMIT" });
+    const { executor } = fixture([
+      [row(1), row(2), row(3)],
+      [row(3), row(4)],
+    ]);
+    await expect(readRecordSource(executor, source, request, 1, 3, { pageSize: 2 })).rejects.toMatchObject({
+      code: "SOURCE_LIMIT",
+    });
     const zero = fixture([[row(1)]]);
-    await expect(readRecordSource(zero.executor, source, request, 1, 0, { pageSize: 2 }))
-      .rejects.toMatchObject({ code: "SOURCE_LIMIT" });
+    await expect(readRecordSource(zero.executor, source, request, 1, 0, { pageSize: 2 })).rejects.toMatchObject({
+      code: "SOURCE_LIMIT",
+    });
   });
 
   it("rejects missing required records even if another record exists", async () => {
     const { executor } = fixture([[row(1)]]);
-    await expect(readRecordSource(executor, source, { ...request, recordIds: [1, 2] }, 1, 10))
-      .rejects.toMatchObject({ code: "MISSING_RECORD" });
+    await expect(readRecordSource(executor, source, { ...request, recordIds: [1, 2] }, 1, 10)).rejects.toMatchObject({
+      code: "MISSING_RECORD",
+    });
   });
 
   it("enforces the remaining byte budget page by page", async () => {
     const { executor } = fixture([[row(1), row(2), row(3)], [row(3)]]);
     const bytes = Buffer.byteLength(JSON.stringify(row(1)), "utf8") * 2;
-    await expect(readRecordSource(executor, source, request, 1, 10, { pageSize: 2, maxBytes: bytes }))
-      .rejects.toMatchObject({ code: "SOURCE_LIMIT" });
+    await expect(
+      readRecordSource(executor, source, request, 1, 10, { pageSize: 2, maxBytes: bytes })
+    ).rejects.toMatchObject({ code: "SOURCE_LIMIT" });
   });
 
   it("checks cancellation before requesting another page", async () => {
@@ -71,8 +84,9 @@ describe("report source keyset pagination", () => {
     const checkpoint = () => {
       if (++calls === 3) throw new Error("cancelled");
     };
-    await expect(readRecordSource(executor, source, request, 1, 10, { pageSize: 2, checkpoint }))
-      .rejects.toThrow("cancelled");
+    await expect(readRecordSource(executor, source, request, 1, 10, { pageSize: 2, checkpoint })).rejects.toThrow(
+      "cancelled"
+    );
     expect(execute).toHaveBeenCalledTimes(1);
   });
 });

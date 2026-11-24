@@ -6,11 +6,17 @@ import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 import { recordsUnit, tableTotalUnit } from "@shared/reportBuilder/formulaUnits";
 import { boundedAmount, checked, type NumericFormulaValue } from "./formulaArithmetic";
 
-type TableReference = Extract<FormulaInstruction, { sheetKey: string }> & { op: Exclude<FormulaInstruction["op"], "formula"> };
-const fail = (): never => { throw new WorksheetLayoutError("FORMULA_REFERENCE", "Formula table reference unavailable"); };
+type TableReference = Extract<FormulaInstruction, { sheetKey: string }> & {
+  op: Exclude<FormulaInstruction["op"], "formula">;
+};
+const fail = (): never => {
+  throw new WorksheetLayoutError("FORMULA_REFERENCE", "Formula table reference unavailable");
+};
 
 export function evaluateTableReference(
-  node: TableReference, table: TemplateTable, range: SectionRange,
+  node: TableReference,
+  table: TemplateTable,
+  range: SectionRange,
   cellAt: (row: number, column: number) => PlannedCell | undefined,
   consume: (count: number) => void
 ): NumericFormulaValue {
@@ -30,8 +36,12 @@ export function evaluateTableReference(
   if (node.op === "record") {
     consume(range.rowCount);
     const matches = (range.recordIdentities ?? []).flatMap((identity, index) =>
-      identity.companyId === node.companyId && identity.recordId === node.recordId &&
-      (node.accountKind === undefined || node.accountKind === identity.accountKind) ? [index] : []);
+      identity.companyId === node.companyId &&
+      identity.recordId === node.recordId &&
+      (node.accountKind === undefined || node.accountKind === identity.accountKind)
+        ? [index]
+        : []
+    );
     if (matches.length !== 1 || !column.data) return fail();
     const index = matches[0];
     return checked(boundedAmount(cellAt(column.data.top + index, column.column)?.value), unit);
@@ -53,7 +63,8 @@ export function evaluateTableReference(
   }
   if (node.op === "min") return checked(min!, unit);
   if (node.op === "max") return checked(max!, unit);
-  if (node.op === "average") return checked(sum.div(range.rowCount).toDecimalPlaces(node.scale, Decimal.ROUND_HALF_UP), unit);
+  if (node.op === "average")
+    return checked(sum.div(range.rowCount).toDecimalPlaces(node.scale, Decimal.ROUND_HALF_UP), unit);
   if (node.op === "sum") return checked(sum, unit);
   return fail();
 }

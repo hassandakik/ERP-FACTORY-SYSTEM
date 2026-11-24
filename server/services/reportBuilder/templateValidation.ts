@@ -1,4 +1,4 @@
-import {missingImportSamples,validateStyleSampleWidth} from "@shared/reportBuilder/importReview";
+import { missingImportSamples, validateStyleSampleWidth } from "@shared/reportBuilder/importReview";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import { statementBindingKeys, STATEMENT_DERIVED_COLUMNS } from "@shared/reportBuilder/statementConfig";
 import { operationalBindingKeys, operationalColumns } from "@shared/reportBuilder/operationalConfig";
@@ -8,7 +8,12 @@ import { listReportSourceDescriptors } from "./sourceEngine";
 import { expectedFinancialMembers } from "./financialAnalysisEngine";
 import { accountIdentityKey } from "@shared/reportBuilder/dataSources";
 
-export interface TemplateReadinessIssue { code: string; sheetKey?: string; sectionKey?: string; bindingKey?: string }
+export interface TemplateReadinessIssue {
+  code: string;
+  sheetKey?: string;
+  sectionKey?: string;
+  bindingKey?: string;
+}
 
 export function templateReadinessIssues(definition: TemplateDefinition): TemplateReadinessIssue[] {
   const issues: TemplateReadinessIssue[] = [];
@@ -20,11 +25,22 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
   for (const sheet of definition.worksheets) {
     if (definition.origin === "imported") {
       const imported = sheet.formatting?.imported;
-      if (!imported || missingImportSamples(sheet).length || sheet.sections.some(s=>{
-        const sample=imported.samples.find(v=>v.sectionKey===s.key);
-        const width=s.kind==="table"?s.columns.length:s.kind==="financial"?s.financial.columns.length:s.kind==="label"?s.span:1;
-        return !sample||!validateStyleSampleWidth(sample,width);
-      })) {
+      if (
+        !imported ||
+        missingImportSamples(sheet).length ||
+        sheet.sections.some((s) => {
+          const sample = imported.samples.find((v) => v.sectionKey === s.key);
+          const width =
+            s.kind === "table"
+              ? s.columns.length
+              : s.kind === "financial"
+                ? s.financial.columns.length
+                : s.kind === "label"
+                  ? s.span
+                  : 1;
+          return !sample || !validateStyleSampleWidth(sample, width);
+        })
+      ) {
         issues.push({ code: "IMPORTED_STYLE_MAPPING_REQUIRED", sheetKey: sheet.key });
       }
     }
@@ -32,16 +48,34 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
     for (const section of sheet.sections) {
       const location = { sheetKey: sheet.key, sectionKey: section.key };
       if (section.kind === "pending") issues.push({ code: "UNMAPPED_SECTION", ...location });
-      const width = section.kind === "table" ? section.columns.length : section.kind === "financial" ? section.financial.columns.length : section.kind === "label" ? section.span : 1;
-      if ((!section.placement || section.placement.direction !== "right") && section.anchor.column + width - 1 > L.columns ||
-          (!section.placement || section.placement.direction !== "below") && section.anchor.row + (section.kind === "table" ? 1 + (section.totals.length ? 1 : 0) : section.kind === "financial" ? section.financial.groups.length + (section.financial.grandTotal ? 1 : 0) : 0) > L.rows) {
+      const width =
+        section.kind === "table"
+          ? section.columns.length
+          : section.kind === "financial"
+            ? section.financial.columns.length
+            : section.kind === "label"
+              ? section.span
+              : 1;
+      if (
+        ((!section.placement || section.placement.direction !== "right") &&
+          section.anchor.column + width - 1 > L.columns) ||
+        ((!section.placement || section.placement.direction !== "below") &&
+          section.anchor.row +
+            (section.kind === "table"
+              ? 1 + (section.totals.length ? 1 : 0)
+              : section.kind === "financial"
+                ? section.financial.groups.length + (section.financial.grandTotal ? 1 : 0)
+                : 0) >
+            L.rows)
+      ) {
         issues.push({ code: "SECTION_OUTSIDE_WORKSHEET", ...location });
       }
       if (section.kind === "financial") {
         if (section.financial.elimination) {
           const key = section.financial.elimination.bindingKey;
           used.add(key);
-          if (bindings.get(key)?.source !== "intercompany-links") issues.push({ code: "INVALID_ELIMINATION_BINDING", ...location, bindingKey: key });
+          if (bindings.get(key)?.source !== "intercompany-links")
+            issues.push({ code: "INVALID_ELIMINATION_BINDING", ...location, bindingKey: key });
         }
         const selected = new Set<string>();
         let overlap = false;
@@ -67,18 +101,42 @@ export function templateReadinessIssues(definition: TemplateDefinition): Templat
       const baseFields = binding && descriptors.get(binding.source);
       if (section.operational) for (const key of operationalBindingKeys(section.operational)) used.add(key);
       if (section.statement) for (const key of statementBindingKeys(section.statement)) used.add(key);
-      const fields = baseFields && (section.operational ? [...baseFields, ...operationalColumns(section.operational)] : section.statement ? [...baseFields, ...STATEMENT_DERIVED_COLUMNS] : baseFields);
-      if (binding?.source === "account-fx-closing" && section.columns.some((c) => c.field === "closing") &&
-          !["currency", "valuationMode", "valuationDate"].every((field) => section.columns.some((c) => c.field === field))) {
+      const fields =
+        baseFields &&
+        (section.operational
+          ? [...baseFields, ...operationalColumns(section.operational)]
+          : section.statement
+            ? [...baseFields, ...STATEMENT_DERIVED_COLUMNS]
+            : baseFields);
+      if (
+        binding?.source === "account-fx-closing" &&
+        section.columns.some((c) => c.field === "closing") &&
+        !["currency", "valuationMode", "valuationDate"].every((field) => section.columns.some((c) => c.field === field))
+      ) {
         issues.push({ code: "FX_BASIS_LABELS_REQUIRED", ...location, bindingKey: section.bindingKey });
       }
-      if (binding?.source === "account-statement" && (section.filters.length ||
-          !["rowKind","runningBalance","currency"].every(field => section.columns.some(c => c.field === field)) ||
-          section.totals.some(t => t.operation !== "sum" || !["debit","credit"].includes(t.targetField) || t.unit.kind !== "currency" || t.unit.code !== "USD" || t.unit.currencyField !== "currency"))) {
+      if (
+        binding?.source === "account-statement" &&
+        (section.filters.length ||
+          !["rowKind", "runningBalance", "currency"].every((field) => section.columns.some((c) => c.field === field)) ||
+          section.totals.some(
+            (t) =>
+              t.operation !== "sum" ||
+              !["debit", "credit"].includes(t.targetField) ||
+              t.unit.kind !== "currency" ||
+              t.unit.code !== "USD" ||
+              t.unit.currencyField !== "currency"
+          ))
+      ) {
         issues.push({ code: "STATEMENT_LAYOUT_INVALID", ...location, bindingKey: section.bindingKey });
       }
-      if (binding?.source === "manual-inputs" && section.columns.some(c => c.field === "amount") &&
-          !["inputKey","kind","currency","unit","revision"].every(field => section.columns.some(c => c.field === field))) {
+      if (
+        binding?.source === "manual-inputs" &&
+        section.columns.some((c) => c.field === "amount") &&
+        !["inputKey", "kind", "currency", "unit", "revision"].every((field) =>
+          section.columns.some((c) => c.field === field)
+        )
+      ) {
         issues.push({ code: "MANUAL_INPUT_BASIS_REQUIRED", ...location, bindingKey: section.bindingKey });
       }
       for (const code of fields ? tableFieldIssues(section, fields) : ["UNKNOWN_SOURCE_FIELD"]) {

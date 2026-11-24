@@ -33,7 +33,10 @@ export const reportRuns = pgTable(
     principalUserId: varchar("principal_user_id").notNull(),
     cutoffAt: timestamp("cutoff_at", { withTimezone: true }).notNull(),
     timezone: text("timezone").notNull(),
-    snapshotMetadata: jsonb("snapshot_metadata").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+    snapshotMetadata: jsonb("snapshot_metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     artifactId: uuid("artifact_id"),
     claimToken: uuid("claim_token"),
     claimExpiresAt: timestamp("claim_expires_at", { withTimezone: true }),
@@ -89,7 +92,10 @@ export const reportRunSources = pgTable(
     companyId: integer("company_id").notNull(),
     runId: uuid("run_id").notNull(),
     sourceCompanyId: integer("source_company_id").notNull(),
-    sourceMetadata: jsonb("source_metadata").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+    sourceMetadata: jsonb("source_metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
   },
   (t) => [
     primaryKey({ name: "report_run_sources_pkey", columns: [t.companyId, t.runId, t.sourceCompanyId] }),
@@ -121,7 +127,10 @@ export const reportRunValidations = pgTable(
     code: text("code").notNull(),
     severity: text("severity").notNull(),
     worksheetKey: text("worksheet_key"),
-    details: jsonb("details").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+    details: jsonb("details")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -235,7 +244,10 @@ export const reportAuditEvents = pgTable(
     entityId: uuid("entity_id").notNull(),
     action: text("action").notNull(),
     actorId: varchar("actor_id").notNull(),
-    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

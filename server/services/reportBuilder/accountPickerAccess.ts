@@ -21,21 +21,44 @@ export interface AccountPickerContext {
 export function accountPickerContext(grant: AccountPickerGrant): AccountPickerContext {
   assertIndependentReportTransaction();
   const scope = getDatabaseScopeRuntimeContext();
-  if (!scope || scope.kind !== "tenant" || !grant || typeof grant.actorId !== "string" ||
-      !grant.actorId.trim() || grant.actorId.length > 255) throw new TemplateError("FORBIDDEN", "Account picker permission denied");
+  if (
+    !scope ||
+    scope.kind !== "tenant" ||
+    !grant ||
+    typeof grant.actorId !== "string" ||
+    !grant.actorId.trim() ||
+    grant.actorId.length > 255
+  )
+    throw new TemplateError("FORBIDDEN", "Account picker permission denied");
   return {
-    ownerCompanyId: scope.companyId, actorId: grant.actorId,
-    allowed: new Set([scope.companyId, ...(scope.scopeMode === "authorized-companies" ? scope.authorizedCompanyIds : [])]), grant,
+    ownerCompanyId: scope.companyId,
+    actorId: grant.actorId,
+    allowed: new Set([
+      scope.companyId,
+      ...(scope.scopeMode === "authorized-companies" ? scope.authorizedCompanyIds : []),
+    ]),
+    grant,
   };
 }
-export async function requireBrowse(context: AccountPickerContext, companyId: number, kind: ReportAccountKind): Promise<void> {
-  if (!context.allowed.has(companyId) || typeof context.grant.canBrowseCompany !== "function" ||
-      await context.grant.canBrowseCompany(companyId) !== true || typeof context.grant.canBrowseKind !== "function" ||
-      await context.grant.canBrowseKind(companyId, kind) !== true) {
+export async function requireBrowse(
+  context: AccountPickerContext,
+  companyId: number,
+  kind: ReportAccountKind
+): Promise<void> {
+  if (
+    !context.allowed.has(companyId) ||
+    typeof context.grant.canBrowseCompany !== "function" ||
+    (await context.grant.canBrowseCompany(companyId)) !== true ||
+    typeof context.grant.canBrowseKind !== "function" ||
+    (await context.grant.canBrowseKind(companyId, kind)) !== true
+  ) {
     throw new TemplateError("FORBIDDEN", "Account source permission denied");
   }
 }
-export async function requireAccounts(context: AccountPickerContext, members: readonly ReportAccountIdentity[]): Promise<void> {
+export async function requireAccounts(
+  context: AccountPickerContext,
+  members: readonly ReportAccountIdentity[]
+): Promise<void> {
   const scopes = new Set<string>();
   for (const account of members) {
     const key = account.companyId + ":" + account.accountKind;
@@ -43,13 +66,18 @@ export async function requireAccounts(context: AccountPickerContext, members: re
       await requireBrowse(context, account.companyId, account.accountKind);
       scopes.add(key);
     }
-    if (typeof context.grant.canReadAccount !== "function" ||
-        await context.grant.canReadAccount({ ...account }) !== true) throw new TemplateError("FORBIDDEN", "Account selection permission denied");
+    if (
+      typeof context.grant.canReadAccount !== "function" ||
+      (await context.grant.canReadAccount({ ...account })) !== true
+    )
+      throw new TemplateError("FORBIDDEN", "Account selection permission denied");
   }
 }
 export async function requireGroup(context: AccountPickerContext, action: GroupAction, id?: string): Promise<void> {
-  if (typeof context.grant.canManageGroup !== "function" ||
-      await context.grant.canManageGroup(action, context.ownerCompanyId, id) !== true) {
+  if (
+    typeof context.grant.canManageGroup !== "function" ||
+    (await context.grant.canManageGroup(action, context.ownerCompanyId, id)) !== true
+  ) {
     throw new TemplateError("FORBIDDEN", "Account group permission denied");
   }
 }

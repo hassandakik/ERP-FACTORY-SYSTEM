@@ -48,7 +48,12 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
 
   // Explicit pilot URL only; the server remains the authority and defaults off.
-  if(currentLocation==="/report-builder"&&selectedCompany.role==="Developer")return <Suspense fallback={<AppLoadingState/>}><ReportBuilderPilotPage key={String(user.id)+":"+selectedCompany.id} actorId={String(user.id)}/></Suspense>;
+  if (currentLocation === "/report-builder" && selectedCompany.role === "Developer")
+    return (
+      <Suspense fallback={<AppLoadingState />}>
+        <ReportBuilderPilotPage key={String(user.id) + ":" + selectedCompany.id} actorId={String(user.id)} />
+      </Suspense>
+    );
 
   const isAdminOwner = user.role === "Admin" || user.role === "Owner" || user.role === "Developer";
   const routeState = resolveAuthenticatedAppRoute({

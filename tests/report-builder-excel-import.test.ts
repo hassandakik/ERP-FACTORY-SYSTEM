@@ -18,7 +18,10 @@ async function fixture() {
   sheet.getRow(1).height = 31;
   sheet.mergeCells("A1:C1");
   sheet.views = [{ state: "frozen", xSplit: 1, ySplit: 1 }];
-  sheet.addConditionalFormatting({ ref: "B2:B3", rules: [{ type: "expression", formulae: ["B2>0"], style: { font: { bold: true } } }] });
+  sheet.addConditionalFormatting({
+    ref: "B2:B3",
+    rules: [{ type: "expression", formulae: ["B2>0"], style: { font: { bold: true } } }],
+  });
   const hidden = wb.addWorksheet("Private Hidden");
   hidden.state = "veryHidden";
   hidden.getCell("A1").value = "SYNTHETIC_HIDDEN_SECRET";
@@ -80,12 +83,16 @@ describe("report Excel import", () => {
   });
   it("rejects non-XLSX input and over-limit compressed uploads", async () => {
     await expect(prepareWorkbookImport(Buffer.from("not an xlsx"))).rejects.toMatchObject({ code: "INVALID_XLSX" });
-    await expect(prepareWorkbookImport(Buffer.alloc(REPORT_IMPORT_LIMITS.uploadBytes + 1))).rejects.toMatchObject({ code: "IMPORT_LIMIT" });
+    await expect(prepareWorkbookImport(Buffer.alloc(REPORT_IMPORT_LIMITS.uploadBytes + 1))).rejects.toMatchObject({
+      code: "IMPORT_LIMIT",
+    });
   });
   it("rejects macro and embedded-object parts", async () => {
     const input = await fixture();
     for (const name of ["xl/vbaProject.bin", "xl/embeddings/oleObject1.bin", "xl/externalLinks/externalLink1.xml"]) {
-      const modified = await rewrite(input, (zip) => { zip.file(name, "fake"); });
+      const modified = await rewrite(input, (zip) => {
+        zip.file(name, "fake");
+      });
       await expect(prepareWorkbookImport(modified)).rejects.toMatchObject({ code: "UNSAFE_XLSX" });
     }
   });
@@ -107,7 +114,13 @@ describe("report Excel import", () => {
     const input = await rewrite(await fixture(), async (zip) => {
       const name = "xl/_rels/workbook.xml.rels";
       const xml = await zip.file(name)!.async("string");
-      zip.file(name, xml.replace("</Relationships>", '<Relationship Id="bad" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="https://example.invalid/" TargetMode="External"/></Relationships>'));
+      zip.file(
+        name,
+        xml.replace(
+          "</Relationships>",
+          '<Relationship Id="bad" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="https://example.invalid/" TargetMode="External"/></Relationships>'
+        )
+      );
     });
     await expect(prepareWorkbookImport(input)).rejects.toMatchObject({ code: "UNSAFE_XLSX" });
   });

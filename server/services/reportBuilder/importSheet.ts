@@ -2,17 +2,34 @@ import { REPORT_IMPORT_LIMITS as L, invalid, limit } from "./importLimits";
 import { NS, child, children, element, pick, XML_HEADER, type XmlNode } from "./importXml";
 
 export interface ImportedCell {
-  address: string; styleId: number; kind: "blank" | "literal" | "formula" | "error";
-  formula?: string; formulaType?: string; sharedIndex?: string; formulaRange?: string; cachedError?: boolean;
-  hasCachedValue?:boolean; hiddenRow?:boolean; hiddenColumn?:boolean;
+  address: string;
+  styleId: number;
+  kind: "blank" | "literal" | "formula" | "error";
+  formula?: string;
+  formulaType?: string;
+  sharedIndex?: string;
+  formulaRange?: string;
+  cachedError?: boolean;
+  hasCachedValue?: boolean;
+  hiddenRow?: boolean;
+  hiddenColumn?: boolean;
   requiresSecurityReview?: boolean;
 }
 export interface ImportedSheet {
-  key: string; name: string; originalIndex: number; usedRange: string | null;
-  cells: ImportedCell[]; merges: string[];
-  conditionalFormats: { range: string; rules: { type: string; priority?: string; dxfId?: string; formulas: string[] }[] }[];
+  key: string;
+  name: string;
+  originalIndex: number;
+  usedRange: string | null;
+  cells: ImportedCell[];
+  merges: string[];
+  conditionalFormats: {
+    range: string;
+    rules: { type: string; priority?: string; dxfId?: string; formulas: string[] }[];
+  }[];
   rowBands: { firstRow: number; lastRow: number }[];
-  autoFilter: string | null; tableRefs: string[]; omittedFeatures: string[];
+  autoFilter: string | null;
+  tableRefs: string[];
+  omittedFeatures: string[];
 }
 
 export function cellPosition(address: string): [number, number] {
@@ -39,18 +56,35 @@ function boundedInteger(value: string | undefined, max: number, defaultValue?: n
   if (!Number.isSafeInteger(n) || n > max) limit();
   return n;
 }
-const rowAttrs = ["r", "s", "customFormat", "ht", "hidden", "customHeight", "outlineLevel", "collapsed", "thickTop", "thickBot"];
+const rowAttrs = [
+  "r",
+  "s",
+  "customFormat",
+  "ht",
+  "hidden",
+  "customHeight",
+  "outlineLevel",
+  "collapsed",
+  "thickTop",
+  "thickBot",
+];
 const colAttrs = ["min", "max", "width", "style", "hidden", "bestFit", "customWidth", "outlineLevel", "collapsed"];
 const viewAttrs = ["showGridLines", "showRowColHeaders", "zoomScale", "zoomScaleNormal", "rightToLeft", "view"];
 const paneAttrs = ["xSplit", "ySplit", "topLeftCell", "activePane", "state"];
 
-export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" | "name" | "originalIndex">, styleCount: number) {
+export function inspectSheet(
+  root: XmlNode,
+  identity: Pick<ImportedSheet, "key" | "name" | "originalIndex">,
+  styleCount: number
+) {
   if (root.name !== "worksheet" || root.uri !== NS) invalid();
   const cells: ImportedCell[] = [];
   const rowBands: ImportedSheet["rowBands"] = [];
   const rows: string[] = [];
   let previousRow = 0;
-  const hiddenColumns=children(child(root,"cols")??root,"col").filter(c=>c.attrs.hidden==="1"||c.attrs.hidden==="true").map(c=>({min:Number(c.attrs.min),max:Number(c.attrs.max)}));
+  const hiddenColumns = children(child(root, "cols") ?? root, "col")
+    .filter((c) => c.attrs.hidden === "1" || c.attrs.hidden === "true")
+    .map((c) => ({ min: Number(c.attrs.min), max: Number(c.attrs.max) }));
   for (const row of children(child(root, "sheetData") ?? root, "row")) {
     const number = boundedInteger(row.attrs.r, L.rows);
     if (number <= previousRow) invalid();
@@ -68,7 +102,13 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
       const formula = child(cell, "f");
       const hasValue = !!(child(cell, "v") || child(cell, "is"));
       const kind = formula ? "formula" : cell.attrs.t === "e" ? "error" : hasValue ? "literal" : "blank";
-      const item: ImportedCell = { address, styleId, kind,...(row.attrs.hidden==="1"||row.attrs.hidden==="true"?{hiddenRow:true}:{}),...(hiddenColumns.some(col=>col.min<=c&&col.max>=c)?{hiddenColumn:true}:{}) };
+      const item: ImportedCell = {
+        address,
+        styleId,
+        kind,
+        ...(row.attrs.hidden === "1" || row.attrs.hidden === "true" ? { hiddenRow: true } : {}),
+        ...(hiddenColumns.some((col) => col.min <= c && col.max >= c) ? { hiddenColumn: true } : {}),
+      };
       if (formula) {
         if (formula.text.length > L.formulaChars) limit();
         item.formula = formula.text;
@@ -76,8 +116,9 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
         item.sharedIndex = formula.attrs.si;
         item.formulaRange = formula.attrs.ref;
         item.cachedError = cell.attrs.t === "e";
-        item.hasCachedValue=!!child(cell,"v")?.text;
-        item.requiresSecurityReview = /\[|\||(?:HYPERLINK|WEBSERVICE|RTD|DDE|CALL|REGISTER\.ID|IMPORTXML|IMPORTDATA)\s*\(/i.test(formula.text);
+        item.hasCachedValue = !!child(cell, "v")?.text;
+        item.requiresSecurityReview =
+          /\[|\||(?:HYPERLINK|WEBSERVICE|RTD|DDE|CALL|REGISTER\.ID|IMPORTXML|IMPORTDATA)\s*\(/i.test(formula.text);
       }
       cells.push(item);
       if (cells.length > L.cells) limit();
@@ -112,32 +153,88 @@ export function inspectSheet(root: XmlNode, identity: Pick<ImportedSheet, "key" 
   const view = child(child(root, "sheetViews") ?? root, "sheetView");
   const pane = view && child(view, "pane");
   if (pane?.attrs.topLeftCell) cellPosition(pane.attrs.topLeftCell);
-  const views = view ? element("sheetViews", {}, element("sheetView", { ...pick(view, viewAttrs), workbookViewId: "0" },
-    pane ? element("pane", pick(pane, paneAttrs)) : "")) : "";
+  const views = view
+    ? element(
+        "sheetViews",
+        {},
+        element(
+          "sheetView",
+          { ...pick(view, viewAttrs), workbookViewId: "0" },
+          pane ? element("pane", pick(pane, paneAttrs)) : ""
+        )
+      )
+    : "";
   const format = child(root, "sheetFormatPr");
   const margins = child(root, "pageMargins");
   const setup = child(root, "pageSetup");
   const conditionalFormats = children(root, "conditionalFormatting").map((node) => ({
     range: node.attrs.sqref ?? "",
     rules: children(node, "cfRule").map((rule) => ({
-      type: rule.attrs.type ?? "unknown", priority: rule.attrs.priority, dxfId: rule.attrs.dxfId,
+      type: rule.attrs.type ?? "unknown",
+      priority: rule.attrs.priority,
+      dxfId: rule.attrs.dxfId,
       formulas: children(rule, "formula").map((formula) => {
         if (formula.text.length > L.formulaChars) limit();
         return formula.text;
       }),
     })),
   }));
-  const omittedFeatures = root.children.filter((n) =>
-    ["drawing", "legacyDrawing", "hyperlinks", "dataValidations", "extLst", "tableParts", "conditionalFormatting", "headerFooter"].includes(n.name)
-  ).map((n) => n.name);
-  const sheet: ImportedSheet = { ...identity, usedRange: child(root, "dimension")?.attrs.ref ?? null, cells, merges,
-    conditionalFormats, rowBands, autoFilter: child(root, "autoFilter")?.attrs.ref ?? null,
+  const omittedFeatures = root.children
+    .filter((n) =>
+      [
+        "drawing",
+        "legacyDrawing",
+        "hyperlinks",
+        "dataValidations",
+        "extLst",
+        "tableParts",
+        "conditionalFormatting",
+        "headerFooter",
+      ].includes(n.name)
+    )
+    .map((n) => n.name);
+  const sheet: ImportedSheet = {
+    ...identity,
+    usedRange: child(root, "dimension")?.attrs.ref ?? null,
+    cells,
+    merges,
+    conditionalFormats,
+    rowBands,
+    autoFilter: child(root, "autoFilter")?.attrs.ref ?? null,
     tableRefs: children(child(root, "tableParts") ?? root, "tablePart").map((n) => n.attrs["r:id"] ?? ""),
-    omittedFeatures: [...new Set(omittedFeatures)] };
-  const body = views + (format ? element("sheetFormatPr", pick(format, ["defaultColWidth", "defaultRowHeight", "baseColWidth", "customHeight", "zeroHeight"])) : "") +
-    (cols.length ? element("cols", {}, cols.join("")) : "") + element("sheetData", {}, rows.join("")) +
-    (merges.length ? element("mergeCells", { count: String(merges.length) }, merges.map((ref) => element("mergeCell", { ref })).join("")) : "") +
+    omittedFeatures: [...new Set(omittedFeatures)],
+  };
+  const body =
+    views +
+    (format
+      ? element(
+          "sheetFormatPr",
+          pick(format, ["defaultColWidth", "defaultRowHeight", "baseColWidth", "customHeight", "zeroHeight"])
+        )
+      : "") +
+    (cols.length ? element("cols", {}, cols.join("")) : "") +
+    element("sheetData", {}, rows.join("")) +
+    (merges.length
+      ? element(
+          "mergeCells",
+          { count: String(merges.length) },
+          merges.map((ref) => element("mergeCell", { ref })).join("")
+        )
+      : "") +
     (margins ? element("pageMargins", pick(margins, ["left", "right", "top", "bottom", "header", "footer"])) : "") +
-    (setup ? element("pageSetup", pick(setup, ["paperSize", "orientation", "scale", "fitToWidth", "fitToHeight", "firstPageNumber", "useFirstPageNumber"])) : "");
+    (setup
+      ? element(
+          "pageSetup",
+          pick(setup, [
+            "paperSize",
+            "orientation",
+            "scale",
+            "fitToWidth",
+            "fitToHeight",
+            "firstPageNumber",
+            "useFirstPageNumber",
+          ])
+        )
+      : "");
   return { sheet, xml: XML_HEADER + element("worksheet", { xmlns: NS }, body) };
 }
