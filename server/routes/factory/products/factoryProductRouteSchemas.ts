@@ -30,10 +30,14 @@ export const createFactoryProductInput = {
       .strictObject({ username: z.string().optional(), password: z.string().optional() })
       .nullable()
       .optional(),
-    nameEn: notUsed, // sent by client/src/components/CreateBaleProductDialog.tsx; not used
-    nameAr: notUsed, // sent by client/src/components/CreateBaleProductDialog.tsx; not used
-    descriptionEn: notUsed, // sent by client/src/components/CreateBaleProductDialog.tsx; not used
-    descriptionAr: notUsed, // sent by client/src/components/CreateBaleProductDialog.tsx; not used
+    // Sent by client/src/components/useCreateBaleProductDialogState.ts. The
+    // bilingual catalog middleware (factoryBilingualCatalogRoutes.ts) runs first,
+    // maps nameEn/descriptionEn onto name/description, stores nameAr and
+    // descriptionAr after the insert, and removes all four from the body.
+    nameEn: notUsed,
+    nameAr: notUsed,
+    descriptionEn: notUsed,
+    descriptionAr: notUsed,
   }),
 } satisfies RequestSchemas;
 
