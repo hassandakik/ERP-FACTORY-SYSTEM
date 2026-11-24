@@ -15,8 +15,8 @@ import {
   type RemoteControlRateGate,
   remoteControlSendDelayMs,
 } from "@/hooks/remote-control-command-flow";
-import { translateRemoteSupportPhase5Text } from "@/i18n/remoteSupportMouseTranslations";
-import { translateRemoteSupportPhase6Text } from "@/i18n/remoteSupportKeyboardTranslations";
+import { translateRemoteSupportPhase5Text } from "@/i18n/remoteSupportPhase5Translations";
+import { translateRemoteSupportPhase6Text } from "@/i18n/remoteSupportPhase6Translations";
 import { RemoteControlRealtimeError, requestRemoteControlRealtime } from "@/lib/remote-control-session-transport";
 import {
   MAX_TRANSIENT_RETRIES,
