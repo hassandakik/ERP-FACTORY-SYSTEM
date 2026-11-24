@@ -27,10 +27,18 @@ function bodyTokens(node, source) {
   return tokens;
 }
 
-// Identifier-normalized body hash. It identifies a function across files and
-// renames, so the debt ratchet can tell moved code from new code.
+// Punctuation Prettier adds or removes when it rewraps a line (trailing
+// commas, semicolons, arrow-parameter parentheses). It never changes a
+// function's branching, nesting or parameters.
+const layoutPunctuation = new Set([kind.CommaToken, kind.SemicolonToken, kind.OpenParenToken, kind.CloseParenToken]);
+
+// Identifier-normalized body hash. It identifies a function across files,
+// renames and reformatting, so the debt ratchet can tell moved code from new
+// code. Exact clone detection keeps using the full token stream.
 function shapeHash(tokens) {
-  return hash(JSON.stringify(tokens.map(([k, value]) => [k, k === kind.Identifier ? "<id>" : value])));
+  return hash(
+    JSON.stringify(tokens.filter(([k]) => !layoutPunctuation.has(k)).map(([k, value]) => [k, k === kind.Identifier ? "<id>" : value]))
+  );
 }
 
 function isTypeOnlyImport(node) {

@@ -89,3 +89,11 @@ test("census resolves Node built-ins, stylesheets and declared packages", async 
   // packages installed only by a nested toolchain; keep the list small and explicit.
   assert.ok(byResolution.unresolved <= 10, "unexpected unresolved imports: " + byResolution.unresolved);
 });
+
+test("body shape ignores Prettier rewrap punctuation but not logic", () => {
+  const a = measureSource("a.ts", "function f() { return g({ a, b }) }");
+  const b = measureSource("b.ts", "function f() {\n  return g({\n    a,\n    b,\n  });\n}");
+  const c = measureSource("c.ts", "function f() { return g({ a, b }) || h() }");
+  assert.equal(a.functions[0].shape, b.functions[0].shape);
+  assert.notEqual(a.functions[0].shape, c.functions[0].shape);
+});
