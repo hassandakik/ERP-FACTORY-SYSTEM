@@ -7,16 +7,15 @@
  */
 import type { DaybookEntry, BaleMeta, DisplayEntry } from "./types";
 import { formatFactoryBaleRemovalDescription } from "@shared/factoryBaleRemovalDescription";
+import { addDays, format } from "date-fns";
+import type { PeriodFilterValue } from "@/components/ui/period-filter";
 
 /**
  * Overlay small live loading totals onto already-loaded daybook rows.
  * Retains untouched rows by reference, and never changes non-USD or unrelated
  * transactions. The amounts come from customer_orders, not client pricing.
  */
-export function withLiveLoadingAmounts(
-  entries: DaybookEntry[],
-  amounts?: Record<string, string>
-): DaybookEntry[] {
+export function withLiveLoadingAmounts(entries: DaybookEntry[], amounts?: Record<string, string>): DaybookEntry[] {
   if (!amounts) return entries;
   return entries.map((entry) => {
     if (entry.txType !== "LOADING_CREATED" || entry.referenceId == null || entry.currencyCode !== "USD") {
@@ -277,3 +276,13 @@ export const VOUCHER_TX_TYPES: Record<string, string> = {
   BALE_SALE: "factory_pos",
   POS_EXPENSE: "factory_pos",
 };
+
+const DATE_FMT = "yyyy-MM-dd";
+
+export function shiftPeriod(prev: PeriodFilterValue, days: number): PeriodFilterValue {
+  return {
+    fromDate: format(addDays(new Date(prev.fromDate + "T00:00:00"), days), DATE_FMT),
+    toDate: format(addDays(new Date(prev.toDate + "T00:00:00"), days), DATE_FMT),
+    preset: "custom",
+  };
+}

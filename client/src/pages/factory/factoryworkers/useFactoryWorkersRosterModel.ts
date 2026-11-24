@@ -4,14 +4,14 @@ import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { emptyForm } from "./utils";
 import type { FactoryWorkerRecord } from "./useFactoryWorkersModel";
-import { isHandledGlobally, getErrorMessage } from "./useFactoryWorkersModel";
-import { useFactoryWorkersRosterModelPart1 } from "./useFactoryWorkersRosterModelPart1";
-import { useFactoryWorkersRosterModelPart2 } from "./useFactoryWorkersRosterModelPart2";
-import { useFactoryWorkersRosterModelPart3 } from "./useFactoryWorkersRosterModelPart3";
-import { useFactoryWorkersRosterModelPart4 } from "./useFactoryWorkersRosterModelPart4";
+import { isHandledGlobally, getErrorMessage } from "./factoryWorkerErrors";
+import { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
+import { useFactoryWorkersCategoryMutations } from "./useFactoryWorkersCategoryMutations";
+import { useFactoryWorkersCategoryEditor } from "./useFactoryWorkersCategoryEditor";
+import { useFactoryWorkersImportAndReactivate } from "./useFactoryWorkersImportAndReactivate";
 
 export function useFactoryWorkersRosterModel() {
-  const step1Result = useFactoryWorkersRosterModelPart1();
+  const factoryWorkersRosterState = useFactoryWorkersRosterState();
   const {
     showWorkersList,
     showCategories,
@@ -80,12 +80,16 @@ export function useFactoryWorkersRosterModel() {
     catWorkerIds,
     setCatWorkerIds,
     categories,
-  } = step1Result;
+  } = factoryWorkersRosterState;
 
-  const step2Result = useFactoryWorkersRosterModelPart2({ setCategoryDialogOpen, toast, recordChanges });
-  const { createCatMutation, updateCatMutation, deleteCatMutation } = step2Result;
+  const factoryWorkersCategoryMutations = useFactoryWorkersCategoryMutations({
+    setCategoryDialogOpen,
+    toast,
+    recordChanges,
+  });
+  const { createCatMutation, updateCatMutation, deleteCatMutation } = factoryWorkersCategoryMutations;
 
-  const step3Result = useFactoryWorkersRosterModelPart3({
+  const factoryWorkersCategoryEditor = useFactoryWorkersCategoryEditor({
     setEditingCategory,
     setCatName,
     setCatWorkerIds,
@@ -98,7 +102,7 @@ export function useFactoryWorkersRosterModel() {
     updateCatMutation,
     createCatMutation,
   });
-  const { openNewCategory, openEditCategory, toggleCatWorker, handleSaveCategory } = step3Result;
+  const { openNewCategory, openEditCategory, toggleCatWorker, handleSaveCategory } = factoryWorkersCategoryEditor;
   // ── End Categories ─────────────────────────────────────────────────────────
 
   const createMutation = useMutation({
@@ -143,8 +147,12 @@ export function useFactoryWorkersRosterModel() {
     },
   });
 
-  const step4Result = useFactoryWorkersRosterModelPart4({ recordChanges, toast, setImportLoading });
-  const { reactivateMutation, handleImportFile } = step4Result;
+  const factoryWorkersImportAndReactivate = useFactoryWorkersImportAndReactivate({
+    recordChanges,
+    toast,
+    setImportLoading,
+  });
+  const { reactivateMutation, handleImportFile } = factoryWorkersImportAndReactivate;
 
   const resetForm = () => setFormData({ ...emptyForm });
 

@@ -26,7 +26,7 @@ const actionInput = { params: idParams, query: emptyQuery, body: emptyBody } sat
 
 // ── Proformas ──────────────────────────────────────────────────────────────
 
-// client/src/pages/factory/factoryproformas/useFactoryProformasModelPart4.ts sends
+// client/src/pages/factory/factoryproformas/useFactoryProformasFormHandlers.ts sends
 // { customerId, name, destination, isActive }. The handler parses the same insert
 // schema with the session company, so companyId is not a body field.
 export const createProformaInput = {
@@ -34,7 +34,7 @@ export const createProformaInput = {
   body: insertCustomerProformaSchema.omit({ companyId: true }).strict(),
 } satisfies RequestSchemas;
 
-// useFactoryProformasModelPart2.ts sends { isActive }, { destination } or { name };
+// useFactoryProformasMutations.ts sends { isActive }, { destination } or { name };
 // useEditProformaV5DrawerState.ts sends { name, destination, isActive }.
 export const updateProformaInput = {
   params: idParams,
@@ -49,14 +49,14 @@ export const updateProformaInput = {
 
 export const deleteProformaInput = actionInput;
 
-// useFactoryProformasModelPart2.ts sends { targetCustomerId }.
+// useFactoryProformasMutations.ts sends { targetCustomerId }.
 export const transferProformaInput = {
   params: idParams,
   query: emptyQuery,
   body: z.strictObject({ targetCustomerId: optionalNumber }),
 } satisfies RequestSchemas;
 
-// useFactoryProformasModelPart1.ts sends { locationId }.
+// useFactoryProformasDataModel.ts sends { locationId }.
 export const createLoadingInput = {
   params: idParams,
   query: emptyQuery,
@@ -78,7 +78,7 @@ const replaceLineItem = z.strictObject({
 });
 
 // Callers: CreateProformaDrawerModel.ts, useCustomerLoadingActions.ts,
-// useFactoryLocationInventoryActions.ts and the Excel import in useFactoryProformasModelPart3.ts.
+// useFactoryLocationInventoryActions.ts and the Excel import in useFactoryProformasPricingImport.ts.
 export const bulkCreateProformaInput = {
   query: emptyQuery,
   body: z.strictObject({
@@ -101,7 +101,7 @@ export const replaceProformaLinesInput = {
 // ── Proforma lines ─────────────────────────────────────────────────────────
 
 // The handler parses insertCustomerProformaLineSchema. Callers:
-// useFactoryProformasModelPart4.ts, useEditProformaV5DrawerState.ts, useProformaAddLineState.ts.
+// useFactoryProformasFormHandlers.ts, useEditProformaV5DrawerState.ts, useProformaAddLineState.ts.
 export const createProformaLineInput = {
   query: emptyQuery,
   body: insertCustomerProformaLineSchema
@@ -111,7 +111,7 @@ export const createProformaLineInput = {
     .strict(),
 } satisfies RequestSchemas;
 
-// useFactoryProformasModelPart2.ts sends { pricePerBale, productName, quantity, weightPerBaleKg? }
+// useFactoryProformasMutations.ts sends { pricePerBale, productName, quantity, weightPerBaleKg? }
 // or { quantity }; useEditProformaV5DrawerState.ts sends { quantity, pricePerBale, pricingMode, pricePerKg }.
 export const updateProformaLineInput = {
   params: idParams,

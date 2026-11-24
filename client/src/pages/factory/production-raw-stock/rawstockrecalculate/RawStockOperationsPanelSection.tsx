@@ -8,9 +8,9 @@ import { formatNumber } from "@/lib/formatNumber";
 import { badgePct, statusBadge } from "./presentation";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import { useRawStockOperationsPanelState } from "./useRawStockOperationsPanelState";
-import { RawStockOperationsPanelSectionSection1 } from "./RawStockOperationsPanelSectionSection1";
-import { RawStockOperationsPanelSectionSection2 } from "./RawStockOperationsPanelSectionSection2";
-import { RawStockOperationsPanelSectionSection3 } from "./RawStockOperationsPanelSectionSection3";
+import { RawStockRecalcActions } from "./RawStockRecalcActions";
+import { RawStockRecalcContainersHeader } from "./RawStockRecalcContainersHeader";
+import { RawStockRecalcBatchesHeader } from "./RawStockRecalcBatchesHeader";
 
 export function RawStockOperationsPanelSection({
   affectedBatches,
@@ -66,7 +66,7 @@ export function RawStockOperationsPanelSection({
 >) {
   return (
     <>
-      <RawStockOperationsPanelSectionSection1
+      <RawStockRecalcActions
         partialOffloadCandidates={partialOffloadCandidates}
         applyMutation={applyMutation}
         handleFixPartialOffloads={handleFixPartialOffloads}
@@ -124,7 +124,7 @@ export function RawStockOperationsPanelSection({
               </div>
               <div className="border rounded-md overflow-hidden bg-card shadow-xs">
                 <Table mobileLayout="cards">
-                  <RawStockOperationsPanelSectionSection2 allSelected={allSelected} toggleAll={toggleAll} />
+                  <RawStockRecalcContainersHeader allSelected={allSelected} toggleAll={toggleAll} />
                   <TableBody>
                     {visibleChangedRows.map((row) => (
                       <TableRow key={row.containerId} className="group">
@@ -178,7 +178,7 @@ export function RawStockOperationsPanelSection({
               ) : (
                 <div className="border rounded-md overflow-hidden bg-card shadow-xs">
                   <Table mobileLayout="cards">
-                    <RawStockOperationsPanelSectionSection3 />
+                    <RawStockRecalcBatchesHeader />
                     <TableBody>
                       {(affectedBatches || []).map((b) => (
                         <>

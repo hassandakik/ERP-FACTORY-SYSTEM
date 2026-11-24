@@ -18,7 +18,7 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import type { WaFileWithChecked, WhatsAppPreview } from "../types";
 import { LIST_KEY } from "../utils";
-import { WhatsAppModalSection1 } from "./WhatsAppModalSection1";
+import { WhatsAppModalFileList } from "./WhatsAppModalFileList";
 
 export function WhatsAppModal({
   open,
@@ -195,7 +195,7 @@ export function WhatsAppModal({
 
               <Separator />
 
-              <WhatsAppModalSection1
+              <WhatsAppModalFileList
                 checkedCount={checkedCount}
                 handleRefresh={handleRefresh}
                 files={files}

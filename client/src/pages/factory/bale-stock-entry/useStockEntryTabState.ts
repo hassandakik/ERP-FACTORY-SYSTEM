@@ -1,7 +1,7 @@
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
-import { useStockEntryTabStatePart1, type StockEntryTabProps } from "./useStockEntryTabStatePart1";
-import { useStockEntryTabStatePart2 } from "./useStockEntryTabStatePart2";
-import { useStockEntryTabStatePart3 } from "./useStockEntryTabStatePart3";
+import { useStockEntryTabFormState, type StockEntryTabProps } from "./useStockEntryTabFormState";
+import { useStockEntryTabCartActions } from "./useStockEntryTabCartActions";
+import { useStockEntryTabSubmission } from "./useStockEntryTabSubmission";
 
 export function useStockEntryTabState({ showHistory = false, onOpenHistory }: StockEntryTabProps) {
   const {
@@ -62,7 +62,7 @@ export function useStockEntryTabState({ showHistory = false, onOpenHistory }: St
     workerCategoryFilter,
     workerCategoryGroups,
     workers,
-  } = useStockEntryTabStatePart1();
+  } = useStockEntryTabFormState();
   const {
     activeLocations,
     assignProductionPosition,
@@ -80,7 +80,7 @@ export function useStockEntryTabState({ showHistory = false, onOpenHistory }: St
     totalQty,
     updateQty,
     updateWeight,
-  } = useStockEntryTabStatePart2({
+  } = useStockEntryTabCartActions({
     baleProducts,
     cart,
     locations,
@@ -119,7 +119,7 @@ export function useStockEntryTabState({ showHistory = false, onOpenHistory }: St
     setPendingPrintLabels,
     stockEntryMutation,
     totalKg,
-  } = useStockEntryTabStatePart3({
+  } = useStockEntryTabSubmission({
     baleProducts,
     cart,
     discardCartDraft,

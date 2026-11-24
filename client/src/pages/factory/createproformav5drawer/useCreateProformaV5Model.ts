@@ -1,8 +1,8 @@
 import type { ArticleRow, Props } from "./types";
-import { useCreateProformaV5ModelPart1 } from "./useCreateProformaV5ModelPart1";
+import { useCreateProformaV5Handlers } from "./useCreateProformaV5Handlers";
 
 export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess }: Props) {
-  const step1Result = useCreateProformaV5ModelPart1(open, onClose, articleRows, onSuccess);
+  const createProformaV5Handlers = useCreateProformaV5Handlers(open, onClose, articleRows, onSuccess);
   const {
     hs,
     handleQtyChange,
@@ -13,7 +13,7 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
     addContainer,
     removeContainer,
     handleSubmit,
-  } = step1Result;
+  } = createProformaV5Handlers;
 
   const map = hs.productMap();
   const n = hs.sendToLoading ? hs.containerNames.length : 0;

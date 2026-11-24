@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { BaleProduct, Draft, Props } from "./types";
 import { clearDraft, saveDraft } from "./utils";
-import { useCreateProformaV5DataModelPart1 } from "./useCreateProformaV5DataModelPart1";
+import { useCreateProformaV5FormState } from "./useCreateProformaV5FormState";
 
 export function useCreateProformaV5DataModel({
   open,
@@ -18,7 +18,7 @@ export function useCreateProformaV5DataModel({
   articleRows: Props["articleRows"];
   onSuccess: Props["onSuccess"];
 }) {
-  const step1Result = useCreateProformaV5DataModelPart1(articleRows, open);
+  const createProformaV5FormState = useCreateProformaV5FormState(articleRows, open);
   const {
     toast,
     qc,
@@ -69,7 +69,7 @@ export function useCreateProformaV5DataModel({
     customersQuery,
     productsQuery,
     customerPriceListQuery,
-  } = step1Result;
+  } = createProformaV5FormState;
 
   const productMap = useCallback((): Map<string, BaleProduct> => {
     const m = new Map<string, BaleProduct>();

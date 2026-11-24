@@ -1,17 +1,17 @@
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import {
-  useMixIntegrityAuditsPart1,
+  useMixIntegrityAuditState,
   type MixPhase4Audit,
   type MixPhase5Audit,
   type MixPhase6LifecycleAudit,
-} from "./useMixIntegrityAuditsPart1";
+} from "./useMixIntegrityAuditState";
 export type {
   MixHistoricalAuditPreview,
   MixPhase4Audit,
   MixPhase5Audit,
   MixPhase6LifecycleAudit,
   MixPhase7MonitorStatus,
-} from "./useMixIntegrityAuditsPart1";
+} from "./useMixIntegrityAuditState";
 
 /**
  * State and actions for the read-only Factory mix integrity audits (historical
@@ -25,7 +25,7 @@ export function useMixIntegrityAudits({
   canAuditHistoricalMixes: boolean;
   monitorCompanyId: number | null;
 }) {
-  const step1Result = useMixIntegrityAuditsPart1(canAuditHistoricalMixes, monitorCompanyId);
+  const mixIntegrityAuditState = useMixIntegrityAuditState(canAuditHistoricalMixes, monitorCompanyId);
   const {
     toast,
     isAuditingMixes,
@@ -60,7 +60,7 @@ export function useMixIntegrityAudits({
     setProvenanceExport,
     handleRefreshMonitor,
     handleRunHistoricalAudit,
-  } = step1Result;
+  } = mixIntegrityAuditState;
 
   const handleDownloadHistoricalAudit = async (level: "batches" | "sources") => {
     setAuditExportLevel(level);

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useFactoryPayrollPart1 } from "./useFactoryPayrollPart1";
+import { useFactoryPayrollMutations } from "./useFactoryPayrollMutations";
 
 /**
  * State, queries, mutations and derived values for the Factory payroll tab.
@@ -9,8 +9,9 @@ import { useFactoryPayrollPart1 } from "./useFactoryPayrollPart1";
  * what it needs from one typed object rather than a long props list.
  */
 export default function useFactoryPayroll() {
-  const step1Result = useFactoryPayrollPart1();
-  const { hs, markPaidMutation, bulkMarkPaidMutation, deleteMutation, undoMutation, batchDeleteMutation } = step1Result;
+  const factoryPayrollMutations = useFactoryPayrollMutations();
+  const { hs, markPaidMutation, bulkMarkPaidMutation, deleteMutation, undoMutation, batchDeleteMutation } =
+    factoryPayrollMutations;
 
   const repairMutation = useMutation({
     mutationFn: async () => {

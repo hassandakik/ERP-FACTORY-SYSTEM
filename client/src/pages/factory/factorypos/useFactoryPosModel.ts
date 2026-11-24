@@ -1,5 +1,5 @@
-import { useFactoryPosModelPart1 } from "./useFactoryPosModelPart1";
-import { useFactoryPosModelPart2 } from "./useFactoryPosModelPart2";
+import { useFactoryPosProductEntry } from "./useFactoryPosProductEntry";
+import { useFactoryPosSaleActions } from "./useFactoryPosSaleActions";
 
 export function useFactoryPosModel() {
   const {
@@ -70,7 +70,7 @@ export function useFactoryPosModel() {
     toast,
     txDate,
     voidId,
-  } = useFactoryPosModelPart1();
+  } = useFactoryPosProductEntry();
   const {
     addExpenseRow,
     ccPrefix,
@@ -94,7 +94,7 @@ export function useFactoryPosModel() {
     updateRow,
     validRows,
     voidMutation,
-  } = useFactoryPosModelPart2({
+  } = useFactoryPosSaleActions({
     cashAccountId,
     currencyCode,
     customerName,

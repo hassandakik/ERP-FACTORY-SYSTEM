@@ -5,10 +5,10 @@ import type { DisplayEntry } from "./types";
 import { parseBalesMeta, expandBaleEntries, formatDaybookDescription, formatTxType } from "./daybookUtils";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import type { CondensedRow } from "./useFactoryDaybookModel";
-import { useFactoryDaybookFiltersModelPart1 } from "./useFactoryDaybookFiltersModelPart1";
+import { useFactoryDaybookFilterState } from "./useFactoryDaybookFilterState";
 
 export function useFactoryDaybookFiltersModel() {
-  const step1Result = useFactoryDaybookFiltersModelPart1();
+  const factoryDaybookFilterState = useFactoryDaybookFilterState();
   const {
     wrapAdminAction,
     AdminDialog,
@@ -76,7 +76,7 @@ export function useFactoryDaybookFiltersModel() {
     refetch,
     showAmounts,
     availableTxTypes,
-  } = step1Result;
+  } = factoryDaybookFilterState;
 
   // ── URL deep link: ?entryId= or ?voucherId= on mount ─────────────────────
   useEffect(() => {

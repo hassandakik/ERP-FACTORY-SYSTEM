@@ -19,7 +19,7 @@ export { INITIAL_FACTORY_FEATURES } from "./registerFactoryPriorityRoutes";
 const UNSAFE_SETTINGS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 // A genuinely dynamic key map: the settings page sends its whole settings object
-// (client/src/pages/factory/factorysettings/useFactorySettingsModelPart2.ts), and
+// (client/src/pages/factory/factorysettings/useFactorySettingsPersistence.ts), and
 // every key that is not a known column is stored in extraSettings.
 const updateFactorySettingsInput = {
   query: emptyQuery,
