@@ -2,6 +2,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage, sendHttpError, translateDatabaseError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { notifyFactoryCommitted } from "../../lib/factoryLifecycleNotifications";
 import { checkFactoryAdmin } from "../factory/_helpers";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { logAudit } from "../helpers/auditHelpers";
@@ -84,6 +85,14 @@ export function registerCentralFactoryPayrollGenerationRoute(app: Express, requi
 
         if (result.replayed) res.setHeader("X-Idempotent-Replay", "true");
 
+        if (!result.replayed && result.payrolls.length > 0) {
+          notifyFactoryCommitted({
+            eventType: "FACTORY_PAYROLL_GENERATED",
+            companyId, entityType: "factory_payroll", entityId: result.payrolls[0].id,
+            userId: req.session.userId, reference: `${result.payrolls.length} workers (${startDate}–${endDate})`,
+            title: "Factory payroll generated",
+          });
+        }
         res.json(result.payrolls);
       } catch (error: unknown) {
         if (translateDatabaseError(error)) {
