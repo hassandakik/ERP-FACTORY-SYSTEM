@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { statementConfigSchema, statementBindingKeys } from "./statementConfig";
 import { manualInputSelectionSchema } from "./manualInputs";
 import { REPORT_SOURCE_IDS, REPORT_ACCOUNT_KINDS, REPORT_SOURCE_LIMITS, accountSelectionSchema, reportSourceRequestSchema } from "./dataSources";
 import { reportSnapshotRequestSchema } from "./snapshot";
@@ -62,6 +63,7 @@ const section = z.discriminatedUnion("kind", [
     columns: z.array(z.object({ field: templateKey, header: z.string().trim().min(1).max(200) }).strict()).min(1).max(256),
     allowEmpty: z.boolean().default(true),
     operational: operationalConfigSchema.optional(),
+    statement: statementConfigSchema.optional(),
     filters: z.array(filter).max(20).default([]),
     totals: z.array(total).max(32).default([]),
     footerLabel: z.string().trim().min(1).max(200).default("Total"),
@@ -135,6 +137,17 @@ export const templateDefinitionSchema = z.object({
       }
       if (s.kind === "table") {
         if (!keys.has(s.bindingKey) || duplicates(s.columns.map((c) => c.field))) issue("Invalid table binding or duplicate field");
+        if (s.statement) {
+          const config = s.statement;
+          const base = value.bindings.find(b => b.key === s.bindingKey);
+          if (base?.source !== "account-statement" || s.operational || duplicates([s.bindingKey, ...statementBindingKeys(config)])) issue("Invalid statement enrichment binding");
+          for (const [key, source] of [[config.containerBindingKey,"erp-containers"],[config.dueDateBindingKey,"transporter-due-dates"]] as const) {
+            if (!key) continue;
+            const binding = value.bindings.find(b => b.key === key);
+            if (!binding || binding.source !== source || binding.companyIds.length !== 1 || binding.companyIds[0] !== base?.companyIds[0]) issue("Statement enrichment requires matching company scope");
+          }
+          if (!s.columns.some(c=>c.field==="mappingBasis") || (s.columns.some(c=>c.field==="dueDate") && !s.columns.some(c=>c.field==="dueDateBasis"))) issue("Statement enrichment requires visible provenance");
+        }
         if (s.operational) {
           const config = s.operational;
           const keys = [s.bindingKey, ...operationalBindingKeys(config)];

@@ -6,6 +6,7 @@ import {
   type PlannedWorksheet, type SectionRange, type WorksheetPlan,
 } from "@shared/reportBuilder/worksheetLayout";
 import { resolveLayoutDatasets } from "./layoutSnapshot";
+import { enrichStatementDataset } from "./statementDataset";
 import { prepareOperationalDataset } from "./operationalDataset";
 import { prepareLayoutTable, type PreparedTable } from "./layoutTable";
 import { freezeReportData } from "./snapshotProvenance";
@@ -36,7 +37,7 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
     if (section.kind !== "table") continue;
     const dataset = section.operational ? prepareOperationalDataset(section, bindings, datasets, reportingDate, consumeFinancial) : datasets.get(section.bindingKey);
     if (!dataset) throw new WorksheetLayoutError("MISSING_DATASET", "Required table dataset unavailable");
-    tables.set(section.key, prepareLayoutTable(section, dataset));
+    tables.set(section.key, prepareLayoutTable(section, section.statement ? enrichStatementDataset(dataset, section.statement, datasets) : dataset));
   }
 
   function place(section: TemplateSection): SectionRange {
@@ -73,11 +74,11 @@ function planSheet(sheet: TemplateWorksheet, datasets: Map<string, ReportSourceR
       header: grid ? rect(top, left, 1, width) : null,
       data, empty: table && !rowCount ? rect(top + 1, left, 1, width) : null,
       footer: table?.totals.size || analysis?.footer ? rect(bounds.bottom, left, 1, width) : null,
-      rowCount, recordIdentities: table?.rows.map((row) => ({
+      rowCount, recordIdentities: table && !["account-statement","manual-inputs"].includes(datasets.get(table.section.bindingKey)?.source ?? "") ? table.rows.map((row) => ({
         companyId: row.companyId, recordId: row.recordId,
         ...(table.section.bindingKey && ["account-balances", "account-fx-closing"].includes(datasets.get(table.section.bindingKey)?.source ?? "") &&
           REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind) ? { accountKind: row.kind as ReportAccountKind } : {}),
-      })), columns: grid?.fields.map((field, i) => ({
+      })) : undefined, columns: grid?.fields.map((field, i) => ({
         field: field.key, type: field.type, column: left + i,
         data: data ? rect(data.top, left + i, rowCount, 1) : null,
       })) ?? [],

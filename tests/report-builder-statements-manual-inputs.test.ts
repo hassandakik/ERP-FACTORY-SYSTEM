@@ -3,6 +3,9 @@ import { reportSourceRequestSchema } from "../shared/reportBuilder/dataSources";
 import { appendManualInputSchema } from "../shared/reportBuilder/manualInputs";
 import { buildStatementRows } from "../server/services/reportBuilder/statementRows";
 import { projectManualRevision } from "../server/services/reportBuilder/manualInputSource";
+import { enrichStatementDataset } from "../server/services/reportBuilder/statementDataset";
+import { statementConfigSchema } from "../shared/reportBuilder/statementConfig";
+import type { ReportSourceResult } from "../shared/reportBuilder/dataSources";
 import { normalizeSourceRequest } from "../server/services/reportBuilder/snapshotProvenance";
 const statement = { source: "account-statement", companyIds: [1], accountKind: "ledger", recordIds: [9], from: "2026-11-01", asOf: "2026-11-24" };
 const account = { companyId: 1, recordId: 9, kind: "ledger", name: "Synthetic", openingSideAssumed: false, opening: "-10.00", periodDebit: "3.00", periodCredit: "2.00", closing: "-9.00" };
@@ -52,5 +55,29 @@ describe("statement and manual input sources", () => {
     expect(appendManualInputSchema.safeParse(input).success).toBe(true);
     expect(appendManualInputSchema.safeParse({...input, reason:" "}).success).toBe(false);
     expect(appendManualInputSchema.safeParse({...input, expiresDate:"2026-11-01"}).success).toBe(false);
+  });
+});
+
+describe("reviewed statement enrichment", () => {
+  const base: ReportSourceResult={source:"account-statement",companyIds:[1],columns:[],basis:"posted-ledger-usd",from:statement.from,asOf:statement.asOf,consistency:"single-read-transaction",emptyCompanyIds:[],rows:buildStatementRows(account,[line,second],statement.from,statement.asOf)};
+  const containers: ReportSourceResult={...base,source:"erp-containers",basis:"current-state",from:null,asOf:null,rows:[{companyId:1,recordId:7,containerNumber:"SYNTHETIC",numberPlate:"TEST",offloadDate:"2026-11-05"}]};
+  const due: ReportSourceResult={...containers,source:"transporter-due-dates",rows:[{companyId:1,recordId:4,voucherEntryId:2,dueDate:"2026-11-20"}]};
+  const config=statementConfigSchema.parse({containerBindingKey:"containers",dueDateBindingKey:"due",paymentTermsDays:10,mappings:[{entryId:2,containerId:7,classification:"transport-charge"},{entryId:3,classification:"payment"}]});
+  it("uses stored override before reviewed terms and retains source labels",()=>{
+    const enriched=enrichStatementDataset(base,config,new Map([["containers",containers],["due",due]]));
+    expect(enriched.rows[1]).toMatchObject({containerId:7,numberPlate:"TEST",dueDate:"2026-11-20",dueDateBasis:"stored-override-at-capture"});
+    const terms=enrichStatementDataset(base,config,new Map([["containers",containers],["due",{...due,rows:[]}]]));
+    expect(terms.rows[1]).toMatchObject({dueDate:"2026-11-15",dueDateBasis:"reviewed-terms-from-offload"});
+  });
+  it("blocks mismatched scope, ambiguous overrides and missing mapped containers",()=>{
+    expect(()=>enrichStatementDataset(base,config,new Map([["containers",{...containers,companyIds:[2]}],["due",due]]))).toThrow();
+    expect(()=>enrichStatementDataset(base,config,new Map([["containers",containers],["due",{...due,rows:[...due.rows,{...due.rows[0],recordId:5}]}]]))).toThrow();
+    expect(()=>enrichStatementDataset(base,config,new Map([["containers",{...containers,rows:[]}],["due",due]]))).toThrow();
+  });
+  it("does not infer classification from narration and can require full coverage",()=>{
+    const incomplete={...config,mappings:config.mappings.slice(0,1)};
+    const datasets=new Map([["containers",containers],["due",due]]);
+    expect(enrichStatementDataset(base,incomplete,datasets).rows[2].classification).toBe("unclassified");
+    expect(()=>enrichStatementDataset(base,{...incomplete,requireClassification:true},datasets)).toThrow();
   });
 });

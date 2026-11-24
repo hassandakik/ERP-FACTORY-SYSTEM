@@ -40,10 +40,6 @@ export function prepareLayoutTable(section: TemplateTable, data: ReportSourceRes
       !["inputKey","kind","currency","unit","revision"].every(field => section.columns.some(c => c.field === field))) {
     throw new WorksheetLayoutError("INVALID_FIELD", "Manual amounts require visible key, type, unit and revision");
   }
-  if (data.source === "manual-inputs" && section.totals.some(t => t.operation === "sum" && (t.targetField !== "amount" ||
-      (t.unit.kind === "currency" ? t.unit.currencyField !== "currency" : data.rows.some(r => r.kind !== "quantity" || r.unit !== (t.unit.kind === "quantity" ? t.unit.label : null)))))) {
-    throw new WorksheetLayoutError("INVALID_TOTAL", "Manual input total requires explicit matching units");
-  }
   const issues = tableFieldIssues(section, data.columns);
   if (issues.length) throw new WorksheetLayoutError("INVALID_FIELD", "Invalid table fields, filters or totals");
   const descriptors = new Map(data.columns.map((column) => [column.key, column]));
@@ -60,6 +56,15 @@ export function prepareLayoutTable(section: TemplateTable, data: ReportSourceRes
   }
   // No coercion: a decimal string is not a number; null is not empty text.
   const rows = data.rows.filter((row) => section.filters.every((filter) => row[filter.field] === filter.equals));
+  if (data.source === "manual-inputs") {
+    if (!rows.length) throw new WorksheetLayoutError("EMPTY_REQUIRED_TABLE", "Selected manual input unavailable");
+    for (const t of section.totals) if (t.operation === "sum") {
+      const unit = t.unit;
+      if (t.targetField !== "amount" || (unit.kind === "currency" ? unit.currencyField !== "currency" || rows.some(r=>r.kind!=="money") : rows.some(r=>r.kind!=="quantity" || r.unit!==unit.label))) {
+        throw new WorksheetLayoutError("INVALID_TOTAL", "Manual input total requires explicit matching units");
+      }
+    }
+  }
   if (!rows.length && !section.allowEmpty) throw new WorksheetLayoutError("EMPTY_REQUIRED_TABLE", "Required table has no matching records");
   const totals = new Map<string, ReportCellValue>();
   for (const total of section.totals) {
