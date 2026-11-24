@@ -128,6 +128,39 @@ describe("template definition", () => {
     });
     expect(templateReadinessIssues(wrong).map((issue) => issue.code)).toContain("UNKNOWN_SOURCE_FIELD");
   });
+  it("reports readiness issues in sheet, section and binding order with their locations", () => {
+    const table = definition.worksheets[0].sections[0];
+    const mixed = templateDefinitionSchema.parse({
+      ...definition,
+      worksheets: [
+        {
+          key: "first",
+          name: "First",
+          sections: [
+            { key: "wide", kind: "label", anchor: { row: 1, column: 512 }, text: "Too wide", span: 2 },
+            { key: "todo", kind: "pending", anchor: { row: 1, column: 1 }, label: "Todo" },
+            {
+              ...table,
+              anchor: { row: 3, column: 1 },
+              columns: [
+                { field: "closing", header: "Closing" },
+                { field: "missing", header: "Missing" },
+              ],
+            },
+          ],
+        },
+        { key: "second", name: "Second", sections: [] },
+      ],
+      bindings: [...definition.bindings, { ...definition.bindings[0], key: "spare" }],
+    });
+    expect(templateReadinessIssues(mixed)).toEqual([
+      { code: "SECTION_OUTSIDE_WORKSHEET", sheetKey: "first", sectionKey: "wide" },
+      { code: "UNMAPPED_SECTION", sheetKey: "first", sectionKey: "todo" },
+      { code: "UNKNOWN_SOURCE_FIELD", sheetKey: "first", sectionKey: "cash", bindingKey: "cash" },
+      { code: "EMPTY_WORKSHEET", sheetKey: "second" },
+      { code: "UNUSED_BINDING", bindingKey: "spare" },
+    ]);
+  });
   it("validates commands and defaults without trusting actor or company from JSON", () => {
     expect(createTemplateSchema.parse({ name: "  Daily  " })).toMatchObject({ name: "Daily", retentionDays: 365 });
     expect(createTemplateSchema.safeParse({ name: "Daily", companyId: 5 }).success).toBe(false);
