@@ -23,6 +23,32 @@ import { chatMessageRateLimiter } from "./_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendMessageInput, deleteSessionInput } from "./messagesHelpers";
 
+type ChatResult = Awaited<ReturnType<typeof chat>>;
+
+function hasChatDraft(result: ChatResult): boolean {
+  return !!(result.voucherDraft || result.stockTransferDraft || result.stockItemDraft || result.stockAdjustmentDraft);
+}
+
+// The assistant reply with every optional result field present (null when absent).
+function chatMessageResponse(result: ChatResult) {
+  return {
+    response: result.response,
+    suggestions: result.suggestions,
+    provider: result.provider ?? null,
+    voucherDraft: result.voucherDraft ?? null,
+    stockAdjustmentDraft: result.stockAdjustmentDraft ?? null,
+    stockTransferDraft: result.stockTransferDraft ?? null,
+    voucherSearchResults: result.voucherSearchResults ?? null,
+    stockItemDraft: result.stockItemDraft ?? null,
+    priceUpdateDraft: result.priceUpdateDraft ?? null,
+    accountQueryResult: result.accountQueryResult ?? null,
+    verifyContainerDraft: result.verifyContainerDraft ?? null,
+    dataQueryResult: result.dataQueryResult ?? null,
+    filePatchDrafts: result.filePatchDrafts ?? null,
+    readFiles: result.readFiles ?? null,
+  };
+}
+
 export function registerChatbotMessageRoutes(app: Express) {
   app.post(
     "/api/chatbot/message",
@@ -71,32 +97,12 @@ export function registerChatbotMessageRoutes(app: Express) {
           actionName: "chat_message",
           inputJson: { message, sessionId },
           outputJson: {
-            hasDraft: !!(
-              result.voucherDraft ||
-              result.stockTransferDraft ||
-              result.stockItemDraft ||
-              result.stockAdjustmentDraft
-            ),
+            hasDraft: hasChatDraft(result),
           },
           status: "success",
         });
 
-        res.json({
-          response: result.response,
-          suggestions: result.suggestions,
-          provider: result.provider ?? null,
-          voucherDraft: result.voucherDraft ?? null,
-          stockAdjustmentDraft: result.stockAdjustmentDraft ?? null,
-          stockTransferDraft: result.stockTransferDraft ?? null,
-          voucherSearchResults: result.voucherSearchResults ?? null,
-          stockItemDraft: result.stockItemDraft ?? null,
-          priceUpdateDraft: result.priceUpdateDraft ?? null,
-          accountQueryResult: result.accountQueryResult ?? null,
-          verifyContainerDraft: result.verifyContainerDraft ?? null,
-          dataQueryResult: result.dataQueryResult ?? null,
-          filePatchDrafts: result.filePatchDrafts ?? null,
-          readFiles: result.readFiles ?? null,
-        });
+        res.json(chatMessageResponse(result));
       } catch (error: unknown) {
         logger.error("[Chatbot] ERROR:", { error: getErrorMessage(error) });
         logger.error("[Chatbot] Stack:", { stack: getErrorStack(error) });
