@@ -20,7 +20,7 @@ import { retiredVoucherNumber } from "../../services/accounting/voucherRetiremen
 import { writeAuditEvent } from "../../services/audit";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { assertUndoInCompany, ORPHAN_RETIREMENT_REASON, UndoOutsideCompanyError } from "./undoScope";
-import { registerBalanceRepairUndoRoutesStep1 } from "./registerBalanceRepairUndoRoutesStep1";
+import { registerPaymentReallocationRoutes } from "./registerPaymentReallocationRoutes";
 
 // The client sends back the `snapshot` that POST /api/admin/repair-balances/apply returned
 // (ApplySnapshot in ./_helpers), so these shapes mirror what apply.ts builds.
@@ -259,5 +259,5 @@ export function registerBalanceRepairUndoRoutes(app: Express) {
     }
   );
 
-  return registerBalanceRepairUndoRoutesStep1(app);
+  return registerPaymentReallocationRoutes(app);
 }

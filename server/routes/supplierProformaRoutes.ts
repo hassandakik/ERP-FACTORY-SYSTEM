@@ -5,8 +5,8 @@ import type { Request, Response, RequestHandler } from "express";
 import { db } from "../db";
 import { eq, and, ne, sql } from "drizzle-orm";
 import { supplierProformas } from "@shared/schema";
-import { registerSupplierProformaRoutesPart1 } from "./registerSupplierProformaRoutesPart1";
-import { registerSupplierProformaRoutesPart3 } from "./registerSupplierProformaRoutesPart3";
+import { registerSupplierProformaEditRoutes } from "./registerSupplierProformaEditRoutes";
+import { registerSupplierProformaExportRoutes } from "./registerSupplierProformaExportRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -18,12 +18,12 @@ const starProformaInput = {
 } satisfies RequestSchemas;
 
 export function registerSupplierProformaRoutes(app: Express, requireAuth: RequestHandler) {
-  registerSupplierProformaRoutesPart1(app, requireAuth);
-  registerSupplierProformaRoutesPart2(app, requireAuth);
+  registerSupplierProformaEditRoutes(app, requireAuth);
+  registerSupplierProformaStarRoutes(app, requireAuth);
 }
 
-function registerSupplierProformaRoutesPart2(app: Express, requireAuth: RequestHandler) {
-  registerSupplierProformaRoutesPart3(app, requireAuth);
+function registerSupplierProformaStarRoutes(app: Express, requireAuth: RequestHandler) {
+  registerSupplierProformaExportRoutes(app, requireAuth);
 
   // ── Star / unstar a proforma ──────────────────────────────────────────────
   // PATCH /api/suppliers/:supplierId/proformas/:proformaId/star

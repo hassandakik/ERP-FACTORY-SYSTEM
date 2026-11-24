@@ -9,14 +9,14 @@ import { eq, and, inArray, isNull } from "drizzle-orm";
 import { _getCached, _setCached } from "../../services/shared/ttlCache";
 import { countedStockRowValue } from "../../services/inventory/stockValuation";
 import { getFinancialRatios } from "../../services/reports/financialReportsService";
-import { registerStatsReportsRoutesPart1 } from "./registerStatsReportsRoutesPart1";
+import { registerSalesAndStockMovementReportRoutes } from "./registerSalesAndStockMovementReportRoutes";
 
 export function registerStatsReportsRoutes(app: Express) {
-  registerStatsReportsRoutesPart1(app);
-  registerStatsReportsRoutesPart2(app);
+  registerSalesAndStockMovementReportRoutes(app);
+  registerContainerReportRoutes(app);
 }
 
-function registerStatsReportsRoutesPart2(app: Express) {
+function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/ratios", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;

@@ -24,10 +24,7 @@ import {
 import { eq } from "drizzle-orm";
 import { assertCompanyAccess, sendCompanyAccessError } from "../security/companyAccessBoundary";
 import { toMoney } from "../lib/money";
-import {
-  handleGetGlobalTransactionsVoucherIdViewEntriesStep1,
-  resolveGlobalCompanyScope,
-} from "./handleGetGlobalTransactionsVoucherIdViewEntriesStep1";
+import { loadGlobalVoucherViewEntries, resolveGlobalCompanyScope } from "./loadGlobalVoucherViewEntries";
 
 export function registerGlobalTransactionRoutes(app: Express, requireAuth: RequestHandler) {
   // The central global-transaction router, registered earlier by FactoryRoutes,
@@ -124,9 +121,9 @@ export function registerGlobalTransactionRoutes(app: Express, requireAuth: Reque
   // checking the voucher's company scope.
   app.get("/api/global/transactions/:voucherId/view-entries", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      const step1Result = await handleGetGlobalTransactionsVoucherIdViewEntriesStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { voucherId, type, entries } = step1Result;
+      const globalVoucherViewEntriesResult = await loadGlobalVoucherViewEntries(req, res);
+      if (globalVoucherViewEntriesResult.done) return globalVoucherViewEntriesResult.value;
+      const { voucherId, type, entries } = globalVoucherViewEntriesResult;
 
       // Production / Consumption / Mixed
       if (type === "Production" || type === "Consumption" || type === "Mixed") {

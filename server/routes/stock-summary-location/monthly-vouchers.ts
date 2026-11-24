@@ -10,9 +10,9 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { sumMoney } from "../../lib/money";
-import { handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep1 } from "./handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep1";
-import { handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep2 } from "./handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep2";
-import { handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep3 } from "./handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep3";
+import { computeLocationMonthOpeningBalance } from "./computeLocationMonthOpeningBalance";
+import { collectLocationMonthVoucherRows } from "./collectLocationMonthVoucherRows";
+import { collectLocationMonthOffloadRows } from "./collectLocationMonthOffloadRows";
 
 export function registerLocationMonthlyVoucherRoutes(app: Express) {
   // Location Stock Item Monthly Vouchers - Get detailed transactions for a specific month at a location
@@ -21,8 +21,8 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
     requireAuth,
     async (req, res) => {
       try {
-        const step1Result = await handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep1(req, res);
-        if (step1Result.done) return step1Result.value;
+        const locationMonthOpeningBalanceResult = await computeLocationMonthOpeningBalance(req, res);
+        if (locationMonthOpeningBalanceResult.done) return locationMonthOpeningBalanceResult.value;
         const {
           companyId,
           expectedClosingQty,
@@ -38,8 +38,8 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
           stockItemId,
           transactions,
           year,
-        } = step1Result;
-        const { noteData } = await handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep2({
+        } = locationMonthOpeningBalanceResult;
+        const { noteData } = await collectLocationMonthVoucherRows({
           companyId,
           locationId,
           month,
@@ -48,7 +48,7 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
           year,
         });
         const { finalClosingQty, finalClosingRate, finalClosingValue, opening, transactionsWithBalance } =
-          await handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep3({
+          await collectLocationMonthOffloadRows({
             companyId,
             expectedClosingQty,
             expectedClosingRate,
@@ -63,7 +63,7 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
             transactions,
             year,
           });
-        handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep4(
+        reconcileLocationMonthClosing(
           {
             finalClosingQty,
             finalClosingRate,
@@ -85,7 +85,7 @@ export function registerLocationMonthlyVoucherRoutes(app: Express) {
   );
 }
 
-function handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep4(
+function reconcileLocationMonthClosing(
   {
     finalClosingQty,
     finalClosingRate,
@@ -97,11 +97,8 @@ function handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep4
     transactionsWithBalance,
     year,
   }: Pick<
-    Extract<
-      Awaited<ReturnType<typeof handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep1>>,
-      { done: false }
-    > &
-      Awaited<ReturnType<typeof handleGetLocationsLocationIdStockItemsStockItemIdVouchersYearMonthStep3>>,
+    Extract<Awaited<ReturnType<typeof computeLocationMonthOpeningBalance>>, { done: false }> &
+      Awaited<ReturnType<typeof collectLocationMonthOffloadRows>>,
     | "finalClosingQty"
     | "finalClosingRate"
     | "finalClosingValue"

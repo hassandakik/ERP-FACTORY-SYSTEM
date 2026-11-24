@@ -24,10 +24,10 @@ import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
 import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
 import { isVoucherAccountType, voucherEntryAccountLink } from "../../services/accounting/voucherEntryAccountLink";
 import { journalBaseTotal, journalRate, journalTotals, syncJournalToOrderCharge } from "./syncJournalToOrderCharge";
-import { registerVoucherJournalRoutesPart1 } from "./registerVoucherJournalRoutesPart1";
+import { registerVoucherJournalCreateRoutes } from "./registerVoucherJournalCreateRoutes";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
-import { handlePatchVouchersIdJournalStep1 } from "./handlePatchVouchersIdJournalStep1";
+import { validateJournalVoucherEdit } from "./validateJournalVoucherEdit";
 
 /** The journal form body; the central update layer (updateActiveJournal.ts) also reads clientRequestId. */
 const updateJournalInput = {
@@ -37,11 +37,11 @@ const updateJournalInput = {
 } satisfies RequestSchemas;
 
 export function registerVoucherJournalRoutes(app: Express) {
-  registerVoucherJournalRoutesPart1(app);
-  registerVoucherJournalRoutesPart2(app);
+  registerVoucherJournalCreateRoutes(app);
+  registerVoucherJournalEditRoutes(app);
 }
 
-function registerVoucherJournalRoutesPart2(app: Express) {
+function registerVoucherJournalEditRoutes(app: Express) {
   // Update Journal voucher with all entries in one batch
   app.patch(
     "/api/vouchers/:id/journal",
@@ -53,8 +53,8 @@ function registerVoucherJournalRoutesPart2(app: Express) {
       const _uid = req.session.userId;
       const _cid = req.session.currentCompanyId;
       try {
-        const step1Result = await handlePatchVouchersIdJournalStep1(_uid, _cid, req, res);
-        if (step1Result.done) return step1Result.value;
+        const journalVoucherEditResult = await validateJournalVoucherEdit(_uid, _cid, req, res);
+        if (journalVoucherEditResult.done) return journalVoucherEditResult.value;
         const {
           voucherId,
           voucherDate,
@@ -67,7 +67,7 @@ function registerVoucherJournalRoutesPart2(app: Express) {
           mainAccountIdPatch,
           mainAccountTypePatch,
           priorVoucher,
-        } = step1Result;
+        } = journalVoucherEditResult;
         // Only a posted Kwacha voucher locks its currency and rate on edit; the
         // existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
         const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";

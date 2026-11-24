@@ -12,7 +12,7 @@ import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchema
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { PermanentDeleteRefused } from "./permanent-deleteHelpers";
 import { permanentDeleteStep } from "./permanentDeleteStep";
-import { permanentDeleteStep2 } from "./permanentDeleteStep2";
+import { permanentlyDeleteItemByType } from "./permanentlyDeleteItemByType";
 export {
   ACCOUNT_HAS_HISTORY_MESSAGE,
   CUSTOMER_HAS_HISTORY_MESSAGE,
@@ -45,8 +45,8 @@ export function registerDeletedItemsPermanentDeleteRoutes(app: Express) {
         const pd1 = await permanentDeleteStep({ req, res });
         if (pd1.done) return pd1.value;
         const { type } = pd1;
-        const pd2 = await permanentDeleteStep2({ pd1, req, res });
-        if (pd2.done) return pd2.value;
+        const deleteItemByTypeResult = await permanentlyDeleteItemByType({ pd1, req, res });
+        if (deleteItemByTypeResult.done) return deleteItemByTypeResult.value;
 
         res.json({ message: `${type} permanently deleted` });
       } catch (error: unknown) {

@@ -5,7 +5,7 @@ import { db } from "../../../db";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
-  handleLocationSummaryBandwidthProfileStep1,
+  serveCompactLocationSummaryProfile,
   numeric,
   addCell,
   finalizeCell,
@@ -14,7 +14,7 @@ import {
   type LocationCell,
   type CompactGroup,
   type CompactItem,
-} from "./handleLocationSummaryBandwidthProfileStep1";
+} from "./serveCompactLocationSummaryProfile";
 
 /**
  * Handles bandwidth-optimized GET /api/location-summary contracts.
@@ -37,9 +37,9 @@ export async function handleLocationSummaryBandwidthProfile(req: Request, res: R
   if (profile !== "full" && profile !== "summary" && profile !== "group") return false;
 
   try {
-    const step1Result = await handleLocationSummaryBandwidthProfileStep1(req, res, profile);
-    if (step1Result.done) return step1Result.value;
-    const { companyId, locationIds } = step1Result;
+    const compactLocationSummaryProfileResult = await serveCompactLocationSummaryProfile(req, res, profile);
+    if (compactLocationSummaryProfileResult.done) return compactLocationSummaryProfileResult.value;
+    const { companyId, locationIds } = compactLocationSummaryProfileResult;
 
     // Legacy full contract, optimized: one joined read of only non-zero inventory
     // and sparse location cells. This keeps Stock Transfer / Smart Transfer

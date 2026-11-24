@@ -9,7 +9,7 @@ import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { storage } from "../../storage";
 import { employees, salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
 import { toMoney } from "../../lib/money";
-import { registerSalaryAdvanceRoutesPart1 } from "./registerSalaryAdvanceRoutesPart1";
+import { registerSalaryAdvanceWriteRoutes } from "./registerSalaryAdvanceWriteRoutes";
 import { isPaidOff, reconcileSalaryAdvanceBalances } from "./salaryAdvanceReconcile";
 import {
   deleteSalaryAdvanceInput,
@@ -42,7 +42,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
     }
   });
 
-  registerSalaryAdvanceRoutesPart1(app);
+  registerSalaryAdvanceWriteRoutes(app);
 
   app.post(
     "/api/salary-advances/:id/deduction",

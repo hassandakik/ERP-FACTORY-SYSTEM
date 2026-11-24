@@ -16,7 +16,7 @@ import {
   posTransferVisibleItems,
 } from "../../services/pos/posDaybookTransferAccess";
 import { withPropertiesRentalTenantNames } from "../../services/rental/rentalVoucherTenantRead";
-import { registerVoucherQueryRoutesPart1 } from "./registerVoucherQueryRoutesPart1";
+import { registerVoucherListRoutes } from "./registerVoucherListRoutes";
 
 /**
  * After saving a journal voucher, if it has a customer entry + a ledger account entry,
@@ -25,7 +25,7 @@ import { registerVoucherQueryRoutesPart1 } from "./registerVoucherQueryRoutesPar
  */
 
 export function registerVoucherQueryRoutes(app: Express) {
-  registerVoucherQueryRoutesPart1(app);
+  registerVoucherListRoutes(app);
 
   // Get a specific voucher with all entries and related data
   app.get("/api/vouchers/:id", requireAuth, async (req, res) => {

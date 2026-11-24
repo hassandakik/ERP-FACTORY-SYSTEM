@@ -7,7 +7,7 @@ import { containers, updateContainerTrackingSchema, userCompanyRoles, type Inser
 import { eq, and, sql } from "drizzle-orm";
 import { getEtaTrackingSummary } from "../../services/jsonCargoTrackingService";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
-import { registerContainerTrackingRoutesPart1 } from "./registerContainerTrackingRoutesPart1";
+import { registerContainerEtaRoutes } from "./registerContainerEtaRoutes";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 
 const updateTrackingInput = {
@@ -174,7 +174,7 @@ export function registerContainerTrackingRoutes(app: Express) {
 
   // Update container number
 
-  registerContainerTrackingRoutesPart1(app);
+  registerContainerEtaRoutes(app);
 
   // GET /api/containers/eta-tracking-summary — dashboard summary, no secrets/raw data.
   app.get("/api/containers/eta-tracking-summary", requireAuth, requireNonPOS, async (req, res) => {

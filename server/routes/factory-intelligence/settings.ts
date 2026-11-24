@@ -13,8 +13,8 @@ import { eq, sql } from "drizzle-orm";
 import { factorySettings } from "@shared/schema";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { registerFactorySettingsRoutesPart1, INITIAL_FACTORY_FEATURES } from "./registerFactorySettingsRoutesPart1";
-export { INITIAL_FACTORY_FEATURES } from "./registerFactorySettingsRoutesPart1";
+import { registerFactoryPriorityRoutes, INITIAL_FACTORY_FEATURES } from "./registerFactoryPriorityRoutes";
+export { INITIAL_FACTORY_FEATURES } from "./registerFactoryPriorityRoutes";
 
 const UNSAFE_SETTINGS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -66,7 +66,7 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
     }
   });
 
-  registerFactorySettingsRoutesPart1(app, requireAuth, db);
+  registerFactoryPriorityRoutes(app, requireAuth, db);
 
   // Known DB columns — everything else goes into extraSettings JSONB
   const KNOWN_SETTINGS_COLUMNS = new Set([

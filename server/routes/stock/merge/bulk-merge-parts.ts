@@ -21,7 +21,7 @@ import {
 import { eq, and } from "drizzle-orm";
 import { repointMergedItemLinesTx } from "./repointDocumentLines";
 import { validateRequest } from "../../../lib/validateRequest";
-import { handlePostStockItemsBulkMergeStep1 } from "./handlePostStockItemsBulkMergeStep1";
+import { readBulkMergeRequest } from "./readBulkMergeRequest";
 import { bulkMergeInput } from "./bulk-merge-helpers";
 
 export function registerStockItemBulkMergeRoutes(app: Express) {
@@ -32,9 +32,9 @@ export function registerStockItemBulkMergeRoutes(app: Express) {
     validateRequest(bulkMergeInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = handlePostStockItemsBulkMergeStep1(req, res);
-        if (step1Result.done) return step1Result.value;
-        const { companyId, userId, pairs, resolveItem } = step1Result;
+        const bulkMergeRequestResult = readBulkMergeRequest(req, res);
+        if (bulkMergeRequestResult.done) return bulkMergeRequestResult.value;
+        const { companyId, userId, pairs, resolveItem } = bulkMergeRequestResult;
 
         type PairResult = {
           oldCode: string;

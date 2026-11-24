@@ -15,8 +15,8 @@ import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from ".
 import { z } from "zod";
 import { debitMinusCredit, signedOpeningBalance } from "../lib/money";
 import { dashboardAccountSelections, dashboardPayableAccounts, voucherEntries, vouchers } from "@shared/schema";
-import { registerDashboardAccountRoutesPart1 } from "./registerDashboardAccountRoutesPart1";
-import { reorderDashboardAccountsInput } from "./registerDashboardAccountRoutesPart2";
+import { registerDashboardCashAccountRoutes } from "./registerDashboardCashAccountRoutes";
+import { reorderDashboardAccountsInput } from "./registerDashboardPayableAccountRoutes";
 
 // The handler keeps its own check that :type is availableCash or cashToPay.
 const saveDashboardAccountSelectionInput = {
@@ -26,11 +26,11 @@ const saveDashboardAccountSelectionInput = {
 } satisfies RequestSchemas;
 
 export function registerDashboardAccountRoutes(app: Express) {
-  registerDashboardAccountRoutesPart1(app);
-  registerDashboardAccountRoutesPart2(app);
+  registerDashboardCashAccountRoutes(app);
+  registerDashboardPayableAccountRoutes(app);
 }
 
-function registerDashboardAccountRoutesPart2(app: Express) {
+function registerDashboardPayableAccountRoutes(app: Express) {
   // Reorder dashboard payable accounts
   app.patch(
     "/api/dashboard-payable-accounts/reorder",

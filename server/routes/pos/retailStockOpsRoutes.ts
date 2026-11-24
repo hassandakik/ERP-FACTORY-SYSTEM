@@ -5,14 +5,14 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireRetailCompany } from "./retailPosContext";
-import { registerRetailStockOpsRoutesStep1, toNumber } from "./registerRetailStockOpsRoutesStep1";
-import { registerRetailStockOpsRoutesStep2 } from "./registerRetailStockOpsRoutesStep2";
+import { registerRetailStockReceiptRoutes, toNumber } from "./registerRetailStockReceiptRoutes";
+import { registerRetailExchangeRoutes } from "./registerRetailExchangeRoutes";
 export { retailExchangeSchema } from "./retailStockOpsRoutesSchemas";
 
 export function registerRetailStockOpsRoutes(app: Express): void {
-  registerRetailStockOpsRoutesStep1(app);
+  registerRetailStockReceiptRoutes(app);
 
-  registerRetailStockOpsRoutesStep2(app);
+  registerRetailExchangeRoutes(app);
 
   /** Full audit trail for one exact variant: every movement with before/after, location, user and reason. */
   app.get("/api/retail/variants/:id/movements", requireAuth, requireNonPOS, async (req, res) => {

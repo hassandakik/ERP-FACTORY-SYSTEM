@@ -16,7 +16,7 @@ import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import * as schema from "./userAdministrationRouteSchemas";
 import { hashPassword, logAudit } from "../_helpers";
 import { invalidateUserSessions, respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
-import { registerUserAdministrationRoutesPart1 } from "./registerUserAdministrationRoutesPart1";
+import { registerUserAccountRoutes } from "./registerUserAccountRoutes";
 
 export function registerUserAdministrationRoutes(app: Express) {
   app.get("/api/users", requireAuth, requireRole("Admin"), async (_req, res) => {
@@ -53,7 +53,7 @@ export function registerUserAdministrationRoutes(app: Express) {
     }
   );
 
-  registerUserAdministrationRoutesPart1(app);
+  registerUserAccountRoutes(app);
 
   app.patch(
     "/api/user-company-roles/:id",

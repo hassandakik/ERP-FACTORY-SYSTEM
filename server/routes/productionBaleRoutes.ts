@@ -14,8 +14,8 @@ import { requireAuth } from "../auth";
 import { spreadsheetUpload } from "./_helpers";
 import { readExcel, sheetToJson } from "../excelHelper";
 import { productionBales, insertProductionBaleSchema } from "@shared/schema";
-import { registerProductionBaleRoutesPart1 } from "./registerProductionBaleRoutesPart1";
-import { registerProductionBaleRoutesPart2 } from "./registerProductionBaleRoutesPart2";
+import { registerProductionBaleReadRoutes } from "./registerProductionBaleReadRoutes";
+import { registerProductionBaleFinalizeRoutes } from "./registerProductionBaleFinalizeRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -34,12 +34,12 @@ const importExcelInput = {
 } satisfies RequestSchemas;
 
 export function registerProductionBaleRoutes(app: Express) {
-  registerProductionBaleRoutesPart1(app);
-  registerProductionBaleRoutesPart2(app);
-  registerProductionBaleRoutesPart3(app);
+  registerProductionBaleReadRoutes(app);
+  registerProductionBaleFinalizeRoutes(app);
+  registerProductionBaleCreateRoutes(app);
 }
 
-function registerProductionBaleRoutesPart3(app: Express) {
+function registerProductionBaleCreateRoutes(app: Express) {
   app.patch("/api/production-bales/bulk-status", requireAuth, validateRequest(bulkStatusInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;

@@ -17,7 +17,7 @@ import {
   editPostedVoucherWithClient,
   sendVoucherCorrectionRefusal,
 } from "../../services/factory/factoryVoucherCorrection";
-import { registerPoSupplierReconciliationRoutesPart1 } from "./registerPoSupplierReconciliationRoutesPart1";
+import { registerPoSupplierReconciliationApplyRoutes } from "./registerPoSupplierReconciliationApplyRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { poSupplierReconciliationInput } from "./poSupplierReconciliationSchemas";
 
@@ -29,11 +29,11 @@ import { poSupplierReconciliationInput } from "./poSupplierReconciliationSchemas
  * historical repairs.
  */
 export function registerPoSupplierReconciliationRoutes(app: Express) {
-  registerPoSupplierReconciliationRoutesPart1(app);
-  registerPoSupplierReconciliationRoutesPart2(app);
+  registerPoSupplierReconciliationApplyRoutes(app);
+  registerPoSupplierReconciliationRollbackRoutes(app);
 }
 
-function registerPoSupplierReconciliationRoutesPart2(app: Express) {
+function registerPoSupplierReconciliationRollbackRoutes(app: Express) {
   /**
    * Roll back only the accounting mutations created by the historical PO
    * reconstruction introduced by the reconciliation repair. Dry-run is the

@@ -4,7 +4,7 @@ import { requireAuth } from "../../auth";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireSpCompany } from "./spHelpers";
-import { guardSpOffloadStep1 } from "./guardSpOffloadStep1";
+import { validateSpOffloadRequest } from "./validateSpOffloadRequest";
 
 function uniquePositiveIds(values: unknown[]): number[] {
   return [...new Set(values.map(Number).filter((value) => Number.isInteger(value) && value > 0))].sort(
@@ -82,9 +82,17 @@ async function guardSpOffload(req: Request, res: Response, next: NextFunction): 
     await client.query("BEGIN");
     transactionOpen = true;
 
-    const step1Result = await guardSpOffloadStep1(res, release, client, containerId, companyId, locationId, req);
-    if (step1Result.done) return step1Result.value;
-    const { requestedCharges } = step1Result;
+    const spOffloadRequestResult = await validateSpOffloadRequest(
+      res,
+      release,
+      client,
+      containerId,
+      companyId,
+      locationId,
+      req
+    );
+    if (spOffloadRequestResult.done) return spOffloadRequestResult.value;
+    const { requestedCharges } = spOffloadRequestResult;
 
     const bankIds = uniquePositiveIds(
       requestedCharges

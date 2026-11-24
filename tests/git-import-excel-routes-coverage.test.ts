@@ -1,6 +1,6 @@
 /**
  * Goods-in-transit (GIT) container Excel bulk update
- * (server/routes/git/registerGitImportRoutesPart2.ts) over HTTP with the real
+ * (server/routes/git/registerGitExcelImportRoutes.ts) over HTTP with the real
  * database. Covers the role and upload refusals (wrong type, no file,
  * unreadable workbook), every skipped-row rule (blank, template example, hint
  * text, unknown or other-company container, invalid status, nothing to

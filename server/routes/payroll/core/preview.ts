@@ -16,7 +16,7 @@ import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { getFactoryCompanyId } from "./_helpers";
 import { computeWorkerPayAmounts, daysInMonthOf } from "./workerPayAmounts";
-import { registerPayrollPreviewRoutesPart1 } from "./registerPayrollPreviewRoutesPart1";
+import { registerPayrollPreviewExcelRoutes } from "./registerPayrollPreviewExcelRoutes";
 
 export function registerPayrollPreviewRoutes(app: Express) {
   // POST /api/factory/payrolls/preview - Preview payroll calculation with attendance breakdown (no DB writes)
@@ -229,5 +229,5 @@ export function registerPayrollPreviewRoutes(app: Express) {
       }
     }
   );
-  registerPayrollPreviewRoutesPart1(app);
+  registerPayrollPreviewExcelRoutes(app);
 }

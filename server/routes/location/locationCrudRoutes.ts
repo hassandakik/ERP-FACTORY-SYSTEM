@@ -16,11 +16,11 @@ import {
   type GreenChat,
 } from "../../services/whatsappService";
 import {
-  registerLocationCrudRoutesPart1,
+  registerLocationDetailRoutes,
   getLocationWhatsAppSettingsMap,
   withLocationWhatsAppSettings,
   type LocationWhatsAppSettings,
-} from "./registerLocationCrudRoutesPart1";
+} from "./registerLocationDetailRoutes";
 
 const LOCATION_WHATSAPP_PERMISSION = "exp_whatsapp_send";
 
@@ -97,7 +97,7 @@ export function registerLocationCrudRoutes(app: Express) {
     }
   );
 
-  registerLocationCrudRoutesPart1(app);
+  registerLocationDetailRoutes(app);
 
   // Save the WhatsApp stock-report destination for one location. The selected
   // group is re-resolved from Green API server-side; the client cannot inject an

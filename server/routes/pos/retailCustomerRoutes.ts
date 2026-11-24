@@ -22,9 +22,9 @@ import {
 } from "../../lib/validateRequest";
 import { loadSaleResponse } from "../../services/retail/retailSaleService";
 import { requireRetailCompany } from "./retailPosContext";
-import { registerRetailCustomerRoutesStep1 } from "./registerRetailCustomerRoutesStep1";
-import { registerRetailCustomerRoutesStep2 } from "./registerRetailCustomerRoutesStep2";
-export { normalizeRetailReceiptNumber } from "./registerRetailCustomerRoutesStep2";
+import { registerRetailCustomerLookupRoutes } from "./registerRetailCustomerLookupRoutes";
+import { registerRetailCustomerHistoryRoutes } from "./registerRetailCustomerHistoryRoutes";
+export { normalizeRetailReceiptNumber } from "./registerRetailCustomerHistoryRoutes";
 
 const saleCustomerInput = {
   params: z.strictObject({ saleId: positiveIntParam }),
@@ -33,9 +33,9 @@ const saleCustomerInput = {
 } satisfies RequestSchemas;
 
 export function registerRetailCustomerRoutes(app: Express): void {
-  registerRetailCustomerRoutesStep1(app);
+  registerRetailCustomerLookupRoutes(app);
 
-  registerRetailCustomerRoutesStep2(app);
+  registerRetailCustomerHistoryRoutes(app);
 
   /** Attach (or clear) a customer on an existing sale — used to correct a walk-in receipt. */
   app.post(

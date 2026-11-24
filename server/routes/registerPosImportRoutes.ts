@@ -25,8 +25,8 @@ import { sendWhatsAppFileByUploadPos, sendWhatsAppFileToChatIdPos } from "../ser
 import { companies, inventory } from "@shared/schema";
 import { sendBaleMirrorMovementRefusal } from "../services/accounting/perpetualInventory/cutoverRefusal";
 import { firstNumeric, firstPresent, type PosImportItem, type ValidatedPosImportItem } from "./posImportRoutesTypes";
-import { handlePostPosImportImportStep1 } from "./handlePostPosImportImportStep1";
-import { handlePostPosImportImportStep2 } from "./handlePostPosImportImportStep2";
+import { validatePosImportRequest } from "./validatePosImportRequest";
+import { postPosImportSale } from "./postPosImportSale";
 
 export function registerPosImportRoutes(app: Express) {
   app.post(
@@ -146,8 +146,8 @@ export function registerPosImportRoutes(app: Express) {
 
   app.post("/api/pos-import/import", requireAuth, validateRequest(posSalesImportInput), async (req, res) => {
     try {
-      const step1Result = await handlePostPosImportImportStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const posImportRequestResult = await validatePosImportRequest(req, res);
+      if (posImportRequestResult.done) return posImportRequestResult.value;
       const {
         locationId,
         saleDate,
@@ -158,9 +158,9 @@ export function registerPosImportRoutes(app: Express) {
         nativeRate,
         usdTimesRate,
         salesRevenueAccount,
-      } = step1Result;
+      } = posImportRequestResult;
 
-      const step2Result = await handlePostPosImportImportStep2(
+      const posImportSaleResult = await postPosImportSale(
         {
           items,
           lockedPosCurrency,
@@ -175,7 +175,7 @@ export function registerPosImportRoutes(app: Express) {
         req,
         res
       );
-      const { createdVoucher } = step2Result;
+      const { createdVoucher } = posImportSaleResult;
 
       if (location.whatsappGroupChatId) {
         const companyId = req.session.currentCompanyId!;

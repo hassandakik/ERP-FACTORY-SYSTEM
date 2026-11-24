@@ -16,7 +16,7 @@ import { parsePoImportSheetRows } from "./import/poImportExcelParser";
 import { parseFactoryTripPoIdentity } from "./import/factoryDispatchPoImportGuard";
 import { FactoryTripPoReceiptError, inspectFactoryTripPoReceipt } from "./import/factoryDispatchPoImportReceipt";
 import { toMoney } from "../lib/money";
-import { registerBankAssetRoutesStep1 } from "./registerBankAssetRoutesStep1";
+import { registerFixedAssetRoutes } from "./registerFixedAssetRoutes";
 
 export const FIXED_ASSET_HAS_OPENING_CODE = "FIXED_ASSET_HAS_OPENING" as const;
 export const FIXED_ASSET_HAS_OPENING_MESSAGE =
@@ -30,7 +30,7 @@ const deleteFixedAssetInput = { params: stringIdParams, query: emptyQuery, body:
 const poImportParseInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerBankAssetRoutes(app: Express) {
-  registerBankAssetRoutesStep1(app);
+  registerFixedAssetRoutes(app);
 
   // Phase 19 (B), PE7: Admin or Owner; a soft delete (the row stays, with its
   // code, for the history), refused while the asset has an opening or any

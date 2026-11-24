@@ -29,8 +29,8 @@ import {
 } from "../../../services/accounting/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
 import { redateSaleCogsTx } from "../../../services/accounting/perpetualInventory/saleCogs";
-import { handlePutVouchersIdWithEntriesStep1 } from "./handlePutVouchersIdWithEntriesStep1";
-import { handlePutVouchersIdWithEntriesStep2 } from "./handlePutVouchersIdWithEntriesStep2";
+import { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUpdate";
+import { guardVoucherWithEntriesCorrection } from "./guardVoucherWithEntriesCorrection";
 import { updateVoucherWithEntriesInput, type VoucherUpdate } from "./with-entries-helpers";
 
 export function registerVoucherWithEntriesRoutes(app: Express) {
@@ -41,9 +41,9 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
     validateRequest(updateVoucherWithEntriesInput),
     async (req, res) => {
       try {
-        const step1Result = await handlePutVouchersIdWithEntriesStep1(req, res);
-        if (step1Result.done) return step1Result.value;
-        const { id, voucher, entries, existingVoucher, nextVoucherType } = step1Result;
+        const voucherWithEntriesUpdateResult = await validateVoucherWithEntriesUpdate(req, res);
+        if (voucherWithEntriesUpdateResult.done) return voucherWithEntriesUpdateResult.value;
+        const { id, voucher, entries, existingVoucher, nextVoucherType } = voucherWithEntriesUpdateResult;
 
         // Exact validation of the replacement set: every line posts to exactly one
         // account, amounts are well-formed, and active balanced vouchers balance.
@@ -71,9 +71,13 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             : MoneyDecimal.max(totalDebits, totalCredits).toFixed(2);
 
         let updatedVoucher!: typeof vouchers.$inferSelect;
-        const step2Result = await handlePutVouchersIdWithEntriesStep2({ existingVoucher, voucher, id }, res, req);
-        if (step2Result.done) return step2Result.value;
-        const { createdEntries } = step2Result;
+        const voucherWithEntriesCorrectionResult = await guardVoucherWithEntriesCorrection(
+          { existingVoucher, voucher, id },
+          res,
+          req
+        );
+        if (voucherWithEntriesCorrectionResult.done) return voucherWithEntriesCorrectionResult.value;
+        const { createdEntries } = voucherWithEntriesCorrectionResult;
 
         // Header, lines and the factory daybook mirror change together or not at
         // all. This used to run as separate autocommit writes with a best-effort

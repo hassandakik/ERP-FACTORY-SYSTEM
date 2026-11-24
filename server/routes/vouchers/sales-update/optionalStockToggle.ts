@@ -43,8 +43,8 @@ import {
   saleLineValuesTx,
   sumDecimals,
 } from "../../../services/inventory/valueExactReversal";
-import { toggleVoucherStockTxPart1, type OptionalToggleVoucher, type ToggleContext } from "./toggleVoucherStockTxPart1";
-export type { OptionalToggleVoucher } from "./toggleVoucherStockTxPart1";
+import { prepareVoucherStockToggle, type OptionalToggleVoucher, type ToggleContext } from "./prepareVoucherStockToggle";
+export type { OptionalToggleVoucher } from "./prepareVoucherStockToggle";
 
 /** The ledger's Inventory carried by the voucher and its COGS journal (debit positive). */
 export async function voucherInventoryLedgerTx(tx: DbTransaction, voucher: OptionalToggleVoucher): Promise<Decimal> {
@@ -54,7 +54,7 @@ export async function voucherInventoryLedgerTx(tx: DbTransaction, voucher: Optio
 
 /** Moves the voucher's stock for the toggle; returns the signed sub-ledger changes. */
 export async function toggleVoucherStockTx(tx: DbTransaction, context: ToggleContext): Promise<Decimal[]> {
-  const { voucher, willBeOptional, companyId, deltas, movement, rateOf, saleItems } = await toggleVoucherStockTxPart1(
+  const { voucher, willBeOptional, companyId, deltas, movement, rateOf, saleItems } = await prepareVoucherStockToggle(
     tx,
     context
   );

@@ -17,11 +17,11 @@ import {
 import { retailAllowedLocationIds } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
-  registerRetailTransferWorkflowRoutesPart1,
+  registerRetailTransferDispatchRoutes,
   IN_TRANSIT_ASSET,
   idempotency,
   metadata,
-} from "./registerRetailTransferWorkflowRoutesPart1";
+} from "./registerRetailTransferDispatchRoutes";
 
 const receiveInput = {
   params: idParams,
@@ -39,7 +39,7 @@ const toNumber = (value: unknown) => Number(value ?? 0);
  * Immediate inter-location transfer remains the original atomic endpoint.
  */
 export function registerRetailTransferWorkflowRoutes(app: Express): void {
-  registerRetailTransferWorkflowRoutesPart1(app);
+  registerRetailTransferDispatchRoutes(app);
 
   app.post(
     "/api/pos/retail/transfers/:id/receive",

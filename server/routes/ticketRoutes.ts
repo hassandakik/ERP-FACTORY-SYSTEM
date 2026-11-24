@@ -16,7 +16,7 @@ import {
 } from "../lib/ticketCollaborationService";
 import { canAccessTicket, canPerformTicketAction, type TicketStatus } from "../lib/ticketPolicy";
 import { MAX_TICKET_ATTACHMENT_BYTES } from "../lib/ticketEvidenceValidation";
-import { registerTicketRoutesPart1, respondError, permitted } from "./registerTicketRoutesPart1";
+import { registerTicketListRoutes, respondError, permitted } from "./registerTicketListRoutes";
 import { z } from "zod";
 import {
   emptyBody,
@@ -68,7 +68,7 @@ async function actorForTicket(req: Request) {
 }
 
 export function registerTicketRoutes(app: Express) {
-  const { page } = registerTicketRoutesPart1(app);
+  const { page } = registerTicketListRoutes(app);
 
   app.get("/api/tickets/:id", ...page, async (req: Request, res: Response) => {
     try {

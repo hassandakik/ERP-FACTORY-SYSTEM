@@ -7,10 +7,10 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { debitMinusCredit, signedOpeningBalance, sumMoney, toMoney } from "../lib/money";
 import { ledgerAccounts, locations, suppliers, voucherEntries, vouchers } from "@shared/schema";
 import { monthlyStatementAccountIds } from "./reportsLedgerRoutesMonthlyStatementAccountIds";
-import { registerReportsLedgerRoutesPart1 } from "./registerReportsLedgerRoutesPart1";
+import { registerLedgerMonthlySummaryRoutes } from "./registerLedgerMonthlySummaryRoutes";
 
 export function registerReportsLedgerRoutes(app: Express) {
-  registerReportsLedgerRoutesPart1(app);
+  registerLedgerMonthlySummaryRoutes(app);
 
   app.get("/api/reports/ledger-vouchers/:accountId/:year/:month", requireAuth, async (req, res) => {
     try {

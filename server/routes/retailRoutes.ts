@@ -15,7 +15,7 @@ import { getOrCreateBrand } from "../services/retail/retailBrands";
 import { trackRetailStockValueTx } from "../services/retail/retailInventoryJournal";
 import { requireRetailCompany } from "./retailCompanyGuard";
 import { asNumber, normalize } from "./retailRoutesLoadProducts";
-import { registerRetailRoutesPart1 } from "./registerRetailRoutesPart1";
+import { registerRetailProductEditRoutes } from "./registerRetailProductEditRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../lib/validateRequest";
 
@@ -30,11 +30,11 @@ const retailImportInput = {
 } satisfies RequestSchemas;
 
 export function registerRetailRoutes(app: Express) {
-  registerRetailRoutesPart1(app);
-  registerRetailRoutesPart2(app);
+  registerRetailProductEditRoutes(app);
+  registerRetailProductCatalogRoutes(app);
 }
 
-function registerRetailRoutesPart2(app: Express) {
+function registerRetailProductCatalogRoutes(app: Express) {
   app.post("/api/retail/import", requireAuth, requireNonPOS, validateRequest(retailImportInput), async (req, res) => {
     try {
       const companyId = await requireRetailCompany(req, res);

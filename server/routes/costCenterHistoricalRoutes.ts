@@ -10,7 +10,7 @@ import { pool } from "../db";
 import { requireAuth } from "../auth";
 import { HistoryError, actor, errorResponse, sourceSql } from "./costCenterHistoricalRoutesSourceSql";
 import { parseFilters } from "./costCenterHistoricalRoutesHelpers";
-import { registerPrefixStep1 } from "./registerPrefixStep1";
+import { registerCostCenterHistoricalBatchRoutes } from "./registerCostCenterHistoricalBatchRoutes";
 export { HISTORICAL_BATCH_MAX } from "./costCenterHistoricalRoutesSourceSql";
 
 function registerPrefix(app: Express, prefix: string) {
@@ -84,7 +84,7 @@ function registerPrefix(app: Express, prefix: string) {
     }
   });
 
-  return registerPrefixStep1(app, prefix);
+  return registerCostCenterHistoricalBatchRoutes(app, prefix);
 }
 export function registerCostCenterHistoricalRoutes(app: Express) {
   registerPrefix(app, "/api/cost-centers");

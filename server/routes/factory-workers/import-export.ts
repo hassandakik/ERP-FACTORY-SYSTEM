@@ -15,7 +15,7 @@ import ExcelJS from "exceljs";
 import { factoryWorkers } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
-import { registerFactoryWorkerImportExportRoutesPart1 } from "./registerFactoryWorkerImportExportRoutesPart1";
+import { registerFactoryWorkerExcelImportRoutes } from "./registerFactoryWorkerExcelImportRoutes";
 
 export function registerFactoryWorkerImportExportRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   // GET /api/factory/workers/template.xlsx - Download Excel import template
@@ -178,7 +178,7 @@ export function registerFactoryWorkerImportExportRoutes(app: Express, requireAut
     }
   });
 
-  registerFactoryWorkerImportExportRoutesPart1(app, requireAuth, db);
+  registerFactoryWorkerExcelImportRoutes(app, requireAuth, db);
 
   // POST /api/factory/workers/reassign-codes - Bulk reassign HMD001, HMD002... codes
   app.post(

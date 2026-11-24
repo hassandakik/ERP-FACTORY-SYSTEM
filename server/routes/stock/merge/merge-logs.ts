@@ -10,7 +10,7 @@ import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { stockItems, stockItemCodeAliases, stockItemMergeLogs } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
-import { registerStockMergeLogRoutesPart1 } from "./registerStockMergeLogRoutesPart1";
+import { registerStockUnmergeRoutes } from "./registerStockUnmergeRoutes";
 
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -154,7 +154,7 @@ export function registerStockMergeLogRoutes(app: Express) {
     }
   );
 
-  registerStockMergeLogRoutesPart1(app);
+  registerStockUnmergeRoutes(app);
 
   // Bank Accounts
 }
