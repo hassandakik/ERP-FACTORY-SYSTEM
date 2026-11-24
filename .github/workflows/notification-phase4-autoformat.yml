@@ -33,13 +33,20 @@ jobs:
             server/routes/factory/bales/balesFinalizeRoutes.ts \
             server/routes/registerFactoryAttendanceRoutesPart1.ts \
             server/routes/notificationRoutes.ts \
+            server/routes/factory/raw-stock/rawStockOffloadRoutes.ts \
+            server/routes/payroll/centralFactoryPayrollGenerationRoute.ts \
             client/src/pages/NotificationSettings.tsx \
+            client/src/pages/NotificationSettingsEventCatalog.ts \
             client/src/pages/NotificationSettingsParts.tsx \
             client/src/components/useNotificationsCenterState.ts \
             client/src/components/useNotificationsCenterStateTypes.ts \
             client/src/i18n/sharedUiPhase3Translations.part7.ts \
             client/src/i18n/backendMessagesPhase7Translations.part12.ts \
-            tests/factory-notification-phase4.test.ts
+            tests/factory-notification-phase4.test.ts \
+            tests/erp-notification-phase3.test.ts \
+            tests/notification-foundation-phase1.test.ts \
+            tests/phase3-shared-interface-translations.test.ts \
+            tests/phase7-backend-messages-translations.test.ts
       - name: Commit formatted source
         run: |
           git config user.name "github-actions[bot]"
@@ -55,13 +62,20 @@ jobs:
             server/routes/factory/bales/balesFinalizeRoutes.ts \
             server/routes/registerFactoryAttendanceRoutesPart1.ts \
             server/routes/notificationRoutes.ts \
+            server/routes/factory/raw-stock/rawStockOffloadRoutes.ts \
+            server/routes/payroll/centralFactoryPayrollGenerationRoute.ts \
             client/src/pages/NotificationSettings.tsx \
+            client/src/pages/NotificationSettingsEventCatalog.ts \
             client/src/pages/NotificationSettingsParts.tsx \
             client/src/components/useNotificationsCenterState.ts \
             client/src/components/useNotificationsCenterStateTypes.ts \
             client/src/i18n/sharedUiPhase3Translations.part7.ts \
             client/src/i18n/backendMessagesPhase7Translations.part12.ts \
-            tests/factory-notification-phase4.test.ts
+            tests/factory-notification-phase4.test.ts \
+            tests/erp-notification-phase3.test.ts \
+            tests/notification-foundation-phase1.test.ts \
+            tests/phase3-shared-interface-translations.test.ts \
+            tests/phase7-backend-messages-translations.test.ts
           if ! git diff --cached --quiet; then
             git commit -m "style(notifications): format Factory Phase 4 [phase4-formatted]"
             git push origin HEAD:feature/notifications-foundation-phase1-20261123
