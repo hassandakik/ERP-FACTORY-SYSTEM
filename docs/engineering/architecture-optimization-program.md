@@ -3,8 +3,8 @@
 Branch `refactor/system-architecture-god-file-elimination` (PR #3432). This document is the
 12-phase roadmap, the measured before/after state, the verification evidence and the
 architectural exceptions. Numbers come from `scripts/audit-architecture-census.mjs`; rerun it
-on any commit to reproduce them. Nothing here was deployed or merged, and no database
-records were changed.
+on any commit to reproduce them. The PR records the current merge and validation state.
+No production database records are changed by this refactor.
 
 ## Status
 
@@ -21,9 +21,12 @@ records were changed.
 | 9 | Duplication and unnecessary abstraction cleanup | Partial |
 | 10 | Permanent automated enforcement | Implemented, unverified |
 | 11 | Full-system regression and performance verification | Partial (performance not measured) |
-| 12 | Final independent architecture audit | Partial (measured comparison below; no independent reviewer yet) |
+| 12 | Final independent architecture audit | Independent review complete; findings covered by reproduced regressions; final revision checks in PR |
 
 "Partial" means work exists and the remaining scope is listed under that phase below.
+The file-size/naming cleanup and enforcement are the implemented branch deliverable;
+function-complexity, coupling and additional duplication candidates remain explicit review
+backlog. The measured counts are not evidence that every candidate needs a code change.
 "Unverified" means the evidence below was produced locally and in CI runs on earlier heads;
 the final head's CI is the remaining check.
 
@@ -66,9 +69,9 @@ declared by nested manifests). Both columns now report 6: browser URLs evaluated
 Playwright pages, a package only the desktop/e2e toolchains install, and `dotenv/config` in
 one maintenance script.
 
-Not measured: test coverage deltas, API latency, query counts and plans, bundle sizes,
+Not measured: test coverage deltas, API latency, live query counts and plans, runtime
 memory, startup time and CI duration. No baseline-vs-final run was made for these, so no
-figures are claimed.
+figures are claimed. A paired build/bundle diagnostic is recorded below.
 
 ## Verification evidence
 
@@ -99,6 +102,53 @@ Two source-text tests needed their literals updated (no behaviour change): a cal
 filter that named the old `useFactoryContainerLoadingScanModel` module, and a literal call
 that Prettier now prints with a space after the comma.
 
+## Completion review — 24 November 2026
+
+The merge candidate includes current `main` (`d244d19be`) and preserves its CI workflow
+separation. Both architecture census and the branch-specific focused regression matrix are
+now dependencies of the required **Check / Build / Lint / Test** gate. Selected jobs must
+succeed; missing, skipped, cancelled and failed results are rejected. The 296 CI contract
+tests pass, including the added architecture selection and dependency checks.
+
+The independent review identified three no-growth comparison gaps. Function matching is
+now one-to-one, reserves original-module occurrences before moves, and compares changed
+parameter/complexity metrics even when the body hash stays the same. Copying existing debt
+and renaming an ordinary module to a numbered filename are rejected. Four reproduced
+regressions pass after the fix; 40 architecture/regression-plan/file-policy tests pass.
+No threshold or exception was added.
+
+Nine existing messages gained real Arabic/French translations. The untranslated-text PR
+comparison is **2,519 → 2,513**, with no module increases. Container and PO identifiers in
+the journal-label template are explicitly opaque: values such as `start` and `today` stay
+verbatim through Arabic/French/English round trips. Other templates retain recursive
+message translation. The five relevant suites pass 43 tests.
+
+A fresh tab without working Web Crypto now leaves remote support disabled and still renders
+ERP. Neither the control-session hook nor the screen-feed hook binds an empty tab identity.
+The missing/unavailable/throwing-crypto regressions were reproduced before repair; the two
+remote-support suites pass 40 tests afterward.
+
+Independent review of `2183b74` through `3a669f6` found identical normalized SQL expressions
+(1,434), literal route method/path pairs (1,119), and transaction call sites (328). All
+583 raw-SQL approvals retained their substantive review fields. The protected route manifest
+is unchanged. Old/new financial-snapshot display models matched on 2,000 deterministic
+fixtures. These static/differential checks complement the PostgreSQL regression lanes;
+they do not establish production latency or full workflow certification.
+
+The local focused frontend lane passes **137/137**, with no skipped or missing tests and
+all protected golden files intact. A first run under concurrent heavy compilation timed out
+in one permission-gating test; the complete lane passed on the next run without changing
+its timeout or assertion. Local native type checking exceeded workspace memory; a passing
+TypeScript check on the final PR revision is required before merge.
+
+Build diagnostics use one run of each revision with Node 24.22.3 and the same dependency
+lockfile. Main built in 51.1 seconds and the integration candidate in 56.8 seconds under
+varying shared-worker load; these single samples are not a speed-regression threshold.
+Both builds produced 509 JavaScript chunks. Their uncompressed JavaScript totals were
+21,042,438 and 21,042,161 bytes; gzip totals were 5,480,843 and 5,489,075 bytes (+0.15%).
+The server bundle changed from 18,269,580 to 18,268,077 bytes. The final post-review build
+and full release checks remain tied to the PR revision, not to these diagnostic samples.
+
 ## What changed, by phase
 
 ### Phases 1, 2 and 10 — standards, census and enforcement
@@ -111,8 +161,9 @@ that Prettier now prints with a space after the comma.
   records its domain, risk class and owning phase(s).
 - Ratchet (`scripts/lib/architecture-ratchet.mjs`): debt is compared per module, but a
   function that only moved, was renamed or was reformatted keeps its existing debt (matched
-  by body hash; files mapped through git rename detection with no rename limit). Editing a
-  function still counts as new debt. Before this, the gate failed on the branch's own head
+  one-to-one by body hash and non-line metrics; files mapped through git rename detection
+  with no rename limit). Added copies cannot reuse an existing occurrence. Changed parameter
+  or complexity metrics still enter the debt comparison. Before this, the gate failed on the branch's own head
   with false positives from moved code, and on a large rename git silently stopped detecting
   renames.
 - Exceptions: `config/architecture-exceptions.json`. Each entry names one file and one
@@ -181,7 +232,6 @@ dispatch posting and payroll calculations were not split in this program.
 | Runtime cycle `zambiaVoucherRatePolicy → storage → containers-store/purchase-orders → zambiaPurchaseCosting → zambiaVoucherRatePolicy` | Storage is only used inside async function bodies, so there is no load-order hazard. Breaking it means importing the two store functions directly, and four financial tests stub the `storage` facade the policy reads; that change needs its own reviewed PR. | Next accounting refactor |
 | Runtime cycle through `downloadOfflinePrepDatasets.ts` → `() => import("@/pages/factory/FactorySettings")` | Deliberate lazy prefetch of page chunks for offline preparation; the edge is a dynamic import executed on demand. | When offline prefetch is reworked |
 | Voucher-entry party names are looked up by id without a company filter in `server/routes/helpers/auditHelpers.ts` (pre-existing on `main`) | Ids come from rows already loaded under the company scope, so no cross-company data is returned today; adding the filter changes a query and belongs in a reviewed security PR. Splitting the lookup out of the file also trips the file-level company-scope audit, so it stays in place. | Next security pass |
-| Untranslated-text PR ratchet: renamed files move a few existing strings between keyword-classified modules (accounting +1, administration +2, container-purchasing +1; total −1) | The strings are unchanged; only their module bucket moved. Resetting the baseline ceilings is an owner decision (raised on the PR) and was not done here. | Owner decision |
 | 85 unreachable modules still in the tree (most are `server/edge/*.d.mts` declaration shims; the rest include the old Factory Net Position page, production-bonus panels, Intercompany Payments, stock-entry history reports, `universalExcelExport.ts`, `phase8OperatorApply.ts`, four shared components) | Each is still read by a test, script, workflow or doc, or its family root is. Deleting them is a product decision, not a refactor. | Owner decision |
 
 ## Remaining backlog

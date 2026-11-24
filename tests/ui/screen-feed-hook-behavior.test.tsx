@@ -14,6 +14,7 @@ const harness = vi.hoisted(() => ({
   listeners: new Set<(message: Record<string, unknown>) => void>(),
   unsubscribe: vi.fn(),
   capture: vi.fn(),
+  tabId: "tab-1",
 }));
 
 vi.mock("@/lib/screen-feed-binary-transport", () => ({
@@ -27,7 +28,7 @@ vi.mock("@/lib/screen-feed-binary-transport", () => ({
   },
 }));
 vi.mock("@/hooks/screen-feed-capture-engine", () => ({ captureAndUploadScreenFrame: harness.capture }));
-vi.mock("@/hooks/use-remote-control-session", () => ({ getRemoteSupportTabId: () => "tab-1" }));
+vi.mock("@/hooks/use-remote-control-session", () => ({ getRemoteSupportTabId: () => harness.tabId }));
 
 import { useScreenFeed } from "@/hooks/use-screen-feed";
 
@@ -81,6 +82,7 @@ beforeEach(() => {
   harness.unsubscribe.mockReset();
   harness.listeners.clear();
   harness.capture.mockReset().mockResolvedValue(ok());
+  harness.tabId = "tab-1";
   fetchMock.mockReset().mockResolvedValue(new Response(JSON.stringify({ watched: false }), { status: 200 }));
   globalThis.fetch = fetchMock as unknown as typeof fetch;
   visibility = "visible";
@@ -96,6 +98,17 @@ afterEach(() => {
 });
 
 describe("binding and watch status", () => {
+  it("does not bind or capture when secure tab identity is unavailable", async () => {
+    harness.tabId = "";
+    renderHook(() => useScreenFeed());
+    emit({ type: "screen-feed-transport-ready" });
+    await advance(20_000);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(harness.send).not.toHaveBeenCalled();
+    expect(harness.capture).not.toHaveBeenCalled();
+    expect(harness.listeners.size).toBe(0);
+  });
+
   it("binds the producer when the socket is ready and stops the fallback poll", async () => {
     renderHook(() => useScreenFeed());
     expect(fetchMock).toHaveBeenCalledTimes(1);

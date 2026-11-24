@@ -30,9 +30,11 @@ const TAB_KEY = "remote-support-browser-tab-id";
 const HEARTBEAT_MS = 12_000;
 
 function createTabId(): string {
+  if (typeof crypto === "undefined") return "";
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
+  if (typeof crypto.getRandomValues !== "function") return "";
   // randomUUID needs a secure context; getRandomValues does not (plain-HTTP LAN installs).
   const suffix = Array.from(crypto.getRandomValues(new Uint8Array(5)), (byte) =>
     byte.toString(16).padStart(2, "0")
@@ -46,10 +48,16 @@ export function getRemoteSupportTabId(): string {
     const existing = window.sessionStorage.getItem(TAB_KEY);
     if (existing) return existing;
     const next = createTabId();
+    if (!next) return "";
     window.sessionStorage.setItem(TAB_KEY, next);
     return next;
   } catch {
-    return createTabId();
+    try {
+      return createTabId();
+    } catch {
+      // Leave support disabled when secure entropy is unavailable; ERP still renders.
+      return "";
+    }
   }
 }
 
@@ -79,7 +87,7 @@ export function useRemoteControlSession() {
   const [currentLocation] = useLocation();
   const [session, setSession] = useState<RemoteControlSessionView | null>(null);
   const [stopping, setStopping] = useState(false);
-  const [authAvailable, setAuthAvailable] = useState(true);
+  const [authAvailable, setAuthAvailable] = useState(Boolean(tabId));
 
   const handleUnauthorized = useCallback(() => {
     setSession(null);

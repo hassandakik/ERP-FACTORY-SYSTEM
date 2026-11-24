@@ -95,6 +95,10 @@ feature work, where it can be done without artificial fragmentation.
 
 ## Architecture optimization roadmap
 
+This section records the initial implementation slices. The current measured status,
+independent review and required-check integration are maintained in
+[Architecture optimization program](architecture-optimization-program.md).
+
 1. Unified engineering standards — implementation on dedicated branch; verification pending.
 2. Complete repository census and structural audit — tooling implemented; census execution and candidate review pending.
 3. Regression safety foundation — focused suite manifest and evidence gate implemented; execution and gap review pending.
@@ -154,4 +158,4 @@ Consolidated the duplicated ticket recipient access SQL into one module-local co
 
 The architecture census job now runs for every main-target pull request, not just this branch. The gate compares the exact head and merge base using the same AST analysis and thresholds. It rejects per-file increases in function length, estimated complexity, nesting and parameter debt (count, sum and maximum excess), newly numbered Part/Step/Section files, new runtime cycle edges, new runtime client/server/shared layer violations and increases in exact clone pair debt per file. Type-only imports do not count as runtime edges. Existing 300/500 policy remains independently enforced. Identifier-normalized clones, fan-in/out and unresolved imports remain review signals, not automatic proof of defects.
 
-No automatic exception or threshold increase is granted. A justified exception needs an explicit separately reviewed policy change; the gate currently offers no bypass list. The report identifies file, metric, before/after and target where relevant. The no-growth gate is intentionally conservative about moved debt and must be validated on real PRs before certification. It does not establish zero existing debt. The job is not yet confirmed as a required branch-protection check. First execution, performance measurement, exception workflow and protection integration remain outstanding.
+No automatic exception or threshold increase is granted. Current exceptions are exact file/metric entries in `config/architecture-exceptions.json`, with a technical justification, owner, different reviewer and expiry within 180 days. The list is empty. The no-growth report identifies the file, metric and before/after values. The architecture census is a dependency of the required Check / Build / Lint / Test context; the architecture branch also requires its focused regression matrix through that aggregate. Existing architectural review debt remains documented in the current program report.

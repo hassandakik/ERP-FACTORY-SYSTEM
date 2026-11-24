@@ -1,10 +1,3 @@
-# Consolidated workflow. Each job below carries a `----- formerly ... -----`
-# marker naming the workflow file it came from. Job ids and job names (the
-# status-check contexts) are unchanged. Each job's `if:` restates the triggers,
-# branches, schedules and path filters of its former workflow, so it runs under
-# exactly the conditions it ran under before. Former workflow-level
-# permissions/env are now set on each job; the workflow itself grants nothing.
-
 name: E2E
 
 on:
@@ -15,13 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: Run only the jobs that came from this former workflow
+        description: Select the checks to run
         required: true
         default: all
         type: choice
         options:
           - all
-          - browser-e2e
           - business-journeys
           - realtime-verification
 
@@ -41,11 +33,9 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      browser-e2e-push: ${{ steps.filter.outputs.browser-e2e-push }}
       business-journeys-pr: ${{ steps.filter.outputs.business-journeys-pr }}
       business-journeys-push: ${{ steps.filter.outputs.business-journeys-push }}
       realtime-verification-pr: ${{ steps.filter.outputs.realtime-verification-pr }}
-      performance-database-safety-push: ${{ steps.filter.outputs.performance-database-safety-push }}
     steps:
       - name: Checkout path filter
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -57,7 +47,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7
         with:
           node-version: 24.22.2
-      - name: Evaluate former workflow path filters (fails open)
+      - name: Evaluate changed paths (run all if unknown)
         id: filter
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,16 +55,6 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_AFTER: ${{ github.event.after }}
           PATH_FILTERS: |
-            [browser-e2e-push]
-            client/**
-            server/**
-            shared/**
-            scripts/prepare-phase7-browser-e2e-fixture.mjs
-            scripts/run-phase7-browser-e2e.mjs
-            scripts/verify-factory-blue-theme-browser.mjs
-            package.json
-            package-lock.json
-            .github/workflows/e2e.yml
             [business-journeys-pr]
             client/**
             server/**
@@ -116,138 +96,7 @@ jobs:
             package.json
             package-lock.json
             .github/workflows/e2e.yml
-            [performance-database-safety-push]
-            server/**
-            scripts/**
-            render.yaml
-            docs/engineering/program-6d-query-classifications.json
-            docs/engineering/program-6d-phase10-current-review.json
-            docs/archive/program-6d-database-query-optimization.md
-            .github/workflows/e2e.yml
         run: node scripts/ci-path-filter.mjs
-
-  # ----- formerly .github/workflows/browser-e2e.yml (Browser E2E) -----
-
-  transactional-browser-e2e:
-    needs: paths
-    if: |-
-      !cancelled()
-      && ((github.event_name == 'push' && (github.ref == 'refs/heads/main') && needs.paths.outputs.browser-e2e-push != 'false')
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'browser-e2e')))
-    permissions:
-      contents: read
-
-    runs-on: ubuntu-26.04
-    timeout-minutes: 35
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_HOST_AUTH_METHOD: trust
-          POSTGRES_DB: heliumdb
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgresql://postgres@localhost:5432/heliumdb
-      PGSSLMODE: disable
-      NODE_ENV: test
-      ERP_E2E_DISPOSABLE_DB: "1"
-      CSRF_ENFORCE: "0"
-      ENABLE_SCHEDULERS: "false"
-      PORT: "5000"
-      # One developer session drives every case back to back (~650 API calls in
-      # under two minutes on a CI runner), which crosses the production budget of
-      # 600 per user per minute and fails the last case with 429s. Match the UI
-      # Quality browser job and lift the flood guard for this harness only.
-      API_RATE_LIMIT_MAX: "100000"
-      API_RATE_LIMIT_ANON_MAX: "100000"
-      ERP_E2E_USERNAME: phase7_ci_${{ github.run_id }}
-      ERP_E2E_POS_USERNAME: phase7_pos_${{ github.run_id }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: "24.22.2"
-          cache: npm
-      - name: Generate ephemeral browser credentials
-        shell: bash
-        run: |
-          node <<'NODE'
-          const crypto = require("node:crypto");
-          const fs = require("node:fs");
-          const entries = [
-            ["SESSION_SECRET", crypto.randomBytes(48).toString("hex")],
-            ["ERP_E2E_PASSWORD", crypto.randomBytes(32).toString("hex")],
-            ["ERP_E2E_POS_PASSWORD", crypto.randomBytes(32).toString("hex")],
-          ];
-          fs.appendFileSync(process.env.GITHUB_ENV, entries.map(([key, value]) => `${key}=${value}\n`).join(""));
-          NODE
-      - run: npm ci --ignore-scripts
-      - name: Install Chrome
-        run: node node_modules/puppeteer/lib/puppeteer/node/cli.js browsers install chrome
-      - name: Production build
-        run: |
-          npm run prebuild
-          node --max-old-space-size=4096 node_modules/vite/bin/vite.js build
-          node scripts/build-server.mjs
-          node scripts/verify-server-bundle.mjs
-          node scripts/verify-runtime-dependencies.mjs
-      - name: Factory blue-theme Chromium render smoke (light/dark)
-        run: node scripts/verify-factory-blue-theme-browser.mjs
-      - name: Prepare disposable transactional fixture
-        run: |
-          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
-          node scripts/prepare-phase7-browser-e2e-fixture.mjs
-      - name: Run transactional browser E2E
-        run: |
-          mkdir -p artifacts/phase7-browser-startup
-          npm start > artifacts/phase7-browser-startup/server.log 2>&1 &
-          app_pid=$!
-          cleanup() {
-            kill "$app_pid" 2>/dev/null || true
-            wait "$app_pid" 2>/dev/null || true
-          }
-          trap cleanup EXIT
-
-          for attempt in $(seq 1 180); do
-            if curl --fail --silent --show-error "http://127.0.0.1:${PORT}/api/health/db" \
-              > artifacts/phase7-browser-startup/health-db.json; then
-              break
-            fi
-            if ! kill -0 "$app_pid" 2>/dev/null; then
-              cat artifacts/phase7-browser-startup/server.log
-              exit 1
-            fi
-            if [ "$attempt" = "180" ]; then
-              cat artifacts/phase7-browser-startup/server.log
-              exit 1
-            fi
-            sleep 1
-          done
-
-          node scripts/run-phase7-browser-e2e.mjs
-      - name: Show server log on failure
-        if: failure()
-        run: cat artifacts/phase7-browser-startup/server.log || true
-      - name: Upload browser evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: phase7-browser-e2e
-          path: |
-            artifacts/phase7-browser-e2e
-            artifacts/phase7-browser-startup
-            artifacts/factory-theme-phase4
-          if-no-files-found: warn
-          retention-days: 14
-
-  # ----- formerly .github/workflows/business-journeys.yml (Business Journeys) -----
 
   business-journeys:
     needs: paths
@@ -353,8 +202,6 @@ jobs:
           path: artifacts/business-journeys
           if-no-files-found: warn
           retention-days: 14
-
-  # ----- formerly .github/workflows/realtime-verification.yml (Realtime Verification) -----
 
   realtime-browser-verification:
     needs: paths
@@ -495,109 +342,3 @@ jobs:
             artifacts/phase7-browser-e2e/fixture.json
           if-no-files-found: warn
           retention-days: 14
-
-  # ----- formerly .github/workflows/performance-database-safety.yml (Performance & Database Safety) -----
-
-  query-safety:
-    needs: paths
-    if: |-
-      !cancelled()
-      && github.event_name == 'push' && (github.ref == 'refs/heads/main') && needs.paths.outputs.performance-database-safety-push != 'false'
-    permissions:
-      contents: read
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Harden Runner (audit mode)
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
-        with:
-          egress-policy: audit
-
-      - name: Download repository source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --location \
-            --header "Authorization: Bearer ${GH_TOKEN}" \
-            --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" |
-            tar --extract --gzip --strip-components=1
-
-      - name: Set up Node.js 24.22.2
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: "24.22.2"
-
-      - name: Materialize reviewed Phase 10 evidence
-        run: |
-          node scripts/materialize-program6d-phase10-review.mjs \
-            --manifest=docs/engineering/program-6d-phase10-current-review.json \
-            --output=tmp/phase10-current-query-classifications.json
-
-      - name: Strict query-risk classification gate
-        id: query_review
-        continue-on-error: true
-        run: |
-          node scripts/run-program6d-query-review.mjs \
-            --report=tmp/performance-database-query-report.json \
-            --classifications=tmp/phase10-current-query-classifications.json \
-            --strict
-
-      - name: Query-safety invariants
-        id: query_safety
-        if: always()
-        continue-on-error: true
-        run: node scripts/verify-program6d-query-safety.mjs
-
-      - name: Resource-control invariants
-        id: resource_controls
-        if: always()
-        continue-on-error: true
-        run: node scripts/verify-program6f-export-resource-controls.mjs
-
-      - name: Phase 2 scheduler-residency invariants
-        id: scheduler_residency
-        if: always()
-        continue-on-error: true
-        run: node scripts/verify-render-phase2-lazy-schedulers.mjs
-
-      - name: Phase 3 route-residency invariants
-        id: route_residency
-        if: always()
-        continue-on-error: true
-        run: node scripts/verify-render-phase3-lazy-routes.mjs
-
-      - name: Phase 4 operational-route residency invariants
-        id: operational_route_residency
-        if: always()
-        continue-on-error: true
-        run: node scripts/verify-render-phase4-operational-routes.mjs
-
-      - name: Upload query-audit evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: performance-database-audit-${{ github.sha }}
-          path: |
-            tmp/performance-database-query-report.json
-            tmp/phase10-current-query-classifications.json
-            docs/engineering/program-6d-phase10-current-review.json
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Enforce performance/database gate
-        if: always()
-        env:
-          QUERY_REVIEW_OUTCOME: ${{ steps.query_review.outcome }}
-          QUERY_SAFETY_OUTCOME: ${{ steps.query_safety.outcome }}
-          RESOURCE_CONTROLS_OUTCOME: ${{ steps.resource_controls.outcome }}
-          SCHEDULER_RESIDENCY_OUTCOME: ${{ steps.scheduler_residency.outcome }}
-          ROUTE_RESIDENCY_OUTCOME: ${{ steps.route_residency.outcome }}
-          OPERATIONAL_ROUTE_RESIDENCY_OUTCOME: ${{ steps.operational_route_residency.outcome }}
-        run: |
-          if [ "$QUERY_REVIEW_OUTCOME" != "success" ] || [ "$QUERY_SAFETY_OUTCOME" != "success" ] || [ "$RESOURCE_CONTROLS_OUTCOME" != "success" ] || [ "$SCHEDULER_RESIDENCY_OUTCOME" != "success" ] || [ "$ROUTE_RESIDENCY_OUTCOME" != "success" ] || [ "$OPERATIONAL_ROUTE_RESIDENCY_OUTCOME" != "success" ]; then
-            echo "Performance/database safety gate failed."
-            exit 1
-          fi
