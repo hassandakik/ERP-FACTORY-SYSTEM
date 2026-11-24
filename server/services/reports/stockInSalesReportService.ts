@@ -173,14 +173,10 @@ function mergeAggregateRows(
 }
 
 function historicalRowMatchesFilters(row: HistoricalInventoryRow, filters: StockInSalesReportFilters): boolean {
-  // Parsed by the route as an id list; checked again so a tampered query value
-  // can never reach the array methods (the same guard search has below).
-  if (
-    Array.isArray(filters.stockGroupIds) &&
-    filters.stockGroupIds.length > 0 &&
-    !filters.stockGroupIds.includes(Number(row.stockGroupId))
-  )
-    return false;
+  // Zod builds this as a number[]; checked again here so a repeated or raw
+  // query value can never reach the array methods.
+  const groupIds: unknown = filters.stockGroupIds;
+  if (Array.isArray(groupIds) && groupIds.length > 0 && !groupIds.includes(Number(row.stockGroupId))) return false;
   // A string by now (the routes take the first value and parse it with Zod);
   // checked again so a repeated ?search= can never reach the string methods.
   if (typeof filters.search !== "string" || !filters.search) return true;

@@ -130,7 +130,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --user --quiet piper-tts==1.8.0
+          python3 -m pip install --user --quiet --require-hashes -r .github/requirements/training-voice.txt
           voice="$RUNNER_TEMP/training-voice"
           mkdir -p "$voice"
           # The en_US-lessac-medium voice is published by the Piper project. The
