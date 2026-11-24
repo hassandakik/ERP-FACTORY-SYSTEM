@@ -12,13 +12,15 @@ import { buildEditorSave, initEditor, newEditorKey, recordEditorCommand, redoEdi
 export interface ReportLayoutEditorProps {
   templateId:string; latestVersionId:string; sourceArtifactId:string|null;
   initialDefinition:TemplateDefinition; readOnly?:boolean;
+  // Workspace must change this key when the authenticated principal or company changes.
+  sessionScopeKey:string;
   // Supplied only by a future authenticated workspace adapter; this component
   // does not construct grants, call a raw data endpoint or store private data.
   onSave?:(command:ReturnType<typeof buildEditorSave>)=>Promise<{id:string}>;
 }
 export function ReportLayoutEditor(props:ReportLayoutEditorProps) {
   // Remount on template/version selection, never carry unsaved state between tenants/templates.
-  return <EditorSession key={JSON.stringify([props.templateId,props.latestVersionId,props.sourceArtifactId])} {...props}/>;
+  return <EditorSession key={JSON.stringify([props.sessionScopeKey,props.templateId,props.latestVersionId,props.sourceArtifactId])} {...props}/>;
 }
 function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefinition,readOnly,onSave}:ReportLayoutEditorProps) {
   const [history,setHistory]=useState(()=>initEditor(initialDefinition));
@@ -26,6 +28,7 @@ function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefin
   const [version,setVersion]=useState(latestVersionId);
   const [sheetKey,setSheetKey]=useState(history.present.worksheets[0]?.key??"");
   const [sectionKey,setSectionKey]=useState<string|null>(null);
+  const [bindingKey,setBindingKey]=useState("");
   const [row,setRow]=useState(1),[column,setColumn]=useState(1);
   const [saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const savingRef=useRef(false);
@@ -49,10 +52,10 @@ function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefin
     if(!sheet)return;
     const key=newEditorKey("section",sheet.sections.map(s=>s.key));
     const anchor={row,column};
-    const binding=definition.bindings[0];
+    const binding=definition.bindings.find(b=>b.key===bindingKey);
     if(kind==="table"&&!binding){setError("Add a binding before inserting a table.");return;}
     const next=kind==="label"?{key,kind,anchor,text:"New label",span:1}:kind==="pending"?{key,kind,anchor,label:"Map this section"}:
-      {key,kind,anchor,bindingKey:binding.key,columns:[{field:"recordId",header:"Record ID"}]};
+      {key,kind,anchor,bindingKey:binding?.key,columns:[{field:"recordId",header:"Record ID"}]};
     if(apply({kind:"put-section",sheetKey:sheet.key,section:next}))setSectionKey(key);
   };
   const save=async()=>{
@@ -90,7 +93,10 @@ function EditorSession({templateId,latestVersionId,sourceArtifactId,initialDefin
         <label className="w-28 text-sm">Go to column<Input type="number" min={1} max={L.columns} value={column} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=L.columns)setColumn(n);}}/></label>
         <Button type="button" variant="outline" disabled={disabled} onClick={()=>addSection("label")}>Add label</Button>
         <Button type="button" variant="outline" disabled={disabled} onClick={()=>addSection("pending")}>Add placeholder</Button>
-        <Button type="button" variant="outline" disabled={disabled||!definition.bindings.length} onClick={()=>addSection("table")}>Add table</Button>
+        <label className="text-sm">Table source<select className="block rounded border bg-background p-2" disabled={disabled} value={definition.bindings.some(b=>b.key===bindingKey)?bindingKey:""} onChange={e=>setBindingKey(e.target.value)}>
+          <option value="">Select binding</option>{definition.bindings.map(b=><option key={b.key} value={b.key}>{b.key} · {b.source}</option>)}
+        </select></label>
+        <Button type="button" variant="outline" disabled={disabled||!definition.bindings.some(b=>b.key===bindingKey)} onClick={()=>addSection("table")}>Add table</Button>
       </div>
       <EditorGrid sheet={sheet} row={row} column={column} selectedKey={section?.key??null} onSelect={(r,c,key)=>{setRow(r);setColumn(c);setSectionKey(key);}}/>
       <div className="grid gap-3 lg:grid-cols-2">
