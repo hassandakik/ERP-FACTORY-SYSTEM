@@ -405,4 +405,6 @@ export const backendMessagesPhase7TranslationsPart12: readonly Phase7BackendMess
     fr: "Voyage de chargement de l'usine contrepassé",
   },
   { en: "Factory attendance updated", ar: "تم تحديث حضور المصنع", fr: "Présence de l'usine mise à jour" },
+  { en: "Factory container offloaded", ar: "تم تفريغ حاوية المصنع", fr: "Conteneur de l'usine déchargé" },
+  { en: "Factory payroll generated", ar: "تم إنشاء رواتب المصنع", fr: "Paie de l'usine générée" },
 ];
