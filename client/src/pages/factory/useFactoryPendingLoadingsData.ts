@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryPendingLoadings.tsx to keep that module under the source-size cap.
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -20,10 +21,10 @@ export function useFactoryPendingLoadingsData() {
   const canStartLoading = recordChanges.canCreate("POST", "/api/factory/customer-orders-loading");
   const [deleteTarget, setDeleteTarget] = useState<PendingLoad | null>(null);
   const [linkTarget, setLinkTarget] = useState<PendingLoad | null>(null);
-  const [collapsedCustomers, setCollapsedCustomers] = useState<Set<number>>(new Set());
-  const [searchTerm, setSearchTerm] = useState("");
-  const [customerFilter, setCustomerFilter] = useState("all");
-  const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "bales">("newest");
+  const [collapsedCustomers, setCollapsedCustomers] = useHistoryViewState<Set<number>>("factory-pending-loadings:collapsedCustomers", new Set());
+  const [searchTerm, setSearchTerm] = useHistoryViewState("factory-pending-loadings:searchTerm", "");
+  const [customerFilter, setCustomerFilter] = useHistoryViewState("factory-pending-loadings:customerFilter", "all");
+  const [sortOrder, setSortOrder] = useHistoryViewState<"newest" | "oldest" | "bales">("factory-pending-loadings:sortOrder", "newest");
 
   const toggleCustomer = (customerId: number) => {
     setCollapsedCustomers((prev) => {
