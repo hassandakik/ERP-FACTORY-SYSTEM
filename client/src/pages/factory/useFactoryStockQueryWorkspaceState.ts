@@ -1,5 +1,6 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -89,16 +90,16 @@ export function useFactoryStockQueryWorkspaceState() {
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
   const [, navigate] = useLocation();
-  const [search, setSearch] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [location, setLocation] = useState("");
-  const [customer, setCustomer] = useState("");
-  const [container, setContainer] = useState("");
-  const [category, setCategory] = useState("");
-  const [sort, setSort] = useState("name");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [visible, setVisible] = useState<Record<DisplayColumn, boolean>>({
+  const [search, setSearch] = useHistoryViewState("factory-stock-query:search", "");
+  const [from, setFrom] = useHistoryViewState("factory-stock-query:from", "");
+  const [to, setTo] = useHistoryViewState("factory-stock-query:to", "");
+  const [location, setLocation] = useHistoryViewState("factory-stock-query:location", "");
+  const [customer, setCustomer] = useHistoryViewState("factory-stock-query:customer", "");
+  const [container, setContainer] = useHistoryViewState("factory-stock-query:container", "");
+  const [category, setCategory] = useHistoryViewState("factory-stock-query:category", "");
+  const [sort, setSort] = useHistoryViewState("factory-stock-query:sort", "name");
+  const [selectedId, setSelectedId] = useHistoryViewState<number | null>("factory-stock-query:selectedId", null);
+  const [visible, setVisible] = useHistoryViewState<Record<DisplayColumn, boolean>>("factory-stock-query:visible", {
     category: true,
     bales: true,
     kg: true,
