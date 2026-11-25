@@ -18,6 +18,31 @@ function displayDate(date: Date, format: UniversalExcelWorkbookSpec["dateFormat"
   return format === "mm/dd/yyyy" ? month + "/" + day + "/" + year : day + "/" + month + "/" + year;
 }
 
+function invalidColumnMetadata(column: UniversalExcelColumn): boolean {
+  const invalidWidth = column.width != null && (!Number.isFinite(column.width) || column.width <= 0);
+  const missingSources = column.value && !column.sourceKeys?.length;
+  const keys = [...(column.sourceKeys ?? []), ...(column.permissionTags ?? [])];
+  if (column.currencyKey !== undefined) keys.push(column.currencyKey);
+  return Boolean(invalidWidth || missingSources || keys.some((key) => !key.trim()));
+}
+
+function validateColumn(column: UniversalExcelColumn, seen: Set<string>): void {
+  if (
+    !column.key.trim() ||
+    !column.header.trim() ||
+    seen.has(column.key) ||
+    invalidColumnMetadata(column)
+  ) {
+    throw new Error("Invalid or duplicate column: " + column.key);
+  }
+}
+
+function addCoveredKeys(column: UniversalExcelColumn, covered: Set<string>): void {
+  covered.add(column.key);
+  for (const key of column.sourceKeys ?? []) covered.add(key);
+  if (column.currencyKey) covered.add(column.currencyKey);
+}
+
 export function resolveColumns(
   sheet: UniversalExcelTableSheet | UniversalExcelGroupedSheet,
   allowed: ReadonlySet<string>
@@ -33,22 +58,9 @@ export function resolveColumns(
     (column) => present.has(column.key) || column.sourceKeys?.some((key) => present.has(key))
   );
   for (const column of [...sheet.columns, ...(sheet.dynamicColumns ?? []), ...discovered]) {
-    if (
-      !column.key.trim() ||
-      !column.header.trim() ||
-      seen.has(column.key) ||
-      (column.width != null && (!Number.isFinite(column.width) || column.width <= 0)) ||
-      (column.value && !column.sourceKeys?.length) ||
-      column.sourceKeys?.some((key) => !key.trim()) ||
-      (column.currencyKey !== undefined && !column.currencyKey.trim()) ||
-      column.permissionTags?.some((tag) => !tag.trim())
-    ) {
-      throw new Error("Invalid or duplicate column: " + column.key);
-    }
+    validateColumn(column, seen);
     seen.add(column.key);
-    coveredSourceKeys.add(column.key);
-    for (const key of column.sourceKeys ?? []) coveredSourceKeys.add(key);
-    if (column.currencyKey) coveredSourceKeys.add(column.currencyKey);
+    addCoveredKeys(column, coveredSourceKeys);
     if (column.permissionTag && !allowed.has(column.permissionTag)) continue;
     if (column.permissionTags?.some((tag) => !allowed.has(tag))) continue;
     selected.push(column);

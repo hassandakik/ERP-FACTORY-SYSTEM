@@ -6,6 +6,18 @@ import { normalizeStatementDate } from "../lib/accountStatementExportSafety";
 import { summarizeExportCurrencyRows } from "../services/accounting/exportCurrency";
 import type { loadAccountStatementExportData } from "./loadAccountStatementExportData";
 
+function formatCurrencyDetail(detail: import("exceljs").Row, currency: string | null | undefined, numFmt: string) {
+  const nativeCurrency = currency?.trim().toUpperCase();
+  const nativeFmt =
+    nativeCurrency && /^[A-Z][A-Z0-9]{1,9}$/.test(nativeCurrency)
+      ? excelNumberFormat("money", { currencyCode: nativeCurrency })
+      : "#,##0.00";
+  [5, 6, 7, 8].forEach((column) => {
+    detail.getCell(column).numFmt = column <= 6 ? nativeFmt : numFmt;
+    detail.getCell(column).alignment = { horizontal: "right" };
+  });
+}
+
 export async function sendAccountStatementExcel(
   {
     enrichedRows,
@@ -147,14 +159,7 @@ export async function sendAccountStatementExcel(
       cell.border = allBorders;
       cell.alignment = { vertical: "top", wrapText: true };
     });
-    const nativeCurrency = projected.transactionCurrency?.trim().toUpperCase();
-    const nativeFmt = nativeCurrency && /^[A-Z][A-Z0-9]{1,9}$/.test(nativeCurrency)
-      ? excelNumberFormat("money", { currencyCode: nativeCurrency })
-      : "#,##0.00";
-    [5, 6, 7, 8].forEach((column) => {
-      detail.getCell(column).numFmt = column <= 6 ? nativeFmt : numFmt;
-      detail.getCell(column).alignment = { horizontal: "right" };
-    });
+    formatCurrencyDetail(detail, projected.transactionCurrency, numFmt);
     if (projected.status === "UNRESOLVED_LEGACY") {
       detail.eachCell((cell) => {
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF3CD" } };

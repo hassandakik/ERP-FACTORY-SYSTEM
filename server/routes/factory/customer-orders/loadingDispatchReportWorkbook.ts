@@ -43,8 +43,7 @@ function makeSheet(
   name: string,
   headers: string[],
   rows: SheetCell[][],
-  countColumns: number[] = [],
-  weightColumns: number[] = []
+  formats: { counts?: number[]; weights?: number[] } = {}
 ) {
   const ws = workbook.addWorksheet(name, { views: [{ state: "frozen", ySplit: 1 }] });
   ws.addRow(headers);
@@ -68,8 +67,8 @@ function makeSheet(
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, ws.rowCount), column: headers.length } };
   const countFmt = excelNumberFormat("count", { negativeStyle: "parentheses" }).replace(";(", ";[Red](");
   const weightFmt = excelNumberFormat("weight", { negativeStyle: "parentheses" }).replace(";(", ";[Red](");
-  for (const col of countColumns) ws.getColumn(col).numFmt = countFmt;
-  for (const col of weightColumns) ws.getColumn(col).numFmt = weightFmt;
+  for (const col of formats.counts ?? []) ws.getColumn(col).numFmt = countFmt;
+  for (const col of formats.weights ?? []) ws.getColumn(col).numFmt = weightFmt;
   for (let i = 2; i <= ws.rowCount; i++) {
     const row = ws.getRow(i);
     if (i % 2 === 0) {
@@ -87,6 +86,18 @@ function makeSheet(
   };
   return ws;
 }
+function formatSummaryValues(sheet: ExcelJS.Worksheet, meta: SheetCell[][]): void {
+  for (let i = 0; i < meta.length; i += 1) {
+    const [label, value] = meta[i];
+    if (typeof label !== "string" || typeof value !== "number") continue;
+    const cell = sheet.getCell(i + 2, 2);
+    if (label.endsWith(" KG")) cell.numFmt = excelNumberFormat("weight");
+    else if (label === "Progress %") cell.numFmt = '0.00"%"'; // Already on the 0–100 scale.
+    else if (/Bales|Scans|Anomalies/.test(label)) cell.numFmt = excelNumberFormat("count");
+    else cell.numFmt = "0";
+  }
+}
+
 function formatTrip(trip: { dispatchNumber: number }) {
   return "Trip #" + String(trip.dispatchNumber).padStart(3, "0");
 }
@@ -138,15 +149,7 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
     ["Report Notices", report.notices.join(" | ") || null],
   ];
   const summarySheet = makeSheet(wb, "Summary", ["Field", "Value"], meta);
-  for (let i = 0; i < meta.length; i += 1) {
-    const [label, value] = meta[i];
-    if (typeof label !== "string" || typeof value !== "number") continue;
-    const cell = summarySheet.getCell(i + 2, 2);
-    if (label.endsWith(" KG")) cell.numFmt = excelNumberFormat("weight");
-    else if (label === "Progress %") cell.numFmt = '0.00"%"'; // Already on the 0–100 scale.
-    else if (/Bales|Scans|Anomalies/.test(label)) cell.numFmt = excelNumberFormat("count");
-    else cell.numFmt = "0";
-  }
+  formatSummaryValues(summarySheet, meta);
 
   if (!report.trip) {
     makeSheet(
@@ -154,8 +157,7 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
       "Truck Trips",
       ["Trip Number", "Status", "Verified Bales", "Verified KG"],
       comp.trips.map((t) => [t.dispatchNumber, t.status, t.scannedBales, round(t.scannedWeightKg)]),
-      [3],
-      [4]
+      { counts: [3], weights: [4] }
     );
   }
 
@@ -190,8 +192,7 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
       a.expectedWeightKg === null ? null : round(a.expectedWeightKg - a.scannedWeightKg),
       a.status,
     ]),
-    [4, 5, 6, 7, 8],
-    [9, 10, 11]
+    { counts: [4, 5, 6, 7, 8], weights: [9, 10, 11] }
   );
 
   makeSheet(
@@ -219,8 +220,7 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
       s.baleId,
       s.scanId,
     ]),
-    [],
-    [5]
+    { weights: [5] }
   );
 
   const baleHeaders = [
@@ -245,11 +245,11 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
     b.scannedBy ?? null,
     formattedDate(b.scannedAt),
   ];
-  makeSheet(wb, "Missing Bales", baleHeaders, comp.missingBales.map(baleRow), [], [4]);
-  makeSheet(wb, "Unexpected Bales", baleHeaders, comp.unexpectedBales.map(baleRow), [], [4]);
-  makeSheet(wb, "Wrong Truck", baleHeaders, comp.crossTripBales.map(baleRow), [], [4]);
+  makeSheet(wb, "Missing Bales", baleHeaders, comp.missingBales.map(baleRow), { weights: [4] });
+  makeSheet(wb, "Unexpected Bales", baleHeaders, comp.unexpectedBales.map(baleRow), { weights: [4] });
+  makeSheet(wb, "Wrong Truck", baleHeaders, comp.crossTripBales.map(baleRow), { weights: [4] });
   if (comp.duplicateBales.length) {
-    makeSheet(wb, "Duplicate Anomalies", baleHeaders, comp.duplicateBales.map(baleRow), [], [4]);
+    makeSheet(wb, "Duplicate Anomalies", baleHeaders, comp.duplicateBales.map(baleRow), { weights: [4] });
   }
   makeSheet(
     wb,
