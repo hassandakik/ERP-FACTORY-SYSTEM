@@ -22,15 +22,18 @@ function guessNumFmt(key: string): string | null {
   if (/fx_rate|exchange_rate/.test(k)) {
     return "#,##0.000000";
   }
+  if (/(?:^|_)(?:pct|percent|percentage)(?:_|$)/.test(k)) return "0.00########";
+  if (/(?:^|_)(?:count|bales_count|bale_count)(?:_|$)/.test(k)) return "#,##0";
+  if (/(?:^|_)(?:rate|price|cost)_per_(?:kg|bale|unit)(?:_|$)/.test(k)) {
+    return excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 8 });
+  }
+  if (/(?:^|_)(?:qty|quantity|weight|kg|bales|units)(?:_|$)/.test(k)) return excelNumberFormat("decimal");
   if (
     /amount|total|balance|salary|rate|price|value|cost|revenue|profit|commission|fee|tax|discount|advance|bonus|deposit|withdrawal|payment|freight|duty|margin/.test(
       k
     )
   ) {
     return "#,##0.00";
-  }
-  if (/qty|quantity|weight|kg|count|bales|units|percentage|pct/.test(k)) {
-    return excelNumberFormat("decimal");
   }
   return null;
 }

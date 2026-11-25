@@ -89,21 +89,27 @@ export function useCanExportExcel(resource: AccessControlResource): CanResult {
   });
 }
 
+function numericInput(value: RowsExportValue): unknown {
+  if (typeof value !== "string") return value;
+  const raw = value.trim();
+  return /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(raw) ? raw.replaceAll(",", "") : raw;
+}
+
+function parseNumericCell(value: RowsExportValue, type: RowsExportColumn<unknown>["type"]): number | null {
+  const raw = numericInput(value);
+  if (type === "number" && typeof raw === "string" && ["", "-", "—", "N/A"].includes(raw)) return null;
+  const valid =
+    typeof raw === "number" ||
+    (typeof raw === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw));
+  const parsed = valid ? Number(raw) : NaN;
+  if (!Number.isFinite(parsed)) throw new Error("Invalid numeric Excel export value");
+  if (type === "count" && !Number.isSafeInteger(parsed)) throw new Error("Invalid numeric Excel export value");
+  return parsed;
+}
+
 function toCell(value: RowsExportValue, type: RowsExportColumn<unknown>["type"]): unknown {
   if (value === null || value === undefined || value === "") return null;
-  if (type && type !== "text") {
-    const trimmed = typeof value === "string" ? value.trim() : value;
-    const raw = typeof trimmed === "string" && /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(trimmed)
-      ? trimmed.replaceAll(",", "")
-      : trimmed;
-    const valid =
-      typeof raw === "number" ||
-      (typeof raw === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw));
-    const parsed = valid ? Number(raw) : NaN;
-    if (Number.isFinite(parsed) && (type !== "count" || Number.isSafeInteger(parsed))) return parsed;
-    if (type === "number" && typeof raw === "string" && ["", "-", "—", "N/A"].includes(raw)) return null;
-    throw new Error("Invalid numeric Excel export value");
-  }
+  if (type && type !== "text") return parseNumericCell(value, type);
   if (type === "text") return String(value);
   return typeof value === "number" || typeof value === "boolean" ? value : String(value);
 }

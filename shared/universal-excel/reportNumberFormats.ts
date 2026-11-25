@@ -23,13 +23,7 @@ function isMoney(kind: ExcelNumberFormatKind | undefined): kind is "money" | "un
   return kind === "money" || kind === "unit-price";
 }
 
-export function reportColumnNumberFormat(
-  column: UniversalExcelColumn,
-  workbookCurrency: string | undefined,
-  dateFormat: UniversalExcelWorkbookSpec["dateFormat"]
-): string | undefined {
-  if (column.numFmt !== undefined) return column.numFmt;
-  const kind = kindFor(column);
+function validateNumberFormat(column: UniversalExcelColumn, kind: ExcelNumberFormatKind | undefined): void {
   if (column.numberFormat && column.type !== "formula") {
     const expected =
       kind === "count" ? "integer" : isMoney(kind) ? "money" : kind === "percentage" ? "percentage" : "decimal";
@@ -40,6 +34,29 @@ export function reportColumnNumberFormat(
   if (!kind && column.numberFormatOptions) {
     throw new Error("Excel number format options require a numeric column: " + column.key);
   }
+}
+
+function fixedMoneyFormat(
+  column: UniversalExcelColumn,
+  kind: "money" | "unit-price",
+  workbookCurrency: string | undefined,
+  dateFormat: UniversalExcelWorkbookSpec["dateFormat"]
+): string | undefined {
+  const currencyCode = column.numberFormatOptions?.currencyCode ?? workbookCurrency;
+  if (currencyCode === undefined && !column.numberFormat && !column.numberFormatOptions) {
+    return defaultNumFmt(column.type, dateFormat);
+  }
+  return excelNumberFormat(kind, { ...column.numberFormatOptions, currencyCode });
+}
+
+export function reportColumnNumberFormat(
+  column: UniversalExcelColumn,
+  workbookCurrency: string | undefined,
+  dateFormat: UniversalExcelWorkbookSpec["dateFormat"]
+): string | undefined {
+  if (column.numFmt !== undefined) return column.numFmt;
+  const kind = kindFor(column);
+  validateNumberFormat(column, kind);
   if (column.currencyKey) {
     if (!isMoney(kind)) throw new Error("Row currency requires a money column: " + column.key);
     if (column.numberFormatOptions?.currencyCode !== undefined) {
@@ -49,14 +66,7 @@ export function reportColumnNumberFormat(
     return "General";
   }
   if (!kind) return defaultNumFmt(column.type, dateFormat);
-  if (isMoney(kind)) {
-    const currencyCode = column.numberFormatOptions?.currencyCode ?? workbookCurrency;
-    if (currencyCode === undefined && !column.numberFormat && !column.numberFormatOptions) {
-      // Older schemas do not always identify their currency; never invent one.
-      return defaultNumFmt(column.type, dateFormat);
-    }
-    return excelNumberFormat(kind, { ...column.numberFormatOptions, currencyCode });
-  }
+  if (isMoney(kind)) return fixedMoneyFormat(column, kind, workbookCurrency, dateFormat);
   return excelNumberFormat(kind, column.numberFormatOptions);
 }
 

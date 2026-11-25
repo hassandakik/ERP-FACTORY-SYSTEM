@@ -48,6 +48,16 @@ describe("export sheet columns", () => {
     expect(ws.getColumn(3).style?.numFmt).toBeUndefined();
   });
 
+  it("classifies total weight and percentages before generic monetary fields", () => {
+    const wb = workbook();
+    addSheet(wb, "Measures", [{ total_weight: 600.125, discount_percentage: 15.25, cost_per_kg: 0.123456 }]);
+    const ws = wb.getWorksheet("Measures")!;
+    expect(ws.getCell("A2").numFmt).toContain("0.0##");
+    expect(ws.getCell("B2").numFmt).toBe("0.00########");
+    expect(ws.getCell("C2").numFmt).toContain("0.00######");
+    expect(ws.getCell("C2").value).toBe(0.123456);
+  });
+
   it("gives exchange rates the precision they are stored with", () => {
     const wb = workbook();
     addSheet(wb, "Rates", [{ fx_rate_to_usd: 1.234567, exchange_rate: 0.000123 }]);
