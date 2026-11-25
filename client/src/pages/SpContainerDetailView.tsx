@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
 import { queryClient } from "@/lib/queryClient";
 import { SpOffloadDialog } from "@/components/SpOffloadDialog";
@@ -139,7 +140,7 @@ export function SpContainerDetailView() {
         });
         sheet.getRow(1).font = { bold: true, size: 13 };
         sheet.getRow(3).font = { bold: true };
-        sheet.getColumn(4).numFmt = "#,##0.###";
+        sheet.getColumn(4).numFmt = excelNumberFormat("decimal");
         await writeFile(book, exportFileName(fileSubject + " no cost", "xlsx"));
       }
       toast({ title: "Export successful", description: "Container data downloaded as Excel" });

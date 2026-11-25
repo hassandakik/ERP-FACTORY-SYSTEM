@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 /** Self-contained worksheet navigation: Matrix → Workers → Daily Summary → Bale References. */
 import type { ExcelJS } from "@/lib/excelHelper";
 import type { MonthlyProductionExcelRow } from "./monthlyProductionExcelExport";
@@ -22,7 +23,7 @@ export type MonthlyProductionExportBale = {
 type Period = string; // YYYY-MM or ALL (all exported months)
 const ALL = "ALL";
 const numberFormat = "#,##0";
-const weightFormat = "#,##0.###";
+const weightFormat = excelNumberFormat("weight");
 const sectionBlue = "FF1E40AF";
 const darkBlue = "FF182437";
 const headerFill = "FFE2E8F0";

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
  * Phase 9 — one Excel workbook with order summary, all trips, charges, PO
@@ -36,7 +37,19 @@ function sheet(wb: ExcelJS.Workbook, title: string, head: string[], lines: Cell[
   header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3560" } };
   header.alignment = { vertical: "middle", wrapText: true };
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, ws.rowCount), column: head.length } };
-  for (const index of moneyColumns) ws.getColumn(index).numFmt = "#,##0.00;[Red](#,##0.00);0.00";
+  const moneyFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" }).replace(
+    ";(",
+    ";[Red]("
+  );
+  for (const index of moneyColumns) ws.getColumn(index).numFmt = moneyFmt;
+  // Key/value summaries have monetary rows, not an entirely monetary column.
+  if (head.length === 2 && head[1] === "Value") {
+    lines.forEach(([label, value], i) => {
+      if (typeof label === "string" && typeof value === "number" && /(?:\(USD\)| USD)$/.test(label)) {
+        ws.getCell(i + 2, 2).numFmt = moneyFmt;
+      }
+    });
+  }
   for (let i = 2; i <= ws.rowCount; i++) {
     if (i % 2 === 0)
       ws.getRow(i).fill = {
