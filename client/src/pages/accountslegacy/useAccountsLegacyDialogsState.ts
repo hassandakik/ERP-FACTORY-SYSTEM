@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useAccountsLegacyDialogsModel.ts
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useCallback } from "react";
@@ -69,8 +70,8 @@ export function useAccountsLegacyDialogsState() {
   // Query key includes selectedCompany?.id and periodFilter.toDate so React Query refetches
   // when company or selected end date changes, keeping list balance in sync with statement.
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => {
+  const [searchTerm, setSearchTerm] = useHistoryViewState("accounts-legacy:searchTerm", "");
+  const [periodFilter, setPeriodFilter] = useHistoryViewState<PeriodFilterValue>("accounts-legacy:periodFilter", () => {
     if (urlStartDate || urlEndDate) {
       return { fromDate: urlStartDate, toDate: urlEndDate, preset: "custom" as const };
     }
@@ -84,7 +85,7 @@ export function useAccountsLegacyDialogsState() {
   const [bankToEdit, setBankToEdit] = useState<BankAccount | null>(null);
   const [pendingDelete, setPendingDelete] = useState<(() => void) | null>(null);
   const [alterSelectedAccount, setAlterSelectedAccount] = useState<Account | null>(null);
-  const [findQuery, setFindQuery] = useState("");
+  const [findQuery, setFindQuery] = useHistoryViewState("accounts-legacy:findQuery", "");
   const debouncedFindQuery = useDebounce(findQuery, 350);
 
   const updateUrlParams = useCallback((updates: Record<string, string | null>) => {
@@ -107,10 +108,10 @@ export function useAccountsLegacyDialogsState() {
     updateUrlParams({ startDate: date, endDate: date });
   });
 
-  const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
+  const [expandedParents, setExpandedParents] = useHistoryViewState<Set<string>>("accounts-legacy:expandedParents", new Set());
   const [selectedVoucherIds, setSelectedVoucherIds] = useState<Set<number>>(new Set());
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
-  const [showDeletedVouchers, setShowDeletedVouchers] = useState(false);
+  const [showDeletedVouchers, setShowDeletedVouchers] = useHistoryViewState("accounts-legacy:showDeletedVouchers", false);
   const [parentGroupOpen, setParentGroupOpen] = useState(false);
   const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
