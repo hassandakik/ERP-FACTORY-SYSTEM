@@ -62,7 +62,23 @@ function useScheduleDraft() {
     setEditing(null);
     setName("");
   }
-  return {editing, name, setName, zone, setZone, frequency, setFrequency, time, setTime, weekdays, setWeekdays, monthDay, setMonthDay, edit, reset};
+  return {
+    editing,
+    name,
+    setName,
+    zone,
+    setZone,
+    frequency,
+    setFrequency,
+    time,
+    setTime,
+    weekdays,
+    setWeekdays,
+    monthDay,
+    setMonthDay,
+    edit,
+    reset,
+  };
 }
 type Draft = ReturnType<typeof useScheduleDraft>;
 
@@ -71,30 +87,38 @@ function useScheduleList(props: Props, panel: ReportPanelWork) {
   const [next, setNext] = useState<string | null>(null);
   async function refresh(after?: string) {
     const result = await props.adapter.list({ templateId: props.templateId, after, limit: 50 });
-    if (result.items.length > 50 || result.items.some(s => s.templateId !== props.templateId))
+    if (result.items.length > 50 || result.items.some((s) => s.templateId !== props.templateId))
       throw Error("Invalid schedule response");
     if (panel.alive.current) {
       setRows(result.items);
       setNext(result.next);
     }
   }
-  return {rows, next, refresh};
+  return { rows, next, refresh };
 }
 type ScheduleList = ReturnType<typeof useScheduleList>;
 
 function draftRecurrence(draft: Draft): ScheduleRecurrence {
-  const {frequency, time, weekdays, monthDay} = draft;
-  if (frequency === "daily") return {frequency, time};
-  if (frequency === "weekly") return {frequency, time, weekdays};
-  return {frequency, time, day: monthDay === "last" ? "last" : Number(monthDay)};
+  const { frequency, time, weekdays, monthDay } = draft;
+  if (frequency === "daily") return { frequency, time };
+  if (frequency === "weekly") return { frequency, time, weekdays };
+  return { frequency, time, day: monthDay === "last" ? "last" : Number(monthDay) };
 }
 
 async function saveDraft(props: Props, draft: Draft, list: ScheduleList, panel: ReportPanelWork) {
-  const {editing, name, zone} = draft;
+  const { editing, name, zone } = draft;
   if (!props.published && !editing) throw Error("Published version required");
-  const base = {templateId: props.templateId, versionId: editing?.versionId ?? props.versionId, name, timezone: zone, recurrence: draftRecurrence(draft)};
+  const base = {
+    templateId: props.templateId,
+    versionId: editing?.versionId ?? props.versionId,
+    name,
+    timezone: zone,
+    recurrence: draftRecurrence(draft),
+  };
   const result = editing
-    ? await props.adapter.update(updateScheduleSchema.parse({...base, scheduleId: editing.id, expectedUpdatedAt: editing.updatedAt}))
+    ? await props.adapter.update(
+        updateScheduleSchema.parse({ ...base, scheduleId: editing.id, expectedUpdatedAt: editing.updatedAt })
+      )
     : await props.adapter.create(createScheduleSchema.parse(base));
   if (result.templateId !== props.templateId || result.enabled) throw Error("Unexpected schedule response");
   if (panel.alive.current) {
@@ -104,44 +128,85 @@ async function saveDraft(props: Props, draft: Draft, list: ScheduleList, panel: 
   await list.refresh();
 }
 
-function ScheduleRow({row, props, draft, list, panel}: {row: ScheduleSummary; props: Props; draft: Draft; list: ScheduleList; panel: ReportPanelWork}) {
-  const {templateId, adapter, deliveryAdapter, disabled} = props;
+function ScheduleRow({
+  row,
+  props,
+  draft,
+  list,
+  panel,
+}: {
+  row: ScheduleSummary;
+  props: Props;
+  draft: Draft;
+  list: ScheduleList;
+  panel: ReportPanelWork;
+}) {
+  const { templateId, adapter, deliveryAdapter, disabled } = props;
   function toggle() {
     void panel.work(async () => {
-      await adapter.setEnabled(setScheduleEnabledSchema.parse({templateId, scheduleId: row.id, expectedUpdatedAt: row.updatedAt, enabled: !row.enabled}));
+      await adapter.setEnabled(
+        setScheduleEnabledSchema.parse({
+          templateId,
+          scheduleId: row.id,
+          expectedUpdatedAt: row.updatedAt,
+          enabled: !row.enabled,
+        })
+      );
       draft.reset();
       await list.refresh();
     });
   }
   return (
     <div className="space-y-1 rounded border p-2 text-sm">
-      <p className="font-medium">{row.name} · {row.enabled ? "Enabled" : "Disabled"}</p>
-      <p>{row.recurrence.frequency} · {row.recurrence.time} · {row.timezone}</p>
+      <p className="font-medium">
+        {row.name} · {row.enabled ? "Enabled" : "Disabled"}
+      </p>
+      <p>
+        {row.recurrence.frequency} · {row.recurrence.time} · {row.timezone}
+      </p>
       <p className="break-all text-xs">Version: {row.versionId}</p>
       {row.nextRunAt && <p>Next occurrence: {row.nextRunAt} (UTC instant)</p>}
-      <Button type="button" size="sm" variant="outline" disabled={row.enabled} onClick={() => draft.edit(row)}>Edit</Button>{" "}
-      <Button type="button" size="sm" variant="outline" onClick={toggle}>{row.enabled ? "Pause" : "Enable"}</Button>
+      <Button type="button" size="sm" variant="outline" disabled={row.enabled} onClick={() => draft.edit(row)}>
+        Edit
+      </Button>{" "}
+      <Button type="button" size="sm" variant="outline" onClick={toggle}>
+        {row.enabled ? "Pause" : "Enable"}
+      </Button>
       {deliveryAdapter && (
         <details>
           <summary>Configure WhatsApp recipients</summary>
-          <ReportDeliveryPanel key={row.id + ":" + row.updatedAt} adapter={deliveryAdapter}
-            target={{kind:"schedule", templateId, scheduleId: row.id, updatedAt: row.updatedAt, enabled: row.enabled}}
-            disabled={disabled || panel.busy} onScheduleChanged={() => void panel.work(() => list.refresh())} />
+          <ReportDeliveryPanel
+            key={row.id + ":" + row.updatedAt}
+            adapter={deliveryAdapter}
+            target={{
+              kind: "schedule",
+              templateId,
+              scheduleId: row.id,
+              updatedAt: row.updatedAt,
+              enabled: row.enabled,
+            }}
+            disabled={disabled || panel.busy}
+            onScheduleChanged={() => void panel.work(() => list.refresh())}
+          />
         </details>
       )}
     </div>
   );
 }
 
-function RecurrenceFields({draft}: {draft: Draft}) {
+function RecurrenceFields({ draft }: { draft: Draft }) {
   return (
     <>
       <label className="block">
         Frequency
-        <select className="block w-full rounded border bg-background p-2" value={draft.frequency} onChange={e => {
-          const v = e.target.value;
-          if (v === "daily" || v === "weekly" || v === "monthly") draft.setFrequency(v);
-        }}>
+        <select
+          className="block w-full rounded border bg-background p-2"
+          value={draft.frequency}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === "daily" || v === "weekly" || v === "monthly") draft.setFrequency(v);
+          }}
+        >
           <option value="daily">Daily</option>
           <option value="weekly">Weekly</option>
           <option value="monthly">Monthly</option>
@@ -149,14 +214,22 @@ function RecurrenceFields({draft}: {draft: Draft}) {
       </label>
       <label className="block">
         Local time
-        <Input type="time" value={draft.time} onChange={e => draft.setTime(e.target.value)} />
+        <Input type="time" value={draft.time} onChange={(e) => draft.setTime(e.target.value)} />
       </label>
       {draft.frequency === "weekly" && (
         <div className="flex flex-wrap gap-2">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day, i) => (
             <label key={day}>
-              <input type="checkbox" checked={draft.weekdays.includes(i)}
-                onChange={e => draft.setWeekdays(previous => e.target.checked ? [...previous, i] : previous.filter(v => v !== i))} />{" "}{day}
+              <input
+                type="checkbox"
+                checked={draft.weekdays.includes(i)}
+                onChange={(e) =>
+                  draft.setWeekdays((previous) =>
+                    e.target.checked ? [...previous, i] : previous.filter((v) => v !== i)
+                  )
+                }
+              />{" "}
+              {day}
             </label>
           ))}
         </div>
@@ -164,8 +237,14 @@ function RecurrenceFields({draft}: {draft: Draft}) {
       {draft.frequency === "monthly" && (
         <label>
           Day
-          <select className="block w-full rounded border bg-background p-2" value={draft.monthDay} onChange={e => draft.setMonthDay(e.target.value)}>
-            {Array.from({ length: 31 }, (_, i) => <option key={i + 1}>{i + 1}</option>)}
+          <select
+            className="block w-full rounded border bg-background p-2"
+            value={draft.monthDay}
+            onChange={(e) => draft.setMonthDay(e.target.value)}
+          >
+            {Array.from({ length: 31 }, (_, i) => (
+              <option key={i + 1}>{i + 1}</option>
+            ))}
             <option value="last">Last day of month</option>
           </select>
         </label>
@@ -174,23 +253,42 @@ function RecurrenceFields({draft}: {draft: Draft}) {
   );
 }
 
-function ScheduleDraftForm({props, draft, list, panel}: {props: Props; draft: Draft; list: ScheduleList; panel: ReportPanelWork}) {
+function ScheduleDraftForm({
+  props,
+  draft,
+  list,
+  panel,
+}: {
+  props: Props;
+  draft: Draft;
+  list: ScheduleList;
+  panel: ReportPanelWork;
+}) {
   if (!props.published && !draft.editing) return null;
   return (
     <div className="space-y-2 border-t pt-3">
       <p className="font-medium">{draft.editing ? "Edit disabled schedule" : "Create disabled schedule"}</p>
       <label className="block">
         Schedule name
-        <Input maxLength={200} value={draft.name} onChange={e => draft.setName(e.target.value)} />
+        <Input maxLength={200} value={draft.name} onChange={(e) => draft.setName(e.target.value)} />
       </label>
       <label className="block">
         Time zone
-        <Input value={draft.zone} maxLength={100} onChange={e => draft.setZone(e.target.value)} />
+        <Input value={draft.zone} maxLength={100} onChange={(e) => draft.setZone(e.target.value)} />
       </label>
       <RecurrenceFields draft={draft} />
-      <Button type="button" disabled={!draft.name.trim() || !draft.time || !draft.zone.trim()}
-        onClick={() => void panel.work(() => saveDraft(props, draft, list, panel))}>Save disabled schedule</Button>
-      {draft.editing && <Button type="button" variant="ghost" onClick={draft.reset}>Cancel edit</Button>}
+      <Button
+        type="button"
+        disabled={!draft.name.trim() || !draft.time || !draft.zone.trim()}
+        onClick={() => void panel.work(() => saveDraft(props, draft, list, panel))}
+      >
+        Save disabled schedule
+      </Button>
+      {draft.editing && (
+        <Button type="button" variant="ghost" onClick={draft.reset}>
+          Cancel edit
+        </Button>
+      )}
     </div>
   );
 }
@@ -207,14 +305,26 @@ export function ReportSchedulePanel(props: Props) {
         delivery must be enabled by the server.
       </p>
       <fieldset disabled={props.disabled || panel.busy} className="space-y-3">
-        <Button type="button" variant="outline" onClick={() => void panel.work(() => list.refresh())}>Refresh schedules</Button>
-        {list.next && <Button type="button" variant="outline" onClick={() => void panel.work(() => list.refresh(list.next!))}>Next schedules</Button>}
-        {list.rows.map(row => <ScheduleRow key={row.id} row={row} props={props} draft={draft} list={list} panel={panel} />)}
+        <Button type="button" variant="outline" onClick={() => void panel.work(() => list.refresh())}>
+          Refresh schedules
+        </Button>
+        {list.next && (
+          <Button type="button" variant="outline" onClick={() => void panel.work(() => list.refresh(list.next!))}>
+            Next schedules
+          </Button>
+        )}
+        {list.rows.map((row) => (
+          <ScheduleRow key={row.id} row={row} props={props} draft={draft} list={list} panel={panel} />
+        ))}
         <ScheduleDraftForm props={props} draft={draft} list={list} panel={panel} />
       </fieldset>
       {panel.busy && <p role="status">Working…</p>}
       {panel.notice && <p role="status">{panel.notice}</p>}
-      {panel.error && <p role="alert" className="text-destructive">{panel.error}</p>}
+      {panel.error && (
+        <p role="alert" className="text-destructive">
+          {panel.error}
+        </p>
+      )}
     </section>
   );
 }

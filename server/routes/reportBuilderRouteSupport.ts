@@ -13,7 +13,9 @@ import { getDatabaseScopeRuntimeContext } from "../services/security/databaseSco
 import { pilotActorEnabled } from "../services/reportBuilder/pilotPolicy";
 const active = new Set<string>();
 const rate = new Map<string, { start: number; count: number }>();
-const MAX_ACTIVE = 2, WINDOW = 60000, MAX_REQUESTS = 60;
+const MAX_ACTIVE = 2,
+  WINDOW = 60000,
+  MAX_REQUESTS = 60;
 function rateAllowed(key: string) {
   const now = Date.now();
   for (const [k, v] of rate) if (now - v.start >= WINDOW) rate.delete(k);
@@ -24,7 +26,8 @@ function rateAllowed(key: string) {
   return slot.count <= MAX_REQUESTS;
 }
 function requestPrincipal(req: Request): { actorId: string; companyId: number } | null {
-  const actorId = req.session?.userId, scope = getDatabaseScopeRuntimeContext();
+  const actorId = req.session?.userId,
+    scope = getDatabaseScopeRuntimeContext();
   if (!actorId || !pilotActorEnabled(actorId) || !scope || scope.kind !== "tenant" || !req.routeAccess) return null;
   return { actorId, companyId: scope.companyId };
 }
@@ -39,10 +42,19 @@ function reserveRequest(principal: { actorId: string; companyId: number }, res: 
 }
 function respondReportError(error: unknown, res: Response): void {
   if (res.headersSent) return;
-  const known = error instanceof TemplateError || error instanceof ReportSourceError ||
-    error instanceof WorksheetLayoutError || error instanceof ReportImportError;
+  const known =
+    error instanceof TemplateError ||
+    error instanceof ReportSourceError ||
+    error instanceof WorksheetLayoutError ||
+    error instanceof ReportImportError;
   const code = known ? error.code : "REPORT_BUILDER_FAILED";
-  const statuses: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409, ARCHIVED: 409, NOT_READY: 409 };
+  const statuses: Record<string, number> = {
+    FORBIDDEN: 403,
+    NOT_FOUND: 404,
+    CONFLICT: 409,
+    ARCHIVED: 409,
+    NOT_READY: 409,
+  };
   const status = statuses[code] ?? (known || error instanceof z.ZodError ? 400 : 500);
   res.status(status).json({ code, message: "Report Builder request could not be completed." });
 }
@@ -55,40 +67,72 @@ export function reportAction<T extends z.ZodType>(
   return async function reportAction(req, res) {
     res.set({ "Cache-Control": "private, no-store", Pragma: "no-cache", "X-Content-Type-Options": "nosniff" });
     const principal = requestPrincipal(req);
-    if (!principal) { res.status(404).json({ code: "REPORT_BUILDER_UNAVAILABLE" }); return; }
+    if (!principal) {
+      res.status(404).json({ code: "REPORT_BUILDER_UNAVAILABLE" });
+      return;
+    }
     const key = reserveRequest(principal, res);
     if (!key) return;
     try {
       const grant = await makeReportApiGrant(principal.actorId, principal.companyId);
       const result = await action(schema.parse(readInput(req)), grant, res);
       if (!res.headersSent) res.json(result ?? null);
-    } catch (error) { respondReportError(error, res); }
-    finally { active.delete(key); }
+    } catch (error) {
+      respondReportError(error, res);
+    } finally {
+      active.delete(key);
+    }
   };
 }
 export const uploadQuerySchema = z.strictObject({
   name: z.string().trim().min(1).max(200),
-  retentionDays: z.string().regex(/^[1-9]\d{0,3}$/).transform(Number).refine((v) => v <= 3650).optional(),
+  retentionDays: z
+    .string()
+    .regex(/^[1-9]\d{0,3}$/)
+    .transform(Number)
+    .refine((v) => v <= 3650)
+    .optional(),
 });
-export const uploadBodySchema = z.instanceof(Buffer).refine((v) => v.length > 0 && v.length <= REPORT_OUTPUT_LIMITS.bytes);
+export const uploadBodySchema = z
+  .instanceof(Buffer)
+  .refine((v) => v.length > 0 && v.length <= REPORT_OUTPUT_LIMITS.bytes);
 let uploading = false;
 export async function reportUploadGate(req: Request, res: Response, next: import("express").NextFunction) {
   res.set("Cache-Control", "private, no-store");
   const principal = requestPrincipal(req);
-  if (!principal) { res.status(404).json({ code: "REPORT_BUILDER_UNAVAILABLE" }); return; }
-  if (uploading) { res.status(429).json({ code: "REPORT_BUILDER_BUSY" }); return; }
+  if (!principal) {
+    res.status(404).json({ code: "REPORT_BUILDER_UNAVAILABLE" });
+    return;
+  }
+  if (uploading) {
+    res.status(429).json({ code: "REPORT_BUILDER_BUSY" });
+    return;
+  }
   uploading = true;
   let released = false;
-  const release = () => { if (!released) { released = true; uploading = false; } };
+  const release = () => {
+    if (!released) {
+      released = true;
+      uploading = false;
+    }
+  };
   res.once("finish", release);
   res.once("close", release);
-  try { await makeReportApiGrant(principal.actorId, principal.companyId); next(); }
-  catch { release(); res.status(403).json({ code: "FORBIDDEN" }); }
+  try {
+    await makeReportApiGrant(principal.actorId, principal.companyId);
+    next();
+  } catch {
+    release();
+    res.status(403).json({ code: "FORBIDDEN" });
+  }
 }
-export const searchSchema = accountSearchSchema.omit({ after: true })
-  .extend({ cursor: z.string().max(2048).nullable().default(null) }).strict();
+export const searchSchema = accountSearchSchema
+  .omit({ after: true })
+  .extend({ cursor: z.string().max(2048).nullable().default(null) })
+  .strict();
 export async function searchWithCursor(input: z.output<typeof searchSchema>, grant: ReportApiGrant) {
-  const scope = getDatabaseScopeRuntimeContext(), secret = process.env.SESSION_SECRET;
+  const scope = getDatabaseScopeRuntimeContext(),
+    secret = process.env.SESSION_SECRET;
   if (!scope || scope.kind !== "tenant" || !secret || secret.length < 16)
     throw new TemplateError("NOT_READY", "Account cursor unavailable");
   const { cursor, ...selection } = input;

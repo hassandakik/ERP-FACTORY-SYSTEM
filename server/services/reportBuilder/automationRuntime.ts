@@ -1,5 +1,7 @@
 import {
-  createTenantDatabaseScope, getDatabaseScopeRuntimeContext, runWithDatabaseScopeRuntimeContext,
+  createTenantDatabaseScope,
+  getDatabaseScopeRuntimeContext,
+  runWithDatabaseScopeRuntimeContext,
 } from "../security/databaseScopeRuntimeContext";
 import { getCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
 import { automationPrincipals, type AutomationPrincipal } from "./automationPolicy";
@@ -18,10 +20,22 @@ const retentionCursors = new Map<number, string>();
 const retentionTimes = new Map<number, number>();
 const key = (p: AutomationPrincipal) => String(p.companyId).padStart(10, "0") + ":" + p.principalUserId;
 const automationActive = () => automationEnabled("scheduler") || automationEnabled("delivery");
-const emptyTotals = () => ({ principals: 0, queued: 0, validated: 0, accepted: 0, delivered: 0, removed: 0, errors: 0 });
+const emptyTotals = () => ({
+  principals: 0,
+  queued: 0,
+  validated: 0,
+  accepted: 0,
+  delivered: 0,
+  removed: 0,
+  errors: 0,
+});
 type AutomationTotals = ReturnType<typeof emptyTotals>;
 type ArchiveStore = Awaited<ReturnType<typeof reportApiStore>>;
-interface AutomationContext { store: ArchiveStore; signal: AbortSignal; totals: AutomationTotals }
+interface AutomationContext {
+  store: ArchiveStore;
+  signal: AbortSignal;
+  totals: AutomationTotals;
+}
 const adapter = { resolveSender: resolveApprovedReportSender };
 
 async function maintenanceAuthorized(principal: AutomationPrincipal, companyId: number): Promise<boolean> {
@@ -29,17 +43,20 @@ async function maintenanceAuthorized(principal: AutomationPrincipal, companyId: 
   const current = await configuredAutomationPolicy();
   const owner = current.owners.find((item) => item.companyId === companyId);
   if (!owner?.maintenance) return false;
-  const approved = owner.grants.some((rule) =>
-    rule.principalUserId === principal.principalUserId && Date.parse(rule.expiresAt) > Date.now());
-  return approved && await checkPilotCompany(principal.principalUserId, companyId);
+  const approved = owner.grants.some(
+    (rule) => rule.principalUserId === principal.principalUserId && Date.parse(rule.expiresAt) > Date.now()
+  );
+  return approved && (await checkPilotCompany(principal.principalUserId, companyId));
 }
 async function maintainPrincipalArchive(principal: AutomationPrincipal, context: AutomationContext): Promise<void> {
   if (!automationEnabled("scheduler") || context.signal.aborted) return;
   if (Date.now() - (retentionTimes.get(principal.companyId) ?? 0) < 3600000) return;
   const canMaintainArchive = (id: number) => maintenanceAuthorized(principal, id);
-  if (!await canMaintainArchive(principal.companyId)) return;
+  if (!(await canMaintainArchive(principal.companyId))) return;
   const cleaned = await sweepExpiredReportArtifacts(
-    { actorId: principal.principalUserId, canMaintainArchive }, context.store, retentionCursors.get(principal.companyId)
+    { actorId: principal.principalUserId, canMaintainArchive },
+    context.store,
+    retentionCursors.get(principal.companyId)
   );
   context.totals.removed += cleaned.removed;
   context.totals.errors += cleaned.failed;
@@ -71,7 +88,9 @@ async function resolveAndRunPrincipal(candidate: AutomationPrincipal, context: A
     if (!fresh) return;
     const scope = createTenantDatabaseScope(fresh.companyId, fresh.sourceCompanyIds, "authorized-companies");
     await runWithDatabaseScopeRuntimeContext(scope, () => runAuthorizedPrincipal(fresh, context));
-  } catch { context.totals.errors++; }
+  } catch {
+    context.totals.errors++;
+  }
 }
 function pruneRetentionCursors(principals: AutomationPrincipal[]): void {
   const ids = new Set(principals.map((p) => p.companyId));
@@ -104,5 +123,7 @@ export async function runConfiguredReportAutomation() {
     }
     pruneRetentionCursors(principals);
     return totals;
-  } finally { running = false; }
+  } finally {
+    running = false;
+  }
 }

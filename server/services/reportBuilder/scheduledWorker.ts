@@ -46,7 +46,12 @@ async function enqueueDue(grant: ReportRunGrant, totals: PrincipalTotals, signal
     }
   }
 }
-async function generateDue(grant: ReportRunGrant, store: ReportPrivateStore, totals: PrincipalTotals, signal?: AbortSignal) {
+async function generateDue(
+  grant: ReportRunGrant,
+  store: ReportPrivateStore,
+  totals: PrincipalTotals,
+  signal?: AbortSignal
+) {
   for (const candidate of await listClaimableScheduledRuns(grant, new Date())) {
     if (signal?.aborted) break;
     try {
@@ -59,7 +64,7 @@ async function generateDue(grant: ReportRunGrant, store: ReportPrivateStore, tot
         reportingDate: reportDateAt(claim.scheduledFor, candidate.timezone),
         timezone: candidate.timezone,
       };
-      const result = await generateClaimedReport(command, claim, grant, store, {signal});
+      const result = await generateClaimedReport(command, claim, grant, store, { signal });
       totals[result.state]++;
     } catch {
       totals.failed++;
@@ -88,14 +93,20 @@ function schedulerTotals() {
 }
 type SchedulerTotals = ReturnType<typeof schedulerTotals>;
 
-async function runScopedPrincipal(adapter: ScheduledWorkerAdapter, principal: ScheduledPrincipal, totals: SchedulerTotals) {
+async function runScopedPrincipal(
+  adapter: ScheduledWorkerAdapter,
+  principal: ScheduledPrincipal,
+  totals: SchedulerTotals
+) {
   const resolved = await adapter.resolvePrincipal(principal);
   if (!resolved || resolved.grant.actorId !== principal.principalUserId) {
     totals.failed++;
     return;
   }
   const scope = createTenantDatabaseScope(principal.companyId, resolved.authorizedCompanyIds, "authorized-companies");
-  const result = await runWithDatabaseScopeRuntimeContext(scope, () => runReportPrincipalTick(resolved.grant, adapter.store));
+  const result = await runWithDatabaseScopeRuntimeContext(scope, () =>
+    runReportPrincipalTick(resolved.grant, adapter.store)
+  );
   if (adapter.delivery && typeof (resolved.grant as Partial<DeliveryGrant>).canDeliverReport === "function") {
     const delivery = await runWithDatabaseScopeRuntimeContext(scope, () =>
       runReportDeliveryTick(resolved.grant as DeliveryGrant, adapter.store, adapter.delivery!)

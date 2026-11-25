@@ -7,8 +7,12 @@ import { ReportSourceError } from "@shared/reportBuilder/dataSources";
 import { deliveryOwner, type DeliveryGrant } from "./deliveryAccess";
 import { listPendingScheduledDeliveries, queueScheduledReportDelivery } from "./deliveryQueue";
 import {
-  listDueReportDeliveries, claimReportDelivery, finishReportDelivery, expireReportDelivery,
-  blockQueuedDelivery, type DeliveryClaim,
+  listDueReportDeliveries,
+  claimReportDelivery,
+  finishReportDelivery,
+  expireReportDelivery,
+  blockQueuedDelivery,
+  type DeliveryClaim,
 } from "./deliveryAttempts";
 import { sendReportWorkbook, type ApprovedReportSender } from "./reportWhatsAppTransport";
 
@@ -30,21 +34,29 @@ export function reportDeliveryEnabled(env: NodeJS.ProcessEnv = process.env): boo
   return env.ENABLE_SCHEDULERS !== "false" && env.REPORT_BUILDER_DELIVERY_ENABLED === "true";
 }
 export function deliveryPolicyBlock(error: unknown): boolean {
-  return (error instanceof TemplateError || error instanceof ReportSourceError) &&
-    ["FORBIDDEN", "ARCHIVED", "NOT_FOUND", "CONFLICT"].includes(error.code);
+  return (
+    (error instanceof TemplateError || error instanceof ReportSourceError) &&
+    ["FORBIDDEN", "ARCHIVED", "NOT_FOUND", "CONFLICT"].includes(error.code)
+  );
 }
 const stopped = (context: DeliveryContext) => context.signal?.aborted || !reportDeliveryEnabled();
 
 async function queuePendingReports(context: DeliveryContext, totals: DeliveryTotals): Promise<void> {
   for (const run of await listPendingScheduledDeliveries(context.grant)) {
     if (stopped(context)) break;
-    try { totals.queued += (await queueScheduledReportDelivery(run.id, context.grant)).length; }
-    catch { totals.errors++; }
+    try {
+      totals.queued += (await queueScheduledReportDelivery(run.id, context.grant)).length;
+    } catch {
+      totals.errors++;
+    }
   }
 }
 async function expireSendingDelivery(candidate: DeliveryCandidate, context: DeliveryContext, totals: DeliveryTotals) {
-  try { if (await expireReportDelivery(candidate, context.grant)) totals.uncertain++; }
-  catch { totals.errors++; }
+  try {
+    if (await expireReportDelivery(candidate, context.grant)) totals.uncertain++;
+  } catch {
+    totals.errors++;
+  }
 }
 async function readDeliverableWorkbook(candidate: DeliveryCandidate, context: DeliveryContext) {
   const { artifact, run } = await loadReadableRun(candidate.runId, context.grant, true);
@@ -52,16 +64,24 @@ async function readDeliverableWorkbook(candidate: DeliveryCandidate, context: De
     throw new TemplateError("FORBIDDEN", "Report cannot be delivered");
   if (artifact.storageKey !== generatedStorageKey(context.companyId, run.id, artifact.id))
     throw new TemplateError("NOT_READY", "Artifact storage key invalid");
-  const bytes = verifyArtifactBytes(await context.store.get({
-    companyId: context.companyId, key: artifact.storageKey, maxBytes: REPORT_OUTPUT_LIMITS.bytes,
-  }), artifact);
+  const bytes = verifyArtifactBytes(
+    await context.store.get({
+      companyId: context.companyId,
+      key: artifact.storageKey,
+      maxBytes: REPORT_OUTPUT_LIMITS.bytes,
+    }),
+    artifact
+  );
   return { artifact, run, bytes };
 }
 
 /** A started upload may already have reached the provider. Never reclaim or resend it. */
 async function recordDeliveryFailure(
-  error: unknown, candidate: DeliveryCandidate, claim: DeliveryClaim | null,
-  context: DeliveryContext, totals: DeliveryTotals
+  error: unknown,
+  candidate: DeliveryCandidate,
+  claim: DeliveryClaim | null,
+  context: DeliveryContext,
+  totals: DeliveryTotals
 ): Promise<void> {
   try {
     if (claim) {
@@ -70,7 +90,9 @@ async function recordDeliveryFailure(
     } else if (deliveryPolicyBlock(error)) {
       if (await blockQueuedDelivery(candidate, context.grant)) totals.blocked++;
     } else totals.errors++;
-  } catch { totals.errors++; }
+  } catch {
+    totals.errors++;
+  }
 }
 
 async function processQueuedDelivery(candidate: DeliveryCandidate, context: DeliveryContext, totals: DeliveryTotals) {
@@ -89,15 +111,23 @@ async function processQueuedDelivery(candidate: DeliveryCandidate, context: Deli
     const outcome = stopped(context)
       ? { outcome: "failed" as const, code: "PREFLIGHT_REJECTED" }
       : await sendReportWorkbook(sender, {
-          chatId: claim.chatId, bytes, sha256: artifact.sha256, filename: artifact.filename,
+          chatId: claim.chatId,
+          bytes,
+          sha256: artifact.sha256,
+          filename: artifact.filename,
           reportingDate: String(run.snapshotMetadata.reportingDate),
         });
     totals[await finishReportDelivery(claim, outcome, context.grant)]++;
-  } catch (error) { await recordDeliveryFailure(error, candidate, claim, context, totals); }
+  } catch (error) {
+    await recordDeliveryFailure(error, candidate, claim, context, totals);
+  }
 }
 
 export async function runReportDeliveryTick(
-  grant: DeliveryGrant, store: ReportPrivateStore, adapter: ReportDeliveryAdapter, signal?: AbortSignal
+  grant: DeliveryGrant,
+  store: ReportPrivateStore,
+  adapter: ReportDeliveryAdapter,
+  signal?: AbortSignal
 ) {
   const totals = deliveryTotals();
   if (!reportDeliveryEnabled()) return totals;

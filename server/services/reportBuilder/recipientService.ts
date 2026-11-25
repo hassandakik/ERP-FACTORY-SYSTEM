@@ -48,7 +48,11 @@ export async function setReportRecipientEnabled(input: unknown, grant: DeliveryG
       .set({ enabled: command.enabled, updatedAt: new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1)) })
       .where(and(eq(reportRecipients.companyId, companyId), eq(reportRecipients.id, row.id)))
       .returning();
-    await audit(tx, companyId, grant.actorId, { entityType: "report-recipient", entityId: row.id, action: command.enabled ? "enabled" : "disabled" });
+    await audit(tx, companyId, grant.actorId, {
+      entityType: "report-recipient",
+      entityId: row.id,
+      action: command.enabled ? "enabled" : "disabled",
+    });
     return updated;
   });
 }
@@ -124,7 +128,11 @@ export async function setReportScheduleRecipients(input: unknown, grant: Deliver
       .set({ updatedAt: new Date(Math.max(Date.now(), schedule.updatedAt.getTime() + 1)) })
       .where(and(eq(reportSchedules.companyId, context.companyId), eq(reportSchedules.id, schedule.id)))
       .returning();
-    await audit(tx, context.companyId, grant.actorId, { entityType: "report-schedule", entityId: schedule.id, action: "recipients-replaced" });
+    await audit(tx, context.companyId, grant.actorId, {
+      entityType: "report-schedule",
+      entityId: schedule.id,
+      action: "recipients-replaced",
+    });
     return { schedule: updated, recipientIds: ids };
   });
 }

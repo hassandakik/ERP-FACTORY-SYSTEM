@@ -160,9 +160,10 @@ function assertCurrentAttempt(prior: typeof reportDeliveryAttempts.$inferSelect 
   return prior;
 }
 function assertValidOutcome(result: ReportSendOutcome): void {
-  const valid = result.outcome === "accepted"
-    ? /^[A-Za-z0-9_.:-]{6,160}$/.test(result.messageId)
-    : /^[A-Z0-9_]{1,80}$/.test(result.code);
+  const valid =
+    result.outcome === "accepted"
+      ? /^[A-Za-z0-9_.:-]{6,160}$/.test(result.messageId)
+      : /^[A-Z0-9_]{1,80}$/.test(result.code);
   if (!valid) throw new TemplateError("NOT_READY", "Invalid provider outcome");
 }
 export async function finishReportDelivery(claim: DeliveryClaim, result: ReportSendOutcome, grant: DeliveryGrant) {

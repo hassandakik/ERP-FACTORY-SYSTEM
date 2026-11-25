@@ -81,13 +81,19 @@ async function lockSchedule(
 type Occurrence = NonNullable<ReturnType<typeof dueScheduleOccurrence>>;
 type LoadedTemplate = Awaited<ReturnType<typeof loadRunTemplate>>;
 
-function sameScheduleRevision(schedule: Schedule | undefined, candidate: Schedule, actorId: string): schedule is Schedule {
-  return !!schedule &&
+function sameScheduleRevision(
+  schedule: Schedule | undefined,
+  candidate: Schedule,
+  actorId: string
+): schedule is Schedule {
+  return (
+    !!schedule &&
     schedule.enabled &&
     schedule.principalUserId === actorId &&
     schedule.versionId === candidate.versionId &&
     schedule.updatedAt.getTime() === candidate.updatedAt.getTime() &&
-    schedule.nextRunAt?.getTime() === candidate.nextRunAt?.getTime();
+    schedule.nextRunAt?.getTime() === candidate.nextRunAt?.getTime()
+  );
 }
 
 async function captureDeliveryRecipients(tx: DatabaseOrTransaction, companyId: number, scheduleId: string) {
@@ -96,24 +102,36 @@ async function captureDeliveryRecipients(tx: DatabaseOrTransaction, companyId: n
     .from(reportScheduleRecipients)
     .innerJoin(
       reportRecipients,
-      and(eq(reportRecipients.companyId, reportScheduleRecipients.companyId), eq(reportRecipients.id, reportScheduleRecipients.recipientId))
+      and(
+        eq(reportRecipients.companyId, reportScheduleRecipients.companyId),
+        eq(reportRecipients.id, reportScheduleRecipients.recipientId)
+      )
     )
     .where(and(eq(reportScheduleRecipients.companyId, companyId), eq(reportScheduleRecipients.scheduleId, scheduleId)))
     .orderBy(reportRecipients.id)
     .limit(51);
   if (recipients.length > 50) throw new TemplateError("LIMIT", "Schedule recipient limit exceeded");
-  return recipients.map(r => ({ id: r.id, revision: r.updatedAt.toISOString() }));
+  return recipients.map((r) => ({ id: r.id, revision: r.updatedAt.toISOString() }));
 }
 
-async function recordQueuedRun(tx: DatabaseOrTransaction, context: TemplateContext, run: {
-  id: string;
-  companyIds: number[];
-  scheduleId: string;
-  scheduledFor: Date;
-}) {
+async function recordQueuedRun(
+  tx: DatabaseOrTransaction,
+  context: TemplateContext,
+  run: {
+    id: string;
+    companyIds: number[];
+    scheduleId: string;
+    scheduledFor: Date;
+  }
+) {
   if (run.companyIds.length)
     await tx.insert(reportRunSources).values(
-      run.companyIds.map(sourceCompanyId => ({ companyId: context.companyId, runId: run.id, sourceCompanyId, sourceMetadata: {} }))
+      run.companyIds.map((sourceCompanyId) => ({
+        companyId: context.companyId,
+        runId: run.id,
+        sourceCompanyId,
+        sourceMetadata: {},
+      }))
     );
   await tx.insert(reportAuditEvents).values({
     companyId: context.companyId,
@@ -125,14 +143,18 @@ async function recordQueuedRun(tx: DatabaseOrTransaction, context: TemplateConte
   });
 }
 
-async function insertScheduledOccurrence(tx: DatabaseOrTransaction, loaded: LoadedTemplate, input: {
-  schedule: Schedule;
-  command: InternalGenerateCommand;
-  scheduledFor: Date;
-  companyIds: number[];
-}) {
-  const {context} = loaded;
-  const {schedule, command, scheduledFor, companyIds} = input;
+async function insertScheduledOccurrence(
+  tx: DatabaseOrTransaction,
+  loaded: LoadedTemplate,
+  input: {
+    schedule: Schedule;
+    command: InternalGenerateCommand;
+    scheduledFor: Date;
+    companyIds: number[];
+  }
+) {
+  const { context } = loaded;
+  const { schedule, command, scheduledFor, companyIds } = input;
   const deliveryRecipients = await captureDeliveryRecipients(tx, context.companyId, schedule.id);
   const id = randomUUID();
   const [inserted] = await tx
@@ -161,11 +183,16 @@ async function insertScheduledOccurrence(tx: DatabaseOrTransaction, loaded: Load
     .onConflictDoNothing({ target: [reportRuns.companyId, reportRuns.scheduleId, reportRuns.scheduledFor] })
     .returning({ id: reportRuns.id });
   if (!inserted) return null;
-  await recordQueuedRun(tx, context, {id: inserted.id, companyIds, scheduleId: schedule.id, scheduledFor});
+  await recordQueuedRun(tx, context, { id: inserted.id, companyIds, scheduleId: schedule.id, scheduledFor });
   return inserted.id;
 }
 
-async function advanceOccurrence(tx: DatabaseOrTransaction, context: TemplateContext, schedule: Schedule, occurrence: Occurrence) {
+async function advanceOccurrence(
+  tx: DatabaseOrTransaction,
+  context: TemplateContext,
+  schedule: Schedule,
+  occurrence: Occurrence
+) {
   await tx
     .update(reportSchedules)
     .set({ nextRunAt: occurrence.nextRunAt })
@@ -181,7 +208,12 @@ async function advanceOccurrence(tx: DatabaseOrTransaction, context: TemplateCon
     });
 }
 
-async function assertExecutionAllowed(grant: ReportRunGrant, companyId: number, templateId: string, scheduleId: string) {
+async function assertExecutionAllowed(
+  grant: ReportRunGrant,
+  companyId: number,
+  templateId: string,
+  scheduleId: string
+) {
   if (
     typeof grant.canExecuteSchedule !== "function" ||
     (await grant.canExecuteSchedule(companyId, templateId, scheduleId)) !== true
@@ -199,22 +231,34 @@ export async function enqueueScheduleOccurrence(candidate: Schedule, grant: Repo
   )
     return null;
   await assertExecutionAllowed(grant, candidate.companyId, candidate.templateId, candidate.id);
-  const occurrence = dueScheduleOccurrence(recurrenceSchema.parse(candidate.recurrence), candidate.timezone, candidate.nextRunAt, now);
+  const occurrence = dueScheduleOccurrence(
+    recurrenceSchema.parse(candidate.recurrence),
+    candidate.timezone,
+    candidate.nextRunAt,
+    now
+  );
   if (!occurrence) return null;
   // Check dated scope outside write transaction; never create a job with elevated grants.
   const command = scheduledCommand(candidate, occurrence.scheduledFor ?? now);
   const loaded = await loadRunTemplate(command, grant);
   const { context } = loaded;
-  const companyIds = [...new Set(loaded.request?.datasets.flatMap(d => d.request.companyIds) ?? [])].sort((a,b) => a-b);
-  return db.transaction(async tx => {
-    const {template, schedule, repo} = await lockSchedule(tx, context, candidate.templateId, candidate.id);
+  const companyIds = [...new Set(loaded.request?.datasets.flatMap((d) => d.request.companyIds) ?? [])].sort(
+    (a, b) => a - b
+  );
+  return db.transaction(async (tx) => {
+    const { template, schedule, repo } = await lockSchedule(tx, context, candidate.templateId, candidate.id);
     if (template.archived || !sameScheduleRevision(schedule, candidate, grant.actorId)) return null;
     const version = await repo.getVersion(template.id, schedule.versionId);
     if (version.state !== "published" || sha256(JSON.stringify(readDefinition(version))) !== loaded.definitionSha256)
       throw new TemplateError("CONFLICT", "Scheduled version changed");
     await authorizeDefinition(context, loaded.definition);
     const runId = occurrence.scheduledFor
-      ? await insertScheduledOccurrence(tx, loaded, {schedule, command, scheduledFor: occurrence.scheduledFor, companyIds})
+      ? await insertScheduledOccurrence(tx, loaded, {
+          schedule,
+          command,
+          scheduledFor: occurrence.scheduledFor,
+          companyIds,
+        })
       : null;
     await advanceOccurrence(tx, context, schedule, occurrence);
     return runId;
@@ -250,8 +294,15 @@ function claimableState(run: Run, now: Date): boolean {
 }
 type ScheduledRun = Run & { scheduleId: string; scheduledFor: Date };
 function claimableRun(run: Run | undefined, actorId: string, now: Date): run is ScheduledRun {
-  return !!run && run.mode === "scheduled" && run.principalUserId === actorId &&
-    !!run.scheduleId && !!run.scheduledFor && run.scheduledFor <= now && claimableState(run, now);
+  return (
+    !!run &&
+    run.mode === "scheduled" &&
+    run.principalUserId === actorId &&
+    !!run.scheduleId &&
+    !!run.scheduledFor &&
+    run.scheduledFor <= now &&
+    claimableState(run, now)
+  );
 }
 function validAttemptCount(attempts: unknown): attempts is number {
   return typeof attempts === "number" && Number.isInteger(attempts) && attempts >= 0 && attempts < 3;
@@ -320,18 +371,26 @@ export async function claimScheduledRun(
 }
 function assertRunLease(run: Run | undefined, context: TemplateContext, claim: ScheduledClaim): Run {
   if (
-    !run || run.mode !== "scheduled" || run.state !== "running" || run.claimToken !== claim.token ||
-    !run.claimExpiresAt || run.claimExpiresAt <= new Date() || run.principalUserId !== context.actorId
+    !run ||
+    run.mode !== "scheduled" ||
+    run.state !== "running" ||
+    run.claimToken !== claim.token ||
+    !run.claimExpiresAt ||
+    run.claimExpiresAt <= new Date() ||
+    run.principalUserId !== context.actorId
   )
     throw new TemplateError("CONFLICT", "Scheduled claim lost");
   return run;
 }
 function assertRunCommitments(run: Run, command: InternalGenerateCommand, claim: ScheduledClaim) {
   if (
-    run.templateId !== command.templateId || run.versionId !== command.versionId ||
-    run.scheduleId !== claim.scheduleId || run.scheduledFor?.toISOString() !== claim.scheduledFor ||
+    run.templateId !== command.templateId ||
+    run.versionId !== command.versionId ||
+    run.scheduleId !== claim.scheduleId ||
+    run.scheduledFor?.toISOString() !== claim.scheduledFor ||
     run.snapshotMetadata.scheduleRevision !== claim.scheduleRevision ||
-    run.snapshotMetadata.reportingDate !== command.reportingDate || run.timezone !== command.timezone
+    run.snapshotMetadata.reportingDate !== command.reportingDate ||
+    run.timezone !== command.timezone
   )
     throw new TemplateError("CONFLICT", "Scheduled claim lost");
 }
@@ -354,7 +413,13 @@ export async function assertScheduledClaim(
   const current = assertRunLease(run, context, claim);
   assertRunCommitments(current, command, claim);
   if (template.archived || !validSchedule(current, schedule)) throw new TemplateError("CONFLICT", "Schedule changed");
-  if (renew) await assertExecutionAllowed(context.grant as ReportRunGrant, context.companyId, command.templateId, claim.scheduleId);
+  if (renew)
+    await assertExecutionAllowed(
+      context.grant as ReportRunGrant,
+      context.companyId,
+      command.templateId,
+      claim.scheduleId
+    );
   if (renew)
     await tx
       .update(reportRuns)
