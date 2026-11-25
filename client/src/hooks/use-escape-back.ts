@@ -2,38 +2,64 @@ import { useCallback, useEffect, useRef } from "react";
 import { goBackToPreviousErpLocation } from "@/lib/erp-navigation-history";
 
 type EscapeHandler = () => void;
+export type EscapePriority = "app" | "page" | "layer";
+type RegisteredHandler = { callback: EscapeHandler; priority: EscapePriority; order: number };
 
-const escapeHandlers: EscapeHandler[] = [];
+const escapeHandlers: RegisteredHandler[] = [];
+let nextOrder = 0;
 let listenerAttached = false;
 
 export function hasActiveEscapeHandler(): boolean {
   return escapeHandlers.length > 0;
 }
 
+/** Only visible open overlays should block navigation; mounted but closed portals do not. */
 function hasAnyOpenDialog(): boolean {
-  return !!(
-    document.querySelector('[data-state="open"][role="dialog"]') ||
-    document.querySelector('[data-state="open"][role="alertdialog"]') ||
-    document.querySelector("[data-radix-popper-content-wrapper]") ||
-    document.querySelector('[role="listbox"]') ||
-    document.querySelector('[data-state="open"].fixed') ||
-    document.querySelector('[data-state="open"][role="menu"]') ||
-    document.querySelector('[data-state="open"][role="combobox"]') ||
-    document.querySelector("[data-radix-select-viewport]") ||
-    document.querySelector("[cmdk-dialog]")
+  return !!document.querySelector(
+    '[role="dialog"][data-state="open"], ' +
+      '[role="alertdialog"][data-state="open"], ' +
+      '[role="menu"][data-state="open"], ' +
+      '[role="listbox"]:not([data-state="closed"]), ' +
+      '[role="combobox"][aria-expanded="true"], ' +
+      '[data-radix-popper-content-wrapper] [data-state="open"], ' +
+      '[data-radix-select-viewport]:not([data-state="closed"]), ' +
+      '[cmdk-dialog]:not([hidden])'
   );
 }
 
-function handleDocumentEscape(event: KeyboardEvent) {
-  if (event.key !== "Escape") return;
+function activeHandler(priority: EscapePriority): RegisteredHandler | undefined {
+  return escapeHandlers
+    .filter((handler) => handler.priority === priority)
+    .sort((a, b) => b.order - a.order)[0];
+}
 
-  // Radix and other layered controls own the first Escape press. Because this
-  // listener runs in capture phase, their open state is still observable here.
+function handleDocumentEscape(event: KeyboardEvent) {
+  if (event.key !== "Escape" || event.defaultPrevented || event.repeat || event.isComposing) return;
+
+  // The control that owns an open overlay must receive Escape first.
   if (hasAnyOpenDialog()) return;
 
-  // A tracked ERP browser entry is the canonical Back action. Resolve it
-  // before page-specific Escape callbacks or editable-field blur behavior so
-  // Esc returns to the exact same URL/state as the visible Back control.
+  const layer = activeHandler("layer");
+  // Inline detail panels must close before a route is left.
+  if (layer) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    layer.callback();
+    return;
+  }
+
+  // Never bypass the unsaved-edit confirmation with a direct history.back().
+  // The app handler owns the guard/confirmation flow.
+  const app = activeHandler("app");
+  if (typeof window.__escBackGuard === "function" && window.__escBackGuard()) {
+    if (!app) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    app.callback();
+    return;
+  }
+
+  // Exact ERP history remains the canonical route-back behavior.
   if (goBackToPreviousErpLocation()) {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -50,15 +76,15 @@ function handleDocumentEscape(event: KeyboardEvent) {
   ) {
     activeElement.blur();
     event.preventDefault();
+    event.stopImmediatePropagation();
     return;
   }
 
-  const activeHandler = escapeHandlers[escapeHandlers.length - 1];
-  if (!activeHandler) return;
-
+  const fallback = activeHandler("page") ?? app;
+  if (!fallback) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  activeHandler();
+  fallback.callback();
 }
 
 function attachListener() {
@@ -74,19 +100,17 @@ function detachListenerWhenUnused() {
 }
 
 /**
- * Registers one Escape action for the current page or inline layer.
- *
- * Escape priority is global and deterministic:
- * 1. Open dialog, menu, select, command palette, or drawer handles Escape.
- * 2. Tracked ERP history uses the exact same browser Back entry as the UI Back control.
- * 3. Focused editable field is blurred when there is no tracked ERP Back entry.
- * 4. The most recently mounted page/inline handler runs as the fallback.
- *
- * A single document listener prevents nested page hooks from navigating twice.
+ * Registers an Escape action with stable mount order, independent of callback
+ * identity changes during rerenders. Use layer for inline detail views that
+ * should close before navigating, and app for the root back fallback.
  */
-export function useEscapeBack(onBack: (() => void) | null) {
+export function useEscapeBack(
+  onBack: (() => void) | null,
+  options: { priority?: EscapePriority } = {}
+) {
   const callbackRef = useRef(onBack);
   callbackRef.current = onBack;
+  const priority = options.priority ?? "page";
 
   const stableHandler = useCallback(() => {
     callbackRef.current?.();
@@ -94,16 +118,21 @@ export function useEscapeBack(onBack: (() => void) | null) {
 
   useEffect(() => {
     if (!onBack) return;
-
-    escapeHandlers.push(stableHandler);
+    const registration: RegisteredHandler = {
+      callback: stableHandler,
+      priority,
+      order: ++nextOrder,
+    };
+    escapeHandlers.push(registration);
     attachListener();
-
     return () => {
-      const index = escapeHandlers.lastIndexOf(stableHandler);
+      const index = escapeHandlers.indexOf(registration);
       if (index >= 0) escapeHandlers.splice(index, 1);
       detachListenerWhenUnused();
     };
-  }, [onBack, stableHandler]);
+    // A new callback must not change priority; only enabled/disabled state does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(onBack), priority, stableHandler]);
 }
 
 export { hasAnyOpenDialog };
