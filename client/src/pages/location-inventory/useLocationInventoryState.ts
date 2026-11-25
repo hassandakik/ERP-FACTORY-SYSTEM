@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "@/contexts/LocationContext";
@@ -25,25 +26,25 @@ export function useLocationInventoryState({ companyId, toast }: UseLocationInven
   // ─── Main view state ──────────────────────────────────────────────────────
   const [selectedLocationLocal, setSelectedLocationLocal] = useState<Location | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<StockGroupSummary | null>(null);
-  const [selectedRowIndex, setSelectedRowIndex] = useState<number>(0);
-  const [viewAllItems, setViewAllItems] = useState<boolean>(false);
-  const [locationSearchTerm, setLocationSearchTerm] = useState("");
-  const [groupSearchTerm, setGroupSearchTerm] = useState("");
-  const [itemSearchTerm, setItemSearchTerm] = useState("");
-  const [asOfDate, setAsOfDate] = useState<string>("");
-  const [fromDate, setFromDate] = useState<string>("");
-  const [showNegativeStock, setShowNegativeStock] = useState(false);
-  const [showZeroStock, setShowZeroStock] = useState(false);
-  const [negativeSearchTerm, setNegativeSearchTerm] = useState("");
-  const [showAllStock, setShowAllStock] = useState(false);
-  const [allStockGroupFilter, setAllStockGroupFilter] = useState<string>("");
-  const [allStockSearchTerm, setAllStockSearchTerm] = useState("");
-  const [allStockLocationFilter, setAllStockLocationFilter] = useState<string>("");
-  const [allStockCategoryFilter, setAllStockCategoryFilter] = useState<string[]>([]);
-  const [itemCategoryFilter, setItemCategoryFilter] = useState<string[]>([]);
-  const [groupCategoryFilter, setGroupCategoryFilter] = useState<string>("");
+  const [selectedRowIndex, setSelectedRowIndex] = useHistoryViewState<number>("erp-location-inventory:selectedRowIndex", 0);
+  const [viewAllItems, setViewAllItems] = useHistoryViewState<boolean>("erp-location-inventory:viewAllItems", false);
+  const [locationSearchTerm, setLocationSearchTerm] = useHistoryViewState("erp-location-inventory:locationSearchTerm", "");
+  const [groupSearchTerm, setGroupSearchTerm] = useHistoryViewState("erp-location-inventory:groupSearchTerm", "");
+  const [itemSearchTerm, setItemSearchTerm] = useHistoryViewState("erp-location-inventory:itemSearchTerm", "");
+  const [asOfDate, setAsOfDate] = useHistoryViewState<string>("erp-location-inventory:asOfDate", "");
+  const [fromDate, setFromDate] = useHistoryViewState<string>("erp-location-inventory:fromDate", "");
+  const [showNegativeStock, setShowNegativeStock] = useHistoryViewState("erp-location-inventory:showNegativeStock", false);
+  const [showZeroStock, setShowZeroStock] = useHistoryViewState("erp-location-inventory:showZeroStock", false);
+  const [negativeSearchTerm, setNegativeSearchTerm] = useHistoryViewState("erp-location-inventory:negativeSearchTerm", "");
+  const [showAllStock, setShowAllStock] = useHistoryViewState("erp-location-inventory:showAllStock", false);
+  const [allStockGroupFilter, setAllStockGroupFilter] = useHistoryViewState<string>("erp-location-inventory:allStockGroupFilter", "");
+  const [allStockSearchTerm, setAllStockSearchTerm] = useHistoryViewState("erp-location-inventory:allStockSearchTerm", "");
+  const [allStockLocationFilter, setAllStockLocationFilter] = useHistoryViewState<string>("erp-location-inventory:allStockLocationFilter", "");
+  const [allStockCategoryFilter, setAllStockCategoryFilter] = useHistoryViewState<string[]>("erp-location-inventory:allStockCategoryFilter", []);
+  const [itemCategoryFilter, setItemCategoryFilter] = useHistoryViewState<string[]>("erp-location-inventory:itemCategoryFilter", []);
+  const [groupCategoryFilter, setGroupCategoryFilter] = useHistoryViewState<string>("erp-location-inventory:groupCategoryFilter", "");
   const tableRef = useRef<HTMLDivElement>(null);
-  const [allStockSelectedRowIndex, setAllStockSelectedRowIndex] = useState<number>(-1);
+  const [allStockSelectedRowIndex, setAllStockSelectedRowIndex] = useHistoryViewState<number>("erp-location-inventory:allStockSelectedRowIndex", -1);
   const [stockMovementOpen, setStockMovementOpen] = useState(false);
   const [stockMovementItem, setStockMovementItem] = useState<StockMovementItem | null>(null);
   const [stockMovementPeriod, setStockMovementPeriod] = useState<StockMovementPeriod>(() =>
