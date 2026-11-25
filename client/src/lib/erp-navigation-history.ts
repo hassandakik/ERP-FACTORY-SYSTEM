@@ -1,4 +1,5 @@
 import { isRecord } from "@shared/typeGuards";
+import { captureWorkspaceScroll, type ScrollRegionSnapshot } from "./workspace-scroll-snapshot";
 
 type WorkspaceMode = "erp" | "factory" | "properties";
 
@@ -10,6 +11,7 @@ type ErpHistoryMeta = {
   entryUrl: string;
   scrollTop: number;
   entryId?: string;
+  regions?: ScrollRegionSnapshot[];
 };
 
 const ERP_HISTORY_STATE_KEY = "__erpNavigation";
@@ -24,6 +26,7 @@ let trackFactory = false;
 let originalPushState: History["pushState"] | null = null;
 let originalReplaceState: History["replaceState"] | null = null;
 let pendingScrollRestore: number | null = null;
+let pendingRegions: ScrollRegionSnapshot[] | null = null;
 let popstateHandler: ((event: PopStateEvent) => void) | null = null;
 let legacyBackClickHandler: ((event: MouseEvent) => void) | null = null;
 
@@ -76,6 +79,11 @@ function currentMode(): WorkspaceMode {
   return modeForUrl(currentRelativeUrl());
 }
 
+function captureRegions(): ScrollRegionSnapshot[] | undefined {
+  const main = document.getElementById("main-content");
+  return main ? captureWorkspaceScroll(main) : undefined;
+}
+
 function persistCurrentEntryScroll(): void {
   if (!originalReplaceState || typeof window === "undefined") return;
 
@@ -89,6 +97,7 @@ function persistCurrentEntryScroll(): void {
     from: existing?.mode === currentMode() && existing.entryUrl === entryUrl ? existing.from : null,
     entryUrl,
     scrollTop: getMainScrollTop(),
+    regions: captureRegions(),
   };
 
   originalReplaceState(withMeta(window.history.state, meta), "", entryUrl);
@@ -107,6 +116,7 @@ function markCurrentEntry(): void {
     from: existing?.mode === currentMode() && existing.entryUrl === entryUrl ? existing.from : null,
     entryUrl,
     scrollTop: existing?.scrollTop ?? getMainScrollTop(),
+    regions: existing?.regions,
   };
 
   originalReplaceState(withMeta(window.history.state, meta), "", entryUrl);
@@ -144,6 +154,8 @@ export function installErpNavigationHistory(scope?: string): () => void {
   markCurrentEntry();
 
   window.history.pushState = (data, unused: string, url?: string | URL | null) => {
+    pendingRegions = null;
+    pendingScrollRestore = null;
     const origin = currentRelativeUrl();
     const originMeta = readMeta();
     persistCurrentEntryScroll();
@@ -178,6 +190,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
       from: existing?.mode === modeForUrl(entryUrl) ? existing.from : null,
       entryUrl,
       scrollTop: getMainScrollTop(),
+      regions: captureRegions(),
     };
 
     originalReplaceState?.(withMeta(data, meta), unused, url);
@@ -187,6 +200,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
     const meta = readMeta(event.state);
     pendingScrollRestore =
       meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
+    pendingRegions = pendingScrollRestore !== null && Array.isArray(meta?.regions) ? meta.regions : null;
   };
   window.addEventListener("popstate", popstateHandler);
 
@@ -223,6 +237,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
     originalPushState = null;
     originalReplaceState = null;
     pendingScrollRestore = null;
+    pendingRegions = null;
     workspaceScope = undefined;
     trackFactory = false;
   };
@@ -266,4 +281,11 @@ export function getWorkspaceHistoryEntryKey(): string | null {
   const meta = readMeta();
   if (!meta?.entryId || meta.entryUrl !== currentRelativeUrl()) return null;
   return `${workspaceScope}:${meta.entryId}`;
+}
+
+/** One-shot nested scroll snapshot for the destination history entry. */
+export function consumeWorkspaceScrollRegions(): ScrollRegionSnapshot[] | null {
+  const value = pendingRegions;
+  pendingRegions = null;
+  return value;
 }
