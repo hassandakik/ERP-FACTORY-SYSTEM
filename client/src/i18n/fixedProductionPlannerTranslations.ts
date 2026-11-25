@@ -3,9 +3,9 @@ import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 const messages = {
   title: { en: "Fixed Production Planner", ar: "مخطط الإنتاج الثابت", fr: "Planificateur de production fixe" },
   description: {
-    en: "In Hand comes from Raw Materials; OTW is the live Pending / In Transit / Arrived stock from Factory Containers. Choose the 15-, 17.5-, or 20-ton column to edit; the other allocations recalculate automatically.",
-    ar: "المخزون المتاح يأتي من المواد الخام، والشحنات في الطريق من الحاويات المعلقة أو العابرة أو الواصلة. اختر عمود 15 أو 17.5 أو 20 طن للتعديل، وتُحسب الأعمدة الأخرى تلقائيًا.",
-    fr: "Le stock disponible provient des matières premières et le stock en route des conteneurs en attente, en transit ou arrivés. Choisissez la colonne 15, 17,5 ou 20 tonnes à modifier ; les autres se recalculent automatiquement.",
+    en: "In Hand comes from Raw Materials; OTW is the live Pending / In Transit / Arrived stock from Factory Containers. Edit the 20-ton allocation; choose 15, 17.5, or 20 tons to calculate With OTW and Without OTW coverage.",
+    ar: "المخزون المتاح يأتي من المواد الخام، والشحنات في الطريق من الحاويات المعلقة أو العابرة أو الواصلة. عدّل توزيع 20 طن، واختر 15 أو 17.5 أو 20 طن لحساب التغطية مع المخزون القادم وبدونه.",
+    fr: "Le stock disponible provient des matières premières et le stock en route des conteneurs en attente, en transit ou arrivés. Modifiez la répartition 20 tonnes et choisissez 15, 17,5 ou 20 tonnes pour calculer la couverture avec et sans stock en route.",
   },
   savedAndLocked: { en: "Saved and locked", ar: "محفوظ ومقفل", fr: "Enregistré et verrouillé" },
   unlockedForEditing: { en: "Unlocked for editing", ar: "مفتوح للتعديل", fr: "Déverrouillé pour modification" },
@@ -45,14 +45,14 @@ const messages = {
   allocationTotal: { en: "20t allocation total: {kg} kg", ar: "إجمالي توزيع 20 طن: {kg} كغ", fr: "Total de répartition 20 t : {kg} kg" },
   savedTitle: { en: "Production plan saved and locked", ar: "تم حفظ خطة الإنتاج وقفلها", fr: "Plan de production enregistré et verrouillé" },
   savedInfo: {
-    en: "Unlock the plan before editing allocations again.",
+    en: "Unlock the plan before editing the 20-ton allocations again.",
     ar: "افتح قفل الخطة قبل تعديل توزيع 20 طن مجددًا.",
     fr: "Déverrouillez le plan avant de modifier la répartition des 20 tonnes.",
   },
   saveError: { en: "Could not save plan", ar: "تعذر حفظ الخطة", fr: "Impossible d'enregistrer le plan" },
   unlockedTitle: { en: "Production plan unlocked", ar: "تم فتح قفل خطة الإنتاج", fr: "Plan de production déverrouillé" },
   unlockedInfo: {
-    en: "You may now edit the selected allocation column. Save to lock the plan again.",
+    en: "You may now edit the 20-ton allocations. Save to lock the plan again.",
     ar: "يمكنك الآن تعديل عمود التوزيع المحدد. احفظ الخطة لقفلها مجددًا.",
     fr: "Vous pouvez modifier la colonne de répartition sélectionnée. Enregistrez pour verrouiller de nouveau.",
   },
