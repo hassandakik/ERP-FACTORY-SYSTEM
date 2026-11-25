@@ -206,8 +206,8 @@ export async function exportStockOtwExcel({
   ws.getColumn(4).width = 18;
   ws.getColumn(5).width = 24;
   ws.getColumn(6).width = 12;
-  ws.getColumn(7).width = 12;
-  ws.getColumn(8).width = 14;
+  ws.getColumn(7).width = 18;
+  ws.getColumn(8).width = 20;
 
   // Freeze rows above the header
   ws.views = [{ state: "frozen", xSplit: 0, ySplit: HDR_ROW }];

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type ExcelJS from "exceljs";
 import type {
@@ -11,8 +12,18 @@ import { safeText, PALE, WHITE, DARK, makeSheet } from "./productionBonusHistory
 
 const amount = (value: string) => bonusMoneyToCents(value) / 100;
 
-function append(sheet: ExcelJS.Worksheet, values: Array<string | number | null>): void {
+function append(
+  sheet: ExcelJS.Worksheet,
+  values: Array<string | number | null>,
+  currency: string,
+  moneyColumns: readonly number[]
+): void {
   const row = sheet.addRow(values.map((value) => (typeof value === "string" ? safeText(value) : (value ?? ""))));
+  const fmt = excelNumberFormat("money", { currencyCode: currency, negativeStyle: "parentheses" }).replace(
+    ";(",
+    ";[Red]("
+  );
+  for (const column of moneyColumns) row.getCell(column).numFmt = fmt;
   row.height = 24;
   row.eachCell({ includeEmpty: true }, (cell) => {
     cell.font = { name: "Aptos", size: 10, color: { argb: DARK } };
@@ -99,7 +110,7 @@ export function buildProductionBonusReportWorkbook(
       row.approvedCount,
       row.paidCount,
       row.pendingCount,
-    ]);
+    ], row.currency, [2, 3, 4, 5, 6, 7]);
   }
   finish(
     overview,
@@ -141,7 +152,7 @@ export function buildProductionBonusReportWorkbook(
       amount(w.rejected),
       w.totalRows,
       w.paidCount,
-    ]);
+    ], w.currency, [5, 6, 7, 8, 9]);
   }
   finish(
     workers,
@@ -195,7 +206,7 @@ export function buildProductionBonusReportWorkbook(
       row.paymentVoucherId,
       row.paymentVoucherNumber,
       row.productionSnapshotId,
-    ]);
+    ], row.currency, [10]);
   }
   finish(
     history,
@@ -252,7 +263,7 @@ export function buildProductionBonusReportWorkbook(
       row.postedAt,
       row.paymentAccountNameSnapshot,
       row.paymentVoucherNumber || (row.paymentVoucherId ? String(row.paymentVoucherId) : ""),
-    ]);
+    ], row.currency, [8, 9, 10, 11]);
   }
   finish(
     statements,

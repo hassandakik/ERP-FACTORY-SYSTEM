@@ -176,6 +176,7 @@ describe("Container Items Excel export", () => {
     expect(values(2)[4]).toBe("TRUCK: ");
     expect(values(3)).toEqual(["NO", "CODE", "DESCRIPTION", "Q'TY", "RATE", "TOTAL"]);
     expect(values(4)).toEqual([1, "Z1", "Zeta shoes", 3, 10, 30]);
+    expect(ws.getCell("F4").numFmt).toBe("#,##0.00"); // Unknown currency remains neutral.
   });
 
   it("installs the export rewrite when the export menu is opened away from a container page", async () => {
