@@ -30,6 +30,7 @@ export interface POImportItem {
   rate: string | number;
   lineTotal: string | number;
   currency?: string;
+  currencyExplicit?: boolean;
 }
 
 export interface POImportCharges {

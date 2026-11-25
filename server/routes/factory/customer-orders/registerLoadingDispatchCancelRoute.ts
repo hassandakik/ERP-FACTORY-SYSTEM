@@ -109,8 +109,9 @@ export function registerLoadingDispatchCancelRoute(app: Express) {
               };
             }
           }
-          // Any financial draft, posted or reversed record must be resolved
-          // through the financial workflow; never orphan its accounting links.
+          // A completed reversal has already offset its posting. Archiving the
+          // physical trip preserves that financial row and both voucher links.
+          // Draft, posted and consolidated finances still block deletion.
           const schema = resultRows(
             await tx.execute(sql`
             SELECT to_regclass('public.factory_dispatch_trip_financials') IS NOT NULL AS installed
@@ -121,7 +122,7 @@ export function registerLoadingDispatchCancelRoute(app: Express) {
               await tx.execute(sql`
               SELECT id FROM factory_dispatch_trip_financials
                WHERE company_id = ${companyId} AND order_id = ${orderId}
-                 AND dispatch_id = ${dispatchId} LIMIT 1
+                 AND dispatch_id = ${dispatchId} AND status <> 'REVERSED' LIMIT 1
             `)
             );
             if (finances.length) {

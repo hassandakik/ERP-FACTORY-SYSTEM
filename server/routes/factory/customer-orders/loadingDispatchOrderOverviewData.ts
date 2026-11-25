@@ -222,6 +222,8 @@ export async function loadFactoryDispatchOrderOverviewTx(
     }
   }
   for (const trip of trips) trip.financialStatus = "UNPOSTED";
+  // Only cancelled trips with completed reversals belong solely to history;
+  // preserve warnings for missing physical trips or other financial statuses.
   const financial = await rows(
     tx,
     sql`
@@ -240,6 +242,12 @@ export async function loadFactoryDispatchOrderOverviewTx(
     LEFT JOIN factory_dispatch_trip_exports e ON e.company_id=f.company_id
       AND e.order_id=f.order_id AND e.dispatch_id=f.dispatch_id AND e.financial_id=f.id
     WHERE f.company_id=${companyId} AND f.order_id=${orderId}
+      AND NOT EXISTS (
+        SELECT 1 FROM factory_loading_dispatches archived
+         WHERE archived.id=f.dispatch_id AND archived.company_id=f.company_id
+           AND archived.order_id=f.order_id AND archived.status='CANCELLED'
+           AND f.status='REVERSED'
+      )
     ORDER BY f.dispatch_id ASC
   `
   );

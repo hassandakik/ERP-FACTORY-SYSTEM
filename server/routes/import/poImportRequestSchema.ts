@@ -27,6 +27,7 @@ const previewItem = z.strictObject({
   rate: cell,
   lineTotal: cell,
   currency: cell,
+  currencyExplicit: z.boolean().optional(),
   nativeRate: cell,
   nativeLineTotal: cell,
   freight: cell,

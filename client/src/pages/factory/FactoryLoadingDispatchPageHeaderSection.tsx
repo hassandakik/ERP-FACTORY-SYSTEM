@@ -131,8 +131,9 @@ export function FactoryLoadingDispatchDialogSection({
           <DialogTitle>Delete Dispatch #{selectedTrip?.dispatchNumber}?</DialogTitle>
           <DialogDescription>
             Remove this open dispatch from the active list and release its scans and reservations. Previously ended
-            trips can also be removed after reopening, as long as they have no financial records or signed all-truck
-            reconciliation. Signed closure history remains saved; loading, stock and accounting are unchanged.
+            trips can also be removed after reopening if they have no financial records or only reversed postings, and
+            no signed all-truck reconciliation. Signed closures and financial history remain saved; loading, stock and
+            accounting are unchanged.
           </DialogDescription>
         </DialogHeader>
         <Textarea
