@@ -21,8 +21,8 @@ export function MonetaryFxExportMenu({
       rows={rates?.rates ?? []}
       columns={[
         { header: "Currency", value: (row) => row.currency },
-        { header: "USD per unit", value: (row) => row.rate?.rateBasePerUnit, type: "number" },
-        { header: "Units per USD", value: (row) => row.rate?.rateUnitPerBase, type: "number" },
+        { header: "USD per unit", value: (row) => row.rate?.rateBasePerUnit, type: "exchange-rate" },
+        { header: "Units per USD", value: (row) => row.rate?.rateUnitPerBase, type: "exchange-rate" },
         { header: "Effective date", value: (row) => row.rate?.effectiveDate },
         { header: "Stored direction", value: (row) => row.rate?.source ?? "No recorded rate" },
       ]}
@@ -34,11 +34,26 @@ export function MonetaryFxExportMenu({
                 rows: valuation.buckets,
                 columns: [
                   { header: "Currency", value: (b) => b.currency },
-                  { header: "Native balance", value: (b) => b.nativeBalance, type: "number" },
-                  { header: "Historical USD", value: (b) => b.historicalUsdBasis, type: "number" },
-                  { header: "Dated USD / unit", value: (b) => b.rate?.rateBasePerUnit, type: "number" },
-                  { header: "Translated USD", value: (b) => b.translatedUsd, type: "number" },
-                  { header: "Unrealized difference", value: (b) => b.unrealizedDifferenceUsd, type: "number" },
+                  { header: "Native balance", value: (b) => b.nativeBalance, type: "money", currency: (b) => b.currency },
+                  {
+                    header: "Historical USD",
+                    value: (b) => b.historicalUsdBasis,
+                    type: "money",
+                    numberFormatOptions: { currencyCode: "USD" },
+                  },
+                  { header: "Dated USD / unit", value: (b) => b.rate?.rateBasePerUnit, type: "exchange-rate" },
+                  {
+                    header: "Translated USD",
+                    value: (b) => b.translatedUsd,
+                    type: "money",
+                    numberFormatOptions: { currencyCode: "USD" },
+                  },
+                  {
+                    header: "Unrealized difference",
+                    value: (b) => b.unrealizedDifferenceUsd,
+                    type: "money",
+                    numberFormatOptions: { currencyCode: "USD" },
+                  },
                   {
                     header: "Evidence",
                     value: (b) =>
@@ -60,11 +75,31 @@ export function MonetaryFxExportMenu({
                   { header: "Party", value: (item) => `${item.domain} #${item.partyId}` },
                   { header: "Invoice", value: (item) => item.chargeVoucher },
                   { header: "Settlement", value: (item) => item.settlementVoucher },
-                  { header: "Native matched", value: (item) => item.nativeMatchedAmount, type: "number" },
+                  {
+                    header: "Native matched",
+                    value: (item) => item.nativeMatchedAmount,
+                    type: "money",
+                    currency: (item) => item.nativeCurrency,
+                  },
                   { header: "Currency", value: (item) => item.nativeCurrency },
-                  { header: "Invoice basis USD", value: (item) => item.chargeHistoricalUsd, type: "number" },
-                  { header: "Settlement basis USD", value: (item) => item.settlementHistoricalUsd, type: "number" },
-                  { header: "Realized FX USD", value: (item) => item.realizedGainUsd, type: "number" },
+                  {
+                    header: "Invoice basis USD",
+                    value: (item) => item.chargeHistoricalUsd,
+                    type: "money",
+                    numberFormatOptions: { currencyCode: "USD" },
+                  },
+                  {
+                    header: "Settlement basis USD",
+                    value: (item) => item.settlementHistoricalUsd,
+                    type: "money",
+                    numberFormatOptions: { currencyCode: "USD" },
+                  },
+                  {
+                    header: "Realized FX USD",
+                    value: (item) => item.realizedGainUsd,
+                    type: "money",
+                    numberFormatOptions: { currencyCode: "USD" },
+                  },
                   { header: "Posting", value: (item) => item.status },
                   {
                     header: "Journal",
