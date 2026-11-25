@@ -150,7 +150,7 @@ export function useFactoryStockQueryWorkspaceState() {
   useEffect(() => {
     if (selectedId != null && products.some((p) => p.id === selectedId)) return;
     setSelectedId(products[0]?.id ?? null);
-  }, [products, selectedId]);
+  }, [products, selectedId, setSelectedId]);
 
   const selected = products.find((p) => p.id === selectedId) ?? null;
   const visibleIds = useMemo(() => new Set(products.map((p) => p.id)), [products]);
