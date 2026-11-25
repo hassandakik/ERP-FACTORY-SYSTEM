@@ -33,9 +33,11 @@ export function excelMoneyFormat(currency: string): string {
 
 export function excelInvoiceUnitPriceFormat(currency: string): string {
   const code = currency.trim().toUpperCase();
-  return /^[A-Z][A-Z0-9]{1,9}$/.test(code)
-    ? excelNumberFormat("unit-price", { currencyCode: code })
-    : "#,##0.00";
+  return /^[A-Z][A-Z0-9]{1,9}$/.test(code) ? excelNumberFormat("unit-price", { currencyCode: code }) : "#,##0.00";
+}
+
+export function invoiceFormats(currency: string) {
+  return { moneyFmt: excelMoneyFormat(currency), unitPriceFmt: excelInvoiceUnitPriceFormat(currency) };
 }
 
 function isCanonicalSnapshot(value: unknown): value is CanonicalInvoiceDocument {

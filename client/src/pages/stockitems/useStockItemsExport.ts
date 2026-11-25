@@ -1,6 +1,11 @@
 // Extracted from ./useStockItems.ts to keep that module under the source-size cap.
 import { loadStockItemsForExport } from "./stockItemsExport";
-import { resolveStockCostCurrencies, formatStockPriceColumns, indexStockExportMetadata, stockCostFields } from "./stockExportCurrency";
+import {
+  resolveStockCostCurrencies,
+  formatStockPriceColumns,
+  indexStockExportMetadata,
+  stockCostFields,
+} from "./stockExportCurrency";
 import { useStockItemsCoreState } from "./useStockItemsCoreState";
 import { useStockItemsCategoryActions } from "./useStockItemsCategoryActions";
 
@@ -97,7 +102,11 @@ export function useStockItemsExport({
         pricesByLocation: allowStockRates ? (priceMap.get(item.id) ?? {}) : {},
         active: item.active ? "Yes" : "No",
       }));
-      const columns = formatStockPriceColumns(buildStockItemReportColumns(locations), allowStockRates, knownCostCurrencies);
+      const columns = formatStockPriceColumns(
+        buildStockItemReportColumns(locations),
+        allowStockRates,
+        knownCostCurrencies
+      );
       await exportOperationalWorkbook({
         title: "Stock Items",
         fileName: "stock-items.xlsx",

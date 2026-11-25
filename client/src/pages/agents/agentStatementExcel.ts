@@ -89,7 +89,10 @@ interface AgentExportWallet {
   currentUsd: string | null;
 }
 
-function agentFxNote(state: CurrencyDisplayState & { isMultiCurrency: boolean }, wallet?: AgentExportWallet): string | null {
+function agentFxNote(
+  state: CurrencyDisplayState & { isMultiCurrency: boolean },
+  wallet?: AgentExportWallet
+): string | null {
   if (wallet) {
     return `Agent native balance: EUR ${wallet.state.eur}; USD ${wallet.state.usd}; current USD equivalent ${wallet.currentUsd ?? "rate missing"}. Historical voucher entries remain in USD.`;
   }

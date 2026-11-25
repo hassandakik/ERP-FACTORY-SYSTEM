@@ -65,7 +65,6 @@ export async function buildLocationInventoryExportWorkbook({
   const ROW_WG_ALT = "FFFAF5FF";
   const TOTAL_BG = "FFE8F0FE";
 
-
   const styleHeaderRow = (row: ExcelJS.Row, argbColor: string) => {
     row.height = 20;
     row.eachCell((cell: ExcelJS.Cell) => {

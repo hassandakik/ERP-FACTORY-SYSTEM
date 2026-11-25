@@ -169,8 +169,12 @@ export async function sendAccountStatementExcel(
   currencySheet.addRow([]);
   currencySheet.addRow(["Native debit by currency", JSON.stringify(currencySummary.nativeDebitByCurrency)]);
   currencySheet.addRow(["Native credit by currency", JSON.stringify(currencySummary.nativeCreditByCurrency)]);
-  currencySheet.addRow(["Historical base debit total (USD)", Number(currencySummary.historicalBaseDebitTotal)]).getCell(2).numFmt = numFmt;
-  currencySheet.addRow(["Historical base credit total (USD)", Number(currencySummary.historicalBaseCreditTotal)]).getCell(2).numFmt = numFmt;
+  currencySheet
+    .addRow(["Historical base debit total (USD)", Number(currencySummary.historicalBaseDebitTotal)])
+    .getCell(2).numFmt = numFmt;
+  currencySheet
+    .addRow(["Historical base credit total (USD)", Number(currencySummary.historicalBaseCreditTotal)])
+    .getCell(2).numFmt = numFmt;
   currencySheet.columns = [
     { width: 14 },
     { width: 18 },

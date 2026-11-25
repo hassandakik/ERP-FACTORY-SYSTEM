@@ -32,26 +32,32 @@ describe("shared Excel number formats: Phase 1", () => {
 
   it("supports high-precision unit prices, rates, and negative accounting layouts", () => {
     expect(excelNumberFormat("unit-price", { currencyCode: "USD" })).toBe('"$"#,##0.00##;-"$"#,##0.00##;"$"0.00##');
-    expect(excelNumberFormat("money", {
-      currencyCode: "USD",
-      minimumFractionDigits: 4,
-      maximumFractionDigits: 6,
-      negativeStyle: "parentheses",
-    })).toBe('"$"#,##0.0000##;("$"#,##0.0000##);"$"0.0000##');
-    expect(excelNumberFormat("exchange-rate", {
-      minimumFractionDigits: 6,
-      maximumFractionDigits: 8,
-    })).toBe("0.000000##;-0.000000##;0.000000##");
+    expect(
+      excelNumberFormat("money", {
+        currencyCode: "USD",
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 6,
+        negativeStyle: "parentheses",
+      })
+    ).toBe('"$"#,##0.0000##;("$"#,##0.0000##);"$"0.0000##');
+    expect(
+      excelNumberFormat("exchange-rate", {
+        minimumFractionDigits: 6,
+        maximumFractionDigits: 8,
+      })
+    ).toBe("0.000000##;-0.000000##;0.000000##");
   });
 
   it("rejects formatting injection and ambiguous precision settings", () => {
     for (const currencyCode of ['USD";[Red]', "USD;EUR", "=USD", "", "  "]) {
       expect(() => excelNumberFormat("money", { currencyCode })).toThrow(/currency code/);
     }
-    expect(() => excelNumberFormat("decimal", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 3,
-    })).toThrow(/precision/);
+    expect(() =>
+      excelNumberFormat("decimal", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 3,
+      })
+    ).toThrow(/precision/);
     expect(() => excelNumberFormat("count", { minimumFractionDigits: 1 })).toThrow(/precision/);
     expect(() => excelNumberFormat("weight", { maximumFractionDigits: 11 })).toThrow(/precision/);
     expect(() => excelNumberFormat("decimal", { currencyCode: "USD" })).toThrow(/only valid/);

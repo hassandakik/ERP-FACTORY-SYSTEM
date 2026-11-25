@@ -7,9 +7,9 @@ import {
 
 describe("Phase 6 Reports and Exports translations", () => {
   it("covers every reviewed reports and exports phrase exactly once", () => {
-    // 370 reviewed phrases plus the three Factory Rentals "Add Shop" refusals added with #3158.
-    expect(reportsExportsPhase6Translations).toHaveLength(379);
-    expect(new Set(reportsExportsPhase6Translations.map((entry) => entry.en)).size).toBe(379);
+    // 379 previously reviewed phrases plus 14 Excel number-format validation messages.
+    expect(reportsExportsPhase6Translations).toHaveLength(393);
+    expect(new Set(reportsExportsPhase6Translations.map((entry) => entry.en)).size).toBe(393);
 
     for (const entry of reportsExportsPhase6Translations) {
       expect(entry.en.trim()).not.toBe("");
@@ -32,6 +32,13 @@ describe("Phase 6 Reports and Exports translations", () => {
     expect(translatePhase6ReportsExportsText("read: unsupported data type", "ar")).toBe(
       "القراءة: نوع بيانات غير مدعوم"
     );
+  });
+
+  it("translates new Excel numeric validation messages", () => {
+    expect(translatePhase6ReportsExportsText("Invalid numeric Excel export value", "ar")).toBe(
+      "قيمة رقمية غير صالحة لتصدير Excel"
+    );
+    expect(translatePhase6ReportsExportsText("Invalid Excel currency code", "fr")).toBe("Code devise Excel non valide");
   });
 
   it("translates Phase 33 schema-compatibility report messages", () => {

@@ -92,7 +92,8 @@ function formatSummaryValues(sheet: ExcelJS.Worksheet, meta: SheetCell[][]): voi
     if (typeof label !== "string" || typeof value !== "number") continue;
     const cell = sheet.getCell(i + 2, 2);
     if (label.endsWith(" KG")) cell.numFmt = excelNumberFormat("weight");
-    else if (label === "Progress %") cell.numFmt = '0.00"%"'; // Already on the 0–100 scale.
+    else if (label === "Progress %")
+      cell.numFmt = '0.00"%"'; // Already on the 0–100 scale.
     else if (/Bales|Scans|Anomalies/.test(label)) cell.numFmt = excelNumberFormat("count");
     else cell.numFmt = "0";
   }

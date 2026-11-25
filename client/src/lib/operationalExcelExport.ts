@@ -48,7 +48,9 @@ export function columnsFromOperationalRows(
   options: {
     types?: Readonly<Record<string, UniversalExcelColumn["type"]>>;
     widths?: Readonly<Record<string, number>>;
-    formats?: Readonly<Record<string, Pick<UniversalExcelColumn, "numberFormat" | "numberFormatOptions" | "currencyKey">>>;
+    formats?: Readonly<
+      Record<string, Pick<UniversalExcelColumn, "numberFormat" | "numberFormatOptions" | "currencyKey">>
+    >;
     orderedHeaders?: readonly string[];
   } = {}
 ): UniversalExcelColumn[] {

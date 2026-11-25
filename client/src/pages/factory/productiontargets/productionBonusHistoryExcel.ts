@@ -98,19 +98,24 @@ export function buildProductionBonusReportWorkbook(
     [2, 3, 4, 5, 6, 7]
   );
   for (const row of checked.currencies) {
-    append(overview, [
+    append(
+      overview,
+      [
+        row.currency,
+        amount(row.accepted),
+        amount(row.approvedUnpaid),
+        amount(row.paid),
+        amount(row.pendingProposed),
+        amount(row.rejected),
+        amount(row.draft),
+        row.totalRows,
+        row.approvedCount,
+        row.paidCount,
+        row.pendingCount,
+      ],
       row.currency,
-      amount(row.accepted),
-      amount(row.approvedUnpaid),
-      amount(row.paid),
-      amount(row.pendingProposed),
-      amount(row.rejected),
-      amount(row.draft),
-      row.totalRows,
-      row.approvedCount,
-      row.paidCount,
-      row.pendingCount,
-    ], row.currency, [2, 3, 4, 5, 6, 7]);
+      [2, 3, 4, 5, 6, 7]
+    );
   }
   finish(
     overview,
@@ -140,19 +145,24 @@ export function buildProductionBonusReportWorkbook(
     [5, 6, 7, 8, 9]
   );
   for (const w of checked.workers) {
-    append(workers, [
-      w.workerName,
-      w.workerCode,
-      w.workerId,
+    append(
+      workers,
+      [
+        w.workerName,
+        w.workerCode,
+        w.workerId,
+        w.currency,
+        amount(w.accepted),
+        amount(w.approvedUnpaid),
+        amount(w.paid),
+        amount(w.pendingProposed),
+        amount(w.rejected),
+        w.totalRows,
+        w.paidCount,
+      ],
       w.currency,
-      amount(w.accepted),
-      amount(w.approvedUnpaid),
-      amount(w.paid),
-      amount(w.pendingProposed),
-      amount(w.rejected),
-      w.totalRows,
-      w.paidCount,
-    ], w.currency, [5, 6, 7, 8, 9]);
+      [5, 6, 7, 8, 9]
+    );
   }
   finish(
     workers,
@@ -188,25 +198,30 @@ export function buildProductionBonusReportWorkbook(
     [10]
   );
   for (const row of checked.rows) {
-    append(history, [
-      row.productionDate,
-      row.id,
-      row.workerNameSnapshot,
-      row.workerCodeSnapshot,
+    append(
+      history,
+      [
+        row.productionDate,
+        row.id,
+        row.workerNameSnapshot,
+        row.workerCodeSnapshot,
+        row.currency,
+        row.targetBales,
+        row.creditedBales,
+        row.excessBales,
+        row.bonusPerExtraBale,
+        amount(row.amount),
+        row.status,
+        row.approvedAt,
+        row.postedAt,
+        row.paymentAccountNameSnapshot,
+        row.paymentVoucherId,
+        row.paymentVoucherNumber,
+        row.productionSnapshotId,
+      ],
       row.currency,
-      row.targetBales,
-      row.creditedBales,
-      row.excessBales,
-      row.bonusPerExtraBale,
-      amount(row.amount),
-      row.status,
-      row.approvedAt,
-      row.postedAt,
-      row.paymentAccountNameSnapshot,
-      row.paymentVoucherId,
-      row.paymentVoucherNumber,
-      row.productionSnapshotId,
-    ], row.currency, [10]);
+      [10]
+    );
   }
   finish(
     history,
@@ -248,22 +263,27 @@ export function buildProductionBonusReportWorkbook(
   );
   for (const row of sorted) {
     const sums = statusAmounts(row);
-    append(statements, [
-      row.workerNameSnapshot,
+    append(
+      statements,
+      [
+        row.workerNameSnapshot,
+        row.currency,
+        row.productionDate,
+        row.id,
+        row.status,
+        row.creditedBales,
+        row.excessBales,
+        amount(row.amount),
+        sums.proposed,
+        sums.unpaid,
+        sums.paid,
+        row.postedAt,
+        row.paymentAccountNameSnapshot,
+        row.paymentVoucherNumber || (row.paymentVoucherId ? String(row.paymentVoucherId) : ""),
+      ],
       row.currency,
-      row.productionDate,
-      row.id,
-      row.status,
-      row.creditedBales,
-      row.excessBales,
-      amount(row.amount),
-      sums.proposed,
-      sums.unpaid,
-      sums.paid,
-      row.postedAt,
-      row.paymentAccountNameSnapshot,
-      row.paymentVoucherNumber || (row.paymentVoucherId ? String(row.paymentVoucherId) : ""),
-    ], row.currency, [8, 9, 10, 11]);
+      [8, 9, 10, 11]
+    );
   }
   finish(
     statements,

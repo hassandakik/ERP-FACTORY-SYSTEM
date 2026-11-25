@@ -17,7 +17,9 @@ export async function qStream(
   try {
     const r = await pool.query(sql, params.length ? [...params] : undefined);
     // PostgreSQL NUMERIC/DECIMAL OID 1700 is authoritative; text codes and bigint IDs stay untouched.
-    onNumericColumns?.(new Set((r.fields ?? []).filter((field) => field.dataTypeID === 1700).map((field) => field.name)));
+    onNumericColumns?.(
+      new Set((r.fields ?? []).filter((field) => field.dataTypeID === 1700).map((field) => field.name))
+    );
     return r.rows;
   } catch (err: unknown) {
     logger.warn(`[ExportStream] Query warning: ${getErrorMessage(err)}`);

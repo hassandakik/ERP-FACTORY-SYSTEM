@@ -209,7 +209,12 @@ async function xlsx(s: EurStatement): Promise<Buffer> {
   total.font = { bold: true };
   total.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEAF0F7" } };
   for (let n = 6; n <= total.number; n++) {
-    for (const col of [4, 5, 6]) sheet.getRow(n).getCell(col).numFmt = excelNumberFormat("money", { currencyCode: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 6 });
+    for (const col of [4, 5, 6])
+      sheet.getRow(n).getCell(col).numFmt = excelNumberFormat("money", {
+        currencyCode: "EUR",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 6,
+      });
   }
   sheet.addRow([
     "Deleted EUR rows (if displayed) are audit-only, not spendable. Historical USD vouchers are excluded.",

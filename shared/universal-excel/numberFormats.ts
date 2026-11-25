@@ -8,13 +8,7 @@
 import { getCurrencyDisplayMetadata } from "../currencyCatalog";
 
 export type ExcelNumberFormatKind =
-  | "count"
-  | "decimal"
-  | "weight"
-  | "money"
-  | "unit-price"
-  | "exchange-rate"
-  | "percentage";
+  "count" | "decimal" | "weight" | "money" | "unit-price" | "exchange-rate" | "percentage";
 
 export interface ExcelNumberFormatOptions {
   /** Required for money and unit-price; never assume an amount is USD. */

@@ -16,17 +16,7 @@ import { getProductionBonusTotalsForPayrollIds } from "../../services/payroll/pr
 import { registerFactoryPayrollPdfExportRoutes, money, auditExport } from "./registerFactoryPayrollPdfExportRoutes";
 
 function formatPayrollSummary(summarySheet: import("exceljs").Worksheet): void {
-  [
-    "base",
-    "bale",
-    "kg",
-    "ot",
-    "productionBonus",
-    "otherBonus",
-    "deduct",
-    "advance",
-    "net",
-  ].forEach((key) => {
+  ["base", "bale", "kg", "ot", "productionBonus", "otherBonus", "deduct", "advance", "net"].forEach((key) => {
     summarySheet.getColumn(key).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
   });
   summarySheet.getColumn("kgProcessed").numFmt = excelNumberFormat("weight");

@@ -5,7 +5,7 @@ import { FACTORY_INVOICE_EXTRA_LABELS } from "./factoryInvoiceTranslations";
 import { type CanonicalInvoiceDocument, type InvoiceRenderOptions } from "./factoryInvoiceDocumentModel";
 import { buildInvoiceRenderGroups, localizedLineCategory, localizedLineProduct } from "./factoryInvoiceRenderGroups";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
-import { excelMoneyFormat, excelInvoiceUnitPriceFormat, buildCanonicalInvoiceFilename, unitPriceLabel } from "./buildCanonicalInvoiceExcelHelpers";
+import { invoiceFormats, buildCanonicalInvoiceFilename, unitPriceLabel } from "./buildCanonicalInvoiceExcelHelpers";
 export {
   currencySymbol,
   getCanonicalInvoiceDocument,
@@ -38,8 +38,7 @@ export async function buildCanonicalInvoiceExcel(
   const SUBTOTAL_BLUE = "FF2F75B5";
   const LIGHT_GRAY = "FFF5F5F5";
   const WHITE = "FFFFFFFF";
-  const moneyFmt = excelMoneyFormat(document.baseCurrency);
-  const unitPriceFmt = excelInvoiceUnitPriceFormat(document.baseCurrency);
+  const { moneyFmt, unitPriceFmt } = invoiceFormats(document.baseCurrency);
 
   const logoRow = sheet.addRow([]);
   logoRow.height = 20;

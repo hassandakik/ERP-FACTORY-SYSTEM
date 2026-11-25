@@ -99,8 +99,7 @@ function parseNumericCell(value: RowsExportValue, type: RowsExportColumn<unknown
   const raw = numericInput(value);
   if (type === "number" && typeof raw === "string" && ["", "-", "—", "N/A"].includes(raw)) return null;
   const valid =
-    typeof raw === "number" ||
-    (typeof raw === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw));
+    typeof raw === "number" || (typeof raw === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw));
   const parsed = valid ? Number(raw) : NaN;
   if (!Number.isFinite(parsed)) throw new Error("Invalid numeric Excel export value");
   if (type === "count" && !Number.isSafeInteger(parsed)) throw new Error("Invalid numeric Excel export value");

@@ -73,7 +73,10 @@ function setup(
     sheet.getColumn(i + 1).width = v;
   });
   currencyCols.forEach((c) => {
-    sheet.getColumn(c).numFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" }).replace(";(", ";[Red](");
+    sheet.getColumn(c).numFmt = excelNumberFormat("money", {
+      currencyCode: "USD",
+      negativeStyle: "parentheses",
+    }).replace(";(", ";[Red](");
   });
   sheet.views = [{ state: "frozen", ySplit: 5, showGridLines: false }];
   sheet.pageSetup = {

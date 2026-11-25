@@ -77,7 +77,13 @@ export function SpContainerDetailView() {
     try {
       const fileSubject = "container " + String(title);
       if (includeCosts) {
-        const workbook = buildSpPricedContainerWorkbook({ spc, discountFactor, baseCostAfterDiscount, chargesTotal, invoiceCharges });
+        const workbook = buildSpPricedContainerWorkbook({
+          spc,
+          discountFactor,
+          baseCostAfterDiscount,
+          chargesTotal,
+          invoiceCharges,
+        });
         await writeFile(workbook, exportFileName(fileSubject, "xlsx"));
       } else {
         // Same printable NO / hidden BARCODE / DESCRIPTION / Q'TY layout as ERP.

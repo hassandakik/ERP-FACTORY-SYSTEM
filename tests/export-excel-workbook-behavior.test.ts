@@ -50,7 +50,10 @@ describe("full company workbook export behavior", () => {
       if (sql.includes("SELECT * FROM vouchers WHERE")) {
         return {
           rows: [{ voucher_number: "001278", total_amount: "1250.25" }],
-          fields: [{ name: "voucher_number", dataTypeID: 1043 }, { name: "total_amount", dataTypeID: 1700 }],
+          fields: [
+            { name: "voucher_number", dataTypeID: 1043 },
+            { name: "total_amount", dataTypeID: 1700 },
+          ],
         };
       }
       return { rows: [] };
