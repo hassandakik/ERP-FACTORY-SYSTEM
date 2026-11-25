@@ -9,7 +9,11 @@ async function world(run) {
   const root = await mkdtemp(join(tmpdir(), "report-policy-"));
   await chmod(root, 0o700);
   await writeFile(join(root, ".report-builder-volume"), "report-builder-private-v1\n", { mode: 0o600 });
-  try { await run(root); } finally { await rm(root, { recursive: true, force: true }); }
+  try {
+    await run(root);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 }
 
 test("missing approval file denies all automation", async () => {

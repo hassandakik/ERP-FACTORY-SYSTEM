@@ -39,7 +39,10 @@ export async function requireRecipientGrant(
   companyId: number,
   id?: string
 ) {
-  if (typeof grant.canManageRecipient !== "function" || (await grant.canManageRecipient(action, companyId, id)) !== true)
+  if (
+    typeof grant.canManageRecipient !== "function" ||
+    (await grant.canManageRecipient(action, companyId, id)) !== true
+  )
     throw new TemplateError("FORBIDDEN", "Recipient permission denied");
 }
 const denyRecipient = (): never => {
@@ -66,7 +69,8 @@ function approvedRecipientIdentity(run: DeliveryRun, recipient: Recipient): bool
 
 export async function authorizeRecipientDelivery(grant: DeliveryGrant, run: DeliveryRun, recipient: Recipient) {
   const ids = deliverySourceCompanies(run, grant.actorId);
-  if (!approvedRecipientIdentity(run, recipient) || typeof grant.canDeliverReport !== "function") return denyRecipient();
+  if (!approvedRecipientIdentity(run, recipient) || typeof grant.canDeliverReport !== "function")
+    return denyRecipient();
   const authorized = await grant.canDeliverReport({
     companyId: run.companyId,
     runId: run.id,

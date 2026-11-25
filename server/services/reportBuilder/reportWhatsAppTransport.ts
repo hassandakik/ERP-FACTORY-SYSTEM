@@ -5,8 +5,7 @@ import { XLSX_CONTENT_TYPE, artifactDigest } from "./generatedArtifact";
 import { REPORT_OUTPUT_LIMITS } from "@shared/reportBuilder/generationCommands";
 
 export type ReportSendOutcome =
-  | { outcome: "accepted"; messageId: string }
-  | { outcome: "failed" | "uncertain"; code: string };
+  { outcome: "accepted"; messageId: string } | { outcome: "failed" | "uncertain"; code: string };
 export interface ApprovedReportSender {
   // Resolved by a trusted company-specific adapter. Never fallback to another instance.
   credentials: GreenApiCredentials;
@@ -40,8 +39,16 @@ function validWorkbookUpload(input: WorkbookUpload): boolean {
   );
 }
 
-export async function sendReportWorkbook(sender: ApprovedReportSender, input: WorkbookUpload): Promise<ReportSendOutcome> {
-  if (!sender.enabled || !sender.credentials.instanceId || !sender.credentials.apiToken || !validWorkbookUpload(input)) {
+export async function sendReportWorkbook(
+  sender: ApprovedReportSender,
+  input: WorkbookUpload
+): Promise<ReportSendOutcome> {
+  if (
+    !sender.enabled ||
+    !sender.credentials.instanceId ||
+    !sender.credentials.apiToken ||
+    !validWorkbookUpload(input)
+  ) {
     return { outcome: "failed", code: "PREFLIGHT_REJECTED" };
   }
   let response: Response;

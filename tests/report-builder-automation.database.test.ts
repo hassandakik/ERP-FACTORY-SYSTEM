@@ -5,11 +5,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../server/services/security/databaseScopeRuntimeContext";
 import { makeReportWorkerGrant } from "../server/services/reportBuilder/reportGrant";
 
-const flags = ["REPORT_BUILDER_ENABLED", "REPORT_BUILDER_PILOT_USER_IDS", "REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED",
-  "REPORT_BUILDER_STORAGE_ROOT", "REPORT_BUILDER_SCHEDULER_ENABLED", "REPORT_BUILDER_DELIVERY_ENABLED", "ENABLE_SCHEDULERS"] as const;
+const flags = [
+  "REPORT_BUILDER_ENABLED",
+  "REPORT_BUILDER_PILOT_USER_IDS",
+  "REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED",
+  "REPORT_BUILDER_STORAGE_ROOT",
+  "REPORT_BUILDER_SCHEDULER_ENABLED",
+  "REPORT_BUILDER_DELIVERY_ENABLED",
+  "ENABLE_SCHEDULERS",
+] as const;
 describe("configured automation with current database authorization", () => {
   it("requires exact current approval and membership and immediately respects revocation", async () => {
     const saved = Object.fromEntries(flags.map((key) => [key, process.env[key]]));
@@ -19,38 +29,99 @@ describe("configured automation with current database authorization", () => {
     try {
       await withFactoryWorld(async (world) => {
         await world.setRole("Developer");
-        Object.assign(process.env, { REPORT_BUILDER_ENABLED: "true", REPORT_BUILDER_PILOT_USER_IDS: world.userId,
-          REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED: "true", REPORT_BUILDER_STORAGE_ROOT: root,
-          REPORT_BUILDER_SCHEDULER_ENABLED: "true", REPORT_BUILDER_DELIVERY_ENABLED: "true", ENABLE_SCHEDULERS: "true" });
-        const templateId = randomUUID(), versionId = randomUUID(), scheduleId = randomUUID(), recipientId = randomUUID();
-        await world.q("INSERT INTO report_templates (company_id,id,name,created_by) VALUES ($1,$2,'Synthetic automation',$3)", [world.companyId,templateId,world.userId]);
-        await world.q("INSERT INTO report_template_versions (company_id,id,template_id,version_no,state,definition,created_by,published_at) VALUES ($1,$2,$3,1,'published','{}',$4,now())", [world.companyId,versionId,templateId,world.userId]);
-        await world.q("INSERT INTO report_schedules (company_id,id,template_id,version_id,name,timezone,recurrence,principal_user_id,created_by) VALUES ($1,$2,$3,$4,'Synthetic','UTC','{}',$5,$5)", [world.companyId,scheduleId,templateId,versionId,world.userId]);
-        const [recipient] = await world.q<{ updated_at: Date }>("INSERT INTO report_recipients (company_id,id,name,chat_id,kind,enabled,created_by) VALUES ($1,$2,'Synthetic','123456789@c.us','individual',true,$3) RETURNING updated_at", [world.companyId,recipientId,world.userId]);
-        const policy = { version: 1, owners: [{ companyId: world.companyId, sender: { settingsId: 2, instanceId: "1234567890" }, maintenance: false,
-          grants: [{ principalUserId: world.userId, templateId, versionId, sourceCompanyIds: [], expiresAt: new Date(Date.now()+86400000).toISOString(),
-            recipients: [{ recipientId, chatId: "123456789@c.us", approvedRevision: new Date(recipient.updated_at).toISOString() }] }] }] };
-        const writePolicy = (value: unknown) => writeFile(join(root, ".report-builder-automation.json"), JSON.stringify(value), { mode: 0o600 });
-        await writePolicy(policy);
-        await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(world.companyId, [], "authorized-companies"), async () => {
-          const grant = await makeReportWorkerGrant(world.userId, world.companyId);
-          expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(true);
-          expect(await grant.canManage("create", world.companyId)).toBe(false);
-          const send = { companyId: world.companyId, runId: randomUUID(), templateId, versionId, sourceCompanyIds: [], recipientId, chatId: "123456789@c.us" };
-          expect(await grant.canDeliverReport(send)).toBe(true);
-          expect(await grant.canDeliverReport({ ...send, versionId: randomUUID() })).toBe(false);
-          expect(await grant.canDeliverReport({ ...send, sourceCompanyIds: [world.companyId] })).toBe(false);
-          await world.q("UPDATE report_recipients SET updated_at=updated_at+interval '1 second' WHERE company_id=$1 AND id=$2", [world.companyId,recipientId]);
-          expect(await grant.canDeliverReport(send)).toBe(false);
-          await writePolicy({ version: 1, owners: [] });
-          expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
-          await writePolicy(policy);
-          await world.setRole("Admin");
-          expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
+        Object.assign(process.env, {
+          REPORT_BUILDER_ENABLED: "true",
+          REPORT_BUILDER_PILOT_USER_IDS: world.userId,
+          REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED: "true",
+          REPORT_BUILDER_STORAGE_ROOT: root,
+          REPORT_BUILDER_SCHEDULER_ENABLED: "true",
+          REPORT_BUILDER_DELIVERY_ENABLED: "true",
+          ENABLE_SCHEDULERS: "true",
         });
+        const templateId = randomUUID(),
+          versionId = randomUUID(),
+          scheduleId = randomUUID(),
+          recipientId = randomUUID();
+        await world.q(
+          "INSERT INTO report_templates (company_id,id,name,created_by) VALUES ($1,$2,'Synthetic automation',$3)",
+          [world.companyId, templateId, world.userId]
+        );
+        await world.q(
+          "INSERT INTO report_template_versions (company_id,id,template_id,version_no,state,definition,created_by,published_at) VALUES ($1,$2,$3,1,'published','{}',$4,now())",
+          [world.companyId, versionId, templateId, world.userId]
+        );
+        await world.q(
+          "INSERT INTO report_schedules (company_id,id,template_id,version_id,name,timezone,recurrence,principal_user_id,created_by) VALUES ($1,$2,$3,$4,'Synthetic','UTC','{}',$5,$5)",
+          [world.companyId, scheduleId, templateId, versionId, world.userId]
+        );
+        const [recipient] = await world.q<{ updated_at: Date }>(
+          "INSERT INTO report_recipients (company_id,id,name,chat_id,kind,enabled,created_by) VALUES ($1,$2,'Synthetic','123456789@c.us','individual',true,$3) RETURNING updated_at",
+          [world.companyId, recipientId, world.userId]
+        );
+        const policy = {
+          version: 1,
+          owners: [
+            {
+              companyId: world.companyId,
+              sender: { settingsId: 2, instanceId: "1234567890" },
+              maintenance: false,
+              grants: [
+                {
+                  principalUserId: world.userId,
+                  templateId,
+                  versionId,
+                  sourceCompanyIds: [],
+                  expiresAt: new Date(Date.now() + 86400000).toISOString(),
+                  recipients: [
+                    {
+                      recipientId,
+                      chatId: "123456789@c.us",
+                      approvedRevision: new Date(recipient.updated_at).toISOString(),
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        };
+        const writePolicy = (value: unknown) =>
+          writeFile(join(root, ".report-builder-automation.json"), JSON.stringify(value), { mode: 0o600 });
+        await writePolicy(policy);
+        await runWithDatabaseScopeRuntimeContext(
+          createTenantDatabaseScope(world.companyId, [], "authorized-companies"),
+          async () => {
+            const grant = await makeReportWorkerGrant(world.userId, world.companyId);
+            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(true);
+            expect(await grant.canManage("create", world.companyId)).toBe(false);
+            const send = {
+              companyId: world.companyId,
+              runId: randomUUID(),
+              templateId,
+              versionId,
+              sourceCompanyIds: [],
+              recipientId,
+              chatId: "123456789@c.us",
+            };
+            expect(await grant.canDeliverReport(send)).toBe(true);
+            expect(await grant.canDeliverReport({ ...send, versionId: randomUUID() })).toBe(false);
+            expect(await grant.canDeliverReport({ ...send, sourceCompanyIds: [world.companyId] })).toBe(false);
+            await world.q(
+              "UPDATE report_recipients SET updated_at=updated_at+interval '1 second' WHERE company_id=$1 AND id=$2",
+              [world.companyId, recipientId]
+            );
+            expect(await grant.canDeliverReport(send)).toBe(false);
+            await writePolicy({ version: 1, owners: [] });
+            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
+            await writePolicy(policy);
+            await world.setRole("Admin");
+            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
+          }
+        );
       });
     } finally {
-      for (const key of flags) if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key];
+      for (const key of flags)
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
       await rm(root, { recursive: true, force: true });
     }
   });

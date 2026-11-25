@@ -77,16 +77,22 @@ export function startScheduler(): void {
     process.env.REPORT_BUILDER_ENABLED === "true" &&
     (process.env.REPORT_BUILDER_SCHEDULER_ENABLED === "true" || process.env.REPORT_BUILDER_DELIVERY_ENABLED === "true")
   ) {
-    const reportTick = createSchedulerTick("reportBuilderAutomation", async () => {
-      if (!schedulersEnabled()) return;
-      const { runConfiguredReportAutomation } = await import("../reportBuilder/automationRuntime");
-      const result = await runConfiguredReportAutomation();
-      if (result.errors > 0) {
-        logger.warn("Report automation encountered blocked or unavailable work", {
-          module: "report-builder", action: "automation-tick", errors: result.errors,
-        });
-      }
-    }, { quiet: true });
+    const reportTick = createSchedulerTick(
+      "reportBuilderAutomation",
+      async () => {
+        if (!schedulersEnabled()) return;
+        const { runConfiguredReportAutomation } = await import("../reportBuilder/automationRuntime");
+        const result = await runConfiguredReportAutomation();
+        if (result.errors > 0) {
+          logger.warn("Report automation encountered blocked or unavailable work", {
+            module: "report-builder",
+            action: "automation-tick",
+            errors: result.errors,
+          });
+        }
+      },
+      { quiet: true }
+    );
     cron.schedule("* * * * *", reportTick);
   }
 
