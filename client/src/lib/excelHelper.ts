@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import ExcelJS from "exceljs";
 import Papa from "papaparse";
 import { downloadBlob } from "./downloadBlob";
@@ -183,7 +184,7 @@ function prepareNoCostContainerItemsSheet(worksheet: ExcelJS.Worksheet): void {
       right: { style: "thin" },
     };
   });
-  totalRow.getCell(4).numFmt = "#,##0.##";
+  totalRow.getCell(4).numFmt = excelNumberFormat("decimal");
 
   worksheet.pageSetup.orientation = "portrait";
   worksheet.pageSetup.fitToPage = true;

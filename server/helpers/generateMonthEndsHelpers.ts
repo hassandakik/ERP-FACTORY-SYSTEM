@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./generateMonthEnds.ts
 import ExcelJS from "exceljs";
 
@@ -28,9 +29,9 @@ export const C = {
   MUTED: "FF6B7280",
 };
 
-export const currencyFmt = "#,##0.00";
+export const currencyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
-export const signedFmt = '+#,##0.00;-#,##0.00;"-"';
+export const signedFmt = '+"$"#,##0.00;-"$"#,##0.00;"-"';
 
 export function styleHeader(cell: ExcelJS.Cell, bgArgb = C.DARK_BLUE) {
   cell.font = { bold: true, color: { argb: C.WHITE }, size: 11 };
