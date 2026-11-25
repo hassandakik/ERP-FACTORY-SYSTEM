@@ -1,6 +1,6 @@
 import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryLocationInventoryStockData.ts
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -25,7 +25,14 @@ import { useFactoryLocationReprint } from "./factorylocationinventory/useFactory
 
 export function useFactoryLocationInventoryViewState() {
   const { colors } = useLabelDesignColors();
-  const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
+  const { selectedCompany } = useCompany();
+  const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
+    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
+    enabled: Boolean(selectedCompany?.id),
+  });
+  const [selectedLocationId, setSelectedLocationId] = useHistoryViewState<number | null>("factory-location:selectedLocationId", null);
+  const selectedLocation = locations.find((location) => location.id === selectedLocationId) ?? null;
+  const setSelectedLocation = useCallback((location: Location | null) => setSelectedLocationId(location?.id ?? null), [setSelectedLocationId]);
   const [locationSearch, setLocationSearch] = useHistoryViewState("factory-location:locationSearch", "");
   const [categoryFilter, setCategoryFilter] = useHistoryViewState<string[]>("factory-location:categoryFilter", []);
   const [hiddenColumns, setHiddenColumns] = useHistoryViewState<Set<string>>("factory-location:hiddenColumns", new Set());
@@ -37,7 +44,6 @@ export function useFactoryLocationInventoryViewState() {
   const { formatAmount } = useCurrencyContext();
   const { toast } = useToast();
   const appMode = useAppMode();
-  const { selectedCompany } = useCompany();
   const modeApiRequest = getApiRequest(appMode);
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateCustomer = recordChanges.canCreate("POST", "/api/factory/customers");
@@ -106,10 +112,6 @@ export function useFactoryLocationInventoryViewState() {
 
   const handlePrint = useReactToPrint({ contentRef: printRef });
 
-  const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
