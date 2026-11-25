@@ -84,6 +84,33 @@ const quantityFormat = excelNumberFormat("decimal", { negativeStyle: "parenthese
 
 const percentFormat = '0.00"%"';
 
+const purchaseFields = new Set(["purchaseValue", "purchaseAverage", "purchaseWithOffloading", "averageWithOffloading"]);
+const moneyFields = new Set(["historicalCost", "avgSell", "revenue", "profit", "profitPerUnit", "unitPrice"]);
+const pctFields = new Set(["marginPct"]);
+const integerFields = new Set([
+  "companyId",
+  "stockItemId",
+  "stockGroupId",
+  "companyCount",
+  "importCount",
+  "itemCount",
+  "transactionCount",
+]);
+const unitPriceFields = new Set(["avgSell", "profitPerUnit", "unitPrice", "purchaseAverage", "averageWithOffloading"]);
+function formatFor(key: string, entry: Record<string, ExcelValue>): string {
+  if (pctFields.has(key)) return percentFormat;
+  if (integerFields.has(key)) return "0";
+  if (purchaseFields.has(key)) {
+    const currency = typeof entry.currencies === "string" ? entry.currencies.trim().toUpperCase() : "";
+    if (!/^[A-Z][A-Z0-9]{1,9}$/.test(currency)) return "#,##0.00";
+    return excelNumberFormat(unitPriceFields.has(key) ? "unit-price" : "money", { currencyCode: currency });
+  }
+  if (moneyFields.has(key)) {
+    return unitPriceFields.has(key) ? excelNumberFormat("unit-price", { currencyCode: "USD" }) : numberFormat;
+  }
+  return quantityFormat;
+}
+
 export async function createItemMarketAnalysisWorkbook(options: ItemMarketExportOptions) {
   // Load the large Excel library only when the user clicks Export.
   const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
@@ -95,34 +122,6 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
   const navy = "17324D";
   const cyan = "D9F0F4";
   const pale = "F4F7FA";
-  const purchaseFields = new Set(["purchaseValue", "purchaseAverage", "purchaseWithOffloading", "averageWithOffloading"]);
-  const moneyFields = new Set([
-    "historicalCost",
-    "avgSell",
-    "revenue",
-    "profit",
-    "profitPerUnit",
-    "unitPrice",
-  ]);
-  const pctFields = new Set(["marginPct"]);
-  const integerFields = new Set(["companyId", "stockItemId", "stockGroupId", "companyCount", "importCount", "itemCount", "transactionCount"]);
-  const unitPriceFields = new Set(["avgSell", "profitPerUnit", "unitPrice", "purchaseAverage", "averageWithOffloading"]);
-  function formatFor(key: string, entry: Record<string, ExcelValue>): string {
-    if (pctFields.has(key)) return percentFormat;
-    if (integerFields.has(key)) return "0";
-    if (purchaseFields.has(key)) {
-      const currency = typeof entry.currencies === "string" ? entry.currencies.trim().toUpperCase() : "";
-      if (!/^[A-Z][A-Z0-9]{1,9}$/.test(currency)) return "#,##0.00";
-      return excelNumberFormat(unitPriceFields.has(key) ? "unit-price" : "money", { currencyCode: currency });
-    }
-    if (moneyFields.has(key)) {
-      return unitPriceFields.has(key)
-        ? excelNumberFormat("unit-price", { currencyCode: "USD" })
-        : numberFormat;
-    }
-    return quantityFormat;
-  }
-
   function addDataSheet(name: string, columns: Column[], values: Record<string, ExcelValue>[]) {
     const sheet = workbook.addWorksheet(name, {
       views: [{ state: "frozen", ySplit: 1, xSplit: 2 }],

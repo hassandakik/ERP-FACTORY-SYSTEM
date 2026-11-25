@@ -9,6 +9,7 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
 import { format } from "date-fns";
 import { utils, writeFile } from "@/lib/excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import type { Account, GroupedVoucher } from "./agentStatementMath";
 
 export interface AgentStatementExcelContext {
@@ -85,4 +86,15 @@ export async function exportAgentStatementExcel(
 ): Promise<void> {
   const wb = buildAgentStatementWorkbook(account, rows, currencyCode);
   await writeFile(wb, `Agent_Statement_${account.name.replace(/[\\/*?[\]:]/g, "_").substring(0, 40)}.xlsx`);
+}
+
+export async function exportProjectedAgentStatement(
+  context: Omit<AgentStatementExcelContext, "projectAmount">,
+  state: CurrencyDisplayState
+): Promise<void> {
+  const rows = buildAgentStatementExcelRows({
+    ...context,
+    projectAmount: (value) => resolveUsdDisplayAmount(state, value).amount,
+  });
+  await exportAgentStatementExcel(context.account, rows, resolveUsdDisplayAmount(state, 0).currency);
 }

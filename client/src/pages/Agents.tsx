@@ -134,20 +134,15 @@ export default function Agents() {
         ? `Displayed in ${selectedCurrency}; 1 ${baseCurrency} = ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${displayCurrency}`
         : null;
     // Load the spreadsheet implementation only when the user exports; it is not needed to open the ledger.
-    const { buildAgentStatementExcelRows, exportAgentStatementExcel } = await import("./agents/agentStatementExcel");
-    const { resolveUsdDisplayAmount } = await import("@/contexts/currencyDisplayFormatting");
-    const displayState = { selectedCurrency, baseCurrency, displayCurrency, exchangeRate };
-    const currencyCode = resolveUsdDisplayAmount(displayState, 0).currency;
-    const rows = buildAgentStatementExcelRows({
+    const { exportProjectedAgentStatement } = await import("./agents/agentStatementExcel");
+    await exportProjectedAgentStatement({
       account: selectedAccount,
       vouchersWithBalance,
       openingBalance,
-      projectAmount: (value) => resolveUsdDisplayAmount(displayState, value).amount,
       fxNote: selectedFxWallet
         ? `Agent native balance: EUR ${selectedFxWallet.state.eur}; USD ${selectedFxWallet.state.usd}; current USD equivalent ${selectedFxWallet.currentUsd ?? "rate missing"}. Historical voucher entries remain in USD.`
         : fxNote,
-    });
-    await exportAgentStatementExcel(selectedAccount, rows, currencyCode);
+    }, { selectedCurrency, baseCurrency, displayCurrency, exchangeRate });
     toast({ title: "Exported successfully" });
   };
 
