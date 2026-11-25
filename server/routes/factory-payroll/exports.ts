@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Database } from "../../db";
 import { toArrayBuffer } from "../../lib/bufferCompatibility";
@@ -167,12 +168,16 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           "deduct",
           "advance",
           "net",
-          "kgProcessed",
-          "presentDays",
-          "absentDays",
         ].forEach((key) => {
-          summarySheet.getColumn(key).numFmt = "#,##0.00";
+          summarySheet.getColumn(key).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
         });
+        summarySheet.getColumn("kgProcessed").numFmt = excelNumberFormat("weight");
+        for (const key of ["presentDays", "absentDays"]) {
+          summarySheet.getColumn(key).numFmt = excelNumberFormat("decimal", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+        }
+        for (const key of ["totalDays", "balesCount"]) {
+          summarySheet.getColumn(key).numFmt = excelNumberFormat("count");
+        }
 
         const DETAILS_COLS = 12;
         const detailsSheet = workbook.addWorksheet("Worker Details");
@@ -232,7 +237,9 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           });
         }
         ["baseSalary", "perBaleRate", "perKgRate", "overtimeRate"].forEach((key) => {
-          detailsSheet.getColumn(key).numFmt = "#,##0.00";
+          detailsSheet.getColumn(key).numFmt = excelNumberFormat(key === "baseSalary" ? "money" : "unit-price", {
+             currencyCode: "USD",
+           });
         });
 
         styleUniversalFinancialWorkbook(workbook, [

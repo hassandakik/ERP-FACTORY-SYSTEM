@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * rentalUnitsContractsRoutes: RentalStatementExport endpoints.
@@ -65,6 +66,8 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
 
       const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const fmtNum = (v: unknown) => Number(v || 0);
+      // This existing rental statement contract reports USD (its column headings already say $).
+      const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
       const ExcelJS = (await import("exceljs")).default;
       const wb = new ExcelJS.Workbook();
@@ -166,12 +169,12 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         const r = ws.addRow([monthLabel, isFutureRow ? "" : exp, paid, out, row.notes || ""]);
         r.getCell(1).font = bodyFont;
         r.getCell(2).font = bodyFont;
-        r.getCell(2).numFmt = "#,##0.00";
+        r.getCell(2).numFmt = moneyFmt;
         r.getCell(2).alignment = { horizontal: "right" };
         r.getCell(3).font = bodyFont;
-        r.getCell(3).numFmt = "#,##0.00";
+        r.getCell(3).numFmt = moneyFmt;
         r.getCell(3).alignment = { horizontal: "right" };
-        r.getCell(4).numFmt = "#,##0.00";
+        r.getCell(4).numFmt = moneyFmt;
         r.getCell(4).alignment = { horizontal: "right" };
         r.getCell(4).font = { ...bodyFont, color: { argb: out > 0 ? "FFCC0000" : out < 0 ? "FF006600" : "FF666666" } };
         r.getCell(5).font = { ...bodyFont, color: { argb: "FF666666" } };
@@ -185,7 +188,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         c.font = { bold: true, size: 10 };
         c.fill = totalFill;
         if (i >= 2 && i <= 4) {
-          c.numFmt = "#,##0.00";
+          c.numFmt = moneyFmt;
           c.alignment = { horizontal: "right" };
         }
         if (i === 4)
@@ -235,7 +238,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
             p.notes || "",
             "",
           ]);
-          r.getCell(3).numFmt = "#,##0.00";
+          r.getCell(3).numFmt = moneyFmt;
           r.getCell(3).alignment = { horizontal: "right" };
           r.height = 15;
         }

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./productionBonusHistoryExcel.ts
 import type ExcelJS from "exceljs";
 
@@ -55,7 +56,7 @@ export function makeSheet(
     sheet.getColumn(index + 1).width = width;
   });
   currencyColumns.forEach((index) => {
-    sheet.getColumn(index).numFmt = "#,##0.00;[Red](#,##0.00)";
+    sheet.getColumn(index).numFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" }).replace(";(", ";[Red](");
   });
   sheet.views = [{ state: "frozen", ySplit: 5, showGridLines: false }];
   sheet.pageSetup = {

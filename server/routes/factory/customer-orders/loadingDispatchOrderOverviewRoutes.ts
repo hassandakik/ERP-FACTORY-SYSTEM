@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 /**
  * Phase 9 read-only order-level dashboard, audit history & full Excel export.
  * All reads run under one active Factory company scope and a consistent
@@ -207,9 +208,10 @@ export function registerFactoryDispatchOrderOverviewRoutes(app:Express):void{
       const totalRow=ws.addRow(["","TOTAL CUSTOMER RECEIVABLE (USD)","","","","",Number(h.total)]);
       totalRow.font={bold:true,size:13,color:{argb:"FFFFFFFF"}};
       totalRow.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF173F76"}};
-      ws.getColumn(6).numFmt="#,##0.0000";
-      ws.getColumn(7).numFmt="#,##0.00;[Red](#,##0.00)";
-      ws.getColumn(4).numFmt="#,##0.00";
+      ws.getColumn(6).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      ws.getColumn(7).numFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" }).replace(";(", ";[Red](");
+      ws.getColumn(4).numFmt = excelNumberFormat("weight");
+       ws.getColumn(3).numFmt = excelNumberFormat("count");
       ws.pageSetup={paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};
       const file=buildSafeFilename(["Factory_Trip_Invoice",String(h.tripNumber),"Order",String(context.orderId)],"xlsx");
       res.setHeader("X-Content-Type-Options","nosniff");
