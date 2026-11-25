@@ -126,7 +126,9 @@ export function useFactorySuppliersUiState() {
       : parentViewSupplierId
         ? () => setParentViewSupplierId(null)
         : null
-  , { priority: "layer" });
+    ,
+    { priority: "layer" }
+  );
 
   const { data: suppliers, isLoading } = useQuery<SupplierWithBalance[]>({
     queryKey: ["/api/factory/suppliers/with-balances", listIncludeOtw],
