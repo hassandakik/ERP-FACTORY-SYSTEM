@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import { toArrayBuffer } from "../../lib/bufferCompatibility";
 /**
@@ -38,8 +39,9 @@ export async function generateExcel(
 ) {
   const workbook = new ExcelJS.Workbook();
   const boldFont = { bold: true };
-  const numberFmt = "#,##0.000";
-  const moneyFmt = "$#,##0.00";
+  const numberFmt = excelNumberFormat("weight");
+  const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+  const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
 
   let xlLogoId2: number | null = null;
   try {
@@ -115,8 +117,9 @@ export async function generateExcel(
       row.getCell(3).numFmt = numberFmt;
       row.getCell(4).numFmt = numberFmt;
       row.getCell(5).numFmt = numberFmt;
-      row.getCell(6).numFmt = moneyFmt;
+      row.getCell(6).numFmt = rateFmt;
       row.getCell(7).numFmt = moneyFmt;
+      row.getCell(8).numFmt = excelNumberFormat("count");
       row.getCell(9).numFmt = moneyFmt;
     }
   }
@@ -171,7 +174,7 @@ export async function generateExcel(
         bale.date,
       ]);
       row.getCell(6).numFmt = numberFmt;
-      row.getCell(7).numFmt = moneyFmt;
+      row.getCell(7).numFmt = rateFmt;
       row.getCell(8).numFmt = moneyFmt;
     }
   }
@@ -222,7 +225,7 @@ export async function generateExcel(
         toMoney(ms.totalCost).toNumber(),
       ]);
       row.getCell(5).numFmt = numberFmt;
-      row.getCell(6).numFmt = moneyFmt;
+      row.getCell(6).numFmt = rateFmt;
       row.getCell(7).numFmt = moneyFmt;
     }
   }

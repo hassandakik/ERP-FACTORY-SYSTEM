@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./buildCanonicalInvoiceExcel.ts
 import { sql } from "drizzle-orm";
 import { db } from "../db";
@@ -23,10 +24,11 @@ export function currencySymbol(currency: unknown): string {
 }
 
 export function excelMoneyFormat(currency: string): string {
-  const symbol = currencySymbol(currency);
-  if (symbol === "CFA") return '"CFA " #,##0.00';
-  if (symbol.length <= 3) return `"${symbol}"#,##0.00`;
-  return `"${symbol} "#,##0.00`;
+  const code = currency.trim().toUpperCase();
+  // Historical invoice totals retain cent precision, including CFA documents.
+  return /^[A-Z][A-Z0-9]{1,9}$/.test(code)
+    ? excelNumberFormat("money", { currencyCode: code, minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : "#,##0.00";
 }
 
 function isCanonicalSnapshot(value: unknown): value is CanonicalInvoiceDocument {
