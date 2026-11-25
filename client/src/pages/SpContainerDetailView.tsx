@@ -80,14 +80,17 @@ export function SpContainerDetailView() {
         const items = (spc.lines ?? []).map((line) => ({
           Code: line.articleCode || "",
           Name: line.description || line.articleCode,
-          Qty: line.qty || "0",
-          Rate: String(parseFloat(line.unitRateUsd ?? "0") * discountFactor),
-          Value: String(parseFloat(line.qty ?? "0") * parseFloat(line.unitRateUsd ?? "0") * discountFactor),
+          Qty: Number(line.qty || "0"),
+          Rate: parseFloat(line.unitRateUsd ?? "0") * discountFactor,
+          Value: parseFloat(line.qty ?? "0") * parseFloat(line.unitRateUsd ?? "0") * discountFactor,
         }));
         const workbook = utils.book_new();
-        utils.book_append_sheet(workbook, utils.json_to_sheet(items), "Container Items");
+        const itemSheet = utils.book_append_sheet(workbook, utils.json_to_sheet(items), "Container Items");
+        itemSheet.getColumn(3).numFmt = excelNumberFormat("decimal");
+        itemSheet.getColumn(4).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
+        itemSheet.getColumn(5).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
         if (invoiceCharges.length > 0) {
-          utils.book_append_sheet(
+          const chargesSheet = utils.book_append_sheet(
             workbook,
             utils.json_to_sheet(
               invoiceCharges.map((charge) => ({
@@ -98,8 +101,9 @@ export function SpContainerDetailView() {
             ),
             "Extra Charges"
           );
+          chargesSheet.getColumn(3).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
         }
-        utils.book_append_sheet(
+        const summarySheet = utils.book_append_sheet(
           workbook,
           utils.json_to_sheet([
             {
@@ -114,6 +118,9 @@ export function SpContainerDetailView() {
           ]),
           "Summary"
         );
+        for (const column of [5, 6, 7]) {
+          summarySheet.getColumn(column).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+        }
         await writeFile(workbook, exportFileName(fileSubject, "xlsx"));
       } else {
         // Same printable NO / hidden BARCODE / DESCRIPTION / Q'TY layout as ERP.

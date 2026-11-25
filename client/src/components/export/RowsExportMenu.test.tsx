@@ -120,7 +120,7 @@ describe("buildRowsExportSheet", () => {
       name: "Stock",
       rows: [
         { code: "A-1", qty: "1234.5", note: "=SUM(A1)" },
-        { code: "B-2", qty: "not a number", note: undefined },
+        { code: "B-2", qty: "—", note: undefined },
       ],
       columns,
       footer: ["Total", 1234.5, null],
@@ -171,6 +171,15 @@ describe("semantic export columns", () => {
     expect(ws.getCell("D6").numFmt).toContain('"€"');
     expect(ws.getCell("D7").numFmt).toBe(ws.getCell("D6").numFmt);
     expect(ws.getCell("D7").value).toBe(125.25);
+  });
+
+  it("preserves a properly grouped legacy numeric value and rejects malformed prefixes", async () => {
+    const { buildRowsExportSheet } = await import("./RowsExportMenu");
+    const sheet = buildRowsExportSheet<Row>({ name: "Grouped", rows: [{ code: "001278", qty: "1,250.50" }], columns });
+    expect(sheet.rows[0].c1).toBe(1250.5);
+    expect(() => buildRowsExportSheet<Row>({ name: "Bad", rows: [{ code: "X", qty: "12USD" }], columns })).toThrow(
+      /Invalid numeric Excel export value/
+    );
   });
 
   it("fails explicitly on malformed typed values instead of silently truncating them", async () => {

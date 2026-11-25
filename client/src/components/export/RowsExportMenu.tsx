@@ -91,18 +91,17 @@ export function useCanExportExcel(resource: AccessControlResource): CanResult {
 
 function toCell(value: RowsExportValue, type: RowsExportColumn<unknown>["type"]): unknown {
   if (value === null || value === undefined || value === "") return null;
-  // Keep the legacy numeric conversion contract until the dedicated data-type migration.
-  if (type === "number") {
-    const parsed = typeof value === "number" ? value : Number.parseFloat(String(value));
-    return Number.isFinite(parsed) ? parsed : null;
-  }
   if (type && type !== "text") {
-    const raw = typeof value === "string" ? value.trim() : value;
+    const trimmed = typeof value === "string" ? value.trim() : value;
+    const raw = typeof trimmed === "string" && /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(trimmed)
+      ? trimmed.replaceAll(",", "")
+      : trimmed;
     const valid =
       typeof raw === "number" ||
       (typeof raw === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw));
     const parsed = valid ? Number(raw) : NaN;
     if (Number.isFinite(parsed) && (type !== "count" || Number.isSafeInteger(parsed))) return parsed;
+    if (type === "number" && typeof raw === "string" && ["", "-", "—", "N/A"].includes(raw)) return null;
     throw new Error("Invalid numeric Excel export value");
   }
   if (type === "text") return String(value);

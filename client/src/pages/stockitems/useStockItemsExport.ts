@@ -72,11 +72,15 @@ export function useStockItemsExport({
         locationName: string;
         sellingPrice: string;
       }[] = pricesRes ? await pricesRes.json() : [];
-      const costDubaiData: { stockItemId: number; costDubai: string }[] = costDubaiRes ? await costDubaiRes.json() : [];
+      const costDubaiData: { stockItemId: number; costDubai: string; costDubaiCurrency?: string | null }[] =
+        costDubaiRes ? await costDubaiRes.json() : [];
       const aliasData: { stockItemId: number; aliasCode: string }[] = await aliasesRes.json();
 
-      const costDubaiMap = new Map<number, string>();
-      for (const cost of costDubaiData) costDubaiMap.set(cost.stockItemId, cost.costDubai);
+      const costDubaiMap = new Map(costDubaiData.map((cost) => [cost.stockItemId, cost]));
+      const knownCostCurrencies = allItems.every((item) => {
+        const cost = costDubaiMap.get(item.id);
+        return cost?.costDubai == null || /^[A-Z][A-Z0-9]{1,9}$/.test(cost.costDubaiCurrency?.trim().toUpperCase() ?? "");
+      });
       const priceMap = new Map<number, Record<string, string>>();
       for (const price of locationPrices) {
         let itemPrices = priceMap.get(price.stockItemId);
@@ -105,10 +109,26 @@ export function useStockItemsExport({
         grade: getGradeName(item.gradeId) || "",
         category: getCategoryName(item.categoryId) || "",
         defaultSellingPrice: allowStockRates ? item.sellingPrice || "0" : null,
-        costDubai: allowStockRates ? (costDubaiMap.get(item.id) ?? null) : null,
+        costDubai: allowStockRates ? (costDubaiMap.get(item.id)?.costDubai ?? null) : null,
+        ...(allowStockRates && knownCostCurrencies
+          ? { costDubaiCurrency: costDubaiMap.get(item.id)?.costDubaiCurrency ?? null }
+          : {}),
         pricesByLocation: allowStockRates ? (priceMap.get(item.id) ?? {}) : {},
         active: item.active ? "Yes" : "No",
       }));
+      const columns = buildStockItemReportColumns(locations).map((column) => {
+        if (column.key === "costDubai" && allowStockRates && knownCostCurrencies) {
+          return { ...column, numberFormat: "unit-price" as const, currencyKey: "costDubaiCurrency" };
+        }
+        if (column.key === "defaultSellingPrice" || column.key.startsWith("location_price__")) {
+          return {
+            ...column,
+            numberFormat: "unit-price" as const,
+            numberFormatOptions: { currencyCode: "USD" },
+          };
+        }
+        return column;
+      });
       await exportOperationalWorkbook({
         title: "Stock Items",
         fileName: "stock-items.xlsx",
@@ -123,7 +143,7 @@ export function useStockItemsExport({
         sheets: [
           {
             name: "Stock Items",
-            columns: buildStockItemReportColumns(locations),
+            columns,
             rows: data,
           },
         ],
