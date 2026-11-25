@@ -26,9 +26,8 @@ import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useSuppliersFilters } from "./suppliers/useSuppliersFilters";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./suppliers/supplierDisplay";
 import {
-  filterLedgerRowsByDate,
-  matchesSupplierDestination,
   supplierLedgerToExportRows,
+  filterSupplierLedgerForExport,
   voucherTabForType,
 } from "./suppliers/ledgerSummaries";
 import type { SupplierDetailTab } from "./suppliers/SupplierDetailDialog";
@@ -185,14 +184,7 @@ export function useSuppliersState() {
       });
       return;
     }
-    const exportRows = filterLedgerRowsByDate(
-      unifiedLedger.filter(
-        (row) =>
-          matchesSupplierDestination(row.destinationCompanyId, destinationFilter) &&
-          (destinationFilter === "all" || row.type !== "opening")
-      ),
-      dateFilter
-    );
+    const exportRows = filterSupplierLedgerForExport(unifiedLedger, destinationFilter, dateFilter);
     if (!exportRows.length) {
       toast({ title: "No transactions to export", description: "Change the destination or date filter." });
       return;

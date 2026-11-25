@@ -28,6 +28,37 @@ const cell = (value: MoneyInput) => toMoney(value).toNumber();
 /** Cents for a worksheet cell, rounded half up from the amount's decimal value. */
 const cents = (value: MoneyInput) => toMoney(value).toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP).toNumber();
 
+const typeLabel: Record<string, string> = {
+  container: "Container",
+  payment: "Payment",
+  fx_out: "FX Out",
+  fx_in: "FX In",
+  commission: "Commission",
+  other_charge: "Other Charge",
+  freight: "Freight",
+};
+const rowTypeFill: Record<string, string> = {
+  container: "FFFAFAFA",
+  payment: "FFE8F5E9",
+  fx_out: "FFFFF8E1",
+  fx_in: "FFE3F2FD",
+  commission: "FFFFF3E0",
+  other_charge: "FFEDE7F6",
+  freight: "FFFFF3E0",
+};
+
+function commissionFormat(currency: string | null | undefined): string {
+  return currency ? excelNumberFormat("money", { currencyCode: currency }) : "#,##0.00";
+}
+
+function styleBrokerSummaryAmounts(row: import("exceljs").Row, currency: string): void {
+  const moneyFmt = excelNumberFormat("money", { currencyCode: currency });
+  for (const column of ["C", "D", "E", "F", "G", "H", "I"]) {
+    row.getCell(column).numFmt = column === "D" ? "#,##0.00" : moneyFmt;
+    row.getCell(column).alignment = { horizontal: "right" };
+  }
+}
+
 export function registerSupplierBrokerStatementRoutes(app: Express) {
   app.get("/api/factory/suppliers/:id/broker-statement", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -73,25 +104,6 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       wb.creator = "ERP System";
       wb.created = new Date();
 
-      const typeLabel: Record<string, string> = {
-        container: "Container",
-        payment: "Payment",
-        fx_out: "FX Out",
-        fx_in: "FX In",
-        commission: "Commission",
-        other_charge: "Other Charge",
-        freight: "Freight",
-      };
-      const rowTypeFill: Record<string, string> = {
-        container: "FFFAFAFA",
-        payment: "FFE8F5E9",
-        fx_out: "FFFFF8E1",
-        fx_in: "FFE3F2FD",
-        commission: "FFFFF3E0",
-        other_charge: "FFEDE7F6",
-        freight: "FFFFF3E0",
-      };
-
       for (const section of data.currencyLedgers) {
         const sectionFmt = excelNumberFormat("money", { currencyCode: section.currencyCode });
         const ws = wb.addWorksheet(section.currencyCode);
@@ -125,10 +137,10 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
           { key: "date", width: 14 },
           { key: "type", width: 14 },
           { key: "description", width: 40 },
-          { key: "amount", width: 18 },
+          { key: "amount", width: 18, style: { numFmt: sectionFmt } },
           { key: "commission", width: 16 },
           { key: "commCcy", width: 14 },
-          { key: "runBal", width: 18 },
+          { key: "runBal", width: 18, style: { numFmt: sectionFmt } },
         ];
 
         for (const row of section.rows) {
@@ -141,11 +153,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
             row.commissionCurrency || "",
             cents(row.runningBalance),
           ]);
-          dr.getCell("D").numFmt = sectionFmt;
-          dr.getCell("E").numFmt = row.commissionCurrency
-            ? excelNumberFormat("money", { currencyCode: row.commissionCurrency })
-            : "#,##0.00";
-          dr.getCell("G").numFmt = sectionFmt;
+          dr.getCell("E").numFmt = commissionFormat(row.commissionCurrency);
           dr.getCell("D").alignment = { horizontal: "right" };
           dr.getCell("E").alignment = { horizontal: "right" };
           dr.getCell("G").alignment = { horizontal: "right" };
@@ -169,9 +177,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
           cell(section.netBalance),
         ]);
         totalsData.font = { bold: true };
-        totalsData.getCell("D").numFmt = sectionFmt;
         totalsData.getCell("E").numFmt = "#,##0.00";
-        totalsData.getCell("G").numFmt = sectionFmt;
         ["D", "E", "G"].forEach((col) => {
           totalsData.getCell(col).alignment = { horizontal: "right" };
         });
@@ -211,12 +217,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
           cell(section.netBalance),
         ]);
         // Colour FX Out red, FX In green for clarity
-        ["C", "D", "E", "F", "G", "H", "I"].forEach((col) => {
-          dr.getCell(col).numFmt = col === "D"
-            ? "#,##0.00"
-            : excelNumberFormat("money", { currencyCode: section.currencyCode });
-          dr.getCell(col).alignment = { horizontal: "right" };
-        });
+        styleBrokerSummaryAmounts(dr, section.currencyCode);
         const fxOutVal = cell(section.totalFxOut);
         const fxInVal = cell(section.totalFxIn);
         const freightVal = cell(section.totalFreight);

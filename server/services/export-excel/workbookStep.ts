@@ -5,6 +5,24 @@ import { logger } from "../../lib/logger";
 import { addSheet } from "./sheet-helpers";
 import { qStream, assertExportDate } from "./workbookHelpers";
 
+function createSheetFetcher(wb: ExcelJS.Workbook, summaryRows: [string, number][], dateParams: string[]) {
+  async function fetch1(sheetName: string, sql: string): Promise<void> {
+    // Only queries that contain a date filter reference the bound date values.
+    let numericColumns: ReadonlySet<string> | undefined;
+    const rows = await qStream(sql, /\$\d/.test(sql) ? dateParams : [], (columns) => {
+      numericColumns = columns;
+    });
+    try {
+      addSheet(wb, sheetName, rows, numericColumns);
+    } catch (sheetErr: unknown) {
+      logger.warn(`[FullExport] Sheet failed: ${sheetName} - ${getErrorMessage(sheetErr)}`);
+    }
+    summaryRows.push([sheetName, rows.length]);
+    // rows goes out of scope here — GC can reclaim it before next fetch
+  }
+  return fetch1;
+}
+
 export async function workbookStep({
   companyId,
   fromDate,
@@ -43,20 +61,7 @@ export async function workbookStep({
   summaryWs.getColumn(2).width = 18;
   // Content is written after all data sheets are fetched (summaryRows must be complete).
 
-  async function fetch1(sheetName: string, sql: string): Promise<void> {
-    // Only queries that contain a date filter reference the bound date values.
-    let numericColumns: ReadonlySet<string> | undefined;
-    const rows = await qStream(sql, /\$\d/.test(sql) ? dateParams : [], (columns) => {
-      numericColumns = columns;
-    });
-    try {
-      addSheet(wb, sheetName, rows, numericColumns);
-    } catch (sheetErr: unknown) {
-      logger.warn(`[FullExport] Sheet failed: ${sheetName} - ${getErrorMessage(sheetErr)}`);
-    }
-    summaryRows.push([sheetName, rows.length]);
-    // rows goes out of scope here — GC can reclaim it before next fetch
-  }
+  const fetch1 = createSheetFetcher(wb, summaryRows, dateParams);
 
   // ── Company ────────────────────────────────────────────────────────────────
   await fetch1("Company Info", `SELECT * FROM companies WHERE id = ${cid}`);

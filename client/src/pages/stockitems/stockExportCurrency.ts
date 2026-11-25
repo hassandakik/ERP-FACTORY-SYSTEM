@@ -35,3 +35,31 @@ export function formatStockPriceColumns(
     return column;
   });
 }
+
+export function indexStockExportMetadata(
+  locationPrices: readonly { stockItemId: number; locationId: number; sellingPrice: string }[],
+  aliasData: readonly { stockItemId: number; aliasCode: string }[]
+) {
+  const priceMap = new Map<number, Record<string, string>>();
+  for (const price of locationPrices) {
+    let itemPrices = priceMap.get(price.stockItemId);
+    if (!itemPrices) {
+      itemPrices = {};
+      priceMap.set(price.stockItemId, itemPrices);
+    }
+    itemPrices[String(price.locationId)] = price.sellingPrice;
+  }
+  const aliasMap = new Map<number, string[]>();
+  for (const alias of aliasData) {
+    if (!aliasMap.has(alias.stockItemId)) aliasMap.set(alias.stockItemId, []);
+    aliasMap.get(alias.stockItemId)!.push(alias.aliasCode);
+  }
+  return { priceMap, aliasMap };
+}
+
+export function stockCostFields(cost: CostDubaiRow | undefined, allow: boolean, knownCurrencies: boolean) {
+  return {
+    costDubai: allow ? (cost?.costDubai ?? null) : null,
+    ...(allow && knownCurrencies ? { costDubaiCurrency: cost?.costDubaiCurrency ?? null } : {}),
+  };
+}

@@ -128,11 +128,6 @@ export default function Agents() {
       toast({ title: "No data to export", variant: "destructive" });
       return;
     }
-    // Include FX rate note when exporting in a converted currency.
-    const fxNote =
-      isMultiCurrency && displayCurrency && exchangeRate
-        ? `Displayed in ${selectedCurrency}; 1 ${baseCurrency} = ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${displayCurrency}`
-        : null;
     // Load the spreadsheet implementation only when the user exports; it is not needed to open the ledger.
     const { exportProjectedAgentStatement } = await import("./agents/agentStatementExcel");
     await exportProjectedAgentStatement(
@@ -140,11 +135,9 @@ export default function Agents() {
         account: selectedAccount,
         vouchersWithBalance,
         openingBalance,
-        fxNote: selectedFxWallet
-          ? `Agent native balance: EUR ${selectedFxWallet.state.eur}; USD ${selectedFxWallet.state.usd}; current USD equivalent ${selectedFxWallet.currentUsd ?? "rate missing"}. Historical voucher entries remain in USD.`
-          : fxNote,
+        wallet: selectedFxWallet,
       },
-      { selectedCurrency, baseCurrency, displayCurrency, exchangeRate }
+      { selectedCurrency, baseCurrency, displayCurrency, exchangeRate, isMultiCurrency }
     );
     toast({ title: "Exported successfully" });
   };

@@ -84,12 +84,28 @@ export async function exportAgentStatementExcel(
   await writeFile(wb, `Agent_Statement_${account.name.replace(/[\\/*?[\]:]/g, "_").substring(0, 40)}.xlsx`);
 }
 
+interface AgentExportWallet {
+  state: { eur: string; usd: string };
+  currentUsd: string | null;
+}
+
+function agentFxNote(state: CurrencyDisplayState & { isMultiCurrency: boolean }, wallet?: AgentExportWallet): string | null {
+  if (wallet) {
+    return `Agent native balance: EUR ${wallet.state.eur}; USD ${wallet.state.usd}; current USD equivalent ${wallet.currentUsd ?? "rate missing"}. Historical voucher entries remain in USD.`;
+  }
+  const { selectedCurrency, baseCurrency, displayCurrency, exchangeRate, isMultiCurrency } = state;
+  return isMultiCurrency && displayCurrency && exchangeRate
+    ? `Displayed in ${selectedCurrency}; 1 ${baseCurrency} = ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${displayCurrency}`
+    : null;
+}
+
 export async function exportProjectedAgentStatement(
-  context: Omit<AgentStatementExcelContext, "projectAmount">,
-  state: CurrencyDisplayState
+  context: Omit<AgentStatementExcelContext, "projectAmount" | "fxNote"> & { wallet?: AgentExportWallet },
+  state: CurrencyDisplayState & { isMultiCurrency: boolean }
 ): Promise<void> {
   const rows = buildAgentStatementExcelRows({
     ...context,
+    fxNote: agentFxNote(state, context.wallet),
     projectAmount: (value) => resolveUsdDisplayAmount(state, value).amount,
   });
   await exportAgentStatementExcel(context.account, rows, resolveUsdDisplayAmount(state, 0).currency);
