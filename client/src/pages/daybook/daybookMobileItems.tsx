@@ -100,6 +100,7 @@ export function buildDaybookMobileItems({
       mobileItems.push(
         <div
           key={`m-${rid}`}
+          data-history-row={rid}
           data-testid={`row-offload-mobile-${o.id}`}
           className="flex items-center gap-3 px-3 py-2.5 border-b active:bg-muted/30"
         >
@@ -157,6 +158,7 @@ export function buildDaybookMobileItems({
       mobileItems.push(
         <div
           key={`m-${dvid}`}
+          data-history-row={dvid}
           data-testid={`row-voucher-mobile-${voucher.id}`}
           className={cn(
             "flex items-center gap-3 px-3 py-2.5 border-b",
