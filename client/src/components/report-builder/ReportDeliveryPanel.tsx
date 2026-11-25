@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,6 +10,8 @@ import {
   type DeliveryState,
 } from "@shared/reportBuilder/deliveryCommands";
 import type { z } from "zod";
+import { useReportPanelWork, type ReportPanelWork } from "./useReportPanelWork";
+
 export interface RecipientSummary {
   id: string;
   name: string;
@@ -39,55 +41,24 @@ type Target =
   | { kind: "manual"; runId: string }
   | { kind: "schedule"; templateId: string; scheduleId: string; updatedAt: string; enabled: boolean }
   | { kind: "allowlist" };
-export function ReportDeliveryPanel({
-  adapter,
-  target,
-  disabled,
-  onScheduleChanged,
-}: {
+
+type Props = {
   adapter: ReportDeliveryUiAdapter;
   target: Target;
   disabled: boolean;
   onScheduleChanged?: () => void;
-}) {
-  const [rows, setRows] = useState<RecipientSummary[]>([]),
-    [next, setNext] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string[]>([]),
-    [loaded, setLoaded] = useState(target.kind !== "schedule");
+};
+
+function useDeliveryData({adapter, target}: Props, panel: ReportPanelWork) {
+  const [rows, setRows] = useState<RecipientSummary[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState(target.kind !== "schedule");
   const [deliveries, setDeliveries] = useState<DeliverySummary[]>([]);
-  const [name, setName] = useState(""),
-    [chat, setChat] = useState(""),
-    [kind, setKind] = useState<"individual" | "group">("individual");
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [notice, setNotice] = useState("");
-  const locked = useRef(false),
-    alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  async function work(fn: () => Promise<void>) {
-    if (disabled || locked.current) return;
-    locked.current = true;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await fn();
-    } catch {
-      if (alive.current) setError("Request failed. Refresh permissions and current records before retrying.");
-    } finally {
-      locked.current = false;
-      if (alive.current) setBusy(false);
-    }
-  }
   async function list(after?: string) {
     const result = await adapter.listRecipients({ after, limit: 50 });
     if (result.items.length > 50) throw Error("Recipient limit");
-    if (alive.current) {
+    if (panel.alive.current) {
       setRows(result.items);
       setNext(result.next);
     }
@@ -96,210 +67,181 @@ export function ReportDeliveryPanel({
     if (target.kind !== "manual") return;
     const items = await adapter.listDeliveries({ runId: target.runId });
     if (items.length > 50) throw Error("Delivery limit");
-    if (alive.current) setDeliveries(items);
+    if (panel.alive.current) setDeliveries(items);
   }
   async function refresh() {
     await list();
-    if (target.kind === "schedule") {
-      const ids = await adapter.listScheduleRecipients({
-        templateId: target.templateId,
-        scheduleId: target.scheduleId,
-      });
-      if (ids.length > 50 || new Set(ids).size !== ids.length) throw Error("Recipient list invalid");
-      if (alive.current) {
-        setSelected(ids);
-        setLoaded(true);
-      }
-    } else if (target.kind === "manual") await refreshDeliveries();
+    if (target.kind === "manual") await refreshDeliveries();
+    if (target.kind !== "schedule") return;
+    const ids = await adapter.listScheduleRecipients({ templateId: target.templateId, scheduleId: target.scheduleId });
+    if (ids.length > 50 || new Set(ids).size !== ids.length) throw Error("Recipient list invalid");
+    if (panel.alive.current) {
+      setSelected(ids);
+      setLoaded(true);
+    }
   }
-  function submit() {
-    void work(async () => {
-      if (target.kind === "manual") {
-        await adapter.queueManual(queueManualDeliverySchema.parse({ runId: target.runId, recipientIds: selected }));
-        if (alive.current) {
-          setSelected([]);
-          setNotice("Delivery request queued, not yet accepted.");
-        }
-        await refreshDeliveries();
-      } else if (target.kind === "schedule" && !target.enabled && loaded) {
-        await adapter.setScheduleRecipients(
-          setScheduleRecipientsSchema.parse({
-            templateId: target.templateId,
-            scheduleId: target.scheduleId,
-            expectedUpdatedAt: target.updatedAt,
-            recipientIds: selected,
-          })
-        );
-        if (alive.current) {
-          setLoaded(false);
-          setNotice("Schedule recipients saved.");
-          onScheduleChanged?.();
-        }
+  return {rows, next, selected, setSelected, loaded, setLoaded, deliveries, list, refresh, refreshDeliveries};
+}
+
+type DeliveryData = ReturnType<typeof useDeliveryData>;
+
+function submitSelection(props: Props, data: DeliveryData, panel: ReportPanelWork) {
+  const {target, adapter, onScheduleChanged} = props;
+  return panel.work(async () => {
+    if (target.kind === "manual") {
+      await adapter.queueManual(queueManualDeliverySchema.parse({ runId: target.runId, recipientIds: data.selected }));
+      if (panel.alive.current) {
+        data.setSelected([]);
+        panel.setNotice("Delivery request queued, not yet accepted.");
       }
+      await data.refreshDeliveries();
+    } else if (target.kind === "schedule" && !target.enabled && data.loaded) {
+      await adapter.setScheduleRecipients(setScheduleRecipientsSchema.parse({
+        templateId: target.templateId, scheduleId: target.scheduleId,
+        expectedUpdatedAt: target.updatedAt, recipientIds: data.selected,
+      }));
+      if (panel.alive.current) {
+        data.setLoaded(false);
+        panel.setNotice("Schedule recipients saved.");
+        onScheduleChanged?.();
+      }
+    }
+  });
+}
+
+function RecipientRow({row, props, data, panel}: {row: RecipientSummary; props: Props; data: DeliveryData; panel: ReportPanelWork}) {
+  const {target, adapter} = props;
+  const allowlist = target.kind === "allowlist";
+  const selectionLocked = target.kind === "schedule" && target.enabled;
+  function toggle(checked: boolean) {
+    data.setSelected(previous => checked ? [...previous, row.id].slice(0, 50) : previous.filter(id => id !== row.id));
+  }
+  function approve() {
+    void panel.work(async () => {
+      await adapter.setRecipientEnabled(setRecipientEnabledSchema.parse({
+        recipientId: row.id, expectedUpdatedAt: row.updatedAt, enabled: !row.enabled,
+      }));
+      await data.list();
     });
   }
   return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      {!allowlist && (
+        <input type="checkbox" aria-label={"Select " + row.name}
+          disabled={!data.loaded || !row.enabled || selectionLocked}
+          checked={data.selected.includes(row.id)} onChange={e => toggle(e.target.checked)} />
+      )}
+      <span className="flex-1">
+        {row.name} · {row.kind} · {row.chatId} · {row.enabled ? "Approved" : "Disabled"}
+      </span>
+      {allowlist && <Button type="button" size="sm" variant="outline" onClick={approve}>{row.enabled ? "Disable" : "Approve"}</Button>}
+    </div>
+  );
+}
+
+function CreateRecipientForm({adapter, data, panel}: {adapter: ReportDeliveryUiAdapter; data: DeliveryData; panel: ReportPanelWork}) {
+  const [name, setName] = useState("");
+  const [chat, setChat] = useState("");
+  const [kind, setKind] = useState<"individual" | "group">("individual");
+  function create() {
+    void panel.work(async () => {
+      await adapter.createRecipient(createRecipientSchema.parse({ name, kind, chatId: chat.trim() }));
+      if (panel.alive.current) {
+        setName("");
+        setChat("");
+        panel.setNotice("Recipient created disabled.");
+      }
+      await data.list();
+    });
+  }
+  return (
+    <div className="space-y-2 border-t pt-2">
+      <Input aria-label="Recipient name" value={name} maxLength={200} onChange={e => setName(e.target.value)} />
+      <select aria-label="Recipient type" className="w-full rounded border bg-background p-2" value={kind}
+        onChange={e => setKind(e.target.value === "group" ? "group" : "individual")}>
+        <option value="individual">Individual</option>
+        <option value="group">Group</option>
+      </select>
+      <Input aria-label="Exact WhatsApp chat ID" placeholder={kind === "group" ? "Group ID@g.us" : "Number@c.us"}
+        value={chat} onChange={e => setChat(e.target.value)} />
+      <Button type="button" disabled={!name.trim() || !chat.trim()} onClick={create}>Add disabled recipient</Button>
+    </div>
+  );
+}
+
+function SelectedRecipients({props, data, panel}: {props: Props; data: DeliveryData; panel: ReportPanelWork}) {
+  const {target} = props;
+  const locked = target.kind === "schedule" && target.enabled;
+  const manual = target.kind === "manual";
+  return (
+    <>
+      <p className="text-sm">{data.selected.length} selected across pages.</p>
+      {data.selected.map(id => (
+        <div className="flex items-center justify-between text-xs" key={id}>
+          <span>{data.rows.find(r => r.id === id)?.name ?? id}</span>
+          <Button type="button" size="sm" variant="ghost" disabled={locked}
+            onClick={() => data.setSelected(previous => previous.filter(v => v !== id))}>Remove</Button>
+        </div>
+      ))}
+      <Button type="button" disabled={!data.loaded || (manual && !data.selected.length) || locked}
+        onClick={() => void submitSelection(props, data, panel)}>
+        {manual ? "Queue selected deliveries" : "Save recipient list"}
+      </Button>
+    </>
+  );
+}
+
+function DeliveryStatus({props, data, panel}: {props: Props; data: DeliveryData; panel: ReportPanelWork}) {
+  const {target, adapter} = props;
+  if (target.kind !== "manual") return null;
+  return (
+    <>
+      {data.deliveries.map(d => (
+        <div className="space-y-1 rounded border p-2 text-sm" key={d.id}>
+          <p>{data.rows.find(r => r.id === d.recipientId)?.name ?? d.recipientId} · {d.state}</p>
+          {d.providerMessageId && <p className="break-all text-xs">Provider ID: {d.providerMessageId}</p>}
+          {d.state === "uncertain" && <p>Verify the outcome in WhatsApp. Automatic retry is blocked.</p>}
+          {d.state === "failed" && (
+            <Button type="button" size="sm" variant="outline" onClick={() => void panel.work(async () => {
+              await adapter.retry(retryDeliverySchema.parse({ runId: target.runId, deliveryId: d.id }));
+              await data.refreshDeliveries();
+            })}>Request retry</Button>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+const titles = {
+  allowlist: "Approved WhatsApp recipients",
+  schedule: "Schedule recipients",
+  manual: "WhatsApp report delivery",
+} as const;
+
+export function ReportDeliveryPanel(props: Props) {
+  const panel = useReportPanelWork(props.disabled, "Request failed. Refresh permissions and current records before retrying.");
+  const data = useDeliveryData(props, panel);
+  const {target, adapter} = props;
+  return (
     <div className="space-y-3 rounded border p-3">
-      <h3 className="font-medium">
-        {target.kind === "allowlist"
-          ? "Approved WhatsApp recipients"
-          : target.kind === "schedule"
-            ? "Schedule recipients"
-            : "WhatsApp report delivery"}
-      </h3>
+      <h3 className="font-medium">{titles[target.kind]}</h3>
       <p className="text-xs text-muted-foreground">
         Only approved recipients can receive the exact validated workbook. Provider acceptance is not confirmation of
         delivery.
       </p>
-      <fieldset disabled={disabled || busy} className="space-y-2">
-        <Button type="button" variant="outline" onClick={() => void work(refresh)}>
+      <fieldset disabled={props.disabled || panel.busy} className="space-y-2">
+        <Button type="button" variant="outline" onClick={() => void panel.work(data.refresh)}>
           Refresh recipients{target.kind === "manual" ? " and delivery status" : ""}
         </Button>
-        {next && (
-          <Button type="button" variant="outline" onClick={() => void work(() => list(next))}>
-            Next recipients
-          </Button>
-        )}
-        {rows.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
-            {target.kind !== "allowlist" && (
-              <input
-                type="checkbox"
-                aria-label={"Select " + r.name}
-                disabled={!loaded || !r.enabled || (target.kind === "schedule" && target.enabled)}
-                checked={selected.includes(r.id)}
-                onChange={(e) =>
-                  setSelected(
-                    e.target.checked ? [...selected, r.id].slice(0, 50) : selected.filter((id) => id !== r.id)
-                  )
-                }
-              />
-            )}
-            <span className="flex-1">
-              {r.name} · {r.kind} · {r.chatId} · {r.enabled ? "Approved" : "Disabled"}
-            </span>
-            {target.kind === "allowlist" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  void work(async () => {
-                    await adapter.setRecipientEnabled(
-                      setRecipientEnabledSchema.parse({
-                        recipientId: r.id,
-                        expectedUpdatedAt: r.updatedAt,
-                        enabled: !r.enabled,
-                      })
-                    );
-                    await list();
-                  })
-                }
-              >
-                {r.enabled ? "Disable" : "Approve"}
-              </Button>
-            )}
-          </div>
-        ))}
-        {target.kind === "allowlist" ? (
-          <div className="space-y-2 border-t pt-2">
-            <Input aria-label="Recipient name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
-            <select
-              aria-label="Recipient type"
-              className="w-full rounded border bg-background p-2"
-              value={kind}
-              onChange={(e) => setKind(e.target.value === "group" ? "group" : "individual")}
-            >
-              <option value="individual">Individual</option>
-              <option value="group">Group</option>
-            </select>
-            <Input
-              aria-label="Exact WhatsApp chat ID"
-              placeholder={kind === "group" ? "Group ID@g.us" : "Number@c.us"}
-              value={chat}
-              onChange={(e) => setChat(e.target.value)}
-            />
-            <Button
-              type="button"
-              disabled={!name.trim() || !chat.trim()}
-              onClick={() =>
-                void work(async () => {
-                  await adapter.createRecipient(createRecipientSchema.parse({ name, kind, chatId: chat.trim() }));
-                  if (alive.current) {
-                    setName("");
-                    setChat("");
-                    setNotice("Recipient created disabled.");
-                  }
-                  await list();
-                })
-              }
-            >
-              Add disabled recipient
-            </Button>
-          </div>
-        ) : (
-          <>
-            <p className="text-sm">{selected.length} selected across pages.</p>
-            {selected.map((id) => (
-              <div className="flex items-center justify-between text-xs" key={id}>
-                <span>{rows.find((r) => r.id === id)?.name ?? id}</span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={target.kind === "schedule" && target.enabled}
-                  onClick={() => setSelected(selected.filter((v) => v !== id))}
-                >
-                  Remove
-                </Button>
-              </div>
-            ))}
-            <Button
-              type="button"
-              disabled={
-                !loaded ||
-                (target.kind === "manual" && !selected.length) ||
-                (target.kind === "schedule" && target.enabled)
-              }
-              onClick={submit}
-            >
-              {target.kind === "manual" ? "Queue selected deliveries" : "Save recipient list"}
-            </Button>
-          </>
-        )}
-        {target.kind === "manual" &&
-          deliveries.map((d) => (
-            <div className="space-y-1 rounded border p-2 text-sm" key={d.id}>
-              <p>
-                {rows.find((r) => r.id === d.recipientId)?.name ?? d.recipientId} · {d.state}
-              </p>
-              {d.providerMessageId && <p className="break-all text-xs">Provider ID: {d.providerMessageId}</p>}
-              {d.state === "uncertain" && <p>Verify the outcome in WhatsApp. Automatic retry is blocked.</p>}
-              {d.state === "failed" && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    void work(async () => {
-                      await adapter.retry(retryDeliverySchema.parse({ runId: target.runId, deliveryId: d.id }));
-                      await refreshDeliveries();
-                    })
-                  }
-                >
-                  Request retry
-                </Button>
-              )}
-            </div>
-          ))}
+        {data.next && <Button type="button" variant="outline" onClick={() => void panel.work(() => data.list(data.next!))}>Next recipients</Button>}
+        {data.rows.map(row => <RecipientRow key={row.id} row={row} props={props} data={data} panel={panel} />)}
+        {target.kind === "allowlist" ? <CreateRecipientForm adapter={adapter} data={data} panel={panel} /> : <SelectedRecipients props={props} data={data} panel={panel} />}
+        <DeliveryStatus props={props} data={data} panel={panel} />
       </fieldset>
-      {busy && <p role="status">Working…</p>}
-      {notice && <p role="status">{notice}</p>}
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
+      {panel.busy && <p role="status">Working…</p>}
+      {panel.notice && <p role="status">{panel.notice}</p>}
+      {panel.error && <p role="alert" className="text-destructive">{panel.error}</p>}
     </div>
   );
 }
