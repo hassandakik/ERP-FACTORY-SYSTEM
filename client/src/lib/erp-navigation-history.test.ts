@@ -101,4 +101,54 @@ describe("ERP navigation history", () => {
     window.history.replaceState(window.history.state, "", "/properties/units");
     expect(canGoBackToPreviousErpLocation()).toBe(false);
   });
+  it("returns to the actual Factory origin, preserving query and hash", () => {
+    cleanup?.();
+    window.history.replaceState({}, "", "/factory/invoicing?tab=pending#row-42");
+    cleanup = installErpNavigationHistory("user:company");
+    main.scrollTop = 325;
+    window.history.pushState({}, "", "/factory/invoices/42");
+    window.history.pushState({}, "", "/factory/invoices/42/verify");
+    expect(window.history.state.__erpNavigation).toMatchObject({
+      mode: "factory",
+      from: "/factory/invoices/42",
+    });
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    expect(goBackToPreviousErpLocation()).toBe(true);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not treat an ERP-to-Factory switch as an eligible Back entry", () => {
+    cleanup?.();
+    cleanup = installErpNavigationHistory("user:company");
+    window.history.pushState({}, "", "/factory/daybook");
+    expect(canGoBackToPreviousErpLocation()).toBe(false);
+    window.history.pushState({}, "", "/factory/invoices");
+    expect(canGoBackToPreviousErpLocation()).toBe(true);
+  });
+
+  it("invalidates old history after a company switch or fresh installation", () => {
+    cleanup?.();
+    cleanup = installErpNavigationHistory("user:company-a");
+    window.history.pushState({}, "", "/stock-query/77");
+    const previousState = window.history.state;
+    expect(canGoBackToPreviousErpLocation()).toBe(true);
+    cleanup();
+    cleanup = installErpNavigationHistory("user:company-b");
+    expect(canGoBackToPreviousErpLocation()).toBe(false);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: previousState }));
+    expect(consumeErpScrollRestore()).toBeNull();
+  });
+
+  it("upgrades Factory Back controls to the same history action", () => {
+    cleanup?.();
+    window.history.replaceState({}, "", "/factory/daybook?date=2026-11-25");
+    cleanup = installErpNavigationHistory("user:company");
+    window.history.pushState({}, "", "/factory/voucher/42");
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const button = document.createElement("button");
+    button.dataset.testid = "button-back";
+    document.body.appendChild(button);
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
 });
