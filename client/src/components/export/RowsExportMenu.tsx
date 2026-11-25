@@ -9,6 +9,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { accessQueryPolicy } from "@/lib/queryPolicies";
 import { exportFileName, type ExportFileNameOptions } from "@/lib/exportFile";
 import type { AccessControlResource } from "@shared/accessControlV2";
+import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
+import type { ExcelNumberFormatKind, ExcelNumberFormatOptions } from "@shared/universal-excel/numberFormats";
 
 export type RowsExportValue = string | number | boolean | null | undefined;
 
@@ -16,8 +18,12 @@ export interface RowsExportColumn<Row> {
   header: string;
   // Method syntax keeps sheets of different row types assignable to `extraSheets`.
   value(row: Row): RowsExportValue;
-  /** "number" keeps the cell numeric in Excel; everything else is written as shown. */
-  type?: "text" | "number";
+  /** Legacy number stays decimal; explicit kinds distinguish counts, money and FX. */
+  type?: "text" | "number" | ExcelNumberFormatKind;
+  numberFormatOptions?: ExcelNumberFormatOptions;
+  /** Actual currency of each row in a mixed-currency money column. */
+  currency?(row: Row): string | null | undefined;
+  footerCurrencyCode?: string;
 }
 
 export interface RowsExportSheet<Row> {
@@ -39,6 +45,8 @@ export interface RowsExportMenuProps<Row> {
   /** Further tables on the same page, written as extra worksheets. */
   extraSheets?: readonly RowsExportSheet<unknown>[];
   sheetName?: string;
+  /** Only set if unqualified monetary columns share this actual currency. */
+  currencyCode?: string;
   /** Business resource the page belongs to; export is checked against it. */
   resource: AccessControlResource;
   /** Reported period, used in the file name. */
@@ -81,35 +89,56 @@ export function useCanExportExcel(resource: AccessControlResource): CanResult {
   });
 }
 
-function toCell(value: RowsExportValue, numeric: boolean): unknown {
+function toCell(value: RowsExportValue, type: RowsExportColumn<unknown>["type"]): unknown {
   if (value === null || value === undefined || value === "") return null;
-  if (numeric) {
-    const parsed = typeof value === "number" ? value : Number.parseFloat(String(value));
-    return Number.isFinite(parsed) ? parsed : null;
+  if (type && type !== "text") {
+    const raw = typeof value === "string" ? value.trim() : value;
+    const valid =
+      typeof raw === "number" ||
+      (typeof raw === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw));
+    const parsed = valid ? Number(raw) : NaN;
+    if (Number.isFinite(parsed) && (type !== "count" || Number.isSafeInteger(parsed))) return parsed;
+    if (type === "number") return null;
+    throw new Error("Invalid numeric Excel export value");
   }
+  if (type === "text") return String(value);
   return typeof value === "number" || typeof value === "boolean" ? value : String(value);
+}
+
+function columnType(type: RowsExportColumn<unknown>["type"]): UniversalExcelColumn["type"] {
+  if (type === "count") return "integer";
+  if (type === "money" || type === "unit-price") return "money";
+  if (type === "percentage" || type === "text") return type;
+  return type ? "decimal" : "auto";
 }
 
 /** Converts page rows into a strict universal-Excel table sheet (exported for tests). */
 export function buildRowsExportSheet<Row>(sheet: RowsExportSheet<Row>) {
-  const columns = sheet.columns.map((column, index) => ({
+  const columns: UniversalExcelColumn[] = sheet.columns.map((column, index) => ({
     key: `c${index}`,
     header: column.header,
-    type: column.type === "number" ? ("decimal" as const) : ("auto" as const),
-    width: column.type === "number" ? 14 : 22,
+    type: columnType(column.type),
+    width:
+      column.type === "money" || column.type === "unit-price" ? 20 : column.type && column.type !== "text" ? 16 : 22,
+    numberFormat: column.type === "number" || column.type === "text" ? undefined : column.type,
+    numberFormatOptions: column.numberFormatOptions,
+    currencyKey: column.currency ? `c${index}_currency` : undefined,
   }));
   const rows = sheet.rows.map((row) => {
     const record: Record<string, unknown> = {};
     sheet.columns.forEach((column, index) => {
-      record[`c${index}`] = toCell(column.value(row), column.type === "number");
+      record[`c${index}`] = toCell(column.value(row), column.type);
+      if (column.currency) record[`c${index}_currency`] = column.currency(row);
     });
     return record;
   });
-  const footer = sheet.footer
-    ? Object.fromEntries(
-        sheet.columns.map((column, index) => [`c${index}`, toCell(sheet.footer?.[index], column.type === "number")])
-      )
-    : undefined;
+  const footer: Record<string, unknown> | undefined = sheet.footer ? {} : undefined;
+  if (footer) {
+    sheet.columns.forEach((column, index) => {
+      footer[`c${index}`] = toCell(sheet.footer?.[index], column.type);
+      if (column.currency) footer[`c${index}_currency`] = column.footerCurrencyCode;
+    });
+  }
   return { name: sheet.name, columns, rows, footer };
 }
 
@@ -144,6 +173,7 @@ export function RowsExportMenu<Row>({
   footer,
   extraSheets = [],
   sheetName,
+  currencyCode,
   resource,
   period,
   filters,
@@ -173,6 +203,7 @@ export function RowsExportMenu<Row>({
         title,
         fileName: exportFileName(title, "xlsx", period ?? {}),
         filters,
+        currencyCode,
         sheets: [
           mainSheet,
           ...extraSheets.map((sheet) =>
