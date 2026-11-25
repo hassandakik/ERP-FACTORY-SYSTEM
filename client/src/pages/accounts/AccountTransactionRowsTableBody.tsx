@@ -106,6 +106,7 @@ export function AccountTransactionRowsTableBody({
         return (
           <TableRow
             key={`${v.voucherId}-${v.entryId}`}
+            data-history-row={`${v.voucherId}-${v.entryId}`}
             className={
               isReference
                 ? "bg-muted/15 border-b border-border/40 last:border-0"
