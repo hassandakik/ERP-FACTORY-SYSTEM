@@ -9,6 +9,7 @@ type ErpHistoryMeta = {
   from: string | null;
   entryUrl: string;
   scrollTop: number;
+  entryId?: string;
 };
 
 const ERP_HISTORY_STATE_KEY = "__erpNavigation";
@@ -18,6 +19,7 @@ const ERP_BACK_CONTROL_SELECTOR =
 let installCount = 0;
 let workspaceScope: string | undefined;
 let scopeGeneration = 0;
+let nextEntryId = 0;
 let trackFactory = false;
 let originalPushState: History["pushState"] | null = null;
 let originalReplaceState: History["replaceState"] | null = null;
@@ -83,6 +85,7 @@ function persistCurrentEntryScroll(): void {
     version: 1,
     mode: currentMode(),
     scope: workspaceScope,
+    entryId: existing?.entryId ?? String(++nextEntryId),
     from: existing?.mode === currentMode() && existing.entryUrl === entryUrl ? existing.from : null,
     entryUrl,
     scrollTop: getMainScrollTop(),
@@ -100,6 +103,7 @@ function markCurrentEntry(): void {
     version: 1,
     mode: currentMode(),
     scope: workspaceScope,
+    entryId: existing?.entryId ?? String(++nextEntryId),
     from: existing?.mode === currentMode() && existing.entryUrl === entryUrl ? existing.from : null,
     entryUrl,
     scrollTop: existing?.scrollTop ?? getMainScrollTop(),
@@ -149,6 +153,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
       version: 1,
       mode: modeForUrl(entryUrl),
       scope: workspaceScope,
+      entryId: String(++nextEntryId),
       from:
         originMeta?.entryUrl === origin &&
         isTrackedMode(modeForUrl(entryUrl)) &&
@@ -169,6 +174,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
       version: 1,
       mode: modeForUrl(entryUrl),
       scope: workspaceScope,
+      entryId: existing?.mode === modeForUrl(entryUrl) ? (existing.entryId ?? String(++nextEntryId)) : String(++nextEntryId),
       from: existing?.mode === modeForUrl(entryUrl) ? existing.from : null,
       entryUrl,
       scrollTop: getMainScrollTop(),
@@ -252,4 +258,12 @@ export function consumeErpScrollRestore(): number | null {
   const value = pendingScrollRestore;
   pendingScrollRestore = null;
   return value;
+}
+
+/** Opaque key for browsing-only state. Never reuse across company sessions. */
+export function getWorkspaceHistoryEntryKey(): string | null {
+  if (typeof window === "undefined" || !workspaceScope || !isTrackedMode(currentMode())) return null;
+  const meta = readMeta();
+  if (!meta?.entryId || meta.entryUrl !== currentRelativeUrl()) return null;
+  return `${workspaceScope}:${meta.entryId}`;
 }
