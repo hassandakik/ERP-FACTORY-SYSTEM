@@ -1,4 +1,4 @@
-# Temporary read-only development bundle; remove before final merge.
+# Temporary branch-only diagnostics; remove before final merge.
 name: Report Builder Workbench
 
 on:
@@ -16,9 +16,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  bundle:
+  diagnostics:
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    env:
+      NODE_ENV: test
+      ENABLE_SCHEDULERS: "false"
+      REPORT_BUILDER_ENABLED: "false"
+      REPORT_BUILDER_SCHEDULER_ENABLED: "false"
+      REPORT_BUILDER_DELIVERY_ENABLED: "false"
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a
@@ -36,27 +45,68 @@ jobs:
           cache: npm
       - name: Install locked development dependencies
         run: npm ci --no-audit --bin-links=true
-      - name: Export public source and isolated development toolchain
+      - name: Summarize prior failing verification jobs
         env:
-          EXPORT_DIR: ${{ runner.temp }}/report-builder-workbench
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          mkdir -p "$EXPORT_DIR"
-          git rev-parse HEAD origin/main "$(git merge-base HEAD origin/main)" > "$EXPORT_DIR/revisions.txt"
-          git archive --format=tar.gz HEAD > "$EXPORT_DIR/feature-source.tar.gz"
-          git archive --format=tar.gz origin/main > "$EXPORT_DIR/main-source.tar.gz"
-          git archive --format=tar.gz "$(git merge-base HEAD origin/main)" > "$EXPORT_DIR/base-source.tar.gz"
-          # Only tracked public source and locked tools are exported. No .git,
-          # runner environment, credentials, database, customer files or secrets.
-          tar -czf "$EXPORT_DIR/dependencies.tar.gz" node_modules
-          cp "$(command -v node)" "$EXPORT_DIR/node"
-          sha256sum "$EXPORT_DIR"/*.tar.gz "$EXPORT_DIR/node" > "$EXPORT_DIR/SHA256SUMS"
-          du -h "$EXPORT_DIR"/*
-      - name: Upload temporary verification inputs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: report-builder-workbench
-          path: ${{ runner.temp }}/report-builder-workbench
-          retention-days: 1
-          compression-level: 0
-          if-no-files-found: error
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          repo = os.environ['GITHUB_REPOSITORY']
+          jobs = [138775038262, 138775038300, 138775038358, 138774845208]
+          for job in jobs:
+              req = urllib.request.Request(f'https://api.github.com/repos/{repo}/actions/jobs/{job}/logs', headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  text = response.read(20_000_000).decode('utf-8', 'replace')
+              lines = re.sub(r'\x1b\[[0-9;]*m', '', text).splitlines()
+              print('\nDIAGNOSTIC_JOB', job)
+              selected = set()
+              for index, line in enumerate(lines):
+                  if re.search(r'(?:FAIL\s+tests/|Failed Tests|AssertionError:|Error:|\[error\]|violations|Violation|new debt|ratchet|not documented|unregistered|not registered|threshold|FAILURE)', line, re.I):
+                      selected.update(range(max(0,index-2), min(len(lines),index+12)))
+              output = [lines[i] for i in sorted(selected)]
+              print('\n'.join(output[-450:]))
+          PY
+      - name: Reproduce toolchain and script inventory findings
+        run: |
+          set +e
+          npm run audit:toolchain
+          toolchain_status=$?
+          npm run audit:scripts
+          scripts_status=$?
+          printf 'DIAGNOSTIC_EXIT toolchain=%s scripts=%s\n' "$toolchain_status" "$scripts_status"
+          exit 0
+      - name: Measure Report Builder function boundaries
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {measureSource} from './scripts/lib/architecture-metrics.mjs';
+          import {readSourceLinePolicy} from './scripts/audit-file-lines.mjs';
+          const thresholds=readSourceLinePolicy().reviewTargets;
+          console.log('ARCHITECTURE_THRESHOLDS', JSON.stringify(thresholds));
+          const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(f=>/^(server\/(services\/reportBuilder|routes\/reportBuilder)|client\/src\/components\/report-builder)\//.test(f)&&/\.[jt]sx?$/.test(f));
+          for(const file of files){
+            const report=measureSource(file,fs.readFileSync(file,'utf8'));
+            const functions=report.functions.filter(f=>f.lines>thresholds.functionWarning||f.cyclomatic>thresholds.cyclomaticComplexity||f.cognitiveEstimate>thresholds.cognitiveComplexity||f.maxNesting>thresholds.nesting||f.parameters>thresholds.parameters);
+            if(functions.length)console.log('FUNCTION_DEBT',JSON.stringify({file,functions}));
+          }
+          JS
+      - name: Produce formatting-only patch for review
+        run: |
+          node node_modules/prettier/bin/prettier.cjs --write \
+            server/services/reportBuilder/automationGrant.ts \
+            server/services/reportBuilder/automationPolicyFile.ts \
+            server/services/reportBuilder/automationRuntime.ts \
+            server/services/reportBuilder/deliveryStatus.ts \
+            server/services/reportBuilder/deliveryStatusPolicy.ts \
+            server/services/reportBuilder/reportGrant.ts \
+            server/services/scheduler/index.ts \
+            tests/helpers/reportAutomationPolicyCases.ts \
+            tests/report-builder-automation-file.node.test.mjs \
+            tests/report-builder-automation.database.test.ts \
+            tests/report-builder-status-policy.node.test.mjs \
+            tests/report-builder-status-transport.test.ts
+          git diff --check
+          git diff --stat
+          git diff --no-ext-diff --unified=2
+          # Diagnostic working-tree changes are never committed or pushed by this job.
