@@ -33,6 +33,7 @@ import {
   type UniversalExcelWorkbookSpec,
 } from "./engineAsCell";
 import { resolveColumns, styleMetadata } from "./engineHelpers";
+import { reportColumnNumberFormat, reportRowNumberFormat } from "./reportNumberFormats";
 export { UNIVERSAL_EXCEL_SCHEMA_VERSION } from "./engineAsCell";
 export type {
   TrustedExcelFormula,
@@ -56,7 +57,8 @@ function writeRow(
   rowNumber: number,
   columns: readonly UniversalExcelColumn[],
   data: UniversalExcelRecord,
-  validateRequired = true
+  validateRequired = true,
+  reportMode = false
 ): void {
   const row = worksheet.getRow(rowNumber);
   for (let i = 0; i < columns.length; i += 1) {
@@ -65,7 +67,11 @@ function writeRow(
     if (validateRequired && columns[i].required && (value === undefined || value === null || value === "")) {
       throw new Error("Missing required Excel value for " + columns[i].key + " at row " + rowNumber);
     }
-    row.getCell(i + 1).value = asCell(value, columns[i]);
+    const cell = row.getCell(i + 1);
+    cell.value = asCell(value, column);
+    if (reportMode && cell.value !== null && column.currencyKey && column.numFmt === undefined) {
+      cell.numFmt = reportRowNumberFormat(column, data);
+    }
   }
 }
 
@@ -151,7 +157,11 @@ function renderDataSheet(
   for (let i = 0; i < cols.length; i += 1) {
     const col = ws.getColumn(i + 1);
     col.width = cols[i].width ?? 18;
-    col.numFmt = cols[i].numFmt ?? defaultNumFmt(cols[i].type, spec.dateFormat ?? design?.dateFormat) ?? "General";
+    const dateFormat = spec.dateFormat ?? design?.dateFormat;
+    col.numFmt =
+      cols[i].numFmt ??
+      (design ? reportColumnNumberFormat(cols[i], spec.currencyCode, dateFormat) : defaultNumFmt(cols[i].type, dateFormat)) ??
+      "General";
     if (design) {
       const numericColumn = ["integer", "decimal", "money", "percentage", "formula"].includes(cols[i].type ?? "");
       col.alignment = {
@@ -172,7 +182,7 @@ function renderDataSheet(
   const useAlternating = design !== undefined && design.alternateRows && detailCount <= design.maxAlternatingRows;
   const put = (record: UniversalExcelRecord, validateRequired = true, isDetail = true) => {
     if (next > MAX_EXCEL_ROWS) throw new Error("Excel worksheet row limit exceeded: " + sheet.name);
-    writeRow(ws, next, cols, record, validateRequired);
+    writeRow(ws, next, cols, record, validateRequired, spec.mode === "report");
     if (isDetail) {
       if (useAlternating && detailRowIndex % 2 === 1) {
         paintExcelRow(ws, next, cols.length, design!.palette.alternating);

@@ -40,6 +40,7 @@ export function resolveColumns(
       (column.width != null && (!Number.isFinite(column.width) || column.width <= 0)) ||
       (column.value && !column.sourceKeys?.length) ||
       column.sourceKeys?.some((key) => !key.trim()) ||
+      (column.currencyKey !== undefined && !column.currencyKey.trim()) ||
       column.permissionTags?.some((tag) => !tag.trim())
     ) {
       throw new Error("Invalid or duplicate column: " + column.key);
@@ -47,6 +48,7 @@ export function resolveColumns(
     seen.add(column.key);
     coveredSourceKeys.add(column.key);
     for (const key of column.sourceKeys ?? []) coveredSourceKeys.add(key);
+    if (column.currencyKey) coveredSourceKeys.add(column.currencyKey);
     if (column.permissionTag && !allowed.has(column.permissionTag)) continue;
     if (column.permissionTags?.some((tag) => !allowed.has(tag))) continue;
     selected.push(column);

@@ -1,6 +1,7 @@
 // Extracted from ./engine.ts to keep that module under the source-size cap.
 import ExcelJS from "exceljs";
 import type { UniversalExcelAppearance } from "./design";
+import type { ExcelNumberFormatKind, ExcelNumberFormatOptions } from "./numberFormats";
 
 export const UNIVERSAL_EXCEL_SCHEMA_VERSION = 1 as const;
 
@@ -23,6 +24,11 @@ export interface UniversalExcelColumn {
   type?: UniversalExcelColumnType;
   width?: number;
   numFmt?: string;
+  /** Report-only semantic number format; explicit numFmt still wins. */
+  numberFormat?: ExcelNumberFormatKind;
+  numberFormatOptions?: ExcelNumberFormatOptions;
+  /** Source field containing the actual currency for each nonblank money cell (including totals). */
+  currencyKey?: string;
   /** Column is omitted unless the caller explicitly grants this tag. */
   permissionTag?: string;
   /** All additional tags are required, not alternatives. */
