@@ -11,6 +11,12 @@ import { supplierProformas, supplierProformaLines, suppliers } from "@shared/sch
 import { toMoney } from "../lib/money";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 
+const quantityFmt = excelNumberFormat("decimal");
+const weightFmt = excelNumberFormat("weight");
+// Supplier proformas do not store a currency code. Do not assume USD.
+const rateFmt = excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const moneyFmt = "#,##0.00";
+
 export function registerSupplierProformaExportRoutes(app: Express, requireAuth: RequestHandler) {
   // ── Pretty Excel export for a single proforma ──────────────────────────────
   app.get(
@@ -47,11 +53,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
 
         // 8 columns: #, Barcode, Item Name, Qty, Weight/Bale, Price/Bale, Total Weight, Total Value
         const NUM_COLS = 8;
-        const quantityFmt = excelNumberFormat("decimal");
-        const weightFmt = excelNumberFormat("weight");
-        // Supplier proformas do not store a currency code. Do not assume USD.
-        const rateFmt = excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-        const moneyFmt = "#,##0.00";
+
         ws.columns = [
           { width: 5 }, // #
           { width: 16 }, // Barcode

@@ -11,6 +11,11 @@ import type { loadLocationInventoryExportBales } from "./loadLocationInventoryEx
 /** Cents for a worksheet cell, rounded half up from the exact value. */
 export const cents = (value: Decimal) => value.toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP).toNumber();
 
+const NUM_FMT = excelNumberFormat("weight");
+const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
+const INT_FMT = "#,##0";
+
 export async function buildLocationInventoryExportWorkbook({
   bales,
   companyId,
@@ -59,10 +64,7 @@ export async function buildLocationInventoryExportWorkbook({
   const ROW_ALT = "FFF5F8FF";
   const ROW_WG_ALT = "FFFAF5FF";
   const TOTAL_BG = "FFE8F0FE";
-  const NUM_FMT = excelNumberFormat("weight");
-  const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
-  const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
-  const INT_FMT = "#,##0";
+
 
   const styleHeaderRow = (row: ExcelJS.Row, argbColor: string) => {
     row.height = 20;

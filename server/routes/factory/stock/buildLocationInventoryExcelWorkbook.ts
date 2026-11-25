@@ -16,6 +16,11 @@ type GroupedRow = {
   sellingPrice: number;
 };
 
+const NUM_FMT = excelNumberFormat("weight");
+const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
+const INT_FMT = "#,##0";
+
 export async function buildLocationInventoryExcelWorkbook(
   {
     bales,
@@ -70,10 +75,7 @@ export async function buildLocationInventoryExcelWorkbook(
   const ROW_ALT = "FFF5F8FF"; // very light blue alternating
   const ROW_WG_ALT = "FFFAF5FF"; // very light purple alternating
   const TOTAL_BG = "FFE8F0FE";
-  const NUM_FMT = excelNumberFormat("weight");
-  const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
-  const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
-  const INT_FMT = "#,##0";
+
 
   const styleHeaderRow = (row: ExcelJS.Row, argbColor: string) => {
     row.height = 20;

@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exportFileName } from "@/lib/exportFile";
-import { ExcelJS, utils, writeFile } from "@/lib/excelHelper";
+import { ExcelJS, writeFile } from "@/lib/excelHelper";
+import { buildSpPricedContainerWorkbook } from "./spPricedContainerWorkbook";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import ContainerDetailERP from "./ContainerDetail";
 import { fmt2, useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
@@ -76,51 +77,7 @@ export function SpContainerDetailView() {
     try {
       const fileSubject = "container " + String(title);
       if (includeCosts) {
-        // Same columns and worksheet name used by ERP's Full Export.
-        const items = (spc.lines ?? []).map((line) => ({
-          Code: line.articleCode || "",
-          Name: line.description || line.articleCode,
-          Qty: Number(line.qty || "0"),
-          Rate: parseFloat(line.unitRateUsd ?? "0") * discountFactor,
-          Value: parseFloat(line.qty ?? "0") * parseFloat(line.unitRateUsd ?? "0") * discountFactor,
-        }));
-        const workbook = utils.book_new();
-        const itemSheet = utils.book_append_sheet(workbook, utils.json_to_sheet(items), "Container Items");
-        itemSheet.getColumn(3).numFmt = excelNumberFormat("decimal");
-        itemSheet.getColumn(4).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
-        itemSheet.getColumn(5).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
-        if (invoiceCharges.length > 0) {
-          const chargesSheet = utils.book_append_sheet(
-            workbook,
-            utils.json_to_sheet(
-              invoiceCharges.map((charge) => ({
-                Type: charge.kind,
-                Description: charge.description,
-                "Amount (USD)": charge.amountUsd,
-              }))
-            ),
-            "Extra Charges"
-          );
-          chargesSheet.getColumn(3).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
-        }
-        const summarySheet = utils.book_append_sheet(
-          workbook,
-          utils.json_to_sheet([
-            {
-              "Invoice / PO": spc.invoiceNumber || "",
-              "Container Number": spc.containerNumber || "",
-              Supplier: spc.supplierName || "",
-              "Invoice Date": spc.invoiceDate || "",
-              "Items Total": baseCostAfterDiscount,
-              "Charges Total": chargesTotal,
-              "Recorded Invoice Total": Number(spc.invoiceTotalUsd || 0),
-            },
-          ]),
-          "Summary"
-        );
-        for (const column of [5, 6, 7]) {
-          summarySheet.getColumn(column).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
-        }
+        const workbook = buildSpPricedContainerWorkbook({ spc, discountFactor, baseCostAfterDiscount, chargesTotal, invoiceCharges });
         await writeFile(workbook, exportFileName(fileSubject, "xlsx"));
       } else {
         // Same printable NO / hidden BARCODE / DESCRIPTION / Q'TY layout as ERP.
