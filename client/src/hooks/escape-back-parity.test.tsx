@@ -23,10 +23,60 @@ afterEach(() => {
   cleanupHistory?.();
   cleanupHistory = null;
   document.body.innerHTML = "";
+  delete window.__escBackGuard;
   vi.restoreAllMocks();
 });
 
 describe("Escape / Back parity", () => {
+
+  it("closes an inline layer before navigating ERP history", () => {
+    const layer = vi.fn();
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    renderHook(() => useEscapeBack(layer, { priority: "layer" }));
+
+    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    document.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(layer).toHaveBeenCalledTimes(1);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("does not reorder mounted handlers when their callback changes", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const replacement = vi.fn();
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    // No tracked ERP history for this directly opened page.
+    window.history.replaceState({}, "", "/factory/test");
+    const initial = renderHook(({ callback }) => useEscapeBack(callback), { initialProps: { callback: first } });
+    renderHook(() => useEscapeBack(second));
+    initial.rerender({ callback: replacement });
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(replacement).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("lets the app confirmation guard handle Escape before ERP history", () => {
+    const app = vi.fn();
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    window.__escBackGuard = () => true;
+    renderHook(() => useEscapeBack(app, { priority: "app" }));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(app).toHaveBeenCalledTimes(1);
+    expect(back).not.toHaveBeenCalled();
+    delete window.__escBackGuard;
+  });
+
+  it("ignores key repeat so holding Escape does not navigate multiple times", () => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    renderHook(() => useEscapeBack(vi.fn()));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", repeat: true, bubbles: true }));
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it("uses exact ERP history before a page-specific Escape fallback", () => {
     const fallback = vi.fn();
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
