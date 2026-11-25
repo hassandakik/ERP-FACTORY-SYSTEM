@@ -1,9 +1,7 @@
 import { utils } from "@/lib/excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
-import type { useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
-
-type PricedContainer = NonNullable<ReturnType<typeof useSpContainerDetailViewState>["spc"]>;
+import type { SpContainerDetail } from "./containers/types";
 
 export function buildSpPricedContainerWorkbook({
   spc,
@@ -12,7 +10,7 @@ export function buildSpPricedContainerWorkbook({
   chargesTotal,
   invoiceCharges,
 }: {
-  spc: PricedContainer;
+  spc: SpContainerDetail;
   discountFactor: number;
   baseCostAfterDiscount: number;
   chargesTotal: number;

@@ -87,7 +87,9 @@ function realizedSheet(realized: RealizedList): RowsExportSheet<Realized> {
   };
 }
 
-export function buildExtraFxSheets(valuation: Valuation | undefined, realized: RealizedList | undefined): RowsExportSheet<unknown>[] {
+export function buildExtraFxSheets(
+  valuation: Valuation | undefined,
+  realized: RealizedList | undefined
+): RowsExportSheet<unknown>[] {
   return [...(valuation ? [valuationSheet(valuation)] : []), ...(realized ? [realizedSheet(realized)] : [])];
 }
-

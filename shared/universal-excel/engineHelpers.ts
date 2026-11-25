@@ -27,12 +27,7 @@ function invalidColumnMetadata(column: UniversalExcelColumn): boolean {
 }
 
 function validateColumn(column: UniversalExcelColumn, seen: Set<string>): void {
-  if (
-    !column.key.trim() ||
-    !column.header.trim() ||
-    seen.has(column.key) ||
-    invalidColumnMetadata(column)
-  ) {
+  if (!column.key.trim() || !column.header.trim() || seen.has(column.key) || invalidColumnMetadata(column)) {
     throw new Error("Invalid or duplicate column: " + column.key);
   }
 }

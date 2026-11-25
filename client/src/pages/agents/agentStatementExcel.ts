@@ -55,11 +55,7 @@ export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): A
   return rows;
 }
 
-export function buildAgentStatementWorkbook(
-  account: Account,
-  rows: AgentStatementExcelCell[][],
-  currencyCode: string
-) {
+export function buildAgentStatementWorkbook(account: Account, rows: AgentStatementExcelCell[][], currencyCode: string) {
   const wb = utils.book_new();
   utils.book_append_sheet(
     wb,

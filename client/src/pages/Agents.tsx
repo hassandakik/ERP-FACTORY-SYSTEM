@@ -135,14 +135,17 @@ export default function Agents() {
         : null;
     // Load the spreadsheet implementation only when the user exports; it is not needed to open the ledger.
     const { exportProjectedAgentStatement } = await import("./agents/agentStatementExcel");
-    await exportProjectedAgentStatement({
-      account: selectedAccount,
-      vouchersWithBalance,
-      openingBalance,
-      fxNote: selectedFxWallet
-        ? `Agent native balance: EUR ${selectedFxWallet.state.eur}; USD ${selectedFxWallet.state.usd}; current USD equivalent ${selectedFxWallet.currentUsd ?? "rate missing"}. Historical voucher entries remain in USD.`
-        : fxNote,
-    }, { selectedCurrency, baseCurrency, displayCurrency, exchangeRate });
+    await exportProjectedAgentStatement(
+      {
+        account: selectedAccount,
+        vouchersWithBalance,
+        openingBalance,
+        fxNote: selectedFxWallet
+          ? `Agent native balance: EUR ${selectedFxWallet.state.eur}; USD ${selectedFxWallet.state.usd}; current USD equivalent ${selectedFxWallet.currentUsd ?? "rate missing"}. Historical voucher entries remain in USD.`
+          : fxNote,
+      },
+      { selectedCurrency, baseCurrency, displayCurrency, exchangeRate }
+    );
     toast({ title: "Exported successfully" });
   };
 

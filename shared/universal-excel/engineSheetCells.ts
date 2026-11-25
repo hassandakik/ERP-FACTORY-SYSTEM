@@ -40,7 +40,6 @@ export function writeRow(
   }
 }
 
-
 export function configureReportColumns(
   ws: ExcelJS.Worksheet,
   cols: readonly UniversalExcelColumn[],
