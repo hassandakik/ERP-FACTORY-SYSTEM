@@ -1,8 +1,11 @@
 import { isRecord } from "@shared/typeGuards";
 
+type WorkspaceMode = "erp" | "factory" | "properties" | "pos";
+
 type ErpHistoryMeta = {
   version: 1;
-  mode: "erp";
+  mode: WorkspaceMode;
+  scope?: string;
   from: string | null;
   entryUrl: string;
   scrollTop: number;
@@ -13,6 +16,8 @@ const ERP_BACK_CONTROL_SELECTOR =
   '[data-testid="button-back"], [data-testid^="button-back-to-"], [data-testid^="button-"][data-testid$="-back"]';
 
 let installCount = 0;
+let workspaceScope: string | undefined;
+let trackFactory = false;
 let originalPushState: History["pushState"] | null = null;
 let originalReplaceState: History["replaceState"] | null = null;
 let pendingScrollRestore: number | null = null;
@@ -33,7 +38,8 @@ function readMeta(state: unknown = window.history.state): ErpHistoryMeta | null 
   if (!isRecord(state)) return null;
   const candidate = state[ERP_HISTORY_STATE_KEY];
   if (!isRecord(candidate)) return null;
-  if (candidate.version !== 1 || candidate.mode !== "erp") return null;
+  if (candidate.version !== 1 || !["erp", "factory", "properties", "pos"].includes(String(candidate.mode))) return null;
+  if (candidate.scope !== workspaceScope) return null;
   if (typeof candidate.entryUrl !== "string") return null;
   if (candidate.from !== null && typeof candidate.from !== "string") return null;
   if (typeof candidate.scrollTop !== "number" || !Number.isFinite(candidate.scrollTop)) return null;
@@ -52,9 +58,20 @@ function getMainScrollTop(): number {
   return main instanceof HTMLElement ? main.scrollTop : 0;
 }
 
-function isCurrentErpPath(): boolean {
-  const path = window.location.pathname;
-  return !path.startsWith("/factory") && !path.startsWith("/properties");
+function modeForUrl(url: string): WorkspaceMode {
+  const path = url.split(/[?#]/)[0];
+  if (/^\/factory(?:\/|$)/.test(path)) return "factory";
+  if (/^\/properties(?:\/|$)/.test(path)) return "properties";
+  if (/^\/pos(?:\/|$)/.test(path)) return "pos";
+  return "erp";
+}
+
+function isTrackedMode(mode: WorkspaceMode): boolean {
+  return mode === "erp" || (trackFactory && mode === "factory");
+}
+
+function currentMode(): WorkspaceMode {
+  return modeForUrl(currentRelativeUrl());
 }
 
 function persistCurrentEntryScroll(): void {
@@ -64,8 +81,9 @@ function persistCurrentEntryScroll(): void {
   const entryUrl = currentRelativeUrl();
   const meta: ErpHistoryMeta = {
     version: 1,
-    mode: "erp",
-    from: existing?.from ?? null,
+    mode: currentMode(),
+    scope: workspaceScope,
+    from: existing?.mode === currentMode() && existing.entryUrl === entryUrl ? existing.from : null,
     entryUrl,
     scrollTop: getMainScrollTop(),
   };
@@ -80,8 +98,9 @@ function markCurrentEntry(): void {
   const entryUrl = currentRelativeUrl();
   const meta: ErpHistoryMeta = {
     version: 1,
-    mode: "erp",
-    from: existing?.from ?? null,
+    mode: currentMode(),
+    scope: workspaceScope,
+    from: existing?.mode === currentMode() && existing.entryUrl === entryUrl ? existing.from : null,
     entryUrl,
     scrollTop: existing?.scrollTop ?? getMainScrollTop(),
   };
@@ -90,9 +109,9 @@ function markCurrentEntry(): void {
 }
 
 /**
- * Installs an ERP-only History API tracker while the ERP shell is mounted.
+ * Installs the workspace history tracker. Scoped installs enable Factory history.
  *
- * Every SPA push records the exact originating ERP URL (including query/hash)
+ * Every same-mode SPA push records the exact originating URL (including query/hash)
  * on the newly-created history entry. Before leaving a page we also persist
  * the main workspace scroll position on the current entry. This lets shared
  * Back controls use the browser history entry first, while deterministic
@@ -103,7 +122,7 @@ function markCurrentEntry(): void {
  * ERP entry exists, those controls are upgraded to the same exact-history
  * behavior without relying on every individual page to be patched forever.
  */
-export function installErpNavigationHistory(): () => void {
+export function installErpNavigationHistory(scope?: string): () => void {
   if (typeof window === "undefined") return () => {};
 
   installCount += 1;
@@ -114,19 +133,22 @@ export function installErpNavigationHistory(): () => void {
     };
   }
 
+  workspaceScope = scope;
+  trackFactory = scope !== undefined;
   originalPushState = window.history.pushState.bind(window.history);
   originalReplaceState = window.history.replaceState.bind(window.history);
   markCurrentEntry();
 
   window.history.pushState = (data, unused: string, url?: string | URL | null) => {
-    const from = currentRelativeUrl();
+    const origin = currentRelativeUrl();
     persistCurrentEntryScroll();
 
     const entryUrl = resolveRelativeUrl(url);
     const meta: ErpHistoryMeta = {
       version: 1,
-      mode: "erp",
-      from,
+      mode: modeForUrl(entryUrl),
+      scope: workspaceScope,
+      from: isTrackedMode(modeForUrl(entryUrl)) && modeForUrl(origin) === modeForUrl(entryUrl) ? origin : null,
       entryUrl,
       scrollTop: 0,
     };
@@ -139,8 +161,9 @@ export function installErpNavigationHistory(): () => void {
     const entryUrl = resolveRelativeUrl(url);
     const meta: ErpHistoryMeta = {
       version: 1,
-      mode: "erp",
-      from: existing?.from ?? null,
+      mode: modeForUrl(entryUrl),
+      scope: workspaceScope,
+      from: existing?.mode === modeForUrl(entryUrl) ? existing.from : null,
       entryUrl,
       scrollTop: getMainScrollTop(),
     };
@@ -150,7 +173,7 @@ export function installErpNavigationHistory(): () => void {
 
   popstateHandler = (event: PopStateEvent) => {
     const meta = readMeta(event.state);
-    pendingScrollRestore = meta?.mode === "erp" && isCurrentErpPath() ? Math.max(0, meta.scrollTop) : null;
+    pendingScrollRestore = meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
   };
   window.addEventListener("popstate", popstateHandler);
 
@@ -160,6 +183,7 @@ export function installErpNavigationHistory(): () => void {
     if (!(target instanceof Element)) return;
     const backControl = target.closest(ERP_BACK_CONTROL_SELECTOR);
     if (!backControl || !canGoBackToPreviousErpLocation()) return;
+    if (window.__escBackGuard?.()) return;
 
     event.preventDefault();
     event.stopPropagation();
@@ -186,14 +210,16 @@ export function installErpNavigationHistory(): () => void {
     originalPushState = null;
     originalReplaceState = null;
     pendingScrollRestore = null;
+    workspaceScope = undefined;
+    trackFactory = false;
   };
 }
 
 /** True when the current ERP history entry was pushed from another ERP URL. */
 export function canGoBackToPreviousErpLocation(): boolean {
-  if (typeof window === "undefined" || !isCurrentErpPath()) return false;
+  if (typeof window === "undefined" || !originalPushState || !isTrackedMode(currentMode())) return false;
   const meta = readMeta();
-  return !!meta?.from && meta.entryUrl === currentRelativeUrl() && window.history.length > 1;
+  return !!meta?.from && meta.mode === currentMode() && modeForUrl(meta.from) === meta.mode && meta.entryUrl === currentRelativeUrl() && window.history.length > 1;
 }
 
 /**
