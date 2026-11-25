@@ -3,13 +3,23 @@ import FormDataLib from "form-data";
 import { requestGreenApiUpload, type GreenApiCredentials } from "../whatsappGreenApiTransport";
 import { XLSX_CONTENT_TYPE, artifactDigest } from "./generatedArtifact";
 import { REPORT_OUTPUT_LIMITS } from "@shared/reportBuilder/generationCommands";
+
 export type ReportSendOutcome =
-  { outcome: "accepted"; messageId: string } | { outcome: "failed" | "uncertain"; code: string };
+  | { outcome: "accepted"; messageId: string }
+  | { outcome: "failed" | "uncertain"; code: string };
 export interface ApprovedReportSender {
   // Resolved by a trusted company-specific adapter. Never fallback to another instance.
   credentials: GreenApiCredentials;
   enabled: boolean;
 }
+interface WorkbookUpload {
+  chatId: string;
+  bytes: Buffer;
+  sha256: string;
+  filename: string;
+  reportingDate: string;
+}
+
 export function classifyUploadResponse(status: number, messageId: unknown): ReportSendOutcome {
   if (status >= 200 && status < 300) {
     return typeof messageId === "string" && /^[A-Za-z0-9_.:-]{6,160}$/.test(messageId)
@@ -19,23 +29,21 @@ export function classifyUploadResponse(status: number, messageId: unknown): Repo
   if ([400, 401, 403, 404, 413, 415, 422].includes(status)) return { outcome: "failed", code: "HTTP_" + status };
   return { outcome: "uncertain", code: "AMBIGUOUS_HTTP_RESPONSE" };
 }
-export async function sendReportWorkbook(
-  sender: ApprovedReportSender,
-  input: { chatId: string; bytes: Buffer; sha256: string; filename: string; reportingDate: string }
-): Promise<ReportSendOutcome> {
-  if (
-    !sender.enabled ||
-    !sender.credentials.instanceId ||
-    !sender.credentials.apiToken ||
-    !isReportChatId(input.chatId) ||
-    !Buffer.isBuffer(input.bytes) ||
-    !input.bytes.length ||
-    input.bytes.length > REPORT_OUTPUT_LIMITS.bytes ||
-    artifactDigest(input.bytes) !== input.sha256 ||
-    !/^report-\d{4}-\d{2}-\d{2}\.xlsx$/.test(input.filename) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(input.reportingDate)
-  )
+
+function validWorkbookUpload(input: WorkbookUpload): boolean {
+  if (!isReportChatId(input.chatId) || !Buffer.isBuffer(input.bytes)) return false;
+  if (!input.bytes.length || input.bytes.length > REPORT_OUTPUT_LIMITS.bytes) return false;
+  return (
+    artifactDigest(input.bytes) === input.sha256 &&
+    /^report-\d{4}-\d{2}-\d{2}\.xlsx$/.test(input.filename) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(input.reportingDate)
+  );
+}
+
+export async function sendReportWorkbook(sender: ApprovedReportSender, input: WorkbookUpload): Promise<ReportSendOutcome> {
+  if (!sender.enabled || !sender.credentials.instanceId || !sender.credentials.apiToken || !validWorkbookUpload(input)) {
     return { outcome: "failed", code: "PREFLIGHT_REJECTED" };
+  }
   let response: Response;
   try {
     const form = new FormDataLib();
