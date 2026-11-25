@@ -212,7 +212,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     };
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [selectedRowIndex, visibleRows, isAllLocationsMode, handleMonthClick]);
+  }, [selectedRowIndex, visibleRows, isAllLocationsMode, handleMonthClick, setSelectedRowIndex]);
 
   useEffect(() => {
     if (selectedRowIndex < 0 || !tableScrollContainer.current) return;
@@ -233,7 +233,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
         }),
     });
     return () => clearCursorNav();
-  }, [clearCursorNav, registerCursorNav, selectedRowIndex, visibleRows]);
+  }, [clearCursorNav, registerCursorNav, selectedRowIndex, visibleRows, setSelectedRowIndex]);
   return {
     refetch,
     isError,
