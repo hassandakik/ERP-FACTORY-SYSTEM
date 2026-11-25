@@ -9,6 +9,7 @@ import { usePhoneSheet } from "./phone-sheet";
 type TableProps = React.TableHTMLAttributes<HTMLTableElement> & {
   wrapperClassName?: string;
   scrollLabel?: string;
+  historyScrollKey?: string;
   scrollDescription?: string;
   minimumWidth?: string;
   /** Optional ref to the actual scroll-region wrapper, used by bounded large-list rendering. */
@@ -40,6 +41,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       className,
       wrapperClassName,
       scrollLabel = "Scrollable data table",
+      historyScrollKey,
       scrollDescription,
       minimumWidth,
       scrollRef,
@@ -141,6 +143,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         tabIndex={cards ? undefined : 0}
         data-horizontal-scroll="true"
         data-table-scroll-region="true"
+        data-history-scroll-region={historyScrollKey}
         data-table-density={density}
         data-mobile-cards={cards ? "true" : undefined}
         data-scroll-mode={scrollMode}
