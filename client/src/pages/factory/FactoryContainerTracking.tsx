@@ -1,5 +1,5 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -52,7 +52,7 @@ function InvoiceStatus({ status }: { status: string }) {
 }
 
 export default function FactoryContainerTracking() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useHistoryViewState("factory-container-tracking:search", "");
 
   const {
     data: allRowsData,
