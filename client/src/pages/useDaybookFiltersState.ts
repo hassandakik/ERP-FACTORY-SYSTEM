@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./DaybookFiltersModel.ts
 import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -103,15 +104,15 @@ export function useDaybookFiltersState(
   const [editFormInitialized, setEditFormInitialized] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [voucherToDelete, setVoucherToDelete] = useState<Voucher | null>(null);
-  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
-  const [hiddenRowIds, setHiddenRowIds] = useState<Set<string>>(new Set());
-  const [showHidden, setShowHidden] = useState(false);
+  const [selectedRowId, setSelectedRowId] = useHistoryViewState<string | null>("daybook:selectedRowId", null);
+  const [hiddenRowIds, setHiddenRowIds] = useHistoryViewState<Set<string>>("daybook:hiddenRowIds", new Set());
+  const [showHidden, setShowHidden] = useHistoryViewState("daybook:showHidden", false);
   const DAYBOOK_PAGE_SIZE = 200;
   const VOUCHER_PAGE_SIZE = 100;
-  const [daybookRowLimit, setDaybookRowLimit] = useState(DAYBOOK_PAGE_SIZE);
-  const [viewMode, setViewMode] = useState<"detailed" | "condensed">(() => loadDaybookState()?.viewMode ?? "detailed");
-  const [expandedVoucherId, setExpandedVoucherId] = useState<number | null>(null);
-  const [expandedCondensedGroups, setExpandedCondensedGroups] = useState<Set<string>>(new Set());
+  const [daybookRowLimit, setDaybookRowLimit] = useHistoryViewState("daybook:daybookRowLimit", DAYBOOK_PAGE_SIZE);
+  const [viewMode, setViewMode] = useHistoryViewState<"detailed" | "condensed">("daybook:viewMode", () => loadDaybookState()?.viewMode ?? "detailed");
+  const [expandedVoucherId, setExpandedVoucherId] = useHistoryViewState<number | null>("daybook:expandedVoucherId", null);
+  const [expandedCondensedGroups, setExpandedCondensedGroups] = useHistoryViewState<Set<string>>("daybook:expandedCondensedGroups", new Set());
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
     queryKey: companyDataKey("/api/ledger-accounts", selectedCompany?.id),
@@ -142,11 +143,9 @@ export function useDaybookFiltersState(
   useEffect(() => {
     setSelectedVoucher(null);
     setVoucherToEdit(null);
-    setExpandedVoucherId(null);
     setViewDialogOpen(false);
     setEditDialogOpen(false);
-    setVoucherPage(1);
-  }, [selectedCompany?.id, setVoucherPage]);
+  }, [selectedCompany?.id]);
 
   const [purchaseOrderData, setPurchaseOrderData] = useState<DaybookPurchaseOrderData | null>(null);
   const [poSupplierBalance, setPoSupplierBalance] = useState<string | null>(null);
