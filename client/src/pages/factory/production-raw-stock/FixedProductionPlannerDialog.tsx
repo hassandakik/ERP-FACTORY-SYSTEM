@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Calculator, Loader2, Lock, LockOpen, MessageCircle, RefreshCw, Save } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,35 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
     unlockMutation,
     whatsappMutation,
   } = useFixedProductionPlannerDialogState(props);
+
+  const [editTonnage, setEditTonnage] = useState<15 | 17.5 | 20>(20);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const allocationCell = (row: (typeof rows)[number], tonnage: 15 | 17.5 | 20) => {
+    const value = tonnage === 15 ? row.allocation15 : tonnage === 17.5 ? row.allocation175 : row.allocation20;
+    if (locked || !recordChanges.allowed || editTonnage !== tonnage) {
+      return <span className="font-semibold">{displayKg(value)}</span>;
+    }
+    return (
+      <Input
+        type="number" inputMode="decimal" min="0" step="0.001"
+        aria-label={`${tonnage}-ton allocation for ${row.name}`}
+        data-testid={`fixed-production-${tonnage}t-${row.id}`}
+        className="ml-auto h-8 w-32 text-right font-mono"
+        value={drafts[row.id] ?? String(Number(value.toFixed(3)))}
+        placeholder="0"
+        onChange={(event) => {
+          const raw = event.target.value;
+          setDrafts((prev) => ({ ...prev, [row.id]: raw }));
+          const selectedValue = Number(raw);
+          // The existing API stores 20t-equivalent kg. Preserve its 3-decimal contract.
+          const equivalent20 = raw === "" ? 0 : Number((selectedValue * 20 / tonnage).toFixed(3));
+          setInputs((prev) => ({ ...prev, [row.id]: String(equivalent20) }));
+          setHasEdits(true);
+        }}
+        disabled={pending}
+      />
+    );
+  };
 
   return (
     <>
@@ -153,6 +183,15 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <label htmlFor="fixed-production-edit-column" className="font-medium">Edit allocation column:</label>
+            <select id="fixed-production-edit-column" data-testid="fixed-production-edit-column" className="rounded-md border bg-background px-3 py-2" value={editTonnage} disabled={pending} onChange={(event) => { setEditTonnage(Number(event.target.value) as 15 | 17.5 | 20); setDrafts({}); }}>
+              <option value="15">15 tons (kg)</option>
+              <option value="17.5">17.5 tons (kg)</option>
+              <option value="20">20 tons (kg)</option>
+            </select>
+            <span className="text-muted-foreground">The other tonnage columns update automatically.</span>
+          </div>
           {planQuery.isError || otwQuery.isError || categoryQuery.isError || snapshotError ? (
             <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
               {tr("loadError")}
@@ -184,30 +223,9 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                       <td className="px-3 py-2 text-right">{displayKg(row.inHand)}</td>
                       <td className="px-3 py-2 text-right">{displayKg(row.otw)}</td>
                       <td className="px-3 py-2 text-right font-semibold">{displayKg(row.total)}</td>
-                      <td className="bg-sky-500/5 px-3 py-2 text-right">{displayKg(row.allocation15)}</td>
-                      <td className="bg-blue-500/5 px-3 py-2 text-right">{displayKg(row.allocation175)}</td>
-                      <td className="bg-amber-500/5 px-3 py-1.5 text-right">
-                        {locked || !recordChanges.allowed ? (
-                          <span className="font-semibold">{displayKg(row.allocation20)}</span>
-                        ) : (
-                          <Input
-                            type="number"
-                            inputMode="decimal"
-                            min="0"
-                            step="0.001"
-                            aria-label={tr("allocationLabel", { name: row.name })}
-                            data-testid={`fixed-production-20t-${row.id}`}
-                            className="ml-auto h-8 w-32 text-right font-mono"
-                            value={inputs[row.id] ?? ""}
-                            placeholder="0"
-                            onChange={(event) => {
-                              setInputs((prev) => ({ ...prev, [row.id]: event.target.value }));
-                              setHasEdits(true);
-                            }}
-                            disabled={pending}
-                          />
-                        )}
-                      </td>
+                      <td className="bg-sky-500/5 px-3 py-2 text-right">{allocationCell(row, 15)}</td>
+                      <td className="bg-blue-500/5 px-3 py-2 text-right">{allocationCell(row, 17.5)}</td>
+                      <td className="bg-amber-500/5 px-3 py-1.5 text-right">{allocationCell(row, 20)}</td>
                       <td className="bg-emerald-500/5 px-3 py-2 text-right">{row.withOtwDays.toFixed(2)}</td>
                       <td className="bg-slate-500/5 px-3 py-2 text-right">{row.withoutOtwDays.toFixed(2)}</td>
                       <td className="bg-lime-500/5 px-3 py-2 text-right">{row.containersToOrder.toFixed(2)}</td>
