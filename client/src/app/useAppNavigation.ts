@@ -72,7 +72,7 @@ export function useAppNavigation() {
 
   // Keep one app-level Escape handler registered so every ERP page goes
   // through the same exact-history path even when it has no page-specific hook.
-  useEscapeBack(handleGoBack);
+  useEscapeBack(handleGoBack, { priority: "app" });
   useGlobalScrollKeys(handleGoBack);
 
   return { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave };
