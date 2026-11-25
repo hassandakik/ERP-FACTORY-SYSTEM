@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./LocationMonthlySummary.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
@@ -102,10 +103,10 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
 
   const isAllLocationsMode = locationId === 0;
 
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_year"));
+  const [periodFilter, setPeriodFilter] = useHistoryViewState<PeriodFilterValue>("location-monthly:periodFilter", () => getDefaultPeriodValue("this_year"));
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
-  const [selectedRowIndex, setSelectedRowIndex] = useState<number>(-1);
-  const [showAllMonths, setShowAllMonths] = useState(true);
+  const [selectedRowIndex, setSelectedRowIndex] = useHistoryViewState<number>("location-monthly:selectedRowIndex", -1);
+  const [showAllMonths, setShowAllMonths] = useHistoryViewState("location-monthly:showAllMonths", true);
   const tableScrollContainer = useRef<HTMLDivElement>(null);
 
   // Drill-down detail dialog state
