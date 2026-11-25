@@ -137,6 +137,54 @@ describe("buildRowsExportSheet", () => {
   });
 });
 
+describe("semantic export columns", () => {
+  it("propagates currencies, count, weight and precision through detail and total rows", async () => {
+    const { buildRowsExportSheet } = await import("./RowsExportMenu");
+    const { buildUniversalExcelWorkbook } = await import("@shared/universal-excel/engine");
+    const sheet = buildRowsExportSheet({
+      name: "Typed",
+      rows: [{ code: "001278", qty: 650, kg: 600, amount: 125.25, currency: "EUR" }],
+      columns: [
+        { header: "Code", type: "text", value: (row) => row.code },
+        { header: "Count", type: "count", value: (row) => row.qty },
+        { header: "Weight", type: "weight", value: (row) => row.kg },
+        {
+          header: "Amount",
+          type: "money",
+          value: (row) => row.amount,
+          currency: (row) => row.currency,
+          footerCurrencyCode: "EUR",
+        },
+      ],
+      footer: ["Total", 650, 600, 125.25],
+    });
+    const { workbook } = buildUniversalExcelWorkbook({
+      schemaVersion: 1,
+      title: "Typed",
+      mode: "report",
+      sheets: [{ kind: "table", ...sheet }],
+    });
+    const ws = workbook.getWorksheet("Typed")!;
+    expect(ws.getCell("A6").value).toBe("001278");
+    expect(ws.getCell("B6").numFmt).toBe("#,##0;-#,##0;0");
+    expect(ws.getCell("C6").numFmt).toContain("0.0##");
+    expect(ws.getCell("D6").numFmt).toContain('"€"');
+    expect(ws.getCell("D7").numFmt).toBe(ws.getCell("D6").numFmt);
+    expect(ws.getCell("D7").value).toBe(125.25);
+  });
+
+  it("fails explicitly on malformed typed values instead of silently truncating them", async () => {
+    const { buildRowsExportSheet } = await import("./RowsExportMenu");
+    expect(() =>
+      buildRowsExportSheet({
+        name: "Invalid",
+        rows: [{ amount: "125USD" }],
+        columns: [{ header: "Amount", type: "money", value: (row) => row.amount }],
+      })
+    ).toThrow(/Invalid numeric Excel export value/);
+  });
+});
+
 describe("excelSheetName", () => {
   it("makes labels with characters Excel forbids into valid, unique worksheet names", async () => {
     const { excelSheetName } = await import("./RowsExportMenu");

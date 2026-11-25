@@ -34,7 +34,12 @@ export function MonetaryFxExportMenu({
                 rows: valuation.buckets,
                 columns: [
                   { header: "Currency", value: (b) => b.currency },
-                  { header: "Native balance", value: (b) => b.nativeBalance, type: "money", currency: (b) => b.currency },
+                  {
+                    header: "Native balance",
+                    value: (b) => b.nativeBalance,
+                    type: "money",
+                    currency: (b) => b.currency,
+                  },
                   {
                     header: "Historical USD",
                     value: (b) => b.historicalUsdBasis,
