@@ -154,12 +154,12 @@ export async function downloadPricedBaleOrderSheet(
     });
 
     const priceCell = row.getCell(6);
-    priceCell.numFmt = excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    priceCell.numFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
     if (numPrice === 0) priceCell.font = { size: 10, color: { argb: C_ZERO } };
     if (weight !== "") row.getCell(5).numFmt = excelNumberFormat("weight");
 
     // Total column format
-    row.getCell(8).numFmt = "#,##0.00";
+    row.getCell(8).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
   });
 
   // ── Total row ────────────────────────────────────────────────────
@@ -195,7 +195,7 @@ export async function downloadPricedBaleOrderSheet(
 
   const grandTotal = totalRow.getCell(8);
   grandTotal.font = { bold: true, size: 12, color: { argb: C_NAVY } };
-  grandTotal.numFmt = "#,##0.00";
+  grandTotal.numFmt = excelNumberFormat("money", { currencyCode: "USD" });
   grandTotal.alignment = { horizontal: "right", vertical: "middle" };
 
   // ── Freeze & auto-filter ─────────────────────────────────────────

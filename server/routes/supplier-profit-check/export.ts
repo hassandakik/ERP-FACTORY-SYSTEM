@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 /**
  * Supplier Profit Check Excel exports.
  *
@@ -140,8 +141,8 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
             });
           }
           row.getCell(3).numFmt = "#,##0";
-          row.getCell(4).numFmt = "#,##0.00";
-          row.getCell(5).numFmt = "#,##0.00";
+          row.getCell(4).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
+          row.getCell(5).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
         }
 
         const totalRow = sheet.addRow(["", "GRAND TOTAL", totalQty, "", grandTotal]);
@@ -150,7 +151,7 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
         });
         totalRow.getCell(3).numFmt = "#,##0";
-        totalRow.getCell(5).numFmt = "#,##0.00";
+        totalRow.getCell(5).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
         await sendWorkbook(res, workbook, `proforma-${proforma.reference}.xlsx`);
       } catch (err: unknown) {
