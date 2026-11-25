@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useBalesHistoryDataModel.ts
 import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useRef, useState } from "react";
@@ -27,10 +28,10 @@ export function useBalesHistoryUiState() {
   const [exportLoading, setExportLoading] = useState(false);
   const { colors: designColors } = useLabelDesignColors();
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useHistoryViewState("factory-bale-history:searchTerm", "");
   const [batchFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [statusFilter, setStatusFilter] = useHistoryViewState("factory-bale-history:statusFilter", "all");
+  const [dateFilter, setDateFilter] = useHistoryViewState("factory-bale-history:dateFilter", () => new Date().toLocaleDateString("en-CA"));
   const [currentPage, setCurrentPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
@@ -42,7 +43,7 @@ export function useBalesHistoryUiState() {
   const [pendingReprintLabels, setPendingReprintLabels] = useState<LabelData[] | null>(null);
   const [repackConfirm, setRepackConfirm] = useState<BaleRow | null>(null);
   const [returnToStockBale, setReturnToStockBale] = useState<BaleRow | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const [expandedGroups, setExpandedGroups] = useHistoryViewState<Set<string>>("factory-bale-history:expandedGroups", new Set());
   const nameInputRef = useRef<HTMLInputElement>(null);
   const reimportFileRef = useRef<HTMLInputElement>(null);
   const namesFileRef = useRef<HTMLInputElement>(null);
