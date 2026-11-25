@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -42,16 +43,16 @@ export function useFactoryInvoicesData() {
   const { formatDisplayDate } = useDateFormat();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("LOADING");
-  const [customerFilter, setCustomerFilter] = useState<string>("all");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [statusFilter, setStatusFilter] = useHistoryViewState<StatusFilter>("factory-invoices:statusFilter", "LOADING");
+  const [customerFilter, setCustomerFilter] = useHistoryViewState<string>("factory-invoices:customerFilter", "all");
+  const [searchTerm, setSearchTerm] = useHistoryViewState("factory-invoices:searchTerm", "");
+  const [showMoreFilters, setShowMoreFilters] = useHistoryViewState("factory-invoices:showMoreFilters", false);
+  const [fromDate, setFromDate] = useHistoryViewState("factory-invoices:fromDate", "");
+  const [toDate, setToDate] = useHistoryViewState("factory-invoices:toDate", "");
   const [changingCustomerOrderId, setChangingCustomerOrderId] = useState<number | null>(null);
   const [newCustomerId, setNewCustomerId] = useState<string>("");
-  const [expandedCustomers, setExpandedCustomers] = useState<Set<number>>(new Set());
-  const [showHidden, setShowHidden] = useState(false);
+  const [expandedCustomers, setExpandedCustomers] = useHistoryViewState<Set<number>>("factory-invoices:expandedCustomers", new Set());
+  const [showHidden, setShowHidden] = useHistoryViewState("factory-invoices:showHidden", false);
 
   // ── Drag-to-reorder state ──────────────────────────────────────────────────
   // Keyed by statusFilter+customerFilter+showHidden so each tab view keeps its
