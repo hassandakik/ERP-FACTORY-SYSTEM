@@ -31,6 +31,13 @@ export function excelMoneyFormat(currency: string): string {
     : "#,##0.00";
 }
 
+export function excelInvoiceUnitPriceFormat(currency: string): string {
+  const code = currency.trim().toUpperCase();
+  return /^[A-Z][A-Z0-9]{1,9}$/.test(code)
+    ? excelNumberFormat("unit-price", { currencyCode: code })
+    : "#,##0.00";
+}
+
 function isCanonicalSnapshot(value: unknown): value is CanonicalInvoiceDocument {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<CanonicalInvoiceDocument>;

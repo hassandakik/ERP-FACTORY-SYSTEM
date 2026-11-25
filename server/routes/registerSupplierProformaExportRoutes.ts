@@ -11,11 +11,14 @@ import { supplierProformas, supplierProformaLines, suppliers } from "@shared/sch
 import { toMoney } from "../lib/money";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 
-const quantityFmt = excelNumberFormat("decimal");
-const weightFmt = excelNumberFormat("weight");
-// Supplier proformas do not store a currency code. Do not assume USD.
-const rateFmt = excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-const moneyFmt = "#,##0.00";
+/** Source proformas have no currency code; preserve neutral amount formatting. */
+function applyProformaFormats(ws: ExcelJS.Worksheet): void {
+  ws.getColumn(4).numFmt = excelNumberFormat("decimal");
+  ws.getColumn(5).numFmt = excelNumberFormat("weight");
+  ws.getColumn(6).numFmt = excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  ws.getColumn(7).numFmt = excelNumberFormat("weight");
+  ws.getColumn(8).numFmt = "#,##0.00";
+}
 
 export function registerSupplierProformaExportRoutes(app: Express, requireAuth: RequestHandler) {
   // ── Pretty Excel export for a single proforma ──────────────────────────────
@@ -64,6 +67,8 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
           { width: 16 }, // Total Weight
           { width: 16 }, // Total Value
         ];
+
+        applyProformaFormats(ws);
 
         // Colour palette
         const C = {
@@ -222,11 +227,6 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
             if (col === 2) {
               cell.font = { name: "Courier New", size: 9 };
             }
-            if (col === 4) cell.numFmt = quantityFmt;
-            if (col === 5) cell.numFmt = weightFmt;
-            if (col === 6) cell.numFmt = rateFmt;
-            if (col === 7) cell.numFmt = weightFmt;
-            if (col === 8) cell.numFmt = moneyFmt;
           });
 
           nextRowIdx++;
@@ -245,9 +245,6 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
             vertical: "middle",
             indent: col === 3 ? 1 : 0,
           };
-          if (col === 4) cell.numFmt = quantityFmt;
-          if (col === 7) cell.numFmt = weightFmt;
-          if (col === 8) cell.numFmt = moneyFmt;
         });
 
         // ── Autofilter + freeze ────────────────────────────────────────────────

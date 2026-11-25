@@ -148,8 +148,7 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
     ["Progress %", summary.progressPercent],
     ["Report Notices", report.notices.join(" | ") || null],
   ];
-  const summarySheet = makeSheet(wb, "Summary", ["Field", "Value"], meta);
-  formatSummaryValues(summarySheet, meta);
+  formatSummaryValues(makeSheet(wb, "Summary", ["Field", "Value"], meta), meta);
 
   if (!report.trip) {
     makeSheet(

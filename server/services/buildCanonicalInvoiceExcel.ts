@@ -5,7 +5,7 @@ import { FACTORY_INVOICE_EXTRA_LABELS } from "./factoryInvoiceTranslations";
 import { type CanonicalInvoiceDocument, type InvoiceRenderOptions } from "./factoryInvoiceDocumentModel";
 import { buildInvoiceRenderGroups, localizedLineCategory, localizedLineProduct } from "./factoryInvoiceRenderGroups";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
-import { excelMoneyFormat, buildCanonicalInvoiceFilename, unitPriceLabel } from "./buildCanonicalInvoiceExcelHelpers";
+import { excelMoneyFormat, excelInvoiceUnitPriceFormat, buildCanonicalInvoiceFilename, unitPriceLabel } from "./buildCanonicalInvoiceExcelHelpers";
 export {
   currencySymbol,
   getCanonicalInvoiceDocument,
@@ -14,6 +14,8 @@ export {
   unitPriceLabel,
   concatBuffers,
 } from "./buildCanonicalInvoiceExcelHelpers";
+
+const weightFmt = excelNumberFormat("weight");
 
 export async function buildCanonicalInvoiceExcel(
   document: CanonicalInvoiceDocument,
@@ -37,10 +39,7 @@ export async function buildCanonicalInvoiceExcel(
   const LIGHT_GRAY = "FFF5F5F5";
   const WHITE = "FFFFFFFF";
   const moneyFmt = excelMoneyFormat(document.baseCurrency);
-  const unitPriceFmt = /^[A-Z][A-Z0-9]{1,9}$/.test(document.baseCurrency.trim().toUpperCase())
-    ? excelNumberFormat("unit-price", { currencyCode: document.baseCurrency })
-    : "#,##0.00";
-  const weightFmt = excelNumberFormat("weight");
+  const unitPriceFmt = excelInvoiceUnitPriceFormat(document.baseCurrency);
 
   const logoRow = sheet.addRow([]);
   logoRow.height = 20;

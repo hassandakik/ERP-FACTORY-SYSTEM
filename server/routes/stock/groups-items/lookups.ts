@@ -24,8 +24,7 @@ export function registerStockItemLookupRoutes(app: Express) {
       const result = await db.execute(sql`
         SELECT DISTINCT ON (pli.stock_item_id)
           pli.stock_item_id AS "stockItemId",
-          pli.rate AS "costDubai",
-          po.currency AS "costDubaiCurrency"
+          pli.rate AS "costDubai", po.currency AS "costDubaiCurrency"
         FROM po_line_items pli
         JOIN purchase_orders po ON pli.po_id = po.id
         JOIN containers c ON po.container_id = c.id

@@ -25,6 +25,10 @@ export type { SupplierUsageBaleMaterial, SupplierUsageBaleRow, SupplierUsageSumm
 // Phase 19 C (M3): one shared daybook writer; a missing rate is stored unresolved (0), never 1.
 export { writeDaybookEntry } from "../../services/factory/factoryDaybookWriter";
 
+const numberFmt = excelNumberFormat("weight");
+const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
+
 export async function generateExcel(
   res: import("express").Response,
   companyName: string,
@@ -39,10 +43,6 @@ export async function generateExcel(
 ) {
   const workbook = new ExcelJS.Workbook();
   const boldFont = { bold: true };
-  const numberFmt = excelNumberFormat("weight");
-  const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
-  const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
-
   let xlLogoId2: number | null = null;
   try {
     if (fs.existsSync(hmdLogo)) {

@@ -19,6 +19,9 @@ import { eq, and, desc } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { parseId } from "../../../lib/parseId";
 
+// This statement's existing monetary columns report USD.
+const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+
 export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, tag } = ctx;
   // ── STATEMENT EXCEL EXPORT ──
@@ -66,8 +69,6 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
 
       const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const fmtNum = (v: unknown) => Number(v || 0);
-      // This existing rental statement contract reports USD (its column headings already say $).
-      const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
       const ExcelJS = (await import("exceljs")).default;
       const wb = new ExcelJS.Workbook();
