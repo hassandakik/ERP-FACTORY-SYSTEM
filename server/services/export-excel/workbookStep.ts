@@ -45,9 +45,12 @@ export async function workbookStep({
 
   async function fetch1(sheetName: string, sql: string): Promise<void> {
     // Only queries that contain a date filter reference the bound date values.
-    const rows = await qStream(sql, /\$\d/.test(sql) ? dateParams : []);
+    let numericColumns: ReadonlySet<string> | undefined;
+    const rows = await qStream(sql, /\$\d/.test(sql) ? dateParams : [], (columns) => {
+      numericColumns = columns;
+    });
     try {
-      addSheet(wb, sheetName, rows);
+      addSheet(wb, sheetName, rows, numericColumns);
     } catch (sheetErr: unknown) {
       logger.warn(`[FullExport] Sheet failed: ${sheetName} - ${getErrorMessage(sheetErr)}`);
     }

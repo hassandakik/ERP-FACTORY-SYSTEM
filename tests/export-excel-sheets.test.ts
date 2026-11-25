@@ -24,6 +24,7 @@ describe("export sheet columns", () => {
 
     const ws = wb.getWorksheet("Vouchers")!;
     expect(ws.getRow(1).values).toEqual([undefined, "Voucher Number", "Total Amount"]);
+    expect(ws.getCell("B2").value).toBe(10);
   });
 
   it("collects keys across sparse rows instead of only the first one", () => {
@@ -43,7 +44,7 @@ describe("export sheet columns", () => {
 
     const ws = wb.getWorksheet("Formats")!;
     expect(ws.getColumn(1).style?.numFmt).toBe("#,##0.00");
-    expect(ws.getColumn(2).style?.numFmt).toBe("#,##0.###");
+    expect(ws.getColumn(2).style?.numFmt).toBe("#,##0.0##;-#,##0.0##;0.0##");
     expect(ws.getColumn(3).style?.numFmt).toBeUndefined();
   });
 
@@ -79,6 +80,32 @@ describe("export sheet columns", () => {
 });
 
 describe("export sheet values", () => {
+  it("round-trips only database-confirmed decimals and preserves exact high-precision strings and identifiers", async () => {
+    const wb = workbook();
+    const rows = [
+      { barcode: "001278", amount: "1250.00", quantity: "600.125", exact_amount: "123456789012345.67" },
+      { barcode: "000001", amount: "-0.50", quantity: "0", exact_amount: "0.123456789012345678" },
+    ];
+    addSheet(wb, "Data", rows, new Set(["amount", "quantity", "exact_amount"]));
+    const restored = new ExcelJS.Workbook();
+    await restored.xlsx.load(Buffer.from(await wb.xlsx.writeBuffer()));
+    const ws = restored.getWorksheet("Data")!;
+    expect(ws.getCell("A2").value).toBe("001278");
+    expect(ws.getCell("B2").value).toBe(1250);
+    expect(ws.getCell("C2").value).toBe(600.125);
+    expect(ws.getCell("D2").value).toBe("123456789012345.67");
+    expect(ws.getCell("B3").value).toBe(-0.5);
+    expect(ws.getCell("C3").value).toBe(0);
+    expect(ws.getCell("D3").value).toBe("0.123456789012345678");
+    expect(rows[0].amount).toBe("1250.00");
+  });
+
+  it("does not infer a numeric type from a text column name when database metadata is present", () => {
+    const wb = workbook();
+    addSheet(wb, "Vouchers", [{ total_amount: "001278", barcode: "001278" }], new Set());
+    expect(wb.getWorksheet("Vouchers")!.getCell("A2").value).toBe("001278");
+  });
+
   it("writes dates as readable timestamps and objects as JSON", () => {
     const wb = workbook();
     addSheet(wb, "Values", [
