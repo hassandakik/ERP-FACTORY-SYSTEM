@@ -11,10 +11,7 @@ interface DaybookExportOptions {
 
 export async function exportDaybookSummary(
   vouchers: Voucher[],
-  {
-    operationalFiltered,
-    formatDisplayDate,
-  }: DaybookExportOptions
+  { operationalFiltered, formatDisplayDate }: DaybookExportOptions
 ) {
   const data = vouchers.map((v) => ({
     "Voucher Number": v.voucherNumber,

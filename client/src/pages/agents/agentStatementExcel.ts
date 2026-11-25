@@ -54,11 +54,11 @@ export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): A
   return rows;
 }
 
-export async function exportAgentStatementExcel(
+export function buildAgentStatementWorkbook(
   account: Account,
   rows: AgentStatementExcelCell[][],
   currencyCode: string
-): Promise<void> {
+) {
   const wb = utils.book_new();
   utils.book_append_sheet(
     wb,
@@ -75,5 +75,14 @@ export async function exportAgentStatementExcel(
     wb,
     wb.worksheets.map((ws) => ({ name: ws.name, headerRow: 1 }))
   );
+  return wb;
+}
+
+export async function exportAgentStatementExcel(
+  account: Account,
+  rows: AgentStatementExcelCell[][],
+  currencyCode: string
+): Promise<void> {
+  const wb = buildAgentStatementWorkbook(account, rows, currencyCode);
   await writeFile(wb, `Agent_Statement_${account.name.replace(/[\\/*?[\]:]/g, "_").substring(0, 40)}.xlsx`);
 }

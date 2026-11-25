@@ -4,7 +4,9 @@
  * per-voucher row shapes of the exported statement.
  */
 import { describe, expect, it } from "vitest";
-import { buildAgentStatementExcelRows } from "./agentStatementExcel";
+import ExcelJS from "exceljs";
+import { buildAgentStatementExcelRows, buildAgentStatementWorkbook } from "./agentStatementExcel";
+import { resolveUsdDisplayAmount } from "@/contexts/currencyDisplayFormatting";
 import { computeRunningBalances, type Account, type GroupedVoucher } from "./agentStatementMath";
 
 const projectAmount = (n: number) => n;
@@ -82,6 +84,34 @@ describe("buildAgentStatementExcelRows", () => {
     });
     expect(rows[2][4]).toBe(50);
     expect(rows[3].slice(2, 5)).toEqual([60, 10, 100]);
+  });
+
+  it("serializes converted monetary amounts as numbers, retaining the real currency and FX note", async () => {
+    const state = { selectedCurrency: "EUR", baseCurrency: "USD", displayCurrency: "EUR", exchangeRate: 0.92 };
+    const currency = resolveUsdDisplayAmount(state, 0).currency;
+    const rows = buildAgentStatementExcelRows({
+      account,
+      vouchersWithBalance: computeRunningBalances(vouchers, 25, account.type),
+      openingBalance: 25,
+      projectAmount: (value) => resolveUsdDisplayAmount(state, value).amount,
+      fxNote: "EUR @ rate 0.92 per USD",
+    });
+    const wb = buildAgentStatementWorkbook(account, rows, currency);
+    const reopened = new ExcelJS.Workbook();
+    await reopened.xlsx.load(await wb.xlsx.writeBuffer());
+    const ws = reopened.worksheets[0];
+    expect(ws.getCell("H2").value).toBe("EUR @ rate 0.92 per USD");
+    expect(ws.getCell("E3").value).toBe(23);
+    expect(ws.getCell("E3").numFmt).toContain('"€"');
+    expect(ws.getCell("C4").value).toBeCloseTo(27.6);
+    expect(ws.getCell("D4").value).toBeCloseTo(4.6);
+    expect(ws.getCell("E4").value).toBe(46);
+    expect(ws.getCell("E5").value).toBeCloseTo(27.6);
+  });
+
+  it("retains the existing USD fallback when a foreign exchange rate is missing", () => {
+    const state = { selectedCurrency: "EUR", baseCurrency: "USD", displayCurrency: "EUR", exchangeRate: null };
+    expect(resolveUsdDisplayAmount(state, 125.25)).toEqual({ amount: 125.25, currency: "USD" });
   });
 
   it("falls back to the narration when the description is empty", () => {

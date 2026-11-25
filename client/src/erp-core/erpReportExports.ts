@@ -42,7 +42,9 @@ export async function exportErpReportRowsExcel<Row extends object>({
   universalDesign?: boolean;
   companyName?: string;
   columnTypes?: Readonly<Record<string, UniversalExcelColumn["type"]>>;
-  columnFormats?: Readonly<Record<string, Pick<UniversalExcelColumn, "numberFormat" | "numberFormatOptions" | "currencyKey">>>;
+  columnFormats?: Readonly<
+    Record<string, Pick<UniversalExcelColumn, "numberFormat" | "numberFormatOptions" | "currencyKey">>
+  >;
 }): Promise<void> {
   if (universalDesign && rows.length > 0) {
     const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
