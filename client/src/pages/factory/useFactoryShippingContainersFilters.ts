@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryShippingContainersModel.ts
 import { useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -8,23 +9,23 @@ import { type ShippingQuickMode } from "./factoryshippingcontainers/components/S
 export function useFactoryShippingContainersFilters() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const [search, setSearch] = useState("");
-  const [filterDocs, setFilterDocs] = useState<DocsFilter>("all");
-  const [filterStatus, setFilterStatus] = useState<string>("all");
-  const [destinationFilter, setDestinationFilter] = useState("all");
-  const [shippingCompanyFilter, setShippingCompanyFilter] = useState("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [quickMode, setQuickMode] = useState<ShippingQuickMode>("all");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [showFilters, setShowFilters] = useState(false);
+  const [search, setSearch] = useHistoryViewState("factory-shipping:search", "");
+  const [filterDocs, setFilterDocs] = useHistoryViewState<DocsFilter>("factory-shipping:filterDocs", "all");
+  const [filterStatus, setFilterStatus] = useHistoryViewState<string>("factory-shipping:filterStatus", "all");
+  const [destinationFilter, setDestinationFilter] = useHistoryViewState("factory-shipping:destinationFilter", "all");
+  const [shippingCompanyFilter, setShippingCompanyFilter] = useHistoryViewState("factory-shipping:shippingCompanyFilter", "all");
+  const [dateFrom, setDateFrom] = useHistoryViewState("factory-shipping:dateFrom", "");
+  const [dateTo, setDateTo] = useHistoryViewState("factory-shipping:dateTo", "");
+  const [quickMode, setQuickMode] = useHistoryViewState<ShippingQuickMode>("factory-shipping:quickMode", "all");
+  const [page, setPage] = useHistoryViewState("factory-shipping:page", 1);
+  const [pageSize, setPageSize] = useHistoryViewState("factory-shipping:pageSize", 10);
+  const [showFilters, setShowFilters] = useHistoryViewState("factory-shipping:showFilters", false);
   const [docsRowId, setDocsRowId] = useState<number | null>(null);
   const [waRowId, setWaRowId] = useState<number | null>(null);
   const shippingInvoiceInputRef = useRef<HTMLInputElement>(null);
   const [shippingInvoiceUploadingId, setShippingInvoiceUploadingId] = useState<number | null>(null);
-  const [doneExpanded, setDoneExpanded] = useState(false);
-  const [donePage, setDonePage] = useState(1);
+  const [doneExpanded, setDoneExpanded] = useHistoryViewState("factory-shipping:doneExpanded", false);
+  const [donePage, setDonePage] = useHistoryViewState("factory-shipping:donePage", 1);
   const [pendingDoneId, setPendingDoneId] = useState<number | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   return {
