@@ -78,7 +78,7 @@ export function useFactoryDaybookFilterState() {
   const startDate = periodFilter.fromDate;
   const endDate = periodFilter.toDate;
 
-  const stepPeriod = useCallback((days: number) => setPeriodFilter((prev) => shiftPeriod(prev, days)), []);
+  const stepPeriod = useCallback((days: number) => setPeriodFilter((prev) => shiftPeriod(prev, days)), [setPeriodFilter]);
 
   // ── Keyboard date navigation ("-" / "+") ─────────────────────────────────
   useDaybookDayKeys(stepPeriod);
@@ -198,7 +198,7 @@ export function useFactoryDaybookFilterState() {
     ) {
       setTxTypeFilter("ALL");
     }
-  }, [typeOptionsReady, isFetchingTypeOptions, txTypeFilter, availableTxTypes]);
+  }, [typeOptionsReady, isFetchingTypeOptions, txTypeFilter, availableTxTypes, setTxTypeFilter]);
   return {
     wrapAdminAction,
     AdminDialog,
