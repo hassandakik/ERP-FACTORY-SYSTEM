@@ -1,6 +1,6 @@
 import { isRecord } from "@shared/typeGuards";
 
-type WorkspaceMode = "erp" | "factory" | "properties" | "pos";
+type WorkspaceMode = "erp" | "factory" | "properties";
 
 type ErpHistoryMeta = {
   version: 1;
@@ -17,6 +17,7 @@ const ERP_BACK_CONTROL_SELECTOR =
 
 let installCount = 0;
 let workspaceScope: string | undefined;
+let scopeGeneration = 0;
 let trackFactory = false;
 let originalPushState: History["pushState"] | null = null;
 let originalReplaceState: History["replaceState"] | null = null;
@@ -38,7 +39,7 @@ function readMeta(state: unknown = window.history.state): ErpHistoryMeta | null 
   if (!isRecord(state)) return null;
   const candidate = state[ERP_HISTORY_STATE_KEY];
   if (!isRecord(candidate)) return null;
-  if (candidate.version !== 1 || !["erp", "factory", "properties", "pos"].includes(String(candidate.mode))) return null;
+  if (candidate.version !== 1 || !["erp", "factory", "properties"].includes(String(candidate.mode))) return null;
   if (candidate.scope !== workspaceScope) return null;
   if (typeof candidate.entryUrl !== "string") return null;
   if (candidate.from !== null && typeof candidate.from !== "string") return null;
@@ -62,7 +63,6 @@ function modeForUrl(url: string): WorkspaceMode {
   const path = url.split(/[?#]/)[0];
   if (/^\/factory(?:\/|$)/.test(path)) return "factory";
   if (/^\/properties(?:\/|$)/.test(path)) return "properties";
-  if (/^\/pos(?:\/|$)/.test(path)) return "pos";
   return "erp";
 }
 
@@ -117,9 +117,9 @@ function markCurrentEntry(): void {
  * Back controls use the browser history entry first, while deterministic
  * parent-route mappings remain available as a deep-link/refresh fallback.
  *
- * A capture listener also covers older ERP pages that render their own Back
+ * A capture listener also covers older ERP and Factory pages that render their own Back
  * button instead of using PageHeader/useBackToParent. When a tracked previous
- * ERP entry exists, those controls are upgraded to the same exact-history
+ * workspace entry exists, those controls are upgraded to the same exact-history
  * behavior without relying on every individual page to be patched forever.
  */
 export function installErpNavigationHistory(scope?: string): () => void {
@@ -133,7 +133,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
     };
   }
 
-  workspaceScope = scope;
+  workspaceScope = scope === undefined ? undefined : `${scope}:${++scopeGeneration}:${Date.now()}`;
   trackFactory = scope !== undefined;
   originalPushState = window.history.pushState.bind(window.history);
   originalReplaceState = window.history.replaceState.bind(window.history);
@@ -141,6 +141,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
 
   window.history.pushState = (data, unused: string, url?: string | URL | null) => {
     const origin = currentRelativeUrl();
+    const originMeta = readMeta();
     persistCurrentEntryScroll();
 
     const entryUrl = resolveRelativeUrl(url);
@@ -148,7 +149,12 @@ export function installErpNavigationHistory(scope?: string): () => void {
       version: 1,
       mode: modeForUrl(entryUrl),
       scope: workspaceScope,
-      from: isTrackedMode(modeForUrl(entryUrl)) && modeForUrl(origin) === modeForUrl(entryUrl) ? origin : null,
+      from:
+        originMeta?.entryUrl === origin &&
+        isTrackedMode(modeForUrl(entryUrl)) &&
+        modeForUrl(origin) === modeForUrl(entryUrl)
+          ? origin
+          : null,
       entryUrl,
       scrollTop: 0,
     };
@@ -173,7 +179,8 @@ export function installErpNavigationHistory(scope?: string): () => void {
 
   popstateHandler = (event: PopStateEvent) => {
     const meta = readMeta(event.state);
-    pendingScrollRestore = meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
+    pendingScrollRestore =
+      meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
   };
   window.addEventListener("popstate", popstateHandler);
 
@@ -215,15 +222,21 @@ export function installErpNavigationHistory(scope?: string): () => void {
   };
 }
 
-/** True when the current ERP history entry was pushed from another ERP URL. */
+/** True when the current history entry was pushed from another same-mode URL. */
 export function canGoBackToPreviousErpLocation(): boolean {
   if (typeof window === "undefined" || !originalPushState || !isTrackedMode(currentMode())) return false;
   const meta = readMeta();
-  return !!meta?.from && meta.mode === currentMode() && modeForUrl(meta.from) === meta.mode && meta.entryUrl === currentRelativeUrl() && window.history.length > 1;
+  return (
+    !!meta?.from &&
+    meta.mode === currentMode() &&
+    modeForUrl(meta.from) === meta.mode &&
+    meta.entryUrl === currentRelativeUrl() &&
+    window.history.length > 1
+  );
 }
 
 /**
- * Goes back to the exact prior ERP history entry when one is known.
+ * Goes back to the exact prior workspace history entry when one is known.
  * Returns false when the page was opened directly/refreshed, allowing callers
  * to use the deterministic parent-route registry as a safe fallback.
  */
@@ -234,7 +247,7 @@ export function goBackToPreviousErpLocation(): boolean {
   return true;
 }
 
-/** Returns a one-shot scroll position captured for an ERP browser Back/Forward navigation. */
+/** Returns a one-shot scroll position captured for a workspace browser Back/Forward navigation. */
 export function consumeErpScrollRestore(): number | null {
   const value = pendingScrollRestore;
   pendingScrollRestore = null;
