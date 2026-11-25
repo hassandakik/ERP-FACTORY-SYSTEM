@@ -27,6 +27,33 @@ export function schedulersEnabled(env: NodeJS.ProcessEnv = process.env): boolean
  * export, WhatsApp, or accounting dependency graphs. The actual job module is
  * loaded on the tick that needs it; schedules and job behavior are unchanged.
  */
+function registerReportAutomationCron(): void {
+  // Report automation remains default-off and needs private, version-pinned
+  // operator approvals in addition to current canonical company permissions.
+  if (
+    process.env.REPORT_BUILDER_ENABLED === "true" &&
+    (process.env.REPORT_BUILDER_SCHEDULER_ENABLED === "true" || process.env.REPORT_BUILDER_DELIVERY_ENABLED === "true")
+  ) {
+    const reportTick = createSchedulerTick(
+      "reportBuilderAutomation",
+      async () => {
+        if (!schedulersEnabled()) return;
+        const { runConfiguredReportAutomation } = await import("../reportBuilder/automationRuntime");
+        const result = await runConfiguredReportAutomation();
+        if (result.errors > 0) {
+          logger.warn("Report automation encountered blocked or unavailable work", {
+            module: "report-builder",
+            action: "automation-tick",
+            errors: result.errors,
+          });
+        }
+      },
+      { quiet: true }
+    );
+    cron.schedule("* * * * *", reportTick);
+  }
+}
+
 export function startScheduler(): void {
   if (!schedulersEnabled()) {
     logger.info("Schedulers disabled; cron registration skipped", {
@@ -71,30 +98,7 @@ export function startScheduler(): void {
   );
   cron.schedule("* * * * *", propertiesStatementTick);
 
-  // Report automation remains default-off and needs private, version-pinned
-  // operator approvals in addition to current canonical company permissions.
-  if (
-    process.env.REPORT_BUILDER_ENABLED === "true" &&
-    (process.env.REPORT_BUILDER_SCHEDULER_ENABLED === "true" || process.env.REPORT_BUILDER_DELIVERY_ENABLED === "true")
-  ) {
-    const reportTick = createSchedulerTick(
-      "reportBuilderAutomation",
-      async () => {
-        if (!schedulersEnabled()) return;
-        const { runConfiguredReportAutomation } = await import("../reportBuilder/automationRuntime");
-        const result = await runConfiguredReportAutomation();
-        if (result.errors > 0) {
-          logger.warn("Report automation encountered blocked or unavailable work", {
-            module: "report-builder",
-            action: "automation-tick",
-            errors: result.errors,
-          });
-        }
-      },
-      { quiet: true }
-    );
-    cron.schedule("* * * * *", reportTick);
-  }
+  registerReportAutomationCron();
 
   // Ticket dispatch, retries of unconfigured channels, and 24-hour overdue reminders.
   // Environment-gated until migrations and recipient opt-ins are configured.

@@ -154,6 +154,17 @@ export async function claimReportDelivery(
     } satisfies DeliveryClaim;
   });
 }
+function assertCurrentAttempt(prior: typeof reportDeliveryAttempts.$inferSelect | undefined, claim: DeliveryClaim) {
+  if (!prior || prior.id !== claim.attemptId || prior.attemptNo !== claim.attemptNo || prior.outcome !== "started")
+    throw new TemplateError("CONFLICT", "Delivery attempt changed");
+  return prior;
+}
+function assertValidOutcome(result: ReportSendOutcome): void {
+  const valid = result.outcome === "accepted"
+    ? /^[A-Za-z0-9_.:-]{6,160}$/.test(result.messageId)
+    : /^[A-Z0-9_]{1,80}$/.test(result.code);
+  if (!valid) throw new TemplateError("NOT_READY", "Invalid provider outcome");
+}
 export async function finishReportDelivery(claim: DeliveryClaim, result: ReportSendOutcome, grant: DeliveryGrant) {
   const companyId = deliveryOwner(grant);
   return db.transaction(async (tx) => {
@@ -166,17 +177,10 @@ export async function finishReportDelivery(claim: DeliveryClaim, result: ReportS
     if (run?.principal !== grant.actorId) throw new TemplateError("FORBIDDEN", "Delivery principal changed");
     if (row.state !== "sending" || row.claimToken !== claim.token)
       throw new TemplateError("CONFLICT", "Delivery claim lost");
-    const prior = await lastAttempt(tx, row);
-    if (!prior || prior.id !== claim.attemptId || prior.attemptNo !== claim.attemptNo || prior.outcome !== "started")
-      throw new TemplateError("CONFLICT", "Delivery attempt changed");
+    const prior = assertCurrentAttempt(await lastAttempt(tx, row), claim);
     const now = new Date();
     const outcome = result.outcome;
-    if (
-      outcome === "accepted"
-        ? !/^[A-Za-z0-9_.:-]{6,160}$/.test(result.messageId)
-        : !/^[A-Z0-9_]{1,80}$/.test(result.code)
-    )
-      throw new TemplateError("NOT_READY", "Invalid provider outcome");
+    assertValidOutcome(result);
     const messageId = outcome === "accepted" ? result.messageId : null;
     const errorCode = outcome === "accepted" ? null : result.code;
     await tx

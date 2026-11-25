@@ -131,6 +131,23 @@ export async function updateReportSchedule(input: unknown, grant: ScheduleGrant)
     return updated;
   });
 }
+async function assertScheduleEnableAllowed(
+  tx: Tx,
+  context: TemplateContext,
+  row: typeof reportSchedules.$inferSelect,
+  grant: ScheduleGrant
+) {
+  await verifyVersion(tx, context, row.templateId, row.versionId);
+  if (
+    row.principalUserId !== context.actorId ||
+    typeof grant.canGenerate !== "function" ||
+    (await grant.canGenerate(context.companyId, row.templateId, "scheduled")) !== true ||
+    typeof grant.canExecuteSchedule !== "function" ||
+    (await grant.canExecuteSchedule(context.companyId, row.templateId, row.id)) !== true ||
+    typeof grant.validateGenerated !== "function"
+  )
+    throw new TemplateError("FORBIDDEN", "Scheduled principal or validation gate unavailable");
+}
 export async function setReportScheduleEnabled(input: unknown, grant: ScheduleGrant) {
   const command = parseCommand(setScheduleEnabledSchema, input);
   const context = await scheduleContext(
@@ -141,18 +158,7 @@ export async function setReportScheduleEnabled(input: unknown, grant: ScheduleGr
   );
   return db.transaction(async (tx) => {
     const row = await lockedSchedule(tx, context, command.templateId, command.scheduleId, command.expectedUpdatedAt);
-    if (command.enabled) {
-      await verifyVersion(tx, context, row.templateId, row.versionId);
-      if (
-        row.principalUserId !== context.actorId ||
-        typeof grant.canGenerate !== "function" ||
-        (await grant.canGenerate(context.companyId, row.templateId, "scheduled")) !== true ||
-        typeof grant.canExecuteSchedule !== "function" ||
-        (await grant.canExecuteSchedule(context.companyId, row.templateId, row.id)) !== true ||
-        typeof grant.validateGenerated !== "function"
-      )
-        throw new TemplateError("FORBIDDEN", "Scheduled principal or validation gate unavailable");
-    }
+    if (command.enabled) await assertScheduleEnableAllowed(tx, context, row, grant);
     if (row.enabled === command.enabled) return row;
     const [updated] = await tx
       .update(reportSchedules)

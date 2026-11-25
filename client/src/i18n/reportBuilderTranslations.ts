@@ -681,6 +681,31 @@ const reportBuilderPhrases = [
   { en: "Year to date", ar: "من بداية السنة حتى تاريخه", fr: "Année en cours à date" },
   { en: "records", ar: "سجلات", fr: "enregistrements" },
   { en: "report-", ar: "report-", fr: "report-" },
+  {
+    en: "REPORT_AUTOMATION_POLICY_INVALID",
+    ar: "سياسة أتمتة التقارير غير صالحة",
+    fr: "Politique d’automatisation des rapports invalide",
+  },
+  {
+    en: "REPORT_AUTOMATION_POLICY_FILE_INVALID",
+    ar: "ملف سياسة أتمتة التقارير غير صالح",
+    fr: "Fichier de politique d’automatisation des rapports invalide",
+  },
+  {
+    en: "REPORT_RECEIPT_COMMITMENT_CHANGED",
+    ar: "تغيرت بيانات إثبات استلام التقرير",
+    fr: "Les données de référence du reçu du rapport ont changé",
+  },
+  {
+    en: "REPORT_RECEIPT_SENDER_CHANGED",
+    ar: "تغير مرسل التقرير المرتبط بإثبات الاستلام",
+    fr: "L’expéditeur associé au reçu du rapport a changé",
+  },
+  {
+    en: "REPORT_SENDER_UNAVAILABLE",
+    ar: "مرسل التقرير غير متاح",
+    fr: "Expéditeur du rapport indisponible",
+  },
 ] as const;
 
 const translations = new Map<string, { en: string; ar: string; fr: string }>(

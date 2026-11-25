@@ -43,6 +43,13 @@ function resolveWall(day: Date, hour: number, minute: number, zone: string): Dat
   // DST gap: skip nonexistent local minute. Fold: first occurrence only.
   return possible.length ? new Date(possible[0]) : null;
 }
+function matchesRecurrence(day: Date, recurrence: ScheduleRecurrence): boolean {
+  if (recurrence.frequency === "weekly") return recurrence.weekdays.includes(day.getUTCDay());
+  if (recurrence.frequency !== "monthly") return true;
+  const last = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate();
+  // Explicit numeric day skips months that do not contain that day.
+  return day.getUTCDate() === (recurrence.day === "last" ? last : recurrence.day);
+}
 export function nextScheduleOccurrence(raw: ScheduleRecurrence, zone: string, after: Date): Date {
   const recurrence = recurrenceSchema.parse(raw);
   if (!Number.isFinite(after.getTime())) throw Error("Invalid schedule instant");
@@ -51,12 +58,7 @@ export function nextScheduleOccurrence(raw: ScheduleRecurrence, zone: string, af
   const start = Date.UTC(local.year, local.month - 1, local.day);
   for (let i = 0; i < 370; i++) {
     const day = new Date(start + i * 86400000);
-    if (recurrence.frequency === "weekly" && !recurrence.weekdays.includes(day.getUTCDay())) continue;
-    if (recurrence.frequency === "monthly") {
-      const last = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate();
-      // Explicit numeric day skips months that do not contain that day.
-      if (day.getUTCDate() !== (recurrence.day === "last" ? last : recurrence.day)) continue;
-    }
+    if (!matchesRecurrence(day, recurrence)) continue;
     const instant = resolveWall(day, hour, minute, zone);
     if (instant && instant > after) return instant;
   }

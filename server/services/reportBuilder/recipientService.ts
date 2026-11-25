@@ -11,8 +11,9 @@ import { parseCommand, templateContext, TemplateError } from "./templateAccess";
 import { TemplateRepository } from "./templateRepository";
 import { deliveryOwner, requireRecipientGrant, type DeliveryGrant } from "./deliveryAccess";
 type Tx = DatabaseOrTransaction;
-async function audit(tx: Tx, companyId: number, actorId: string, entityType: string, entityId: string, action: string) {
-  await tx.insert(reportAuditEvents).values({ companyId, actorId, entityType, entityId, action, metadata: {} });
+type AuditTarget = Pick<typeof reportAuditEvents.$inferInsert, "entityType" | "entityId" | "action">;
+async function audit(tx: Tx, companyId: number, actorId: string, target: AuditTarget) {
+  await tx.insert(reportAuditEvents).values({ companyId, actorId, ...target, metadata: {} });
 }
 export async function createReportRecipient(input: unknown, grant: DeliveryGrant) {
   const command = parseCommand(createRecipientSchema, input),
@@ -23,7 +24,7 @@ export async function createReportRecipient(input: unknown, grant: DeliveryGrant
       .insert(reportRecipients)
       .values({ ...command, companyId, createdBy: grant.actorId, enabled: false })
       .returning();
-    await audit(tx, companyId, grant.actorId, "report-recipient", row.id, "created");
+    await audit(tx, companyId, grant.actorId, { entityType: "report-recipient", entityId: row.id, action: "created" });
     return row;
   });
 }
@@ -47,7 +48,7 @@ export async function setReportRecipientEnabled(input: unknown, grant: DeliveryG
       .set({ enabled: command.enabled, updatedAt: new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1)) })
       .where(and(eq(reportRecipients.companyId, companyId), eq(reportRecipients.id, row.id)))
       .returning();
-    await audit(tx, companyId, grant.actorId, "report-recipient", row.id, command.enabled ? "enabled" : "disabled");
+    await audit(tx, companyId, grant.actorId, { entityType: "report-recipient", entityId: row.id, action: command.enabled ? "enabled" : "disabled" });
     return updated;
   });
 }
@@ -123,7 +124,7 @@ export async function setReportScheduleRecipients(input: unknown, grant: Deliver
       .set({ updatedAt: new Date(Math.max(Date.now(), schedule.updatedAt.getTime() + 1)) })
       .where(and(eq(reportSchedules.companyId, context.companyId), eq(reportSchedules.id, schedule.id)))
       .returning();
-    await audit(tx, context.companyId, grant.actorId, "report-schedule", schedule.id, "recipients-replaced");
+    await audit(tx, context.companyId, grant.actorId, { entityType: "report-schedule", entityId: schedule.id, action: "recipients-replaced" });
     return { schedule: updated, recipientIds: ids };
   });
 }

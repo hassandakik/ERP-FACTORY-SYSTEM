@@ -103,7 +103,7 @@ const scheduleIdsSchema = z.strictObject({ templateId: z.string().uuid(), schedu
 const command = <T extends z.ZodType>(schema: T) => ({ query: emptyQuery, body: z.strictObject({ input: schema }) });
 // Exact manifest-declared paths, no dynamic operation dispatch. Nested input
 // keeps explicit source company choices separate from the active owner company.
-export function registerReportBuilderRoutes(app: Express) {
+function registerReportTemplateRoutes(app: Express) {
   app.post(
     "/api/report-builder/catalog",
     requireAuth,
@@ -174,6 +174,9 @@ export function registerReportBuilderRoutes(app: Express) {
     validateRequest(command(readTemplateVersionSchema)),
     reportAction(readTemplateVersionSchema, readReportTemplateVersion)
   );
+}
+
+function registerReportImportAndGroupRoutes(app: Express) {
   app.post(
     "/api/report-builder/templates/import",
     requireAuth,
@@ -210,6 +213,9 @@ export function registerReportBuilderRoutes(app: Express) {
     validateRequest(command(createAccountGroupSchema)),
     reportAction(createAccountGroupSchema, createReportAccountGroup)
   );
+}
+
+function registerReportDataAndRunRoutes(app: Express) {
   app.post(
     "/api/report-builder/groups/update",
     requireAuth,
@@ -242,6 +248,9 @@ export function registerReportBuilderRoutes(app: Express) {
       readReportPreviewPage(input, grant, await reportApiStore())
     )
   );
+}
+
+function registerReportArtifactRoutes(app: Express) {
   app.post(
     "/api/report-builder/runs/download",
     requireAuth,
@@ -288,6 +297,9 @@ export function registerReportBuilderRoutes(app: Express) {
     validateRequest(command(reportHistoryDetailSchema)),
     reportAction(reportHistoryDetailSchema, readReportHistory)
   );
+}
+
+function registerReportScheduleAndRecipientRoutes(app: Express) {
   app.post(
     "/api/report-builder/schedules/list",
     requireAuth,
@@ -324,6 +336,9 @@ export function registerReportBuilderRoutes(app: Express) {
     validateRequest(command(createRecipientSchema)),
     reportAction(createRecipientSchema, createReportRecipient)
   );
+}
+
+function registerReportDeliveryRoutes(app: Express) {
   app.post(
     "/api/report-builder/recipients/enabled",
     requireAuth,
@@ -360,4 +375,12 @@ export function registerReportBuilderRoutes(app: Express) {
     validateRequest(command(retryDeliverySchema)),
     reportAction(retryDeliverySchema, retryFailedReportDelivery)
   );
+}
+export function registerReportBuilderRoutes(app: Express) {
+  registerReportTemplateRoutes(app);
+  registerReportImportAndGroupRoutes(app);
+  registerReportDataAndRunRoutes(app);
+  registerReportArtifactRoutes(app);
+  registerReportScheduleAndRecipientRoutes(app);
+  registerReportDeliveryRoutes(app);
 }
