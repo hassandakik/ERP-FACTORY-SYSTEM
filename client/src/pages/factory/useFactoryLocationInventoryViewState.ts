@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryLocationInventoryStockData.ts
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -25,12 +26,12 @@ import { useFactoryLocationReprint } from "./factorylocationinventory/useFactory
 export function useFactoryLocationInventoryViewState() {
   const { colors } = useLabelDesignColors();
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
-  const [locationSearch, setLocationSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string[]>([]);
-  const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(new Set());
-  const [productSearch, setProductSearch] = useState("");
-  const [prodSortField, setProdSortField] = useState<SortField>("name");
-  const [prodSortDir, setProdSortDir] = useState<SortDir>("asc");
+  const [locationSearch, setLocationSearch] = useHistoryViewState("factory-location:locationSearch", "");
+  const [categoryFilter, setCategoryFilter] = useHistoryViewState<string[]>("factory-location:categoryFilter", []);
+  const [hiddenColumns, setHiddenColumns] = useHistoryViewState<Set<string>>("factory-location:hiddenColumns", new Set());
+  const [productSearch, setProductSearch] = useHistoryViewState("factory-location:productSearch", "");
+  const [prodSortField, setProdSortField] = useHistoryViewState<SortField>("factory-location:prodSortField", "name");
+  const [prodSortDir, setProdSortDir] = useHistoryViewState<SortDir>("factory-location:prodSortDir", "asc");
   const [, navigate] = useLocation();
   const printRef = useRef<HTMLDivElement>(null);
   const { formatAmount } = useCurrencyContext();
@@ -43,8 +44,8 @@ export function useFactoryLocationInventoryViewState() {
   const canCreateProforma = recordChanges.canCreate("POST", "/api/factory/customer-proformas/bulk");
 
   const [proformaMode, setProformaMode] = useState(false);
-  const [showZeroStock, setShowZeroStock] = useState(false);
-  const [hideZeroAvailable, setHideZeroAvailable] = useState(true);
+  const [showZeroStock, setShowZeroStock] = useHistoryViewState("factory-location:showZeroStock", false);
+  const [hideZeroAvailable, setHideZeroAvailable] = useHistoryViewState("factory-location:hideZeroAvailable", true);
   const [selections, setSelections] = useState<Map<number, ProformaSelection>>(new Map());
   const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [proformaAutoSave, setProformaAutoSave] = useState<boolean>(() => {
