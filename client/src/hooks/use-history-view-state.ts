@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useLayoutEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { getWorkspaceHistoryEntryKey } from "@/lib/erp-navigation-history";
 
 // Deliberately memory-only: no form drafts, transaction records or credentials.
@@ -42,11 +42,11 @@ export function useHistoryViewState<T>(
     }
   }, [key, value]);
 
-  const setValue: Dispatch<SetStateAction<T>> = (next) => {
+  const setValue: Dispatch<SetStateAction<T>> = useCallback((next: SetStateAction<T>) => {
     setStored((current) => ({
       key,
       value: typeof next === "function" ? (next as (previous: T) => T)(current.value) : next,
     }));
-  };
+  }, [key]);
   return [value, setValue];
 }
