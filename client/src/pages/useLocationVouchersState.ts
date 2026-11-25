@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./LocationVouchers.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
@@ -7,7 +8,7 @@ import { useDateJump } from "@/hooks/use-date-jump";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { DisplayRow, LocationVouchersData, RangeVouchersData, Transaction } from "./LocationVouchersTypes";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
@@ -23,12 +24,12 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
   const year = parseInt(params.year || "0");
   const month = parseInt(params.month || "0");
   const [, navigate] = useLocation();
-  const [selectedRowIndex, setSelectedRowIndex] = useState<number>(-1);
+  const [selectedRowIndex, setSelectedRowIndex] = useHistoryViewState<number>("location-vouchers:selectedRowIndex", -1);
   const tableScrollContainer = useRef<HTMLDivElement>(null);
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_month"));
+  const [periodFilter, setPeriodFilter] = useHistoryViewState<PeriodFilterValue>("location-vouchers:periodFilter", () => getDefaultPeriodValue("this_month"));
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
-  const [showStockTransfers, setShowStockTransfers] = useState(false);
-  const [showAllMonths, setShowAllMonths] = useState(false);
+  const [showStockTransfers, setShowStockTransfers] = useHistoryViewState("location-vouchers:showStockTransfers", false);
+  const [showAllMonths, setShowAllMonths] = useHistoryViewState("location-vouchers:showAllMonths", false);
 
   // Single-month query
   const {
