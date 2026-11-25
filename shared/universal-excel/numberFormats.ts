@@ -94,7 +94,7 @@ export function excelNumberFormat(
   }
 
   const fraction = maximum ? "." + "0".repeat(minimum) + "#".repeat(maximum - minimum) : "";
-  const numeric = (kind === "exchange-rate" ? "0" : "#,##0") + fraction;
+  const numeric = (kind === "exchange-rate" || kind === "percentage" ? "0" : "#,##0") + fraction;
   const suffix = kind === "percentage" ? "%" : "";
   const positive = prefix + numeric + suffix;
 
