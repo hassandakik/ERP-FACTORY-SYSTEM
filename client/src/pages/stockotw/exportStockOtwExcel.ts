@@ -3,6 +3,7 @@
  */
 import { ExcelJS, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 
 export interface StockOtwExcelExportInput {
@@ -46,7 +47,10 @@ export async function exportStockOtwExcel({
   const bold = (size = 11): Partial<ExcelJS.Font> => ({ bold: true, size });
   const right: Partial<ExcelJS.Alignment> = { horizontal: "right", vertical: "middle" };
   const mid: Partial<ExcelJS.Alignment> = { horizontal: "left", vertical: "middle" };
-  const numFmt = "#,##0.##";
+  // OTW payload values are USD, not the currently selected screen display currency.
+  const quantityFmt = excelNumberFormat("decimal");
+  const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
+  const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
   // ── Title ──────────────────────────────────────────────────────────────
   ws.mergeCells(1, 1, 1, COLS);
@@ -137,7 +141,8 @@ export async function exportStockOtwExcel({
       cell.fill = hFill(BLUE_LIGHT);
       cell.font = bold(10);
       cell.alignment = i >= 5 ? right : mid;
-      if (i === 5 || i === 7) cell.numFmt = numFmt;
+      if (i === 5) cell.numFmt = quantityFmt;
+      if (i === 7) cell.numFmt = moneyFmt;
     });
 
     // Container sub-rows
@@ -160,7 +165,9 @@ export async function exportStockOtwExcel({
         cell.fill = hFill(i % 2 === 0 ? WHITE : GRAY_LIGHT);
         cell.font = { size: 9, color: { argb: "374151" } };
         cell.alignment = i >= 5 ? right : mid;
-        if (i >= 5) cell.numFmt = numFmt;
+        if (i === 5) cell.numFmt = quantityFmt;
+        if (i === 6) cell.numFmt = rateFmt;
+        if (i === 7) cell.numFmt = moneyFmt;
       });
       // Unified subtle fill
       for (let i = 1; i <= COLS; i++) {
@@ -188,7 +195,8 @@ export async function exportStockOtwExcel({
     cell.fill = hFill(BLUE_MID);
     cell.font = bold(11);
     cell.alignment = i >= 5 ? right : mid;
-    if (i === 5 || i === 7) cell.numFmt = numFmt;
+    if (i === 5) cell.numFmt = quantityFmt;
+    if (i === 7) cell.numFmt = moneyFmt;
   });
 
   // ── Column widths ──────────────────────────────────────────────────────

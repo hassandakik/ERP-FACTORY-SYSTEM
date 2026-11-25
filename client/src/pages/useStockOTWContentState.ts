@@ -246,7 +246,7 @@ export function useStockOTWContentState({
         otwContainerCount,
         totalQuantity,
         displayTotal,
-        formatAmount,
+        formatAmount: (amount) => formatAmount(amount, "USD"),
         searchTerm,
         selectedGrade,
         selectedCategory,

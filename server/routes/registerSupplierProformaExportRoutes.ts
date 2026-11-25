@@ -9,6 +9,7 @@ import { eq, and } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import { supplierProformas, supplierProformaLines, suppliers } from "@shared/schema";
 import { toMoney } from "../lib/money";
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 
 export function registerSupplierProformaExportRoutes(app: Express, requireAuth: RequestHandler) {
   // ── Pretty Excel export for a single proforma ──────────────────────────────
@@ -46,6 +47,11 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
 
         // 8 columns: #, Barcode, Item Name, Qty, Weight/Bale, Price/Bale, Total Weight, Total Value
         const NUM_COLS = 8;
+        const quantityFmt = excelNumberFormat("decimal");
+        const weightFmt = excelNumberFormat("weight");
+        // Supplier proformas do not store a currency code. Do not assume USD.
+        const rateFmt = excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+        const moneyFmt = "#,##0.00";
         ws.columns = [
           { width: 5 }, // #
           { width: 16 }, // Barcode
@@ -214,11 +220,11 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
             if (col === 2) {
               cell.font = { name: "Courier New", size: 9 };
             }
-            if (col === 4) cell.numFmt = "#,##0";
-            if (col === 5) cell.numFmt = "#,##0.##";
-            if (col === 6) cell.numFmt = "#,##0.00";
-            if (col === 7) cell.numFmt = "#,##0.##";
-            if (col === 8) cell.numFmt = "#,##0.00";
+            if (col === 4) cell.numFmt = quantityFmt;
+            if (col === 5) cell.numFmt = weightFmt;
+            if (col === 6) cell.numFmt = rateFmt;
+            if (col === 7) cell.numFmt = weightFmt;
+            if (col === 8) cell.numFmt = moneyFmt;
           });
 
           nextRowIdx++;
@@ -237,9 +243,9 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
             vertical: "middle",
             indent: col === 3 ? 1 : 0,
           };
-          if (col === 4) cell.numFmt = "#,##0";
-          if (col === 7) cell.numFmt = "#,##0.##";
-          if (col === 8) cell.numFmt = "#,##0.00";
+          if (col === 4) cell.numFmt = quantityFmt;
+          if (col === 7) cell.numFmt = weightFmt;
+          if (col === 8) cell.numFmt = moneyFmt;
         });
 
         // ── Autofilter + freeze ────────────────────────────────────────────────
