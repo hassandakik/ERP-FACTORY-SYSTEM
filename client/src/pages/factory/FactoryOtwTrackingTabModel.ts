@@ -1,7 +1,7 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryOtwTrackingTab.tsx: state, queries and handlers for FactoryOtwTrackingTab.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useState } from "react";
 import { useQuery, useMutation, useQueryClient as useTQClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -20,15 +20,15 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import type { AuthMe } from "@shared/apiTypes";
 
 function useOtwFilterState() {
-  const [supplierFilter, setSupplierFilter] = useState<string>("all");
-  const [freightFilter, setFreightFilter] = useState<string>("all");
-  const [weightFilter, setWeightFilter] = useState<string>("all");
-  const [docsFilter, setDocsFilter] = useState<string>("all");
-  const [delayedFilter, setDelayedFilter] = useState<string>("all");
-  const [sortOrder, setSortOrder] = useState<string>("DEFAULT");
-  const [search, setSearch] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
-  const [detailedView, setDetailedView] = useState(false);
+  const [supplierFilter, setSupplierFilter] = useHistoryViewState<string>("factory-otw:supplierFilter", "all");
+  const [freightFilter, setFreightFilter] = useHistoryViewState<string>("factory-otw:freightFilter", "all");
+  const [weightFilter, setWeightFilter] = useHistoryViewState<string>("factory-otw:weightFilter", "all");
+  const [docsFilter, setDocsFilter] = useHistoryViewState<string>("factory-otw:docsFilter", "all");
+  const [delayedFilter, setDelayedFilter] = useHistoryViewState<string>("factory-otw:delayedFilter", "all");
+  const [sortOrder, setSortOrder] = useHistoryViewState<string>("factory-otw:sortOrder", "DEFAULT");
+  const [search, setSearch] = useHistoryViewState("factory-otw:search", "");
+  const [showFilters, setShowFilters] = useHistoryViewState("factory-otw:showFilters", false);
+  const [detailedView, setDetailedView] = useHistoryViewState("factory-otw:detailedView", false);
   function clearFilters() {
     setSearch("");
     setSupplierFilter("all");
