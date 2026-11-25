@@ -16,6 +16,10 @@ export {
 } from "./buildCanonicalInvoiceExcelHelpers";
 
 const weightFmt = excelNumberFormat("weight");
+const DARK_BLUE = "FF1F3864";
+const SUBTOTAL_BLUE = "FF2F75B5";
+const LIGHT_GRAY = "FFF5F5F5";
+const WHITE = "FFFFFFFF";
 
 export async function buildCanonicalInvoiceExcel(
   document: CanonicalInvoiceDocument,
@@ -34,10 +38,6 @@ export async function buildCanonicalInvoiceExcel(
   const columns = hideSelling ? [6, 16, 30, 18, 8, 11, 13] : [6, 16, 28, 18, 8, 11, 13, 13, 14];
   sheet.columns = columns.map((width) => ({ width }));
   const COL = columns.length;
-  const DARK_BLUE = "FF1F3864";
-  const SUBTOTAL_BLUE = "FF2F75B5";
-  const LIGHT_GRAY = "FFF5F5F5";
-  const WHITE = "FFFFFFFF";
   const { moneyFmt, unitPriceFmt } = invoiceFormats(document.baseCurrency);
 
   const logoRow = sheet.addRow([]);
