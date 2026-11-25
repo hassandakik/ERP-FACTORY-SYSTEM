@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryDaybookFiltersModel.ts
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
@@ -35,25 +36,25 @@ export function useFactoryDaybookFilterState() {
   // post-mount useEffect) so the very first query fires once, with the right
   // dates/filters — never "today" followed immediately by a second, wider fetch.
   const initialDaybookStateRef = useRef<FactoryDaybookUIState | null>(loadFactoryDaybookState());
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(
+  const [periodFilter, setPeriodFilter] = useHistoryViewState<PeriodFilterValue>("factory-daybook:periodFilter", 
     () => initialDaybookStateRef.current?.periodFilter || getDefaultPeriodValue("today")
   );
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
-  const [txTypeFilter, setTxTypeFilter] = useState(() => initialDaybookStateRef.current?.txTypeFilter || "ALL");
-  const [currencyFilter, setCurrencyFilter] = useState(() => initialDaybookStateRef.current?.currencyFilter || "ALL");
-  const [statusFilter, setStatusFilter] = useState<"all" | "exclude" | "only">(
+  const [txTypeFilter, setTxTypeFilter] = useHistoryViewState("factory-daybook:txTypeFilter", () => initialDaybookStateRef.current?.txTypeFilter || "ALL");
+  const [currencyFilter, setCurrencyFilter] = useHistoryViewState("factory-daybook:currencyFilter", () => initialDaybookStateRef.current?.currencyFilter || "ALL");
+  const [statusFilter, setStatusFilter] = useHistoryViewState<"all" | "exclude" | "only">("factory-daybook:statusFilter", 
     () => (initialDaybookStateRef.current?.statusFilter as "all" | "exclude" | "only") || "all"
   );
-  const [searchQuery, setSearchQuery] = useState(() => initialDaybookStateRef.current?.searchQuery || "");
-  const [minAmount, setMinAmount] = useState(() => initialDaybookStateRef.current?.minAmount || "");
-  const [maxAmount, setMaxAmount] = useState(() => initialDaybookStateRef.current?.maxAmount || "");
+  const [searchQuery, setSearchQuery] = useHistoryViewState("factory-daybook:searchQuery", () => initialDaybookStateRef.current?.searchQuery || "");
+  const [minAmount, setMinAmount] = useHistoryViewState("factory-daybook:minAmount", () => initialDaybookStateRef.current?.minAmount || "");
+  const [maxAmount, setMaxAmount] = useHistoryViewState("factory-daybook:maxAmount", () => initialDaybookStateRef.current?.maxAmount || "");
   const [sortOrder] = useState<"asc" | "desc">(() => initialDaybookStateRef.current?.sortOrder || "desc");
   // searchQuery filters client-side only (not part of the query key below), but debounce
   // it anyway so rapid typing doesn't thrash the derived filteredEntries memo on large lists.
   const debouncedSearchQuery = useDebounce(searchQuery, 250);
 
   // ── View/UX state ─────────────────────────────────────────────────────────
-  const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
+  const [expandedRowKey, setExpandedRowKey] = useHistoryViewState<string | null>("factory-daybook:expandedRowKey", null);
   const [selectedRowId] = useState<string | null>(null);
   const scrollYRef = useRef(0);
 
