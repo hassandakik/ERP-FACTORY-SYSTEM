@@ -52,6 +52,7 @@ export function ErpListTable({
         {...tableProps}
         density={density}
         scrollLabel={scrollLabel}
+        historyScrollKey={pageKey}
         data-erp-list-table=""
       />
     </>
