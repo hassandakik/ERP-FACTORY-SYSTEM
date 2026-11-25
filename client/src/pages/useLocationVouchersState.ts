@@ -201,7 +201,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
         }
       }
     },
-    [navigableRows, navigate, selectedRowIndex]
+    [navigableRows, navigate, selectedRowIndex, setSelectedRowIndex]
   );
 
   useEffect(() => {
@@ -229,7 +229,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
         }),
     });
     return () => clearCursorNav();
-  }, [selectedRowIndex, navigableRows, registerCursorNav, clearCursorNav]);
+  }, [selectedRowIndex, navigableRows, registerCursorNav, clearCursorNav, setSelectedRowIndex]);
 
   const getVchTypeBadge = (vchType: string) => {
     const t = (vchType || "").toLowerCase();
