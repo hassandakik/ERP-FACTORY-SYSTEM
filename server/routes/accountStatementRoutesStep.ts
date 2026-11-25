@@ -212,7 +212,7 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
   const closingBalance2 = Math.abs(closingRaw);
   const closingBalanceSide2: "Dr" | "Cr" = closingRaw >= 0 ? "Dr" : "Cr";
 
-  const numFmt = "#,##0.00";
+  const numFmt = '"$"#,##0.00';
   const navyFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FF1F3864" } };
   const lightBlueFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFEFF3FB" } };
   const greyFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFF5F5F5" } };

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./accountStatementRoutes.ts
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Response } from "express";
@@ -146,8 +147,12 @@ export async function sendAccountStatementExcel(
       cell.border = allBorders;
       cell.alignment = { vertical: "top", wrapText: true };
     });
+    const nativeCurrency = projected.transactionCurrency?.trim().toUpperCase();
+    const nativeFmt = nativeCurrency && /^[A-Z][A-Z0-9]{1,9}$/.test(nativeCurrency)
+      ? excelNumberFormat("money", { currencyCode: nativeCurrency })
+      : "#,##0.00";
     [5, 6, 7, 8].forEach((column) => {
-      detail.getCell(column).numFmt = numFmt;
+      detail.getCell(column).numFmt = column <= 6 ? nativeFmt : numFmt;
       detail.getCell(column).alignment = { horizontal: "right" };
     });
     if (projected.status === "UNRESOLVED_LEGACY") {
@@ -159,8 +164,8 @@ export async function sendAccountStatementExcel(
   currencySheet.addRow([]);
   currencySheet.addRow(["Native debit by currency", JSON.stringify(currencySummary.nativeDebitByCurrency)]);
   currencySheet.addRow(["Native credit by currency", JSON.stringify(currencySummary.nativeCreditByCurrency)]);
-  currencySheet.addRow(["Historical base debit total (USD)", Number(currencySummary.historicalBaseDebitTotal)]);
-  currencySheet.addRow(["Historical base credit total (USD)", Number(currencySummary.historicalBaseCreditTotal)]);
+  currencySheet.addRow(["Historical base debit total (USD)", Number(currencySummary.historicalBaseDebitTotal)]).getCell(2).numFmt = numFmt;
+  currencySheet.addRow(["Historical base credit total (USD)", Number(currencySummary.historicalBaseCreditTotal)]).getCell(2).numFmt = numFmt;
   currencySheet.columns = [
     { width: 14 },
     { width: 18 },

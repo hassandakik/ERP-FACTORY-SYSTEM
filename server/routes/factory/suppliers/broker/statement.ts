@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * supplierBrokerRoutes: SupplierBrokerStatement endpoints.
@@ -92,6 +93,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       };
 
       for (const section of data.currencyLedgers) {
+        const sectionFmt = excelNumberFormat("money", { currencyCode: section.currencyCode });
         const ws = wb.addWorksheet(section.currencyCode);
         ws.properties.defaultRowHeight = 15;
 
@@ -139,9 +141,11 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
             row.commissionCurrency || "",
             cents(row.runningBalance),
           ]);
-          dr.getCell("D").numFmt = "#,##0.00";
-          dr.getCell("E").numFmt = "#,##0.00";
-          dr.getCell("G").numFmt = "#,##0.00";
+          dr.getCell("D").numFmt = sectionFmt;
+          dr.getCell("E").numFmt = row.commissionCurrency
+            ? excelNumberFormat("money", { currencyCode: row.commissionCurrency })
+            : "#,##0.00";
+          dr.getCell("G").numFmt = sectionFmt;
           dr.getCell("D").alignment = { horizontal: "right" };
           dr.getCell("E").alignment = { horizontal: "right" };
           dr.getCell("G").alignment = { horizontal: "right" };
@@ -165,9 +169,9 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
           cell(section.netBalance),
         ]);
         totalsData.font = { bold: true };
-        totalsData.getCell("D").numFmt = "#,##0.00";
+        totalsData.getCell("D").numFmt = sectionFmt;
         totalsData.getCell("E").numFmt = "#,##0.00";
-        totalsData.getCell("G").numFmt = "#,##0.00";
+        totalsData.getCell("G").numFmt = sectionFmt;
         ["D", "E", "G"].forEach((col) => {
           totalsData.getCell(col).alignment = { horizontal: "right" };
         });
@@ -208,7 +212,9 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
         ]);
         // Colour FX Out red, FX In green for clarity
         ["C", "D", "E", "F", "G", "H", "I"].forEach((col) => {
-          dr.getCell(col).numFmt = "#,##0.00";
+          dr.getCell(col).numFmt = col === "D"
+            ? "#,##0.00"
+            : excelNumberFormat("money", { currencyCode: section.currencyCode });
           dr.getCell(col).alignment = { horizontal: "right" };
         });
         const fxOutVal = cell(section.totalFxOut);
