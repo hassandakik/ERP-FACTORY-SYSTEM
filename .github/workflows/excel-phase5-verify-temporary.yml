@@ -1,0 +1,55 @@
+name: Excel Phase 5 verification (temporary)
+
+on:
+  push:
+    branches:
+      - fix/excel-export-number-formats-20261125
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --bin-links=true
+      - name: Generate exact Prettier patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(git merge-base HEAD origin/main)"
+          git diff --name-only -z --diff-filter=ACMR "$base" HEAD -- client/src server shared tests scripts | python3 -c 'import sys; sys.stdout.buffer.write(b"\0".join(p for p in sys.stdin.buffer.read().split(b"\0") if p.endswith((b".ts",b".tsx",b".css",b".mjs")))+b"\0")' | xargs -0 -r node node_modules/prettier/bin/prettier.cjs --write
+          git diff --no-ext-diff --unified=2 > "$RUNNER_TEMP/excel-prettier.patch"
+          python3 - "$RUNNER_TEMP/excel-prettier.patch" <<'PY'
+          import base64, pathlib, sys
+          data = base64.b64encode(pathlib.Path(sys.argv[1]).read_bytes()).decode("ascii")
+          for i in range(0,len(data),2000):
+              print("EXCEL_FORMAT_PATCH:" + data[i:i+2000])
+          print("EXCEL_FORMAT_PATCH_END")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: excel-prettier-patch
+          path: ${{ runner.temp }}/excel-prettier.patch
+          retention-days: 3
+          if-no-files-found: error
+      - name: Verify actual ExcelJS serialization and numeric regression
+        run: |
+          node node_modules/vitest/vitest.mjs run tests/universal-excel-number-formats.test.ts tests/universal-excel-report-number-formats.test.ts tests/universal-excel-dynamic-columns.test.ts tests/universal-excel-engine.test.ts tests/universal-excel-design.test.ts tests/export-excel-sheets.test.ts tests/export-excel-workbook-behavior.test.ts tests/factory-loading-dispatch-report.test.ts
+      - name: Verify frontend Excel reports
+        if: ${{ always() }}
+        run: |
+          node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts tests/ui/stock-otw-excel-number-formats.test.ts tests/ui/daybook-numeric-export.test.ts tests/ui/container-export-enhancements-behavior.test.ts tests/ui/universal-excel-operational.test.ts client/src/pages/agents/agentStatementExcel.test.ts client/src/components/export/RowsExportMenu.test.tsx
