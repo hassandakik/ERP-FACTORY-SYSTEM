@@ -1,4 +1,5 @@
 # Temporary branch-only workbench; remove before final merge.
+# Final acceptance: rerun after queue, route, and panel boundary refactors.
 name: Report Builder Workbench
 
 on:
@@ -68,7 +69,8 @@ jobs:
           node --input-type=module <<'JS'
           import {execFileSync} from 'node:child_process';
           const paths=execFileSync('git',['diff','--name-only','--diff-filter=ACMR','-z','origin/main...HEAD'],{encoding:'utf8'}).split('\0').filter(f=>/\.(?:[cm]?[jt]sx?)$/.test(f));
-          for(let i=0;i<paths.length;i+=30)execFileSync(process.execPath,['node_modules/prettier/bin/prettier.cjs','--write',...paths.slice(i,i+30)],{stdio:'inherit'});
+          for(let pass=0;pass<2;pass++)for(let i=0;i<paths.length;i+=30)execFileSync(process.execPath,['node_modules/prettier/bin/prettier.cjs','--write',...paths.slice(i,i+30)],{stdio:'inherit'});
+          for(let i=0;i<paths.length;i+=30)execFileSync(process.execPath,['node_modules/prettier/bin/prettier.cjs','--check',...paths.slice(i,i+30)],{stdio:'inherit'});
           JS
           git diff --check
           git diff --stat
@@ -81,7 +83,7 @@ jobs:
           import {measureSource} from './scripts/lib/architecture-metrics.mjs';
           import {readSourceLinePolicy} from './scripts/audit-file-lines.mjs';
           const thresholds=readSourceLinePolicy().reviewTargets;
-          const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(f=>(f.startsWith('server/services/reportBuilder/')||f.startsWith('server/routes/reportBuilder')||f.startsWith('client/src/components/report-builder/'))&&/\.[jt]sx?$/.test(f));
+          const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(f=>(f.startsWith('server/services/reportBuilder/')||f.startsWith('server/routes/reportBuilder')||f.startsWith('client/src/components/report-builder/')||f==='server/services/scheduler/index.ts')&&/\.[jt]sx?$/.test(f));
           for(const file of files){
             const report=measureSource(file,fs.readFileSync(file,'utf8'));
             const functions=report.functions.filter(f=>f.lines>thresholds.functionWarning||f.cyclomatic>thresholds.cyclomaticComplexity||f.cognitiveEstimate>thresholds.cognitiveComplexity||f.maxNesting>thresholds.nesting||f.parameters>thresholds.parameters);
