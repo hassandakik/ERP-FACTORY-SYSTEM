@@ -39,35 +39,42 @@ export async function requireRecipientGrant(
   companyId: number,
   id?: string
 ) {
-  if (
-    typeof grant.canManageRecipient !== "function" ||
-    (await grant.canManageRecipient(action, companyId, id)) !== true
-  )
+  if (typeof grant.canManageRecipient !== "function" || (await grant.canManageRecipient(action, companyId, id)) !== true)
     throw new TemplateError("FORBIDDEN", "Recipient permission denied");
 }
-export async function authorizeRecipientDelivery(grant: DeliveryGrant, run: DeliveryRun, recipient: Recipient) {
+const denyRecipient = (): never => {
+  throw new TemplateError("FORBIDDEN", "Report recipient not authorized");
+};
+
+function deliverySourceCompanies(run: DeliveryRun, actorId: string): number[] {
+  if (run.mode === "preview" || run.state !== "validated" || !run.artifactId || run.principalUserId !== actorId) {
+    return denyRecipient();
+  }
   const ids = run.snapshotMetadata.companyIds;
-  if (
-    run.mode === "preview" ||
-    run.state !== "validated" ||
-    !run.artifactId ||
-    run.principalUserId !== grant.actorId ||
-    recipient.companyId !== run.companyId ||
-    !recipient.enabled ||
-    !Array.isArray(ids) ||
-    ids.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
-    !isReportChatId(recipient.chatId) ||
-    recipient.chatId.endsWith("@g.us") !== (recipient.kind === "group") ||
-    typeof grant.canDeliverReport !== "function" ||
-    (await grant.canDeliverReport({
-      companyId: run.companyId,
-      runId: run.id,
-      templateId: run.templateId,
-      versionId: run.versionId,
-      sourceCompanyIds: ids,
-      recipientId: recipient.id,
-      chatId: recipient.chatId,
-    })) !== true
-  )
-    throw new TemplateError("FORBIDDEN", "Report recipient not authorized");
+  if (!Array.isArray(ids) || ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) return denyRecipient();
+  return ids;
+}
+
+function approvedRecipientIdentity(run: DeliveryRun, recipient: Recipient): boolean {
+  return (
+    recipient.companyId === run.companyId &&
+    recipient.enabled &&
+    isReportChatId(recipient.chatId) &&
+    recipient.chatId.endsWith("@g.us") === (recipient.kind === "group")
+  );
+}
+
+export async function authorizeRecipientDelivery(grant: DeliveryGrant, run: DeliveryRun, recipient: Recipient) {
+  const ids = deliverySourceCompanies(run, grant.actorId);
+  if (!approvedRecipientIdentity(run, recipient) || typeof grant.canDeliverReport !== "function") return denyRecipient();
+  const authorized = await grant.canDeliverReport({
+    companyId: run.companyId,
+    runId: run.id,
+    templateId: run.templateId,
+    versionId: run.versionId,
+    sourceCompanyIds: ids,
+    recipientId: recipient.id,
+    chatId: recipient.chatId,
+  });
+  if (authorized !== true) return denyRecipient();
 }
