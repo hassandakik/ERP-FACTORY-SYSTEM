@@ -91,6 +91,11 @@ export function useCanExportExcel(resource: AccessControlResource): CanResult {
 
 function toCell(value: RowsExportValue, type: RowsExportColumn<unknown>["type"]): unknown {
   if (value === null || value === undefined || value === "") return null;
+  // Keep the legacy numeric conversion contract until the dedicated data-type migration.
+  if (type === "number") {
+    const parsed = typeof value === "number" ? value : Number.parseFloat(String(value));
+    return Number.isFinite(parsed) ? parsed : null;
+  }
   if (type && type !== "text") {
     const raw = typeof value === "string" ? value.trim() : value;
     const valid =
@@ -98,7 +103,6 @@ function toCell(value: RowsExportValue, type: RowsExportColumn<unknown>["type"])
       (typeof raw === "string" && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw));
     const parsed = valid ? Number(raw) : NaN;
     if (Number.isFinite(parsed) && (type !== "count" || Number.isSafeInteger(parsed))) return parsed;
-    if (type === "number") return null;
     throw new Error("Invalid numeric Excel export value");
   }
   if (type === "text") return String(value);

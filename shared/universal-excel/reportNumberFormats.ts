@@ -30,6 +30,16 @@ export function reportColumnNumberFormat(
 ): string | undefined {
   if (column.numFmt !== undefined) return column.numFmt;
   const kind = kindFor(column);
+  if (column.numberFormat && column.type !== "formula") {
+    const expected =
+      kind === "count" ? "integer" : isMoney(kind) ? "money" : kind === "percentage" ? "percentage" : "decimal";
+    if (column.type !== expected) {
+      throw new Error("Excel number format does not match the cell type: " + column.key);
+    }
+  }
+  if (!kind && column.numberFormatOptions) {
+    throw new Error("Excel number format options require a numeric column: " + column.key);
+  }
   if (column.currencyKey) {
     if (!isMoney(kind)) throw new Error("Row currency requires a money column: " + column.key);
     if (column.numberFormatOptions?.currencyCode !== undefined) {
@@ -53,7 +63,9 @@ export function reportColumnNumberFormat(
 export function reportRowNumberFormat(column: UniversalExcelColumn, row: UniversalExcelRecord): string {
   const kind = kindFor(column);
   if (!isMoney(kind) || !column.currencyKey) throw new Error("Invalid row currency configuration: " + column.key);
-  const currencyCode = Object.prototype.hasOwnProperty.call(row, column.currencyKey) ? row[column.currencyKey] : undefined;
+  const currencyCode = Object.prototype.hasOwnProperty.call(row, column.currencyKey)
+    ? row[column.currencyKey]
+    : undefined;
   if (typeof currencyCode !== "string" || !currencyCode.trim()) {
     throw new Error("Missing Excel row currency for " + column.key);
   }

@@ -98,6 +98,22 @@ describe("report currency and semantic numeric formats", () => {
     expect(legacy.workbook.getWorksheet("Legacy")!.getCell("A6").numFmt).toBe("#,##0.00");
   });
 
+  it("rejects semantic formats on incompatible cell types", () => {
+    expect(() =>
+      buildUniversalExcelWorkbook({
+        ...spec(),
+        sheets: [
+          {
+            kind: "table",
+            name: "Bad",
+            columns: [{ key: "amount", header: "Amount", type: "text", numberFormat: "money" }],
+            rows: [{ amount: "125" }],
+          },
+        ],
+      })
+    ).toThrow(/does not match the cell type/);
+  });
+
   it("does not alter import template numeric masks or header coordinates", () => {
     const { workbook } = buildUniversalExcelWorkbook(spec("import-template"));
     const ws = workbook.getWorksheet("Typed")!;

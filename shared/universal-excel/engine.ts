@@ -158,10 +158,10 @@ function renderDataSheet(
     const col = ws.getColumn(i + 1);
     col.width = cols[i].width ?? 18;
     const dateFormat = spec.dateFormat ?? design?.dateFormat;
-    col.numFmt =
-      cols[i].numFmt ??
-      (design ? reportColumnNumberFormat(cols[i], spec.currencyCode, dateFormat) : defaultNumFmt(cols[i].type, dateFormat)) ??
-      "General";
+    const defaultFormat = design
+      ? reportColumnNumberFormat(cols[i], spec.currencyCode, dateFormat)
+      : defaultNumFmt(cols[i].type, dateFormat);
+    col.numFmt = cols[i].numFmt ?? defaultFormat ?? "General";
     if (design) {
       const numericColumn = ["integer", "decimal", "money", "percentage", "formula"].includes(cols[i].type ?? "");
       col.alignment = {
