@@ -62,7 +62,9 @@ export function useAccountsLegacyDialogsState() {
           updateUrlParams({ accountId: null, accountType: null, startDate: null, endDate: null });
         }
       : null
-  , { priority: "layer" });
+    ,
+    { priority: "layer" }
+  );
 
   // Query key includes selectedCompany?.id and periodFilter.toDate so React Query refetches
   // when company or selected end date changes, keeping list balance in sync with statement.
