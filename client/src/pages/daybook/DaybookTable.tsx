@@ -160,7 +160,7 @@ export function DaybookTable({
   return (
     <>
       {/* ── Mobile card list (hidden on sm+) ── */}
-      <div ref={daybookMobileWindow.scrollRef} className="sm:hidden -mx-4 overflow-y-auto max-h-[calc(100dvh-260px)]">
+      <div ref={daybookMobileWindow.scrollRef} data-history-scroll-region="daybook-mobile" className="sm:hidden -mx-4 overflow-y-auto max-h-[calc(100dvh-260px)]">
         {mobileItems.length === 0 ? (
           <EmptyState title="No transactions found. Create your first voucher to get started." className="mx-4" />
         ) : (
