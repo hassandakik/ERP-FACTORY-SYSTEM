@@ -1,5 +1,6 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useProductionComparisonModel.ts
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
@@ -7,21 +8,21 @@ import type { Preset, ReportData } from "./types";
 import { lastMonthRange, lastYearRange, thisMonthRange, thisYearRange, todayStr, yesterdayStr } from "./utils";
 
 export function useProductionComparisonFilters() {
-  const [preset, setPreset] = useState<Preset>("month");
+  const [preset, setPreset] = useHistoryViewState<Preset>("factory-production-comparison:preset", "month");
 
-  const [customA, setCustomA] = useState<[string, string]>([todayStr(), todayStr()]);
-  const [customB, setCustomB] = useState<[string, string]>([yesterdayStr(), yesterdayStr()]);
+  const [customA, setCustomA] = useHistoryViewState<[string, string]>("factory-production-comparison:customA", [todayStr(), todayStr()]);
+  const [customB, setCustomB] = useHistoryViewState<[string, string]>("factory-production-comparison:customB", [yesterdayStr(), yesterdayStr()]);
 
   // Filters — multi-select for category and grade
-  const [filterCategories, setFilterCategories] = useState<string[]>([]);
-  const [filterGrades, setFilterGrades] = useState<string[]>([]);
-  const [filterProduct, setFilterProduct] = useState("");
+  const [filterCategories, setFilterCategories] = useHistoryViewState<string[]>("factory-production-comparison:filterCategories", []);
+  const [filterGrades, setFilterGrades] = useHistoryViewState<string[]>("factory-production-comparison:filterGrades", []);
+  const [filterProduct, setFilterProduct] = useHistoryViewState("factory-production-comparison:filterProduct", "");
   // Worker filter (multi-select by worker ID)
-  const [filterWorkers, setFilterWorkers] = useState<string[]>([]);
+  const [filterWorkers, setFilterWorkers] = useHistoryViewState<string[]>("factory-production-comparison:filterWorkers", []);
   // Supplier mix breakdown filter
-  const [filterSuppliers, setFilterSuppliers] = useState<string[]>([]);
+  const [filterSuppliers, setFilterSuppliers] = useHistoryViewState<string[]>("factory-production-comparison:filterSuppliers", []);
   const isPhoneLayout = useErpPhoneLayout();
-  const [phoneTableView, setPhoneTableView] = useState(false);
+  const [phoneTableView, setPhoneTableView] = useHistoryViewState("factory-production-comparison:phoneTableView", false);
   const comparisonCards = useMobileCardTable(!phoneTableView);
 
   const { data: workers = [] } = useQuery<{ id: number; fullName: string; active?: boolean }[]>({
