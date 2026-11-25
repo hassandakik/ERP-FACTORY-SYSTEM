@@ -34,6 +34,8 @@ export async function finishFactoryDispatchOrderOverviewTx(
     notices: string[];
   }
 ): Promise<FactoryDispatchOrderOverview> {
+  // Reversed charges on archived trips remain in financial history, not in
+  // the active loading's expense totals or charge list.
   const tripCharges = await rows(
     tx,
     sql`
@@ -53,6 +55,7 @@ export async function finishFactoryDispatchOrderOverviewTx(
      LEFT JOIN ledger_accounts offset_account ON offset_account.id=c.offset_ledger_account_id
        AND offset_account.company_id=c.company_id
     WHERE c.company_id=${companyId} AND c.order_id=${orderId}
+      AND NOT (d.status='CANCELLED' AND f.status='REVERSED')
       AND c.revision=CASE WHEN f.posting_revision>0 THEN f.posting_revision
                           WHEN f.snapshot_revision>0 THEN f.snapshot_revision ELSE 1 END
     ORDER BY d.dispatch_number,c.id
