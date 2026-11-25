@@ -32,10 +32,11 @@ export interface ScheduledWorkerAdapter {
   store: ReportPrivateStore;
   delivery?: ReportDeliveryAdapter;
 }
-export async function runReportPrincipalTick(grant: ReportRunGrant, store: ReportPrivateStore, signal?: AbortSignal) {
-  const scope = getDatabaseScopeRuntimeContext();
-  if (!scope || scope.kind !== "tenant") throw new TemplateError("FORBIDDEN", "Report worker tenant scope required");
-  const totals = { queued: 0, validated: 0, blocked: 0, failed: 0 };
+function principalTotals() {
+  return { queued: 0, validated: 0, blocked: 0, failed: 0 };
+}
+type PrincipalTotals = ReturnType<typeof principalTotals>;
+async function enqueueDue(grant: ReportRunGrant, totals: PrincipalTotals, signal?: AbortSignal) {
   for (const schedule of await listDueReportSchedules(grant, new Date())) {
     if (signal?.aborted) break;
     try {
@@ -44,6 +45,8 @@ export async function runReportPrincipalTick(grant: ReportRunGrant, store: Repor
       totals.failed++;
     }
   }
+}
+async function generateDue(grant: ReportRunGrant, store: ReportPrivateStore, totals: PrincipalTotals, signal?: AbortSignal) {
   for (const candidate of await listClaimableScheduledRuns(grant, new Date())) {
     if (signal?.aborted) break;
     try {
@@ -56,13 +59,74 @@ export async function runReportPrincipalTick(grant: ReportRunGrant, store: Repor
         reportingDate: reportDateAt(claim.scheduledFor, candidate.timezone),
         timezone: candidate.timezone,
       };
-      const result = await generateClaimedReport(command, claim, grant, store, { signal });
+      const result = await generateClaimedReport(command, claim, grant, store, {signal});
       totals[result.state]++;
     } catch {
       totals.failed++;
     }
   }
+}
+export async function runReportPrincipalTick(grant: ReportRunGrant, store: ReportPrivateStore, signal?: AbortSignal) {
+  const scope = getDatabaseScopeRuntimeContext();
+  if (!scope || scope.kind !== "tenant") throw new TemplateError("FORBIDDEN", "Report worker tenant scope required");
+  const totals = principalTotals();
+  await enqueueDue(grant, totals, signal);
+  await generateDue(grant, store, totals, signal);
   return totals;
+}
+
+function schedulerTotals() {
+  return {
+    principals: 0,
+    ...principalTotals(),
+    deliveriesAccepted: 0,
+    deliveriesFailed: 0,
+    deliveriesUncertain: 0,
+    deliveriesBlocked: 0,
+    deliveryErrors: 0,
+  };
+}
+type SchedulerTotals = ReturnType<typeof schedulerTotals>;
+
+async function runScopedPrincipal(adapter: ScheduledWorkerAdapter, principal: ScheduledPrincipal, totals: SchedulerTotals) {
+  const resolved = await adapter.resolvePrincipal(principal);
+  if (!resolved || resolved.grant.actorId !== principal.principalUserId) {
+    totals.failed++;
+    return;
+  }
+  const scope = createTenantDatabaseScope(principal.companyId, resolved.authorizedCompanyIds, "authorized-companies");
+  const result = await runWithDatabaseScopeRuntimeContext(scope, () => runReportPrincipalTick(resolved.grant, adapter.store));
+  if (adapter.delivery && typeof (resolved.grant as Partial<DeliveryGrant>).canDeliverReport === "function") {
+    const delivery = await runWithDatabaseScopeRuntimeContext(scope, () =>
+      runReportDeliveryTick(resolved.grant as DeliveryGrant, adapter.store, adapter.delivery!)
+    );
+    totals.deliveriesAccepted += delivery.accepted;
+    totals.deliveriesFailed += delivery.failed;
+    totals.deliveriesUncertain += delivery.uncertain;
+    totals.deliveriesBlocked += delivery.blocked;
+    totals.deliveryErrors += delivery.errors;
+  }
+  totals.principals++;
+  totals.queued += result.queued;
+  totals.validated += result.validated;
+  totals.blocked += result.blocked;
+  totals.failed += result.failed;
+}
+
+async function runDiscoveredPrincipals(adapter: ScheduledWorkerAdapter, totals: SchedulerTotals) {
+  const principals = await adapter.discoverPrincipals(20);
+  if (principals.length > 20) throw new Error("Report principal discovery limit exceeded");
+  const seen = new Set<string>();
+  for (const principal of principals) {
+    const key = JSON.stringify([principal.companyId, principal.principalUserId]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    try {
+      await runScopedPrincipal(adapter, principal, totals);
+    } catch {
+      totals.failed++;
+    }
+  }
 }
 export function createReportSchedulerTick(adapter: ScheduledWorkerAdapter) {
   let active = false;
@@ -72,59 +136,9 @@ export function createReportSchedulerTick(adapter: ScheduledWorkerAdapter) {
     if (getDatabaseScopeRuntimeContext()?.kind === "tenant")
       throw new TemplateError("FORBIDDEN", "Report scheduler cannot switch a request tenant");
     active = true;
-    const totals = {
-      principals: 0,
-      queued: 0,
-      validated: 0,
-      blocked: 0,
-      failed: 0,
-      deliveriesAccepted: 0,
-      deliveriesFailed: 0,
-      deliveriesUncertain: 0,
-      deliveriesBlocked: 0,
-      deliveryErrors: 0,
-    };
+    const totals = schedulerTotals();
     try {
-      const principals = await adapter.discoverPrincipals(20);
-      if (principals.length > 20) throw new Error("Report principal discovery limit exceeded");
-      const seen = new Set<string>();
-      for (const principal of principals) {
-        const key = JSON.stringify([principal.companyId, principal.principalUserId]);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        try {
-          const resolved = await adapter.resolvePrincipal(principal);
-          if (!resolved || resolved.grant.actorId !== principal.principalUserId) {
-            totals.failed++;
-            continue;
-          }
-          const scope = createTenantDatabaseScope(
-            principal.companyId,
-            resolved.authorizedCompanyIds,
-            "authorized-companies"
-          );
-          const result = await runWithDatabaseScopeRuntimeContext(scope, () =>
-            runReportPrincipalTick(resolved.grant, adapter.store)
-          );
-          if (adapter.delivery && typeof (resolved.grant as Partial<DeliveryGrant>).canDeliverReport === "function") {
-            const delivery = await runWithDatabaseScopeRuntimeContext(scope, () =>
-              runReportDeliveryTick(resolved.grant as DeliveryGrant, adapter.store, adapter.delivery!)
-            );
-            totals.deliveriesAccepted += delivery.accepted;
-            totals.deliveriesFailed += delivery.failed;
-            totals.deliveriesUncertain += delivery.uncertain;
-            totals.deliveriesBlocked += delivery.blocked;
-            totals.deliveryErrors += delivery.errors;
-          }
-          totals.principals++;
-          totals.queued += result.queued;
-          totals.validated += result.validated;
-          totals.blocked += result.blocked;
-          totals.failed += result.failed;
-        } catch {
-          totals.failed++;
-        }
-      }
+      await runDiscoveredPrincipals(adapter, totals);
       return totals;
     } finally {
       active = false;
