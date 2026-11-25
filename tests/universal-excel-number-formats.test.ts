@@ -20,9 +20,7 @@ describe("shared Excel number formats: Phase 1", () => {
   });
 
   it("labels money with its real currency, not an assumed USD value", () => {
-    expect(excelNumberFormat("money", { currencyCode: "usd" })).toBe(
-      '"$"#,##0.00;-"$"#,##0.00;"$"0.00'
-    );
+    expect(excelNumberFormat("money", { currencyCode: "usd" })).toBe('"$"#,##0.00;-"$"#,##0.00;"$"0.00');
     expect(excelNumberFormat("money", { currencyCode: "EUR" })).toContain('"€"#,##0.00');
     expect(excelNumberFormat("money", { currencyCode: "GBP" })).toContain('"£"#,##0.00');
     expect(excelNumberFormat("money", { currencyCode: "CFA" })).toContain('"CFA "#,##0');
@@ -33,9 +31,7 @@ describe("shared Excel number formats: Phase 1", () => {
   });
 
   it("supports high-precision unit prices, rates, and negative accounting layouts", () => {
-    expect(excelNumberFormat("unit-price", { currencyCode: "USD" })).toBe(
-      '"$"#,##0.00##;-"$"#,##0.00##;"$"0.00##'
-    );
+    expect(excelNumberFormat("unit-price", { currencyCode: "USD" })).toBe('"$"#,##0.00##;-"$"#,##0.00##;"$"0.00##');
     expect(excelNumberFormat("money", {
       currencyCode: "USD",
       minimumFractionDigits: 4,
@@ -75,7 +71,9 @@ describe("shared Excel number formats: Phase 1", () => {
       excelNumberFormat("percentage"),
       excelNumberFormat("money", { currencyCode: "USD" }),
     ];
-    masks.forEach((mask, index) => { row.getCell(index + 1).numFmt = mask; });
+    masks.forEach((mask, index) => {
+      row.getCell(index + 1).numFmt = mask;
+    });
     const saved = Buffer.from(await workbook.xlsx.writeBuffer());
     const reloaded = new ExcelJS.Workbook();
     await reloaded.xlsx.load(saved);

@@ -44,10 +44,7 @@ const DEFAULT_PRECISION: Readonly<Record<ExcelNumberFormatKind, Precision>> = {
 const MAX_FRACTION_DIGITS = 10;
 
 /** Return a native Excel number format; never interpolate an untrusted code. */
-export function excelNumberFormat(
-  kind: ExcelNumberFormatKind,
-  options: ExcelNumberFormatOptions = {}
-): string {
+export function excelNumberFormat(kind: ExcelNumberFormatKind, options: ExcelNumberFormatOptions = {}): string {
   const defaultPrecision = DEFAULT_PRECISION[kind];
   if (!defaultPrecision) throw new Error("Unsupported Excel number-format kind");
 
@@ -73,8 +70,7 @@ export function excelNumberFormat(
     prefix = '"' + display.prefix + '"';
   }
 
-  const minimum =
-    options.minimumFractionDigits ?? (kind === "money" ? currencyDigits! : defaultPrecision.minimum);
+  const minimum = options.minimumFractionDigits ?? (kind === "money" ? currencyDigits! : defaultPrecision.minimum);
   const maximum =
     options.maximumFractionDigits ??
     (kind === "money" && options.minimumFractionDigits === undefined
