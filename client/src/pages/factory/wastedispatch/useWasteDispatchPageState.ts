@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useWasteDispatchModel.ts
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -13,21 +14,21 @@ export const HISTORY_PAGE_SIZE = 10;
 
 export function useWasteDispatchPageState() {
   const { toast } = useToast();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useHistoryViewState("waste-dispatch:search", "");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [balePage, setBalePage] = useState(1);
   // Reuse the same preset-date contract as Analytics and Accounts.
   // All Time preserves the previously unfiltered history on first load.
-  const [historyPeriod, setHistoryPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("all_time"));
+  const [historyPeriod, setHistoryPeriod] = useHistoryViewState<PeriodFilterValue>("waste-dispatch:historyPeriod", () => getDefaultPeriodValue("all_time"));
   const historyStartDate = historyPeriod.fromDate;
   const historyEndDate = historyPeriod.toDate;
-  const [historyView, setHistoryView] = useState<"condensed" | "detailed">("condensed");
+  const [historyView, setHistoryView] = useHistoryViewState<"condensed" | "detailed">("waste-dispatch:historyView", "condensed");
   const [scanInput, setScanInput] = useState("");
   const [dispatchDate, setDispatchDate] = useState(today());
   const [notes, setNotes] = useState("");
   const [selected, setSelected] = useState<Map<number, WasteBale>>(new Map());
-  const [expandedGroups, setExpandedGroups] = useState<Set<number>>(new Set());
-  const [expandedHistoryIds, setExpandedHistoryIds] = useState<Set<number>>(new Set());
+  const [expandedGroups, setExpandedGroups] = useHistoryViewState<Set<number>>("waste-dispatch:expandedGroups", new Set());
+  const [expandedHistoryIds, setExpandedHistoryIds] = useHistoryViewState<Set<number>>("waste-dispatch:expandedHistoryIds", new Set());
   const [confirming, setConfirming] = useState(false);
   const [deleteDispatchId, setDeleteDispatchId] = useState<number | null>(null);
   const [printData, setPrintData] = useState<{ dispatch: PrintDispatch; bales: HistoryBale[] } | null>(null);
