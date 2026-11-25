@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 
 import { downloadBlob } from "@/lib/downloadBlob";
+import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 
 export type ErpReportFileExtension = "xlsx" | "csv";
 
@@ -31,6 +32,8 @@ export async function exportErpReportRowsExcel<Row extends object>({
   fileName,
   universalDesign = false,
   companyName,
+  columnTypes,
+  columnFormats,
 }: {
   rows: readonly Row[];
   sheetName: string;
@@ -38,6 +41,8 @@ export async function exportErpReportRowsExcel<Row extends object>({
   /** Opt in per report; false keeps legacy first-row contracts unchanged. */
   universalDesign?: boolean;
   companyName?: string;
+  columnTypes?: Readonly<Record<string, UniversalExcelColumn["type"]>>;
+  columnFormats?: Readonly<Record<string, Pick<UniversalExcelColumn, "numberFormat" | "numberFormatOptions" | "currencyKey">>>;
 }): Promise<void> {
   if (universalDesign && rows.length > 0) {
     const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
@@ -49,7 +54,7 @@ export async function exportErpReportRowsExcel<Row extends object>({
       sheets: [
         {
           name: sheetName,
-          columns: columnsFromOperationalRows(records),
+          columns: columnsFromOperationalRows(records, { types: columnTypes, formats: columnFormats }),
           rows: records,
         },
       ],

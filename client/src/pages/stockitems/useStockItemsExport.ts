@@ -92,6 +92,7 @@ export function useStockItemsExport({
         aliasMap.get(alias.stockItemId)!.push(alias.aliasCode);
       }
 
+      // The typed report schema already converts raw decimal prices to numeric Excel cells.
       const { buildStockItemReportColumns } = await import("@shared/universal-excel/reportSchemas");
       const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
       const data = allItems.map((item) => ({

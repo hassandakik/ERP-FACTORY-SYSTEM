@@ -1,3 +1,4 @@
+import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
 import { searchIncludes } from "@shared/searchNormalization";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -198,6 +199,7 @@ export function useSuppliersState() {
     }
     await exportErpReportRowsExcel({
       rows: supplierLedgerToExportRows(exportRows),
+      ...historicalLedgerExportColumns,
       sheetName: "Supplier Ledger",
       fileName: erpReportFileName(`${selectedSupplier.legalName}_Ledger`, "xlsx"),
       universalDesign: true,
