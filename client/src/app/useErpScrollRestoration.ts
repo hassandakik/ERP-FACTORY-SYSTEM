@@ -1,38 +1,64 @@
 import { useEffect } from "react";
-import { consumeErpScrollRestore } from "@/lib/erp-navigation-history";
+import { consumeErpScrollRestore, consumeWorkspaceScrollRegions } from "@/lib/erp-navigation-history";
+import { restoreWorkspaceScroll } from "@/lib/workspace-scroll-snapshot";
 
-/**
- * Restores the ERP workspace scroll position after browser Back/Forward while
- * preserving the existing behavior of focusing and resetting main content on
- * ordinary route changes.
- */
+/** Restore after delayed shell/data mounts and virtual row materialization. */
 export function useErpScrollRestoration(currentLocation: string): void {
   useEffect(() => {
-    const main = document.getElementById("main-content");
-    if (!main) return;
+    const top = consumeErpScrollRestore();
+    const saved = consumeWorkspaceScrollRegions();
+    const snapshots = saved ?? (top === null ? null : [{ key: "main", top, left: 0 }]);
+    const deadline = performance.now() + 10000;
+    let frame = 0;
+    let timer = 0;
+    let stopped = false;
+    let stableSince = 0;
+    let focused = false;
+    const originalUrl = window.location.href;
 
-    const restoreScrollTop = consumeErpScrollRestore();
-    const targetScrollTop = restoreScrollTop ?? 0;
-    main.scrollTop = targetScrollTop;
-    main.focus({ preventScroll: true });
+    function stop() {
+      stopped = true;
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+        window.removeEventListener(event, stop, true);
+      }
+    }
 
-    if (restoreScrollTop === null) return;
+    function attempt() {
+      if (stopped || originalUrl !== window.location.href || performance.now() >= deadline) {
+        stop();
+        return;
+      }
+      const main = document.getElementById("main-content");
+      if (main) {
+        if (!focused) {
+          main.focus({ preventScroll: true });
+          focused = true;
+        }
+        if (!snapshots) {
+          main.scrollTop = 0;
+          stop();
+          return;
+        }
+        const ready = restoreWorkspaceScroll(main, snapshots);
+        if (ready && !main.querySelector('[aria-busy="true"], [data-state="loading"]')) {
+          if (!stableSince) stableSince = performance.now();
+          if (performance.now() - stableSince >= 500) {
+            stop();
+            return;
+          }
+        } else stableSince = 0;
+      }
+      timer = window.setTimeout(() => {
+        frame = window.requestAnimationFrame(attempt);
+      }, 80);
+    }
 
-    let secondFrame = 0;
-    const firstFrame = window.requestAnimationFrame(() => {
-      main.scrollTop = targetScrollTop;
-      secondFrame = window.requestAnimationFrame(() => {
-        main.scrollTop = targetScrollTop;
-      });
-    });
-    const settleTimer = window.setTimeout(() => {
-      main.scrollTop = targetScrollTop;
-    }, 150);
-
-    return () => {
-      window.cancelAnimationFrame(firstFrame);
-      if (secondFrame) window.cancelAnimationFrame(secondFrame);
-      window.clearTimeout(settleTimer);
-    };
+    for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+      window.addEventListener(event, stop, { capture: true, passive: true });
+    }
+    frame = window.requestAnimationFrame(attempt);
+    return stop;
   }, [currentLocation]);
 }
