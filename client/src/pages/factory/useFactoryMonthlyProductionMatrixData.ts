@@ -1,3 +1,4 @@
+import { useHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryMonthlyProductionMatrixState.tsx
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -40,11 +41,11 @@ export function useFactoryMonthlyProductionMatrixData() {
     },
     staleTime: 60_000,
   });
-  const [search, setSearch] = useState("");
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [mode, setMode] = useState<"all" | "selected">(returnMonths.length ? "selected" : "all");
-  const [pickedMonth, setPickedMonth] = useState(currentMonth);
-  const [pickedMonths, setPickedMonths] = useState<string[]>([...new Set(returnMonths)].sort());
+  const [search, setSearch] = useHistoryViewState("factory-production-matrix:search", "");
+  const [selectedCategories, setSelectedCategories] = useHistoryViewState<string[]>("factory-production-matrix:selectedCategories", []);
+  const [mode, setMode] = useHistoryViewState<"all" | "selected">("factory-production-matrix:mode", returnMonths.length ? "selected" : "all");
+  const [pickedMonth, setPickedMonth] = useHistoryViewState("factory-production-matrix:pickedMonth", currentMonth);
+  const [pickedMonths, setPickedMonths] = useHistoryViewState<string[]>("factory-production-matrix:pickedMonths", [...new Set(returnMonths)].sort());
   const [orderedIds, setOrderedIds] = useState<number[]>([]);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
