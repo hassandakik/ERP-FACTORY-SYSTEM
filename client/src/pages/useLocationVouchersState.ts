@@ -183,12 +183,6 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
 
   const handleTableKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (hasAnyOpenDialog()) return;
-        e.preventDefault();
-        navigate(`/locations/${locationId}/stock-items/${stockItemId}/history`);
-        return;
-      }
       if (hasAnyOpenDialog()) return;
       if (navigableRows.length === 0) return;
       if (e.key === "ArrowUp") {
@@ -206,7 +200,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
         }
       }
     },
-    [locationId, navigableRows, navigate, selectedRowIndex, stockItemId]
+    [navigableRows, navigate, selectedRowIndex]
   );
 
   useEffect(() => {
