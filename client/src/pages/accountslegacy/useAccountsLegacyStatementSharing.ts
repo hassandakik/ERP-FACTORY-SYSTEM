@@ -8,6 +8,7 @@ import { useReactToPrint } from "react-to-print";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { InsertBankAccount } from "@shared/schema";
 import { WaRule, WaChat } from "../accounts/accountTypes";
+import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
 import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
 import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
 
@@ -90,13 +91,13 @@ export function useAccountsLegacyStatementSharing() {
   });
 
   const sendWaStatementMutation = useMutation({
-    mutationFn: async ({ accountId, month }: { accountId: number; month: string }) => {
+    mutationFn: async ({ accountId, startDate, endDate }: StatementSendInput) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
       const url =
         d.appMode === "factory"
           ? `/api/factory/accounts/${accountId}/send-statement-whatsapp`
           : `/api/accounts/${accountId}/send-statement-whatsapp`;
-      const res = await apiRequest("POST", url, { month });
+      const res = await apiRequest("POST", url, { startDate, endDate });
       if (!res.ok) throw new Error((await res.json()).message || "Send failed");
       return res.json();
     },

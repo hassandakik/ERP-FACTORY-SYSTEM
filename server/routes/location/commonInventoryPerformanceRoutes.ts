@@ -3,7 +3,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
-import { inventory, locations, stockGroups, stockItems } from "@shared/schema";
+import { inventory, locations, stockCategories, stockGroups, stockItems } from "@shared/schema";
 import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 
 function parsePage(value: unknown): number {
@@ -134,10 +134,16 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
           stockGroupId: stockItems.stockGroupId,
           stockGroupName: sql<string>`COALESCE(${stockGroups.name}, '')`,
           stockGroupCode: sql<string>`COALESCE(${stockGroups.code}, '')`,
+          categoryId: stockItems.categoryId,
+          categoryName: stockCategories.name,
         })
         .from(inventory)
         .leftJoin(stockItems, eq(inventory.stockItemId, stockItems.id))
         .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
+        .leftJoin(
+          stockCategories,
+          and(eq(stockItems.categoryId, stockCategories.id), eq(stockCategories.companyId, companyId))
+        )
         .innerJoin(locations, eq(inventory.locationId, locations.id))
         .where(where)
         .orderBy(asc(stockItems.code), asc(locations.name))

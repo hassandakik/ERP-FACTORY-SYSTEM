@@ -4430,6 +4430,17 @@ column	public.property_payments.posted_at	{"type":"timestamp with time zone","no
 column	public.property_payments.posting_status	{"type":"text","notNull":true,"default":"'POSTED'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_payments.unit_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_payments.voucher_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.display_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.file_data	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.file_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.id	{"type":"integer","notNull":true,"default":"nextval('property_unit_documents_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.module	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.original_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.size_bytes	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.unit_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_unit_documents.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_units.active	{"type":"boolean","notNull":true,"default":"true","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_units.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_units.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
@@ -7469,6 +7480,11 @@ constraint	public.property_payments.property_payments_company_id_fkey	{"type":"f
 constraint	public.property_payments.property_payments_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.property_payments.property_payments_unit_id_property_units_id_fk	{"type":"f","def":"FOREIGN KEY (unit_id) REFERENCES property_units(id) ON DELETE RESTRICT","validated":true}
 constraint	public.property_payments.property_payments_voucher_id_fkey	{"type":"f","def":"FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE RESTRICT","validated":true}
+constraint	public.property_unit_documents.property_unit_documents_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
+constraint	public.property_unit_documents.property_unit_documents_module_check	{"type":"c","def":"CHECK (module = ANY (ARRAY['PROPERTIES'::text, 'ERP'::text, 'FACTORY'::text]))","validated":true}
+constraint	public.property_unit_documents.property_unit_documents_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.property_unit_documents.property_unit_documents_size_bytes_check	{"type":"c","def":"CHECK (size_bytes >= 1 AND size_bytes <= 26214400)","validated":true}
+constraint	public.property_unit_documents.property_unit_documents_unit_id_fkey	{"type":"f","def":"FOREIGN KEY (unit_id) REFERENCES property_units(id) ON DELETE RESTRICT","validated":true}
 constraint	public.property_units.property_units_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.property_units.property_units_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.purchase_orders.purchase_orders_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
@@ -9264,6 +9280,8 @@ index	public.property_payments_company_idx	{"table":"public.property_payments","
 index	public.property_payments_contract_idx	{"table":"public.property_payments","def":"CREATE INDEX property_payments_contract_idx ON public.property_payments USING btree (contract_id)","valid":true,"constraint":false}
 index	public.property_payments_pkey	{"table":"public.property_payments","def":"CREATE UNIQUE INDEX property_payments_pkey ON public.property_payments USING btree (id)","valid":true,"constraint":true}
 index	public.property_payments_status_idx	{"table":"public.property_payments","def":"CREATE INDEX property_payments_status_idx ON public.property_payments USING btree (company_id, module, posting_status, payment_date)","valid":true,"constraint":false}
+index	public.property_unit_documents_pkey	{"table":"public.property_unit_documents","def":"CREATE UNIQUE INDEX property_unit_documents_pkey ON public.property_unit_documents USING btree (id)","valid":true,"constraint":true}
+index	public.property_unit_documents_scope_idx	{"table":"public.property_unit_documents","def":"CREATE INDEX property_unit_documents_scope_idx ON public.property_unit_documents USING btree (company_id, module, unit_id)","valid":true,"constraint":false}
 index	public.property_units_company_idx	{"table":"public.property_units","def":"CREATE INDEX property_units_company_idx ON public.property_units USING btree (company_id, module, unit_type)","valid":true,"constraint":false}
 index	public.property_units_company_module_unit_unique	{"table":"public.property_units","def":"CREATE UNIQUE INDEX property_units_company_module_unit_unique ON public.property_units USING btree (company_id, module, unit_number)","valid":true,"constraint":false}
 index	public.property_units_pkey	{"table":"public.property_units","def":"CREATE UNIQUE INDEX property_units_pkey ON public.property_units USING btree (id)","valid":true,"constraint":true}
@@ -9735,6 +9753,7 @@ policy	public.factory_row_history.factory_row_history_tenant_read	{"table":"publ
 policy	public.fixed_assets.fixed_assets_company_scope_policy	{"table":"public.fixed_assets","name":"fixed_assets_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.inventory.inventory_company_scope_policy	{"table":"public.inventory","name":"inventory_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.ledger_accounts.ledger_accounts_company_scope_policy	{"table":"public.ledger_accounts","name":"ledger_accounts_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
+policy	public.property_unit_documents.property_unit_documents_company_scope_policy	{"table":"public.property_unit_documents","name":"property_unit_documents_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.report_account_group_members.report_account_group_members_company_scope_policy	{"table":"public.report_account_group_members","name":"report_account_group_members_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"(erp_company_scope_matches(company_id) AND erp_company_scope_matches(source_company_id))","check":"(erp_company_scope_matches(company_id) AND erp_company_scope_matches(source_company_id))"}
 policy	public.report_account_groups.report_account_groups_company_scope_policy	{"table":"public.report_account_groups","name":"report_account_groups_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.report_artifacts.report_artifacts_company_scope_policy	{"table":"public.report_artifacts","name":"report_artifacts_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
@@ -10088,6 +10107,7 @@ sequence	public.properties_account_wa_deliveries_id_seq	{"type":"bigint","start"
 sequence	public.property_contracts_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.property_contracts.id"}
 sequence	public.property_monthly_ledger_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.property_monthly_ledger.id"}
 sequence	public.property_payments_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.property_payments.id"}
+sequence	public.property_unit_documents_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.property_unit_documents.id"}
 sequence	public.property_units_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.property_units.id"}
 sequence	public.purchase_orders_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.purchase_orders.id"}
 sequence	public.recurring_journals_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.recurring_journals.id"}
@@ -10596,6 +10616,7 @@ table	public.properties_account_wa_schedules	{"kind":"r","unlogged":false,"rls":
 table	public.property_contracts	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.property_monthly_ledger	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.property_payments	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.property_unit_documents	{"kind":"r","unlogged":false,"rls":true,"forceRls":true,"partitionKey":null,"comment":null}
 table	public.property_units	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.purchase_orders	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.recurring_journals	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}

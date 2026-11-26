@@ -7,6 +7,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { parseId } from "../lib/parseId";
 import { generateAccountStatementPdf } from "../lib/accountStatementPdfGenerator";
+import { validateStatementDateRange } from "../lib/accountStatementExportSafety";
 import { factoryAccountWhatsappRules, ledgerAccounts } from "@shared/schema";
 import { sendBufferFast } from "./whatsappFastSendRoutesSendBufferFast";
 
@@ -50,13 +51,40 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
     }
 
     const month = typeof req.body?.month === "string" ? req.body.month : undefined;
-    const base = month ? new Date(`${month}-01T00:00:00`) : new Date();
-    const startDate = format(startOfMonth(base), "yyyy-MM-dd");
-    const endDate = format(endOfMonth(base), "yyyy-MM-dd");
-    const monthLabel = month ?? format(base, "yyyy-MM");
+    // Explicit null bounds are intentional; All Time must never default to this month.
+    const hasDateRange = req.body?.startDate !== undefined || req.body?.endDate !== undefined;
+    let startDate: string | undefined;
+    let endDate: string | undefined;
+    let periodLabel: string;
+    if (hasDateRange) {
+      if (month) {
+        res.status(400).json({ message: "Specify a date range or a month, not both" });
+        return;
+      }
+      startDate = req.body?.startDate ?? undefined;
+      endDate = req.body?.endDate ?? undefined;
+      const validation = validateStatementDateRange(startDate, endDate);
+      if (!validation.ok) {
+        res.status(400).json({ message: validation.message });
+        return;
+      }
+      if (startDate && endDate) periodLabel = `${startDate} to ${endDate}`;
+      else if (startDate) periodLabel = `From ${startDate}`;
+      else if (endDate) periodLabel = `Up to ${endDate}`;
+      else periodLabel = "All Time";
+    } else {
+      if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+        res.status(400).json({ message: "month must be in YYYY-MM format" });
+        return;
+      }
+      const base = month ? new Date(`${month}-01T00:00:00`) : new Date();
+      startDate = format(startOfMonth(base), "yyyy-MM-dd");
+      endDate = format(endOfMonth(base), "yyyy-MM-dd");
+      periodLabel = month || format(base, "yyyy-MM");
+    }
     const safeName = account.name.replace(/[^\w\s.()-]/g, "_");
-    const fileName = `${safeName} Statement ${monthLabel}.pdf`;
-    const caption = `${account.name} — Statement ${monthLabel}`;
+    const fileName = `${safeName} Statement ${periodLabel}.pdf`;
+    const caption = `${account.name} — Statement ${periodLabel}`;
 
     const pdfBuffer = await generateAccountStatementPdf({
       accountType: "ledger",

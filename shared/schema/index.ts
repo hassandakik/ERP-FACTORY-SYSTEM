@@ -64,6 +64,7 @@ export {
 } from "./factoryBilingualTables";
 export * from "./languagePreferences";
 export * from "./properties";
+export * from "./propertyUnitDocuments";
 export * from "./sp";
 export * from "./pos";
 export * from "./runtime";

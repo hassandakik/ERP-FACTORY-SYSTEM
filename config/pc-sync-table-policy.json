@@ -22,6 +22,7 @@
     "net_position_export_settings": "Email export configuration, cloud only.",
     "one_time_migrations": "Schema bookkeeping.",
     "passkey_credentials": "Sign-in credentials.",
+    "property_unit_documents": "Private rental attachments remain in cloud storage; offline replication is not supported.",
     "schema_migrations": "Schema bookkeeping.",
     "session": "Login sessions.",
     "support_ticket_outbox": "Cloud delivery queue.",
