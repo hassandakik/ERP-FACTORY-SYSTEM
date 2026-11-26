@@ -1,9 +1,10 @@
 -- HMD INT GROUP - BEIRUT, company 12, November 2026 L9 only.
 -- MANUAL REPAIR, not a startup migration. Back up first.
--- Execute only after the owner/accountant confirms that contracts 10 and 45
--- represent ONE November obligation and that the deleted payment #17555
--- was intentionally cancelled (no actual November payment still to record).
--- If rent really was paid, STOP: find the original live settlement instead.
+-- User confirmed on 2026-11-26 that payment #17555 was a test and intentionally
+-- cancelled. It is not a real settlement. The two L9 contracts are treated
+-- as one November obligation based on the same tenant, location, rent and
+-- overlapping period; do not apply if the accountant identifies two leases.
+-- Execute only after backup and review in an authorized SQL session.
 -- No new vouchers, no cash movements, no prepaid/guarantee changes.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
@@ -22,6 +23,10 @@ DECLARE
   after_bal numeric[];
   before_count bigint;
   after_count bigint;
+  before_prepaid numeric;
+  after_prepaid numeric;
+  before_rent_due numeric;
+  after_rent_due numeric;
   old_payment jsonb;
   old_month jsonb;
   new_month jsonb;
@@ -140,6 +145,26 @@ BEGIN
   THEN RAISE EXCEPTION 'L9_CONTROL_BALANCES_CHANGED: %',before_bal; END IF;
   SELECT count(*) INTO before_count FROM vouchers WHERE company_id=12;
 
+  -- Reproduce the live Factory rental report on the audited business date.
+  -- All other contracts' credit must be preserved; the cancelled test payment
+  -- must become outstanding rent, not a new prepaid balance.
+  SELECT coalesce(sum(greatest(paid-due,0)),0),coalesce(sum(greatest(due-paid,0)),0)
+  INTO before_prepaid,before_rent_due
+  FROM (
+    SELECT c.id,
+      (SELECT coalesce(sum(m.expected_amount),0) FROM property_monthly_ledger m
+       WHERE m.company_id=12 AND m.contract_id=c.id AND
+       make_date(m.year,m.month,1)+(least(extract(day from c.start_date)::int,
+         extract(day from (make_date(m.year,m.month,1)+interval '1 month - 1 day'))::int)-1)<=DATE '2026-11-26') AS due,
+      (SELECT coalesce(sum(p.amount),0) FROM property_payments p WHERE p.company_id=12
+       AND p.contract_id=c.id AND p.posting_status='POSTED' AND p.ledger_row_id IS NOT NULL
+       AND p.payment_date<=DATE '2026-11-26') AS paid
+    FROM property_contracts c JOIN property_units u ON u.id=c.unit_id AND u.company_id=c.company_id
+    WHERE c.company_id=12 AND c.module='FACTORY' AND c.status='ACTIVE' AND u.active AND u.unit_type='SHOP'
+  ) rent;
+  IF before_prepaid<>21549.99 OR before_rent_due<>0
+  THEN RAISE EXCEPTION 'L9_OPERATIONAL_BASELINE_CHANGED prepaid=% due=%',before_prepaid,before_rent_due; END IF;
+
   SELECT to_jsonb(p) INTO old_payment FROM property_payments p WHERE p.id=464 AND p.company_id=12;
   SELECT to_jsonb(m) INTO old_month FROM property_monthly_ledger m WHERE m.id=897648 AND m.company_id=12;
   SELECT to_jsonb(m) INTO new_month FROM property_monthly_ledger m WHERE m.id=917369 AND m.company_id=12;
@@ -184,6 +209,22 @@ BEGIN
   INTO after_bal FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id AND v.company_id=e.company_id
   WHERE e.company_id=12 AND v.deleted_at IS NULL AND v.optional=false;
   SELECT count(*) INTO after_count FROM vouchers WHERE company_id=12;
+  SELECT coalesce(sum(greatest(paid-due,0)),0),coalesce(sum(greatest(due-paid,0)),0)
+  INTO after_prepaid,after_rent_due
+  FROM (
+    SELECT c.id,
+      (SELECT coalesce(sum(m.expected_amount),0) FROM property_monthly_ledger m
+       WHERE m.company_id=12 AND m.contract_id=c.id AND
+       make_date(m.year,m.month,1)+(least(extract(day from c.start_date)::int,
+         extract(day from (make_date(m.year,m.month,1)+interval '1 month - 1 day'))::int)-1)<=DATE '2026-11-26') AS due,
+      (SELECT coalesce(sum(p.amount),0) FROM property_payments p WHERE p.company_id=12
+       AND p.contract_id=c.id AND p.posting_status='POSTED' AND p.ledger_row_id IS NOT NULL
+       AND p.payment_date<=DATE '2026-11-26') AS paid
+    FROM property_contracts c JOIN property_units u ON u.id=c.unit_id AND u.company_id=c.company_id
+    WHERE c.company_id=12 AND c.module='FACTORY' AND c.status='ACTIVE' AND u.active AND u.unit_type='SHOP'
+  ) rent;
+  IF after_prepaid<>before_prepaid OR after_rent_due<>before_rent_due+20000
+  THEN RAISE EXCEPTION 'L9_OPERATIONAL_POSTCHECK_FAILED prepaid=% due=%',after_prepaid,after_rent_due; END IF;
   IF after_bal[1]<>before_bal[1] OR after_bal[2]<>before_bal[2] OR after_bal[3]<>before_bal[3]
     OR after_bal[4]<>0 OR after_bal[5]<>before_bal[5]-20000 OR after_count<>before_count
   THEN RAISE EXCEPTION 'L9_POSTCHECK_FAILED before=% after=%',before_bal,after_bal; END IF;
