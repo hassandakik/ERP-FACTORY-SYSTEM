@@ -10433,6 +10433,38 @@
       ],
       "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
       "userControlled": "no"
+    },
+    {
+      "id": "e22c3b644e41474e7dca",
+      "path": "server/routes/factory/factoryGroundScanQueries.ts",
+      "kind": "assembled-sql-text",
+      "context": "latestGroundScanItemsSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "groundScanReferenceKeySql(\"g.reference_number\")",
+          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) returns upper(btrim(translate(column, groundScanFormatMarks, ''), groundScanTrimCharacters)); column is typed as the literal union \"reference_number\" | \"g.reference_number\", and both marks/trim sets are module String.raw constants (lines 18-19).",
+          "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression."
+        }
+      ],
+      "reason": "Ground Scan latest-per-reference listing partitions by the canonical reference key; every interpolated piece is a literal or code-owned constant and all values are bound parameters. The location predicate is one of two literals chosen by locVal === null, and companyId, the reference and locVal are bound parameters."
+    },
+    {
+      "id": "04348ca09e853dbb4a0b",
+      "path": "server/routes/factory/factoryGroundScanQueries.ts",
+      "kind": "query-text",
+      "context": "findGroundScanByReference",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "groundScanReferenceKeySql(\"reference_number\")",
+          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) returns upper(btrim(translate(column, groundScanFormatMarks, ''), groundScanTrimCharacters)); column is typed as the literal union \"reference_number\" | \"g.reference_number\", and both marks/trim sets are module String.raw constants (lines 18-19).",
+          "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression."
+        }
+      ],
+      "reason": "Duplicate-scan lookup compares the canonical reference key to a bound parameter; the key expression is built only from a literal column name and code-owned constants. The location predicate is one of two literals chosen by locVal === null, and companyId, the reference and locVal are bound parameters."
     }
   ]
 }

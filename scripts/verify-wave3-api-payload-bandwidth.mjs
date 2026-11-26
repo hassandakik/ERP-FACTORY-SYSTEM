@@ -86,7 +86,12 @@ forbidText(mixSummary, "getLockedSupplierRatesReadOnlyBulk", "Mix-batch summary 
 
 requireText(accounts, 'const analyticsProfile = req.query.profile === "analytics"', "Accounts must recognize the analytics profile natively.");
 requireText(accounts, "analyticsProfile ? Promise.resolve([]) : storage.getAllEmployees(companyId)", "Analytics must skip employee account loading.");
-requireText(accounts, "analyticsProfile ? Promise.resolve([]) : storage.getAllSuppliers()", "Analytics must skip supplier account loading.");
+// The non-analytics branch may add its own skips (factory/properties companies
+// load no suppliers), so check that analytics short-circuits before the load.
+assert(
+  /analyticsProfile\s*\?\s*Promise\.resolve\(\[\]\)\s*:[^,;]*?storage\.getAllSuppliers\(\)/.test(accounts),
+  "Analytics must skip supplier account loading."
+);
 
 forbidText(phase4, "linkedProformaIds", "Loading pages must not maintain eager proforma-detail prefetch state.");
 forbidText(phase4, "patchProformaSummaryQueries", "Loading summaries must not be enriched with full proforma lines.");
