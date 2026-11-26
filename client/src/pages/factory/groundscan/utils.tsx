@@ -29,6 +29,12 @@ export function uniqueGroundScanItems(items: GroundScanItem[]): GroundScanItem[]
   });
 }
 
+/** Each selector value owns its own scan list, including the NULL/all list. */
+export function groundScanItemsForLocation(items: GroundScanItem[], selectedLocationId: string): GroundScanItem[] {
+  const locationId = selectedLocationId === "all" ? null : Number(selectedLocationId);
+  return uniqueGroundScanItems(items.filter((item) => item.location_id === locationId));
+}
+
 export function rowToScannedBale(r: GroundScanItem): ScannedBale {
   return {
     refCode: normalizeGroundScanReference(r.reference_number),

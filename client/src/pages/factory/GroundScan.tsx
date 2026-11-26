@@ -64,8 +64,13 @@ export default function GroundScan() {
       {/* ── Location selector ── */}
       <GroundScanSection
         selectedLocationId={gs.selectedLocationId}
-        setSelectedLocationId={gs.setSelectedLocationId}
+        setSelectedLocationId={(locationId) => {
+          gs.setScanError("");
+          gs.setScanInput("");
+          gs.setSelectedLocationId(locationId);
+        }}
         stockLocations={gs.stockLocations}
+        busy={gs.scanning || gs.uploading || gs.exporting || gs.clearMutation.isPending || gs.removeMutation.isPending}
       />
 
       {/* ── Scan bar ── */}
@@ -132,8 +137,8 @@ export default function GroundScan() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Clear all scans?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will remove all {gs.scannedBales.length} scanned bales from the shared list for everyone. This
-                    cannot be undone.
+                    This will remove all {gs.scannedBales.length} scanned bales from the selected scan list for everyone.
+                    Other locations will not be affected. This cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
