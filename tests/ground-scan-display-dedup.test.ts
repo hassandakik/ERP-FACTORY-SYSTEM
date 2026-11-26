@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { uniqueGroundScanItems } from "../client/src/pages/factory/groundscan/utils";
+import { rowToScannedBale, uniqueGroundScanItems } from "../client/src/pages/factory/groundscan/utils";
 import { normalizeGroundScanReference } from "../shared/groundScanReference";
 import { reconcileGroundScan } from "../client/src/pages/factory/groundscan/reconciliation";
-import { rowToScannedBale } from "../client/src/pages/factory/groundscan/utils";
 import type { GroundScanItem } from "../client/src/pages/factory/groundscan/types";
 
 const row = (id: number, reference_number: string, location_id: number | null): GroundScanItem => ({
