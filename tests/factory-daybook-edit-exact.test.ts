@@ -142,6 +142,22 @@ describe("daybook edits", () => {
     expect(h.writes).toEqual([]);
   });
 
+  it.each(["-5", "9"])("refuses rental Daybook date edits for row %s before writing", async (entryId) => {
+    h.d = {
+      tables: {
+        vouchers: [{ id: 5, voucherType: "Payment", voucherNumber: "RENT-20261111-c65f33b24019919aa007" }],
+        factory_daybook_entries: [{ id: 9, referenceTable: "vouchers", referenceId: 5 }],
+      },
+    };
+    const res = response();
+    await handlers.get("PUT/api/factory/daybook/:entryId")!(
+      { params: { entryId }, session, headers: {}, body: { reason: "change date", txDate: "2026-11-12" } },
+      res
+    );
+    expect(res.statusCode).toBe(409);
+    expect(h.writes).toEqual([]);
+  });
+
   it("rejects a cost edit whose FX rate does not parse", async () => {
     h.d = {
       recalc: { totalCost: 100, inclusiveCostPerKg: 1 },
