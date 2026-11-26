@@ -17,28 +17,26 @@ import type { AccountPickerGrant } from "./accountPickerAccess";
 import type { ScheduleGrant } from "./scheduleService";
 import type { ManualInputGrant } from "./manualInputService";
 export type ReportApiGrant = DeliveryGrant & AccountPickerGrant & ScheduleGrant & ManualInputGrant;
-/** Full records remain restricted to explicit, unrestricted Developer or Admin memberships.
- * Operator automation approval never substitutes for current source permissions.
- */
 /** True when the actor may use the Report Builder in the owner company: the master
  * switch is on and an administrator granted reports.builder.use there. */
 export async function reportUseGranted(actorId: string, ownerId: number): Promise<boolean> {
   if (!reportBuilderEnabled() || !actorId) return false;
   return (await loadNamedPermissions(db, actorId, ownerId)).includes(REPORT_BUILDER_USE_PERMISSION);
 }
-export async function checkPilotCompany(actorId: string, companyId: number, ownerId = companyId): Promise<boolean> {
+/** The company is the current tenant or one of its explicitly authorized companies. */
+function companyInTenantScope(companyId: number): boolean {
   const scope = getDatabaseScopeRuntimeContext();
-  if (
-    !reportBuilderEnabled() ||
-    !actorId ||
-    !scope ||
-    scope.kind !== "tenant" ||
-    !(
-      companyId === scope.companyId ||
-      (scope.scopeMode === "authorized-companies" && scope.authorizedCompanyIds.includes(companyId))
-    )
-  )
-    return false;
+  if (!scope || scope.kind !== "tenant") return false;
+  return (
+    companyId === scope.companyId ||
+    (scope.scopeMode === "authorized-companies" && scope.authorizedCompanyIds.includes(companyId))
+  );
+}
+/** Full records remain restricted to explicit, unrestricted Developer or Admin memberships.
+ * Operator automation approval never substitutes for current source permissions.
+ */
+export async function checkPilotCompany(actorId: string, companyId: number, ownerId = companyId): Promise<boolean> {
+  if (!reportBuilderEnabled() || !actorId || !companyInTenantScope(companyId)) return false;
   const [user] = await db
     .select({ active: users.active, hiddenFields: users.hiddenErpCostFields })
     .from(users)
