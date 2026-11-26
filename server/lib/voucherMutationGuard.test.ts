@@ -77,6 +77,7 @@ describe("voucherMutationBlockReason", () => {
       "RENT-20260717-kj1-33",
       "RENT-20260921-69s-40",
       "ADV-REC-20260924-m93-41",
+      "RENT-1783946644356-o4aoz-15",
     ]) {
       expect(voucherMutationBlockReason({ voucherNumber })).toBe(RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE);
     }
