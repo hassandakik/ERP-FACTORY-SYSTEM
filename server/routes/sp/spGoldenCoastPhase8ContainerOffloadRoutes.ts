@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { spContainerLines, spContainers, spOffloadCharges, spOffloads, spStockMovements } from "@shared/schema";
+import { spContainers, spOffloadCharges, spOffloads, spStockMovements } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -157,25 +157,21 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
       }
 
       const movementRows = [];
-      const lineRows = await tx
-        .select()
-        .from(spContainerLines)
-        .where(
-          and(
-            eq(spContainerLines.containerId, offloadInput.containerId),
-            eq(spContainerLines.companyId, selectedCompany)
-          )
-        )
-        .orderBy(asc(spContainerLines.id));
-      const lineIdByStock = new Map(lineRows.map((line) => [Number(line.stockItemId), Number(line.id)]));
       for (const line of plan.lines) {
+        if (line.containerLineId == null) {
+          throw new GoldenCoastPhase8RouteError(
+            "Funded container line is missing its source row identity",
+            "GC_PHASE8_FUNDING_CORRUPT",
+            409
+          );
+        }
         const [movement] = await tx
           .insert(spStockMovements)
           .values({
             companyId: selectedCompany,
             containerId: offloadInput.containerId,
             offloadId: offload.id,
-            containerLineId: lineIdByStock.get(line.stockItemId) ?? null,
+            containerLineId: line.containerLineId,
             sourceType: GOLDEN_COAST_PHASE8_OFFLOAD_FIFO_SOURCE,
             articleCode: line.articleCode,
             description: line.description,
