@@ -34,12 +34,15 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
     staleTime: 30_000,
     retry: false,
   });
+  // A response without a permissions array (an older server, a proxy error page
+  // parsed as JSON, or a test double) is treated as "not loaded", never as a crash.
+  const permissions = Array.isArray(data?.permissions) ? data.permissions : null;
 
   const mutation = useMutation({
     mutationFn: async (enabled: boolean) => {
-      if (!data) throw new Error("Permissions are still loading");
+      if (!data || !permissions) throw new Error("Permissions are still loading");
       if (data.companyId !== companyId) throw new Error("Switch to this company to change its access");
-      const next = new Set(data.permissions);
+      const next = new Set(permissions);
       if (enabled) next.add(REPORT_BUILDER_USE_PERMISSION);
       else next.delete(REPORT_BUILDER_USE_PERMISSION);
       const res = await apiRequest("PUT", endpoint, { permissions: Array.from(next).sort() });
@@ -48,7 +51,7 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKey, updated);
       toast({
-        title: updated.permissions.includes(REPORT_BUILDER_USE_PERMISSION)
+        title: updated.permissions?.includes(REPORT_BUILDER_USE_PERMISSION)
           ? "Report Builder turned on"
           : "Report Builder turned off",
       });
@@ -80,9 +83,9 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
         </div>
       </div>
       <Switch
-        checked={data?.permissions.includes(REPORT_BUILDER_USE_PERMISSION) === true}
+        checked={permissions?.includes(REPORT_BUILDER_USE_PERMISSION) === true}
         onCheckedChange={(checked) => mutation.mutate(checked)}
-        disabled={isLoading || !data || mutation.isPending}
+        disabled={isLoading || !permissions || mutation.isPending}
         aria-label="Report Builder access"
         data-testid={`switch-report-builder-access-${userId}-${companyId}`}
       />
