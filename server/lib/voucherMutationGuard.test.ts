@@ -19,6 +19,7 @@ import { describe, expect, it } from "vitest";
 import {
   GOLDEN_COAST_PROGRAMME_VOUCHER_MESSAGE,
   READONLY_MIGRATED_VOUCHER_MESSAGE,
+  RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE,
   isGoldenCoastProgrammeVoucher,
   voucherMutationBlockReason,
 } from "./migratedVoucherGuard";
@@ -65,6 +66,19 @@ describe("voucherMutationBlockReason", () => {
     expect(voucherMutationBlockReason({ voucherNumber: "GC-SCS-C7-req1" })).toBe(
       GOLDEN_COAST_PROGRAMME_VOUCHER_MESSAGE
     );
+  });
+
+  it("locks both halves of a rental payment, including retired and legacy numbers", () => {
+    for (const voucherNumber of [
+      "RENT-20261111-c65f33b24019919aa007",
+      "ADV-REC-20261111-c65f33b24019919aa007",
+      "RENT-20261111-c65f33b24019919aa007~DEL17555",
+      "ADV-REC-20261001-abc123",
+    ]) {
+      expect(voucherMutationBlockReason({ voucherNumber })).toBe(RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE);
+    }
+    expect(voucherMutationBlockReason({ voucherNumber: "PV-12-2026-000168" })).toBeNull();
+    expect(voucherMutationBlockReason({ voucherNumber: "RENT-MANUAL-001" })).toBeNull();
   });
 
   it("returns null for an ordinary editable voucher", () => {
