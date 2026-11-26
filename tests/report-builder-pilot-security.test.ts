@@ -29,8 +29,17 @@ describe("Report Builder pilot boundary", () => {
       false
     );
   });
-  it("rejects synthetic, duplicate or non-Developer memberships", () => {
+  it("admits only unrestricted Developer or Admin memberships", () => {
     expect(pilotMembershipAllowed(allowed)).toBe(true);
+    expect(pilotMembershipAllowed({ ...allowed, memberships: [{ ...membership, role: "Admin" }] })).toBe(true);
+    expect(
+      pilotMembershipAllowed({ ...allowed, memberships: [{ ...membership, role: "Admin", assignedLocationId: 1 }] })
+    ).toBe(false);
+    expect(
+      pilotMembershipAllowed({ ...allowed, memberships: [{ ...membership, role: "Admin" }], hiddenFields: ["cost"] })
+    ).toBe(false);
+    for (const role of ["Manager", "Normal User", "View Only", "Create Only", "POS", "ERP Tester"])
+      expect(pilotMembershipAllowed({ ...allowed, memberships: [{ ...membership, role }] }), role).toBe(false);
     expect(pilotMembershipAllowed({ ...allowed, memberships: [] })).toBe(false);
     expect(pilotMembershipAllowed({ ...allowed, memberships: [membership, membership] })).toBe(false);
     expect(pilotMembershipAllowed({ ...allowed, memberships: [{ ...membership, role: "Owner" }] })).toBe(false);
@@ -61,7 +70,11 @@ describe("Report Builder pilot boundary", () => {
         rule = resolver.resolve("POST", path);
       expect(rule?.companyScope).toBe("active-company");
       expect(rule?.crossCompany.has("authorized-companies")).toBe(true);
-      expect(rule?.companyRoles.some((r) => r.allow?.length === 1 && r.allow[0] === "Developer")).toBe(true);
+      expect(
+        rule?.companyRoles.some(
+          (r) => r.allow?.length === 2 && r.allow.includes("Developer") && r.allow.includes("Admin")
+        )
+      ).toBe(true);
       expect(route.guards.includes("validateRequest")).toBe(true);
     }
   });

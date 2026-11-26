@@ -11,9 +11,10 @@ import {
 import { useCompany } from "@/contexts/CompanyContext";
 import { Link } from "wouter";
 import { PageHeader } from "@/components/PageHeader";
+import { isReportPilotRole } from "@shared/reportBuilder/pilotRoles";
 export default function ReportBuilderPilotPage({ actorId }: { actorId: string }) {
   const { selectedCompany } = useCompany();
-  if (!selectedCompany || selectedCompany.role !== "Developer")
+  if (!selectedCompany || !isReportPilotRole(selectedCompany.role))
     return <p className="p-4">Report Builder pilot unavailable.</p>;
   return <PilotWorkspace key={actorId + ":" + selectedCompany.id} actorId={actorId} companyId={selectedCompany.id} />;
 }

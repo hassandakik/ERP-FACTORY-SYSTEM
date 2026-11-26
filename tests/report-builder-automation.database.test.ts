@@ -113,7 +113,7 @@ describe("configured automation with current database authorization", () => {
             await writePolicy({ version: 1, owners: [] });
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
             await writePolicy(policy);
-            await world.setRole("Admin");
+            await world.setRole("Manager");
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
           }
         );

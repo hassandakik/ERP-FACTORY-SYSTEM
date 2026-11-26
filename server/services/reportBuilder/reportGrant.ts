@@ -5,6 +5,7 @@ import { REPORT_SOURCE_IDS, REPORT_ACCOUNT_KINDS } from "@shared/reportBuilder/d
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { getCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
 import { pilotActorEnabled, pilotMembershipAllowed } from "./pilotPolicy";
+import { isReportPilotRole } from "@shared/reportBuilder/pilotRoles";
 import { TemplateError } from "./templateAccess";
 import { reportApiStore } from "./reportApiStorage";
 import { downloadGeneratedReport } from "./reportRunRead";
@@ -15,7 +16,7 @@ import type { AccountPickerGrant } from "./accountPickerAccess";
 import type { ScheduleGrant } from "./scheduleService";
 import type { ManualInputGrant } from "./manualInputService";
 export type ReportApiGrant = DeliveryGrant & AccountPickerGrant & ScheduleGrant & ManualInputGrant;
-/** Full records remain restricted to explicit, unrestricted Developer memberships.
+/** Full records remain restricted to explicit, unrestricted Developer or Admin memberships.
  * Operator automation approval never substitutes for current source permissions.
  */
 export async function checkPilotCompany(actorId: string, companyId: number): Promise<boolean> {
@@ -132,7 +133,7 @@ export async function makeReportApiGrant(actorId: string, ownerId: number): Prom
     !request ||
     request.userId !== actorId ||
     request.companyId !== ownerId ||
-    request.role !== "Developer" ||
+    !isReportPilotRole(request.role) ||
     !(await checkPilotCompany(actorId, ownerId))
   ) {
     throw new TemplateError("FORBIDDEN", "Report pilot unavailable");

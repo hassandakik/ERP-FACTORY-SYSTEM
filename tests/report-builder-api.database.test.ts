@@ -90,15 +90,18 @@ describe("Report Builder API (real app, rolled-back database)", () => {
     });
   });
 
-  it("requires an unrestricted Developer membership even for a listed actor", async () => {
+  it("requires an unrestricted Developer or Admin membership even for a listed actor", async () => {
     await withFactoryWorld(async (world) => {
       process.env.REPORT_BUILDER_ENABLED = "true";
       process.env.REPORT_BUILDER_PILOT_USER_IDS = world.userId;
+      await world.setRole("Manager");
       const res = await call(world, "catalog", {});
-      // The route-access layer refuses the non-Developer role before the pilot grant runs.
+      // The route-access layer refuses a non-pilot role before the pilot grant runs.
       expect(res.status).toBe(403);
       expect(["OPERATIONAL_ROLE_DENIED", "FORBIDDEN"]).toContain(res.body.code);
       expect(JSON.stringify(res.body)).not.toContain("sources");
+      await world.setRole("Admin");
+      expect((await call(world, "catalog", {})).status).toBe(200);
     });
   });
 
@@ -214,7 +217,7 @@ describe("Report Builder API (real app, rolled-back database)", () => {
         404
       );
       process.env.REPORT_BUILDER_PILOT_USER_IDS = world.userId;
-      await world.setRole("Admin");
+      await world.setRole("Manager");
       expect((await call(world, "accounts/search", { companyId: world.companyId, accountKind: "ledger" })).status).toBe(
         403
       );

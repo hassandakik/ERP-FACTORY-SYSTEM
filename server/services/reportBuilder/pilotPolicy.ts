@@ -1,5 +1,8 @@
-/** Deliberately narrow full-data pilot. No role default, synthetic Developer
- * membership, client permission or location-scoped permission grants access.
+import { isReportPilotRole } from "@shared/reportBuilder/pilotRoles";
+
+/** Deliberately narrow full-data pilot. Only an explicit, unrestricted Developer or
+ * Admin membership qualifies; no role default, synthetic membership, client
+ * permission or location-scoped permission grants access.
  */
 export interface PilotMembership {
   role: string;
@@ -22,7 +25,7 @@ export function pilotMembershipAllowed(input: {
     !input.hiddenFields.length &&
     !input.hasLocationRestrictions &&
     input.memberships.length === 1 &&
-    m.role === "Developer" &&
+    isReportPilotRole(m.role) &&
     m.assignedLocationId === null &&
     m.cashAccountId === null &&
     m.posStation === null &&
