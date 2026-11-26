@@ -47,19 +47,23 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const userId = req.session.userId;
         const { locationId, referenceNumber } = req.body;
-        if (!referenceNumber) return res.status(400).json({ message: "referenceNumber required" });
-        const ref = String(referenceNumber).trim().toUpperCase();
+        const ref = String(referenceNumber ?? "").trim().toUpperCase();
+        if (!ref) return res.status(400).json({ message: "referenceNumber required" });
         // Physical verification accepts priority non-bale references; Daily Scan applies production exclusions separately.
         const location = await resolveScanLocation(companyId, locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
         const { locVal } = location;
 
-        const check = await findGroundScanByReference(companyId, locVal, ref);
+        const check = await findGroundScanByReference(companyId, ref);
         if (check.rowCount && check.rowCount > 0) {
-          return res.status(409).json({ message: "Already scanned" });
+          return res.status(409).json({ message: "This bale has already been scanned." });
         }
 
         const result = await insertGroundScanItem(companyId, locVal, ref, req.body, userId);
+        // Another scanner may have inserted the same reference after our initial check.
+        if (!result.rowCount) {
+          return res.status(409).json({ message: "This bale has already been scanned." });
+        }
         return res.status(201).json(result.rows[0]);
       } catch (e: unknown) {
         return res.status(500).json({ message: getErrorMessage(e) });
@@ -84,11 +88,9 @@ export function registerFactoryGroundScanRoutes(app: Express) {
 
         let inserted = 0;
         let skipped = 0;
-        // The unique key (company_id, location_id, reference_number) treats a NULL
-        // location_id as distinct, so ON CONFLICT never fires for unlocated scans.
-        // De-duplicate those within the request and against existing rows here,
-        // using the same NULL-safe check as the single-scan route.
-        const scope: BulkGroundScanScope = { companyId, locVal, userId, seenUnlocated: new Set<string>() };
+        // The company-wide normalized reference index also covers NULL locations
+        // and races between a bulk upload and another scanner.
+        const scope: BulkGroundScanScope = { companyId, locVal, userId };
         for (const item of items) {
           if (await insertBulkGroundScanItem(scope, item)) inserted++;
           else skipped++;

@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { GroundScanItem, ScannedBale, StockLocation } from "./groundscan/types";
-import { loadLocalBales, LOCATION_KEY, rowToScannedBale } from "./groundscan/utils";
+import { loadLocalBales, LOCATION_KEY, rowToScannedBale, uniqueGroundScanItems } from "./groundscan/utils";
 
 export function useGroundScanState() {
   const [scanInput, setScanInput] = useState("");
@@ -33,7 +33,7 @@ export function useGroundScanState() {
     refetchInterval: visibleTabInterval(60_000),
   });
 
-  const { data: serverItems = [], isLoading } = useQuery<GroundScanItem[]>({
+  const { data: rawServerItems = [], isLoading } = useQuery<GroundScanItem[]>({
     queryKey: ["/api/factory/ground-scan-items", selectedLocationId],
     queryFn: () =>
       fetch(`/api/factory/ground-scan-items?locationId=${selectedLocationId}`, { credentials: "include" }).then((r) =>
@@ -47,6 +47,7 @@ export function useGroundScanState() {
     refetchIntervalInBackground: false,
   });
 
+  const serverItems = uniqueGroundScanItems(rawServerItems);
   const scannedBales: ScannedBale[] = serverItems.map(rowToScannedBale);
   const totalWeight = scannedBales.reduce((s, b) => s + b.weightKg, 0);
 
@@ -71,7 +72,7 @@ export function useGroundScanState() {
 
   const invalidate = () =>
     queryClient.invalidateQueries(
-      { queryKey: ["/api/factory/ground-scan-items", selectedLocationId], exact: true, refetchType: "active" },
+      { queryKey: ["/api/factory/ground-scan-items"], refetchType: "active" },
       { cancelRefetch: false }
     );
 
