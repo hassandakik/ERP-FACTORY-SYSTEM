@@ -3,12 +3,13 @@ import type { Request, Response } from "express";
 import { getCompanyId } from "../shared";
 import { getRentalBillingDay, getRentalPeriodDueDate } from "../../../services/rental/rentalPeriodService";
 import { getClientDate } from "../../../lib/dateUtils";
-import { db, pool } from "../../../db";
+import { db } from "../../../db";
 import { eq, and, sql, inArray } from "drizzle-orm";
-import { propertyUnits, propertyContracts, propertyMonthlyLedger, propertyPayments } from "@shared/schema";
+import { propertyUnits, propertyContracts, propertyMonthlyLedger } from "@shared/schema";
 import { computeNextBillingDate } from "./_helpers";
 import { sumMoney, toMoney } from "../../../lib/money";
 import type { RentalModule } from "../shared/ledger";
+import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
 
 export async function listRentalUnits(req: Request, res: Response, module: RentalModule) {
   const companyId = getCompanyId(req);
@@ -99,7 +100,6 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
   const expectedAsOfByContractOuter = new Map<number, number>(); // FIX #8: expose expectedAsOf
   const paidAsOfByContract = new Map<number, number>();
   const scheduledAmountByContract = new Map<number, number>();
-  const totalPaidByContract = new Map<number, number>();
   const guaranteeAppliedByContract = new Map<number, number>();
 
   if (contractIds.length > 0) {
@@ -133,34 +133,14 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       expectedAsOfByContract.set(c.id, expected.toNumber());
     }
 
-    // POSTED rent payments as of asOf date (authoritative — not the paidAmount cache).
-    // Exclude ledger_row_id IS NULL rows: those are guarantee deposits/releases which
-    // do not represent rent paid and would double-count vs. the per-month paidAmount.
-    const { rows: postedRows } = await pool.query<{ contract_id: string; paid: string }>(
-      `SELECT contract_id, COALESCE(SUM(amount::numeric), 0) AS paid
-           FROM property_payments
-           WHERE contract_id = ANY($1) AND posting_status = 'POSTED' AND payment_date <= $2
-             AND ledger_row_id IS NOT NULL
-           GROUP BY contract_id`,
-      [contractIds, asOf]
-    );
-    postedRows.forEach((r) => {
-      const n = parseInt(r.contract_id);
-      paidAsOfByContract.set(n, toMoney(r.paid).toNumber());
-      totalPaidByContract.set(n, toMoney(r.paid).toNumber());
-    });
-
-    // SCHEDULED (future) payment totals
-    const { rows: scheduledRows } = await pool.query<{ contract_id: string; scheduled: string }>(
-      `SELECT contract_id, COALESCE(SUM(amount::numeric), 0) AS scheduled
-           FROM property_payments
-           WHERE contract_id = ANY($1) AND posting_status = 'SCHEDULED'
-           GROUP BY contract_id`,
-      [contractIds]
-    );
-    scheduledRows.forEach((r) =>
-      scheduledAmountByContract.set(parseInt(r.contract_id), toMoney(r.scheduled).toNumber())
-    );
+    // The posted, scheduled and guarantee totals have different eligibility
+    // rules, but can be aggregated in one database round trip.
+    const paymentTotals = await loadRentalPaymentTotals(contractIds, asOf);
+    for (const row of paymentTotals) {
+      paidAsOfByContract.set(row.contractId, row.paid);
+      scheduledAmountByContract.set(row.contractId, row.scheduled);
+      guaranteeAppliedByContract.set(row.contractId, row.guaranteeApplied);
+    }
 
     // outstanding = expected - POSTED paid (negative = prepaid credit)
     for (const c of contracts) {
@@ -169,22 +149,6 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       outstandingByContract.set(c.id, toMoney(expected).minus(paid).toNumber());
       expectedAsOfByContractOuter.set(c.id, expected); // FIX #8
     }
-
-    // [Guarantee applied] payments
-    const appliedRows = await db
-      .select({
-        contractId: propertyPayments.contractId,
-        total: sql<string>`COALESCE(SUM(${propertyPayments.amount}), 0)`,
-      })
-      .from(propertyPayments)
-      .where(
-        and(
-          inArray(propertyPayments.contractId, contractIds),
-          sql`${propertyPayments.notes} LIKE '%[Guarantee applied]%'`
-        )
-      )
-      .groupBy(propertyPayments.contractId);
-    appliedRows.forEach((r) => guaranteeAppliedByContract.set(r.contractId, Number(r.total)));
   }
 
   const ownedResults = units.map((u) => {
