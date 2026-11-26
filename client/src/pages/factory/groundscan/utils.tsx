@@ -5,10 +5,9 @@
  */
 
 import type { GroundScanItem, ScannedBale } from "./types";
+import { normalizeGroundScanReference } from "@shared/groundScanReference";
 
-export function normalizeGroundScanReference(reference: string): string {
-  return reference.trim().toUpperCase();
-}
+export { normalizeGroundScanReference };
 
 /** Defensive display guard: retain one server row per normalized physical reference. */
 export function uniqueGroundScanItems(items: GroundScanItem[]): GroundScanItem[] {
@@ -16,16 +15,23 @@ export function uniqueGroundScanItems(items: GroundScanItem[]): GroundScanItem[]
   for (const item of items) {
     const ref = normalizeGroundScanReference(item.reference_number);
     const previous = byReference.get(ref);
-    if (!previous || (previous.location_id === null && item.location_id !== null)) {
+    if (
+      !previous ||
+      (previous.location_id === null && item.location_id !== null) ||
+      (previous.location_id === item.location_id && previous.reference_number !== ref && item.reference_number === ref)
+    ) {
       byReference.set(ref, item);
     }
   }
-  return [...byReference.values()];
+  return [...byReference.values()].map((item) => {
+    const reference_number = normalizeGroundScanReference(item.reference_number);
+    return reference_number === item.reference_number ? item : { ...item, reference_number };
+  });
 }
 
 export function rowToScannedBale(r: GroundScanItem): ScannedBale {
   return {
-    refCode: r.reference_number,
+    refCode: normalizeGroundScanReference(r.reference_number),
     articleCode: r.article_code || "",
     productName: r.product_name || "Unknown",
     weightKg: parseFloat(r.weight_kg || "0"),

@@ -1,5 +1,6 @@
 // Extracted from ./factoryGroundScanRoutes.ts (Ground Scan persistence queries).
 import type { z } from "zod";
+import { normalizeGroundScanReference } from "@shared/groundScanReference";
 import { pool } from "../../db";
 import type { bulkGroundScanInput, createGroundScanInput } from "./factoryGroundScanRoutesHelpers";
 
@@ -13,6 +14,15 @@ export type BulkGroundScanScope = {
   userId: string | undefined;
 };
 
+// Fixed SQL expressions only; keep in sync with shared/groundScanReference and migration 0020.
+// The trim set matches JavaScript trim after removal of the invisible formatting marks.
+const groundScanFormatMarks = String.raw`U&'\061C\200B\200C\200D\200E\200F\202A\202B\202C\202D\202E\2060\2066\2067\2068\2069\FEFF'`;
+const groundScanTrimCharacters = String.raw`U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000'`;
+
+function groundScanReferenceKeySql(column: "reference_number" | "g.reference_number") {
+  return `upper(btrim(translate(${column}, ${groundScanFormatMarks}, ''), ${groundScanTrimCharacters}))`;
+}
+
 // Scan rows are permanent verification evidence, not the source of truth
 // for stock state. Resolve the current bale and its live outbound order
 // each read so loading, sale, return, dispatch and deletion show without rescanning.
@@ -21,14 +31,15 @@ function latestGroundScanItemsSql(locVal: number | null) {
   return `
         WITH scoped_scans AS (
           SELECT g.*, ROW_NUMBER() OVER (
-            PARTITION BY UPPER(BTRIM(g.reference_number))
+            PARTITION BY ${groundScanReferenceKeySql("g.reference_number")}
             ORDER BY (g.location_id IS NOT NULL) DESC, g.scanned_at DESC, g.id DESC
           ) AS scan_rank
           FROM factory_ground_scan_items g
           WHERE g.company_id = $1
             AND ${locVal === null ? "TRUE" : "g.location_id = $2"}
         )
-        SELECT g.id, g.company_id, g.location_id, g.reference_number,
+        SELECT g.id, g.company_id, g.location_id,
+               ${groundScanReferenceKeySql("g.reference_number")} AS reference_number,
                COALESCE(NULLIF(bp.article_code, ''), NULLIF(fb.article_code, ''), g.article_code) AS article_code,
                COALESCE(NULLIF(fb.product_name, ''), NULLIF(g.product_name, ''), bp.name) AS product_name,
                COALESCE(fb.weight_kg, g.weight_kg) AS weight_kg,
@@ -56,7 +67,7 @@ function latestGroundScanItemsSql(locVal: number | null) {
                fb.worker_name
           FROM scoped_scans g
           LEFT JOIN factory_bales fb
-            ON fb.reference_number = g.reference_number
+            ON fb.reference_number = ${groundScanReferenceKeySql("g.reference_number")}
            AND fb.company_id = g.company_id::integer
           LEFT JOIN bale_products bp
             ON bp.id = fb.product_id
@@ -101,7 +112,7 @@ export async function listLatestGroundScanItems(companyId: number, locVal: numbe
 export async function findGroundScanByReference(companyId: number, ref: string) {
   return pool.query(
     `SELECT id FROM factory_ground_scan_items
-      WHERE company_id=$1 AND upper(btrim(reference_number))=$2 LIMIT 1`,
+      WHERE company_id=$1 AND ${groundScanReferenceKeySql("reference_number")}=$2 LIMIT 1`,
     [companyId, ref]
   );
 }
@@ -119,7 +130,7 @@ export async function insertGroundScanItem(
            (company_id, location_id, reference_number, article_code, product_name,
             weight_kg, status, is_in_loading_order, scanned_by_user_id)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-         ON CONFLICT (company_id, (upper(btrim(reference_number)))) DO NOTHING
+         ON CONFLICT DO NOTHING
          RETURNING *`,
     [
       companyId,
@@ -142,7 +153,7 @@ async function insertBulkGroundScanRow(scope: BulkGroundScanScope, ref: string, 
                (company_id, location_id, reference_number, article_code, product_name,
                 weight_kg, status, is_in_loading_order, scanned_at, scanned_by_user_id)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-             ON CONFLICT (company_id, (upper(btrim(reference_number)))) DO NOTHING
+             ON CONFLICT DO NOTHING
              RETURNING id`,
     [
       companyId,
@@ -164,9 +175,7 @@ async function insertBulkGroundScanRow(scope: BulkGroundScanScope, ref: string, 
  * false when the item was skipped (empty reference, duplicate, or failed insert).
  */
 export async function insertBulkGroundScanItem(scope: BulkGroundScanScope, item: BulkGroundScanItem) {
-  const ref = String(item.refCode || item.reference_number || "")
-    .trim()
-    .toUpperCase();
+  const ref = normalizeGroundScanReference(String(item.refCode || item.reference_number || ""));
   if (!ref) return false;
   try {
     // Physical verification must also accept priority non-bale references.

@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { normalizeGroundScanReference } from "@shared/groundScanReference";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
@@ -47,7 +48,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const userId = req.session.userId;
         const { locationId, referenceNumber } = req.body;
-        const ref = String(referenceNumber ?? "").trim().toUpperCase();
+        const ref = normalizeGroundScanReference(String(referenceNumber ?? ""));
         if (!ref) return res.status(400).json({ message: "referenceNumber required" });
         // Physical verification accepts priority non-bale references; Daily Scan applies production exclusions separately.
         const location = await resolveScanLocation(companyId, locationId);
