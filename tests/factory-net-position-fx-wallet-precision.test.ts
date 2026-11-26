@@ -79,7 +79,9 @@ describe("Factory Net Position wallet reconciliation precision", () => {
     const basis = buildFxWalletReportLedgerBases(
       accounts,
       new Set([walletId]),
-      [{ ledgerAccountId: walletId, debitAmount: "97000", creditAmount: "0", baseDebitAmount: walletState.totalBookUsd }],
+      [
+        { ledgerAccountId: walletId, debitAmount: "97000", creditAmount: "0", baseDebitAmount: walletState.totalBookUsd },
+      ],
       () => true
     ).get(walletId)!;
     expect(basis.roundingOnly).toBe(false);
