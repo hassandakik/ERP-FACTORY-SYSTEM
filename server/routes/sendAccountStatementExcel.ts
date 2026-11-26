@@ -6,6 +6,8 @@ import { normalizeStatementDate } from "../lib/accountStatementExportSafety";
 import { summarizeExportCurrencyRows } from "../services/accounting/exportCurrency";
 import type { loadAccountStatementExportData } from "./loadAccountStatementExportData";
 
+const CURRENCY_DETAIL_WIDTHS = [14, 18, 42, 18, 18, 18, 24, 24, 18, 22];
+
 function formatCurrencyDetail(detail: import("exceljs").Row, currency: string | null | undefined, numFmt: string) {
   const nativeCurrency = currency?.trim().toUpperCase();
   const nativeFmt =
@@ -175,18 +177,7 @@ export async function sendAccountStatementExcel(
   currencySheet
     .addRow(["Historical base credit total (USD)", Number(currencySummary.historicalBaseCreditTotal)])
     .getCell(2).numFmt = numFmt;
-  currencySheet.columns = [
-    { width: 14 },
-    { width: 18 },
-    { width: 42 },
-    { width: 18 },
-    { width: 18 },
-    { width: 18 },
-    { width: 24 },
-    { width: 24 },
-    { width: 18 },
-    { width: 22 },
-  ];
+  currencySheet.columns = CURRENCY_DETAIL_WIDTHS.map((width) => ({ width }));
   currencySheet.views = [{ state: "frozen", ySplit: 7 }];
 
   sheet.pageSetup.printArea = `A1:F${cbRow.number}`;
