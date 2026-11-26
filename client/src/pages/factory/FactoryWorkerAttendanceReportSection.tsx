@@ -16,12 +16,15 @@ export function FactoryWorkerAttendanceReportSection({
   filter,
   fullyAbsentCount,
   hideFullAbsent,
+  inactiveCount,
   presentCount,
   recordChanges,
   saveMutation,
   setEditMode,
   setFilter,
   setHideFullAbsent,
+  setShowInactive,
+  showInactive,
   sortedWorkers,
 }: Pick<
   ReturnType<typeof useFactoryWorkerAttendanceReportState>,
@@ -31,12 +34,15 @@ export function FactoryWorkerAttendanceReportSection({
   | "filter"
   | "fullyAbsentCount"
   | "hideFullAbsent"
+  | "inactiveCount"
   | "presentCount"
   | "recordChanges"
   | "saveMutation"
   | "setEditMode"
   | "setFilter"
   | "setHideFullAbsent"
+  | "setShowInactive"
+  | "showInactive"
   | "sortedWorkers"
 >) {
   return (
@@ -101,6 +107,27 @@ export function FactoryWorkerAttendanceReportSection({
           )}
         </Button>
       </div>
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setShowInactive((value) => !value)}
+        aria-pressed={showInactive}
+        data-testid="toggle-show-inactive"
+        className={cn(
+          "h-9 gap-1.5 rounded-lg border-slate-200 px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
+          showInactive &&
+            "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
+        )}
+      >
+        {showInactive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+        {showInactive ? "Hide Inactive" : "Show Inactive"}
+        {data && (
+          <Badge variant="secondary" className="text-[11px] px-1.5 py-0 h-4">
+            {inactiveCount}
+          </Badge>
+        )}
+      </Button>
 
       {/* Hide fully-absent toggle */}
       {fullyAbsentCount > 0 && (

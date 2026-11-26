@@ -62,6 +62,22 @@ describe("Ground Scan physical verification", () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 
+  it("returns the duplicate warning when another scanner wins the insert race", async () => {
+    query.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM locations")) return { rowCount: 1, rows: [{ id: 19 }] };
+      if (sql.includes("SELECT id FROM factory_ground_scan_items")) return { rowCount: 0, rows: [] };
+      if (sql.includes("ON CONFLICT")) return { rowCount: 0, rows: [] };
+      throw new Error(`Unexpected query: ${sql}`);
+    });
+    const res = await request(appWithFactorySession()).post("/api/factory/ground-scan-items").send({
+      locationId: "19",
+      referenceNumber: " REF308630 ",
+    });
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe("This bale has already been scanned.");
+    expect(query).toHaveBeenCalledTimes(3);
+  });
+
   it("accepts the same reference in legacy bulk uploads without classifying it as a production bale", async () => {
     query.mockResolvedValue({ rowCount: 1, rows: [{ id: 19 }] });
     const res = await request(appWithFactorySession())

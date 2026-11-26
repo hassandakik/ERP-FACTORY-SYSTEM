@@ -84,10 +84,12 @@ export interface GoldenCoastPhase8FundedContainerState {
   goodsCostUsd: string;
   reserveUsd: string;
   fundingAccount: GoldenCoastPhase8PostingAccount;
-  lines: GoldenCoastPhase8ContainerLineInput[];
+  lines: Array<GoldenCoastPhase8ContainerLineInput & { containerLineId?: number }>;
 }
 
 export interface GoldenCoastPhase8OffloadLinePlan extends GoldenCoastPhase8ContainerLineInput {
+  // Persisted source row identity; repeated stock items are separate FIFO lots.
+  containerLineId?: number;
   baseUnitCostUsd: string;
   landedUnitCostUsd: string;
   finalUnitCostUsd: string;

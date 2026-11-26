@@ -14,7 +14,10 @@ import {
   loadFxAgentWallets,
   getFxAgentWalletSnapshot,
 } from "../../../services/factory/fxAgentWalletDb";
-import { getAccountNetBalance, type AccountLike } from "../../../netPositionHelper";
+import {
+  buildFxWalletReportLedgerBases,
+  reconcileFxWalletReport,
+} from "../../../services/factory/fxAgentNetPositionBasis";
 import { customers, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { loadHeldChargeSnapshot } from "../customers-core/heldUnfinalizedCustomerCharges";
 import type Decimal from "decimal.js";
@@ -218,20 +221,26 @@ export async function loadNetPositionLedgerBalances({
       historyCoverage.gaps.push(...(await loadFxWalletHistoryGaps(companyId, asOfContext)));
     }
     const wallets = await loadFxAgentWallets(companyId, asOf, db, asOfContext.isHistorical ? asOfContext : undefined);
+    const walletLedgerBases = buildFxWalletReportLedgerBases(
+      factoryAccounts,
+      new Set(wallets.map((wallet) => wallet.ledgerAccountId)),
+      factoryEntries,
+      (entry) => !heldSnapshot.voucherIds.has(entry.voucherId) && !countedAsEmployee(entry)
+    );
     projectedAccountBalances = new Map(projectedAccountBalances);
     for (const wallet of wallets) {
       const account = factoryAccounts.find((a) => a.id === wallet.ledgerAccountId);
-      if (!account) continue;
+      const basis = walletLedgerBases.get(wallet.ledgerAccountId);
+      if (!account || !basis) continue;
       const rate = configFxRates.EUR ? String(configFxRates.EUR) : null;
-      const projectedBook = toMoney(getAccountNetBalance(account as AccountLike, projectedAccountBalances));
       const snapshot = await getFxAgentWalletSnapshot(
         wallet,
         asOf,
         db,
         rate,
-        asOfContext.isHistorical ? { scope: asOfContext, ledgerBookUsd: projectedBook.toFixed(6) } : undefined
+        asOfContext.isHistorical ? { scope: asOfContext, ledgerBookUsd: basis.preciseUsd.toFixed(6) } : undefined
       );
-      const matching = snapshot.synchronized && projectedBook.minus(snapshot.state.totalBookUsd).abs().lte("0.01");
+      const { matching, change } = reconcileFxWalletReport(basis, snapshot);
       fxAgentWallets.push({
         accountId: account.id,
         name: account.name,
@@ -241,7 +250,7 @@ export async function loadNetPositionLedgerBalances({
         rate,
         synchronized: matching,
       });
-      if (!matching || snapshot.currentUsd === null) {
+      if (change === null) {
         fxAgentWalletWarnings.push(
           !matching
             ? account.name + ": FX wallet and posted ledger do not agree; showing historical ledger value"
@@ -249,7 +258,6 @@ export async function loadNetPositionLedgerBalances({
         );
         continue;
       }
-      const change = toMoney(snapshot.currentUsd).minus(projectedBook);
       if (asOfContext.isHistorical) {
         // Historical snapshots retain their existing dated wallet valuation
         // and never acquire new FX display rows.

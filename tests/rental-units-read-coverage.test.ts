@@ -105,6 +105,7 @@ describe("rental units read", () => {
       await payment(w, c, "120", { ledgerRowId: jan });
       await payment(w, c, "50", { ledgerRowId: jan, notes: "[Guarantee applied] Jan" });
       await payment(w, c, "300"); // guarantee deposit: no ledger row
+      await payment(w, c, "900", { ledgerRowId: jan, date: "2026-04-01" }); // future posted: excluded as of March
       await payment(w, c, "100", { ledgerRowId: jan, status: "SCHEDULED", date: "2026-04-01" });
 
       const res = await units(w, "/api/factory/rental", "WAREHOUSE");

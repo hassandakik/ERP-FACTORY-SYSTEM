@@ -117,14 +117,6 @@ export async function validateSpExcelImport(
     if (freshStartOtw && lines.length > 100) {
       errors.push("Golden Coast Phase 8 supports up to 100 item lines in one container.");
     }
-    if (freshStartOtw) {
-      const linked = lines.map((line) => Number(line.stockItemId));
-      if (new Set(linked).size !== linked.length) {
-        errors.push(
-          "Golden Coast Phase 8 requires each stock item only once in a container. Consolidate duplicate item rows."
-        );
-      }
-    }
     const linkedIds = [
       ...new Set<number>(lines.filter((line) => line?.stockItemId != null).map((line) => Number(line.stockItemId))),
     ];
