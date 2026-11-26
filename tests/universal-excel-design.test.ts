@@ -76,7 +76,7 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
     expect(ws.getCell("A6").value).toBe("00012");
     expect(ws.getCell("B6").value).toBe(2);
     expect(ws.getCell("C6").value).toBe(5.5);
-    expect(ws.getCell("C6").numFmt).toBe("#,##0.00");
+    expect(ws.getCell("C6").numFmt).toBe('"$"#,##0.00;-"$"#,##0.00;"$"0.00');
     expect(ws.getCell("A1").font).toMatchObject({ bold: true });
     expect(ws.getCell("A5").font).toMatchObject({ bold: true });
     expect(ws.getCell("A5").fill).toMatchObject({

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => ({
   sheetNames: [] as string[],
   summaryCalls: [] as unknown[],
+  numericColumns: new Map<string, ReadonlySet<string> | undefined>(),
   poolQuery: vi.fn(),
   loggerWarn: vi.fn(),
 }));
@@ -21,8 +22,9 @@ vi.mock("../server/services/export-excel/sheet-helpers", () => ({
   ALT_FILL: { type: "pattern", pattern: "solid", fgColor: { argb: "FFF7F7F7" } },
   HDR_FILL: { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } },
   HDR_FONT: { bold: true, color: { argb: "FFFFFFFF" } },
-  addSheet: (_workbook: unknown, sheetName: string, _rows: unknown[]) => {
+  addSheet: (_workbook: unknown, sheetName: string, _rows: unknown[], numericColumns?: ReadonlySet<string>) => {
     harness.sheetNames.push(sheetName);
+    harness.numericColumns.set(sheetName, numericColumns);
   },
 }));
 vi.mock("../server/services/export-excel/summary-sheet", () => ({
@@ -40,10 +42,20 @@ describe("full company workbook export behavior", () => {
     vi.clearAllMocks();
     harness.sheetNames.splice(0);
     harness.summaryCalls.splice(0);
+    harness.numericColumns.clear();
     harness.poolQuery.mockImplementation(async (sql: string) => {
       if (sql.includes("company_settings")) throw new Error("optional table unavailable");
       if (sql.includes("SELECT name FROM companies")) return { rows: [{ name: "GC Lshi" }] };
       if (sql.includes("FROM locations")) return { rows: [{ id: 2, name: "Main" }] };
+      if (sql.includes("SELECT * FROM vouchers WHERE")) {
+        return {
+          rows: [{ voucher_number: "001278", total_amount: "1250.25" }],
+          fields: [
+            { name: "voucher_number", dataTypeID: 1043 },
+            { name: "total_amount", dataTypeID: 1700 },
+          ],
+        };
+      }
       return { rows: [] };
     });
   });
@@ -112,6 +124,7 @@ describe("full company workbook export behavior", () => {
         query.includes("FROM vouchers") && query.includes("voucher_date >= $1") && query.includes("voucher_date <= $2")
     );
     expect(voucherQuery?.[1]).toEqual(["2026-08-01", "2026-08-12"]);
+    expect(harness.numericColumns.get("Vouchers")).toEqual(new Set(["total_amount"]));
     expect(sql.some((query) => query.includes("2026-08-01"))).toBe(false);
     // Queries without a date filter carry no parameters.
     expect(calls.find(([query]) => query.includes("FROM companies WHERE id = 4"))?.[1]).toBeUndefined();

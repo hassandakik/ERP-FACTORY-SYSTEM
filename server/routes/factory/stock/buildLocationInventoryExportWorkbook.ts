@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./locationInventoryExportRoutes.ts
 import ExcelJS from "exceljs";
 import { db } from "../../../db";
@@ -9,6 +10,11 @@ import type { loadLocationInventoryExportBales } from "./loadLocationInventoryEx
 
 /** Cents for a worksheet cell, rounded half up from the exact value. */
 export const cents = (value: Decimal) => value.toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP).toNumber();
+
+const NUM_FMT = excelNumberFormat("weight");
+const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
+const INT_FMT = "#,##0";
 
 export async function buildLocationInventoryExportWorkbook({
   bales,
@@ -58,8 +64,6 @@ export async function buildLocationInventoryExportWorkbook({
   const ROW_ALT = "FFF5F8FF";
   const ROW_WG_ALT = "FFFAF5FF";
   const TOTAL_BG = "FFE8F0FE";
-  const NUM_FMT = "#,##0.00";
-  const INT_FMT = "#,##0";
 
   const styleHeaderRow = (row: ExcelJS.Row, argbColor: string) => {
     row.height = 20;
@@ -191,8 +195,8 @@ export async function buildLocationInventoryExportWorkbook({
       exRow.getCell("weightPerBale").numFmt = NUM_FMT;
       exRow.getCell("totalWeight").numFmt = NUM_FMT;
       if (includeCost) {
-        exRow.getCell("productionPrice").numFmt = NUM_FMT;
-        exRow.getCell("totalValue").numFmt = NUM_FMT;
+        exRow.getCell("productionPrice").numFmt = rateFmt;
+        exRow.getCell("totalValue").numFmt = moneyFmt;
       }
       altIdx++;
     }
@@ -218,7 +222,7 @@ export async function buildLocationInventoryExportWorkbook({
     });
     tr.getCell("baleCount").numFmt = INT_FMT;
     tr.getCell("totalWeight").numFmt = NUM_FMT;
-    if (includeCost) tr.getCell("totalValue").numFmt = NUM_FMT;
+    if (includeCost) tr.getCell("totalValue").numFmt = moneyFmt;
 
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
     ws.views = [{ state: "frozen", ySplit: 1 }];

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { Express, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import {
@@ -130,13 +131,13 @@ async function sendLoadingExcel(req: Request, res: Response, data: NonNullable<A
       weight,
       cumulative,
     ]);
-    row.getCell(5).numFmt = "#,##0.00";
-    row.getCell(6).numFmt = "#,##0.00";
+    row.getCell(5).numFmt = excelNumberFormat("weight");
+    row.getCell(6).numFmt = excelNumberFormat("weight");
   });
   const total = sheet.addRow(["", "", "", labels.total, cumulative, cumulative]);
   total.font = { bold: true };
-  total.getCell(5).numFmt = "#,##0.00";
-  total.getCell(6).numFmt = "#,##0.00";
+  total.getCell(5).numFmt = excelNumberFormat("weight");
+  total.getCell(6).numFmt = excelNumberFormat("weight");
   configureFactoryArabicWorksheet(sheet, language);
   const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
   const fileName = buildSafeFilename(["loading", data.order.invoiceNumber || data.order.id, language], "xlsx");

@@ -71,7 +71,6 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     await exportDaybookSummary(await loadAllVouchers(), {
       operationalFiltered: f.routineAccountingViewFiltered,
       formatDisplayDate: f.formatDisplayDate,
-      formatAmount: f.formatAmount,
     });
   };
   const handleExportDetailedToExcel = async () => {

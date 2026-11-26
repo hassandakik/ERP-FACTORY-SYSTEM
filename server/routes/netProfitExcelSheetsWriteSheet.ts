@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./netProfitExcelSheets.ts to keep that module under the source-size cap.
 import ExcelJS from "exceljs";
 import { toMoney } from "../lib/money";
@@ -73,7 +74,7 @@ export function writeSheet(
     const profColor = numVal >= 0 ? "FF16A34A" : "FFDC2626";
     row.getCell(2).font = { bold: isBold };
     row.getCell(5).font = { bold: isBold, color: { argb: isBold ? profColor : "FF374151" } };
-    if (typeof value === "number" || !String(value).includes("%")) row.getCell(5).numFmt = "$#,##0.##";
+    if (typeof value === "number" || !String(value).includes("%")) row.getCell(5).numFmt = usdFmt;
     ws.mergeCells(`B${row.number}:D${row.number}`);
     if (isBold) {
       row.eachCell((cell: ExcelJS.Cell) => {
@@ -108,9 +109,9 @@ export function writeSheet(
     }
     for (const r of rows) {
       const dr = ws.addRow(["", r.name, fmt(r.debit), fmt(r.credit), fmt(r.balance)]);
-      dr.getCell(3).numFmt = "$#,##0";
-      dr.getCell(4).numFmt = "$#,##0";
-      dr.getCell(5).numFmt = "$#,##0";
+      dr.getCell(3).numFmt = usdFmt;
+      dr.getCell(4).numFmt = usdFmt;
+      dr.getCell(5).numFmt = usdFmt;
       dr.getCell(5).font = { color: { argb: r.balance >= 0 ? "FF16A34A" : "FFDC2626" } };
     }
   };
@@ -122,7 +123,7 @@ export function writeSheet(
       cell.font = { bold: true };
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
     });
-    r.getCell(5).numFmt = "$#,##0";
+    r.getCell(5).numFmt = usdFmt;
     r.getCell(5).font = { bold: true, color: { argb: value >= 0 ? "FF16A34A" : "FFDC2626" } };
     ws.addRow([]);
   };
@@ -131,7 +132,7 @@ export function writeSheet(
   secHeader("INCOME", "FF1E3A5F");
   // Sales row
   const salesRow = ws.addRow(["", "Total Sales (POS & Revenue)", "", "", fmt(salesTotal)]);
-  salesRow.getCell(5).numFmt = "$#,##0";
+  salesRow.getCell(5).numFmt = usdFmt;
   salesRow.getCell(5).font = { color: { argb: "FF16A34A" } };
   // Direct Incomes
   if (directIncDetails.length > 0) {
@@ -145,7 +146,7 @@ export function writeSheet(
   secHeader("COST OF GOODS SOLD (COGS)", "FFDC2626");
   if (!monthlyMode && openingSt > 0) {
     const osRow = ws.addRow(["", "Opening Stock", "", "", fmt(openingSt)]);
-    osRow.getCell(5).numFmt = "$#,##0";
+    osRow.getCell(5).numFmt = usdFmt;
     osRow.getCell(5).font = { color: { argb: "FFDC2626" } };
   }
 
@@ -155,7 +156,7 @@ export function writeSheet(
   addAccRows(purchaseDetails);
   const pTotRow = ws.addRow(["", "Total Purchases", "", "", fmt(purchaseTotal)]);
   pTotRow.getCell(2).font = { bold: true };
-  pTotRow.getCell(5).numFmt = "$#,##0";
+  pTotRow.getCell(5).numFmt = usdFmt;
   pTotRow.getCell(5).font = { bold: true, color: { argb: "FFDC2626" } };
 
   // Direct Expenses sub-section
@@ -164,7 +165,7 @@ export function writeSheet(
   addAccRows(directExpDetails);
   const deTotRow = ws.addRow(["", "Total Direct Expenses", "", "", fmt(directExpTotal)]);
   deTotRow.getCell(2).font = { bold: true };
-  deTotRow.getCell(5).numFmt = "$#,##0";
+  deTotRow.getCell(5).numFmt = usdFmt;
   deTotRow.getCell(5).font = { bold: true, color: { argb: "FFDC2626" } };
 
   // Indirect Expenses sub-section
@@ -173,12 +174,12 @@ export function writeSheet(
   addAccRows(indirectExpDetails);
   const ieTotRow = ws.addRow(["", "Total Indirect Expenses", "", "", fmt(indirectExpTotal)]);
   ieTotRow.getCell(2).font = { bold: true };
-  ieTotRow.getCell(5).numFmt = "$#,##0";
+  ieTotRow.getCell(5).numFmt = usdFmt;
   ieTotRow.getCell(5).font = { bold: true, color: { argb: "FFDC2626" } };
 
   if (!monthlyMode && closingSt > 0) {
     const csRow = ws.addRow(["", "Less: Closing Stock", "", "", fmt(-closingSt)]);
-    csRow.getCell(5).numFmt = "$#,##0";
+    csRow.getCell(5).numFmt = usdFmt;
     csRow.getCell(5).font = { color: { argb: "FF16A34A" } };
   }
 
@@ -189,7 +190,7 @@ export function writeSheet(
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDC2626" } };
     cell.alignment = { horizontal: "center" };
   });
-  cogsRow.getCell(5).numFmt = "$#,##0.##";
+  cogsRow.getCell(5).numFmt = usdFmt;
   ws.mergeCells(`A${cogsRow.number}:D${cogsRow.number}`);
   ws.getRow(cogsRow.number).height = 24;
   ws.addRow([]);
@@ -205,7 +206,7 @@ export function writeSheet(
     };
     cell.alignment = { horizontal: "center" };
   });
-  gpRow.getCell(5).numFmt = "$#,##0.##";
+  gpRow.getCell(5).numFmt = usdFmt;
   ws.mergeCells(`A${gpRow.number}:D${gpRow.number}`);
   ws.getRow(gpRow.number).height = 28;
 
@@ -228,7 +229,7 @@ export function writeSheet(
     };
     cell.alignment = { horizontal: "center" };
   });
-  npRow.getCell(5).numFmt = "$#,##0.##";
+  npRow.getCell(5).numFmt = usdFmt;
   ws.mergeCells(`A${npRow.number}:D${npRow.number}`);
   ws.getRow(npRow.number).height = 28;
   ws.addRow([]);
@@ -254,3 +255,5 @@ export function writeSheet(
   ws.getColumn(4).width = 16;
   ws.getColumn(5).width = 16;
 }
+
+const usdFmt = excelNumberFormat("money", { currencyCode: "USD" });

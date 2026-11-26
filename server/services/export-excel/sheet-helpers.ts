@@ -1,4 +1,6 @@
 import ExcelJS from "exceljs";
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+import { exactExcelDecimal, isKnownExportDecimal } from "./numericExportValues";
 
 export const HDR_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } };
 export const HDR_FONT: Partial<ExcelJS.Font> = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
@@ -20,15 +22,18 @@ function guessNumFmt(key: string): string | null {
   if (/fx_rate|exchange_rate/.test(k)) {
     return "#,##0.000000";
   }
+  if (/(?:^|_)(?:pct|percent|percentage)(?:_|$)/.test(k)) return "0.00########";
+  if (/(?:^|_)(?:count|bales_count|bale_count)(?:_|$)/.test(k)) return "#,##0";
+  if (/(?:^|_)(?:rate|price|cost)_per_(?:kg|bale|unit)(?:_|$)/.test(k)) {
+    return excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 8 });
+  }
+  if (/(?:^|_)(?:qty|quantity|weight|kg|bales|units)(?:_|$)/.test(k)) return excelNumberFormat("decimal");
   if (
     /amount|total|balance|salary|rate|price|value|cost|revenue|profit|commission|fee|tax|discount|advance|bonus|deposit|withdrawal|payment|freight|duty|margin/.test(
       k
     )
   ) {
     return "#,##0.00";
-  }
-  if (/qty|quantity|weight|kg|count|bales|units|percentage|pct/.test(k)) {
-    return "#,##0.###";
   }
   return null;
 }
@@ -44,12 +49,12 @@ function guessWidth(key: string): number {
   return 16;
 }
 
-function formatValue(val: unknown) {
+function formatValue(val: unknown, numeric: boolean) {
   if (val === null || val === undefined) return "";
   if (val instanceof Date) return val.toISOString().substring(0, 19).replace("T", " ");
   // Stringify objects/arrays (e.g. JSONB columns)
   if (typeof val === "object") return JSON.stringify(val);
-  return val;
+  return numeric ? exactExcelDecimal(val) : val;
 }
 
 function chunkArray<T>(arr: T[], size: number): T[][] {
@@ -75,7 +80,12 @@ function styleHeaderRow(ws: ExcelJS.Worksheet, colCount: number) {
 // NOTE: Per-cell fill and numFmt are intentionally avoided — they create one cell
 // object per cell in the ExcelJS model, causing OOM crashes on large sheets.
 // numFmt is applied at the column level (one shared style object per column).
-export function addSheet(wb: ExcelJS.Workbook, name: string, rows: Record<string, unknown>[]) {
+export function addSheet(
+  wb: ExcelJS.Workbook,
+  name: string,
+  rows: Record<string, unknown>[],
+  numericColumns?: ReadonlySet<string>
+) {
   const sheetBase = name.substring(0, 31);
 
   if (!rows || rows.length === 0) {
@@ -104,6 +114,7 @@ export function addSheet(wb: ExcelJS.Workbook, name: string, rows: Record<string
     header: toHeader(key),
     width: guessWidth(key),
     numFmt: guessNumFmt(key),
+    numeric: numericColumns ? numericColumns.has(key) : isKnownExportDecimal(name, key),
   }));
 
   const chunks = chunkArray(rows, MAX_ROWS);
@@ -125,7 +136,7 @@ export function addSheet(wb: ExcelJS.Workbook, name: string, rows: Record<string
 
     // Plain row insertion — no per-cell styling to avoid O(rows × cols) objects.
     for (const row of chunk) {
-      ws.addRow(columns.map((c) => formatValue(row[c.key])));
+      ws.addRow(columns.map((c) => formatValue(row[c.key], c.numeric)));
     }
 
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } };

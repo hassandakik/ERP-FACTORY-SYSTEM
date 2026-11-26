@@ -1,5 +1,11 @@
 // Extracted from ./useStockItems.ts to keep that module under the source-size cap.
 import { loadStockItemsForExport } from "./stockItemsExport";
+import {
+  resolveStockCostCurrencies,
+  formatStockPriceColumns,
+  indexStockExportMetadata,
+  stockCostFields,
+} from "./stockExportCurrency";
 import { useStockItemsCoreState } from "./useStockItemsCoreState";
 import { useStockItemsCategoryActions } from "./useStockItemsCategoryActions";
 
@@ -72,26 +78,14 @@ export function useStockItemsExport({
         locationName: string;
         sellingPrice: string;
       }[] = pricesRes ? await pricesRes.json() : [];
-      const costDubaiData: { stockItemId: number; costDubai: string }[] = costDubaiRes ? await costDubaiRes.json() : [];
+      const costDubaiData: { stockItemId: number; costDubai: string; costDubaiCurrency?: string | null }[] =
+        costDubaiRes ? await costDubaiRes.json() : [];
       const aliasData: { stockItemId: number; aliasCode: string }[] = await aliasesRes.json();
 
-      const costDubaiMap = new Map<number, string>();
-      for (const cost of costDubaiData) costDubaiMap.set(cost.stockItemId, cost.costDubai);
-      const priceMap = new Map<number, Record<string, string>>();
-      for (const price of locationPrices) {
-        let itemPrices = priceMap.get(price.stockItemId);
-        if (!itemPrices) {
-          itemPrices = {};
-          priceMap.set(price.stockItemId, itemPrices);
-        }
-        itemPrices[String(price.locationId)] = price.sellingPrice;
-      }
-      const aliasMap = new Map<number, string[]>();
-      for (const alias of aliasData) {
-        if (!aliasMap.has(alias.stockItemId)) aliasMap.set(alias.stockItemId, []);
-        aliasMap.get(alias.stockItemId)!.push(alias.aliasCode);
-      }
+      const { costDubaiMap, knownCostCurrencies } = resolveStockCostCurrencies(allItems, costDubaiData);
+      const { priceMap, aliasMap } = indexStockExportMetadata(locationPrices, aliasData);
 
+      // The typed report schema already converts raw decimal prices to numeric Excel cells.
       const { buildStockItemReportColumns } = await import("@shared/universal-excel/reportSchemas");
       const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
       const data = allItems.map((item) => ({
@@ -104,10 +98,15 @@ export function useStockItemsExport({
         grade: getGradeName(item.gradeId) || "",
         category: getCategoryName(item.categoryId) || "",
         defaultSellingPrice: allowStockRates ? item.sellingPrice || "0" : null,
-        costDubai: allowStockRates ? (costDubaiMap.get(item.id) ?? null) : null,
+        ...stockCostFields(costDubaiMap.get(item.id), allowStockRates, knownCostCurrencies),
         pricesByLocation: allowStockRates ? (priceMap.get(item.id) ?? {}) : {},
         active: item.active ? "Yes" : "No",
       }));
+      const columns = formatStockPriceColumns(
+        buildStockItemReportColumns(locations),
+        allowStockRates,
+        knownCostCurrencies
+      );
       await exportOperationalWorkbook({
         title: "Stock Items",
         fileName: "stock-items.xlsx",
@@ -122,7 +121,7 @@ export function useStockItemsExport({
         sheets: [
           {
             name: "Stock Items",
-            columns: buildStockItemReportColumns(locations),
+            columns,
             rows: data,
           },
         ],

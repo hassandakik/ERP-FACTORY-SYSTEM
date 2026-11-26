@@ -46,21 +46,29 @@ export function convertForeignToUsd({ displayCurrency, exchangeRate }: CurrencyD
   return displayCurrency === "ZMW" ? Number.NaN : amount;
 }
 
+/** Same USD-to-display projection for screens and numeric Excel cells. */
+export function resolveUsdDisplayAmount(
+  state: CurrencyDisplayState,
+  value: number,
+  currency?: string
+): { amount: number; currency: string } {
+  const { selectedCurrency, displayCurrency, exchangeRate } = state;
+  const destination = currency ?? selectedCurrency;
+  if (destination === "USD") return { amount: value, currency: "USD" };
+  if (destination === displayCurrency && exchangeRate) {
+    return { amount: value * exchangeRate, currency: destination };
+  }
+  if (isCfaBaseWithUsdDisplay(state) && destination === "CFA" && exchangeRate) {
+    return { amount: value * exchangeRate, currency: "CFA" };
+  }
+  return { amount: value, currency: "USD" };
+}
+
 export function formatUsdAmountIn(state: CurrencyDisplayState, amount: AmountInput, currency?: string): string {
   const value = finiteAmount(amount);
   if (value === null) return "";
-  const { selectedCurrency, displayCurrency, exchangeRate } = state;
-  const destination = currency ?? selectedCurrency;
-  if (destination === "USD") return formatNativeMoney(value, "USD");
-  if (destination === displayCurrency && exchangeRate) {
-    return formatNativeMoney(value * exchangeRate, destination);
-  }
-  if (isCfaBaseWithUsdDisplay(state) && destination === "CFA" && exchangeRate) {
-    return formatNativeMoney(value * exchangeRate, "CFA");
-  }
-  // Missing rate: display the original USD amount instead of a fabricated
-  // number with a foreign currency prefix. Existing Mali behavior retained.
-  return formatNativeMoney(value, "USD");
+  const projected = resolveUsdDisplayAmount(state, value, currency);
+  return formatNativeMoney(projected.amount, projected.currency);
 }
 
 export function formatBaseCashAmount(state: CurrencyDisplayState, amount: AmountInput): string {

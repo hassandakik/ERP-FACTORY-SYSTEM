@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * Generates a single Excel workbook covering ALL companies.
@@ -32,7 +33,7 @@ const C = {
   MUTED: "FF6B7280",
 };
 
-const currencyFmt = "#,##0.00";
+const currencyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
 function hdr(cell: ExcelJS.Cell, bgArgb = C.DARK_BLUE) {
   cell.font = { bold: true, color: { argb: C.WHITE }, size: 10 };

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./locationInventoryRoutes.ts to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type { Express, Request, Response } from "express";
@@ -79,8 +80,8 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
           applyDataRow(exRow, idx % 2 === 1, ROW_ALT);
           exRow.getCell("weightKg").numFmt = NUM_FMT;
           if (includeCost) {
-            exRow.getCell("costPerKg").numFmt = NUM_FMT;
-            exRow.getCell("totalCost").numFmt = NUM_FMT;
+            exRow.getCell("costPerKg").numFmt = usdRateFmt;
+            exRow.getCell("totalCost").numFmt = usdMoneyFmt;
           }
         });
 
@@ -136,8 +137,8 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
           applyDataRow(exRow, idx % 2 === 1, ROW_WG_DETAIL_ALT);
           exRow.getCell("weightKg").numFmt = NUM_FMT;
           if (includeCost) {
-            exRow.getCell("costPerKg").numFmt = NUM_FMT;
-            exRow.getCell("totalCost").numFmt = NUM_FMT;
+            exRow.getCell("costPerKg").numFmt = usdRateFmt;
+            exRow.getCell("totalCost").numFmt = usdMoneyFmt;
           }
         });
 
@@ -165,7 +166,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
             cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: TOTAL_BG } };
           });
           gtr.getCell("weightKg").numFmt = NUM_FMT;
-          if (includeCost) gtr.getCell("totalCost").numFmt = NUM_FMT;
+          if (includeCost) gtr.getCell("totalCost").numFmt = usdMoneyFmt;
         }
 
         garbageDetailSheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: garbageBaleCols.length } };
@@ -191,3 +192,6 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
     }
   );
 }
+
+const usdRateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
+const usdMoneyFmt = excelNumberFormat("money", { currencyCode: "USD" });

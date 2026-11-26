@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import { toArrayBuffer } from "../../lib/bufferCompatibility";
 /**
@@ -24,6 +25,10 @@ export type { SupplierUsageBaleMaterial, SupplierUsageBaleRow, SupplierUsageSumm
 // Phase 19 C (M3): one shared daybook writer; a missing rate is stored unresolved (0), never 1.
 export { writeDaybookEntry } from "../../services/factory/factoryDaybookWriter";
 
+const numberFmt = excelNumberFormat("weight");
+const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
+
 export async function generateExcel(
   res: import("express").Response,
   companyName: string,
@@ -38,9 +43,6 @@ export async function generateExcel(
 ) {
   const workbook = new ExcelJS.Workbook();
   const boldFont = { bold: true };
-  const numberFmt = "#,##0.000";
-  const moneyFmt = "$#,##0.00";
-
   let xlLogoId2: number | null = null;
   try {
     if (fs.existsSync(hmdLogo)) {
@@ -115,8 +117,9 @@ export async function generateExcel(
       row.getCell(3).numFmt = numberFmt;
       row.getCell(4).numFmt = numberFmt;
       row.getCell(5).numFmt = numberFmt;
-      row.getCell(6).numFmt = moneyFmt;
+      row.getCell(6).numFmt = rateFmt;
       row.getCell(7).numFmt = moneyFmt;
+      row.getCell(8).numFmt = excelNumberFormat("count");
       row.getCell(9).numFmt = moneyFmt;
     }
   }
@@ -171,7 +174,7 @@ export async function generateExcel(
         bale.date,
       ]);
       row.getCell(6).numFmt = numberFmt;
-      row.getCell(7).numFmt = moneyFmt;
+      row.getCell(7).numFmt = rateFmt;
       row.getCell(8).numFmt = moneyFmt;
     }
   }
@@ -222,7 +225,7 @@ export async function generateExcel(
         toMoney(ms.totalCost).toNumber(),
       ]);
       row.getCell(5).numFmt = numberFmt;
-      row.getCell(6).numFmt = moneyFmt;
+      row.getCell(6).numFmt = rateFmt;
       row.getCell(7).numFmt = moneyFmt;
     }
   }

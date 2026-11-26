@@ -46,6 +46,7 @@ const exportPayload = {
   supplier: { code: "SUP-9", legalName: "Supplier Nine" },
   purchaseOrders: [
     {
+      currency: "USD",
       freight: "100.00",
       surcharge: "0",
       fumigation: "25.00",
@@ -57,7 +58,7 @@ const exportPayload = {
         { stockItemName: "alpha bags", quantity: "1,200" },
       ],
     },
-    { surcharge: "7.50", lineItems: [{ stockItemName: "Mid coats", quantity: 5 }] },
+    { currency: "USD", surcharge: "7.50", lineItems: [{ stockItemName: "Mid coats", quantity: 5 }] },
   ],
 };
 
@@ -115,11 +116,11 @@ describe("Container Items Excel export", () => {
     expect(ws.getCell("A6").value).toBe("TOTAL");
     expect(ws.getCell("D6").value).toBe(1203);
     expect(ws.getCell("F6").value).toBe(630);
-    // Whole-number rates/totals no longer display unnecessary .00, while
-    // fractional values still keep the decimals they actually need.
-    expect(ws.getCell("E4").numFmt).toBe("#,##0.##");
-    expect(ws.getCell("F4").numFmt).toBe("#,##0.##");
-    expect(ws.getCell("F6").numFmt).toBe("#,##0.##");
+    // Real numeric cells use explicit currency and never a naked decimal separator.
+    expect(ws.getCell("D4").numFmt).toBe("#,##0.0##;-#,##0.0##;0.0##");
+    expect(ws.getCell("E4").numFmt).toContain('"$"#,##0.00##');
+    expect(ws.getCell("F4").numFmt).toContain('"$"#,##0.00');
+    expect(ws.getCell("F6").numFmt).toBe(ws.getCell("F4").numFmt);
 
     expect(ws.getCell("D7").value).toBe("EXTRA CHARGES");
     expect(ws.getCell("D8").value).toBe("FREIGHT");
@@ -136,7 +137,7 @@ describe("Container Items Excel export", () => {
     expect(ws.getCell("F13").value).toBe(-5);
     expect(ws.getCell("D14").value).toBe("TOTAL EXTRA CHARGES");
     expect(ws.getCell("F14").value).toBe(140);
-    expect(ws.getCell("F14").numFmt).toBe("#,##0.##");
+    expect(ws.getCell("F14").numFmt).toBe(ws.getCell("F4").numFmt);
     expect(ws.pageSetup.printArea).toBe("A1:F14");
     // Nothing from the raw export survives above or below the rebuilt sheet.
     expect(ws.rowCount).toBe(14);
@@ -175,6 +176,7 @@ describe("Container Items Excel export", () => {
     expect(values(2)[4]).toBe("TRUCK: ");
     expect(values(3)).toEqual(["NO", "CODE", "DESCRIPTION", "Q'TY", "RATE", "TOTAL"]);
     expect(values(4)).toEqual([1, "Z1", "Zeta shoes", 3, 10, 30]);
+    expect(ws.getCell("F4").numFmt).toBe("#,##0.00"); // Unknown currency remains neutral.
   });
 
   it("installs the export rewrite when the export menu is opened away from a container page", async () => {

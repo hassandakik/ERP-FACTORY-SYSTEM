@@ -1,5 +1,6 @@
 // Extracted from ./containerExportEnhancements.ts
 import type ExcelJS from "exceljs";
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { createContainerExportHelpers } from "./createContainerExportHelpers";
 
 interface ContainerExportLineItem {
@@ -11,6 +12,7 @@ interface ContainerExportLineItem {
 }
 
 interface ContainerExportPurchaseOrder {
+  currency?: string | null;
   freight?: string | number | null;
   surcharge?: string | number | null;
   fumigation?: string | number | null;
@@ -33,6 +35,46 @@ interface ContainerExportPayload {
     legalName?: string | null;
   } | null;
   purchaseOrders?: ContainerExportPurchaseOrder[] | null;
+}
+
+function resolveContainerFormats(metadata: ContainerExportPayload | null) {
+  // The raw rows and charges aggregate PO amounts. A symbol is safe only when all POs identify one currency.
+  const currencies = (metadata?.purchaseOrders ?? []).map((po) => po.currency?.trim().toUpperCase());
+  const currency = currencies[0];
+  const uniformCurrency = currency && /^[A-Z][A-Z0-9]{1,9}$/.test(currency) && currencies.every((c) => c === currency);
+  const moneyFmt = uniformCurrency ? excelNumberFormat("money", { currencyCode: currency }) : "#,##0.00";
+  const rateFmt = uniformCurrency
+    ? excelNumberFormat("unit-price", { currencyCode: currency })
+    : excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  const quantityFmt = excelNumberFormat("decimal");
+  return { moneyFmt, rateFmt, quantityFmt };
+}
+
+function appendContainerDetailRows(
+  worksheet: ExcelJS.Worksheet,
+  rows: ReturnType<ReturnType<typeof createContainerExportHelpers>["readFullExportRows"]>,
+  { moneyFmt, rateFmt, quantityFmt }: ReturnType<typeof resolveContainerFormats>,
+  applyBorder: ReturnType<typeof createContainerExportHelpers>["applyBorder"]
+): void {
+  rows.forEach((item, index) => {
+    const row = worksheet.addRow([index + 1, item.code, item.name, item.quantity, item.rate, item.value]);
+    const even = (index + 1) % 2 === 0;
+    row.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
+      if (even) {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F6FC" } };
+      }
+      cell.font = { size: 10, color: { argb: "FF172033" } };
+      cell.alignment = {
+        horizontal: columnNumber === 3 ? "left" : "center",
+        vertical: "middle",
+        wrapText: columnNumber === 3,
+      };
+      applyBorder(cell);
+    });
+    row.getCell(4).numFmt = quantityFmt;
+    row.getCell(5).numFmt = rateFmt;
+    row.getCell(6).numFmt = moneyFmt;
+  });
 }
 
 export function createFullExportSheetPreparer({
@@ -63,6 +105,7 @@ export function createFullExportSheetPreparer({
     if (!isSimpleFullExportSheet(worksheet)) return;
 
     const rows = readFullExportRows(worksheet);
+    const { moneyFmt, rateFmt, quantityFmt } = resolveContainerFormats(metadata);
     // ExcelJS's spliceRows(1, rowCount) leaves the rows in place when nothing sits
     // below them, which left the raw export on top of the rebuilt sheet (and the
     // title merge stamped "CODE" across row 1). Removing one row at a time from
@@ -89,25 +132,7 @@ export function createFullExportSheetPreparer({
     worksheet.addRow(["NO", "CODE", "DESCRIPTION", "Q'TY", "RATE", "TOTAL"]);
     styleHeaderRow(worksheet.getRow(3));
 
-    rows.forEach((item, index) => {
-      const row = worksheet.addRow([index + 1, item.code, item.name, item.quantity, item.rate, item.value]);
-      const even = (index + 1) % 2 === 0;
-      row.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
-        if (even) {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F6FC" } };
-        }
-        cell.font = { size: 10, color: { argb: "FF172033" } };
-        cell.alignment = {
-          horizontal: columnNumber === 3 ? "left" : "center",
-          vertical: "middle",
-          wrapText: columnNumber === 3,
-        };
-        applyBorder(cell);
-      });
-      row.getCell(4).numFmt = "#,##0.###";
-      row.getCell(5).numFmt = "#,##0.##";
-      row.getCell(6).numFmt = "#,##0.##";
-    });
+    appendContainerDetailRows(worksheet, rows, { moneyFmt, rateFmt, quantityFmt }, applyBorder);
 
     const totalRowNumber = 4 + rows.length;
     const totalRow = worksheet.getRow(totalRowNumber);
@@ -123,8 +148,8 @@ export function createFullExportSheetPreparer({
       cell.alignment = { horizontal: "center", vertical: "middle" };
       applyBorder(cell);
     });
-    totalRow.getCell(4).numFmt = "#,##0.###";
-    totalRow.getCell(6).numFmt = "#,##0.##";
+    totalRow.getCell(4).numFmt = quantityFmt;
+    totalRow.getCell(6).numFmt = moneyFmt;
 
     const charges = collectFullExportCharges(metadata);
     let finalRowNumber = totalRowNumber;
@@ -150,7 +175,7 @@ export function createFullExportSheetPreparer({
           };
           applyBorder(cell);
         });
-        row.getCell(6).numFmt = "#,##0.##";
+        row.getCell(6).numFmt = moneyFmt;
       }
 
       finalRowNumber += 1;
@@ -168,7 +193,7 @@ export function createFullExportSheetPreparer({
         };
         applyBorder(cell);
       });
-      chargesTotalRow.getCell(6).numFmt = "#,##0.##";
+      chargesTotalRow.getCell(6).numFmt = moneyFmt;
     }
 
     worksheet.views = [{ state: "frozen", xSplit: 0, ySplit: 3 }];

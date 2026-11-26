@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./registerLocationInventoryExcelExportRoute.ts
 import ExcelJS from "exceljs";
 import type Decimal from "decimal.js";
@@ -14,6 +15,11 @@ type GroupedRow = {
   productionPrice: number;
   sellingPrice: number;
 };
+
+const NUM_FMT = excelNumberFormat("weight");
+const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
+const rateFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
+const INT_FMT = "#,##0";
 
 export async function buildLocationInventoryExcelWorkbook(
   {
@@ -69,8 +75,6 @@ export async function buildLocationInventoryExcelWorkbook(
   const ROW_ALT = "FFF5F8FF"; // very light blue alternating
   const ROW_WG_ALT = "FFFAF5FF"; // very light purple alternating
   const TOTAL_BG = "FFE8F0FE";
-  const NUM_FMT = "#,##0.00";
-  const INT_FMT = "#,##0";
 
   const styleHeaderRow = (row: ExcelJS.Row, argbColor: string) => {
     row.height = 20;
@@ -158,12 +162,12 @@ export async function buildLocationInventoryExcelWorkbook(
       exRow.getCell("weightPerBale").numFmt = NUM_FMT;
       exRow.getCell("totalWeight").numFmt = NUM_FMT;
       if (includeCost) {
-        exRow.getCell("productionPrice").numFmt = NUM_FMT;
-        exRow.getCell("totalCostValue").numFmt = NUM_FMT;
+        exRow.getCell("productionPrice").numFmt = rateFmt;
+        exRow.getCell("totalCostValue").numFmt = moneyFmt;
       }
       if (includeSellPrice) {
-        exRow.getCell("sellingPrice").numFmt = NUM_FMT;
-        exRow.getCell("totalSellValue").numFmt = NUM_FMT;
+        exRow.getCell("sellingPrice").numFmt = rateFmt;
+        exRow.getCell("totalSellValue").numFmt = moneyFmt;
       }
     });
 
@@ -191,8 +195,8 @@ export async function buildLocationInventoryExcelWorkbook(
     });
     tr.getCell("baleCount").numFmt = INT_FMT;
     tr.getCell("totalWeight").numFmt = NUM_FMT;
-    if (includeCost) tr.getCell("totalCostValue").numFmt = NUM_FMT;
-    if (includeSellPrice) tr.getCell("totalSellValue").numFmt = NUM_FMT;
+    if (includeCost) tr.getCell("totalCostValue").numFmt = moneyFmt;
+    if (includeSellPrice) tr.getCell("totalSellValue").numFmt = moneyFmt;
 
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
     ws.views = [{ state: "frozen", ySplit: 1 }];

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
 import { queryClient } from "@/lib/queryClient";
 import { SpOffloadDialog } from "@/components/SpOffloadDialog";
@@ -5,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exportFileName } from "@/lib/exportFile";
-import { ExcelJS, utils, writeFile } from "@/lib/excelHelper";
+import { ExcelJS, writeFile } from "@/lib/excelHelper";
+import { buildSpPricedContainerWorkbook } from "./spPricedContainerWorkbook";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import ContainerDetailERP from "./ContainerDetail";
 import { fmt2, useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
@@ -75,44 +77,13 @@ export function SpContainerDetailView() {
     try {
       const fileSubject = "container " + String(title);
       if (includeCosts) {
-        // Same columns and worksheet name used by ERP's Full Export.
-        const items = (spc.lines ?? []).map((line) => ({
-          Code: line.articleCode || "",
-          Name: line.description || line.articleCode,
-          Qty: line.qty || "0",
-          Rate: String(parseFloat(line.unitRateUsd ?? "0") * discountFactor),
-          Value: String(parseFloat(line.qty ?? "0") * parseFloat(line.unitRateUsd ?? "0") * discountFactor),
-        }));
-        const workbook = utils.book_new();
-        utils.book_append_sheet(workbook, utils.json_to_sheet(items), "Container Items");
-        if (invoiceCharges.length > 0) {
-          utils.book_append_sheet(
-            workbook,
-            utils.json_to_sheet(
-              invoiceCharges.map((charge) => ({
-                Type: charge.kind,
-                Description: charge.description,
-                "Amount (USD)": charge.amountUsd,
-              }))
-            ),
-            "Extra Charges"
-          );
-        }
-        utils.book_append_sheet(
-          workbook,
-          utils.json_to_sheet([
-            {
-              "Invoice / PO": spc.invoiceNumber || "",
-              "Container Number": spc.containerNumber || "",
-              Supplier: spc.supplierName || "",
-              "Invoice Date": spc.invoiceDate || "",
-              "Items Total": baseCostAfterDiscount,
-              "Charges Total": chargesTotal,
-              "Recorded Invoice Total": Number(spc.invoiceTotalUsd || 0),
-            },
-          ]),
-          "Summary"
-        );
+        const workbook = buildSpPricedContainerWorkbook({
+          spc,
+          discountFactor,
+          baseCostAfterDiscount,
+          chargesTotal,
+          invoiceCharges,
+        });
         await writeFile(workbook, exportFileName(fileSubject, "xlsx"));
       } else {
         // Same printable NO / hidden BARCODE / DESCRIPTION / Q'TY layout as ERP.
@@ -139,7 +110,7 @@ export function SpContainerDetailView() {
         });
         sheet.getRow(1).font = { bold: true, size: 13 };
         sheet.getRow(3).font = { bold: true };
-        sheet.getColumn(4).numFmt = "#,##0.###";
+        sheet.getColumn(4).numFmt = excelNumberFormat("decimal");
         await writeFile(book, exportFileName(fileSubject + " no cost", "xlsx"));
       }
       toast({ title: "Export successful", description: "Container data downloaded as Excel" });
