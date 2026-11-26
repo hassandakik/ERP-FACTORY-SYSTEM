@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,9 +36,13 @@ export function RentalUnitDocuments({ apiBase, unitId, companyId }: {
   const key = [endpoint, companyId];
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
+  const pickerReplacement = useRef<RentalDocument | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const [replacement, setReplacement] = useState<RentalDocument | null>(null);
+  const [preview, setPreview] = useState<{ url: string; doc: RentalDocument } | null>(null);
+  const [viewing, setViewing] = useState(false);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
   const { data, isLoading, isError, refetch } = useQuery<DocumentList>({
     queryKey: key,
     enabled: companyId !== undefined,
@@ -61,11 +65,27 @@ export function RentalUnitDocuments({ apiBase, unitId, companyId }: {
       setFile(null);
       setName("");
       setReplacement(null);
+      setPreview(null);
       await queryClient.invalidateQueries({ queryKey: key, exact: true });
       toast({ title: "deleteId" in operation ? "Document deleted" : operation.replacementId ? "Document replaced" : "Document uploaded" });
     },
     onError: (error: Error) => toast({ title: "Document operation failed", description: error.message, variant: "destructive" }),
   });
+  async function view(doc: RentalDocument) {
+    setViewing(true);
+    try {
+      const response = await checkedFetch(`${endpoint}/${doc.id}/file`);
+      const blob = await response.blob();
+      if (blob.type !== doc.fileType || blob.size !== doc.sizeBytes || !previewTypes.has(blob.type)) {
+        throw new Error("File content changed. Refresh the document list and try again.");
+      }
+      setPreview({ url: URL.createObjectURL(blob), doc });
+    } catch (error) {
+      toast({ title: "Could not open file", description: error instanceof Error ? error.message : "Preview failed", variant: "destructive" });
+    } finally {
+      setViewing(false);
+    }
+  }
   async function download(doc: RentalDocument) {
     try {
       await downloadFromUrl(`${endpoint}/${doc.id}/file?download=1`, {
@@ -91,21 +111,41 @@ export function RentalUnitDocuments({ apiBase, unitId, companyId }: {
         <h3 className="font-semibold">Documents</h3>
         <p className="text-sm text-muted-foreground">Rental agreements, photos, and other files for this unit.</p>
       </div>
+      {preview && (
+        <div className="space-y-2 rounded-lg border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="break-all font-medium">{preview.doc.displayName}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm">
+                <a href={preview.url} target="_blank" rel="noopener noreferrer">Open in new tab</a>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setPreview(null)}>Close preview</Button>
+            </div>
+          </div>
+          {preview.doc.fileType === "application/pdf" ? (
+            <iframe src={preview.url} title={preview.doc.displayName} className="h-[55vh] w-full rounded border" />
+          ) : (
+            <img src={preview.url} alt={preview.doc.displayName} className="mx-auto max-h-[55vh] max-w-full object-contain" />
+          )}
+        </div>
+      )}
       {data.canEdit && (
         <div className="space-y-2 rounded-lg border p-3">
           <input ref={input} type="file" accept={accept} className="sr-only" tabIndex={-1} onChange={(event) => {
             const selected = event.target.files?.[0];
             event.target.value = "";
             if (!selected) return;
+            const target = pickerReplacement.current;
+            setReplacement(target);
             setFile(selected);
-            if (!replacement) setName(selected.name.replace(/\.[^.]+$/, ""));
+            setName(target?.displayName ?? selected.name.replace(/\.[^.]+$/, "").slice(0, 200));
           }} />
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" disabled={mutation.isPending} onClick={() => {
               setReplacement(null);
               setFile(null);
               setName("");
-              // The picker opens before state is committed; the change event runs afterwards.
+              pickerReplacement.current = null;
               input.current?.click();
             }}><Upload className="mr-2 h-4 w-4" /> Upload file</Button>
             <span className="text-xs text-muted-foreground">25 MB per document · 10 MB per image</span>
@@ -140,14 +180,18 @@ export function RentalUnitDocuments({ apiBase, unitId, companyId }: {
               </div>
               <div className="flex flex-wrap gap-1">
                 {previewTypes.has(doc.fileType) && (
-                  <Button asChild variant="outline" size="sm">
-                    <a href={`${endpoint}/${doc.id}/file`} target="_blank" rel="noopener noreferrer"><Eye className="mr-1 h-4 w-4" /> View</a>
+                  <Button variant="outline" size="sm" disabled={viewing} onClick={() => void view(doc)}>
+                    <Eye className="mr-1 h-4 w-4" /> View
                   </Button>
                 )}
                 <Button variant="outline" size="sm" onClick={() => void download(doc)}><Download className="mr-1 h-4 w-4" /> Download</Button>
                 {data.canEdit && (
                   <Button variant="outline" size="sm" disabled={mutation.isPending} onClick={() => {
-                    setReplacement(doc); setName(doc.displayName); setFile(null); input.current?.click();
+                    pickerReplacement.current = doc;
+                    setReplacement(doc);
+                    setName(doc.displayName);
+                    setFile(null);
+                    input.current?.click();
                   }}><RefreshCw className="mr-1 h-4 w-4" /> Replace</Button>
                 )}
                 {data.canDelete && (

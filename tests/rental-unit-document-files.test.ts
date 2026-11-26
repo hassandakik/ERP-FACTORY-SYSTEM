@@ -21,8 +21,11 @@ describe("rental unit document files", () => {
   });
 
   it("treats Office files as downloads and strips path components", () => {
-    expect(rentalDocumentFileType("contract.docx", Buffer.from("PK"))).toBe("application/octet-stream");
+    expect(rentalDocumentFileType("contract.docx", Buffer.from([0x50, 0x4b, 0x03, 0x04]))).toBe("application/octet-stream");
+    expect(rentalDocumentFileType("fake.xlsx", Buffer.from("not a zip"))).toBeNull();
     expect(isRentalDocumentPreviewable("application/octet-stream")).toBe(false);
     expect(rentalDocumentFileName("../../lease.pdf")).toBe("lease.pdf");
+    expect(rentalDocumentFileName("a".repeat(250) + ".pdf")).toHaveLength(240);
+    expect(rentalDocumentFileName("a".repeat(250) + ".pdf")).toMatch(/\\.pdf$/);
   });
 });

@@ -119,7 +119,9 @@ function UnitActionDialog({
                     <Plus className="h-4 w-4 mr-1" />
                     New Contract
                   </TabsTrigger>
-                  <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>Documents</TabsTrigger>
+                  <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
+                    Documents
+                  </TabsTrigger>
                 </TabsList>
               </div>
               <TabsContent value="documents">
@@ -241,7 +243,9 @@ function UnitActionDialog({
                   <XCircle className="h-4 w-4 mr-1" />
                   End Contract
                 </TabsTrigger>
-                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>Documents</TabsTrigger>
+                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
+                    Documents
+                  </TabsTrigger>
               </TabsList>
             </div>
             {showPaymentTab && (

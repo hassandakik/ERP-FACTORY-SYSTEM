@@ -1,4 +1,6 @@
-import { index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { check, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { companies } from "./common";
 import { propertyUnits } from "./properties";
 
 // File bytes are durable in PostgreSQL, never in an ephemeral application directory.
@@ -7,7 +9,9 @@ export const propertyUnitDocuments = pgTable(
   "property_unit_documents",
   {
     id: serial("id").primaryKey(),
-    companyId: integer("company_id").notNull(),
+    companyId: integer("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "restrict" }),
     module: text("module").notNull(),
     unitId: integer("unit_id")
       .notNull()
@@ -22,5 +26,7 @@ export const propertyUnitDocuments = pgTable(
   },
   (t) => ({
     byUnit: index("property_unit_documents_scope_idx").on(t.companyId, t.module, t.unitId),
+    moduleCheck: check("property_unit_documents_module_check", sql`${t.module} IN ('PROPERTIES', 'ERP', 'FACTORY')`),
+    sizeCheck: check("property_unit_documents_size_bytes_check", sql`${t.sizeBytes} BETWEEN 1 AND 26214400`),
   })
 );

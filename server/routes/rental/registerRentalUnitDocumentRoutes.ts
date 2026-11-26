@@ -33,7 +33,8 @@ const metadata = {
 };
 const documentParams = z.strictObject({ id: positiveIntParam, docId: positiveIntParam });
 const uploadBody = z.strictObject({ displayName: z.string().trim().max(200).optional() });
-const uploadInput = { params: idParams, query: emptyQuery, body: uploadBody };
+const listInput = { params: idParams, query: emptyQuery };
+const uploadInput = { ...listInput, body: uploadBody };
 const replaceInput = { params: documentParams, query: emptyQuery, body: uploadBody };
 const deleteInput = {
   params: documentParams,
@@ -73,7 +74,7 @@ async function rentalDocumentUpload(req: Request, res: Response, next: NextFunct
     const multer = (await import("multer")).default;
     multer({
       storage: multer.memoryStorage(),
-      limits: { fileSize: RENTAL_DOCUMENT_MAX_BYTES, files: 1, fields: 1, fieldSize: 1024, parts: 2 },
+      limits: { fileSize: RENTAL_DOCUMENT_MAX_BYTES, files: 1, fields: 1, fieldSize: 1024, parts: 3 },
     }).single("file")(req, res, (error: unknown) => {
       if (error) return res.status(400).json({ message: "Upload one valid file, maximum 25 MB." });
       next();
@@ -107,10 +108,10 @@ function uploadedFile(req: Request) {
 export function registerRentalUnitDocumentRoutes(app: Express, module: RentalModule, urlPrefix: string) {
   const base = `${urlPrefix}/units/:id/documents`;
 
-  app.get(base, requireAuth, validateRequest({ params: idParams, query: emptyQuery }), async (req, res) => {
+  app.get(base, requireAuth, validateRequest(listInput), async (req, res) => {
     try {
       const context = await getActiveCompanyPermissionContext(req);
-      const id = Number(req.params.id);
+      const { params: { id } } = validatedInput(req, listInput);
       if (!(await ownedUnit(context.companyId, module, id))) return res.status(404).json({ message: "Unit not found" });
       const documents = await db.select(metadata).from(docs)
         .where(documentScope(context.companyId, module, id)).orderBy(desc(docs.createdAt), desc(docs.id));
@@ -132,7 +133,7 @@ export function registerRentalUnitDocumentRoutes(app: Express, module: RentalMod
       if (!(await ownedUnit(context.companyId, module, id))) return res.status(404).json({ message: "Unit not found" });
       const file = uploadedFile(req);
       if (!file) return res.status(400).json({ message: "Unsupported, empty, invalid, or oversized file." });
-      const displayName = body.displayName || file.originalName;
+      const displayName = body.displayName || file.originalName.slice(0, 200);
       const saved = await db.transaction(async (tx) => {
         const [row] = await tx.insert(docs).values({
           ...file, displayName, companyId: context.companyId, module, unitId: id,
@@ -207,10 +208,13 @@ export function registerRentalUnitDocumentRoutes(app: Express, module: RentalMod
       const { params: { id, docId }, query } = validatedInput(req, fileInput);
       if (!(await ownedUnit(context.companyId, module, id))) return res.status(404).json({ message: "Unit not found" });
       const [row] = await db.select({
-        originalName: docs.originalName, fileType: docs.fileType, fileData: docs.fileData,
+        originalName: docs.originalName, fileType: docs.fileType, fileData: docs.fileData, sizeBytes: docs.sizeBytes,
       }).from(docs).where(documentScope(context.companyId, module, id, docId));
       if (!row) return res.status(404).json({ message: "Document not found" });
       const file = Buffer.from(row.fileData, "base64");
+      if (file.length !== row.sizeBytes || !file.length) {
+        return res.status(500).json({ message: "Stored file failed its size check. Contact an administrator." });
+      }
       const inline = !query.download && isRentalDocumentPreviewable(row.fileType);
       res.attachment(row.originalName);
       if (inline) {
