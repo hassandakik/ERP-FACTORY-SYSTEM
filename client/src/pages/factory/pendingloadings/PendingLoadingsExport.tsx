@@ -27,18 +27,18 @@ export function PendingLoadingsExport({ rows, formatStarted }: PendingLoadingsEx
       rows={rows}
       columns={[
         { header: "Customer", value: (load) => load.customerName || `Customer #${load.customerId}` },
-        { header: "Loading #", value: (load) => load.id, type: "number" },
+        { header: "Loading #", value: (load) => load.id, type: "text" },
         {
           header: "Proforma",
           value: (load) =>
             load.proformaIdUsed ? load.proformaName || `Proforma #${load.proformaIdUsed}` : "No proforma linked",
         },
         { header: "Started", value: (load) => formatStarted(load.loadingStartedAt) },
-        { header: "Bales scanned", value: (load) => load.totalQtyBales || 0, type: "number" },
+        { header: "Bales scanned", value: (load) => load.totalQtyBales || 0, type: "count" },
         {
           header: "Weight (kg)",
           value: (load) => (load.totalWeightKg ? Number.parseFloat(load.totalWeightKg) : null),
-          type: "number",
+          type: "weight",
         },
         { header: "Note", value: (load) => load.containerNotes },
       ]}

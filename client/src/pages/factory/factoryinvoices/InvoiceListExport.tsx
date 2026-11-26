@@ -39,8 +39,8 @@ const OPTIONAL_COLUMNS: Record<InvoiceColumnKey, ColumnsFor> = {
     },
   ],
   status: () => [{ header: "Status", value: (order) => STATUS_LABELS[order.status] ?? order.status }],
-  bales: () => [{ header: "Bales", value: (order) => order.totalQtyBales, type: "number" }],
-  weight: () => [{ header: "Weight (kg)", value: (order) => positive(order.totalWeightKg), type: "number" }],
+  bales: () => [{ header: "Bales", value: (order) => order.totalQtyBales, type: "count" }],
+  weight: () => [{ header: "Weight (kg)", value: (order) => positive(order.totalWeightKg), type: "weight" }],
   remaining: () => [
     {
       header: "Remaining",
@@ -54,10 +54,27 @@ const OPTIONAL_COLUMNS: Record<InvoiceColumnKey, ColumnsFor> = {
     },
   ],
   extras: () => [
-    { header: "Freight (USD)", value: (order) => positive(order.freightAmount), type: "number" },
-    { header: "Other charges (USD)", value: (order) => positive(order.otherChargesTotal), type: "number" },
+    {
+      header: "Freight (USD)",
+      value: (order) => positive(order.freightAmount),
+      type: "money",
+      numberFormatOptions: { currencyCode: "USD" },
+    },
+    {
+      header: "Other charges (USD)",
+      value: (order) => positive(order.otherChargesTotal),
+      type: "money",
+      numberFormatOptions: { currencyCode: "USD" },
+    },
   ],
-  total: () => [{ header: "Total (USD)", value: (order) => parseFloat(order.grandTotal || "0"), type: "number" }],
+  total: () => [
+    {
+      header: "Total (USD)",
+      value: (order) => parseFloat(order.grandTotal || "0"),
+      type: "money",
+      numberFormatOptions: { currencyCode: "USD" },
+    },
+  ],
 };
 
 const COLUMN_ORDER: InvoiceColumnKey[] = [

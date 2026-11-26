@@ -1,9 +1,24 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./accountStatementRoutes.ts
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Response } from "express";
 import { normalizeStatementDate } from "../lib/accountStatementExportSafety";
 import { summarizeExportCurrencyRows } from "../services/accounting/exportCurrency";
 import type { loadAccountStatementExportData } from "./loadAccountStatementExportData";
+
+const CURRENCY_DETAIL_WIDTHS = [14, 18, 42, 18, 18, 18, 24, 24, 18, 22];
+
+function formatCurrencyDetail(detail: import("exceljs").Row, currency: string | null | undefined, numFmt: string) {
+  const nativeCurrency = currency?.trim().toUpperCase();
+  const nativeFmt =
+    nativeCurrency && /^[A-Z][A-Z0-9]{1,9}$/.test(nativeCurrency)
+      ? excelNumberFormat("money", { currencyCode: nativeCurrency })
+      : "#,##0.00";
+  [5, 6, 7, 8].forEach((column) => {
+    detail.getCell(column).numFmt = column <= 6 ? nativeFmt : numFmt;
+    detail.getCell(column).alignment = { horizontal: "right" };
+  });
+}
 
 export async function sendAccountStatementExcel(
   {
@@ -146,10 +161,7 @@ export async function sendAccountStatementExcel(
       cell.border = allBorders;
       cell.alignment = { vertical: "top", wrapText: true };
     });
-    [5, 6, 7, 8].forEach((column) => {
-      detail.getCell(column).numFmt = numFmt;
-      detail.getCell(column).alignment = { horizontal: "right" };
-    });
+    formatCurrencyDetail(detail, projected.transactionCurrency, numFmt);
     if (projected.status === "UNRESOLVED_LEGACY") {
       detail.eachCell((cell) => {
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF3CD" } };
@@ -159,20 +171,13 @@ export async function sendAccountStatementExcel(
   currencySheet.addRow([]);
   currencySheet.addRow(["Native debit by currency", JSON.stringify(currencySummary.nativeDebitByCurrency)]);
   currencySheet.addRow(["Native credit by currency", JSON.stringify(currencySummary.nativeCreditByCurrency)]);
-  currencySheet.addRow(["Historical base debit total (USD)", Number(currencySummary.historicalBaseDebitTotal)]);
-  currencySheet.addRow(["Historical base credit total (USD)", Number(currencySummary.historicalBaseCreditTotal)]);
-  currencySheet.columns = [
-    { width: 14 },
-    { width: 18 },
-    { width: 42 },
-    { width: 18 },
-    { width: 18 },
-    { width: 18 },
-    { width: 24 },
-    { width: 24 },
-    { width: 18 },
-    { width: 22 },
-  ];
+  currencySheet
+    .addRow(["Historical base debit total (USD)", Number(currencySummary.historicalBaseDebitTotal)])
+    .getCell(2).numFmt = numFmt;
+  currencySheet
+    .addRow(["Historical base credit total (USD)", Number(currencySummary.historicalBaseCreditTotal)])
+    .getCell(2).numFmt = numFmt;
+  currencySheet.columns = CURRENCY_DETAIL_WIDTHS.map((width) => ({ width }));
   currencySheet.views = [{ state: "frozen", ySplit: 7 }];
 
   sheet.pageSetup.printArea = `A1:F${cbRow.number}`;

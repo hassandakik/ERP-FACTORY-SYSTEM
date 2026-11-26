@@ -82,7 +82,7 @@ export function useAnalyticsLegacyFilters() {
   const [expandedCustomerRows, setExpandedCustomerRows] = useState<Set<number>>(new Set());
 
   const [activeSection, setActiveSection] = useState("assets");
-  useEscapeBack(activeSection !== "assets" ? () => setActiveSection("assets") : null);
+  useEscapeBack(activeSection !== "assets" ? () => setActiveSection("assets") : null, { priority: "layer" });
 
   const sidebarGroups: { label: string; items: { key: string; label: string; icon: LucideIcon }[] }[] = [
     {

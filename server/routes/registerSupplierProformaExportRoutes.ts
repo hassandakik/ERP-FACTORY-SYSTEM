@@ -9,6 +9,16 @@ import { eq, and } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import { supplierProformas, supplierProformaLines, suppliers } from "@shared/schema";
 import { toMoney } from "../lib/money";
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+
+/** Source proformas have no currency code; preserve neutral amount formatting. */
+function applyProformaFormats(ws: ExcelJS.Worksheet): void {
+  ws.getColumn(4).numFmt = excelNumberFormat("decimal");
+  ws.getColumn(5).numFmt = excelNumberFormat("weight");
+  ws.getColumn(6).numFmt = excelNumberFormat("decimal", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  ws.getColumn(7).numFmt = excelNumberFormat("weight");
+  ws.getColumn(8).numFmt = "#,##0.00";
+}
 
 export function registerSupplierProformaExportRoutes(app: Express, requireAuth: RequestHandler) {
   // ── Pretty Excel export for a single proforma ──────────────────────────────
@@ -46,6 +56,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
 
         // 8 columns: #, Barcode, Item Name, Qty, Weight/Bale, Price/Bale, Total Weight, Total Value
         const NUM_COLS = 8;
+
         ws.columns = [
           { width: 5 }, // #
           { width: 16 }, // Barcode
@@ -56,6 +67,8 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
           { width: 16 }, // Total Weight
           { width: 16 }, // Total Value
         ];
+
+        applyProformaFormats(ws);
 
         // Colour palette
         const C = {
@@ -214,11 +227,6 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
             if (col === 2) {
               cell.font = { name: "Courier New", size: 9 };
             }
-            if (col === 4) cell.numFmt = "#,##0";
-            if (col === 5) cell.numFmt = "#,##0.##";
-            if (col === 6) cell.numFmt = "#,##0.00";
-            if (col === 7) cell.numFmt = "#,##0.##";
-            if (col === 8) cell.numFmt = "#,##0.00";
           });
 
           nextRowIdx++;
@@ -237,9 +245,6 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
             vertical: "middle",
             indent: col === 3 ? 1 : 0,
           };
-          if (col === 4) cell.numFmt = "#,##0";
-          if (col === 7) cell.numFmt = "#,##0.##";
-          if (col === 8) cell.numFmt = "#,##0.00";
         });
 
         // ── Autofilter + freeze ────────────────────────────────────────────────

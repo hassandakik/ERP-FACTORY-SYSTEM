@@ -23,18 +23,7 @@ const DOWNLOAD_EXTENSIONS = new Set([
   ".bmp",
   ".zip",
 ]);
-const IMAGE_EXTENSIONS = new Set([
-  ".jpg",
-  ".jpeg",
-  ".png",
-  ".gif",
-  ".webp",
-  ".tif",
-  ".tiff",
-  ".heic",
-  ".heif",
-  ".bmp",
-]);
+const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".tif", ".tiff", ".heic", ".heif", ".bmp"]);
 const ZIP_EXTENSIONS = new Set([".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".zip"]);
 const INLINE_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/gif", "image/webp"]);
 
@@ -43,7 +32,12 @@ export function isRentalDocumentPreviewable(type: string): boolean {
 }
 
 export function rentalDocumentFileName(name: string): string {
-  const clean = (name.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  const base = name.split(/[\\/]/).pop() ?? "";
+  // Drop C0 control characters and DEL so stored names stay printable.
+  const clean = Array.from(base)
+    .filter((char) => char.charCodeAt(0) > 0x1f && char.charCodeAt(0) !== 0x7f)
+    .join("")
+    .trim();
   const ext = extname(clean);
   return clean.length <= 240 ? clean : clean.slice(0, 240 - ext.length) + ext;
 }
@@ -58,8 +52,7 @@ export function rentalDocumentFileType(name: string, data: Buffer): string | nul
     return data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ? "image/jpeg" : null;
   if (ext === ".png")
     return data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? "image/png" : null;
-  if (ext === ".gif")
-    return ["GIF87a", "GIF89a"].includes(data.subarray(0, 6).toString("ascii")) ? "image/gif" : null;
+  if (ext === ".gif") return ["GIF87a", "GIF89a"].includes(data.subarray(0, 6).toString("ascii")) ? "image/gif" : null;
   if (ext === ".webp")
     return data.subarray(0, 4).toString("ascii") === "RIFF" && data.subarray(8, 12).toString("ascii") === "WEBP"
       ? "image/webp"

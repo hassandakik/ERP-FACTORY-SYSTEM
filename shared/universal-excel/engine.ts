@@ -21,9 +21,7 @@ import {
   MAX_EXCEL_ROWS,
   NAVY,
   UNIVERSAL_EXCEL_SCHEMA_VERSION,
-  asCell,
   assertSheetName,
-  defaultNumFmt,
   safeText,
   type UniversalExcelColumn,
   type UniversalExcelGroupedSheet,
@@ -33,6 +31,7 @@ import {
   type UniversalExcelWorkbookSpec,
 } from "./engineAsCell";
 import { resolveColumns, styleMetadata } from "./engineHelpers";
+import { configureReportColumns, writeRow } from "./engineSheetCells";
 export { UNIVERSAL_EXCEL_SCHEMA_VERSION } from "./engineAsCell";
 export type {
   TrustedExcelFormula,
@@ -50,24 +49,6 @@ export type {
 } from "./engineAsCell";
 const PALE = "FFEFF4FA";
 const WHITE = "FFFFFFFF";
-
-function writeRow(
-  worksheet: ExcelJS.Worksheet,
-  rowNumber: number,
-  columns: readonly UniversalExcelColumn[],
-  data: UniversalExcelRecord,
-  validateRequired = true
-): void {
-  const row = worksheet.getRow(rowNumber);
-  for (let i = 0; i < columns.length; i += 1) {
-    const column = columns[i];
-    const value = column.value ? column.value(data) : data[column.key];
-    if (validateRequired && columns[i].required && (value === undefined || value === null || value === "")) {
-      throw new Error("Missing required Excel value for " + columns[i].key + " at row " + rowNumber);
-    }
-    row.getCell(i + 1).value = asCell(value, columns[i]);
-  }
-}
 
 function fillRow(worksheet: ExcelJS.Worksheet, rowNumber: number, count: number, color: string): void {
   const row = worksheet.getRow(rowNumber);
@@ -148,18 +129,7 @@ function renderDataSheet(
       ws.getRow(i + 1).getCell(j + 1).value = safeText(preface[j]);
     }
   }
-  for (let i = 0; i < cols.length; i += 1) {
-    const col = ws.getColumn(i + 1);
-    col.width = cols[i].width ?? 18;
-    col.numFmt = cols[i].numFmt ?? defaultNumFmt(cols[i].type, spec.dateFormat ?? design?.dateFormat) ?? "General";
-    if (design) {
-      const numericColumn = ["integer", "decimal", "money", "percentage", "formula"].includes(cols[i].type ?? "");
-      col.alignment = {
-        vertical: "middle",
-        horizontal: numericColumn ? "right" : cols[i].type === "date" ? "center" : "left",
-      };
-    }
-  }
+  configureReportColumns(ws, cols, spec, design);
   styleHeader(ws, headerRow, cols, design);
   let next = headerRow + 1;
   let count = 0;
@@ -172,7 +142,7 @@ function renderDataSheet(
   const useAlternating = design !== undefined && design.alternateRows && detailCount <= design.maxAlternatingRows;
   const put = (record: UniversalExcelRecord, validateRequired = true, isDetail = true) => {
     if (next > MAX_EXCEL_ROWS) throw new Error("Excel worksheet row limit exceeded: " + sheet.name);
-    writeRow(ws, next, cols, record, validateRequired);
+    writeRow(ws, next, cols, record, { validateRequired, reportMode: !!design });
     if (isDetail) {
       if (useAlternating && detailRowIndex % 2 === 1) {
         paintExcelRow(ws, next, cols.length, design!.palette.alternating);

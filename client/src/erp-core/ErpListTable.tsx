@@ -33,7 +33,10 @@ export function ErpListTable({
   return (
     <>
       {showDensityControl ? (
-        <div className="mb-2 hidden items-center justify-end gap-2 text-xs text-muted-foreground md:flex phone-land:hidden" data-erp-table-options>
+        <div
+          className="mb-2 hidden items-center justify-end gap-2 text-xs text-muted-foreground md:flex phone-land:hidden"
+          data-erp-table-options
+        >
           <label htmlFor={densityId}>Rows</label>
           <select
             id={densityId}
@@ -52,6 +55,7 @@ export function ErpListTable({
         {...tableProps}
         density={density}
         scrollLabel={scrollLabel}
+        historyScrollKey={pageKey}
         data-erp-list-table=""
       />
     </>

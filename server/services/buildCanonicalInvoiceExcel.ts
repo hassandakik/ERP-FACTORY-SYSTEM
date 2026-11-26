@@ -1,10 +1,11 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./factoryInvoiceDocumentService.ts to keep that module under the source-size cap.
 import { configureFactoryArabicWorksheet, FACTORY_DOCUMENT_LABELS } from "./factoryDocumentLanguage";
 import { FACTORY_INVOICE_EXTRA_LABELS } from "./factoryInvoiceTranslations";
 import { type CanonicalInvoiceDocument, type InvoiceRenderOptions } from "./factoryInvoiceDocumentModel";
 import { buildInvoiceRenderGroups, localizedLineCategory, localizedLineProduct } from "./factoryInvoiceRenderGroups";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
-import { excelMoneyFormat, buildCanonicalInvoiceFilename, unitPriceLabel } from "./buildCanonicalInvoiceExcelHelpers";
+import { invoiceFormats, buildCanonicalInvoiceFilename, unitPriceLabel } from "./buildCanonicalInvoiceExcelHelpers";
 export {
   currencySymbol,
   getCanonicalInvoiceDocument,
@@ -13,6 +14,12 @@ export {
   unitPriceLabel,
   concatBuffers,
 } from "./buildCanonicalInvoiceExcelHelpers";
+
+const weightFmt = excelNumberFormat("weight");
+const DARK_BLUE = "FF1F3864";
+const SUBTOTAL_BLUE = "FF2F75B5";
+const LIGHT_GRAY = "FFF5F5F5";
+const WHITE = "FFFFFFFF";
 
 export async function buildCanonicalInvoiceExcel(
   document: CanonicalInvoiceDocument,
@@ -31,11 +38,7 @@ export async function buildCanonicalInvoiceExcel(
   const columns = hideSelling ? [6, 16, 30, 18, 8, 11, 13] : [6, 16, 28, 18, 8, 11, 13, 13, 14];
   sheet.columns = columns.map((width) => ({ width }));
   const COL = columns.length;
-  const DARK_BLUE = "FF1F3864";
-  const SUBTOTAL_BLUE = "FF2F75B5";
-  const LIGHT_GRAY = "FFF5F5F5";
-  const WHITE = "FFFFFFFF";
-  const moneyFmt = excelMoneyFormat(document.baseCurrency);
+  const { moneyFmt, unitPriceFmt } = invoiceFormats(document.baseCurrency);
 
   const logoRow = sheet.addRow([]);
   logoRow.height = 20;
@@ -154,10 +157,10 @@ export async function buildCanonicalInvoiceExcel(
       stripeIndex += 1;
       row.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
       row.getCell(5).numFmt = "#,##0";
-      row.getCell(6).numFmt = "#,##0.00";
-      row.getCell(7).numFmt = "#,##0.00";
+      row.getCell(6).numFmt = weightFmt;
+      row.getCell(7).numFmt = weightFmt;
       if (!hideSelling) {
-        row.getCell(8).numFmt = moneyFmt;
+        row.getCell(8).numFmt = unitPriceFmt;
         row.getCell(9).numFmt = moneyFmt;
       }
     }
@@ -189,9 +192,9 @@ export async function buildCanonicalInvoiceExcel(
     }
     subtotalRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
     subtotalRow.getCell(5).numFmt = "#,##0";
-    subtotalRow.getCell(7).numFmt = "#,##0.00";
+    subtotalRow.getCell(7).numFmt = weightFmt;
     if (!hideSelling) {
-      subtotalRow.getCell(8).numFmt = moneyFmt;
+      subtotalRow.getCell(8).numFmt = unitPriceFmt;
       subtotalRow.getCell(9).numFmt = moneyFmt;
     }
   }
@@ -207,7 +210,7 @@ export async function buildCanonicalInvoiceExcel(
   });
   totalRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
   totalRow.getCell(5).numFmt = "#,##0";
-  totalRow.getCell(7).numFmt = "#,##0.00";
+  totalRow.getCell(7).numFmt = weightFmt;
   if (!hideSelling) totalRow.getCell(9).numFmt = moneyFmt;
 
   if (!hideSelling && !noCharges) {

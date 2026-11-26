@@ -1,5 +1,6 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -7,6 +8,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
+
+const useView = scopedHistoryViewState("factory-stock-query");
 
 interface Option {
   id: number;
@@ -89,16 +92,16 @@ export function useFactoryStockQueryWorkspaceState() {
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
   const [, navigate] = useLocation();
-  const [search, setSearch] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [location, setLocation] = useState("");
-  const [customer, setCustomer] = useState("");
-  const [container, setContainer] = useState("");
-  const [category, setCategory] = useState("");
-  const [sort, setSort] = useState("name");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [visible, setVisible] = useState<Record<DisplayColumn, boolean>>({
+  const [search, setSearch] = useView("search", "");
+  const [from, setFrom] = useView("from", "");
+  const [to, setTo] = useView("to", "");
+  const [location, setLocation] = useView("location", "");
+  const [customer, setCustomer] = useView("customer", "");
+  const [container, setContainer] = useView("container", "");
+  const [category, setCategory] = useView("category", "");
+  const [sort, setSort] = useView("sort", "name");
+  const [selectedId, setSelectedId] = useView<number | null>("selectedId", null);
+  const [visible, setVisible] = useView<Record<DisplayColumn, boolean>>("visible", {
     category: true,
     bales: true,
     kg: true,
@@ -147,9 +150,9 @@ export function useFactoryStockQueryWorkspaceState() {
   const displayedProducts = mhd.sortRows(products, (p) => p.code);
 
   useEffect(() => {
-    if (selectedId != null && products.some((p) => p.id === selectedId)) return;
+    if (!data?.products || (selectedId != null && products.some((p) => p.id === selectedId))) return;
     setSelectedId(products[0]?.id ?? null);
-  }, [products, selectedId]);
+  }, [data?.products, products, selectedId, setSelectedId]);
 
   const selected = products.find((p) => p.id === selectedId) ?? null;
   const visibleIds = useMemo(() => new Set(products.map((p) => p.id)), [products]);

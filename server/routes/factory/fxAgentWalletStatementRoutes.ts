@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /** Native EUR statements for Factory FX agents. Historical USD GL is not re-denominated. */
 import type { Express, Request, Response } from "express";
@@ -208,7 +209,12 @@ async function xlsx(s: EurStatement): Promise<Buffer> {
   total.font = { bold: true };
   total.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEAF0F7" } };
   for (let n = 6; n <= total.number; n++) {
-    for (const col of [4, 5, 6]) sheet.getRow(n).getCell(col).numFmt = "#,##0.00####";
+    for (const col of [4, 5, 6])
+      sheet.getRow(n).getCell(col).numFmt = excelNumberFormat("money", {
+        currencyCode: "EUR",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 6,
+      });
   }
   sheet.addRow([
     "Deleted EUR rows (if displayed) are audit-only, not spendable. Historical USD vouchers are excluded.",

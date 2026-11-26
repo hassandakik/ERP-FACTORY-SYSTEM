@@ -36,9 +36,9 @@ export function useAppNavigation() {
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
 
   const navigateToParent = useCallback(() => {
-    // ERP navigation is history-first so Esc/Back returns to the exact page,
+    // ERP and Factory navigation is history-first so Esc/Back returns to the exact page,
     // tab, query and list context that opened the current page. The helper
-    // only succeeds for entries created while the ERP shell was active.
+    // only succeeds for entries in the same company and mode.
     if (goBackToPreviousErpLocation()) return;
 
     const pathname = window.location.pathname;
@@ -49,7 +49,7 @@ export function useAppNavigation() {
       // Top-level Factory pages have no parent; history.back() here returned to whatever page came
       // before, including ERP pages, so Escape could leave Factory Mode.
       return;
-    } else if (window.history.length > 1) {
+    } else if (pathname.startsWith("/properties/") && window.history.length > 1) {
       window.history.back();
     }
   }, [setLocation]);
@@ -72,7 +72,7 @@ export function useAppNavigation() {
 
   // Keep one app-level Escape handler registered so every ERP page goes
   // through the same exact-history path even when it has no page-specific hook.
-  useEscapeBack(handleGoBack);
+  useEscapeBack(handleGoBack, { priority: "app" });
   useGlobalScrollKeys(handleGoBack);
 
   return { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave };

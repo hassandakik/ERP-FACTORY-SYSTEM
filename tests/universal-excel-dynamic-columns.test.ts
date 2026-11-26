@@ -242,6 +242,9 @@ describe("Phase 4: currencies, FX and optional financial fields", () => {
     expect(r.ws.getCell("E6").value).toBe(1.125678);
     expect(r.ws.getCell("E6").numFmt).toBe("#,##0.000000");
     expect(r.ws.getCell("G6").value).toBe(19.56);
+    expect(r.ws.getCell("C6").numFmt).toContain('"€"');
+    expect(r.ws.getCell("D6").numFmt).toContain('"$"');
+    expect(r.ws.getCell("G6").numFmt).toContain('"$"');
     const restored = await xlsxRoundTrip(r.workbook);
     expect(restored.getWorksheet("Dynamic")!.getCell("C6").value).toBe(8.5);
   });

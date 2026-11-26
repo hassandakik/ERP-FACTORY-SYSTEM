@@ -11,6 +11,11 @@ import { buildDaybookMobileItems } from "./daybookMobileItems";
 import { buildDaybookDesktopRows } from "./daybookDesktopRows";
 import { renderDaybookCondensedView } from "./DaybookCondensedView";
 
+const MOBILE_LIST_PROPS = {
+  className: "sm:hidden -mx-4 overflow-y-auto max-h-[calc(100dvh-260px)]",
+  "data-history-scroll-region": "daybook-mobile",
+} as const;
+
 export function DaybookTable({
   displayedRows,
   visibleRows,
@@ -160,7 +165,7 @@ export function DaybookTable({
   return (
     <>
       {/* ── Mobile card list (hidden on sm+) ── */}
-      <div ref={daybookMobileWindow.scrollRef} className="sm:hidden -mx-4 overflow-y-auto max-h-[calc(100dvh-260px)]">
+      <div ref={daybookMobileWindow.scrollRef} {...MOBILE_LIST_PROPS}>
         {mobileItems.length === 0 ? (
           <EmptyState title="No transactions found. Create your first voucher to get started." className="mx-4" />
         ) : (

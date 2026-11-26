@@ -1,6 +1,7 @@
 import { erpReportFileName, exportErpReportRowsExcel } from "@/erp-core";
 import { buildDetailedDaybookRows } from "@/lib/daybook-export";
 import type { Voucher } from "./types";
+import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 
 interface DaybookExportOptions {
   /** Operational (routine-accounting) filtered view: sheet and file names say so. */
@@ -10,20 +11,14 @@ interface DaybookExportOptions {
 
 export async function exportDaybookSummary(
   vouchers: Voucher[],
-  {
-    operationalFiltered,
-    formatDisplayDate,
-    formatAmount,
-  }: DaybookExportOptions & {
-    formatAmount: (value: string) => string;
-  }
+  { operationalFiltered, formatDisplayDate }: DaybookExportOptions
 ) {
   const data = vouchers.map((v) => ({
     "Voucher Number": v.voucherNumber,
     Date: formatDisplayDate(v.voucherDate),
     Type: v.voucherType,
     Description: v.description || "",
-    "Total Amount": formatAmount(v.totalAmount),
+    "Total Amount": v.totalAmount,
     Optional: v.optional ? "Yes" : "No",
   }));
   await exportErpReportRowsExcel({
@@ -31,6 +26,8 @@ export async function exportDaybookSummary(
     sheetName: operationalFiltered ? "Operational Filtered" : "Daybook",
     fileName: erpReportFileName(operationalFiltered ? "Operational_Filtered_Daybook" : "Daybook", "xlsx"),
     universalDesign: true,
+    columnTypes: { "Total Amount": "money" },
+    columnFormats: { "Total Amount": { numberFormatOptions: { currencyCode: "USD" } } },
   });
 }
 
@@ -45,6 +42,7 @@ export async function exportDaybookDetail(
     sheetName: operationalFiltered ? "Operational Detail Filtered" : "Daybook Detail",
     fileName: erpReportFileName(operationalFiltered ? "Operational_Filtered_Detail" : "Daybook_Detail", "xlsx"),
     universalDesign: true,
+    ...historicalLedgerExportColumns,
   });
   return detailRows;
 }

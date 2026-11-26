@@ -4,6 +4,9 @@ import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { HISTORICAL_FACTORY_INVOICE_TYPE, type AccountTransactionRowsProps } from "./AccountTransactionRowsModel";
 import { useAccountTransactionRowsState } from "./useAccountTransactionRowsState";
 
+const REFERENCE_ROW_CLASS = "bg-muted/15 border-b border-border/40 last:border-0";
+const VOUCHER_ROW_CLASS = "group hover:bg-muted/30 cursor-pointer border-b border-border/40 last:border-0";
+
 export function AccountTransactionRowsTableBody({
   appMode,
   balSide,
@@ -106,11 +109,8 @@ export function AccountTransactionRowsTableBody({
         return (
           <TableRow
             key={`${v.voucherId}-${v.entryId}`}
-            className={
-              isReference
-                ? "bg-muted/15 border-b border-border/40 last:border-0"
-                : "group hover:bg-muted/30 cursor-pointer border-b border-border/40 last:border-0"
-            }
+            data-history-row={`${v.voucherId}-${v.entryId}`}
+            className={isReference ? REFERENCE_ROW_CLASS : VOUCHER_ROW_CLASS}
             onClick={isReference ? undefined : () => handleOpenVoucher(v)}
             data-testid={
               isReference ? `row-historical-reference-${Math.abs(v.voucherId)}` : `row-voucher-${v.voucherId}`

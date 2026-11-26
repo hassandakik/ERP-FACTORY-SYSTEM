@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, useRef } from "react";
+import { Suspense, lazy, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
 import { useDocumentAppShell } from "@/hooks/use-document-app-shell";
@@ -18,7 +18,6 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
 import { Router } from "@/routes/AppRoutes";
-import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
 import { canUseAdminSearch, type ShellUser } from "./shellUser";
 import { ErpAccessBoundary } from "./ErpAccessBoundary";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
@@ -64,7 +63,6 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
   // Fades the trailing edge of tab strips that still hide tabs (data-scroll-overflow).
   useScrollOverflowProbe(erpContainerRef);
 
-  useEffect(() => installErpNavigationHistory(), []);
   // Shell-scoped CSS (the phone notes launcher rule) keys off this marker.
   useDocumentAppShell("erp");
   // Phone sheets and dialogs size to the visible viewport, so the keyboard never hides their actions.

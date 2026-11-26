@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./statement-excel.ts
 import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 import { MoneyDecimal } from "../../../lib/money";
@@ -53,7 +54,7 @@ export async function buildCustomerStatementWorkbook({
     };
     return map[type] || type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   };
-  const numFmt = "#,##0.00";
+  const numFmt = excelNumberFormat("money", { currencyCode: "USD" });
   const navyFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FF1F3864" } };
   const lightBlueFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFEFF3FB" } };
   const greyFill = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFF5F5F5" } };

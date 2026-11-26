@@ -31,7 +31,21 @@ The entry point is buildUniversalExcelWorkbook(spec), returning an ExcelJS workb
 - type text: text identifiers retain leading zeros, while formula-like leading symbols are apostrophe-escaped.
 - numeric/money/integer/percentage/date/boolean: preserved as native workbook values and number/date formats; malformed inputs fail explicitly.
 - custom: uses exact existing builder body (e.g. invoice, matrix, stock-transfer form); the engine only allocates the named worksheet and leaves layout untouched.
-- filters, companyName, currencyCode, exportedAt/dateFormat: visual metadata in report mode only.
+- filters, companyName, exportedAt/dateFormat: visual metadata in report mode only. The report currencyCode is also the fallback currency for otherwise unqualified monetary columns.
+
+### Semantic numeric formats (number-format correction)
+
+Report columns use the shared number-format policy in `numberFormats.ts` through `reportNumberFormats.ts`. Integer counts, decimal quantities, money and percentage columns are typed already. Use `numberFormat` with the matching numeric `type` for explicit weight, unit-price and exchange-rate precision; formula columns may also explicitly opt into a numeric format. The `numberFormatOptions` property overrides display precision and negative style without altering stored values.
+
+For currency, set one of these:
+
+- `numberFormatOptions: { currencyCode: "USD" }` for a column known to contain USD amounts.
+- `currencyKey: "currency"` for a column whose actual currency differs by row. Each populated detail, subtotal and grand-total cell requires its own currency in that source field. Do not add together unlike currencies to invent a footer.
+- Workbook `currencyCode` only if otherwise unqualified monetary columns use that currency. Legacy money columns without an actual currency retain their neutral numeric format rather than being mislabeled.
+
+Explicit `numFmt` overrides still win. Import-template and custom worksheets retain their original formatting contracts. No account balance, conversion rate, formula, value or permission is recalculated by the formatting layer.
+
+The shared RowsExportMenu supports `count`, `decimal`, `weight`, `money`, `unit-price`, `exchange-rate`, and `percentage` in addition to its existing `text` and legacy `number` types. A mixed-currency menu column can supply `currency(row)` and, for a populated footer, `footerCurrencyCode`. The operational adapter accepts per-field `formats` metadata alongside its existing `types` map. Use matching storage types rather than converting numbers to formatted text.
 
 ### Minimal example (for Phase 3–8 adopters)
 

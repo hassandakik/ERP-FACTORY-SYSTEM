@@ -1,3 +1,4 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./LocationVouchers.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
@@ -7,10 +8,12 @@ import { useDateJump } from "@/hooks/use-date-jump";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { DisplayRow, LocationVouchersData, RangeVouchersData, Transaction } from "./LocationVouchersTypes";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
+
+const useView = scopedHistoryViewState("location-vouchers");
 
 export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}) {
   const mobileCards = useMobileCardTable();
@@ -23,12 +26,14 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
   const year = parseInt(params.year || "0");
   const month = parseInt(params.month || "0");
   const [, navigate] = useLocation();
-  const [selectedRowIndex, setSelectedRowIndex] = useState<number>(-1);
+  const [selectedRowIndex, setSelectedRowIndex] = useView<number>("selectedRowIndex", -1);
   const tableScrollContainer = useRef<HTMLDivElement>(null);
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_month"));
+  const [periodFilter, setPeriodFilter] = useView<PeriodFilterValue>("periodFilter", () =>
+    getDefaultPeriodValue("this_month")
+  );
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
-  const [showStockTransfers, setShowStockTransfers] = useState(false);
-  const [showAllMonths, setShowAllMonths] = useState(false);
+  const [showStockTransfers, setShowStockTransfers] = useView("showStockTransfers", false);
+  const [showAllMonths, setShowAllMonths] = useView("showAllMonths", false);
 
   // Single-month query
   const {
@@ -183,12 +188,6 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
 
   const handleTableKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (hasAnyOpenDialog()) return;
-        e.preventDefault();
-        navigate(`/locations/${locationId}/stock-items/${stockItemId}/history`);
-        return;
-      }
       if (hasAnyOpenDialog()) return;
       if (navigableRows.length === 0) return;
       if (e.key === "ArrowUp") {
@@ -206,7 +205,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
         }
       }
     },
-    [locationId, navigableRows, navigate, selectedRowIndex, stockItemId]
+    [navigableRows, navigate, selectedRowIndex, setSelectedRowIndex]
   );
 
   useEffect(() => {
@@ -234,7 +233,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
         }),
     });
     return () => clearCursorNav();
-  }, [selectedRowIndex, navigableRows, registerCursorNav, clearCursorNav]);
+  }, [selectedRowIndex, navigableRows, registerCursorNav, clearCursorNav, setSelectedRowIndex]);
 
   const getVchTypeBadge = (vchType: string) => {
     const t = (vchType || "").toLowerCase();

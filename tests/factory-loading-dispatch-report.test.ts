@@ -158,6 +158,9 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
     expect(workbook.getWorksheet("Verified Bales")!.getCell("E2").value).toBe(40);
     expect(workbook.getWorksheet("Missing Bales")!.getCell("A2").value).toBe("A-102");
     expect(workbook.getWorksheet("Article Comparison")!.getCell("D2").value).toBe(2);
+    expect(workbook.getWorksheet("Article Comparison")!.getCell("D2").numFmt).toBe("#,##0;[Red](#,##0);0");
+    expect(workbook.getWorksheet("Verified Bales")!.getCell("E2").numFmt).toContain("0.0##");
+    expect(workbook.getWorksheet("Verified Bales")!.getCell("H2").numFmt ?? "General").toBe("General");
   });
 
   it("exports all truck trips for a loading-wide reconciliation", () => {

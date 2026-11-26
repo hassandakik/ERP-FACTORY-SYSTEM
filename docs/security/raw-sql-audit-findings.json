@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6845,
+    "scannedFiles": 6893,
     "perRoot": {
-      "server": 3951,
-      "shared": 240,
-      "scripts": 298,
-      "migrations": 117,
-      "tests": 2236
+      "server": 3967,
+      "shared": 250,
+      "scripts": 300,
+      "migrations": 121,
+      "tests": 2252
     },
     "totalSites": 1330,
     "byCategory": {
@@ -5516,7 +5516,7 @@
       "findingId": "RSQL-0237",
       "id": "8871434159d9f77d562d",
       "path": "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationData.ts",
-      "line": 34,
+      "line": 39,
       "category": "indirect-query-text",
       "sink": "tx.execute",
       "context": "query",
@@ -5966,18 +5966,18 @@
       "dynamicInputs": [
         {
           "expression": "groundScanReferenceKeySql(\"g.reference_number\")",
-          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) returns upper(btrim(translate(column, groundScanFormatMarks, ''), groundScanTrimCharacters)); column is typed as the literal union \"reference_number\" | \"g.reference_number\", and both marks/trim sets are module String.raw constants (lines 18-19).",
-          "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression."
+          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"g.reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"g.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
-      "userControlled": "indirect-validated",
-      "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression.",
+      "userControlled": "no",
+      "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"g.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The listing uses the fixed canonical reference expression for partitioning, projection, and the bale join. The location predicate selects between two SQL literals. The company ID and optional location ID are bound parameters."
+      "reason": "Ground Scan reference-key expression is code-owned SQL built from literals; companyId and locVal are bound as $1/$2 by listLatestGroundScanItems, and the locVal branch only selects between the literals \"g.location_id IS NULL\" and \"g.location_id = $2\"."
     },
     {
       "findingId": "RSQL-0261",
@@ -5990,18 +5990,18 @@
       "dynamicInputs": [
         {
           "expression": "groundScanReferenceKeySql(\"reference_number\")",
-          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) returns upper(btrim(translate(column, groundScanFormatMarks, ''), groundScanTrimCharacters)); column is typed as the literal union \"reference_number\" | \"g.reference_number\", and both marks/trim sets are module String.raw constants (lines 18-19).",
-          "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression."
+          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
-      "userControlled": "indirect-validated",
-      "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression.",
+      "userControlled": "no",
+      "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "Duplicate-scan lookup compares the canonical reference key to a bound parameter; the key expression is built only from a literal column name and code-owned constants. The location predicate is one of two literals chosen by locVal === null, and companyId, the reference and locVal are bound parameters."
+      "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."
     },
     {
       "findingId": "RSQL-0262",
@@ -16274,7 +16274,7 @@
       "findingId": "RSQL-0758",
       "id": "495ef9d24b6d70b35f19",
       "path": "server/services/reportBuilder/accountStatementSource.ts",
-      "line": 63,
+      "line": 68,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readAccountStatement",
@@ -16298,7 +16298,7 @@
       "findingId": "RSQL-0759",
       "id": "ef0caa6b0ccb19792c06",
       "path": "server/services/reportBuilder/accountStatementSource.ts",
-      "line": 64,
+      "line": 69,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readAccountStatement",
@@ -16322,7 +16322,7 @@
       "findingId": "RSQL-0760",
       "id": "e422b14ce62ad959b316",
       "path": "server/services/reportBuilder/readRecordSource.ts",
-      "line": 21,
+      "line": 68,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readRecordSource",
@@ -16346,7 +16346,7 @@
       "findingId": "RSQL-0761",
       "id": "f6c5da68129e094456a3",
       "path": "server/services/reportBuilder/readRecordSource.ts",
-      "line": 22,
+      "line": 69,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readRecordSource",
@@ -16370,7 +16370,7 @@
       "findingId": "RSQL-0762",
       "id": "89435cec469abc6e20ee",
       "path": "server/services/reportBuilder/readRecordSource.ts",
-      "line": 25,
+      "line": 72,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readRecordSource",
@@ -16394,7 +16394,7 @@
       "findingId": "RSQL-0763",
       "id": "6c2e8adfa432bb0eb11c",
       "path": "server/services/reportBuilder/readRecordSource.ts",
-      "line": 31,
+      "line": 78,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readRecordSource",
@@ -16418,7 +16418,7 @@
       "findingId": "RSQL-0764",
       "id": "5a35de3e59196e180ec2",
       "path": "server/services/reportBuilder/readRecordSource.ts",
-      "line": 32,
+      "line": 79,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readRecordSource",
@@ -16442,7 +16442,7 @@
       "findingId": "RSQL-0765",
       "id": "081bddbf58e3a9f1e39f",
       "path": "server/services/reportBuilder/readRecordSource.ts",
-      "line": 46,
+      "line": 91,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readRecordSource",
@@ -16466,7 +16466,7 @@
       "findingId": "RSQL-0766",
       "id": "3a038cb98af041499d1c",
       "path": "server/services/reportBuilder/readRecordSource.ts",
-      "line": 47,
+      "line": 92,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readRecordSource",
@@ -16490,7 +16490,7 @@
       "findingId": "RSQL-0767",
       "id": "2bc10581ba1fd1cc166b",
       "path": "server/services/reportBuilder/readRecordSource.ts",
-      "line": 48,
+      "line": 93,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readRecordSource",
@@ -16514,7 +16514,7 @@
       "findingId": "RSQL-0768",
       "id": "b7933f09b9d2fa7bd667",
       "path": "server/services/reportBuilder/sourceCatalog.ts",
-      "line": 333,
+      "line": 339,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "sourceProjection",
@@ -16538,7 +16538,7 @@
       "findingId": "RSQL-0769",
       "id": "73a6b0cd9756cc74a370",
       "path": "server/services/reportBuilder/sourceCatalog.ts",
-      "line": 333,
+      "line": 339,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "sourceProjection",

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 /** Self-contained worksheet navigation: Matrix → Workers → Daily Summary → Bale References. */
 import type { ExcelJS } from "@/lib/excelHelper";
 import type { MonthlyProductionExcelRow } from "./monthlyProductionExcelExport";
@@ -22,7 +23,7 @@ export type MonthlyProductionExportBale = {
 type Period = string; // YYYY-MM or ALL (all exported months)
 const ALL = "ALL";
 const numberFormat = "#,##0";
-const weightFormat = "#,##0.###";
+const weightFormat = excelNumberFormat("weight");
 const sectionBlue = "FF1E40AF";
 const darkBlue = "FF182437";
 const headerFill = "FFE2E8F0";
@@ -32,11 +33,9 @@ const lightRow = "FFF8FAFC";
 export const matrixPeriodKey = (productId: number, period: string): string => productId + "|" + period;
 const workerPeriodKey = (productId: number, workerId: number, period: Period) =>
   productId + "|" + workerId + "|" + period;
-const referenceDateKey = (productId: number, workerId: number, date: string) =>
-  productId + "|" + workerId + "|" + date;
+const referenceDateKey = (productId: number, workerId: number, date: string) => productId + "|" + workerId + "|" + date;
 
-const fill = (argb: string): ExcelJS.Fill =>
-  ({ type: "pattern", pattern: "solid", fgColor: { argb } });
+const fill = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
 
 const tabLink = (sheet: string, row: number) => "#'" + sheet + "'!A" + row;
 
@@ -65,7 +64,8 @@ function initializeSheet(sheet: ExcelJS.Worksheet, title: string, headings: stri
   sheet.getCell("A1").alignment = { vertical: "middle", indent: 1 };
   sheet.getRow(1).height = 38;
   sheet.mergeCells("A2:" + last + "2");
-  sheet.getCell("A2").value = "This sheet is part of the exported production snapshot. Click underlined quantities to open the next worksheet.";
+  sheet.getCell("A2").value =
+    "This sheet is part of the exported production snapshot. Click underlined quantities to open the next worksheet.";
   sheet.getCell("A2").font = { name: "Aptos", size: 10, color: { argb: "FF475569" } };
   sheet.getCell("A2").alignment = { vertical: "middle", indent: 1 };
   sheet.getRow(2).height = 26;
@@ -76,7 +76,9 @@ function initializeSheet(sheet: ExcelJS.Worksheet, title: string, headings: stri
     cell.font = { name: "Aptos", bold: true, size: 10, color: { argb: darkBlue } };
     cell.alignment = { vertical: "middle" };
   });
-  widths.forEach((width, i) => { sheet.getColumn(i + 1).width = width; });
+  widths.forEach((width, i) => {
+    sheet.getColumn(i + 1).width = width;
+  });
   sheet.views = [{ state: "frozen", ySplit: 3 }];
   sheet.pageSetup.orientation = "landscape";
   sheet.pageSetup.paperSize = 9;
@@ -104,7 +106,9 @@ function styleDataRow(sheet: ExcelJS.Worksheet, rowNumber: number) {
   const row = sheet.getRow(rowNumber);
   row.height = 20;
   if (rowNumber % 2) {
-    row.eachCell({ includeEmpty: true }, (cell) => { cell.fill = fill(lightRow); });
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      cell.fill = fill(lightRow);
+    });
   }
   row.eachCell({ includeEmpty: true }, (cell) => {
     cell.alignment = { vertical: "middle" };
@@ -135,8 +139,8 @@ function groupedByWorker(bales: MonthlyProductionExportBale[]) {
     existing.push(bale);
     groups.set(bale.workerId, existing);
   }
-  return [...groups.entries()].sort((a, b) =>
-    b[1].length - a[1].length || a[1][0].workerName.localeCompare(b[1][0].workerName)
+  return [...groups.entries()].sort(
+    (a, b) => b[1].length - a[1].length || a[1][0].workerName.localeCompare(b[1][0].workerName)
   );
 }
 
@@ -154,18 +158,45 @@ export function buildProductionDrilldownSheets(
   const workersSheet = workbook.addWorksheet("Worker Breakdown");
   const dailySheet = workbook.addWorksheet("Daily Summary");
   const referenceSheet = workbook.addWorksheet("Bale References");
-  initializeSheet(workersSheet, "PRODUCTION BY WORKER", ["Worker", "Bales", "Weight (kg)", "Article", "Period", "Open daily list"], [33, 16, 18, 18, 25, 21]);
-  initializeSheet(dailySheet, "DAILY BALE PRODUCTION", ["Date", "Product name", "Qty", "Weight (kg)", "Month", "Open references"], [18, 40, 14, 18, 18, 22]);
-  initializeSheet(referenceSheet, "INDIVIDUAL BALE REFERENCES",
-    ["Product", "Worker", "Month", "Date", "Reference number", "Bale code", "Qty", "Weight (kg)", "Status", "Category", "Grade", "Location"],
-    [37, 30, 15, 17, 21, 18, 9, 16, 19, 22, 18, 26]);
+  initializeSheet(
+    workersSheet,
+    "PRODUCTION BY WORKER",
+    ["Worker", "Bales", "Weight (kg)", "Article", "Period", "Open daily list"],
+    [33, 16, 18, 18, 25, 21]
+  );
+  initializeSheet(
+    dailySheet,
+    "DAILY BALE PRODUCTION",
+    ["Date", "Product name", "Qty", "Weight (kg)", "Month", "Open references"],
+    [18, 40, 14, 18, 18, 22]
+  );
+  initializeSheet(
+    referenceSheet,
+    "INDIVIDUAL BALE REFERENCES",
+    [
+      "Product",
+      "Worker",
+      "Month",
+      "Date",
+      "Reference number",
+      "Bale code",
+      "Qty",
+      "Weight (kg)",
+      "Status",
+      "Category",
+      "Grade",
+      "Location",
+    ],
+    [37, 30, 15, 17, 21, 18, 9, 16, 19, 22, 18, 26]
+  );
 
   const productPositions = new Map(products.map((product, index) => [product.productId, index]));
-  const sorted = [...bales].sort((a, b) =>
-    (productPositions.get(a.productId) ?? 99999) - (productPositions.get(b.productId) ?? 99999) ||
-    a.workerId - b.workerId ||
-    b.date.localeCompare(a.date) ||
-    a.referenceNumber.localeCompare(b.referenceNumber)
+  const sorted = [...bales].sort(
+    (a, b) =>
+      (productPositions.get(a.productId) ?? 99999) - (productPositions.get(b.productId) ?? 99999) ||
+      a.workerId - b.workerId ||
+      b.date.localeCompare(a.date) ||
+      a.referenceNumber.localeCompare(b.referenceNumber)
   );
 
   const baleReferenceAnchor = new Map<string, number>();
@@ -173,15 +204,27 @@ export function buildProductionDrilldownSheets(
     const key = referenceDateKey(bale.productId, bale.workerId, bale.date);
     if (!baleReferenceAnchor.has(key)) baleReferenceAnchor.set(key, referenceSheet.rowCount + 1);
     const row = referenceSheet.addRow([
-      bale.productName, bale.workerName, bale.month, bale.date, bale.referenceNumber,
-      bale.baleCode, 1, Number(bale.weightKg), bale.status, bale.category, bale.grade, bale.locationName,
+      bale.productName,
+      bale.workerName,
+      bale.month,
+      bale.date,
+      bale.referenceNumber,
+      bale.baleCode,
+      1,
+      Number(bale.weightKg),
+      bale.status,
+      bale.category,
+      bale.grade,
+      bale.locationName,
     ]);
     // The detailed worksheet is intentionally lightly styled for large exports.
     row.getCell(7).numFmt = numberFormat;
     row.getCell(8).numFmt = weightFormat;
   }
-  referenceSheet.autoFilter = { from: { row: 3, column: 1 },
-    to: { row: Math.max(3, referenceSheet.rowCount), column: 12 } };
+  referenceSheet.autoFilter = {
+    from: { row: 3, column: 1 },
+    to: { row: Math.max(3, referenceSheet.rowCount), column: 12 },
+  };
 
   const byProduct = new Map<number, MonthlyProductionExportBale[]>();
   for (const bale of sorted) {
@@ -202,9 +245,15 @@ export function buildProductionDrilldownSheets(
       const workerGroups = groupedByWorker(forPeriod);
       for (const [workerId, workerBales] of workerGroups) {
         const key = workerPeriodKey(product.productId, workerId, period);
-        const anchor = section(dailySheet, product.name + " • " + workerBales[0].workerName +
-          " • " + (period === ALL ? "All selected months" : monthLabels[months.indexOf(period)]),
-        7 + productIndex);
+        const anchor = section(
+          dailySheet,
+          product.name +
+            " • " +
+            workerBales[0].workerName +
+            " • " +
+            (period === ALL ? "All selected months" : monthLabels[months.indexOf(period)]),
+          7 + productIndex
+        );
         dailyAnchors.set(key, anchor);
         const daily = new Map<string, MonthlyProductionExportBale[]>();
         for (const bale of workerBales) {
@@ -213,7 +262,14 @@ export function buildProductionDrilldownSheets(
           daily.set(bale.date, items);
         }
         for (const [date, items] of [...daily.entries()].sort((a, b) => b[0].localeCompare(a[0]))) {
-          const row = dailySheet.addRow([date, product.name, items.length, sumWeight(items), items[0].month, "View bales"]);
+          const row = dailySheet.addRow([
+            date,
+            product.name,
+            items.length,
+            sumWeight(items),
+            items[0].month,
+            "View bales",
+          ]);
           styleDataRow(dailySheet, row.number);
           const refRow = baleReferenceAnchor.get(referenceDateKey(product.productId, workerId, date));
           if (refRow == null) throw new Error("Unable to locate bale details for " + date);
@@ -237,15 +293,21 @@ export function buildProductionDrilldownSheets(
     for (const period of periods) {
       const forPeriod = period === ALL ? productBales : productBales.filter((bale) => bale.month === period);
       const matrixCellRow = 7 + productIndex;
-      const anchor = section(workersSheet, product.name + " • " +
-        (period === ALL ? "All selected months" : monthLabels[months.indexOf(period)]), matrixCellRow);
+      const anchor = section(
+        workersSheet,
+        product.name + " • " + (period === ALL ? "All selected months" : monthLabels[months.indexOf(period)]),
+        matrixCellRow
+      );
       matrixAnchors.set(matrixPeriodKey(product.productId, period), anchor);
       for (const [workerId, workerBales] of groupedByWorker(forPeriod)) {
         const destination = dailyAnchors.get(workerPeriodKey(product.productId, workerId, period));
         if (destination == null) throw new Error("Missing worker daily summary");
         const row = workersSheet.addRow([
-          workerBales[0].workerName, workerBales.length, sumWeight(workerBales),
-          product.articleCode, period === ALL ? "All selected months" : monthLabels[months.indexOf(period)],
+          workerBales[0].workerName,
+          workerBales.length,
+          sumWeight(workerBales),
+          product.articleCode,
+          period === ALL ? "All selected months" : monthLabels[months.indexOf(period)],
           "View daily production",
         ]);
         styleDataRow(workersSheet, row.number);
@@ -257,7 +319,6 @@ export function buildProductionDrilldownSheets(
         row.getCell(3).numFmt = weightFormat;
       }
       subtotal(workersSheet, "TOTAL", forPeriod.length, sumWeight(forPeriod));
-
     }
   }
 
@@ -267,4 +328,3 @@ export function buildProductionDrilldownSheets(
   }
   return matrixAnchors;
 }
-

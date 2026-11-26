@@ -10989,15 +10989,15 @@
       "kind": "assembled-sql-text",
       "context": "latestGroundScanItemsSql",
       "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "groundScanReferenceKeySql(\"g.reference_number\")",
-          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) returns upper(btrim(translate(column, groundScanFormatMarks, ''), groundScanTrimCharacters)); column is typed as the literal union \"reference_number\" | \"g.reference_number\", and both marks/trim sets are module String.raw constants (lines 18-19).",
-          "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression."
+          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"g.reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"g.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
-      "reason": "The listing uses the fixed canonical reference expression for partitioning, projection, and the bale join. The location predicate selects between two SQL literals. The company ID and optional location ID are bound parameters."
+      "reason": "Ground Scan reference-key expression is code-owned SQL built from literals; companyId and locVal are bound as $1/$2 by listLatestGroundScanItems, and the locVal branch only selects between the literals \"g.location_id IS NULL\" and \"g.location_id = $2\"."
     },
     {
       "id": "04348ca09e853dbb4a0b",
@@ -11005,15 +11005,15 @@
       "kind": "query-text",
       "context": "findGroundScanByReference",
       "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "groundScanReferenceKeySql(\"reference_number\")",
-          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) returns upper(btrim(translate(column, groundScanFormatMarks, ''), groundScanTrimCharacters)); column is typed as the literal union \"reference_number\" | \"g.reference_number\", and both marks/trim sets are module String.raw constants (lines 18-19).",
-          "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression."
+          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
-      "reason": "Duplicate-scan lookup compares the canonical reference key to a bound parameter; the key expression is built only from a literal column name and code-owned constants. The location predicate is one of two literals chosen by locVal === null, and companyId, the reference and locVal are bound parameters."
+      "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."
     }
   ]
 }

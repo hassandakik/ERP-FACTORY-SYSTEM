@@ -25,7 +25,7 @@ describe("Factory Dispatch Phase 9 — order-wide reporting, immutable history a
     expect(routes).toContain("state.companyId");
     expect(data).toContain("co.company_id=${companyId} AND co.id=${orderId}");
     expect(data).toContain("f.company_id=${companyId} AND f.order_id=${orderId}");
-    expect(routes).toContain('["admin","owner","developer"]');
+    expect(routes).toContain('["admin", "owner", "developer"]');
     expect(routes).toContain("REPEATABLE READ, READ ONLY");
   });
   it("clearly distinguishes physical bales, posted trip receivables, final invoice and manually generated ERP PO", () => {
