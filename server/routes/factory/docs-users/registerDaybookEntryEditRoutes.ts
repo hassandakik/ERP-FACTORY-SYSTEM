@@ -4,6 +4,7 @@ import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
+import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -101,6 +102,8 @@ export function registerDaybookEntryEditRoutes(app: Express) {
           const realVoucherId = Math.abs(rawEntryId);
           const [sourceVoucher] = await db.select().from(vouchers).where(eq(vouchers.id, realVoucherId));
           if (!sourceVoucher) return res.status(404).json({ message: "Source voucher not found" });
+          const blockedReason = voucherMutationBlockReason(sourceVoucher);
+          if (blockedReason) return res.status(409).json({ message: blockedReason });
 
           const voucherTxTypeMap: Record<string, string> = {
             Payment: "PAYMENT",
@@ -142,6 +145,14 @@ export function registerDaybookEntryEditRoutes(app: Express) {
             .from(factoryDaybookEntries)
             .where(and(eq(factoryDaybookEntries.id, rawEntryId), eq(factoryDaybookEntries.companyId, companyId)));
           if (!found) return res.status(404).json({ message: "Daybook entry not found" });
+          if (found.referenceTable === "vouchers" && found.referenceId) {
+            const [sourceVoucher] = await db
+              .select()
+              .from(vouchers)
+              .where(and(eq(vouchers.id, found.referenceId), eq(vouchers.companyId, companyId)));
+            const blockedReason = sourceVoucher ? voucherMutationBlockReason(sourceVoucher) : null;
+            if (blockedReason) return res.status(409).json({ message: blockedReason });
+          }
           existing = found;
           realEntryId = rawEntryId;
         }

@@ -104,6 +104,21 @@ describe("exact voucher reversal", () => {
     ).toThrow(/different company/i);
   });
 
+  it.each(["RENT-20261111-c65f33b24019919aa007", "ADV-REC-20261111-c65f33b24019919aa007"])(
+    "refuses a standalone exact reversal of rental voucher %s",
+    (voucherNumber) => {
+      expect(() =>
+        buildExactVoucherReversal({
+          companyId: 7,
+          originalVoucherId: 91,
+          original: { ...original, voucher: { ...original.voucher, voucherNumber } },
+          reversalVoucherNumber: "REV-91",
+          reversalDate: "2026-08-13",
+        })
+      ).toThrow(/Rentals > Payments/);
+    }
+  );
+
   it("forbids reversal-of-reversal chains", () => {
     expect(() =>
       buildExactVoucherReversal({
