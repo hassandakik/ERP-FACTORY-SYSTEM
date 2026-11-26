@@ -7,6 +7,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { downloadFromUrl } from "@/lib/exportFile";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ShippingDocument } from "../types";
@@ -136,6 +137,21 @@ export function DocumentsModal({
     }
   }
 
+  async function handleDownloadDoc(doc: ShippingDocument) {
+    try {
+      await downloadFromUrl(doc.fileUrl, {
+        fileName: doc.originalName || doc.fileName || doc.displayName || "document",
+        preferLocalFileName: true,
+      });
+    } catch (error) {
+      toast({
+        title: "Could not download file",
+        description: error instanceof Error ? error.message : "Download failed",
+        variant: "destructive",
+      });
+    }
+  }
+
   function fmtSize(bytes: number | null) {
     if (!bytes) return "—";
     if (bytes < 1024) return `${bytes} B`;
@@ -156,6 +172,7 @@ export function DocumentsModal({
       deleteMutation={deleteMutation}
       fmtSize={fmtSize}
       handleViewDoc={handleViewDoc}
+      handleDownloadDoc={handleDownloadDoc}
       fileInputRef={fileInputRef}
       handleFileSelect={handleFileSelect}
       pendingFile={pendingFile}

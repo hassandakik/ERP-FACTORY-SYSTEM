@@ -8,6 +8,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
+import { getOrCreateLedgerAccount } from "../_helpers";
 import { requireAuth } from "../../../auth";
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { factorySuppliers, factoryDaybookEntries } from "@shared/schema";
@@ -90,6 +91,43 @@ export function registerFactoryContainerUpdateRoutes(app: Express) {
         const input = await prepareFactoryContainerUpdate({ req, res });
         if (input.done) return input.value;
         const { updateData, companyId, id } = input;
+        if (input.b.supplierId !== undefined && input.b.commissionSupplierId === undefined) {
+          const [supplier] = updateData.supplierId
+            ? await db
+                .select({ parentId: factorySuppliers.parentId })
+                .from(factorySuppliers)
+                .where(and(eq(factorySuppliers.id, updateData.supplierId), eq(factorySuppliers.companyId, companyId)))
+            : [];
+          if (updateData.supplierId && !supplier) {
+            return res.status(400).json({ message: "Purchase supplier must belong to this company." });
+          }
+          updateData.commissionSupplierId = supplier?.parentId ?? null;
+          input.b.commissionSupplierId = updateData.commissionSupplierId;
+        }
+        if (
+          input.b.commissionSupplierId !== undefined &&
+          updateData.commissionSupplierId !== input.existing.commissionSupplierId
+        ) {
+          const [recipient] = updateData.commissionSupplierId
+            ? await db
+                .select({ id: factorySuppliers.id, name: factorySuppliers.name })
+                .from(factorySuppliers)
+                .where(and(eq(factorySuppliers.id, updateData.commissionSupplierId), eq(factorySuppliers.companyId, companyId)))
+            : [];
+          if (updateData.commissionSupplierId && !recipient) {
+            return res.status(400).json({ message: "Commission recipient must belong to this company." });
+          }
+          updateData.commissionAccountId =
+            recipient && toMoney(updateData.commissionAmount ?? input.existing.commissionAmount).gt(0)
+              ? await getOrCreateLedgerAccount(
+                  companyId,
+                  "COMM_SUP_" + recipient.id,
+                  "Commission Payable - " + recipient.name,
+                  "LIABILITY"
+                )
+              : null;
+          input.b.commissionAccountId = updateData.commissionAccountId;
+        }
         const plan = await planFactoryContainerUpdateSync({ input, res });
         if (plan.done) return plan.value;
 

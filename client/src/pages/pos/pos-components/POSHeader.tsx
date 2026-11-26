@@ -96,7 +96,7 @@ export function POSHeader({
   const showSeasonalArtwork =
     settingQuery.data?.enabled === true && (settingQuery.data?.visuals?.effects.gifts ?? true);
 
-  return (
+  const desktopHeader = (
     <div className="hidden px-4 pt-4 lg:block" data-pos-desktop-header="true">
       <PosSaleHeader
         title={editVoucherId ? "Edit Transaction" : "Point of Sale"}
@@ -223,5 +223,26 @@ export function POSHeader({
         }
       />
     </div>
+  );
+
+  return (
+    <>
+      {!editVoucherId && onOpenDraftDialog && (
+        <div className="shrink-0 px-3 pt-3 lg:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full gap-2"
+            onClick={onOpenDraftDialog}
+            aria-haspopup="dialog"
+            data-testid="button-mobile-load-draft"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Saved Drafts ({drafts.length})
+          </Button>
+        </div>
+      )}
+      {desktopHeader}
+    </>
   );
 }
