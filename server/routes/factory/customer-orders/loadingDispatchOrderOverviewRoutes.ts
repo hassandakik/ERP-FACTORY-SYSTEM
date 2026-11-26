@@ -81,13 +81,11 @@ function fail(res: Response, error: unknown) {
     return res.status(400).json({ code: error.message, message: "Invalid pagination cursor or page limit" });
   }
   if (["42P01", "42703"].includes(String((error as { code?: string } | null)?.code))) {
-    return res
-      .status(503)
-      .json({
-        code: "DISPATCH_REPORT_SQL_PENDING",
-        message:
-          "One or more dispatch report schema migrations are not installed; run the final TablePlus SQL before using financial reports.",
-      });
+    return res.status(503).json({
+      code: "DISPATCH_REPORT_SQL_PENDING",
+      message:
+        "One or more dispatch report schema migrations are not installed; run the final TablePlus SQL before using financial reports.",
+    });
   }
   logger.error("Factory dispatch order reporting failed", { error });
   return res
