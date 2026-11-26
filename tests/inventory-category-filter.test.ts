@@ -1,8 +1,16 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import express, { type NextFunction, type Request, type Response } from "express";
+import request from "supertest";
 import { db } from "../server/db";
 import { getInventoryPage } from "../server/routes/inventory/inventoryQueryService";
+import { registerCommonInventoryPerformanceRoutes } from "../server/routes/location/commonInventoryPerformanceRoutes";
+import { registerInventoryListRoutes } from "../server/routes/inventory/inventoryListRoutes";
 import { companies, inventory, locations, stockCategories, stockItems } from "../shared/schema";
+
+vi.mock("../server/auth", () => ({
+  requireAuth: (_req: Request, _res: Response, next: NextFunction) => next(),
+}));
 
 const runId = `icf-${Date.now()}`;
 let companyId = 0;
@@ -77,6 +85,36 @@ afterAll(async () => {
 });
 
 describe("View All Stock inventory category metadata", () => {
+  it("returns category metadata through the paginated HTTP route used by View All Stock", async () => {
+    const app = express();
+    app.use((req, _res, next) => {
+      Object.assign(req, { session: { currentCompanyId: companyId }, user: { role: "Admin" } });
+      next();
+    });
+    // Match application registration order: the performance route handles
+    // requests with page before the generic inventory route is reached.
+    registerCommonInventoryPerformanceRoutes(app);
+    registerInventoryListRoutes(app);
+
+    const response = await request(app).get("/api/inventory?page=1&pageSize=5000").expect(200);
+    expect(response.body.pageSize).toBe(5000);
+    expect(response.body.total).toBe(4);
+    expect(response.body.data).toMatchObject([
+      { stockItemId: firstItemId, categoryId, categoryName: "SUMMER #1", locationName: "Location A" },
+      { stockItemId: firstItemId, categoryId, categoryName: "SUMMER #1", locationName: "Location B" },
+      { stockItemId: secondItemId, categoryId: secondCategoryId, categoryName: "SUMMER #2" },
+      { stockItemId: uncategorizedItemId, categoryId: null, categoryName: null },
+    ]);
+    expect(response.body.data.map((row: { quantity: string }) => Number(row.quantity))).toEqual([3, 4, 5, 6]);
+
+    const second = await request(app).get("/api/inventory?page=2&pageSize=2").expect(200);
+    expect(second.body.totalPages).toBe(2);
+    expect(second.body.data).toMatchObject([
+      { stockItemId: secondItemId, categoryId: secondCategoryId, categoryName: "SUMMER #2" },
+      { stockItemId: uncategorizedItemId, categoryId: null, categoryName: null },
+    ]);
+  });
+
   it("returns the assigned category for each location and keeps uncategorized stock on subsequent pages", async () => {
     const first = await getInventoryPage(companyId, { page: 1, pageSize: 2 });
     const second = await getInventoryPage(companyId, { page: 2, pageSize: 2 });

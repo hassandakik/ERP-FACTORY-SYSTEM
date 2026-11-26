@@ -89,7 +89,7 @@ requireText(accounts, "analyticsProfile ? Promise.resolve([]) : storage.getAllEm
 // The non-analytics branch may add its own skips (factory/properties companies
 // load no suppliers), so check that analytics short-circuits before the load.
 assert(
-  /analyticsProfile\s*\?\s*Promise\.resolve\(\[\]\)\s*:[^,;]*?storage\.getAllSuppliers\(\)/.test(accounts),
+  /(?:\[|,)\s*analyticsProfile\s*\?\s*Promise\.resolve\(\[\]\)\s*:[^,;]*?storage\.getAllSuppliers\(\)/.test(accounts),
   "Analytics must skip supplier account loading."
 );
 

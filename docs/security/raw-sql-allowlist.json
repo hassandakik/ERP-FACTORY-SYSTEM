@@ -10448,7 +10448,7 @@
           "validation": "A compile-time literal column name plus two code-owned constants; no request value can reach the expression."
         }
       ],
-      "reason": "Ground Scan latest-per-reference listing partitions by the canonical reference key; every interpolated piece is a literal or code-owned constant and all values are bound parameters. The location predicate is one of two literals chosen by locVal === null, and companyId, the reference and locVal are bound parameters."
+      "reason": "The listing uses the fixed canonical reference expression for partitioning, projection, and the bale join. The location predicate selects between two SQL literals. The company ID and optional location ID are bound parameters."
     },
     {
       "id": "04348ca09e853dbb4a0b",
