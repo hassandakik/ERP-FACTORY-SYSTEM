@@ -90,6 +90,7 @@ const FACTORY_COMPANY_PREFIXES = new Set([
   "ordfin",
   "p19af",
   "pcfactreq",
+  "pcfacte2",
 ]);
 
 function testCompanyType(prefix: string): "erp" | "factory" {
