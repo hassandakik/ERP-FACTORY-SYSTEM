@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryDaybookFiltersModel.ts
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
@@ -18,6 +18,10 @@ import { formatTxType } from "./daybookUtils";
 import { loadFactoryDaybookState } from "./daybookUiState";
 import { shiftPeriod } from "./daybookUtils";
 
+const useView = scopedHistoryViewState("factory-daybook");
+type StatusFilter = "all" | "exclude" | "only";
+const defaultPeriod = (): PeriodFilterValue => getDefaultPeriodValue("today");
+
 export function useFactoryDaybookFilterState() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();
@@ -36,25 +40,22 @@ export function useFactoryDaybookFilterState() {
   // post-mount useEffect) so the very first query fires once, with the right
   // dates/filters — never "today" followed immediately by a second, wider fetch.
   const initialDaybookStateRef = useRef<FactoryDaybookUIState | null>(loadFactoryDaybookState());
-  const [periodFilter, setPeriodFilter] = useHistoryViewState<PeriodFilterValue>("factory-daybook:periodFilter", 
-    () => initialDaybookStateRef.current?.periodFilter || getDefaultPeriodValue("today")
-  );
+  const saved = initialDaybookStateRef.current;
+  const [periodFilter, setPeriodFilter] = useView("periodFilter", () => saved?.periodFilter || defaultPeriod());
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
-  const [txTypeFilter, setTxTypeFilter] = useHistoryViewState("factory-daybook:txTypeFilter", () => initialDaybookStateRef.current?.txTypeFilter || "ALL");
-  const [currencyFilter, setCurrencyFilter] = useHistoryViewState("factory-daybook:currencyFilter", () => initialDaybookStateRef.current?.currencyFilter || "ALL");
-  const [statusFilter, setStatusFilter] = useHistoryViewState<"all" | "exclude" | "only">("factory-daybook:statusFilter", 
-    () => (initialDaybookStateRef.current?.statusFilter as "all" | "exclude" | "only") || "all"
-  );
-  const [searchQuery, setSearchQuery] = useHistoryViewState("factory-daybook:searchQuery", () => initialDaybookStateRef.current?.searchQuery || "");
-  const [minAmount, setMinAmount] = useHistoryViewState("factory-daybook:minAmount", () => initialDaybookStateRef.current?.minAmount || "");
-  const [maxAmount, setMaxAmount] = useHistoryViewState("factory-daybook:maxAmount", () => initialDaybookStateRef.current?.maxAmount || "");
+  const [txTypeFilter, setTxTypeFilter] = useView("txTypeFilter", () => saved?.txTypeFilter || "ALL");
+  const [currencyFilter, setCurrencyFilter] = useView("currencyFilter", () => saved?.currencyFilter || "ALL");
+  const [statusFilter, setStatusFilter] = useView("statusFilter", () => (saved?.statusFilter as StatusFilter) || "all");
+  const [searchQuery, setSearchQuery] = useView("searchQuery", () => saved?.searchQuery || "");
+  const [minAmount, setMinAmount] = useView("minAmount", () => saved?.minAmount || "");
+  const [maxAmount, setMaxAmount] = useView("maxAmount", () => saved?.maxAmount || "");
   const [sortOrder] = useState<"asc" | "desc">(() => initialDaybookStateRef.current?.sortOrder || "desc");
   // searchQuery filters client-side only (not part of the query key below), but debounce
   // it anyway so rapid typing doesn't thrash the derived filteredEntries memo on large lists.
   const debouncedSearchQuery = useDebounce(searchQuery, 250);
 
   // ── View/UX state ─────────────────────────────────────────────────────────
-  const [expandedRowKey, setExpandedRowKey] = useHistoryViewState<string | null>("factory-daybook:expandedRowKey", null);
+  const [expandedRowKey, setExpandedRowKey] = useView<string | null>("expandedRowKey", null);
   const [selectedRowId] = useState<string | null>(null);
   const scrollYRef = useRef(0);
 
@@ -78,7 +79,7 @@ export function useFactoryDaybookFilterState() {
   const startDate = periodFilter.fromDate;
   const endDate = periodFilter.toDate;
 
-  const stepPeriod = useCallback((days: number) => setPeriodFilter((prev) => shiftPeriod(prev, days)), [setPeriodFilter]);
+  const stepPeriod = useCallback((days: number) => setPeriodFilter((p) => shiftPeriod(p, days)), [setPeriodFilter]);
 
   // ── Keyboard date navigation ("-" / "+") ─────────────────────────────────
   useDaybookDayKeys(stepPeriod);

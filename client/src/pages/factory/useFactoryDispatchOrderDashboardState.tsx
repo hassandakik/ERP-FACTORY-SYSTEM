@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx to keep that module under the source-size cap.
 import { useMemo, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -17,6 +17,8 @@ import {
   type Source,
 } from "./FactoryDispatchOrderDashboardTypes";
 
+const useView = scopedHistoryViewState("factory-dispatch-dashboard");
+
 export function useFactoryDispatchOrderDashboardState({
   orderId,
   companyId,
@@ -25,11 +27,11 @@ export function useFactoryDispatchOrderDashboardState({
   onPhysicalReport,
 }: Props) {
   const { formatDisplayDateTime } = useDateFormat();
-  const [section, setSection] = useHistoryViewState<Section>("factory-dispatch-dashboard:section", "TRIPS");
-  const [source, setSource] = useHistoryViewState<Source>("factory-dispatch-dashboard:source", "ALL");
-  const [filterTrip, setFilterTrip] = useHistoryViewState("factory-dispatch-dashboard:filterTrip", "ALL");
-  const [search, setSearch] = useHistoryViewState("factory-dispatch-dashboard:search", "");
-  const [expanded, setExpanded] = useHistoryViewState<string | null>("factory-dispatch-dashboard:expanded", null);
+  const [section, setSection] = useView<Section>("section", "TRIPS");
+  const [source, setSource] = useView<Source>("source", "ALL");
+  const [filterTrip, setFilterTrip] = useView("filterTrip", "ALL");
+  const [search, setSearch] = useView("search", "");
+  const [expanded, setExpanded] = useView<string | null>("expanded", null);
   const base = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-overview";
   const { toast } = useToast();
   const [exportingExcel, setExportingExcel] = useState(false);

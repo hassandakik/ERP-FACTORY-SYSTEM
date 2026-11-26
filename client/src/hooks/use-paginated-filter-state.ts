@@ -77,7 +77,9 @@ export function usePaginatedFilterState<T extends Record<string, unknown>>({
   const defaults = defaultsRef.current;
 
   const [activeStorageKey, setActiveStorageKey] = useState(storageKey);
-  const [filters, setFiltersState] = useHistoryViewState<T>(`paginated:${storageKey ?? "default"}:filters`, () => readPersistedFilters(storageKey, defaults));
+  const [filters, setFiltersState] = useHistoryViewState<T>(`paginated:${storageKey ?? "default"}:filters`, () =>
+    readPersistedFilters(storageKey, defaults)
+  );
   const [page, setPage] = useHistoryViewState(`paginated:${storageKey ?? "default"}:page`, initialPage);
 
   useEffect(() => {

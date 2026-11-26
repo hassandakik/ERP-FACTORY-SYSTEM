@@ -20,8 +20,11 @@ function regions(main: HTMLElement): Map<string, HTMLElement> {
   const result = new Map<string, HTMLElement>([["main", main]]);
   const counts = new Map<string, number>();
   for (const node of main.querySelectorAll<HTMLElement>(REGION_SELECTOR)) {
-    const base = node.getAttribute("data-history-scroll-region") ??
-      node.getAttribute("data-testid") ?? node.getAttribute("aria-label") ?? "table";
+    const base =
+      node.getAttribute("data-history-scroll-region") ??
+      node.getAttribute("data-testid") ??
+      node.getAttribute("aria-label") ??
+      "table";
     const index = counts.get(base) ?? 0;
     counts.set(base, index + 1);
     if (visible(node)) result.set(`${base}:${index}`, node);
@@ -34,24 +37,50 @@ function ownedRows(node: HTMLElement): HTMLElement[] {
     if (row.getAttribute("aria-hidden") === "true" || !visible(row)) return false;
     const nested = row.closest(REGION_SELECTOR);
     // Page-scrolling tables may have a horizontal wrapper without vertical overflow.
-    return !nested || nested === node || (node.id === "main-content" &&
-      nested instanceof HTMLElement && nested.scrollHeight <= nested.clientHeight + 1);
+    return (
+      !nested ||
+      nested === node ||
+      (node.id === "main-content" && nested instanceof HTMLElement && nested.scrollHeight <= nested.clientHeight + 1)
+    );
   });
 }
 
 export function captureWorkspaceScroll(main: HTMLElement): ScrollRegionSnapshot[] {
-  return Array.from(regions(main)).slice(0, 80).map(([key, node]) => {
-    const bounds = node.getBoundingClientRect();
-    const row = ownedRows(node).find((candidate) => {
-      const rect = candidate.getBoundingClientRect();
-      return rect.bottom > bounds.top && rect.top < bounds.bottom;
+  return Array.from(regions(main))
+    .slice(0, 80)
+    .map(([key, node]) => {
+      const bounds = node.getBoundingClientRect();
+      const row = ownedRows(node).find((candidate) => {
+        const rect = candidate.getBoundingClientRect();
+        return rect.bottom > bounds.top && rect.top < bounds.bottom;
+      });
+      const id = row && rowKey(row);
+      return {
+        key,
+        top: node.scrollTop,
+        left: node.scrollLeft,
+        ...(id && row ? { anchor: { key: id, offset: row.getBoundingClientRect().top - bounds.top } } : {}),
+      };
     });
-    const id = row && rowKey(row);
-    return {
-      key, top: node.scrollTop, left: node.scrollLeft,
-      ...(id && row ? { anchor: { key: id, offset: row.getBoundingClientRect().top - bounds.top } } : {}),
-    };
-  });
+}
+
+const differs = (a: number, b: number) => Math.abs(a - b) > 1;
+
+/** Returns whether the region already sits at its saved record/pixel position. */
+function restoreRegion(node: HTMLElement, saved: ScrollRegionSnapshot): boolean {
+  node.scrollLeft = saved.left;
+  const anchor = saved.anchor;
+  const row = anchor && ownedRows(node).find((candidate) => rowKey(candidate) === anchor.key);
+  let settled: boolean;
+  if (row && anchor) {
+    const delta = row.getBoundingClientRect().top - node.getBoundingClientRect().top - anchor.offset;
+    settled = !differs(delta, 0);
+    if (!settled) node.scrollTop += delta;
+  } else {
+    if (differs(node.scrollTop, saved.top)) node.scrollTop = saved.top;
+    settled = !anchor && !differs(node.scrollTop, saved.top);
+  }
+  return settled && !differs(node.scrollLeft, saved.left);
 }
 
 /** Apply pixels first to materialize virtual rows; refine to the record on a later pass. */
@@ -60,18 +89,8 @@ export function restoreWorkspaceScroll(main: HTMLElement, snapshots: ScrollRegio
   let ready = true;
   for (const saved of snapshots) {
     const node = available.get(saved.key);
-    if (!node) { ready = false; continue; }
-    node.scrollLeft = saved.left;
-    const row = saved.anchor && ownedRows(node).find((candidate) => rowKey(candidate) === saved.anchor?.key);
-    if (row && saved.anchor) {
-      const delta = row.getBoundingClientRect().top - node.getBoundingClientRect().top - saved.anchor.offset;
-      if (Math.abs(delta) > 1) node.scrollTop += delta;
-      if (Math.abs(delta) > 1) ready = false;
-    } else {
-      if (Math.abs(node.scrollTop - saved.top) > 1) node.scrollTop = saved.top;
-      if (saved.anchor || Math.abs(node.scrollTop - saved.top) > 1) ready = false;
-    }
-    if (Math.abs(node.scrollLeft - saved.left) > 1) ready = false;
+    const settled = node ? restoreRegion(node, saved) : false;
+    ready = ready && settled;
   }
   return ready;
 }

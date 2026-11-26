@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./StockOTW.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo, useState } from "react";
@@ -16,6 +16,8 @@ import {
   type StockOtwWirePayload,
 } from "@/lib/stockOtwWirePayload";
 
+const useView = scopedHistoryViewState("stock-otw");
+
 export function useStockOTWContentState({
   showCombined,
   onToggleCombined,
@@ -26,11 +28,11 @@ export function useStockOTWContentState({
   const { formatAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
   const isSupplierPartner = selectedCompany?.companyType === "supplier_partner";
-  const [searchTerm, setSearchTerm] = useHistoryViewState("stock-otw:searchTerm", "");
-  const [selectedGrade, setSelectedGrade] = useHistoryViewState<string>("stock-otw:selectedGrade", "all");
-  const [selectedCategory, setSelectedCategory] = useHistoryViewState<string[]>("stock-otw:selectedCategory", []);
-  const [selectedSupplier, setSelectedSupplier] = useHistoryViewState<string[]>("stock-otw:selectedSupplier", []);
-  const [expandedItems, setExpandedItems] = useHistoryViewState<Set<string>>("stock-otw:expandedItems", new Set());
+  const [searchTerm, setSearchTerm] = useView("searchTerm", "");
+  const [selectedGrade, setSelectedGrade] = useView<string>("selectedGrade", "all");
+  const [selectedCategory, setSelectedCategory] = useView<string[]>("selectedCategory", []);
+  const [selectedSupplier, setSelectedSupplier] = useView<string[]>("selectedSupplier", []);
+  const [expandedItems, setExpandedItems] = useView("expandedItems", new Set<string>());
   const [isExporting, setIsExporting] = useState(false);
 
   const {

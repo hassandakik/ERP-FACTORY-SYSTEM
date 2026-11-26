@@ -23,68 +23,70 @@ function hasAnyOpenDialog(): boolean {
       '[role="combobox"][aria-expanded="true"], ' +
       '[data-radix-popper-content-wrapper] [data-state="open"], ' +
       '[data-radix-select-viewport]:not([data-state="closed"]), ' +
-      '[cmdk-dialog]:not([hidden])'
+      "[cmdk-dialog]:not([hidden])"
   );
 }
 
 function activeHandler(priority: EscapePriority): RegisteredHandler | undefined {
-  return escapeHandlers
-    .filter((handler) => handler.priority === priority)
-    .sort((a, b) => b.order - a.order)[0];
+  return escapeHandlers.filter((handler) => handler.priority === priority).sort((a, b) => b.order - a.order)[0];
+}
+
+function consumeEscape(event: KeyboardEvent, callback?: EscapeHandler): true {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  callback?.();
+  return true;
+}
+
+function isIgnoredEscape(event: KeyboardEvent): boolean {
+  return event.key !== "Escape" || event.defaultPrevented || event.repeat || event.isComposing;
+}
+
+function focusedEditableElement(): HTMLElement | null {
+  const activeElement = document.activeElement as HTMLElement | null;
+  if (!activeElement) return null;
+  const editableTag = ["INPUT", "TEXTAREA", "SELECT"].includes(activeElement.tagName);
+  return editableTag || activeElement.isContentEditable ? activeElement : null;
+}
+
+function isBackGuardActive(): boolean {
+  return typeof window.__escBackGuard === "function" && window.__escBackGuard();
+}
+
+/** Returns true when the event has been fully resolved by a layer or guard step. */
+function resolveLayerOrGuard(event: KeyboardEvent, app: RegisteredHandler | undefined): boolean {
+  // Inline detail panels must close before a route is left.
+  const layer = activeHandler("layer");
+  if (layer) return consumeEscape(event, layer.callback);
+  // Never bypass the unsaved-edit confirmation with a direct history.back().
+  // The app handler owns the guard/confirmation flow.
+  if (!isBackGuardActive()) return false;
+  if (app) consumeEscape(event, app.callback);
+  return true;
 }
 
 function handleDocumentEscape(event: KeyboardEvent) {
-  if (event.key !== "Escape" || event.defaultPrevented || event.repeat || event.isComposing) return;
-
   // The control that owns an open overlay must receive Escape first.
-  if (hasAnyOpenDialog()) return;
+  if (isIgnoredEscape(event) || hasAnyOpenDialog()) return;
 
-  const layer = activeHandler("layer");
-  // Inline detail panels must close before a route is left.
-  if (layer) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    layer.callback();
-    return;
-  }
-
-  // Never bypass the unsaved-edit confirmation with a direct history.back().
-  // The app handler owns the guard/confirmation flow.
   const app = activeHandler("app");
-  if (typeof window.__escBackGuard === "function" && window.__escBackGuard()) {
-    if (!app) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    app.callback();
-    return;
-  }
+  if (resolveLayerOrGuard(event, app)) return;
 
   // Exact ERP history remains the canonical route-back behavior.
   if (goBackToPreviousErpLocation()) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    consumeEscape(event);
     return;
   }
 
-  const activeElement = document.activeElement as HTMLElement | null;
-  if (
-    activeElement &&
-    (activeElement.tagName === "INPUT" ||
-      activeElement.tagName === "TEXTAREA" ||
-      activeElement.tagName === "SELECT" ||
-      activeElement.isContentEditable)
-  ) {
-    activeElement.blur();
-    event.preventDefault();
-    event.stopImmediatePropagation();
+  const editable = focusedEditableElement();
+  if (editable) {
+    editable.blur();
+    consumeEscape(event);
     return;
   }
 
   const fallback = activeHandler("page") ?? app;
-  if (!fallback) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  fallback.callback();
+  if (fallback) consumeEscape(event, fallback.callback);
 }
 
 function attachListener() {
@@ -104,10 +106,7 @@ function detachListenerWhenUnused() {
  * identity changes during rerenders. Use layer for inline detail views that
  * should close before navigating, and app for the root back fallback.
  */
-export function useEscapeBack(
-  onBack: (() => void) | null,
-  options: { priority?: EscapePriority } = {}
-) {
+export function useEscapeBack(onBack: (() => void) | null, options: { priority?: EscapePriority } = {}) {
   const callbackRef = useRef(onBack);
   callbackRef.current = onBack;
   const priority = options.priority ?? "page";

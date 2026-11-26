@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryPendingLoadings.tsx to keep that module under the source-size cap.
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -12,6 +12,8 @@ import { apiRequest, keyStartsWith } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { UNDO_TIMEOUT_MS, type PendingLoad, type Proforma, type UndoItem } from "./FactoryPendingLoadingsTypes";
 
+const useView = scopedHistoryViewState("factory-pending-loadings");
+
 export function useFactoryPendingLoadingsData() {
   const { formatDisplayDate } = useDateFormat();
   const [, navigate] = useLocation();
@@ -21,10 +23,10 @@ export function useFactoryPendingLoadingsData() {
   const canStartLoading = recordChanges.canCreate("POST", "/api/factory/customer-orders-loading");
   const [deleteTarget, setDeleteTarget] = useState<PendingLoad | null>(null);
   const [linkTarget, setLinkTarget] = useState<PendingLoad | null>(null);
-  const [collapsedCustomers, setCollapsedCustomers] = useHistoryViewState<Set<number>>("factory-pending-loadings:collapsedCustomers", new Set());
-  const [searchTerm, setSearchTerm] = useHistoryViewState("factory-pending-loadings:searchTerm", "");
-  const [customerFilter, setCustomerFilter] = useHistoryViewState("factory-pending-loadings:customerFilter", "all");
-  const [sortOrder, setSortOrder] = useHistoryViewState<"newest" | "oldest" | "bales">("factory-pending-loadings:sortOrder", "newest");
+  const [collapsedCustomers, setCollapsedCustomers] = useView("collapsedCustomers", new Set<number>());
+  const [searchTerm, setSearchTerm] = useView("searchTerm", "");
+  const [customerFilter, setCustomerFilter] = useView("customerFilter", "all");
+  const [sortOrder, setSortOrder] = useView<"newest" | "oldest" | "bales">("sortOrder", "newest");
 
   const toggleCustomer = (customerId: number) => {
     setCollapsedCustomers((prev) => {

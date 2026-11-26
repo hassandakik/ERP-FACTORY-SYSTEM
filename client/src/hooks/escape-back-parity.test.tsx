@@ -28,7 +28,6 @@ afterEach(() => {
 });
 
 describe("Escape / Back parity", () => {
-
   it("closes an inline layer before navigating ERP history", () => {
     const layer = vi.fn();
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});

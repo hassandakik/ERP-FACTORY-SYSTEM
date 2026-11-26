@@ -25,30 +25,31 @@ export function useErpScrollRestoration(currentLocation: string): void {
       }
     }
 
+    /** Returns true once restoration has settled (or nothing needs restoring). */
+    function restoreInto(main: HTMLElement): boolean {
+      if (!focused) {
+        main.focus({ preventScroll: true });
+        focused = true;
+      }
+      if (!snapshots) {
+        main.scrollTop = 0;
+        return true;
+      }
+      const ready = restoreWorkspaceScroll(main, snapshots);
+      if (!ready || main.querySelector('[aria-busy="true"], [data-state="loading"]')) {
+        stableSince = 0;
+        return false;
+      }
+      stableSince ||= performance.now();
+      return performance.now() - stableSince >= 500;
+    }
+
     function attempt() {
-      if (stopped || originalUrl !== window.location.href || performance.now() >= deadline) {
+      const expired = stopped || originalUrl !== window.location.href || performance.now() >= deadline;
+      const main = expired ? null : document.getElementById("main-content");
+      if (expired || (main && restoreInto(main))) {
         stop();
         return;
-      }
-      const main = document.getElementById("main-content");
-      if (main) {
-        if (!focused) {
-          main.focus({ preventScroll: true });
-          focused = true;
-        }
-        if (!snapshots) {
-          main.scrollTop = 0;
-          stop();
-          return;
-        }
-        const ready = restoreWorkspaceScroll(main, snapshots);
-        if (ready && !main.querySelector('[aria-busy="true"], [data-state="loading"]')) {
-          if (!stableSince) stableSince = performance.now();
-          if (performance.now() - stableSince >= 500) {
-            stop();
-            return;
-          }
-        } else stableSince = 0;
       }
       timer = window.setTimeout(() => {
         frame = window.requestAnimationFrame(attempt);

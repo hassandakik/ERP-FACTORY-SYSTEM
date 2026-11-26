@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./StockItemsView.tsx to keep that module under the source-size cap.
 import { SearchField } from "@/components/ui/search-field";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -6,10 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { useStockItems } from "./useStockItems";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
+const useView = scopedHistoryViewState("stock-items");
+
 export type StockItemsModel = ReturnType<typeof useStockItems>;
 
 export function useStockItemsViewState({ stockItems }: { stockItems: StockItemsModel }) {
-  const [viewMode, setViewMode] = useHistoryViewState<"list" | "grid">("stock-items:viewMode", "list");
+  const [viewMode, setViewMode] = useView<"list" | "grid">("viewMode", "list");
   const { selectedCompany } = useCompany();
   // View Only and Create Only roles cannot change existing stock items.
   const recordChanges = useExistingRecordChangeAccess();

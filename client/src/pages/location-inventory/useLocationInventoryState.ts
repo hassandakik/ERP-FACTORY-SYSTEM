@@ -1,6 +1,7 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef, useEffect } from "react";
+import { useUpdateEffect } from "@/hooks/use-update-effect";
 import { useLocation } from "@/contexts/LocationContext";
 import { queryClient } from "@/lib/queryClient";
 import { apiRequest } from "@/lib/queryClient";
@@ -14,6 +15,17 @@ import type {
   StockMovementPeriod,
 } from "./locationInventoryTypes";
 
+const useView = scopedHistoryViewState("erp-location-inventory");
+
+function invalidateLocationCatalog(): void {
+  queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+  // The full inventory query key already includes companyId — React Query
+  // uses a different cache entry automatically when the company changes,
+  // so no manual invalidation is needed here (it would only cause a
+  // redundant 1.2 MB refetch for every company switch).
+  queryClient.invalidateQueries({ queryKey: ["/api/stock-categories"] });
+}
+
 interface UseLocationInventoryStateParams {
   companyId: number | undefined;
   toast: (opts: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
@@ -26,25 +38,25 @@ export function useLocationInventoryState({ companyId, toast }: UseLocationInven
   // ─── Main view state ──────────────────────────────────────────────────────
   const [selectedLocationLocal, setSelectedLocationLocal] = useState<Location | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<StockGroupSummary | null>(null);
-  const [selectedRowIndex, setSelectedRowIndex] = useHistoryViewState<number>("erp-location-inventory:selectedRowIndex", 0);
-  const [viewAllItems, setViewAllItems] = useHistoryViewState<boolean>("erp-location-inventory:viewAllItems", false);
-  const [locationSearchTerm, setLocationSearchTerm] = useHistoryViewState("erp-location-inventory:locationSearchTerm", "");
-  const [groupSearchTerm, setGroupSearchTerm] = useHistoryViewState("erp-location-inventory:groupSearchTerm", "");
-  const [itemSearchTerm, setItemSearchTerm] = useHistoryViewState("erp-location-inventory:itemSearchTerm", "");
-  const [asOfDate, setAsOfDate] = useHistoryViewState<string>("erp-location-inventory:asOfDate", "");
-  const [fromDate, setFromDate] = useHistoryViewState<string>("erp-location-inventory:fromDate", "");
-  const [showNegativeStock, setShowNegativeStock] = useHistoryViewState("erp-location-inventory:showNegativeStock", false);
-  const [showZeroStock, setShowZeroStock] = useHistoryViewState("erp-location-inventory:showZeroStock", false);
-  const [negativeSearchTerm, setNegativeSearchTerm] = useHistoryViewState("erp-location-inventory:negativeSearchTerm", "");
-  const [showAllStock, setShowAllStock] = useHistoryViewState("erp-location-inventory:showAllStock", false);
-  const [allStockGroupFilter, setAllStockGroupFilter] = useHistoryViewState<string>("erp-location-inventory:allStockGroupFilter", "");
-  const [allStockSearchTerm, setAllStockSearchTerm] = useHistoryViewState("erp-location-inventory:allStockSearchTerm", "");
-  const [allStockLocationFilter, setAllStockLocationFilter] = useHistoryViewState<string>("erp-location-inventory:allStockLocationFilter", "");
-  const [allStockCategoryFilter, setAllStockCategoryFilter] = useHistoryViewState<string[]>("erp-location-inventory:allStockCategoryFilter", []);
-  const [itemCategoryFilter, setItemCategoryFilter] = useHistoryViewState<string[]>("erp-location-inventory:itemCategoryFilter", []);
-  const [groupCategoryFilter, setGroupCategoryFilter] = useHistoryViewState<string>("erp-location-inventory:groupCategoryFilter", "");
+  const [selectedRowIndex, setSelectedRowIndex] = useView<number>("selectedRowIndex", 0);
+  const [viewAllItems, setViewAllItems] = useView<boolean>("viewAllItems", false);
+  const [locationSearchTerm, setLocationSearchTerm] = useView("locationSearchTerm", "");
+  const [groupSearchTerm, setGroupSearchTerm] = useView("groupSearchTerm", "");
+  const [itemSearchTerm, setItemSearchTerm] = useView("itemSearchTerm", "");
+  const [asOfDate, setAsOfDate] = useView<string>("asOfDate", "");
+  const [fromDate, setFromDate] = useView<string>("fromDate", "");
+  const [showNegativeStock, setShowNegativeStock] = useView("showNegativeStock", false);
+  const [showZeroStock, setShowZeroStock] = useView("showZeroStock", false);
+  const [negativeSearchTerm, setNegativeSearchTerm] = useView("negativeSearchTerm", "");
+  const [showAllStock, setShowAllStock] = useView("showAllStock", false);
+  const [allStockGroupFilter, setAllStockGroupFilter] = useView<string>("allStockGroupFilter", "");
+  const [allStockSearchTerm, setAllStockSearchTerm] = useView("allStockSearchTerm", "");
+  const [allStockLocationFilter, setAllStockLocationFilter] = useView<string>("allStockLocationFilter", "");
+  const [allStockCategoryFilter, setAllStockCategoryFilter] = useView<string[]>("allStockCategoryFilter", []);
+  const [itemCategoryFilter, setItemCategoryFilter] = useView<string[]>("itemCategoryFilter", []);
+  const [groupCategoryFilter, setGroupCategoryFilter] = useView<string>("groupCategoryFilter", "");
   const tableRef = useRef<HTMLDivElement>(null);
-  const [allStockSelectedRowIndex, setAllStockSelectedRowIndex] = useHistoryViewState<number>("erp-location-inventory:allStockSelectedRowIndex", -1);
+  const [allStockSelectedRowIndex, setAllStockSelectedRowIndex] = useView<number>("allStockSelectedRowIndex", -1);
   const [stockMovementOpen, setStockMovementOpen] = useState(false);
   const [stockMovementItem, setStockMovementItem] = useState<StockMovementItem | null>(null);
   const [stockMovementPeriod, setStockMovementPeriod] = useState<StockMovementPeriod>(() =>
@@ -76,20 +88,16 @@ export function useLocationInventoryState({ companyId, toast }: UseLocationInven
   const [createLocationName, setCreateLocationName] = useState("");
 
   // ─── Company-change reset ─────────────────────────────────────────────────
-  useEffect(() => {
+  // Resets run only on an actual company switch, so a restored history visit keeps its browsing state.
+  useUpdateEffect(() => {
     setSelectedLocationLocal(null);
     setSelectedGroup(null);
     setViewAllItems(false);
     setLocationSearchTerm("");
     setGroupSearchTerm("");
     setItemSearchTerm("");
-    queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
-    // The full inventory query key already includes companyId — React Query
-    // uses a different cache entry automatically when the company changes,
-    // so no manual invalidation is needed here (it would only cause a
-    // redundant 1.2 MB refetch for every company switch).
-    queryClient.invalidateQueries({ queryKey: ["/api/stock-categories"] });
   }, [companyId]);
+  useEffect(() => invalidateLocationCatalog(), [companyId]);
 
   // ─── Dialog openers ───────────────────────────────────────────────────────
   const openRenameDialog = (loc: Location, e?: { stopPropagation: () => void }) => {

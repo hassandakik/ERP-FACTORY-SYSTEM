@@ -21,6 +21,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
     categoryQuery,
     downloadImage,
     hasEdits,
+    inputs,
     isManualRefreshing,
     locked,
     onOpenChange,

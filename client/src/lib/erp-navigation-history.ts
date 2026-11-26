@@ -40,16 +40,23 @@ function resolveRelativeUrl(url?: string | URL | null): string {
   return `${resolved.pathname}${resolved.search}${resolved.hash}`;
 }
 
+const WORKSPACE_MODES: readonly unknown[] = ["erp", "factory", "properties"];
+
+function hasValidHeader(candidate: Record<string, unknown>): boolean {
+  return candidate.version === 1 && WORKSPACE_MODES.includes(candidate.mode) && candidate.scope === workspaceScope;
+}
+
+function hasValidLocation(candidate: Record<string, unknown>): boolean {
+  if (typeof candidate.entryUrl !== "string") return false;
+  if (candidate.from !== null && typeof candidate.from !== "string") return false;
+  return typeof candidate.scrollTop === "number" && Number.isFinite(candidate.scrollTop);
+}
+
 function readMeta(state: unknown = window.history.state): ErpHistoryMeta | null {
   if (!isRecord(state)) return null;
   const candidate = state[ERP_HISTORY_STATE_KEY];
   if (!isRecord(candidate)) return null;
-  if (candidate.version !== 1 || !["erp", "factory", "properties"].includes(String(candidate.mode))) return null;
-  if (candidate.scope !== workspaceScope) return null;
-  if (typeof candidate.entryUrl !== "string") return null;
-  if (candidate.from !== null && typeof candidate.from !== "string") return null;
-  if (typeof candidate.scrollTop !== "number" || !Number.isFinite(candidate.scrollTop)) return null;
-  return candidate as ErpHistoryMeta;
+  return hasValidHeader(candidate) && hasValidLocation(candidate) ? (candidate as ErpHistoryMeta) : null;
 }
 
 function withMeta(state: unknown, meta: ErpHistoryMeta): Record<string, unknown> {
@@ -122,6 +129,69 @@ function markCurrentEntry(): void {
   originalReplaceState(withMeta(window.history.state, meta), "", entryUrl);
 }
 
+function trackedPushState(data: unknown, unused: string, url?: string | URL | null): void {
+  pendingRegions = null;
+  pendingScrollRestore = null;
+  const origin = currentRelativeUrl();
+  const originMeta = readMeta();
+  persistCurrentEntryScroll();
+
+  const entryUrl = resolveRelativeUrl(url);
+  const mode = modeForUrl(entryUrl);
+  const sameModeOrigin = originMeta?.entryUrl === origin && isTrackedMode(mode) && modeForUrl(origin) === mode;
+  const meta: ErpHistoryMeta = {
+    version: 1,
+    mode,
+    scope: workspaceScope,
+    entryId: String(++nextEntryId),
+    from: sameModeOrigin ? origin : null,
+    entryUrl,
+    scrollTop: 0,
+  };
+
+  originalPushState?.(withMeta(data, meta), unused, url);
+}
+
+function trackedReplaceState(data: unknown, unused: string, url?: string | URL | null): void {
+  const existing = readMeta();
+  const entryUrl = resolveRelativeUrl(url);
+  const mode = modeForUrl(entryUrl);
+  const sameMode = existing?.mode === mode ? existing : null;
+  const meta: ErpHistoryMeta = {
+    version: 1,
+    mode,
+    scope: workspaceScope,
+    entryId: sameMode?.entryId ?? String(++nextEntryId),
+    from: sameMode ? sameMode.from : null,
+    entryUrl,
+    scrollTop: getMainScrollTop(),
+    regions: captureRegions(),
+  };
+
+  originalReplaceState?.(withMeta(data, meta), unused, url);
+}
+
+function handleTrackedPopState(event: PopStateEvent): void {
+  const meta = readMeta(event.state);
+  pendingScrollRestore =
+    meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
+  pendingRegions = pendingScrollRestore !== null && Array.isArray(meta?.regions) ? meta.regions : null;
+}
+
+function handleLegacyBackClick(event: MouseEvent): void {
+  if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const backControl = target.closest(ERP_BACK_CONTROL_SELECTOR);
+  if (!backControl || !canGoBackToPreviousErpLocation()) return;
+  if (window.__escBackGuard?.()) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  goBackToPreviousErpLocation();
+}
+
 /**
  * Installs the workspace history tracker. Scoped installs enable Factory history.
  *
@@ -153,70 +223,11 @@ export function installErpNavigationHistory(scope?: string): () => void {
   originalReplaceState = window.history.replaceState.bind(window.history);
   markCurrentEntry();
 
-  window.history.pushState = (data, unused: string, url?: string | URL | null) => {
-    pendingRegions = null;
-    pendingScrollRestore = null;
-    const origin = currentRelativeUrl();
-    const originMeta = readMeta();
-    persistCurrentEntryScroll();
-
-    const entryUrl = resolveRelativeUrl(url);
-    const meta: ErpHistoryMeta = {
-      version: 1,
-      mode: modeForUrl(entryUrl),
-      scope: workspaceScope,
-      entryId: String(++nextEntryId),
-      from:
-        originMeta?.entryUrl === origin &&
-        isTrackedMode(modeForUrl(entryUrl)) &&
-        modeForUrl(origin) === modeForUrl(entryUrl)
-          ? origin
-          : null,
-      entryUrl,
-      scrollTop: 0,
-    };
-
-    originalPushState?.(withMeta(data, meta), unused, url);
-  };
-
-  window.history.replaceState = (data, unused: string, url?: string | URL | null) => {
-    const existing = readMeta();
-    const entryUrl = resolveRelativeUrl(url);
-    const meta: ErpHistoryMeta = {
-      version: 1,
-      mode: modeForUrl(entryUrl),
-      scope: workspaceScope,
-      entryId: existing?.mode === modeForUrl(entryUrl) ? (existing.entryId ?? String(++nextEntryId)) : String(++nextEntryId),
-      from: existing?.mode === modeForUrl(entryUrl) ? existing.from : null,
-      entryUrl,
-      scrollTop: getMainScrollTop(),
-      regions: captureRegions(),
-    };
-
-    originalReplaceState?.(withMeta(data, meta), unused, url);
-  };
-
-  popstateHandler = (event: PopStateEvent) => {
-    const meta = readMeta(event.state);
-    pendingScrollRestore =
-      meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
-    pendingRegions = pendingScrollRestore !== null && Array.isArray(meta?.regions) ? meta.regions : null;
-  };
+  window.history.pushState = trackedPushState;
+  window.history.replaceState = trackedReplaceState;
+  popstateHandler = handleTrackedPopState;
   window.addEventListener("popstate", popstateHandler);
-
-  legacyBackClickHandler = (event: MouseEvent) => {
-    if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const backControl = target.closest(ERP_BACK_CONTROL_SELECTOR);
-    if (!backControl || !canGoBackToPreviousErpLocation()) return;
-    if (window.__escBackGuard?.()) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    goBackToPreviousErpLocation();
-  };
+  legacyBackClickHandler = handleLegacyBackClick;
   window.addEventListener("click", legacyBackClickHandler, true);
 
   return () => {

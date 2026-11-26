@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect } from "react";
+import { Suspense } from "react";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
@@ -12,8 +12,7 @@ import { resolveAuthenticatedAppRoute } from "./authenticatedAppRouteGuard";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
 import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
-import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
-import { useErpScrollRestoration } from "./useErpScrollRestoration";
+import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 import { preservePushNotificationIntent } from "@/lib/pushNotificationIntent";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
@@ -33,12 +32,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   useWsInvalidation();
 
   const [currentLocation] = useLocation();
-  const navigationScope = selectedCompany ? `${user.id}:${selectedCompany.id}` : null;
-  useLayoutEffect(() => {
-    if (!navigationScope || user.role === "POS") return;
-    return installErpNavigationHistory(navigationScope);
-  }, [navigationScope, user.role]);
-  useErpScrollRestoration(currentLocation);
+  useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
   const isPOS = user.role === "POS";
 

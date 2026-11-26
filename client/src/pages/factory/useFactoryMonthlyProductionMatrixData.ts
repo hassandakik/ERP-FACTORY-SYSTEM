@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryMonthlyProductionMatrixState.tsx
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -12,6 +12,8 @@ import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { currentMonth, prettyMonth, type MatrixResponse } from "./FactoryMonthlyProductionMatrixCurrentMonth";
+
+const useView = scopedHistoryViewState("factory-production-matrix");
 
 export function useFactoryMonthlyProductionMatrixData() {
   const mhd = useFactoryMhdView();
@@ -41,11 +43,11 @@ export function useFactoryMonthlyProductionMatrixData() {
     },
     staleTime: 60_000,
   });
-  const [search, setSearch] = useHistoryViewState("factory-production-matrix:search", "");
-  const [selectedCategories, setSelectedCategories] = useHistoryViewState<string[]>("factory-production-matrix:selectedCategories", []);
-  const [mode, setMode] = useHistoryViewState<"all" | "selected">("factory-production-matrix:mode", returnMonths.length ? "selected" : "all");
-  const [pickedMonth, setPickedMonth] = useHistoryViewState("factory-production-matrix:pickedMonth", currentMonth);
-  const [pickedMonths, setPickedMonths] = useHistoryViewState<string[]>("factory-production-matrix:pickedMonths", [...new Set(returnMonths)].sort());
+  const [search, setSearch] = useView("search", "");
+  const [selectedCategories, setSelectedCategories] = useView<string[]>("selectedCategories", []);
+  const [mode, setMode] = useView<"all" | "selected">("mode", returnMonths.length ? "selected" : "all");
+  const [pickedMonth, setPickedMonth] = useView("pickedMonth", currentMonth);
+  const [pickedMonths, setPickedMonths] = useView<string[]>("pickedMonths", [...new Set(returnMonths)].sort());
   const [orderedIds, setOrderedIds] = useState<number[]>([]);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);

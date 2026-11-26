@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryContainers.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo, useRef, useState } from "react";
@@ -22,14 +22,16 @@ import {
 import type { ApiListRow } from "@shared/apiTypes";
 import type { ContainerImportRow } from "./FactoryContainersTypes";
 
+const useView = scopedHistoryViewState("factory-containers");
+
 export function useFactoryContainersState() {
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
-  const [viewMode, setViewMode] = useHistoryViewState<"list" | "summary">("factory-containers:viewMode", "summary");
-  const [openOtwGroups, setOpenOtwGroups] = useHistoryViewState<Set<string>>("factory-containers:openOtwGroups", new Set());
+  const [viewMode, setViewMode] = useView<"list" | "summary">("viewMode", "summary");
+  const [openOtwGroups, setOpenOtwGroups] = useView("openOtwGroups", new Set<string>());
   const [createOpen, setCreateOpen] = useState(false);
   const [editingContainer, setEditingContainer] = useState<ContainerWithSupplier | null>(null);
-  const [expandedSuppliers, setExpandedSuppliers] = useHistoryViewState<Set<string>>("factory-containers:expandedSuppliers", new Set(["__all__"]));
+  const [expandedSuppliers, setExpandedSuppliers] = useView("expandedSuppliers", new Set<string>(["__all__"]));
   const [viewContainer, setViewContainer] = useState<ContainerWithSupplier | null>(null);
   const {
     filters: { searchQuery, statusFilter },

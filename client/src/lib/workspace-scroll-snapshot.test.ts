@@ -6,7 +6,17 @@ function box(node: HTMLElement, top: number, height: number) {
     clientHeight: { configurable: true, value: height },
     clientWidth: { configurable: true, value: 300 },
   });
-  const rect = () => ({ top, bottom: top + height, left: 0, right: 300, width: 300, height, x: 0, y: top, toJSON: () => ({}) });
+  const rect = () => ({
+    top,
+    bottom: top + height,
+    left: 0,
+    right: 300,
+    width: 300,
+    height,
+    x: 0,
+    y: top,
+    toJSON: () => ({}),
+  });
   vi.spyOn(node, "getBoundingClientRect").mockImplementation(rect);
   vi.spyOn(node, "getClientRects").mockReturnValue([rect()] as unknown as DOMRectList);
 }
@@ -18,7 +28,8 @@ afterEach(() => {
 
 describe("workspace scroll snapshots", () => {
   it("captures separate table offsets on both axes and a visible stable row", () => {
-    document.body.innerHTML = '<main id="main-content"><div data-history-scroll-region="ledger"><div data-history-row="record-17"></div></div></main>';
+    document.body.innerHTML =
+      '<main id="main-content"><div data-history-scroll-region="ledger"><div data-history-row="record-17"></div></div></main>';
     const main = document.querySelector("main")!;
     const panel = main.firstElementChild as HTMLElement;
     const row = panel.firstElementChild as HTMLElement;
@@ -58,7 +69,8 @@ describe("workspace scroll snapshots", () => {
   });
 
   it("corrects for a row moving after data refresh", () => {
-    document.body.innerHTML = '<main id="main-content"><div data-history-scroll-region="ledger"><div data-history-row="record-17"></div></div></main>';
+    document.body.innerHTML =
+      '<main id="main-content"><div data-history-scroll-region="ledger"><div data-history-row="record-17"></div></div></main>';
     const main = document.querySelector("main")!;
     const panel = main.firstElementChild as HTMLElement;
     const row = panel.firstElementChild as HTMLElement;
@@ -66,7 +78,9 @@ describe("workspace scroll snapshots", () => {
     box(panel, 100, 200);
     box(row, 150, 30);
     panel.scrollTop = 350;
-    expect(restoreWorkspaceScroll(main, [{ key: "ledger:0", top: 350, left: 0, anchor: { key: "record-17", offset: 24 } }])).toBe(false);
+    expect(
+      restoreWorkspaceScroll(main, [{ key: "ledger:0", top: 350, left: 0, anchor: { key: "record-17", offset: 24 } }])
+    ).toBe(false);
     expect(panel.scrollTop).toBe(376);
   });
 });

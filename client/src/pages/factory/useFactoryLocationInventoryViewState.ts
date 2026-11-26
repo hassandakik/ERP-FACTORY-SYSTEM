@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryLocationInventoryStockData.ts
 import { useCallback, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -23,22 +23,35 @@ import type {
 } from "./factorylocationinventory/types";
 import { useFactoryLocationReprint } from "./factorylocationinventory/useFactoryLocationReprint";
 
+const useView = scopedHistoryViewState("factory-location");
+
+/** The selected location is kept by ID and resolved from current company data, never a stale object. */
+function useSelectedFactoryLocation(companyId: number | undefined) {
+  const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
+    queryKey: companyQueryKey("/api/locations", companyId),
+    enabled: Boolean(companyId),
+  });
+  const [selectedLocationId, setSelectedLocationId] = useView<number | null>("selectedLocationId", null);
+  const selectedLocation = locations.find((location) => location.id === selectedLocationId) ?? null;
+  const setSelectedLocation = useCallback(
+    (location: Location | null) => setSelectedLocationId(location?.id ?? null),
+    [setSelectedLocationId]
+  );
+  return { locations, locationsLoading, selectedLocation, setSelectedLocation };
+}
+
 export function useFactoryLocationInventoryViewState() {
   const { colors } = useLabelDesignColors();
   const { selectedCompany } = useCompany();
-  const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
-  const [selectedLocationId, setSelectedLocationId] = useHistoryViewState<number | null>("factory-location:selectedLocationId", null);
-  const selectedLocation = locations.find((location) => location.id === selectedLocationId) ?? null;
-  const setSelectedLocation = useCallback((location: Location | null) => setSelectedLocationId(location?.id ?? null), [setSelectedLocationId]);
-  const [locationSearch, setLocationSearch] = useHistoryViewState("factory-location:locationSearch", "");
-  const [categoryFilter, setCategoryFilter] = useHistoryViewState<string[]>("factory-location:categoryFilter", []);
-  const [hiddenColumns, setHiddenColumns] = useHistoryViewState<Set<string>>("factory-location:hiddenColumns", new Set());
-  const [productSearch, setProductSearch] = useHistoryViewState("factory-location:productSearch", "");
-  const [prodSortField, setProdSortField] = useHistoryViewState<SortField>("factory-location:prodSortField", "name");
-  const [prodSortDir, setProdSortDir] = useHistoryViewState<SortDir>("factory-location:prodSortDir", "asc");
+  const { locations, locationsLoading, selectedLocation, setSelectedLocation } = useSelectedFactoryLocation(
+    selectedCompany?.id
+  );
+  const [locationSearch, setLocationSearch] = useView("locationSearch", "");
+  const [categoryFilter, setCategoryFilter] = useView<string[]>("categoryFilter", []);
+  const [hiddenColumns, setHiddenColumns] = useView("hiddenColumns", new Set<string>());
+  const [productSearch, setProductSearch] = useView("productSearch", "");
+  const [prodSortField, setProdSortField] = useView<SortField>("prodSortField", "name");
+  const [prodSortDir, setProdSortDir] = useView<SortDir>("prodSortDir", "asc");
   const [, navigate] = useLocation();
   const printRef = useRef<HTMLDivElement>(null);
   const { formatAmount } = useCurrencyContext();
@@ -50,8 +63,8 @@ export function useFactoryLocationInventoryViewState() {
   const canCreateProforma = recordChanges.canCreate("POST", "/api/factory/customer-proformas/bulk");
 
   const [proformaMode, setProformaMode] = useState(false);
-  const [showZeroStock, setShowZeroStock] = useHistoryViewState("factory-location:showZeroStock", false);
-  const [hideZeroAvailable, setHideZeroAvailable] = useHistoryViewState("factory-location:hideZeroAvailable", true);
+  const [showZeroStock, setShowZeroStock] = useView("showZeroStock", false);
+  const [hideZeroAvailable, setHideZeroAvailable] = useView("hideZeroAvailable", true);
   const [selections, setSelections] = useState<Map<number, ProformaSelection>>(new Map());
   const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [proformaAutoSave, setProformaAutoSave] = useState<boolean>(() => {
@@ -111,7 +124,6 @@ export function useFactoryLocationInventoryViewState() {
   }>({ open: false, items: [], pendingFn: null });
 
   const handlePrint = useReactToPrint({ contentRef: printRef });
-
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),

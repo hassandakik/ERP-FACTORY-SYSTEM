@@ -10,6 +10,15 @@ import { Voucher } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
 
+function mobileVoucherDescription(voucher: Voucher, accountNameCache: DaybookTableProps["accountNameCache"]) {
+  return (
+    voucher.description ||
+    (["Payment", "Receipt", "Journal"].includes(voucher.voucherType) && accountNameCache[voucher.id]
+      ? accountNameCache[voucher.id]
+      : null)
+  );
+}
+
 export function buildDaybookMobileItems({
   daybookMobileWindow,
   mobileRows,
@@ -149,11 +158,7 @@ export function buildDaybookMobileItems({
       const isLockedType = voucher.voucherType === "Sales" || voucher.voucherType === "Purchase";
       const voucherLocked = isVoucherMutationBlocked(voucher);
       const lockLabel = voucherLockLabel(voucher);
-      const vDesc =
-        voucher.description ||
-        (["Payment", "Receipt", "Journal"].includes(voucher.voucherType) && accountNameCache[voucher.id]
-          ? accountNameCache[voucher.id]
-          : null);
+      const vDesc = mobileVoucherDescription(voucher, accountNameCache);
 
       mobileItems.push(
         <div

@@ -16,10 +16,7 @@ function read<T>(key: string | null, initial: T | (() => T)): T {
  * Call only for immutable UI values (filters, IDs, sort, pagination, expanded
  * sets). The captured key prevents late effects writing to another visit.
  */
-export function useHistoryViewState<T>(
-  field: string,
-  initial: T | (() => T)
-): [T, Dispatch<SetStateAction<T>>] {
+export function useHistoryViewState<T>(field: string, initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
   const entry = getWorkspaceHistoryEntryKey();
   const key = entry ? `${entry}:${field}` : null;
   const [stored, setStored] = useState(() => ({ key, value: read(key, initial) }));
@@ -42,11 +39,24 @@ export function useHistoryViewState<T>(
     }
   }, [key, value]);
 
-  const setValue: Dispatch<SetStateAction<T>> = useCallback((next: SetStateAction<T>) => {
-    setStored((current) => ({
-      key,
-      value: typeof next === "function" ? (next as (previous: T) => T)(current.value) : next,
-    }));
-  }, [key]);
+  const setValue: Dispatch<SetStateAction<T>> = useCallback(
+    (next: SetStateAction<T>) => {
+      setStored((current) => ({
+        key,
+        value: typeof next === "function" ? (next as (previous: T) => T)(current.value) : next,
+      }));
+    },
+    [key]
+  );
   return [value, setValue];
+}
+
+/**
+ * Binds a page prefix once so call sites stay short:
+ * `const useViewState = scopedHistoryViewState("daybook");` then `useViewState("search", "")`.
+ */
+export function scopedHistoryViewState(prefix: string) {
+  return function useScopedHistoryViewState<T>(field: string, initial: T | (() => T)) {
+    return useHistoryViewState<T>(`${prefix}:${field}`, initial);
+  };
 }

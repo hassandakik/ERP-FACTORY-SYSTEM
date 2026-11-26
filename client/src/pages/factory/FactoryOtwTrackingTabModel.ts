@@ -1,4 +1,4 @@
-import { useHistoryViewState } from "@/hooks/use-history-view-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryOtwTrackingTab.tsx: state, queries and handlers for FactoryOtwTrackingTab.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -19,16 +19,18 @@ import { useOtwCsvTools } from "./factoryotwtrackingtab/hooks/useOtwCsvTools";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AuthMe } from "@shared/apiTypes";
 
+const useView = scopedHistoryViewState("factory-otw");
+
 function useOtwFilterState() {
-  const [supplierFilter, setSupplierFilter] = useHistoryViewState<string>("factory-otw:supplierFilter", "all");
-  const [freightFilter, setFreightFilter] = useHistoryViewState<string>("factory-otw:freightFilter", "all");
-  const [weightFilter, setWeightFilter] = useHistoryViewState<string>("factory-otw:weightFilter", "all");
-  const [docsFilter, setDocsFilter] = useHistoryViewState<string>("factory-otw:docsFilter", "all");
-  const [delayedFilter, setDelayedFilter] = useHistoryViewState<string>("factory-otw:delayedFilter", "all");
-  const [sortOrder, setSortOrder] = useHistoryViewState<string>("factory-otw:sortOrder", "DEFAULT");
-  const [search, setSearch] = useHistoryViewState("factory-otw:search", "");
-  const [showFilters, setShowFilters] = useHistoryViewState("factory-otw:showFilters", false);
-  const [detailedView, setDetailedView] = useHistoryViewState("factory-otw:detailedView", false);
+  const [supplierFilter, setSupplierFilter] = useView<string>("supplierFilter", "all");
+  const [freightFilter, setFreightFilter] = useView<string>("freightFilter", "all");
+  const [weightFilter, setWeightFilter] = useView<string>("weightFilter", "all");
+  const [docsFilter, setDocsFilter] = useView<string>("docsFilter", "all");
+  const [delayedFilter, setDelayedFilter] = useView<string>("delayedFilter", "all");
+  const [sortOrder, setSortOrder] = useView<string>("sortOrder", "DEFAULT");
+  const [search, setSearch] = useView("search", "");
+  const [showFilters, setShowFilters] = useView("showFilters", false);
+  const [detailedView, setDetailedView] = useView("detailedView", false);
   function clearFilters() {
     setSearch("");
     setSupplierFilter("all");
