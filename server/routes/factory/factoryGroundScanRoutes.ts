@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { normalizeGroundScanReference } from "@shared/groundScanReference";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
@@ -47,8 +48,8 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const userId = req.session.userId;
         const { locationId, referenceNumber } = req.body;
-        if (!referenceNumber) return res.status(400).json({ message: "referenceNumber required" });
-        const ref = String(referenceNumber).trim().toUpperCase();
+        const ref = normalizeGroundScanReference(String(referenceNumber ?? ""));
+        if (!ref) return res.status(400).json({ message: "referenceNumber required" });
         // Physical verification accepts priority non-bale references; Daily Scan applies production exclusions separately.
         const location = await resolveScanLocation(companyId, locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
@@ -56,10 +57,14 @@ export function registerFactoryGroundScanRoutes(app: Express) {
 
         const check = await findGroundScanByReference(companyId, locVal, ref);
         if (check.rowCount && check.rowCount > 0) {
-          return res.status(409).json({ message: "Already scanned" });
+          return res.status(409).json({ message: "This bale has already been scanned." });
         }
 
         const result = await insertGroundScanItem(companyId, locVal, ref, req.body, userId);
+        // Another scanner may have inserted the same reference after our initial check.
+        if (!result.rowCount) {
+          return res.status(409).json({ message: "This bale has already been scanned." });
+        }
         return res.status(201).json(result.rows[0]);
       } catch (e: unknown) {
         return res.status(500).json({ message: getErrorMessage(e) });
@@ -84,11 +89,9 @@ export function registerFactoryGroundScanRoutes(app: Express) {
 
         let inserted = 0;
         let skipped = 0;
-        // The unique key (company_id, location_id, reference_number) treats a NULL
-        // location_id as distinct, so ON CONFLICT never fires for unlocated scans.
-        // De-duplicate those within the request and against existing rows here,
-        // using the same NULL-safe check as the single-scan route.
-        const scope: BulkGroundScanScope = { companyId, locVal, userId, seenUnlocated: new Set<string>() };
+        // Each independent list has its own normalized unique reference index.
+        // This also covers concurrent scans in the unassigned All locations list.
+        const scope: BulkGroundScanScope = { companyId, locVal, userId };
         for (const item of items) {
           if (await insertBulkGroundScanItem(scope, item)) inserted++;
           else skipped++;
@@ -135,9 +138,10 @@ export function registerFactoryGroundScanRoutes(app: Express) {
             locVal,
           ]);
         } else {
-          // The "all" view aggregates every scanned location; clearing it must
-          // clear that same scope rather than only legacy unassigned scans.
-          await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1`, [companyId]);
+          // All locations is its own scan list, not a union of named locations.
+          await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1 AND location_id IS NULL`, [
+            companyId,
+          ]);
         }
         return res.json({ success: true });
       } catch (e: unknown) {

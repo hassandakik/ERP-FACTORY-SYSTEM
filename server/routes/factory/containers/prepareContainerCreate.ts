@@ -63,11 +63,11 @@ export async function prepareContainerCreate(
   };
 
   // Auto-set commissionSupplierId to broker (parentId) if supplier has one and not already set
-  if (parsed.supplierId && !parsed.commissionSupplierId) {
+  if (parsed.supplierId && parsed.commissionSupplierId === undefined) {
     const [sup] = await db
       .select({ parentId: factorySuppliers.parentId })
       .from(factorySuppliers)
-      .where(eq(factorySuppliers.id, parsed.supplierId));
+      .where(and(eq(factorySuppliers.id, parsed.supplierId), eq(factorySuppliers.companyId, companyId)));
     if (sup?.parentId) values.commissionSupplierId = sup.parentId;
   }
 
@@ -80,7 +80,7 @@ export async function prepareContainerCreate(
     const [commSupExists] = await db
       .select({ id: factorySuppliers.id })
       .from(factorySuppliers)
-      .where(eq(factorySuppliers.id, values.commissionSupplierId));
+      .where(and(eq(factorySuppliers.id, values.commissionSupplierId), eq(factorySuppliers.companyId, companyId)));
     if (!commSupExists) {
       logger.warn("commissionSupplierId not found in factory_suppliers — clearing to avoid FK violation", {
         module: "factoryContainers",
@@ -94,11 +94,11 @@ export async function prepareContainerCreate(
 
   // Auto-create commission ledger account for the broker if commission amount > 0
   const commissionAmt = toMoney(values.commissionAmount);
-  if (!values.commissionAccountId && values.commissionSupplierId) {
+  if (commissionAmt.gt(0) && values.commissionSupplierId) {
     const [broker] = await db
       .select({ id: factorySuppliers.id, name: factorySuppliers.name })
       .from(factorySuppliers)
-      .where(eq(factorySuppliers.id, values.commissionSupplierId));
+      .where(and(eq(factorySuppliers.id, values.commissionSupplierId), eq(factorySuppliers.companyId, companyId)));
     if (broker) {
       const safeCode = `COMM_SUP_${broker.id}`;
       values.commissionAccountId = await getOrCreateLedgerAccount(

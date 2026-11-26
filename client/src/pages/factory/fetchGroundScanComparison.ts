@@ -1,7 +1,7 @@
 // Extracted from ./groundScanExport.ts
 import type { useGroundScanState } from "./useGroundScanState";
 import type { GroundScanItem } from "./groundscan/types";
-import { rowToScannedBale } from "./groundscan/utils";
+import { groundScanItemsForLocation, rowToScannedBale } from "./groundscan/utils";
 import { reconcileGroundScan, type GroundExpectedBale } from "./groundscan/reconciliation";
 
 export async function fetchGroundScanComparison(
@@ -17,13 +17,17 @@ export async function fetchGroundScanComparison(
     fetch(`/api/factory/stock-entry/in-stock?groundScan=1${locationQuery}`, { credentials: "include" }),
     fetch(`/api/factory/ground-scan-items?locationId=${encodeURIComponent(selectedLocationId)}`, {
       credentials: "include",
+      cache: "no-store",
     }),
   ]);
   if (!stockResponse.ok) throw new Error("Failed to fetch available system stock");
   if (!scanResponse.ok) throw new Error("Failed to fetch current ground scans");
 
   const expected: GroundExpectedBale[] = await stockResponse.json();
-  const freshScans = ((await scanResponse.json()) as GroundScanItem[]).map(rowToScannedBale);
+  const freshScans = groundScanItemsForLocation(
+    (await scanResponse.json()) as GroundScanItem[],
+    selectedLocationId
+  ).map(rowToScannedBale);
   const {
     systemBales,
     scannedBales,
