@@ -1,12 +1,12 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 6710,
+    "scannedFiles": 6711,
     "perRoot": {
       "server": 3864,
       "shared": 218,
       "scripts": 299,
-      "migrations": 118,
+      "migrations": 119,
       "tests": 2208
     },
     "totalSites": 1296,
@@ -5957,7 +5957,7 @@
     },
     {
       "findingId": "RSQL-0260",
-      "id": "c2e2e3df50f8b386f213",
+      "id": "e22c3b644e41474e7dca",
       "path": "server/routes/factory/factoryGroundScanQueries.ts",
       "line": 31,
       "category": "assembled-sql-text",
@@ -5977,11 +5977,11 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "Ground Scan reference-key expression is code-owned SQL built from literals; companyId and locVal are bound as $1/$2 by listLatestGroundScanItems (:107-110), and the locVal branch only selects between two literals."
+      "reason": "Ground Scan reference-key expression is code-owned SQL built from literals; companyId and locVal are bound as $1/$2 by listLatestGroundScanItems, and the locVal branch only selects between the literals \"g.location_id IS NULL\" and \"g.location_id = $2\"."
     },
     {
       "findingId": "RSQL-0261",
-      "id": "b43e9c0b420dd7e19f6f",
+      "id": "04348ca09e853dbb4a0b",
       "path": "server/routes/factory/factoryGroundScanQueries.ts",
       "line": 113,
       "category": "query-text",
@@ -6001,7 +6001,7 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "Only the code-owned reference-key expression is interpolated; the user-supplied reference and companyId are bound as $2/$1 parameters, never concatenated into the SQL text."
+      "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."
     },
     {
       "findingId": "RSQL-0262",
