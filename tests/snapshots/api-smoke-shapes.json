@@ -1584,7 +1584,7 @@
     },
     "/api/inventory": {
       "status": 200,
-      "shape": "{data:[{averageRate:scalar,inventoryId:scalar,lastUpdated:scalar,locationCode:scalar,locationId:scalar,locationName:scalar,quantity:scalar,stockGroupCode:scalar,stockGroupId:scalar,stockGroupName:scalar,stockItemCode:scalar,stockItemId:scalar,stockItemName:scalar,stockItemUom:scalar,totalValue:scalar}],page:scalar,pageSize:scalar,total:scalar,totalPages:scalar}"
+      "shape": "{data:[{averageRate:scalar,categoryId:scalar,categoryName:scalar,inventoryId:scalar,lastUpdated:scalar,locationCode:scalar,locationId:scalar,locationName:scalar,quantity:scalar,stockGroupCode:scalar,stockGroupId:scalar,stockGroupName:scalar,stockItemCode:scalar,stockItemId:scalar,stockItemName:scalar,stockItemUom:scalar,totalValue:scalar}],page:scalar,pageSize:scalar,total:scalar,totalPages:scalar}"
     },
     "/api/inventory/movement": {
       "status": 400,
