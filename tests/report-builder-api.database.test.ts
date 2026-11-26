@@ -18,7 +18,6 @@ import { blankTemplateDefinition, templateDefinitionSchema } from "../shared/rep
 
 const FLAGS = [
   "REPORT_BUILDER_ENABLED",
-  "REPORT_BUILDER_PILOT_USER_IDS",
   "REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED",
   "REPORT_BUILDER_STORAGE_ROOT",
   "REPORT_BUILDER_STORAGE_KEY_HEX",
@@ -38,11 +37,7 @@ beforeAll(async () => {
   process.env.REPORT_BUILDER_STORAGE_KEY_HEX = randomBytes(32).toString("hex");
 });
 afterEach(() => {
-  for (const flag of [
-    "REPORT_BUILDER_ENABLED",
-    "REPORT_BUILDER_PILOT_USER_IDS",
-    "REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED",
-  ] as const) {
+  for (const flag of ["REPORT_BUILDER_ENABLED", "REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED"] as const) {
     if (saved[flag] === undefined) delete process.env[flag];
     else process.env[flag] = saved[flag];
   }
@@ -69,14 +64,27 @@ const definition = templateDefinitionSchema.parse({
 const call = (world: FactoryWorld, path: string, input: unknown) =>
   world.agent.post(`/api/report-builder/${path}`).send({ input });
 
+// Settings > Users toggles this per user and company; the synthetic admin starts with it.
+async function setReportAccess(world: FactoryWorld, enabled: boolean) {
+  await world.q(
+    "DELETE FROM user_security_permissions WHERE user_id = $1 AND company_id = $2 AND permission = 'reports.builder.use'",
+    [world.userId, world.companyId]
+  );
+  if (enabled)
+    await world.q(
+      "INSERT INTO user_security_permissions (user_id, company_id, permission, granted_by) VALUES ($1, $2, 'reports.builder.use', $1)",
+      [world.userId, world.companyId]
+    );
+}
+
 async function asPilot(world: FactoryWorld) {
   process.env.REPORT_BUILDER_ENABLED = "true";
-  process.env.REPORT_BUILDER_PILOT_USER_IDS = world.userId;
+  await setReportAccess(world, true);
   await world.setRole("Developer");
 }
 
 describe("Report Builder API (real app, rolled-back database)", () => {
-  it("is invisible while disabled and for actors outside the explicit pilot list", async () => {
+  it("is invisible while disabled and for users whose Report Builder access is off", async () => {
     await withFactoryWorld(async (world) => {
       await world.setRole("Developer");
       delete process.env.REPORT_BUILDER_ENABLED;
@@ -84,16 +92,18 @@ describe("Report Builder API (real app, rolled-back database)", () => {
       expect(res.status).toBe(404);
       expect(res.body).toEqual({ code: "REPORT_BUILDER_UNAVAILABLE" });
       process.env.REPORT_BUILDER_ENABLED = "true";
-      process.env.REPORT_BUILDER_PILOT_USER_IDS = "someone-else";
+      await setReportAccess(world, false);
       res = await call(world, "catalog", {});
       expect(res.status).toBe(404);
+      await setReportAccess(world, true);
+      expect((await call(world, "catalog", {})).status).toBe(200);
     });
   });
 
   it("requires an unrestricted Developer or Admin membership even for a listed actor", async () => {
     await withFactoryWorld(async (world) => {
       process.env.REPORT_BUILDER_ENABLED = "true";
-      process.env.REPORT_BUILDER_PILOT_USER_IDS = world.userId;
+      await setReportAccess(world, true);
       await world.setRole("Manager");
       const res = await call(world, "catalog", {});
       // The route-access layer refuses a non-pilot role before the pilot grant runs.
@@ -212,11 +222,12 @@ describe("Report Builder API (real app, rolled-back database)", () => {
       });
       expect(forged.status).toBeGreaterThanOrEqual(400);
 
-      process.env.REPORT_BUILDER_PILOT_USER_IDS = "";
+      // Turning the switch off in Settings takes effect on the next request.
+      await setReportAccess(world, false);
       expect((await call(world, "accounts/search", { companyId: world.companyId, accountKind: "ledger" })).status).toBe(
         404
       );
-      process.env.REPORT_BUILDER_PILOT_USER_IDS = world.userId;
+      await setReportAccess(world, true);
       await world.setRole("Manager");
       expect((await call(world, "accounts/search", { companyId: world.companyId, accountKind: "ledger" })).status).toBe(
         403

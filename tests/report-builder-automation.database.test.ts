@@ -13,7 +13,6 @@ import { makeReportWorkerGrant } from "../server/services/reportBuilder/reportGr
 
 const flags = [
   "REPORT_BUILDER_ENABLED",
-  "REPORT_BUILDER_PILOT_USER_IDS",
   "REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED",
   "REPORT_BUILDER_STORAGE_ROOT",
   "REPORT_BUILDER_SCHEDULER_ENABLED",
@@ -31,7 +30,6 @@ describe("configured automation with current database authorization", () => {
         await world.setRole("Developer");
         Object.assign(process.env, {
           REPORT_BUILDER_ENABLED: "true",
-          REPORT_BUILDER_PILOT_USER_IDS: world.userId,
           REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED: "true",
           REPORT_BUILDER_STORAGE_ROOT: root,
           REPORT_BUILDER_SCHEDULER_ENABLED: "true",
@@ -113,6 +111,16 @@ describe("configured automation with current database authorization", () => {
             await writePolicy({ version: 1, owners: [] });
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
             await writePolicy(policy);
+            await world.q(
+              "DELETE FROM user_security_permissions WHERE user_id = $1 AND company_id = $2 AND permission = 'reports.builder.use'",
+              [world.userId, world.companyId]
+            );
+            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
+            await world.q(
+              "INSERT INTO user_security_permissions (user_id, company_id, permission, granted_by) VALUES ($1, $2, 'reports.builder.use', $1)",
+              [world.userId, world.companyId]
+            );
+            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(true);
             await world.setRole("Manager");
             expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
           }

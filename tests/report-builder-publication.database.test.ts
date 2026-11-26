@@ -13,7 +13,6 @@ import { templateDefinitionSchema } from "../shared/reportBuilder/templateDefini
 
 const FLAGS = [
   "REPORT_BUILDER_ENABLED",
-  "REPORT_BUILDER_PILOT_USER_IDS",
   "REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED",
   "REPORT_BUILDER_STORAGE_ROOT",
   "REPORT_BUILDER_STORAGE_KEY_HEX",
@@ -34,7 +33,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
-  for (const flag of FLAGS.slice(0, 3)) {
+  for (const flag of FLAGS.slice(0, 2)) {
     if (saved[flag] === undefined) delete process.env[flag];
     else process.env[flag] = saved[flag];
   }
@@ -79,7 +78,6 @@ const call = (world: FactoryWorld, path: string, input: unknown) =>
 
 async function asPilot(world: FactoryWorld) {
   process.env.REPORT_BUILDER_ENABLED = "true";
-  process.env.REPORT_BUILDER_PILOT_USER_IDS = world.userId;
   process.env.REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED = "true";
   await world.setRole("Developer");
 }

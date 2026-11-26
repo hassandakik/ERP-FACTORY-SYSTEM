@@ -32,14 +32,8 @@ export function pilotMembershipAllowed(input: {
     !m.posViewOnly
   );
 }
-export function pilotActorEnabled(actorId: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  return (
-    env.REPORT_BUILDER_ENABLED === "true" &&
-    !!actorId &&
-    (env.REPORT_BUILDER_PILOT_USER_IDS ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .includes(actorId)
-  );
+/** Server-wide master switch. Who may use the feature is decided per user by the
+ * reports.builder.use permission (Settings > Users), checked against the database. */
+export function reportBuilderEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.REPORT_BUILDER_ENABLED === "true";
 }

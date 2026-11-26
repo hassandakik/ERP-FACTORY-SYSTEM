@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { pilotActorEnabled, pilotMembershipAllowed } from "../server/services/reportBuilder/pilotPolicy";
+import { pilotMembershipAllowed, reportBuilderEnabled } from "../server/services/reportBuilder/pilotPolicy";
+import { KNOWN_SECURITY_PERMISSIONS } from "../server/services/security/namedPermissionService";
+import { REPORT_BUILDER_USE_PERMISSION } from "../shared/reportBuilder/pilotRoles";
 import { accountCursor, readAccountCursor } from "../server/services/reportBuilder/reportApiCursor";
 import { RouteAccessResolver } from "../server/security/access/routeAccessManifest";
 import manifest from "../config/route-access-manifest.json";
@@ -19,15 +21,14 @@ const allowed = {
   hasLocationRestrictions: false,
 };
 describe("Report Builder pilot boundary", () => {
-  it("defaults disabled and requires exact explicit actor opt-in", () => {
-    expect(pilotActorEnabled("pilot", {})).toBe(false);
-    expect(pilotActorEnabled("pilot", { REPORT_BUILDER_ENABLED: "true" })).toBe(false);
-    expect(
-      pilotActorEnabled("pilot", { REPORT_BUILDER_ENABLED: "true", REPORT_BUILDER_PILOT_USER_IDS: "other,pilot" })
-    ).toBe(true);
-    expect(pilotActorEnabled("pil", { REPORT_BUILDER_ENABLED: "true", REPORT_BUILDER_PILOT_USER_IDS: "pilot" })).toBe(
-      false
-    );
+  it("defaults disabled behind the server-wide master switch", () => {
+    expect(reportBuilderEnabled({})).toBe(false);
+    expect(reportBuilderEnabled({ REPORT_BUILDER_ENABLED: "1" })).toBe(false);
+    expect(reportBuilderEnabled({ REPORT_BUILDER_ENABLED: "true" })).toBe(true);
+  });
+  it("lets administrators grant access per user through a named permission", () => {
+    expect(REPORT_BUILDER_USE_PERMISSION).toBe("reports.builder.use");
+    expect(KNOWN_SECURITY_PERMISSIONS).toContain(REPORT_BUILDER_USE_PERMISSION);
   });
   it("admits only unrestricted Developer or Admin memberships", () => {
     expect(pilotMembershipAllowed(allowed)).toBe(true);

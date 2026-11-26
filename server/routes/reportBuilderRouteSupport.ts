@@ -1,6 +1,6 @@
 import type { Request, RequestHandler, Response } from "express";
 import { z } from "zod";
-import { makeReportApiGrant, type ReportApiGrant } from "../services/reportBuilder/reportGrant";
+import { makeReportApiGrant, reportUseGranted, type ReportApiGrant } from "../services/reportBuilder/reportGrant";
 import { TemplateError } from "../services/reportBuilder/templateAccess";
 import { ReportSourceError } from "@shared/reportBuilder/dataSources";
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
@@ -10,7 +10,6 @@ import { accountSearchSchema } from "@shared/reportBuilder/accountGroups";
 import { searchReportAccounts } from "../services/reportBuilder/accountPicker";
 import { accountCursor, readAccountCursor } from "../services/reportBuilder/reportApiCursor";
 import { getDatabaseScopeRuntimeContext } from "../services/security/databaseScopeRuntimeContext";
-import { pilotActorEnabled } from "../services/reportBuilder/pilotPolicy";
 const active = new Set<string>();
 const rate = new Map<string, { start: number; count: number }>();
 const MAX_ACTIVE = 2,
@@ -25,10 +24,12 @@ function rateAllowed(key: string) {
   rate.set(key, slot);
   return slot.count <= MAX_REQUESTS;
 }
-function requestPrincipal(req: Request): { actorId: string; companyId: number } | null {
+/** Users without the master switch or the per-user permission see the feature as absent (404). */
+async function requestPrincipal(req: Request): Promise<{ actorId: string; companyId: number } | null> {
   const actorId = req.session?.userId,
     scope = getDatabaseScopeRuntimeContext();
-  if (!actorId || !pilotActorEnabled(actorId) || !scope || scope.kind !== "tenant" || !req.routeAccess) return null;
+  if (!actorId || !scope || scope.kind !== "tenant" || !req.routeAccess) return null;
+  if (!(await reportUseGranted(actorId, scope.companyId))) return null;
   return { actorId, companyId: scope.companyId };
 }
 function reserveRequest(principal: { actorId: string; companyId: number }, res: Response): string | null {
@@ -66,7 +67,7 @@ export function reportAction<T extends z.ZodType>(
   // Keep the middleware name stable for the declared route access manifest.
   return async function reportAction(req, res) {
     res.set({ "Cache-Control": "private, no-store", Pragma: "no-cache", "X-Content-Type-Options": "nosniff" });
-    const principal = requestPrincipal(req);
+    const principal = await requestPrincipal(req).catch(() => null);
     if (!principal) {
       res.status(404).json({ code: "REPORT_BUILDER_UNAVAILABLE" });
       return;
@@ -99,7 +100,7 @@ export const uploadBodySchema = z
 let uploading = false;
 export async function reportUploadGate(req: Request, res: Response, next: import("express").NextFunction) {
   res.set("Cache-Control", "private, no-store");
-  const principal = requestPrincipal(req);
+  const principal = await requestPrincipal(req).catch(() => null);
   if (!principal) {
     res.status(404).json({ code: "REPORT_BUILDER_UNAVAILABLE" });
     return;

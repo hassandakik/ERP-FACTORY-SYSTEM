@@ -20,6 +20,8 @@ import { Building2, Plus } from "lucide-react";
 import { RoleSummaryRow } from "./RoleSummaryRow";
 import { InlineRoleEditor } from "./InlineRoleEditor";
 import { PosInventoryCostAccessToggle } from "./PosInventoryCostAccessToggle";
+import { ReportBuilderAccessToggle } from "./ReportBuilderAccessToggle";
+import { isReportPilotRole } from "@shared/reportBuilder/pilotRoles";
 import type { Company, Location, UserCompanyRole } from "@shared/schema";
 
 interface UserRolesCardProps {
@@ -168,6 +170,12 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
               {role.role === "POS" && Number(role.companyId) === Number(selectedCompany?.id) && (
                 <div className="mt-2">
                   <PosInventoryCostAccessToggle userId={userId} companyId={Number(role.companyId)} />
+                </div>
+              )}
+
+              {isReportPilotRole(role.role) && Number(role.companyId) === Number(selectedCompany?.id) && (
+                <div className="mt-2">
+                  <ReportBuilderAccessToggle userId={userId} companyId={Number(role.companyId)} />
                 </div>
               )}
 

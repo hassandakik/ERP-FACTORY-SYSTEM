@@ -6,6 +6,35 @@ import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
  * client validates and must stay identical in every language.
  */
 const reportBuilderPhrases = [
+  { en: "Report Builder access", ar: "الوصول إلى منشئ التقارير", fr: "Accès au générateur de rapports" },
+  {
+    en: "Allow this user to build and generate Excel reports",
+    ar: "السماح لهذا المستخدم بإنشاء تقارير Excel وتوليدها",
+    fr: "Autoriser cet utilisateur à créer et générer des rapports Excel",
+  },
+  { en: "Report Builder turned on", ar: "تم تشغيل منشئ التقارير", fr: "Générateur de rapports activé" },
+  { en: "Report Builder turned off", ar: "تم إيقاف منشئ التقارير", fr: "Générateur de rapports désactivé" },
+  {
+    en: "Could not update Report Builder access",
+    ar: "تعذّر تحديث الوصول إلى منشئ التقارير",
+    fr: "Impossible de mettre à jour l’accès au générateur de rapports",
+  },
+  {
+    en: "Report Builder access could not be loaded",
+    ar: "تعذّر تحميل الوصول إلى منشئ التقارير",
+    fr: "L’accès au générateur de rapports n’a pas pu être chargé",
+  },
+  { en: "Could not load permissions", ar: "تعذّر تحميل الصلاحيات", fr: "Impossible de charger les autorisations" },
+  {
+    en: "Permissions are still loading",
+    ar: "لا تزال الصلاحيات قيد التحميل",
+    fr: "Les autorisations sont en cours de chargement",
+  },
+  {
+    en: "Switch to this company to change its access",
+    ar: "انتقل إلى هذه الشركة لتغيير صلاحياتها",
+    fr: "Passez à cette entreprise pour modifier son accès",
+  },
   { en: "Absolute tolerance", ar: "التفاوت المطلق", fr: "Tolérance absolue" },
   { en: "Account group binding", ar: "ربط مجموعة الحسابات", fr: "Liaison du groupe de comptes" },
   {

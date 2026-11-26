@@ -4,8 +4,9 @@ import { companies, users, userCompanyRoles, userLocations } from "@shared/schem
 import { REPORT_SOURCE_IDS, REPORT_ACCOUNT_KINDS } from "@shared/reportBuilder/dataSources";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { getCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
-import { pilotActorEnabled, pilotMembershipAllowed } from "./pilotPolicy";
-import { isReportPilotRole } from "@shared/reportBuilder/pilotRoles";
+import { pilotMembershipAllowed, reportBuilderEnabled } from "./pilotPolicy";
+import { isReportPilotRole, REPORT_BUILDER_USE_PERMISSION } from "@shared/reportBuilder/pilotRoles";
+import { loadNamedPermissions } from "../security/namedPermissionService";
 import { TemplateError } from "./templateAccess";
 import { reportApiStore } from "./reportApiStorage";
 import { downloadGeneratedReport } from "./reportRunRead";
@@ -19,10 +20,17 @@ export type ReportApiGrant = DeliveryGrant & AccountPickerGrant & ScheduleGrant 
 /** Full records remain restricted to explicit, unrestricted Developer or Admin memberships.
  * Operator automation approval never substitutes for current source permissions.
  */
-export async function checkPilotCompany(actorId: string, companyId: number): Promise<boolean> {
+/** True when the actor may use the Report Builder in the owner company: the master
+ * switch is on and an administrator granted reports.builder.use there. */
+export async function reportUseGranted(actorId: string, ownerId: number): Promise<boolean> {
+  if (!reportBuilderEnabled() || !actorId) return false;
+  return (await loadNamedPermissions(db, actorId, ownerId)).includes(REPORT_BUILDER_USE_PERMISSION);
+}
+export async function checkPilotCompany(actorId: string, companyId: number, ownerId = companyId): Promise<boolean> {
   const scope = getDatabaseScopeRuntimeContext();
   if (
-    !pilotActorEnabled(actorId) ||
+    !reportBuilderEnabled() ||
+    !actorId ||
     !scope ||
     scope.kind !== "tenant" ||
     !(
@@ -66,7 +74,8 @@ export async function checkPilotCompany(actorId: string, companyId: number): Pro
       companyActive: company.active,
       memberships,
       hasLocationRestrictions: !!location.length,
-    })
+    }) &&
+    (await reportUseGranted(actorId, ownerId))
   );
 }
 function buildReportGrant(actorId: string, ownerId: number, worker = false): ReportApiGrant {
@@ -79,7 +88,7 @@ function buildReportGrant(actorId: string, ownerId: number, worker = false): Rep
       (await checkPilotCompany(actorId, ownerId))
     );
   };
-  const sourceCompany = async (id: number) => (await owner(ownerId)) && (await checkPilotCompany(actorId, id));
+  const sourceCompany = async (id: number) => (await owner(ownerId)) && (await checkPilotCompany(actorId, id, ownerId));
   const validatedOutputEnabled = () => process.env.REPORT_BUILDER_VALIDATED_OUTPUT_ENABLED === "true";
   const automation = createAutomationAccess({ actorId, ownerId, owner, sourceCompany });
   const grant: ReportApiGrant = {
@@ -159,6 +168,7 @@ export async function makeReportWorkerGrant(actorId: string, ownerId: number): P
   if (JSON.stringify(ids) !== JSON.stringify(principal.sourceCompanyIds))
     throw new TemplateError("FORBIDDEN", "Worker scope changed");
   for (const id of ids)
-    if (!(await checkPilotCompany(actorId, id))) throw new TemplateError("FORBIDDEN", "Worker membership unavailable");
+    if (!(await checkPilotCompany(actorId, id, ownerId)))
+      throw new TemplateError("FORBIDDEN", "Worker membership unavailable");
   return buildReportGrant(actorId, ownerId, true);
 }
