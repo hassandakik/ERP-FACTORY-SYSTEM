@@ -1,4 +1,4 @@
--- 0019_universal_excel_report_builder.sql
+-- 0022_universal_excel_report_builder.sql
 -- Additive report metadata only. No existing accounting, inventory, or permission rows are changed.
 -- Every relationship between report records carries the owning company ID.
 -- Files are private storage references, never public URLs or workbook bytes.
