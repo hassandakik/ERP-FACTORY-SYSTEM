@@ -125,16 +125,15 @@ export function useFactorySuppliersUiState() {
         }
       : parentViewSupplierId
         ? () => setParentViewSupplierId(null)
-        : null
+        : null,
+    { priority: "layer" }
   );
 
   const { data: suppliers, isLoading } = useQuery<SupplierWithBalance[]>({
     queryKey: ["/api/factory/suppliers/with-balances", listIncludeOtw],
     queryFn: async () => {
-      const response = await factoryApiRequest(
-        "GET",
-        `/api/factory/suppliers/with-balances?includeOtw=${listIncludeOtw}`
-      );
+      const url = `/api/factory/suppliers/with-balances?includeOtw=${listIncludeOtw}`;
+      const response = await factoryApiRequest("GET", url);
       if (!response.ok) throw new Error("Failed to fetch suppliers");
       return response.json() as Promise<SupplierWithBalance[]>;
     },

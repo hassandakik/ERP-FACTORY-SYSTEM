@@ -1,5 +1,5 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,6 +8,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+
+const useView = scopedHistoryViewState("factory-container-tracking");
 
 interface InvoiceContainerRow {
   id: number;
@@ -52,7 +54,7 @@ function InvoiceStatus({ status }: { status: string }) {
 }
 
 export default function FactoryContainerTracking() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useView("search", "");
 
   const {
     data: allRowsData,

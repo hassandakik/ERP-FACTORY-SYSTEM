@@ -39,7 +39,7 @@ export function useSuppliersState() {
   const [destinationFilter, setDestinationFilter] = useState("all");
   const [supplierToDelete, setSupplierToDelete] = useState<{ id: number; name: string } | null>(null);
 
-  useEscapeBack(selectedSupplier ? () => setSelectedSupplier(null) : null);
+  useEscapeBack(selectedSupplier ? () => setSelectedSupplier(null) : null, { priority: "layer" });
 
   const { selectedCompany, selectCompany, companies: assignedCompanies } = useCompany();
   const isProperties = selectedCompany?.companyType === "properties";

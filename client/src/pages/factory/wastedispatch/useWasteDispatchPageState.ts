@@ -1,11 +1,15 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
+import { useUpdateEffect } from "@/hooks/use-update-effect";
 // Extracted from ./useWasteDispatchModel.ts
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
+import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { readWasteJson } from "./optimizedData";
 import { today } from "./utils";
 import type { HistoryBale, HistoryResponse, PrintDispatch, SummaryResponse, WasteBale } from "./optimizedTypes";
+
+const useView = scopedHistoryViewState("waste-dispatch");
 
 export const GROUP_PAGE_SIZE = 25;
 
@@ -13,41 +17,38 @@ export const HISTORY_PAGE_SIZE = 10;
 
 export function useWasteDispatchPageState() {
   const { toast } = useToast();
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [search, setSearch] = useView("search", "");
+  const [debouncedSearch, setDebouncedSearch] = useState(() => search.trim());
   const [balePage, setBalePage] = useState(1);
   // Reuse the same preset-date contract as Analytics and Accounts.
   // All Time preserves the previously unfiltered history on first load.
-  const [historyPeriod, setHistoryPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("all_time"));
+  const [historyPeriod, setHistoryPeriod] = useView("historyPeriod", () => getDefaultPeriodValue("all_time"));
   const historyStartDate = historyPeriod.fromDate;
   const historyEndDate = historyPeriod.toDate;
-  const [historyView, setHistoryView] = useState<"condensed" | "detailed">("condensed");
+  const [historyView, setHistoryView] = useView<"condensed" | "detailed">("historyView", "condensed");
   const [scanInput, setScanInput] = useState("");
   const [dispatchDate, setDispatchDate] = useState(today());
   const [notes, setNotes] = useState("");
   const [selected, setSelected] = useState<Map<number, WasteBale>>(new Map());
-  const [expandedGroups, setExpandedGroups] = useState<Set<number>>(new Set());
-  const [expandedHistoryIds, setExpandedHistoryIds] = useState<Set<number>>(new Set());
+  const [expandedGroups, setExpandedGroups] = useView("expandedGroups", new Set<number>());
+  const [expandedHistoryIds, setExpandedHistoryIds] = useView("expandedHistoryIds", new Set<number>());
   const [confirming, setConfirming] = useState(false);
   const [deleteDispatchId, setDeleteDispatchId] = useState<number | null>(null);
   const [printData, setPrintData] = useState<{ dispatch: PrintDispatch; bales: HistoryBale[] } | null>(null);
 
   useEffect(() => {
+    // A visit restored with its search already applied must keep its expanded groups.
+    if (search.trim() === debouncedSearch) return;
     const timer = window.setTimeout(() => {
       setDebouncedSearch(search.trim());
       setBalePage(1);
       setExpandedGroups(new Set());
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [search]);
+  }, [search, debouncedSearch, setExpandedGroups]);
 
-  useEffect(() => {
-    setExpandedGroups(new Set());
-  }, [balePage]);
-
-  useEffect(() => {
-    setExpandedHistoryIds(new Set());
-  }, [historyStartDate, historyEndDate, historyView]);
+  useUpdateEffect(() => setExpandedGroups(new Set()), [balePage]);
+  useUpdateEffect(() => setExpandedHistoryIds(new Set()), [historyStartDate, historyEndDate, historyView]);
 
   const summaryParams = new URLSearchParams({
     page: String(balePage),

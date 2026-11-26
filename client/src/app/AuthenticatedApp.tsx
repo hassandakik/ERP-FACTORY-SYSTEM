@@ -13,7 +13,7 @@ import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
-import { useErpScrollRestoration } from "./useErpScrollRestoration";
+import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 import { preservePushNotificationIntent } from "@/lib/pushNotificationIntent";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
@@ -33,7 +33,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   useWsInvalidation();
 
   const [currentLocation] = useLocation();
-  useErpScrollRestoration(currentLocation);
+  useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
   const isPOS = user.role === "POS";
 

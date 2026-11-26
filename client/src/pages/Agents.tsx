@@ -50,7 +50,7 @@ export default function Agents() {
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addSearch, setAddSearch] = useState("");
 
-  useEscapeBack(selectedAccount ? () => setSelectedAccount(null) : null);
+  useEscapeBack(selectedAccount ? () => setSelectedAccount(null) : null, { priority: "layer" });
   const isPhone = useErpPhoneLayout();
 
   const {

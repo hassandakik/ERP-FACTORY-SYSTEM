@@ -43,7 +43,7 @@ export function useMixBatchesState() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showAllBatches, setShowAllBatches] = useState(false);
 
-  useEscapeBack(selectedBatchId !== null ? () => setSelectedBatchId(null) : null);
+  useEscapeBack(selectedBatchId !== null ? () => setSelectedBatchId(null) : null, { priority: "layer" });
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const {

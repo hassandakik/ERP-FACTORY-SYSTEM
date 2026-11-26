@@ -1,3 +1,4 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -17,6 +18,8 @@ import type { Customer, CustomerOrder, StatusFilter } from "./factoryinvoices/ty
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
 import type { EditableShippingField, InvoiceColumnKey } from "./factoryinvoices/InvoiceOrderRow";
 import { downloadFromUrl } from "@/lib/exportFile";
+
+const useView = scopedHistoryViewState("factory-invoices");
 // All permitted invoice columns are visible unless the user chooses to hide them.
 const INVOICE_OPTIONAL_COLUMNS: { key: InvoiceColumnKey; label: string }[] = [
   { key: "loading", label: "Loading #" },
@@ -42,16 +45,16 @@ export function useFactoryInvoicesData() {
   const { formatDisplayDate } = useDateFormat();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("LOADING");
-  const [customerFilter, setCustomerFilter] = useState<string>("all");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [statusFilter, setStatusFilter] = useView<StatusFilter>("statusFilter", "LOADING");
+  const [customerFilter, setCustomerFilter] = useView<string>("customerFilter", "all");
+  const [searchTerm, setSearchTerm] = useView("searchTerm", "");
+  const [showMoreFilters, setShowMoreFilters] = useView("showMoreFilters", false);
+  const [fromDate, setFromDate] = useView("fromDate", "");
+  const [toDate, setToDate] = useView("toDate", "");
   const [changingCustomerOrderId, setChangingCustomerOrderId] = useState<number | null>(null);
   const [newCustomerId, setNewCustomerId] = useState<string>("");
-  const [expandedCustomers, setExpandedCustomers] = useState<Set<number>>(new Set());
-  const [showHidden, setShowHidden] = useState(false);
+  const [expandedCustomers, setExpandedCustomers] = useView("expandedCustomers", new Set<number>());
+  const [showHidden, setShowHidden] = useView("showHidden", false);
 
   // ── Drag-to-reorder state ──────────────────────────────────────────────────
   // Keyed by statusFilter+customerFilter+showHidden so each tab view keeps its
