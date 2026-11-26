@@ -11,6 +11,7 @@ import { useAuthenticatedAppData } from "./useAuthenticatedAppData";
 import { resolveAuthenticatedAppRoute } from "./authenticatedAppRouteGuard";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
+import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 import { preservePushNotificationIntent } from "@/lib/pushNotificationIntent";
@@ -39,14 +40,14 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   const { chatUnread, posImportEnabled, myAccess, myAccessLoading, myAccessError, factorySettings } =
     useAuthenticatedAppData({
       selectedCompanyId: selectedCompany?.id,
-      companyType: selectedCompany?.companyType ?? undefined,
+      companyType: selectedCompany?.companyType,
       userPresent: true,
       isPOS,
       userRole: user.role ?? undefined,
     });
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
-
+  if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
   const isAdminOwner = user.role === "Admin" || user.role === "Owner" || user.role === "Developer";
   const routeState = resolveAuthenticatedAppRoute({
     currentLocation,
@@ -60,9 +61,8 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   });
 
   if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
-  if (routeState.decision.kind === "bootstrap-error") {
+  if (routeState.decision.kind === "bootstrap-error")
     return <AppLoadingState message="Loading Factory access" showRecovery />;
-  }
   if (routeState.decision.kind === "redirect")
     return <Redirect replace to={preservePushNotificationIntent(routeState.decision.to, window.location.search)} />;
 

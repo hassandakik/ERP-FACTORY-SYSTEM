@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
+import { registerRentalUnitDocumentRoutes } from "./rental/registerRentalUnitDocumentRoutes";
 import { registerRentalUnitsContractsRoutes } from "./rental/units-contracts";
 import { registerCentralRentalPaymentDeletionRoute } from "./rental/centralRentalPaymentDeletionRoute";
 import { registerRentalPaymentsAccrualRoutes } from "./rental/rentalPaymentsAccrualRoutes";
@@ -40,6 +41,7 @@ export function registerRentalRoutes(
   registerDueRentalPostingRoutes(app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
 
   registerRentalUnitsContractsRoutes(app, module, urlPrefix, incomeAccountName, shopExpenseAccountName);
+  registerRentalUnitDocumentRoutes(app, module, urlPrefix);
   // The central route owns DELETE /payments/:id. Registration order keeps the
   // legacy creation, bulk, detail, and accrual handlers unchanged.
   registerCentralRentalPaymentDeletionRoute(app, module, urlPrefix);

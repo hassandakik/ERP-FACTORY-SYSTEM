@@ -120,7 +120,8 @@ export function useLocationInventoryQueries({
   });
 
   const { data: allInventoryRaw, isLoading: allInventoryLoading } = useQuery({
-    queryKey: companyId ? ["/api/inventory", companyId] : [],
+    // Full flattened inventory is not interchangeable with a single paginated response.
+    queryKey: companyId ? ["/api/inventory", companyId, "all-locations"] : [],
     queryFn: async () => {
       // Fetch the first page at the maximum allowed page size.
       const PAGE_SIZE = 5000;

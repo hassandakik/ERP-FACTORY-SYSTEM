@@ -18,7 +18,12 @@ import type { Response } from "express";
 
 import { type Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { isIntercompanyPairedVoucher, INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE } from "../../lib/migratedVoucherGuard";
+import {
+  isIntercompanyPairedVoucher,
+  INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE,
+  isRentalWorkflowVoucher,
+  RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE,
+} from "../../lib/migratedVoucherGuard";
 import { resultRows } from "../../lib/queryResult";
 import { readVoucherAuditState } from "../../routes/helpers/voucherAuditTrail";
 import { writeAuditEvent } from "../audit";
@@ -106,6 +111,11 @@ export async function reverseVoucherTx(
     );
   }
   const original = await lockVoucherTx(tx, input.voucherId, input.companyId);
+  if (isRentalWorkflowVoucher(original)) {
+    throw new VoucherCorrectionError(409, "RENTAL_VOUCHER_WORKFLOW_LOCKED", RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE, {
+      voucherId: original.id,
+    });
+  }
   if (isIntercompanyPairedVoucher(original)) {
     throw new VoucherCorrectionError(409, "IC_VOUCHER_IMMUTABLE", INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE, {
       voucherId: original.id,

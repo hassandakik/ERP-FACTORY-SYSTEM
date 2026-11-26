@@ -62,6 +62,21 @@ const ISOLATED_TABLES = [
   "fixed_assets",
   "inventory",
   "ledger_accounts",
+  "report_account_group_members",
+  "report_account_groups",
+  "report_artifacts",
+  "report_audit_events",
+  "report_deliveries",
+  "report_delivery_attempts",
+  "report_manual_input_history",
+  "report_recipients",
+  "report_run_sources",
+  "report_run_validations",
+  "report_runs",
+  "report_schedule_recipients",
+  "report_schedules",
+  "report_template_versions",
+  "report_templates",
   "stock_groups",
   "stock_items",
   "stock_transfer_order_approval_batch_items",
@@ -78,7 +93,14 @@ const ISOLATED_TABLES = [
 
 /** Tables whose company column is not company_id; each has its own probe below. */
 const ERP_COMPANY_SCOPED = new Set(["factory_dispatch_erp_po_receipts"]);
-const COMPANY_ID_TABLES = ISOLATED_TABLES.filter((table) => !ERP_COMPANY_SCOPED.has(table));
+/**
+ * Report Builder rows that also name a source company: visible and writable only
+ * when both the owning company and the source company are in scope (probed below).
+ */
+const OWNER_AND_SOURCE_SCOPED = new Set(["report_account_group_members", "report_run_sources"]);
+const COMPANY_ID_TABLES = ISOLATED_TABLES.filter(
+  (table) => !ERP_COMPANY_SCOPED.has(table) && !OWNER_AND_SOURCE_SCOPED.has(table)
+);
 
 /**
  * Switches the transaction to an unprivileged role that owns nothing. Triggers
@@ -280,6 +302,79 @@ describe("company isolation on factory_dispatch_erp_po_receipts", () => {
 
       await declareCompany(client, theirs);
       expect(await visibleErpCompanies(client, both)).toEqual([theirs]);
+    });
+  });
+});
+
+describe.each([...OWNER_AND_SOURCE_SCOPED])("owner and source company isolation on %s", (table) => {
+  async function visiblePairs(client: PoolClient, companies: number[]): Promise<string[]> {
+    const { rows } = await client.query(
+      `SELECT company_id, source_company_id FROM "${table}" WHERE company_id = ANY($1::int[])
+        ORDER BY company_id, source_company_id`,
+      [companies]
+    );
+    return rows.map((row) => `${row.company_id}:${row.source_company_id}`);
+  }
+
+  async function declareScope(client: PoolClient, companyId: number, authorized: number[] = []): Promise<void> {
+    await client.query(
+      "SELECT set_config('app.current_company_id', $1, true), set_config('app.authorized_company_ids', $2, true)",
+      [String(companyId), authorized.join(",")]
+    );
+  }
+
+  async function seedThreeRows(client: PoolClient) {
+    await dropCheckConstraints(client, table);
+    const mine = Number((await seedRow(client, "companies")).id);
+    const theirs = Number((await seedRow(client, "companies")).id);
+    await seedRow(client, table, { company_id: mine, source_company_id: mine });
+    await seedRow(client, table, { company_id: theirs, source_company_id: theirs });
+    // Owned by mine but reading from theirs: needs theirs in scope as well.
+    await seedRow(client, table, { company_id: mine, source_company_id: theirs });
+    return { mine, theirs, both: [mine, theirs].sort((a, b) => a - b) };
+  }
+
+  it("fails closed, then shows only rows whose owner and source are both in scope", async () => {
+    await withRollback(async (client) => {
+      const { mine, theirs, both } = await seedThreeRows(client);
+      await becomeOrdinaryRole(client, table);
+      await expectClosed(client, table, both);
+
+      await declareScope(client, mine);
+      expect(await visiblePairs(client, both)).toEqual([`${mine}:${mine}`]);
+      await declareScope(client, theirs);
+      expect(await visiblePairs(client, both)).toEqual([`${theirs}:${theirs}`]);
+      // Only an explicitly authorized source company reveals the cross-company row.
+      await declareScope(client, mine, [theirs]);
+      expect(await visiblePairs(client, both)).toContain(`${mine}:${theirs}`);
+    });
+  });
+
+  it("cannot re-point a row at an out-of-scope owner or source company, nor remove another company's rows", async () => {
+    await withRollback(async (client) => {
+      const { mine, theirs, both } = await seedThreeRows(client);
+      await becomeOrdinaryRole(client, table);
+      await declareScope(client, mine);
+
+      const removed = await client.query(`DELETE FROM "${table}" WHERE company_id = $1`, [theirs]);
+      expect(removed.rowCount).toBe(0);
+      const hidden = await client.query(`DELETE FROM "${table}" WHERE source_company_id = $1`, [theirs]);
+      expect(hidden.rowCount).toBe(0);
+      await expectRefused(
+        client,
+        `UPDATE "${table}" SET source_company_id = $1 WHERE company_id = $2 AND source_company_id = $2`,
+        [theirs, mine],
+        { code: POLICY_VIOLATION, message: "row-level security policy" }
+      );
+      await expectRefused(
+        client,
+        `UPDATE "${table}" SET company_id = $1 WHERE company_id = $2 AND source_company_id = $2`,
+        [theirs, mine],
+        { code: POLICY_VIOLATION, message: "row-level security policy" }
+      );
+
+      await declareScope(client, theirs, [mine]);
+      expect(await visiblePairs(client, both)).toEqual([`${mine}:${mine}`, `${mine}:${theirs}`, `${theirs}:${theirs}`]);
     });
   });
 });

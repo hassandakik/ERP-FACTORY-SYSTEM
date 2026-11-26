@@ -5,6 +5,7 @@ import {
   sendProductionBonusVoucherLocked,
 } from "../../../middleware/productionBonusVoucherBoundary";
 import { db } from "../../../db";
+import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
 import { resultRows } from "../../../lib/queryResult";
 import { vouchers } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
@@ -23,6 +24,11 @@ export async function loadVoidableDaybookVoucher(
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId), sql`${vouchers.deletedAt} IS NULL`));
   if (!voucher)
     return { done: true as const, value: res.status(404).json({ message: "Voucher not found or already voided" }) };
+
+  const blockedReason = voucherMutationBlockReason(voucher);
+  if (blockedReason) {
+    return { done: true as const, value: res.status(409).json({ message: blockedReason }) };
+  }
 
   if (!["Payment", "Receipt", "Journal"].includes(voucher.voucherType)) {
     return {
