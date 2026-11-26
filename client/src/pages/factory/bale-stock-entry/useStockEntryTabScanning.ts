@@ -1,9 +1,9 @@
 // Extracted from ./useStockEntryTabCartActions.ts
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
-import { productMatchesSearch } from "@shared/factoryProductSearch";
+import { stockEntryProductMatchesSearch } from "./stockEntryProductSearch";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
 
 export function useStockEntryTabScanning({
@@ -158,8 +158,8 @@ export function useStockEntryTabScanning({
     },
   });
 
-  const activeProducts = (baleProducts || []).filter((p) => p.active);
-  const activeLocations = (locations || []).filter((l) => l.active);
+  const activeProducts = useMemo(() => (baleProducts || []).filter((p) => p.active), [baleProducts]);
+  const activeLocations = useMemo(() => (locations || []).filter((l) => l.active), [locations]);
 
   useEffect(() => {
     if (activeLocations && activeLocations.length === 1 && !selectedLocationId) {
@@ -232,9 +232,9 @@ export function useStockEntryTabScanning({
     }
   };
 
-  const filteredProducts =
-    scanInput.trim().length > 0
-      ? (activeProducts || []).filter((p) => productMatchesSearch(p, scanInput)).slice(0, 1000)
-      : [];
+  const filteredProducts = useMemo(
+    () => (scanInput.trim() ? activeProducts.filter((p) => stockEntryProductMatchesSearch(p, scanInput)) : []),
+    [activeProducts, scanInput]
+  );
   return { quickCreateMutation, activeLocations, handleScan, handleScanKeyDown, filteredProducts };
 }
