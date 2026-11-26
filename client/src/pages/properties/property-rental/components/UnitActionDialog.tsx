@@ -21,6 +21,7 @@ import { GuaranteeForm } from "./GuaranteeForm";
 import { EndContractForm } from "./EndContractForm";
 import { EditInfoForm } from "./EditInfoForm";
 import { LedgerView } from "./LedgerView";
+import { RentalUnitDocuments } from "./RentalUnitDocuments";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
 export // ──────────────────────────────────────────────────────────
@@ -118,8 +119,17 @@ function UnitActionDialog({
                     <Plus className="h-4 w-4 mr-1" />
                     New Contract
                   </TabsTrigger>
+                  <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>Documents</TabsTrigger>
                 </TabsList>
               </div>
+              <TabsContent value="documents">
+                <RentalUnitDocuments
+                  key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
+                  apiBase={apiBase}
+                  unitId={unit.id}
+                  companyId={selectedCompany?.id}
+                />
+              </TabsContent>
               <TabsContent value="info">
                 <VacantUnitInfoForm unit={unit} testIdPrefix={testIdPrefix} />
               </TabsContent>
@@ -231,6 +241,7 @@ function UnitActionDialog({
                   <XCircle className="h-4 w-4 mr-1" />
                   End Contract
                 </TabsTrigger>
+                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>Documents</TabsTrigger>
               </TabsList>
             </div>
             {showPaymentTab && (
@@ -256,6 +267,14 @@ function UnitActionDialog({
                 onNoteUpdated={() =>
                   queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unit.id, "detail"] })
                 }
+              />
+            </TabsContent>
+            <TabsContent value="documents">
+              <RentalUnitDocuments
+                key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
+                apiBase={apiBase}
+                unitId={unit.id}
+                companyId={selectedCompany?.id}
               />
             </TabsContent>
             <TabsContent value="edit">
