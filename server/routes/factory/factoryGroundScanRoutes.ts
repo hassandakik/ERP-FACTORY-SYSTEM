@@ -55,7 +55,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         if ("status" in location) return res.status(location.status).json({ message: location.message });
         const { locVal } = location;
 
-        const check = await findGroundScanByReference(companyId, ref);
+        const check = await findGroundScanByReference(companyId, locVal, ref);
         if (check.rowCount && check.rowCount > 0) {
           return res.status(409).json({ message: "This bale has already been scanned." });
         }
@@ -89,8 +89,8 @@ export function registerFactoryGroundScanRoutes(app: Express) {
 
         let inserted = 0;
         let skipped = 0;
-        // The company-wide normalized reference index also covers NULL locations
-        // and races between a bulk upload and another scanner.
+        // Each independent list has its own normalized unique reference index.
+        // This also covers concurrent scans in the unassigned All locations list.
         const scope: BulkGroundScanScope = { companyId, locVal, userId };
         for (const item of items) {
           if (await insertBulkGroundScanItem(scope, item)) inserted++;
@@ -138,9 +138,10 @@ export function registerFactoryGroundScanRoutes(app: Express) {
             locVal,
           ]);
         } else {
-          // The "all" view aggregates every scanned location; clearing it must
-          // clear that same scope rather than only legacy unassigned scans.
-          await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1`, [companyId]);
+          // All locations is its own scan list, not a union of named locations.
+          await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1 AND location_id IS NULL`, [
+            companyId,
+          ]);
         }
         return res.json({ success: true });
       } catch (e: unknown) {
