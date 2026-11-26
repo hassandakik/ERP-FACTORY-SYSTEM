@@ -32,21 +32,9 @@ export function useContainerFormDialogCreation(
     if (!editingContainer) setFormData((f) => ({ ...f, commissionCurrencyCode: currency }));
   }, [currency, editingContainer, setFormData]);
 
-  useEffect(() => {
-    if (!formData.supplierId) {
-      setFormData((f) => ({ ...f, commissionSupplierId: "" }));
-      return;
-    }
-    const sup = suppliers?.find((s) => s.id === parseInt(formData.supplierId));
-    if (sup?.parentId) setFormData((f) => ({ ...f, commissionSupplierId: String(sup.parentId) }));
-    else if (!formData.commissionSupplierId) setFormData((f) => ({ ...f, commissionSupplierId: "" }));
-  }, [formData.commissionSupplierId, formData.supplierId, suppliers, setFormData]);
-
   const activeSuppliers = suppliers?.filter((s) => s.isActive) ?? [];
-  const brokerIdNum = formData.commissionSupplierId ? parseInt(formData.commissionSupplierId) : null;
-  const filteredSupplierList = brokerIdNum
-    ? activeSuppliers.filter((s) => s.parentId === brokerIdNum || !s.parentId)
-    : activeSuppliers;
+  // The commission recipient must not restrict which goods supplier can be selected.
+  const filteredSupplierList = activeSuppliers;
   const selectedSupplier = formData.supplierId
     ? (activeSuppliers.find((s) => s.id === parseInt(formData.supplierId)) ?? null)
     : null;
