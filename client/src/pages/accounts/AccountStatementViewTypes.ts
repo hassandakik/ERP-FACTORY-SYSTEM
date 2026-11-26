@@ -17,9 +17,15 @@ export interface AccountStatementPageMetadata {
   closingNetBalance?: number;
 }
 
+export interface StatementSendInput {
+  accountId: number;
+  startDate: string | null;
+  endDate: string | null;
+}
+
 interface StatementSendMutation {
   isPending: boolean;
-  mutate: (input: { accountId: number; month: string }) => void;
+  mutate: (input: StatementSendInput) => void;
 }
 
 export interface AccountStatementViewProps {

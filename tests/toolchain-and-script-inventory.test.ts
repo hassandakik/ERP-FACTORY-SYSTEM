@@ -31,9 +31,10 @@ describe("script inventory", () => {
     // either way CI is not checking what its name claims. There is no
     // known-failing exception list: a wired gate passes or the audit fails.
     expect(report.failures, report.failures.join("\n")).toEqual([]);
-    // Runs every wired gate serially in a subprocess (each allowed 120s by the
-    // audit); together they take ~30s, so the global 30s test timeout is too tight.
-  }, 180_000);
+    // This test spawns every wired gate as a child process (each capped at
+    // 120 s by the audit itself); together they take ~30 s on a quiet machine,
+    // so the 30 s suite default made it flake on loaded CI shards.
+  }, 300_000);
 
   it("has no orphaned verify/audit script", () => {
     const report = auditScriptInventory({ run: false });

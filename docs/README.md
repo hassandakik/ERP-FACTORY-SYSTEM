@@ -118,6 +118,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [remote-support-phase-17-transport-resilience.md](operations/remote-support-phase-17-transport-resilience.md) | Remote-support Phase 17: binary transport with a conditional HTTP polling fallback |
 | [render-production-logging.md](operations/render-production-logging.md) | Logging configuration on Render |
 | [troubleshooting.md](operations/troubleshooting.md) | Common failures and fixes |
+| [universal-excel-report-builder-rollout.md](operations/universal-excel-report-builder-rollout.md) | Report Builder controlled rollout: default-off operator checklist for storage, delivery and acceptance gates |
 
 ## Security and permissions — [`security/`](security/)
 

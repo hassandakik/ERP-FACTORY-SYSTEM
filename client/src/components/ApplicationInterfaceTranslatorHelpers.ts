@@ -38,6 +38,7 @@ import {
   isSupplierProfitReconciliationText,
   translateSupplierProfitReconciliationText,
 } from "@/i18n/supplierProfitReconciliationTranslations";
+import { isReportBuilderText, translateReportBuilderText } from "@/i18n/reportBuilderTranslations";
 import {
   isIntercompanyContainerTradingText,
   translateIntercompanyContainerTradingText,
@@ -127,6 +128,7 @@ const APPROVED_NON_VISUAL_TEXT: ReadonlyArray<(value: string) => boolean> = [
   isWave8ReleaseText,
   isPayrollUiText,
   isSupplierProfitReconciliationText,
+  isReportBuilderText,
   isIntercompanyContainerTradingText,
 ];
 
@@ -146,6 +148,7 @@ const APPROVED_INTERFACE_TRANSLATORS = [
   translateWave8ReleaseText,
   translatePayrollUiText,
   translateSupplierProfitReconciliationText,
+  translateReportBuilderText,
   translateIntercompanyContainerTradingText,
   translateTabsFiltersText,
   translateVoucherKpiText,
