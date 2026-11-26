@@ -244,8 +244,8 @@ function UnitActionDialog({
                   End Contract
                 </TabsTrigger>
                 <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
-                    Documents
-                  </TabsTrigger>
+                  Documents
+                </TabsTrigger>
               </TabsList>
             </div>
             {showPaymentTab && (

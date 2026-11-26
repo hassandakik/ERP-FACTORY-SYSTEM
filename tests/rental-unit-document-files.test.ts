@@ -26,6 +26,6 @@ describe("rental unit document files", () => {
     expect(isRentalDocumentPreviewable("application/octet-stream")).toBe(false);
     expect(rentalDocumentFileName("../../lease.pdf")).toBe("lease.pdf");
     expect(rentalDocumentFileName("a".repeat(250) + ".pdf")).toHaveLength(240);
-    expect(rentalDocumentFileName("a".repeat(250) + ".pdf")).toMatch(/\\.pdf$/);
+    expect(rentalDocumentFileName("a".repeat(250) + ".pdf")).toMatch(/\.pdf$/);
   });
 });

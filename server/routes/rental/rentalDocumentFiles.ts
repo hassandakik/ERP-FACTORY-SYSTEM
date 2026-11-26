@@ -24,7 +24,16 @@ const DOWNLOAD_EXTENSIONS = new Set([
   ".zip",
 ]);
 const IMAGE_EXTENSIONS = new Set([
-  ".jpg", ".jpeg", ".png", ".gif", ".webp", ".tif", ".tiff", ".heic", ".heif", ".bmp",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".gif",
+  ".webp",
+  ".tif",
+  ".tiff",
+  ".heic",
+  ".heif",
+  ".bmp",
 ]);
 const ZIP_EXTENSIONS = new Set([".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".zip"]);
 const INLINE_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/gif", "image/webp"]);

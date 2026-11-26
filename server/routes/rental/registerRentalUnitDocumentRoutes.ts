@@ -11,6 +11,11 @@ import {
   ActiveCompanyPermissionContextError,
   getActiveCompanyPermissionContext,
 } from "../../services/security/activeCompanyPermissionContext";
+import {
+  createTenantDatabaseScope,
+  getDatabaseScopeRuntimeContext,
+  runWithDatabaseScopeRuntimeContext,
+} from "../../services/security/databaseScopeRuntimeContext";
 import { mayDeleteRentalRecords } from "./rentalRoutePermissions";
 import { logAudit } from "../_helpers";
 import type { RentalModule } from "./shared";
@@ -32,7 +37,7 @@ const metadata = {
   updatedAt: docs.updatedAt,
 };
 const documentParams = z.strictObject({ id: positiveIntParam, docId: positiveIntParam });
-const uploadBody = z.strictObject({ displayName: z.string().trim().max(200).optional() });
+const uploadBody = z.strictObject({ displayName: z.string().trim().max(200).optional(), clientRequestId: z.string().optional() });
 const listInput = { params: idParams, query: emptyQuery };
 const uploadInput = { ...listInput, body: uploadBody };
 const replaceInput = { params: documentParams, query: emptyQuery, body: uploadBody };
@@ -71,13 +76,20 @@ async function rentalDocumentUpload(req: Request, res: Response, next: NextFunct
     // Reject unauthorized writers before allocating upload buffers.
     const context = await getActiveCompanyPermissionContext(req);
     if (!mayEdit(context.role)) return res.status(403).json({ message: "Document changes are not permitted." });
+    // Capture the authorized company before Multer creates its own asynchronous resources.
+    const currentScope = getDatabaseScopeRuntimeContext();
+    if (currentScope?.kind === "tenant" && currentScope.companyId !== context.companyId) {
+      return res.status(403).json({ message: "Upload company scope does not match the active company." });
+    }
+    const tenantScope =
+      currentScope?.kind === "tenant" ? currentScope : createTenantDatabaseScope(context.companyId);
     const multer = (await import("multer")).default;
     multer({
       storage: multer.memoryStorage(),
       limits: { fileSize: RENTAL_DOCUMENT_MAX_BYTES, files: 1, fields: 1, fieldSize: 1024, parts: 3 },
     }).single("file")(req, res, (error: unknown) => {
       if (error) return res.status(400).json({ message: "Upload one valid file, maximum 25 MB." });
-      next();
+      runWithDatabaseScopeRuntimeContext(tenantScope, () => next());
     });
   } catch (error) {
     fail(res, error);
