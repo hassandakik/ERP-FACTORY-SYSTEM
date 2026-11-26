@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rowToScannedBale, uniqueGroundScanItems } from "../client/src/pages/factory/groundscan/utils";
+import { groundScanItemsForLocation, rowToScannedBale, uniqueGroundScanItems } from "../client/src/pages/factory/groundscan/utils";
 import { normalizeGroundScanReference } from "../shared/groundScanReference";
 import { reconcileGroundScan } from "../client/src/pages/factory/groundscan/reconciliation";
 import type { GroundScanItem } from "../client/src/pages/factory/groundscan/types";
@@ -19,6 +19,17 @@ const row = (id: number, reference_number: string, location_id: number | null): 
 });
 
 describe("ground scan display", () => {
+  it("never mixes All locations and Beirut scans, even with a mixed API response", () => {
+    const all = row(1, "REF230811", null);
+    const beirut = row(2, "REF230811", 142);
+    const dirty = row(3, "\u200FREF230811", 142);
+    const other = row(4, "REF230998", 143);
+    const rows = [all, beirut, dirty, other];
+    expect(groundScanItemsForLocation(rows, "all")).toEqual([all]);
+    expect(groundScanItemsForLocation(rows, "142")).toEqual([beirut]);
+    expect(groundScanItemsForLocation(rows, "143")).toEqual([other]);
+  });
+
   it("counts case and whitespace variants once and keeps the located observation", () => {
     const located = row(2, "REF230811", 142);
     const other = row(3, "REF230998", 142);

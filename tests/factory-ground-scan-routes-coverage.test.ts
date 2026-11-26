@@ -71,18 +71,15 @@ describe("ground scan single and bulk scans", () => {
       const dup = await w.agent.post(BASE).send({ referenceNumber: "LABEL-ONLY", locationId: String(w.locationId) });
       expect(dup.status).toBe(409);
 
-      // With no location (or "all") the read aggregates every scanned location,
-      // newest first; the live bale status replaces the scan snapshot.
+      // With no location (or "all"), read only that independent scan list.
+      // The live bale status still replaces the scan snapshot.
       const allRead = await w.agent.get(BASE);
-      expect(allRead.body.map((r: { reference_number: string }) => r.reference_number)).toEqual([
-        "LABEL-ONLY",
-        liveRef,
-      ]);
-      expect(allRead.body[1]).toMatchObject({ reference_number: liveRef, status: "REMOVED" });
+      expect(allRead.body.map((r: { reference_number: string }) => r.reference_number)).toEqual([liveRef]);
+      expect(allRead.body[0]).toMatchObject({ reference_number: liveRef, status: "REMOVED" });
       const locatedRead = await w.agent.get(BASE).query({ locationId: String(w.locationId) });
       expect(locatedRead.body).toHaveLength(1);
       expect(locatedRead.body[0]).toMatchObject({ reference_number: "LABEL-ONLY", status: "IN_STOCK" });
-      expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(2);
+      expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(1);
 
       // Non-bale priority products are physically verified too (ca3faf7a), so
       // their references scan like any other bale.
@@ -120,7 +117,7 @@ describe("ground scan single and bulk scans", () => {
           { refCode: "   " },
           {},
           { refCode: excludedRef },
-          // The company-wide normalized reference index swallows the duplicate,
+          // The location-scoped normalized reference index swallows the duplicate,
           // so it counts as skipped rather than inserted.
           { refCode: "B-1" },
         ],
@@ -149,7 +146,7 @@ describe("ground scan single and bulk scans", () => {
 
   it("inserts an unlocated duplicate once and skips an unlocated reference that already exists", () =>
     withFactoryWorld(async (w) => {
-      // Unlocated rows use the same unique reference index as located rows.
+      // The All locations list has its own unique reference index.
       const unlocatedCount = async () => {
         const [row] = await w.q(
           `SELECT count(*)::int AS n FROM factory_ground_scan_items
@@ -174,16 +171,16 @@ describe("ground scan single and bulk scans", () => {
         { reference_number: "U-NEW", location_id: null },
       ]);
 
-      // The same physical reference cannot be counted again in a located scan.
+      // A named location is an independent verification list.
       const located = await w.agent
         .post(`${BASE}/bulk`)
         .send({ locationId: String(w.locationId), items: [{ refCode: "U-DUP" }] });
-      expect(located.body).toEqual({ inserted: 0, skipped: 1 });
+      expect(located.body).toEqual({ inserted: 1, skipped: 0 });
       expect(await unlocatedCount()).toBe(1);
       expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(2);
     }));
 
-  it("rejects normalized duplicates across locations and at the database boundary", () =>
+  it("keeps scan lists independent and rejects normalized duplicates within each list", () =>
     withFactoryWorld(async (w) => {
       const secondLocation = await w.one(
         `INSERT INTO locations (company_id, code, name) VALUES ($1, $2, 'Second yard') RETURNING id`,
@@ -192,6 +189,10 @@ describe("ground scan single and bulk scans", () => {
       expect(
         (await w.agent.post(BASE).send({ referenceNumber: "ref-one", locationId: w.locationId, weightKg: 40 })).status
       ).toBe(201);
+      for (const locationId of [String(secondLocation), "all"]) {
+        const independent = await w.agent.post(BASE).send({ referenceNumber: " REF-ONE ", locationId, weightKg: 40 });
+        expect(independent.status).toBe(201);
+      }
       for (const locationId of [String(secondLocation), "all", String(w.locationId)]) {
         const duplicate = await w.agent.post(BASE).send({ referenceNumber: " REF-ONE ", locationId });
         expect(duplicate.status).toBe(409);
@@ -211,11 +212,24 @@ describe("ground scan single and bulk scans", () => {
         [w.companyId, secondLocation, "\u200F ref-one \u200B"]
       );
       expect(direct).toEqual([]);
-      expect(await scans(w)).toEqual([{ reference_number: "REF-ONE", location_id: w.locationId }]);
+      const directAll = await w.q(
+        `INSERT INTO factory_ground_scan_items (company_id, location_id, reference_number)
+         VALUES ($1, NULL, $2) ON CONFLICT DO NOTHING RETURNING id`,
+        [w.companyId, "\u200FREF-ONE"]
+      );
+      expect(directAll).toEqual([]);
+      expect(await scans(w)).toHaveLength(3);
       const all = await w.agent.get(BASE).query({ locationId: "all" });
       expect(all.body).toHaveLength(1);
       expect(Number(all.body[0].weight_kg)).toBe(40);
-      expect((await w.agent.get(BASE).query({ locationId: String(secondLocation) })).body).toHaveLength(0);
+      const named = await w.agent.get(BASE).query({ locationId: String(w.locationId) });
+      expect(named.body).toHaveLength(1);
+      expect(named.body[0].location_id).toBe(w.locationId);
+      expect((await w.agent.get(BASE).query({ locationId: String(secondLocation) })).body).toHaveLength(1);
+      expect((await w.agent.delete(BASE).query({ locationId: "all" })).status).toBe(200);
+      expect((await w.agent.get(BASE).query({ locationId: "all" })).body).toHaveLength(0);
+      expect((await w.agent.get(BASE).query({ locationId: String(w.locationId) })).body).toHaveLength(1);
+      expect((await w.agent.get(BASE).query({ locationId: String(secondLocation) })).body).toHaveLength(1);
     }));
 
   it("counts an item the database rejects as skipped", () =>

@@ -36,7 +36,7 @@ function latestGroundScanItemsSql(locVal: number | null) {
           ) AS scan_rank
           FROM factory_ground_scan_items g
           WHERE g.company_id = $1
-            AND ${locVal === null ? "TRUE" : "g.location_id = $2"}
+            AND ${locVal === null ? "g.location_id IS NULL" : "g.location_id = $2"}
         )
         SELECT g.id, g.company_id, g.location_id,
                ${groundScanReferenceKeySql("g.reference_number")} AS reference_number,
@@ -109,11 +109,12 @@ export async function listLatestGroundScanItems(companyId: number, locVal: numbe
   return pool.query(query, locVal === null ? [companyId] : [companyId, locVal]);
 }
 
-export async function findGroundScanByReference(companyId: number, ref: string) {
+export async function findGroundScanByReference(companyId: number, locVal: number | null, ref: string) {
   return pool.query(
     `SELECT id FROM factory_ground_scan_items
-      WHERE company_id=$1 AND ${groundScanReferenceKeySql("reference_number")}=$2 LIMIT 1`,
-    [companyId, ref]
+      WHERE company_id=$1 AND ${groundScanReferenceKeySql("reference_number")}=$2
+        AND ${locVal === null ? "location_id IS NULL" : "location_id=$3"} LIMIT 1`,
+    locVal === null ? [companyId, ref] : [companyId, ref, locVal]
   );
 }
 
