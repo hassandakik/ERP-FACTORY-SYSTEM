@@ -9,7 +9,12 @@ import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "..
 import type { DbTransaction } from "../../db";
 import { and, eq, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
-import { isIntercompanyPairedVoucher, INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE } from "../../lib/migratedVoucherGuard";
+import {
+  isIntercompanyPairedVoucher,
+  INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE,
+  isRentalWorkflowVoucher,
+  RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE,
+} from "../../lib/migratedVoucherGuard";
 import { assertNoInventoryCutoverTx } from "./perpetualInventory/cutoverRefusal";
 import type {
   LockedVoucherEntryRow,
@@ -92,6 +97,9 @@ export function buildExactVoucherReversal(input: {
       "VOUCHER_REVERSAL_COMPANY_MISMATCH",
       "Locked original voucher belongs to a different company"
     );
+  }
+  if (isRentalWorkflowVoucher(originalVoucher)) {
+    throw new PostingValidationError("RENTAL_VOUCHER_WORKFLOW_LOCKED", RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE);
   }
   if (isIntercompanyPairedVoucher(originalVoucher)) {
     throw new PostingValidationError("IC_VOUCHER_IMMUTABLE", INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE);

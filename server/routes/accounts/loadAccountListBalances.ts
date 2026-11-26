@@ -31,13 +31,18 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
   // Analytics renders only ledger, bank and fixed-asset balances. Avoid
   // loading employee/supplier account families that would be discarded by
   // the compact profile after all their balance work had already run.
+  const currentCompanyPromise = storage.getCompanyById(companyId);
   const [currentCompany, ledgersAll, banks, assets, employees, allSuppliers] = await Promise.all([
-    storage.getCompanyById(companyId),
+    currentCompanyPromise,
     storage.getAllLedgerAccounts(companyId, true),
     storage.getAllBankAccounts(companyId),
     storage.getAllFixedAssets(companyId),
     analyticsProfile ? Promise.resolve([]) : storage.getAllEmployees(companyId),
-    analyticsProfile ? Promise.resolve([]) : storage.getAllSuppliers(),
+    analyticsProfile
+      ? Promise.resolve([])
+      : currentCompanyPromise.then((company) =>
+          company?.companyType === "factory" || company?.companyType === "properties" ? [] : storage.getAllSuppliers()
+        ),
   ]);
   const ledgers = ledgersAll.filter(
     (a) =>
