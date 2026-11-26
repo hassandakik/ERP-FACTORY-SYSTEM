@@ -4,7 +4,7 @@ import { db } from "../server/db";
 import { getInventoryPage } from "../server/routes/inventory/inventoryQueryService";
 import { companies, inventory, locations, stockCategories, stockItems } from "../shared/schema";
 
-const runId = `inv-category-${Date.now()}`;
+const runId = `icf-${Date.now()}`;
 let companyId = 0;
 let categoryId = 0;
 let secondCategoryId = 0;
@@ -22,8 +22,8 @@ beforeAll(async () => {
   const [firstLocation, secondLocation] = await db
     .insert(locations)
     .values([
-      { companyId, code: "A", name: "Location A" },
-      { companyId, code: "B", name: "Location B" },
+      { companyId, code: `${runId}-A`, name: "Location A" },
+      { companyId, code: `${runId}-B`, name: "Location B" },
     ])
     .returning();
 
