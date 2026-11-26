@@ -67,7 +67,7 @@ export const RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE =
   "This voucher is linked to a rental payment. Correct or delete it from Rentals > Payments so the linked rent accounting stays balanced.";
 
 export function isRentalWorkflowVoucher(voucher: { voucherNumber?: string | null }): boolean {
-  return /^(?:RENT|ADV-REC)-\d{8}-(?:[a-z0-9-]{6}|[a-f0-9]{20})(?:~DEL\d+)?$/i.test(
+  return /^(?:RENT|ADV-REC)-(?:\d{8}-(?:[a-z0-9-]{6}|[a-f0-9]{20})|\d{13}-[a-z0-9]+(?:-\d+)?)(?:~DEL\d+)?$/i.test(
     voucher?.voucherNumber || ""
   );
 }
