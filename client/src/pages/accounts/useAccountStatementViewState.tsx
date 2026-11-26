@@ -95,8 +95,11 @@ export function useAccountStatementViewState({
     );
   };
   const sendWaStatement = () => {
-    const month = periodFilter?.toDate ? periodFilter.toDate.substring(0, 7) : new Date().toISOString().substring(0, 7);
-    sendWaStatementMutation.mutate({ accountId: selectedAccount.accountId, month });
+    sendWaStatementMutation.mutate({
+      accountId: selectedAccount.accountId,
+      startDate: periodFilter.fromDate || null,
+      endDate: periodFilter.toDate || null,
+    });
   };
   const openPdf = (lang: "en" | "fr" | "ar") => {
     const url = buildPdfUrl(lang);
