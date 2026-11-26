@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const hoisted = vi.hoisted(() => ({
   send: vi.fn(),
+  statementPdf: vi.fn(),
   pdf: null as null | (() => Promise<unknown>),
 }));
 vi.mock("../server/routes/whatsappFastSendRoutesSendBufferFast", async (importOriginal) => ({
@@ -27,10 +28,22 @@ vi.mock("../server/helpers/generateInvoicePdf", async (importOriginal) => {
   };
 });
 
+vi.mock("../server/lib/accountStatementPdfGenerator", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../server/lib/accountStatementPdfGenerator")>();
+  return {
+    ...real,
+    generateAccountStatementPdf: (...args: Parameters<typeof real.generateAccountStatementPdf>) => {
+      hoisted.statementPdf(...args);
+      return real.generateAccountStatementPdf(...args);
+    },
+  };
+});
+
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 afterEach(() => {
   hoisted.send.mockReset();
+  hoisted.statementPdf.mockClear();
   hoisted.pdf = null;
 });
 
@@ -219,6 +232,9 @@ describe("account statement fast send", () => {
         deliveryStatus: "accepted",
       });
       expect(hoisted.send.mock.calls[0][4]).toBe("Hadi & Sons — Statement 2026-04");
+      expect(hoisted.statementPdf).toHaveBeenLastCalledWith(
+        expect.objectContaining({ startDate: "2026-04-01", endDate: "2026-04-30" })
+      );
 
       hoisted.send.mockResolvedValueOnce({ success: false, error: "number not on WhatsApp", mode: "upload" });
       const failed = await world.agent.post(url(account)).send({});
@@ -231,5 +247,52 @@ describe("account statement fast send", () => {
       const crashed = await world.agent.post(url(account)).send({});
       expect(crashed.status).toBe(500);
       expect(crashed.body.message).toBe("socket hang up");
+    }));
+
+  it("sends the exact selected period, including All Time and open-ended ranges", () =>
+    withFactoryWorld(async (world) => {
+      const account = await world.one(
+        `INSERT INTO ledger_accounts (company_id, code, name, account_type) VALUES ($1, $2, 'Period Test', 'Asset') RETURNING id`,
+        [world.companyId, `${world.tag}-PERIOD`]
+      );
+      await world.q(
+        `INSERT INTO factory_account_whatsapp_rules (company_id, ledger_account_id, whatsapp_chat_id) VALUES ($1, $2, $3)`,
+        [world.companyId, account, "243810000111@c.us"]
+      );
+
+      const cases = [
+        { startDate: null, endDate: null, label: "All Time" },
+        { startDate: "2026-01-15", endDate: "2026-03-09", label: "2026-01-15 to 2026-03-09" },
+        { startDate: "2026-01-15", endDate: null, label: "From 2026-01-15" },
+        { startDate: null, endDate: "2026-03-09", label: "Up to 2026-03-09" },
+      ];
+      for (const [index, { startDate, endDate, label }] of cases.entries()) {
+        const prefix = index % 2 === 0 ? "/api/accounts" : "/api/factory/accounts";
+        hoisted.send.mockResolvedValueOnce({ success: true, mode: "upload" });
+        const sent = await world.agent
+          .post(`${prefix}/${account}/send-statement-whatsapp`)
+          .send({ startDate, endDate });
+        expect(sent.status).toBe(200);
+        expect(sent.body.fileName).toBe(`Period Test Statement ${label}.pdf`);
+        expect(hoisted.send.mock.lastCall?.[4]).toBe(`Period Test — Statement ${label}`);
+        expect(hoisted.statementPdf).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            startDate: startDate ?? undefined,
+            endDate: endDate ?? undefined,
+          })
+        );
+      }
+
+      const url = `/api/accounts/${account}/send-statement-whatsapp`;
+      for (const body of [
+        { startDate: "2026-03-10", endDate: "2026-03-09" },
+        { startDate: "2026-02-30", endDate: null },
+        { startDate: null, endDate: null, month: "2026-04" },
+        { startDate: "", endDate: null },
+      ]) {
+        expect((await world.agent.post(url).send(body)).status).toBe(400);
+      }
+      expect(hoisted.send).toHaveBeenCalledTimes(cases.length);
+      expect(hoisted.statementPdf).toHaveBeenCalledTimes(cases.length);
     }));
 });

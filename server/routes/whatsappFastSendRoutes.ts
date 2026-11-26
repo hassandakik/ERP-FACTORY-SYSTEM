@@ -18,11 +18,18 @@ import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { sendAccountStatementFast } from "./whatsappFastSendRoutesHelpers";
 
-// Callers send { month: "yyyy-MM" }; without it the current month is sent.
+// Ledger sends supply the selected date bounds (null means unbounded).
+// Legacy voucher callers still send a month, defaulting to the current month.
 const sendAccountStatementInput = {
   params: z.strictObject({ accountId: stringParam }),
   query: emptyQuery,
-  body: z.strictObject({ month: z.string().nullable().optional() }).optional(),
+  body: z
+    .strictObject({
+      month: z.string().nullable().optional(),
+      startDate: z.string().min(1).nullable().optional(),
+      endDate: z.string().min(1).nullable().optional(),
+    })
+    .optional(),
 } satisfies RequestSchemas;
 
 // Ids are read with Number(...); the handlers keep their own id checks.
