@@ -46,6 +46,9 @@ export function isPhase5OperationalVoucherRequest(method: string, pathname: stri
   if (path.startsWith("/api/factory/advance-repayments") && STATE_CHANGING_METHODS.has(verb)) return true;
   if (/^\/api\/factory\/workers\/[^/]+\/advances(?:\/.*)?$/.test(path) && STATE_CHANGING_METHODS.has(verb)) return true;
 
+  // Rental unit files do not post vouchers, and upload/replace uses multipart.
+  if (/^\/api\/(?:erp|properties|factory)\/rental\/units\/[^/]+\/documents(?:\/[^/]+)?$/.test(path)) return false;
+
   // All three rental shells use the same shared accounting implementation.
   if (
     path.startsWith("/api/erp/rental/") ||
