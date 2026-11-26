@@ -79,24 +79,23 @@ export function useRecentNav<T extends NavItemLike>(
   const [location] = useLocation();
   const [recent, setRecent] = useState<RecentNavEntry[]>(() => loadFromStorage(companyId));
 
-  // Sidebar visibility callbacks are commonly recreated on render. Depend on
-  // their result, not their function identity, so permission filtering cannot
-  // cause a render/effect loop.
-  const allowedPathsKey = allNavItems
-    .filter((item) => !isAllowed || isAllowed(item))
-    .map((item) => canonicalNavigationPath(item.url))
-    .sort()
-    .join("\u0000");
+  // Callers may rebuild their navigation arrays and visibility callbacks on
+  // every render. Depend on the actual allowed URLs and labels, not on their
+  // identities: otherwise each recent-list state update can reload storage,
+  // record the same visit again and trigger another render indefinitely.
+  const allowedNavKey = JSON.stringify(
+    allNavItems
+      .filter((item) => !isAllowed || isAllowed(item))
+      .map(({ url, title }) => ({ url, title }))
+  );
 
   const allowedNavByPath = useMemo(() => {
-    const map = new Map<string, T>();
-    const allowedPathSet = new Set(allowedPathsKey ? allowedPathsKey.split("\u0000") : []);
-    for (const item of allNavItems) {
-      const path = canonicalNavigationPath(item.url);
-      if (allowedPathSet.has(path)) map.set(path, item);
+    const map = new Map<string, NavItemLike>();
+    for (const item of JSON.parse(allowedNavKey) as NavItemLike[]) {
+      map.set(canonicalNavigationPath(item.url), item);
     }
     return map;
-  }, [allNavItems, allowedPathsKey]);
+  }, [allowedNavKey]);
 
   useEffect(() => {
     const loaded = sanitizeRecentEntries(loadFromStorage(companyId), allowedNavByPath);

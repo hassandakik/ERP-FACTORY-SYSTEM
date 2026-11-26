@@ -134,6 +134,27 @@ describe("useRecentNav", () => {
     expect(renders).toBeLessThan(10);
   });
 
+  it("does not record or reload the same visit when Properties rebuilds the navigation array", () => {
+    pageState.location = "/stock";
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    let renders = 0;
+    const { result, rerender } = renderHook(() => {
+      renders += 1;
+      if (renders > 20) throw new Error("Recent navigation render loop");
+      return useRecentNav(NAV.filter((item) => item.url !== "/settings"), 1);
+    });
+    const initialWrites = write.mock.calls.length;
+    const initialVisit = result.current[0].visitedAt;
+
+    now += 10;
+    rerender();
+    rerender();
+
+    expect(renders).toBeLessThan(10);
+    expect(result.current[0].visitedAt).toBe(initialVisit);
+    expect(write.mock.calls.length).toBe(initialWrites);
+  });
+
   it("starts empty from unreadable storage and keeps working when storage rejects writes", () => {
     localStorage.setItem("recent-nav-v1-company-1", "{not json");
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
