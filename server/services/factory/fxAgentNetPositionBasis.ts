@@ -4,7 +4,10 @@ import type { AccountLike } from "../../netPositionHelperModel";
 import { defaultOpeningSide } from "../accounting/accountClassification";
 import type { FxAgentWalletSnapshot } from "./fxAgentWalletDb";
 
-type WalletLedgerAccount = Pick<AccountLike, "id" | "accountType" | "subType" | "openingBalance" | "openingBalanceSide">;
+type WalletLedgerAccount = Pick<
+  AccountLike,
+  "id" | "accountType" | "subType" | "openingBalance" | "openingBalanceSide"
+>;
 
 interface WalletLedgerLine {
   ledgerAccountId: number | null;
@@ -74,7 +77,6 @@ export function reconcileFxWalletReport(
   const preciseMatches = basis.preciseUsd.minus(snapshot.state.totalBookUsd).abs().lte("0.01");
   const postedMatches = basis.postedUsd.minus(snapshot.state.totalBookUsd).abs().lte("0.01");
   const matching = snapshot.synchronized && preciseMatches && (postedMatches || basis.roundingOnly);
-  const change =
-    matching && snapshot.currentUsd !== null ? toMoney(snapshot.currentUsd).minus(basis.postedUsd) : null;
+  const change = matching && snapshot.currentUsd !== null ? toMoney(snapshot.currentUsd).minus(basis.postedUsd) : null;
   return { matching, change };
 }
