@@ -6,6 +6,23 @@
 
 import type { GroundScanItem, ScannedBale } from "./types";
 
+export function normalizeGroundScanReference(reference: string): string {
+  return reference.trim().toUpperCase();
+}
+
+/** Defensive display guard: retain one server row per normalized physical reference. */
+export function uniqueGroundScanItems(items: GroundScanItem[]): GroundScanItem[] {
+  const byReference = new Map<string, GroundScanItem>();
+  for (const item of items) {
+    const ref = normalizeGroundScanReference(item.reference_number);
+    const previous = byReference.get(ref);
+    if (!previous || (previous.location_id === null && item.location_id !== null)) {
+      byReference.set(ref, item);
+    }
+  }
+  return [...byReference.values()];
+}
+
 export function rowToScannedBale(r: GroundScanItem): ScannedBale {
   return {
     refCode: r.reference_number,

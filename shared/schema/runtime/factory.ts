@@ -162,6 +162,10 @@ export const factoryGroundScanItems = pgTable(
   },
   (table) => [
     index("factory_ground_scan_items_company_loc_idx").using("btree", table.companyId, table.locationId),
+    uniqueIndex("factory_ground_scan_items_company_reference_uidx").on(
+      table.companyId,
+      sql`upper(btrim(${table.referenceNumber}))`
+    ),
     unique("factory_ground_scan_items_company_id_location_id_reference__key").on(
       table.companyId,
       table.locationId,

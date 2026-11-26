@@ -11,7 +11,6 @@ export type BulkGroundScanScope = {
   companyId: number;
   locVal: number | null;
   userId: string | undefined;
-  seenUnlocated: Set<string>;
 };
 
 // Scan rows are permanent verification evidence, not the source of truth
@@ -23,7 +22,7 @@ function latestGroundScanItemsSql(locVal: number | null) {
         WITH scoped_scans AS (
           SELECT g.*, ROW_NUMBER() OVER (
             PARTITION BY UPPER(BTRIM(g.reference_number))
-            ORDER BY g.scanned_at DESC, g.id DESC
+            ORDER BY (g.location_id IS NOT NULL) DESC, g.scanned_at DESC, g.id DESC
           ) AS scan_rank
           FROM factory_ground_scan_items g
           WHERE g.company_id = $1
@@ -99,12 +98,11 @@ export async function listLatestGroundScanItems(companyId: number, locVal: numbe
   return pool.query(query, locVal === null ? [companyId] : [companyId, locVal]);
 }
 
-export async function findGroundScanByReference(companyId: number, locVal: number | null, ref: string) {
+export async function findGroundScanByReference(companyId: number, ref: string) {
   return pool.query(
-    locVal !== null
-      ? `SELECT id FROM factory_ground_scan_items WHERE company_id=$1 AND location_id=$2 AND reference_number=$3`
-      : `SELECT id FROM factory_ground_scan_items WHERE company_id=$1 AND reference_number=$2`,
-    locVal !== null ? [companyId, locVal, ref] : [companyId, ref]
+    `SELECT id FROM factory_ground_scan_items
+      WHERE company_id=$1 AND upper(btrim(reference_number))=$2 LIMIT 1`,
+    [companyId, ref]
   );
 }
 
@@ -121,6 +119,7 @@ export async function insertGroundScanItem(
            (company_id, location_id, reference_number, article_code, product_name,
             weight_kg, status, is_in_loading_order, scanned_by_user_id)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+         ON CONFLICT (company_id, (upper(btrim(reference_number)))) DO NOTHING
          RETURNING *`,
     [
       companyId,
@@ -143,7 +142,7 @@ async function insertBulkGroundScanRow(scope: BulkGroundScanScope, ref: string, 
                (company_id, location_id, reference_number, article_code, product_name,
                 weight_kg, status, is_in_loading_order, scanned_at, scanned_by_user_id)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-             ON CONFLICT (company_id, location_id, reference_number) DO NOTHING
+             ON CONFLICT (company_id, (upper(btrim(reference_number)))) DO NOTHING
              RETURNING id`,
     [
       companyId,
@@ -165,22 +164,12 @@ async function insertBulkGroundScanRow(scope: BulkGroundScanScope, ref: string, 
  * false when the item was skipped (empty reference, duplicate, or failed insert).
  */
 export async function insertBulkGroundScanItem(scope: BulkGroundScanScope, item: BulkGroundScanItem) {
-  const { companyId, locVal, seenUnlocated } = scope;
   const ref = String(item.refCode || item.reference_number || "")
     .trim()
     .toUpperCase();
   if (!ref) return false;
   try {
     // Physical verification must also accept priority non-bale references.
-    if (locVal === null) {
-      if (seenUnlocated.has(ref)) return false;
-      seenUnlocated.add(ref);
-      const existing = await pool.query(
-        `SELECT id FROM factory_ground_scan_items WHERE company_id=$1 AND reference_number=$2`,
-        [companyId, ref]
-      );
-      if (existing.rowCount) return false;
-    }
     const insert = await insertBulkGroundScanRow(scope, ref, item);
     // ON CONFLICT DO NOTHING returns no row for a duplicate scan.
     return Boolean(insert.rowCount);
