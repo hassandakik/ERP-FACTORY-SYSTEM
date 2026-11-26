@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { XCircle, Upload, Eye, Trash2, Check, X, Paperclip, Loader2 } from "lucide-react";
+import { XCircle, Upload, Eye, Download, Trash2, Check, X, Paperclip, Loader2 } from "lucide-react";
 import type { ShippingDocument } from "../types";
 import type { RefetchOptions } from "@tanstack/query-core";
 import type { QueryObserverResult } from "@tanstack/query-core";
@@ -30,6 +30,7 @@ export function DocumentsModalDialog({
   deleteMutation,
   fmtSize,
   handleViewDoc,
+  handleDownloadDoc,
   fileInputRef,
   handleFileSelect,
   pendingFile,
@@ -50,6 +51,7 @@ export function DocumentsModalDialog({
   deleteMutation: UseMutationResult<{ deletedId: number }, ClientErrorLike, number, unknown>;
   fmtSize: (bytes: number | null) => string;
   handleViewDoc: (doc: ShippingDocument) => Promise<void>;
+  handleDownloadDoc: (doc: ShippingDocument) => Promise<void>;
   fileInputRef: RefObject<HTMLInputElement | null>;
   handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   pendingFile: File | null;
@@ -66,7 +68,7 @@ export function DocumentsModalDialog({
         if (!v) onClose();
       }}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Paperclip className="h-4 w-4" />
@@ -75,7 +77,7 @@ export function DocumentsModalDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {isLoading ? (
             <LoadingState title="Loading documents…" className="py-8" />
           ) : isError && docs.length === 0 ? (
@@ -96,7 +98,7 @@ export function DocumentsModalDialog({
                     <TableHead className="text-xs">Type</TableHead>
                     <TableHead className="text-xs">Size</TableHead>
                     <TableHead className="text-xs">Uploaded by</TableHead>
-                    <TableHead className="w-20" />
+                    <TableHead className="w-32 text-xs">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -146,9 +148,21 @@ export function DocumentsModalDialog({
                               size="icon"
                               variant="ghost"
                               onClick={() => handleViewDoc(doc)}
+                              aria-label="View document"
+                              title="View document"
                               data-testid={`button-view-doc-${doc.id}`}
                             >
                               <Eye className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => void handleDownloadDoc(doc)}
+                              aria-label="Download document"
+                              title="Download document"
+                              data-testid={`button-download-doc-${doc.id}`}
+                            >
+                              <Download className="h-3.5 w-3.5" />
                             </Button>
                             {recordChanges.allowed && (
                               <Button
