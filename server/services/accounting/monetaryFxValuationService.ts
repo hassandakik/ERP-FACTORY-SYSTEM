@@ -38,7 +38,7 @@ export type { MonetaryFxValuationResult, MonetaryFxValuationRow } from "./moneta
  * Do not filter soft-deleted master rows here: the balance engine does not
  * drop their still-posted financial history. Expose their deleted state.
  */
-async function loadMonetaryMasters(tx: DbTransaction, companyId: number): Promise<MonetaryMasterRow[]> {
+export async function loadMonetaryMasters(tx: DbTransaction, companyId: number): Promise<MonetaryMasterRow[]> {
   const result = await tx.execute(
     readSql(
       `
@@ -88,7 +88,7 @@ async function loadMonetaryMasters(tx: DbTransaction, companyId: number): Promis
  * current-day valuation. This function must not be used for historic-report
  * reconstruction without enforcing historical created/deleted knowledge.
  */
-async function loadNativeMovements(
+export async function loadNativeMovements(
   tx: DbTransaction,
   companyId: number,
   businessDate: string

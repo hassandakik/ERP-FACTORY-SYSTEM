@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import type { Server } from "http";
 
+import { registerReportBuilderRoutes } from "./routes/reportBuilderRoutes";
 import { registerApplicationRoutes } from "./routes/applicationRoutes";
 import { registerOperationalMonitoringRoutes } from "./routes/admin/operationalMonitoringRoutes";
 import { registerTrainingMediaRoutes } from "./routes/trainingMediaRoutes";
@@ -23,5 +24,6 @@ export function registerRoutes(app: Express): Promise<Server> {
   registerTrainingMediaRoutes(app);
   registerOfflineRoutes(app);
   registerSeasonalAppearanceRoutes(app);
+  registerReportBuilderRoutes(app);
   return registerApplicationRoutes(app);
 }
