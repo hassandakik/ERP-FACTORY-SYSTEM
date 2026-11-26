@@ -197,10 +197,18 @@ describe("ground scan single and bulk scans", () => {
         expect(duplicate.status).toBe(409);
         expect(duplicate.body.message).toBe("This bale has already been scanned.");
       }
+      for (const referenceNumber of ["\u200FREF-ONE", "\u200E ref-one \u200B", "\u2067REF-ONE\u2069"]) {
+        const duplicate = await w.agent.post(BASE).send({ referenceNumber, locationId: w.locationId });
+        expect(duplicate.status).toBe(409);
+      }
+      const bulk = await w.agent
+        .post(`${BASE}/bulk`)
+        .send({ locationId: w.locationId, items: [{ refCode: "\u200FREF-ONE" }] });
+      expect(bulk.body).toEqual({ inserted: 0, skipped: 1 });
       const direct = await w.q(
         `INSERT INTO factory_ground_scan_items (company_id, location_id, reference_number)
-         VALUES ($1, $2, ' ref-one ') ON CONFLICT DO NOTHING RETURNING id`,
-        [w.companyId, secondLocation]
+         VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id`,
+        [w.companyId, secondLocation, "\u200F ref-one \u200B"]
       );
       expect(direct).toEqual([]);
       expect(await scans(w)).toEqual([{ reference_number: "REF-ONE", location_id: w.locationId }]);

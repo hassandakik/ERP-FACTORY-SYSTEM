@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { uniqueGroundScanItems } from "../client/src/pages/factory/groundscan/utils";
+import { normalizeGroundScanReference } from "../shared/groundScanReference";
+import { reconcileGroundScan } from "../client/src/pages/factory/groundscan/reconciliation";
+import { rowToScannedBale } from "../client/src/pages/factory/groundscan/utils";
 import type { GroundScanItem } from "../client/src/pages/factory/groundscan/types";
 
 const row = (id: number, reference_number: string, location_id: number | null): GroundScanItem => ({
@@ -23,5 +26,22 @@ describe("ground scan display", () => {
     const items = uniqueGroundScanItems([row(1, " ref230811 ", null), located, other, row(4, "REF230998", 142)]);
     expect(items).toEqual([located, other]);
     expect(items.reduce((sum, item) => sum + Number(item.weight_kg), 0)).toBe(80);
+  });
+
+  it("collapses the Beirut RTL mark duplicate and keeps the canonical row and weight", () => {
+    const dirty = row(4637, "\u200FREF230811", 142);
+    const canonical = { ...row(4645, "REF230811", 142), date_bale_produced: "2026-10-09", worker_name: "Worker" };
+    expect(uniqueGroundScanItems([dirty, canonical])).toEqual([canonical]);
+    expect(uniqueGroundScanItems([canonical, dirty])).toEqual([canonical]);
+    expect(uniqueGroundScanItems([dirty])[0]).toMatchObject({ id: 4637, reference_number: "REF230811" });
+    expect(normalizeGroundScanReference("\u200E\u2067 ref230811\u200B\u2069\uFEFF ")).toBe("REF230811");
+    const report = reconcileGroundScan(
+      [{ referenceNumber: "REF230811", articleCode: "HMD12698", weightKg: "40" }],
+      [rowToScannedBale(dirty), rowToScannedBale(canonical)]
+    );
+    expect(report.scannedBales).toHaveLength(1);
+    expect(report.totalScannedWt).toBe(40);
+    expect(report.missingBales).toHaveLength(0);
+    expect(report.extraBales).toHaveLength(0);
   });
 });

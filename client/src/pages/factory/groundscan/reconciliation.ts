@@ -1,4 +1,5 @@
 import type { ScannedBale } from "./types";
+import { normalizeGroundScanReference } from "@shared/groundScanReference";
 
 export interface GroundExpectedBale {
   referenceNumber: string;
@@ -20,8 +21,7 @@ export interface GroundArticleReconciliation {
   missingWt: number;
 }
 
-const referenceKey = (reference: string | null | undefined) =>
-  (reference ?? "").trim().toUpperCase();
+const referenceKey = (reference: string | null | undefined) => normalizeGroundScanReference(reference ?? "");
 
 const articleKey = (article: string | null | undefined) =>
   article?.trim().toUpperCase() || "UNKNOWN";
