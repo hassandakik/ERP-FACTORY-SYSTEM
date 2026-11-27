@@ -66,8 +66,8 @@ export function resolveAuthenticatedAppRoute({
   // disabled Factory profile repeatedly between the root and a Factory page.
   if (isFactoryCompany && userRole !== "POS" && (myAccessDenied || myAccess?.hasFactoryAccess === false)) {
     decision = { kind: "access-denied" };
-  // All Daybook is intentionally unavailable to ERP Tester, including direct links.
   } else if (
+    // All Daybook is intentionally unavailable to ERP Tester, including direct links.
     userRole === "ERP Tester" &&
     (currentLocation === "/transaction-journal" || currentLocation.startsWith("/transaction-journal/"))
   ) {

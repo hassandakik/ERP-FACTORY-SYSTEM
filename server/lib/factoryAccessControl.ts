@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { factoryUserPageAccess, factoryUserProfiles } from "@shared/schema";
-import { FACTORY_ACCESS_REGISTRY, factoryPageAllowsRole, hasFactoryPageKey } from "@shared/factoryAccessRegistry";
+import { FACTORY_ACCESS_REGISTRY, FACTORY_SETTINGS_PAGES, factoryPageAllowsRole, hasFactoryPageKey } from "@shared/factoryAccessRegistry";
 import {
   normalizeFactoryHiddenFields,
   normalizePersistedFactoryPageKeysFailClosed,
@@ -20,6 +20,7 @@ export type FactoryAccessState = {
   fullAccess: boolean;
   hasErpAccess: boolean;
   hasFactoryAccess: boolean;
+  explicitFactoryAccess?: boolean;
   pageKeys: string[];
   hiddenTabs: string[];
 };
@@ -103,6 +104,7 @@ export async function getFactoryAccessState(req: Request): Promise<FactoryAccess
       fullAccess: pageKeys.length === 0,
       hasErpAccess: profile?.hasErpAccess ?? true,
       hasFactoryAccess: profile?.hasFactoryAccess ?? true,
+      explicitFactoryAccess: profile?.hasFactoryAccess === true,
       pageKeys,
       hiddenTabs: resolveFactoryEffectiveHiddenFields(normalizeFactoryHiddenFields(profile?.hiddenCostFields)),
     };
@@ -110,6 +112,21 @@ export async function getFactoryAccessState(req: Request): Promise<FactoryAccess
 
   accessStateCache.set(req, pending);
   return pending;
+}
+
+/** A missing legacy role-module row must not shadow a specifically assigned
+ * Factory page. Never infer a grant from defaults, full access or unknown keys.
+ */
+export function hasExplicitNormalUserFactoryGrant(state: FactoryAccessState | null): boolean {
+  return (
+    state?.role === "Normal User" &&
+    state.explicitFactoryAccess === true &&
+    state.hasFactoryAccess &&
+    !state.fullAccess &&
+    FACTORY_SETTINGS_PAGES.some(
+      (page) => factoryPageAllowsRole(page, state.role) && hasFactoryPageKey(page, state.pageKeys)
+    )
+  );
 }
 
 function findFactoryPage(pageKey: string) {

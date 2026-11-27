@@ -39,8 +39,14 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   const isPOS = user.role === "POS";
 
   const {
-    chatUnread, posImportEnabled, myAccess, myAccessLoading, myAccessError,
-    myAccessDenied, retryFactoryAccess, factorySettings,
+    chatUnread,
+    posImportEnabled,
+    myAccess,
+    myAccessLoading,
+    myAccessError,
+    myAccessDenied,
+    retryFactoryAccess,
+    factorySettings,
   } = useAuthenticatedAppData({
     selectedCompanyId: selectedCompany?.id,
     companyType: selectedCompany?.companyType,
