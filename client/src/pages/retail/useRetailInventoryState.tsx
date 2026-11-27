@@ -18,6 +18,7 @@ import {
   type RetailCatalogFacets,
   type RetailCatalogNavigation,
   type RetailCatalogPage,
+  type RetailCatalogSort,
   type RetailPhotoStatus,
   type RetailProduct,
   type RetailVariant,
@@ -32,7 +33,8 @@ export function useRetailInventoryState() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [supplierImportOpen, setSupplierImportOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<RetailProduct | null>(null);
-  const [viewAll, setViewAll] = useState(false);
+  const [viewAll, setViewAll] = useState(true);
+  const [sort, setSort] = useState<RetailCatalogSort>("newest");
   const [photoStatus, setPhotoStatus] = useState<RetailPhotoStatus>("all");
   const [search, setSearch] = useState("");
   const [color, setColor] = useState("");
@@ -60,13 +62,24 @@ export function useRetailInventoryState() {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus]);
+  }, [debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, sort]);
 
   const retailEnabled = selectedCompany?.companyType === "retail";
   const companyKey = selectedCompany?.id ?? 0;
   useEffect(() => {
     setLocationId("");
-    setViewAll(false);
+    setViewAll(true);
+    setSort("newest");
+    setSearch("");
+    setDebouncedSearch("");
+    setColor("");
+    setSize("");
+    setStockStatus("all");
+    setShowArchived(false);
+    setPage(1);
+    setEditorOpen(false);
+    setEditingProduct(null);
+    setSupplierImportOpen(false);
     setPhotoStatus("all");
     setLabelOpen(false);
     setLabelItems([]);
@@ -82,7 +95,7 @@ export function useRetailInventoryState() {
     selectionLoad.current = null;
     setBulkSelecting(false);
     return () => selectionLoad.current?.abort();
-  }, [companyKey, search, debouncedSearch, color, size, locationId, categoryKey, expandedBrandKey, stockStatus, showArchived, viewAll, photoStatus]);
+  }, [companyKey, search, debouncedSearch, color, size, locationId, categoryKey, expandedBrandKey, stockStatus, showArchived, viewAll, photoStatus, sort]);
   const { data: brands = [] } = useQuery<Brand[]>({
     queryKey: ["retail-brands", companyKey],
     queryFn: () => getJson("/api/retail/brands"),
@@ -93,9 +106,9 @@ export function useRetailInventoryState() {
     queryFn: () => getJson("/api/locations"),
     enabled: retailEnabled,
   });
-  const { data: catalogFacets } = useQuery<RetailCatalogFacets>({
-    queryKey: ["retail-catalog-facets", companyKey],
-    queryFn: () => getJson("/api/retail/catalog-facets"),
+  const { data: catalogFacets, isLoading: overviewLoading, isError: overviewFailed, refetch: refetchOverview } = useQuery<RetailCatalogFacets>({
+    queryKey: ["retail-catalog-facets", companyKey, "overview", showArchived],
+    queryFn: ({ signal }) => getJson(`/api/retail/catalog-facets?overview=1&archived=${showArchived ? "include" : "exclude"}`, signal),
     enabled: retailEnabled,
     staleTime: 60_000,
   });
@@ -124,31 +137,38 @@ export function useRetailInventoryState() {
   });
   const selectedLocation = locations.find((entry) => String(entry.id) === locationId);
   const selectedCategory = navigationData?.categories.find((entry) => entry.key === categoryKey);
-  const expandedBrand = selectedCategory?.brands.find((entry) => entry.key === expandedBrandKey);
 
   const catalogParams = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), pageSize: "60", stockStatus });
+    const params = new URLSearchParams({ page: String(page), pageSize: "60", stockStatus, sort });
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (color) params.set("color", color);
     if (size) params.set("size", size);
-    if (!viewAll && categoryKey) params.set("category", categoryKey);
-    if (!viewAll && expandedBrandKey) params.set("brandId", expandedBrandKey);
-    if (viewAll && photoStatus !== "all") params.set("photoStatus", photoStatus);
+    if (categoryKey) params.set("category", categoryKey);
+    if (expandedBrandKey) params.set("brandId", expandedBrandKey);
+    if (photoStatus !== "all") params.set("photoStatus", photoStatus);
     if (locationId) params.set("locationId", locationId);
     if (showArchived) params.set("archived", "include");
     return params.toString();
-  }, [page, debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus]);
+  }, [page, debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, sort]);
 
   const {
     data: catalogPage,
     isLoading,
+    isFetching,
+    refetch: refetchCatalog,
     isError: catalogFailed,
   } = useQuery<RetailCatalogPage>({
     queryKey: ["retail-products", "page", companyKey, catalogParams],
-    queryFn: () => getJson(`/api/retail/products-page?${catalogParams}`),
-    enabled: retailEnabled && !detailMatch && (viewAll || Boolean(locationId && selectedCategory && expandedBrand)),
+    queryFn: ({ signal }) => getJson(`/api/retail/products-page?${catalogParams}`, signal),
+    enabled: retailEnabled && !detailMatch,
   });
+  const catalogPending = isFetching || search.trim() !== debouncedSearch;
+  const refreshInventory = () => {
+    void refetchCatalog();
+    void refetchOverview();
+  };
   const products = catalogPage?.items ?? [];
+  const categories = catalogFacets?.categories ?? [];
   const colors = catalogFacets?.colors ?? [];
   const sizes = catalogFacets?.sizes ?? [];
 
@@ -159,7 +179,7 @@ export function useRetailInventoryState() {
     enabled: retailEnabled && productId > 0,
   });
 
-  const catalogFilters: RetailCatalogFilters = { color, size, locationId, stockStatus, showArchived, photoStatus: viewAll ? photoStatus : "all" };
+  const catalogFilters: RetailCatalogFilters = { color, size, locationId, stockStatus, showArchived, photoStatus, search: debouncedSearch };
   const knownVariants = new Map<number, { product: RetailProduct; variant: RetailVariant }>();
   for (const product of [...products, ...(detailProduct ? [detailProduct] : [])]) {
     for (const variant of product.variants) knownVariants.set(variant.id, { product, variant });
@@ -196,7 +216,7 @@ export function useRetailInventoryState() {
   };
   const toggleVariant = (variantId: number) => toggleVariants([variantId], !selected.has(variantId));
   const selectAllMatching = async () => {
-    if (!viewAll || selectionLoad.current || search.trim() !== debouncedSearch) return;
+    if (catalogPending || selectionLoad.current) return;
     const controller = new AbortController();
     selectionLoad.current = controller;
     setBulkSelecting(true);
@@ -243,6 +263,7 @@ export function useRetailInventoryState() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
+      queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
     ]);
@@ -362,6 +383,14 @@ export function useRetailInventoryState() {
     catalogFailed,
     catalogFilters,
     catalogPage,
+    catalogPending,
+    categories,
+    overview: catalogFacets?.overview,
+    overviewLoading,
+    overviewFailed,
+    refreshInventory,
+    sort,
+    setSort,
     categoryKey,
     color,
     colors,
