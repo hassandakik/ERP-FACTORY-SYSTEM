@@ -18,12 +18,12 @@ describe("Phase 5 backend census (read-only)", () => {
         join(root, "routes", "beta.ts"),
         'export function registerBeta() { app.get("/api/demo", handler); tx.update(items); }\n'
       );
-      writeFileSync(join(root, "edge", "gamma.ts"), 'export function registerBeta() { return 1; }\n');
-      const output = execFileSync(process.execPath, [
-        resolve("scripts/audit-unification-phase5-backend.mjs"),
-        "--root",
-        root,
-      ], { encoding: "utf8" });
+      writeFileSync(join(root, "edge", "gamma.ts"), "export function registerBeta() { return 1; }\n");
+      const output = execFileSync(
+        process.execPath,
+        [resolve("scripts/audit-unification-phase5-backend.mjs"), "--root", root],
+        { encoding: "utf8" }
+      );
       const report = JSON.parse(output);
       expect(report.counts.sourceFiles).toBe(3);
       expect(report.duplicateRoutes).toEqual([

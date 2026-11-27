@@ -44,11 +44,14 @@ describe("Phase 6 certification never treats source existence as runtime proof",
     const dir = mkdtempSync(join(tmpdir(), "phase6-proof-"));
     try {
       const evidencePath = join(dir, "evidence.json");
-      writeFileSync(evidencePath, JSON.stringify({
-        headSha: "b".repeat(40),
-        branch: manifest.policy.targetBranch,
-        ci: { status: "passed", proofUrl: "https://example.com/ci" },
-      }));
+      writeFileSync(
+        evidencePath,
+        JSON.stringify({
+          headSha: "b".repeat(40),
+          branch: manifest.policy.targetBranch,
+          ci: { status: "passed", proofUrl: "https://example.com/ci" },
+        })
+      );
       const output = spawnSync(process.execPath, [verifier, "--certify", evidencePath, "--sha", exactSha], {
         encoding: "utf8",
       });

@@ -118,6 +118,11 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [remote-support-phase-17-transport-resilience.md](operations/remote-support-phase-17-transport-resilience.md) | Remote-support Phase 17: binary transport with a conditional HTTP polling fallback |
 | [render-production-logging.md](operations/render-production-logging.md) | Logging configuration on Render |
 | [troubleshooting.md](operations/troubleshooting.md) | Common failures and fixes |
+| [unification-phase2-traceability.md](operations/unification-phase2-traceability.md) | Operational unification Phase 2: shared entry points, traceability evidence and release gates |
+| [unification-phase3-documents-exports.md](operations/unification-phase3-documents-exports.md) | Operational unification Phase 3: documents, exports, printing and receipts |
+| [unification-phase4-business-workflows.md](operations/unification-phase4-business-workflows.md) | Operational unification Phase 4: shared business workflows and party services |
+| [unification-phase5-backend-consolidation.md](operations/unification-phase5-backend-consolidation.md) | Operational unification Phase 5: backend service and API consolidation |
+| [unification-phase6-cross-module-certification.md](operations/unification-phase6-cross-module-certification.md) | Operational unification Phase 6: cross-module certification gate |
 | [universal-excel-report-builder-rollout.md](operations/universal-excel-report-builder-rollout.md) | Report Builder controlled rollout: default-off operator checklist for storage, delivery and acceptance gates |
 
 ## Security and permissions — [`security/`](security/)

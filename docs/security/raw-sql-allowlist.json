@@ -2639,6 +2639,16 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
+          "expression": "productionDate",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionDate = productionBaleDateSql(\"fb\")",
+          "validation": "Literal COALESCE expression over the typed \"fb\" alias"
+        },
+        {
+          "expression": "balesProjection",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:177-191 balesProjection",
+          "validation": "Either the literal '[]'::jsonb or the reviewed literal JSONB_AGG projection (id fbfec936b76918957e29); lite only toggles between them"
+        },
+        {
           "expression": "conditions.join(\" AND \")",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:92-147 conditions: literals and literal wrappers around bind()-generated $n lists",
           "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146)"
@@ -3580,6 +3590,11 @@
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
+        {
+          "expression": "productionCtes",
+          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:131-134 productionCtes = buildProductionDaybookCtes(...) or \"\"",
+          "validation": "Reviewed builder (server/routes/factory/factoryProductionDaybookProjection.ts:26-120) returns code-owned CTEs whose filters, company and user ids are bind() $n placeholders"
+        },
         {
           "expression": "realConditions.join(\" AND \")",
           "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:183-252 realConditions: literals, buildPaginationIntegrityConditions(companyParam) and bind()-generated $n fragments",
@@ -11014,6 +11029,122 @@
         }
       ],
       "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."
+    },
+    {
+      "id": "63410a8950128f87b1fe",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:27 companyParam parameter; callers pass bind(companyId) (server/routes/factory/factoryDaybookPaginationRoutes.ts:35)",
+          "validation": "bind() pushes the session company id into values and returns a $n placeholder; never request text"
+        }
+      ],
+      "reason": "Company predicate whose only dynamic part is the $n placeholder bind() returned for the session company id."
+    },
+    {
+      "id": "f2915a677fba21566303",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "userParam",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:44 userParam = bind(currentUserId)",
+          "validation": "bind() pushes the session user id into values and returns a $n placeholder"
+        }
+      ],
+      "reason": "Own-entries visibility predicate for elevated roles; the only dynamic part is the bound $n placeholder for the session user id."
+    },
+    {
+      "id": "0f4ed6490535d2911073",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "userParam",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:44 userParam = bind(currentUserId)",
+          "validation": "bind() pushes the session user id into values and returns a $n placeholder"
+        }
+      ],
+      "reason": "Own-entries visibility predicate for restricted roles; the only dynamic part is the bound $n placeholder for the session user id."
+    },
+    {
+      "id": "8756e75a7edbffb97e36",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "date",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:35 date = productionBaleDateSql(\"b\") (server/services/factory/productionBaleScope.ts:11-13)",
+          "validation": "Literal COALESCE expression over a typed \"b\"|\"fb\" alias"
+        },
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:36-38 conditions: company predicate, productionBaleEligibleSql(\"b\") and date bounds",
+          "validation": "Each element is literal SQL around companyParam or bind()-generated $n placeholders for startDate/endDate"
+        },
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:27 companyParam parameter; callers pass bind(companyId) (server/routes/factory/factoryDaybookPaginationRoutes.ts:35)",
+          "validation": "bind() pushes the session company id into values and returns a $n placeholder; never request text"
+        },
+        {
+          "expression": "visibility",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:40-49 visibility",
+          "validation": "One of the literals TRUE/FALSE or a predicate around the bound userParam placeholder"
+        }
+      ],
+      "reason": "The production Daybook CTEs interpolate only code-owned fragments and $n placeholders; every request filter and session id is a bound value."
+    },
+    {
+      "id": "fbfec936b76918957e29",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "productionDate",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionDate = productionBaleDateSql(\"fb\") (server/services/factory/productionBaleScope.ts:11-13)",
+          "validation": "Literal COALESCE expression over the typed \"fb\" alias; no request input"
+        }
+      ],
+      "reason": "The bales JSON projection only interpolates the code-owned production-date expression and other literal fragments."
+    },
+    {
+      "id": "ebd04f4e1ee817aa4c84",
+      "path": "server/services/factory/productionBaleScope.ts",
+      "kind": "assembled-sql-text",
+      "context": "productionBaleEligibleSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "alias",
+          "source": "server/services/factory/productionBaleScope.ts:9 BaleAlias = \"b\" | \"fb\"",
+          "validation": "TypeScript literal union; every caller passes a literal alias"
+        },
+        {
+          "expression": "excluded",
+          "source": "server/services/factory/productionBaleScope.ts:7,16 PRODUCTION_EXCLUDED_STATUSES constant quoted as SQL literals",
+          "validation": "Frozen as-const tuple of fixed status names; never request text"
+        }
+      ],
+      "reason": "Eligibility predicate built from a literal alias union and a constant status list; nothing user-controlled reaches it."
     }
   ]
 }
