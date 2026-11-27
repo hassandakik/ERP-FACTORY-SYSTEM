@@ -261,7 +261,6 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
         open={receiptLabelsOpen}
         onOpenChange={setReceiptLabelsOpen}
         items={receiptLabelItems}
-        currency="USD"
         purpose="supplier-receipt"
       />
     </>
