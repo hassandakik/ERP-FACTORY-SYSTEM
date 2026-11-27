@@ -26,9 +26,10 @@ export async function readRetailNetPositionStock(
   }
   if (toDate) {
     const { companyBusinessDate } = await import("../accounting/companyBusinessDate");
-    if (toDate !== await companyBusinessDate(companyId)) {
-      const value = sumMoney(accounts.filter((account) => accountIds.has(account.id))
-        .map((account) => getAccountNetBalance(account, balances)));
+    if (toDate !== (await companyBusinessDate(companyId))) {
+      const value = sumMoney(
+        accounts.filter((account) => accountIds.has(account.id)).map((account) => getAccountNetBalance(account, balances))
+      );
       return { accountIds, value: roundCents(value) };
     }
   }
