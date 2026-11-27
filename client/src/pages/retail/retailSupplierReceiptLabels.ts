@@ -63,7 +63,7 @@ export interface RetailReceiptPrintLine {
  * Unselected variants keep their full unprinted receipt quantities.
  */
 export function planRetailReceiptLabelJob(
-  items: RetailSupplierReceiptLabelItem[],
+  items: ReadonlyArray<Pick<RetailLabelRequestItem, "variantId">>,
   remaining: Readonly<Record<number, number>>,
   selected: ReadonlySet<number>,
   limit = RETAIL_RECEIPT_LABEL_JOB_LIMIT,
