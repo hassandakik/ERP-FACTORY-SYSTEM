@@ -165,7 +165,13 @@ export async function calculateNetPositionAsOf(
     !isExcludedFromCompany12ManagementReports(companyId, a));
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const retailStock = await readRetailNetPositionStock(companyId, companyRow?.companyType, toDate, accountsForClassify, accountBalances);
+  const retailStock = await readRetailNetPositionStock(
+    companyId,
+    companyRow?.companyType,
+    toDate,
+    accountsForClassify,
+    accountBalances
+  );
   const classified = classifyNetPositionAccounts(
     retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
     accountBalances,
