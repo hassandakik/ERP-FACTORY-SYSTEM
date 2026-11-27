@@ -22,6 +22,7 @@ export function RetailInventorySection({
   setProductActive,
   toggleVariant,
   toggleVariants,
+  showBrandHeadings = false,
 }: Pick<
   ReturnType<typeof useRetailInventoryState>,
   | "catalogFailed"
@@ -39,7 +40,7 @@ export function RetailInventorySection({
   | "setProductActive"
   | "toggleVariant"
   | "toggleVariants"
->) {
+> & { showBrandHeadings?: boolean }) {
   return (
     <div className="space-y-4 border-t border-border/60 p-3 sm:p-5">
       {isLoading ? (
@@ -61,7 +62,7 @@ export function RetailInventorySection({
           onEdit={openEditor}
           onArchiveProduct={(product, active) => void setProductActive(product, active)}
           onVariantAction={handleVariantAction}
-          showBrandHeadings={false}
+          showBrandHeadings={showBrandHeadings}
           changeDisabledReason={recordChanges.reason}
         />
       )}
