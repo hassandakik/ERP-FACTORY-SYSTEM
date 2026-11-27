@@ -159,11 +159,17 @@ describeWithDatabase("Retail fashion lifecycle (PostgreSQL)", () => {
       .post("/api/retail/labels")
       .send({ layout: "thermal-50x30", items: [{ variantId: blackM.variantId, copies: 1 }] });
     expect(labels.status).toBe(201);
-    expect(labels.body.labels[0]).toMatchObject({ barcode: blackM.barcode, color: "Black", size: "M", brand: "Zara" });
+    expect(labels.body.labels[0]).toMatchObject({
+      barcode: blackM.barcode,
+      color: "Black",
+      size: "M",
+      brand: "Zara",
+      category: "Trousers",
+    });
     const reprint = await manager
       .post("/api/retail/labels")
       .send({ layout: "a4-24", items: [{ variantId: blackM.variantId }] });
-    expect(reprint.body.labels[0]).toMatchObject({ barcode: blackM.barcode, isReprint: true });
+    expect(reprint.body.labels[0]).toMatchObject({ barcode: blackM.barcode, isReprint: true, category: "Trousers" });
 
     // Wave 4: scan the printed barcode at the till and sell the single unit.
     const scan = await cashier.get(`/api/pos/retail/barcodes/${blackM.barcode}?locationId=${mainId}`);
