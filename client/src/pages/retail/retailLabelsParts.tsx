@@ -64,23 +64,19 @@ const LABEL_CSS = `
 #retail-label-print-root .rl-top { display: flex; justify-content: space-between; gap: 1mm; font-weight: 700; line-height: 1.1; }
 #retail-label-print-root .rl-brand { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-transform: uppercase; }
 #retail-label-print-root .rl-price { white-space: nowrap; }
-#retail-label-print-root .rl-style { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.15; }
 #retail-label-print-root .rl-variant { font-weight: 700; line-height: 1.15; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #retail-label-print-root .rl-code { position: relative; flex: 1 1 auto; min-height: 0; margin-top: 0.6mm; }
 #retail-label-print-root .rl-code img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #retail-label-print-root .rl-digits { font-family: "Courier New", monospace; text-align: center; letter-spacing: 0.4mm; line-height: 1.1; }
 #retail-label-print-root .layout-thermal-50x30 .rl-label { width: 50mm; height: 30mm; padding: 1.4mm 3.5mm 1mm; page-break-after: always; break-after: page; }
 #retail-label-print-root .layout-thermal-50x30 .rl-top, #retail-label-print-root .layout-thermal-50x30 .rl-variant { font-size: 7.5pt; }
-#retail-label-print-root .layout-thermal-50x30 .rl-style { font-size: 6.5pt; }
 #retail-label-print-root .layout-thermal-50x30 .rl-digits { font-size: 7pt; }
 #retail-label-print-root .layout-thermal-58x40 .rl-label { width: 58mm; height: 40mm; padding: 2mm 4mm 1.5mm; page-break-after: always; break-after: page; }
 #retail-label-print-root .layout-thermal-58x40 .rl-top, #retail-label-print-root .layout-thermal-58x40 .rl-variant { font-size: 9pt; }
-#retail-label-print-root .layout-thermal-58x40 .rl-style { font-size: 8pt; }
 #retail-label-print-root .layout-thermal-58x40 .rl-digits { font-size: 8.5pt; }
 #retail-label-print-root .layout-a4-24 { display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37.1mm; padding: 0; }
 #retail-label-print-root .layout-a4-24 .rl-label { width: 70mm; height: 37.1mm; padding: 2.5mm 5mm 2mm; break-inside: avoid; }
 #retail-label-print-root .layout-a4-24 .rl-top, #retail-label-print-root .layout-a4-24 .rl-variant { font-size: 9pt; }
-#retail-label-print-root .layout-a4-24 .rl-style { font-size: 8pt; }
 #retail-label-print-root .layout-a4-24 .rl-digits { font-size: 9pt; }
 @media screen { #retail-label-print-root { display: none; } }
 @media print {
@@ -135,7 +131,6 @@ export function RetailLabelSheet({
             <span className="rl-brand">{label.brand}</span>
             {showPrice && <span className="rl-price">{formatPrice(label.sellingPrice, currency)}</span>}
           </div>
-          <div className="rl-style">{label.name}</div>
           <div className="rl-variant">
             {label.color} · {label.size}
           </div>
