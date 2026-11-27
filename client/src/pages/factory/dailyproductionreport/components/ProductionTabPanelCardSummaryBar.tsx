@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlaskConical, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { fmtKg, fmtMoney } from "../utils";
+import { getProductionTotals } from "../productionTotals";
 import { ExpandableCard } from "./ExpandableCard";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
 
@@ -108,7 +109,8 @@ export function ProductionTabPanelCardSummaryBar({
             {/* Row 2 — weight breakdown */}
             {(() => {
               const origKg = data?.rawMaterial.totalWeightKg ?? 0;
-              const productionsKg = (data?.production.totalWeightKg ?? 0) + (data?.wipersGarbage.totalWeightKg ?? 0);
+              const totals = getProductionTotals(data);
+              const productionsKg = totals.totalWeightKg;
               // Total = Productions − Original Batches (material consumed → finished goods + waste)
               const totalKg = productionsKg - origKg;
               const isPositive = totalKg >= 0;
@@ -124,6 +126,9 @@ export function ProductionTabPanelCardSummaryBar({
                     <span className="text-sm font-semibold text-muted-foreground">Productions</span>
                     <span className="text-base font-bold" data-testid="text-weight-productions">
                       {fmtKg(productionsKg)}
+                    </span>
+                    <span className="text-xs font-semibold tabular-nums text-muted-foreground" data-testid="text-production-bale-count">
+                      ({totals.totalBales.toLocaleString()} bales)
                     </span>
                   </div>
                   <span className="text-muted-foreground text-base font-semibold">&#8722;</span>

@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Filter, FlaskConical, Minus, PackageCheck, Scale, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { fmtKg, fmtMoney, fmtRate } from "../utils";
+import { getProductionTotals } from "../productionTotals";
 import { StatRow } from "./StatRow";
 import { SkeletonBox } from "./SkeletonBox";
 import { useProductionTabPanelState } from "./useProductionTabPanelState";
@@ -18,6 +19,7 @@ export function ProductionTabPanelSection({
   ReturnType<typeof useProductionTabPanelState>,
   "costsHidden" | "data" | "isLoading" | "isOwner" | "valuationMode"
 >) {
+  const totals = getProductionTotals(data);
   return (
     <div className="production-premium-kpis grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       {/* 1 — Original Batches */}
@@ -81,10 +83,24 @@ export function ProductionTabPanelSection({
           ) : (
             <>
               <div className="flex items-center justify-between py-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"># Bales</span>
-                <span className="text-sm font-bold">{data?.production.totalBales ?? 0}</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Total Bales</span>
+                <span className="text-lg font-bold tabular-nums" data-testid="text-total-produced-bales">
+                  {totals.totalBales.toLocaleString()}
+                </span>
               </div>
-              <StatRow label="Weight" value={fmtKg(data?.production.totalWeightKg ?? 0)} />
+              <StatRow label="Total Weight" value={fmtKg(totals.totalWeightKg)} />
+              <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground">
+                <span>Regular bales</span>
+                <span className="tabular-nums" data-testid="text-regular-produced-bales">
+                  {totals.regularBales.toLocaleString()} · {fmtKg(totals.regularWeightKg)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground">
+                <span>Wipers &amp; Garbage included</span>
+                <span className="tabular-nums" data-testid="text-included-waste-bales">
+                  {totals.wasteBales.toLocaleString()} · {fmtKg(totals.wasteWeightKg)}
+                </span>
+              </div>
               {!costsHidden && (!isOwner || valuationMode === "cost") && (
                 <>
                   <StatRow
@@ -95,7 +111,7 @@ export function ProductionTabPanelSection({
                   {(() => {
                     // Match the "Productions" KG shown in the weight breakdown (bales + wipers/garbage).
                     // Only the displayed per-KG rate changes; the value and weight totals stay untouched.
-                    const kg = (data?.production.totalWeightKg ?? 0) + (data?.wipersGarbage.totalWeightKg ?? 0);
+                    const kg = totals.totalWeightKg;
                     const val = data?.production.totalValue ?? 0;
                     const rate = kg > 0 ? val / kg : 0;
                     return (
@@ -169,7 +185,7 @@ export function ProductionTabPanelSection({
                   Total Wiper + Garbage
                 </span>
                 <span className="text-sm font-extrabold tabular-nums">
-                  {(data?.wipersGarbage.totalWipersQty ?? 0) + (data?.wipersGarbage.totalGarbageQty ?? 0)}
+                  {totals.wasteBales}
                   <span className="text-xs font-normal text-muted-foreground ml-3">
                     {fmtKg(data?.wipersGarbage.totalWeightKg ?? 0)}
                   </span>

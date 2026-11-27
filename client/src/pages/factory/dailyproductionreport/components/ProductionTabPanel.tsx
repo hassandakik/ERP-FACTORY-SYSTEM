@@ -1,6 +1,7 @@
 import "./production-overview-premium.css";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { productionOverviewExport } from "./productionOverviewExport";
+import { getProductionTotals } from "../productionTotals";
 import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -224,12 +225,13 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
         {(() => {
           // One expandable category, matching Location Inventory. The API supplies
           // real wiper/garbage products rather than synthetic category-name rows.
+          const totals = getProductionTotals(data);
           const wgCats =
             data && data.wipersGarbage.rows.length > 0
               ? [
                   {
                     categoryName: "Wipers & Garbage",
-                    qty: data.wipersGarbage.totalWipersQty + data.wipersGarbage.totalGarbageQty,
+                    qty: totals.wasteBales,
                     totalWeightKg: data.wipersGarbage.totalWeightKg,
                     totalValue: data.wipersGarbage.totalValue,
                   },
@@ -241,15 +243,16 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
           }));
           const mergedCategories = [...(data?.production.byCategory ?? []), ...wgCats];
           const mergedProducts = [...(data?.production.byProduct ?? []), ...wgProds];
-          const mergedTotalBales = (data?.production.totalBales ?? 0) + wgCats.reduce((s, c) => s + c.qty, 0);
-          const mergedTotalWeightKg =
-            (data?.production.totalWeightKg ?? 0) + wgCats.reduce((s, c) => s + c.totalWeightKg, 0);
+          const mergedTotalBales = totals.totalBales;
+          const mergedTotalWeightKg = totals.totalWeightKg;
           const mergedTotalValue = (data?.production.totalValue ?? 0) + wgCats.reduce((s, c) => s + c.totalValue, 0);
           return (
             <ExpandableCard
               title="Production by Category"
               badge={
-                isLoading ? undefined : `${mergedCategories.length} categories · ${mergedProducts.length} products`
+                isLoading
+                  ? undefined
+                  : `${mergedTotalBales.toLocaleString()} bales · ${mergedCategories.length} categories · ${mergedProducts.length} products`
               }
               icon={Tag}
               testId="card-category-breakdown"
