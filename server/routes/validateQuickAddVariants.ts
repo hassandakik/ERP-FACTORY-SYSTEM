@@ -83,6 +83,7 @@ export function productCodeFor(brandName: string, name: string, suffix = "") {
 
 export const labelRequestSchema = z.object({
   layout: z.enum(RETAIL_LABEL_LAYOUTS),
+  includeBarcodeSvg: z.boolean().optional(),
   items: z
     .array(
       z.object({
