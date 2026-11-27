@@ -16,6 +16,7 @@ import { retailActiveInput, retailLabelsInput } from "./retailFashionRouteSchema
 import { currentUserId, requireRetailCompany } from "./pos/retailPosContext";
 import { labelRequestSchema, loadLabelRows, toNumber } from "./validateQuickAddVariants";
 import { registerRetailQuickAddRoutes } from "./registerRetailQuickAddRoutes";
+import { renderBarcodeSvg } from "./barcodeImageBandwidthMiddleware";
 
 export function registerRetailFashionRoutes(app: Express): void {
   registerRetailQuickAddRoutes(app);
@@ -62,6 +63,16 @@ export function registerRetailFashionRoutes(app: Express): void {
       const rows = await loadLabelRows(companyId, variantIds);
       if (rows.length !== variantIds.length) return res.status(404).json({ message: "Retail variant not found" });
 
+      // Render requested barcode artwork in the single authenticated label response,
+      // instead of making hundreds of independent rate-limited image requests.
+      // Validate rendering before recording the prepared print job.
+      const barcodeSvgs = new Map<number, string>();
+      if (body.includeBarcodeSvg) {
+        for (const row of rows) {
+          barcodeSvgs.set(row.variantId, await renderBarcodeSvg(row.barcode));
+        }
+      }
+
       const printed = await db
         .select({ variantId: retailLabelPrintEvents.variantId })
         .from(retailLabelPrintEvents)
@@ -94,6 +105,7 @@ export function registerRetailFashionRoutes(app: Express): void {
             sellingPrice: toNumber(row.sellingPrice),
             copies: copiesByVariant.get(row.variantId) ?? 1,
             isReprint: printedBefore.has(row.variantId),
+            ...(body.includeBarcodeSvg ? { barcodeSvg: barcodeSvgs.get(row.variantId) } : {}),
           })),
       });
     } catch (error) {
