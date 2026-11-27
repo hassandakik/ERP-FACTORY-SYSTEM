@@ -128,7 +128,7 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
     ))`);
   }
 
-  if (query.noBrand) where.push("p.brand_id IS NULL");
+  if (query.noBrand) where.push("(p.brand_id IS NULL OR b.is_no_brand = true)");
   else if (query.brandId) where.push(`p.brand_id = ${add(query.brandId)}`);
   if (query.category === "__uncategorized__") {
     where.push("NULLIF(BTRIM(p.category), '') IS NULL");
@@ -149,7 +149,7 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
       const raw = add(query.search);
       const compact = normalizeSearchText(query.search);
       const normalized = compact ? add(compact) : null;
-      const productText = "LOWER(CONCAT_WS(' ', p.code, p.name, COALESCE(b.name, '')))";
+      const productText = "LOWER(CONCAT_WS(' ', p.code, p.name, COALESCE(b.name, 'Other / No Brand')))";
       const variantText = "LOWER(CONCAT_WS(' ', match_variant.color, match_variant.size, match_variant.barcode, COALESCE(match_variant.sku, '')))";
       const match = (field: string) =>
         `POSITION(${raw} IN ${field}) > 0${normalized ? ` OR POSITION(${normalized} IN regexp_replace(${field}, '[^[:alnum:]]+', '', 'g')) > 0` : ""}`;
@@ -163,8 +163,8 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
         WHERE BTRIM(variant_photo.url) <> ''))`;
       variantClauses.push(query.photoStatus === "with" ? hasPhoto : `NOT ${hasPhoto}`);
     }
-    if (query.color) variantClauses.push(`LOWER(match_variant.color) = ${add(query.color)}`);
-    if (query.size) variantClauses.push(`LOWER(match_variant.size) = ${add(query.size)}`);
+    if (query.color) variantClauses.push(`LOWER(BTRIM(match_variant.color)) = ${add(query.color)}`);
+    if (query.size) variantClauses.push(`LOWER(BTRIM(match_variant.size)) = ${add(query.size)}`);
     if (query.locationId) {
       variantClauses.push(`EXISTS (
         SELECT 1 FROM retail_variant_inventory assigned_inventory
