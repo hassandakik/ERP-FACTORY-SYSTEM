@@ -56,4 +56,14 @@ describe("net-position calculation evidence", () => {
     expect(buildNetPositionEvidence(data)).toMatchObject({ assetLineDifference: 0.7, formulaDifference: 0.1 });
     expect(data.netPosition).toBe(1);
   });
+
+  it("does not show a false zero or crash when report amounts are unavailable", () => {
+    const data = report({ netPosition: NaN, forUsTotal: Infinity });
+    expect(buildNetPositionEvidence(data)).toMatchObject({
+      assets: null,
+      reportedNetPosition: null,
+      formulaDifference: null,
+      assetLineDifference: null,
+    });
+  });
 });

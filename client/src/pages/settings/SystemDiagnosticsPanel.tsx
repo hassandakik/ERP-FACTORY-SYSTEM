@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
-import { downloadBlob } from "@/lib/downloadBlob";
+import { downloadDiagnosticJson, fetchCompanyDiagnostic } from "@/lib/companyDiagnosticClient";
 import { getSystemDiagnosticsCopy, type SystemDiagnosticsCopy } from "@/i18n/systemDiagnosticsTranslations";
 import type { OperationalDiagnosticReport } from "@shared/operationalDiagnosticReport";
 import { AccountingIntegrityPanel } from "./AccountingIntegrityPanel";
@@ -13,13 +13,14 @@ import { AccountingIntegrityPanel } from "./AccountingIntegrityPanel";
 const endpoint = "/api/admin/operational-monitoring";
 
 async function fetchDiagnostics(companyId: number, signal: AbortSignal): Promise<OperationalDiagnosticReport> {
-  const response = await fetch(`${endpoint}?format=diagnostic`, { credentials: "include", cache: "no-store", signal });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const payload = (await response.json()) as { diagnosticReport?: OperationalDiagnosticReport };
-  const report = payload.diagnosticReport;
-  if (report?.schemaVersion !== 1 || report.eventScopeCompanyId !== companyId || report.scope !== "current-process") {
-    throw new Error("DIAGNOSTIC_SCOPE_MISMATCH");
-  }
+  const report = await fetchCompanyDiagnostic<OperationalDiagnosticReport>({
+    endpoint: `${endpoint}?format=diagnostic`,
+    companyId,
+    signal,
+    responseField: "diagnosticReport",
+    companyField: "eventScopeCompanyId",
+  });
+  if (report.scope !== "current-process") throw new Error("DIAGNOSTIC_SCOPE_MISMATCH");
   return report;
 }
 
@@ -37,10 +38,7 @@ function DiagnosticActions({ report, copy }: EvidenceProps) {
     }
   };
   const downloadReport = () =>
-    downloadBlob(
-      new Blob([json], { type: "application/json" }),
-      `diagnostics-company-${report.eventScopeCompanyId}.json`
-    );
+    downloadDiagnosticJson(report, `diagnostics-company-${report.eventScopeCompanyId}.json`);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="text-xs text-muted-foreground">

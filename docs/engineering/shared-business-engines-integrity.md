@@ -13,7 +13,7 @@ Baseline: `1ad772b2c8169aaf46a9f2878b9e839dedbc8b7c` (27 November 2026).
   stable reason codes. This extraction preserves prior selection behavior,
   order, customer-ledger exclusions and company-specific policy differences.
 - The existing authenticated Admin/Owner operational-monitoring GET exposes
-  an additive, bounded `diagnosticReport` projection suitable for controlled
+  a bounded `diagnosticReport` projection in compact mode suitable for controlled
   support export. It includes build, process metrics, alert codes and recent
   correlation IDs; it omits free-form messages, paths, user IDs, arbitrary
   request identifiers and request/database payloads. Incident rows are
@@ -124,3 +124,8 @@ amounts. It identifies provisional currency data and does not invent missing
 equity metadata. It neither adjusts the source report nor changes its values.
 The default monitoring response shape remains unchanged; the portable report
 is exposed only by the explicitly requested compact format.
+
+Both Settings diagnostics now use the same company-scoped, no-store,
+abortable frontend reader and existing download helper. The calculation
+evidence panel treats unavailable/non-finite amounts as unknown instead of
+failing the underlying report or manufacturing a zero.

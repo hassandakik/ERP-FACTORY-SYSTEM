@@ -1,4 +1,4 @@
-import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { getNetPositionEvidenceCopy } from "@/i18n/netPositionEvidenceTranslations";
 import type { NetProfitData } from "../NetProfitDetailsTypes";
 import { buildNetPositionEvidence } from "./netPositionEvidence";
@@ -9,8 +9,7 @@ type Props = {
 };
 
 export function NetPositionCalculationEvidence({ data, formatAmount }: Props) {
-  const { language } = useApplicationLanguage();
-  const copy = getNetPositionEvidenceCopy(language);
+  const copy = getNetPositionEvidenceCopy(useApplicationLanguageCode());
   const evidence = buildNetPositionEvidence(data);
   const rows = [
     [copy.assets, evidence.assets],

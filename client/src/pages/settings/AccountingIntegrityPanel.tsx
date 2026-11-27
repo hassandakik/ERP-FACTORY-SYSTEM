@@ -1,31 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { Download, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { downloadBlob } from "@/lib/downloadBlob";
+import { downloadDiagnosticJson, fetchCompanyDiagnostic } from "@/lib/companyDiagnosticClient";
 import type { SystemDiagnosticsCopy } from "@/i18n/systemDiagnosticsTranslations";
 import type { AccountingIntegritySummary } from "@shared/accountingIntegritySummary";
 
 type Props = { companyId: number; copy: SystemDiagnosticsCopy };
 
-async function fetchIntegritySummary(companyId: number, signal: AbortSignal): Promise<AccountingIntegritySummary> {
-  const response = await fetch("/api/accounting/integrity?format=diagnostic", {
-    credentials: "include",
-    cache: "no-store",
+function fetchIntegritySummary(companyId: number, signal: AbortSignal): Promise<AccountingIntegritySummary> {
+  return fetchCompanyDiagnostic<AccountingIntegritySummary>({
+    endpoint: "/api/accounting/integrity?format=diagnostic",
+    companyId,
     signal,
+    responseField: "integritySummary",
+    companyField: "companyId",
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const payload = (await response.json()) as { integritySummary?: AccountingIntegritySummary };
-  const report = payload.integritySummary;
-  if (report?.schemaVersion !== 1 || report.companyId !== companyId) throw new Error("INTEGRITY_SCOPE_MISMATCH");
-  return report;
 }
 
 function IntegrityEvidence({ report, copy }: { report: AccountingIntegritySummary; copy: SystemDiagnosticsCopy }) {
   const downloadReport = () =>
-    downloadBlob(
-      new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-      `accounting-integrity-company-${report.companyId}.json`
-    );
+    downloadDiagnosticJson(report, `accounting-integrity-company-${report.companyId}.json`);
   const metrics = [
     [copy.integrityPassed, report.counts.pass],
     [copy.integrityWarnings, report.counts.warn],
