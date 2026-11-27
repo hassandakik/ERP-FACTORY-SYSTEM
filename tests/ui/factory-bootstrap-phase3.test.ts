@@ -137,28 +137,32 @@ describe("Phase 3 factory bootstrap isolation", () => {
   it("keeps denied Normal Users signed in without mounting Factory business pages", () => {
     for (const currentLocation of ["/", "/factory/production-report", "/my-settings"]) {
       for (const myAccess of [undefined, fullFactoryAccess]) {
-        expect(resolveAuthenticatedAppRoute({
-          ...baseGuardInput,
-          currentLocation,
-          companyType: "factory",
-          userRole: "Normal User",
-          myAccess,
-          myAccessError: true,
-          myAccessDenied: true,
-        }).decision).toEqual({ kind: "access-denied" });
+        expect(
+          resolveAuthenticatedAppRoute({
+            ...baseGuardInput,
+            currentLocation,
+            companyType: "factory",
+            userRole: "Normal User",
+            myAccess,
+            myAccessError: true,
+            myAccessDenied: true,
+          }).decision
+        ).toEqual({ kind: "access-denied" });
       }
     }
   });
 
   it("does not redirect a disabled Factory profile into an endless route loop", () => {
     for (const currentLocation of ["/", "/factory/production-report"]) {
-      expect(resolveAuthenticatedAppRoute({
-        ...baseGuardInput,
-        currentLocation,
-        companyType: "factory_v2",
-        userRole: "Normal User",
-        myAccess: { ...fullFactoryAccess, hasFactoryAccess: false },
-      }).decision).toEqual({ kind: "access-denied" });
+      expect(
+        resolveAuthenticatedAppRoute({
+          ...baseGuardInput,
+          currentLocation,
+          companyType: "factory_v2",
+          userRole: "Normal User",
+          myAccess: { ...fullFactoryAccess, hasFactoryAccess: false },
+        }).decision
+      ).toEqual({ kind: "access-denied" });
     }
   });
 
@@ -176,13 +180,20 @@ describe("Phase 3 factory bootstrap isolation", () => {
   });
 
   it("continues for a Normal User with a valid Factory access grant", () => {
-    expect(resolveAuthenticatedAppRoute({
+    const myAccess = { ...fullFactoryAccess, fullAccess: false, pageKeys: ["factory/stock-entry"] };
+    const input = {
       ...baseGuardInput,
-      currentLocation: "/factory/production-report",
       companyType: "factory",
       userRole: "Normal User",
-      myAccess: fullFactoryAccess,
-    }).decision).toEqual({ kind: "continue" });
+      myAccess,
+    };
+    expect(resolveAuthenticatedAppRoute({ ...input, currentLocation: "/" }).decision).toEqual({
+      kind: "redirect",
+      to: "/factory/stock-entry",
+    });
+    expect(resolveAuthenticatedAppRoute({ ...input, currentLocation: "/factory/stock-entry" }).decision).toEqual({
+      kind: "continue",
+    });
   });
 
   it("keeps cached Factory access usable when a background refetch fails", () => {
