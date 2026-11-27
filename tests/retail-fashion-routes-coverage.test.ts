@@ -156,6 +156,30 @@ describe("retail labels and archive", () => {
       expect((await w.agent.get(`/api/retail/variants/${variantId}/labels`)).body).toHaveLength(2);
     }));
 
+  it("returns all requested stored barcode artwork in a single bulk response", () =>
+    withFactoryWorld(async (w) => {
+      await retail(w);
+      const created = await quickAdd(w, { variants: [
+        { size: "M", sellingPrice: 20 },
+        { size: "L", sellingPrice: 30 },
+      ] });
+      expect(created.status, created.text).toBe(201);
+      const [firstId, secondId] = created.body.variantIds;
+      const printed = await w.agent.post("/api/retail/labels").send({
+        layout: "a4-24", includeBarcodeSvg: true,
+        items: [{ variantId: secondId, copies: 3 }, { variantId: firstId, copies: 2 }],
+      });
+      expect(printed.status, printed.text).toBe(201);
+      expect(printed.body.labels.map((label: { variantId: number; copies: number }) => [label.variantId, label.copies])).toEqual([[secondId, 3], [firstId, 2]]);
+      for (const label of printed.body.labels) {
+        expect(label.barcodeSvg).toMatch(/^<svg/);
+        const individual = await w.agent.get(`/api/barcode/${encodeURIComponent(label.barcode)}?format=svg`);
+        expect(individual.status).toBe(200);
+        const artwork = Buffer.isBuffer(individual.body) ? individual.body.toString("utf8") : individual.text;
+        expect(label.barcodeSvg).toBe(artwork);
+      }
+    }));
+
   it("archives and restores variants and products within the company only", () =>
     withFactoryWorld(async (w) => {
       await retail(w);
