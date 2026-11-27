@@ -7,13 +7,15 @@ export async function createStockPdfDocument(
   { COL_UOM_W, COL_NUM_W }: Pick<ReturnType<typeof computeStockPdfTotalsAndTitles>, "COL_UOM_W" | "COL_NUM_W">,
   includeCost: boolean
 ) {
-  const X_UOM = X_RIGHT; // right edge of UOM
-  const X_NUM = X_UOM - COL_UOM_W - 4; // right edge of qty number
-
   const COL_RATE_W = includeCost ? 80 : 0;
   const COL_VAL_W = includeCost ? 95 : 0;
-  const X_VAL = includeCost ? X_NUM - COL_NUM_W - 8 : 0;
+
+  // Lay out the cost report from right to left: value, rate, quantity + UOM.
+  // Keep the original quantity-only layout unchanged.
+  const X_VAL = includeCost ? X_RIGHT - 4 : 0;
   const X_RATE = includeCost ? X_VAL - COL_VAL_W : 0;
+  const X_UOM = includeCost ? X_RATE - COL_RATE_W - 4 : X_RIGHT;
+  const X_NUM = X_UOM - COL_UOM_W - 4; // right edge of qty number
 
   // ── PDFKit setup ─────────────────────────────────────────────────────────────
   const HEADER_BAR_H = 58; // height of the coloured top bar (covers top margin)
