@@ -314,9 +314,66 @@ describe("postRetailSupplierPurchase", () => {
       await expect(purchase(w, { invoiceDate: "2026-02-01" })).resolves.toMatchObject({ replayed: false });
 
       const unopened = await seed(client, { opening: null });
-      await expect(purchase(unopened)).rejects.toThrow(
+      await expect(purchase(unopened, { invoiceDate: "2026-01-01" })).rejects.toThrow(
         "Apply the Retail inventory accounting opening before importing supplier purchases"
       );
+    });
+  });
+
+  it("initializes a zero opening and posts the first ten-unit supplier receipt atomically", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await seed(client, { opening: null });
+      const input = {
+        idempotencyKey: `${w.tag}-first-receipt`,
+        supplierId: w.supplierId,
+        locationId: w.locationId,
+        invoiceReference: "FIRST-IMPORT",
+        invoiceDate: w.today,
+        lines: Array.from({ length: 10 }, (_, index) =>
+          line({ rowNumber: index + 2, name: `Coat ${index + 1}`, quantity: 1, costPrice: 1 })
+        ),
+      };
+      const result = await postRetailSupplierPurchase(w.companyId, w.actor, input);
+      const opening = await client.query(
+        "SELECT opening_date::text, voucher_id, amount::numeric(20,2)::text FROM retail_inventory_openings WHERE company_id=$1",
+        [w.companyId]
+      );
+      expect(opening.rows).toEqual([{ opening_date: w.today, voucher_id: null, amount: "0.00" }]);
+      expect(result.items).toHaveLength(10);
+      expect((await voucherLines(client, result.voucherId)).map((l) => [l.debit, l.credit])).toEqual([
+        ["10.00", "0.00"],
+        ["0.00", "10.00"],
+      ]);
+      expect(await postRetailSupplierPurchase(w.companyId, w.actor, input)).toEqual({ ...result, replayed: true });
+      expect(
+        (await client.query("SELECT id FROM retail_inventory_openings WHERE company_id=$1", [w.companyId])).rowCount
+      ).toBe(1);
+    });
+  });
+
+  it("requires manual opening for a company with historical operations", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await seed(client, { opening: null });
+      await client.query(
+        "INSERT INTO retail_stock_operations(company_id,operation_type,idempotency_key,created_by,metadata) VALUES($1,'transfer',$2,$3,'{}')",
+        [w.companyId, `${w.tag}-prior-operation`, w.actor.userId]
+      );
+      await expect(purchase(w)).rejects.toThrow(
+        "Apply the Retail inventory accounting opening before importing supplier purchases"
+      );
+      expect(
+        (await client.query("SELECT id FROM retail_inventory_openings WHERE company_id=$1", [w.companyId])).rowCount
+      ).toBe(0);
+    });
+  });
+
+  it("rolls back an automatic opening if supplier receipt validation fails", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await seed(client, { opening: null });
+      await expect(purchase(w, { invoiceFileId: 999999999 })).rejects.toThrow(/Invoice attachment/);
+      expect(
+        (await client.query("SELECT id FROM retail_inventory_openings WHERE company_id=$1", [w.companyId])).rowCount
+      ).toBe(0);
     });
   });
 
