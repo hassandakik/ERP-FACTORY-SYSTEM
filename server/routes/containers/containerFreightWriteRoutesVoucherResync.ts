@@ -14,11 +14,11 @@ import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVouche
 import type { Request } from "express";
 import type { DbTransaction } from "../../db";
 import {
-  resyncPurchaseOrderVoucherStep1,
+  updatePurchaseOrderVoucherTotal,
   type ContainerFreightWriteRoutesStepResult,
-  type ContainerFreightWriteRoutesStep2Result,
-} from "./resyncPurchaseOrderVoucherStep1";
-import { resyncPurchaseOrderVoucherStep2 } from "./resyncPurchaseOrderVoucherStep2";
+  type LockedPurchaseOrderUpdateResult,
+} from "./updatePurchaseOrderVoucherTotal";
+import { rebuildPurchaseOrderVoucherEntries } from "./rebuildPurchaseOrderVoucherEntries";
 
 export async function resyncPurchaseOrderVoucher({
   existingPO,
@@ -42,7 +42,7 @@ export async function resyncPurchaseOrderVoucher({
   newFreightOwnAccountId,
 }: {
   existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
-  voucherTotalMismatch: ContainerFreightWriteRoutesStep2Result["voucherTotalMismatch"];
+  voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
   newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
   oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
   freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
@@ -58,12 +58,12 @@ export async function resyncPurchaseOrderVoucher({
     ContainerFreightWriteRoutesStepResult,
     { done: false }
   >["newFreightParentAccountId"];
-  _pfParentId: ContainerFreightWriteRoutesStep2Result["_pfParentId"];
-  _isSameCompanyOrNoInterco: ContainerFreightWriteRoutesStep2Result["_isSameCompanyOrNoInterco"];
+  _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
+  _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
   newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
   newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
   supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
-  _freightNarration: ContainerFreightWriteRoutesStep2Result["_freightNarration"];
+  _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
   newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
   newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
 }) {
@@ -90,8 +90,12 @@ export async function resyncPurchaseOrderVoucher({
         actor: { userId: req.session.userId, username: req.session.username },
       },
       async () => {
-        const step1Result = await resyncPurchaseOrderVoucherStep1(tx, newLocalVoucherTotal, poVoucherId);
-        const { existingEntries } = step1Result;
+        const purchaseOrderVoucherTotalResult = await updatePurchaseOrderVoucherTotal(
+          tx,
+          newLocalVoucherTotal,
+          poVoucherId
+        );
+        const { existingEntries } = purchaseOrderVoucherTotalResult;
 
         if (newHasParentFreight && newFreightParentAccountId) {
           logger.info(
@@ -99,7 +103,7 @@ export async function resyncPurchaseOrderVoucher({
           );
 
           if (_isSameCompanyOrNoInterco) {
-            return await resyncPurchaseOrderVoucherStep2(
+            return await rebuildPurchaseOrderVoucherEntries(
               { existingEntries },
               newFreightParentAccountId,
               tx,

@@ -1,22 +1,26 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { addInventoryValues, divideInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { inventory, stockItems, locations } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
 import { _getCached, _setCached } from "../../services/shared/ttlCache";
-import { countedStockRowValue } from "../../services/inventory/stockValuation";
 import { getFinancialRatios } from "../../services/reports/financialReportsService";
-import { registerStatsReportsRoutesPart1 } from "./registerStatsReportsRoutesPart1";
+import { registerSalesAndStockMovementReportRoutes } from "./registerSalesAndStockMovementReportRoutes";
+import {
+  openingClosingGrandTotal,
+  sumCountedStockByItem,
+  summarizeOpeningStockGroups,
+  summarizeOpeningStockItems,
+} from "./openingStockSummary";
 
 export function registerStatsReportsRoutes(app: Express) {
-  registerStatsReportsRoutesPart1(app);
-  registerStatsReportsRoutesPart2(app);
+  registerSalesAndStockMovementReportRoutes(app);
+  registerContainerReportRoutes(app);
 }
 
-function registerStatsReportsRoutesPart2(app: Express) {
+function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/ratios", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
@@ -64,59 +68,12 @@ function registerStatsReportsRoutesPart2(app: Express) {
         )
         .execute();
 
-      const inventoryByItem = new Map();
-      for (const record of inventoryData) {
-        const existing = inventoryByItem.get(record.stockItemId) || {
-          quantity: toInventoryDecimal(0),
-          totalValue: toInventoryDecimal(0),
-        };
-        existing.quantity = addInventoryValues(existing.quantity, record.quantity);
-        existing.totalValue = addInventoryValues(
-          existing.totalValue,
-          countedStockRowValue(record.quantity, record.totalValue)
-        );
-        inventoryByItem.set(record.stockItemId, existing);
-      }
+      const inventoryByItem = sumCountedStockByItem(inventoryData);
 
-      const stockGroupSummary = allStockGroups
-        .map((group) => {
-          const groupItems = allStockItems.filter((item) => item.stockGroupId === group.id);
-          const openingQty = addInventoryValues(...groupItems.map((item) => item.openingQty));
-          const openingValue = addInventoryValues(...groupItems.map((item) => item.openingValue));
-          const closingQty = addInventoryValues(...groupItems.map((item) => inventoryByItem.get(item.id)?.quantity));
-          const closingValue = addInventoryValues(
-            ...groupItems.map((item) => inventoryByItem.get(item.id)?.totalValue)
-          );
-          return {
-            id: group.id,
-            code: group.code,
-            name: group.name,
-            opening: {
-              quantity: openingQty.toNumber(),
-              rate: openingQty.isPositive() ? divideInventoryValues(openingValue, openingQty).toNumber() : 0,
-              value: openingValue.toNumber(),
-            },
-            closing: {
-              quantity: closingQty.toNumber(),
-              rate: closingQty.isPositive() ? divideInventoryValues(closingValue, closingQty).toNumber() : 0,
-              value: closingValue.toNumber(),
-            },
-            itemCount: groupItems.length,
-          };
-        })
-        .filter((group) => group.opening.quantity > 0 || group.closing.quantity > 0);
+      const stockGroupSummary = summarizeOpeningStockGroups(allStockGroups, allStockItems, inventoryByItem);
       res.json({
         stockGroups: stockGroupSummary,
-        grandTotal: {
-          opening: {
-            quantity: addInventoryValues(...stockGroupSummary.map((group) => group.opening.quantity)).toNumber(),
-            value: addInventoryValues(...stockGroupSummary.map((group) => group.opening.value)).toNumber(),
-          },
-          closing: {
-            quantity: addInventoryValues(...stockGroupSummary.map((group) => group.closing.quantity)).toNumber(),
-            value: addInventoryValues(...stockGroupSummary.map((group) => group.closing.value)).toNumber(),
-          },
-        },
+        grandTotal: openingClosingGrandTotal(stockGroupSummary),
         filters: { locationId: locationId || null },
         notes: {
           opening: "Opening balances are from stock item master data (not location-specific)",
@@ -165,61 +122,12 @@ function registerStatsReportsRoutesPart2(app: Express) {
           .where(and(...conditions))
           .execute();
       }
-      const inventoryByItem = new Map();
-      for (const record of inventoryData) {
-        const existing = inventoryByItem.get(record.stockItemId) || {
-          quantity: toInventoryDecimal(0),
-          totalValue: toInventoryDecimal(0),
-        };
-        existing.quantity = addInventoryValues(existing.quantity, record.quantity);
-        existing.totalValue = addInventoryValues(
-          existing.totalValue,
-          countedStockRowValue(record.quantity, record.totalValue)
-        );
-        inventoryByItem.set(record.stockItemId, existing);
-      }
-      const items = groupItems
-        .map((item) => {
-          const openingQuantity = toInventoryDecimal(item.openingQty);
-          const openingRate = toInventoryDecimal(item.openingRate);
-          const openingValue = toInventoryDecimal(item.openingValue);
-          const current = inventoryByItem.get(item.id) || {
-            quantity: toInventoryDecimal(0),
-            totalValue: toInventoryDecimal(0),
-          };
-          return {
-            id: item.id,
-            code: item.code,
-            name: item.name,
-            uom: item.uom,
-            opening: {
-              quantity: openingQuantity.toNumber(),
-              rate: openingRate.toNumber(),
-              value: openingValue.toNumber(),
-            },
-            closing: {
-              quantity: current.quantity.toNumber(),
-              rate: current.quantity.isPositive()
-                ? divideInventoryValues(current.totalValue, current.quantity).toNumber()
-                : 0,
-              value: current.totalValue.toNumber(),
-            },
-          };
-        })
-        .filter((item) => item.opening.quantity > 0 || item.closing.quantity > 0);
+      const inventoryByItem = sumCountedStockByItem(inventoryData);
+      const items = summarizeOpeningStockItems(groupItems, inventoryByItem);
       const stockGroup = await storage.getStockGroupById(parseInt(stockGroupId));
       res.json({
         items,
-        grandTotal: {
-          opening: {
-            quantity: addInventoryValues(...items.map((item) => item.opening.quantity)).toNumber(),
-            value: addInventoryValues(...items.map((item) => item.opening.value)).toNumber(),
-          },
-          closing: {
-            quantity: addInventoryValues(...items.map((item) => item.closing.quantity)).toNumber(),
-            value: addInventoryValues(...items.map((item) => item.closing.value)).toNumber(),
-          },
-        },
+        grandTotal: openingClosingGrandTotal(items),
         stockGroup: stockGroup ? { id: stockGroup.id, code: stockGroup.code, name: stockGroup.name } : null,
       });
     } catch (error: unknown) {

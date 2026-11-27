@@ -11,7 +11,7 @@ import { EditEmployeeDialog } from "./EditEmployeeDialog";
 import { WorkerDeductionDialog } from "./PayrollDialogs";
 import type { usePayrollModel } from "./usePayrollModel";
 import { usePayrollSection } from "./payrollTabs";
-import { PayrollViewSection1 } from "./PayrollViewSection1";
+import { PayrollTabs } from "./PayrollTabs";
 
 export function PayrollView({ model }: { model: ReturnType<typeof usePayrollModel> }) {
   const [selectedTab, setSelectedTab] = usePayrollSection();
@@ -21,7 +21,7 @@ export function PayrollView({ model }: { model: ReturnType<typeof usePayrollMode
       <PageHeader title="Payroll Management" />
 
       <div className="flex-1 overflow-y-auto p-4">
-        <PayrollViewSection1 selectedTab={selectedTab} setSelectedTab={setSelectedTab} model={model} />
+        <PayrollTabs selectedTab={selectedTab} setSelectedTab={setSelectedTab} model={model} />
 
         {/* Dialogs */}
         <BulkDialogs

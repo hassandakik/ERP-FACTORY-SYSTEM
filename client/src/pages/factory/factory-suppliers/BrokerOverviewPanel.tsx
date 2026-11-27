@@ -6,8 +6,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SupplierWithBalance } from "./factorySupplierTypes";
 import { DirectContainer } from "./AssignContainersDialog";
-import { BrokerOverviewPanelSection1, usdText } from "./BrokerOverviewPanelSection1";
-import { BrokerOverviewPanelSection2 } from "./BrokerOverviewPanelSection2";
+import { BrokerOverviewSummaryCards, usdText } from "./BrokerOverviewSummaryCards";
+import { BrokerLinkedSuppliersList } from "./BrokerLinkedSuppliersList";
 
 interface BrokerOverviewLedgerSection {
   currencyCode: string;
@@ -40,6 +40,7 @@ interface BrokerOverviewPanelProps {
   onAddLinkedSupplier: () => void;
   /** Open the "Assign Containers" dialog targeting a specific linked supplier */
   onAssignContainersTo: (supplierId: number, supplierName: string) => void;
+  onManageSupplierLink: (supplier: SupplierWithBalance) => void;
   /** Read-only company roles get none of these actions (all default to true). */
   canAddLinkedSupplier?: boolean;
   canChangeExistingRecords?: boolean;
@@ -65,6 +66,7 @@ export function BrokerOverviewPanel({
   directContainersLoading,
   onAddLinkedSupplier,
   onAssignContainersTo,
+  onManageSupplierLink,
   canAddLinkedSupplier = true,
   canChangeExistingRecords = true,
   canRecordFxTransfer = true,
@@ -143,7 +145,7 @@ export function BrokerOverviewPanel({
 
       {/* ── Broker KPIs ───────────────────────────────────────────── */}
       {parentSup && (
-        <BrokerOverviewPanelSection1
+        <BrokerOverviewSummaryCards
           parentSup={parentSup}
           children={children}
           directContainersLoading={directContainersLoading}
@@ -213,7 +215,7 @@ export function BrokerOverviewPanel({
       )}
 
       {/* ── Linked Suppliers list ────────────────────────────────────────── */}
-      <BrokerOverviewPanelSection2
+      <BrokerLinkedSuppliersList
         children={children}
         canAddLinkedSupplier={canAddLinkedSupplier}
         onAddLinkedSupplier={onAddLinkedSupplier}
@@ -222,6 +224,7 @@ export function BrokerOverviewPanel({
         canChangeExistingRecords={canChangeExistingRecords}
         directContainers={directContainers}
         onAssignContainersTo={onAssignContainersTo}
+        onManageSupplierLink={onManageSupplierLink}
         canRecordFxTransfer={canRecordFxTransfer}
         openFxConversionDialog={openFxConversionDialog}
         canRecordPayment={canRecordPayment}

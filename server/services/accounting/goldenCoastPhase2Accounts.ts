@@ -24,7 +24,7 @@ import {
   type GoldenCoastProvisioningPlan,
   type GoldenCoastSettingsKey,
 } from "./getGoldenCoastAccountDefinition";
-import { planGoldenCoastAccountProvisioningStep1 } from "./planGoldenCoastAccountProvisioningStep1";
+import { computeGoldenCoastProvisioningPlan } from "./computeGoldenCoastProvisioningPlan";
 export {
   GOLDEN_COAST_PHASE2_ACCOUNT_DEFS,
   GOLDEN_COAST_PHASE2_LOOKUP_SUBTYPES,
@@ -63,7 +63,7 @@ export function planGoldenCoastAccountProvisioning(input: {
    */
   existingNames?: ReadonlyMap<string, number> | null;
 }): GoldenCoastProvisioningPlan {
-  return planGoldenCoastAccountProvisioningStep1(input);
+  return computeGoldenCoastProvisioningPlan(input);
 }
 
 // ── Status ───────────────────────────────────────────────────────────────────

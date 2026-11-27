@@ -9,7 +9,7 @@ import { fmt, fmtKg } from "./wastedispatch/utils";
 import { WasteDispatchDialogs } from "./wastedispatch/components/WasteDispatchDialogs";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { WasteDispatchCardSection } from "./WasteDispatchCardSection";
-import { WasteDispatchCardSection2 } from "./WasteDispatchCardSection2";
+import { WasteDispatchHistoryCard } from "./WasteDispatchHistoryCard";
 
 export default function WasteDispatch() {
   const {
@@ -194,7 +194,7 @@ export default function WasteDispatch() {
         )}
 
         {/* Dispatch History */}
-        <WasteDispatchCardSection2
+        <WasteDispatchHistoryCard
           expandedHistoryIds={expandedHistoryIds}
           handleHistoryPrint={handleHistoryPrint}
           history={history}

@@ -17,7 +17,7 @@ import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { BaleProductsDialog1 } from "./baleproducts/components/BaleProductsDialog1";
 import { BaleProductsDialog2 } from "./baleproducts/components/BaleProductsDialog2";
 import { BaleProductsView1 } from "./baleproducts/components/BaleProductsView1";
-import { BaleProductsContentSection1 } from "./BaleProductsContentSection1";
+import { BaleProductsCategoryManager } from "./BaleProductsCategoryManager";
 
 /** Standalone route entry. Route components receive router props, so the hub uses `BaleProductsContent` directly. */
 export default function BaleProducts() {
@@ -202,7 +202,7 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
       </div>
 
       {showCategories && (
-        <BaleProductsContentSection1
+        <BaleProductsCategoryManager
           canCreateCategory={canCreateCategory}
           newCategoryName={newCategoryName}
           setNewCategoryName={setNewCategoryName}

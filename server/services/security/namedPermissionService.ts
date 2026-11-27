@@ -12,6 +12,7 @@ export const KNOWN_SECURITY_PERMISSIONS = Object.freeze([
   "factory.raw-stock.repair",
   "files.download",
   "inventory.cost.view",
+  "reports.builder.use",
 ] as const);
 
 export class SecuritySchemaUnavailableError extends Error {

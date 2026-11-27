@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHistoryViewState } from "./use-history-view-state";
 import { isRecord } from "@shared/typeGuards";
 
 const FILTER_STATE_VERSION = 1;
@@ -76,15 +77,17 @@ export function usePaginatedFilterState<T extends Record<string, unknown>>({
   const defaults = defaultsRef.current;
 
   const [activeStorageKey, setActiveStorageKey] = useState(storageKey);
-  const [filters, setFiltersState] = useState<T>(() => readPersistedFilters(storageKey, defaults));
-  const [page, setPage] = useState(initialPage);
+  const [filters, setFiltersState] = useHistoryViewState<T>(`paginated:${storageKey ?? "default"}:filters`, () =>
+    readPersistedFilters(storageKey, defaults)
+  );
+  const [page, setPage] = useHistoryViewState(`paginated:${storageKey ?? "default"}:page`, initialPage);
 
   useEffect(() => {
     if (storageKey === activeStorageKey) return;
     setFiltersState(readPersistedFilters(storageKey, defaults));
     setPage(initialPage);
     setActiveStorageKey(storageKey);
-  }, [activeStorageKey, defaults, initialPage, storageKey]);
+  }, [activeStorageKey, defaults, initialPage, storageKey, setFiltersState, setPage]);
 
   useEffect(() => {
     if (storageKey !== activeStorageKey) return;
@@ -96,7 +99,7 @@ export function usePaginatedFilterState<T extends Record<string, unknown>>({
       setFiltersState((current) => (typeof next === "function" ? (next as (value: T) => T)(current) : next));
       setPage(initialPage);
     },
-    [initialPage]
+    [initialPage, setFiltersState, setPage]
   );
 
   const updateFilters = useCallback(
@@ -107,7 +110,7 @@ export function usePaginatedFilterState<T extends Record<string, unknown>>({
       }));
       setPage(initialPage);
     },
-    [initialPage]
+    [initialPage, setFiltersState, setPage]
   );
 
   const setFilter = useCallback(
@@ -118,13 +121,13 @@ export function usePaginatedFilterState<T extends Record<string, unknown>>({
       }));
       setPage(initialPage);
     },
-    [initialPage]
+    [initialPage, setFiltersState, setPage]
   );
 
   const resetFilters = useCallback(() => {
     setFiltersState(defaults);
     setPage(initialPage);
-  }, [defaults, initialPage]);
+  }, [defaults, initialPage, setFiltersState, setPage]);
 
   const hasActiveFilters = useMemo(() => JSON.stringify(filters) !== JSON.stringify(defaults), [defaults, filters]);
 

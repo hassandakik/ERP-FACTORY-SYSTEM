@@ -3,13 +3,13 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
-import { handleGetStatsCountryActivityStep1 } from "./handleGetStatsCountryActivityStep1";
+import { loadCountryActivityCompanies } from "./loadCountryActivityCompanies";
 
 export function registerStatsCountryActivityRoutes(app: Express) {
   app.get("/api/stats/country-activity", requireAuth, async (_req, res) => {
     try {
-      const step1Result = await handleGetStatsCountryActivityStep1(_req);
-      const { startDateStr, endDateStr, days, companies } = step1Result;
+      const countryActivityCompaniesResult = await loadCountryActivityCompanies(_req);
+      const { startDateStr, endDateStr, days, companies } = countryActivityCompaniesResult;
       const companyIds = companies.map((c) => Number(c.id));
 
       if (companyIds.length === 0) {

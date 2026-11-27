@@ -27,6 +27,7 @@ const previewItem = z.strictObject({
   rate: cell,
   lineTotal: cell,
   currency: cell,
+  currencyExplicit: z.boolean().optional(),
   nativeRate: cell,
   nativeLineTotal: cell,
   freight: cell,
@@ -59,7 +60,7 @@ const previewContainer = z.strictObject({
   pos: z.array(cell).nullable().optional(),
 });
 
-/** client/src/pages/useErpPOImportStatePart2.ts buildPayload(). */
+/** client/src/pages/useErpPOImportParsing.ts buildPayload(). */
 export const poImportRequestInput = {
   query: emptyQuery,
   body: z.strictObject({

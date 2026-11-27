@@ -7,13 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, CreditCard } from "lucide-react";
 import {
   FactoryBrokerVisualStatementCardSection,
-  FactoryBrokerVisualStatementCardSection2,
+  FactoryBrokerStatementFilters,
   ccySymbol,
   fmt,
   useFactoryBrokerVisualStatementState,
 } from "./useFactoryBrokerVisualStatementState";
 import { BrokerStatementExportMenu } from "./BrokerStatementExportMenu";
-import { FactoryBrokerVisualStatementSection1 } from "./FactoryBrokerVisualStatementSection1";
+import { FactoryBrokerContainersCard } from "./FactoryBrokerContainersCard";
 
 function fmtSigned(n: number, decimals = 2) {
   if (!n || n === 0) return "";
@@ -67,7 +67,7 @@ export default function FactoryBrokerVisualStatement() {
       </div>
 
       {/* Selectors */}
-      <FactoryBrokerVisualStatementCardSection2
+      <FactoryBrokerStatementFilters
         brokerId={brokerId}
         brokers={brokers}
         from={from}
@@ -92,7 +92,7 @@ export default function FactoryBrokerVisualStatement() {
       {statement && (
         <div className="space-y-6">
           {/* ── Section 1: Container Table ───────────────────────────────── */}
-          <FactoryBrokerVisualStatementSection1
+          <FactoryBrokerContainersCard
             statement={statement}
             from={from}
             to={to}

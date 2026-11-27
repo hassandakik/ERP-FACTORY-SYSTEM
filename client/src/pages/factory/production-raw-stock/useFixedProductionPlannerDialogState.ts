@@ -8,7 +8,7 @@ import {
   visibleFixedProductionRows,
 } from "./fixedProductionPlannerCalculations";
 import { apiRequest, type FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
-import { useFixedProductionPlannerDialogStatePart1 } from "./useFixedProductionPlannerDialogStatePart1";
+import { useFixedProductionPlannerData } from "./useFixedProductionPlannerData";
 
 export function useFixedProductionPlannerDialogState({
   open,
@@ -45,7 +45,7 @@ export function useFixedProductionPlannerDialogState({
     saveMutation,
     unlockMutation,
     rows,
-  } = useFixedProductionPlannerDialogStatePart1({
+  } = useFixedProductionPlannerData({
     open,
     rawStock,
     rawStockLoading,

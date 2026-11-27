@@ -1,9 +1,6 @@
 // Extracted from ./RetailSupplierImportDialog.tsx to keep that module under the source-size cap.
-import { useRetailSupplierImportDialogStatePart1 } from "./useRetailSupplierImportDialogStatePart1";
-import {
-  useRetailSupplierImportDialogStatePart2,
-  useRetailSupplierImportDialogStatePart3,
-} from "./useRetailSupplierImportDialogStatePart2";
+import { useRetailSupplierImportForm } from "./useRetailSupplierImportForm";
+import { useRetailSupplierImportSave, useRetailSupplierImportSpreadsheet } from "./useRetailSupplierImportSave";
 
 export function useRetailSupplierImportDialogState(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const {
@@ -41,6 +38,8 @@ export function useRetailSupplierImportDialogState(props: { open: boolean; onOpe
     postingError,
     purchaseResult,
     readyForPosting,
+    recheckCatalog,
+    resolvedInvoiceReference,
     receiptLabelItems,
     receiptLabelsOpen,
     rows,
@@ -82,9 +81,9 @@ export function useRetailSupplierImportDialogState(props: { open: boolean; onOpe
     uploadedInvoiceCache,
     uploadedPhotoCache,
     validRate,
-  } = useRetailSupplierImportDialogStatePart1(props);
+  } = useRetailSupplierImportForm(props);
   const { checkPurchaseStatus, handlePhotoArchive, knownLocation, knownSupplier, saveMutation, startNextDelivery } =
-    useRetailSupplierImportDialogStatePart2({
+    useRetailSupplierImportSave({
       catalogPreview,
       currency,
       deliveryReference,
@@ -93,7 +92,7 @@ export function useRetailSupplierImportDialogState(props: { open: boolean; onOpe
       importKey,
       invoiceDate,
       invoiceFile,
-      invoiceReference,
+      invoiceReference: resolvedInvoiceReference,
       locationId,
       locations,
       needsRate,
@@ -125,7 +124,7 @@ export function useRetailSupplierImportDialogState(props: { open: boolean; onOpe
       uploadedInvoiceCache,
       uploadedPhotoCache,
     });
-  const { handleSpreadsheet } = useRetailSupplierImportDialogStatePart3({
+  const { handleSpreadsheet } = useRetailSupplierImportSpreadsheet({
     selectedCompany,
     setBusy,
     setFileError,
@@ -176,6 +175,8 @@ export function useRetailSupplierImportDialogState(props: { open: boolean; onOpe
     postingError,
     purchaseResult,
     readyForPosting,
+    recheckCatalog,
+    resolvedInvoiceReference,
     receiptLabelItems,
     receiptLabelsOpen,
     rows,

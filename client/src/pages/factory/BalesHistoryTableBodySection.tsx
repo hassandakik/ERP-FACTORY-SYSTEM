@@ -8,7 +8,7 @@ import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatLabelNum } from "@/lib/labelHtml";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useBalesHistoryState } from "./useBalesHistoryState";
-import { BalesHistoryTableBodySectionSection1 } from "./BalesHistoryTableBodySectionSection1";
+import { BalesHistoryGroupSummaryRow } from "./BalesHistoryGroupSummaryRow";
 
 export function BalesHistoryTableBodySection({
   canChangeExistingRecords,
@@ -72,7 +72,7 @@ export function BalesHistoryTableBodySection({
 
           return [
             // ── Group summary row ──
-            <BalesHistoryTableBodySectionSection1
+            <BalesHistoryGroupSummaryRow
               key={`group-${group.key}`}
               group={group}
               allGroupSelected={allGroupSelected}

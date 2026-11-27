@@ -15,14 +15,14 @@ import { eq, and, desc, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { ZERO } from "./rawStockReceiptRoutesTypes";
-import { registerRawStockReceiptRoutesPart1 } from "./registerRawStockReceiptRoutesPart1";
+import { registerRawStockListRoute } from "./registerRawStockListRoute";
 
 export function registerRawStockReceiptRoutes(app: Express) {
-  registerRawStockReceiptRoutesPart1(app);
-  registerRawStockReceiptRoutesPart2(app);
+  registerRawStockListRoute(app);
+  registerRawStockReceiptCostRoutes(app);
 }
 
-function registerRawStockReceiptRoutesPart2(app: Express) {
+function registerRawStockReceiptCostRoutes(app: Express) {
   // Retired (accounting audit phase 19 C, F2). It set one native cost as USD on
   // every raw-stock row of the supplier (consumed rows too), rewrote ADD
   // adjustments, open mixes and their bales at 2dp, with no audit, no value

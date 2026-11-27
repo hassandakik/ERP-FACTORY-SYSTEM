@@ -21,7 +21,7 @@ import { RetailAccountConflictError } from "../services/retail/retailFinancialSe
 import { writeAuditEvent } from "../services/audit";
 import { parseMoneyInput, toMoney } from "../lib/money";
 import { getRetailShiftSummary } from "../services/retail/retailFinancialQueries";
-import { registerRetailFinancialRoutesStep1, loadAuthorizedShift } from "./registerRetailFinancialRoutesStep1";
+import { registerRetailFinancialSettingsRoutes, loadAuthorizedShift } from "./registerRetailFinancialSettingsRoutes";
 
 /** A positive amount up to 1,000,000,000, read exactly (never through a float). */
 const exactAmountSchema = z.union([z.number(), z.string().trim()]).transform((value, ctx) => {
@@ -61,7 +61,7 @@ const cashMovementInput = {
 } satisfies RequestSchemas;
 
 export function registerRetailFinancialRoutes(app: Express): void {
-  registerRetailFinancialRoutesStep1(app);
+  registerRetailFinancialSettingsRoutes(app);
 
   app.post(
     "/api/pos/retail/shifts/:id/cash-movements",

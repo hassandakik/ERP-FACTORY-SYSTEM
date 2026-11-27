@@ -1,7 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import type { GroupedProduct, ImportPreviewRow } from "./types";
-import { useBaleProductsModelPart1 } from "./useBaleProductsModelPart1";
-import { useBaleProductsModelPart2 } from "./useBaleProductsModelPart2";
+import { useBaleProductsState } from "./useBaleProductsState";
+import { useBaleProductsMutations } from "./useBaleProductsMutations";
 
 export function useBaleProductsModel() {
   const {
@@ -73,7 +73,7 @@ export function useBaleProductsModel() {
     toggleSelectAll,
     toggleSelectId,
     updateCategoryMutation,
-  } = useBaleProductsModelPart1();
+  } = useBaleProductsState();
   const {
     bulkToggleActiveMutation,
     colorUpdateMutation,
@@ -83,7 +83,7 @@ export function useBaleProductsModel() {
     handleExportExcel,
     handleExportNoPrices,
     importMutation,
-  } = useBaleProductsModelPart2({
+  } = useBaleProductsMutations({
     activeProducts,
     categoryMap,
     editForm,
@@ -129,7 +129,7 @@ function useBaleProductsModelPart3({
   setImportPreview,
   toast,
 }: Pick<
-  Awaited<ReturnType<typeof useBaleProductsModelPart1>> & Awaited<ReturnType<typeof useBaleProductsModelPart2>>,
+  Awaited<ReturnType<typeof useBaleProductsState>> & Awaited<ReturnType<typeof useBaleProductsMutations>>,
   | "activeProducts"
   | "fileInputRef"
   | "importFile"

@@ -9,7 +9,7 @@ import { formatMoney, formatNumber } from "./customerLoadingFormat";
 import { COLUMN_OPTIONS } from "./customerLoadingTypes";
 import { useCustomerLoadingState } from "./useCustomerLoadingState";
 import { CustomerLoadingCardSection } from "./CustomerLoadingCardSection";
-import { CustomerLoadingSection1 } from "./CustomerLoadingSection1";
+import { CustomerLoadingProductList } from "./CustomerLoadingProductList";
 
 export default function CustomerLoading() {
   const {
@@ -145,7 +145,7 @@ export default function CustomerLoading() {
         <>
           <CustomerLoadingSummaryCards summary={summary} formatNumber={formatNumber} />
 
-          <CustomerLoadingSection1
+          <CustomerLoadingProductList
             availableNegativeFilter={availableNegativeFilter}
             availableZeroFilter={availableZeroFilter}
             categories={categories}

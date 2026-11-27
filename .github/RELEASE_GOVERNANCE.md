@@ -28,11 +28,12 @@ The authoritative list lives in `config/pr-protection-policy.json` and is enforc
 - `Focused security readiness`
 - `Analyze JavaScript / TypeScript`
 - `Semgrep CE new-findings gate`
+- `Dependency Review`
 - `actionlint`
 - `zizmor`
 - `Classified untranslated-text audit`
 
-`Dependency Review` is retired from the required set in the policy file. It still runs on PRs, so leaving it in the ruleset does not block merges.
+`Dependency Review` is required by the live ruleset and remains a producer backed by the dependency audit. The repository policy was reconciled with that live requirement on 2026-11-24. See `docs/operations/ci-workflow-guide.md` for current job ownership and accepted skips.
 
 Do **not** add these to the ruleset; they never report on a PR head and would block every merge:
 
@@ -66,7 +67,7 @@ A green PR is necessary but is not the final application-certification authority
 
 Normal `.github/workflows/pr-checks.yml` protects the pull request and does not automatically rerun its complete heavy suite on a `main` push. Security, release verification, and resilience workflows remain separate specialist authorities for guarantees Main Certification does not duplicate.
 
-Render is configured to deploy from `main` only after checks pass. Therefore a release is valid only when both conditions are true:
+The intended Render Blueprint uses `checksPass`, but `render.yaml` and `docs/RUNBOOK.md` record that the last observed live service configuration differs. CI changes do not alter that external setting. Under this release policy, a release is valid only when both conditions are true:
 
 1. the change entered governed `main` through a current, green pull request; and
 2. the exact merged `main` SHA passed Main Certification plus any specialist checks applicable to the release.

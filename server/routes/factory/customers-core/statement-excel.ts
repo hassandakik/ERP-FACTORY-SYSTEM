@@ -11,15 +11,15 @@ import { logger } from "../../../lib/logger";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
-import { handleGetFactoryCustomersIdStatementExportExcelStep1 } from "./handleGetFactoryCustomersIdStatementExportExcelStep1";
-import { handleGetFactoryCustomersIdStatementExportExcelStep2 } from "./handleGetFactoryCustomersIdStatementExportExcelStep2";
+import { loadCustomerStatementExcelRows } from "./loadCustomerStatementExcelRows";
+import { buildCustomerStatementWorkbook } from "./buildCustomerStatementWorkbook";
 
 export function registerFactoryCustomerStatementExcelRoutes(app: Express) {
   // ── Customer Statement: Excel Export ────────────────────────────────────
   app.get("/api/factory/customers/:id/statement/export-excel", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactoryCustomersIdStatementExportExcelStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const customerStatementExcelRows = await loadCustomerStatementExcelRows(req, res);
+      if (customerStatementExcelRows.done) return customerStatementExcelRows.value;
       const {
         customerId,
         customer,
@@ -32,9 +32,9 @@ export function registerFactoryCustomerStatementExcelRoutes(app: Express) {
         bfLedger,
         bfRunningXlsx,
         rows,
-      } = step1Result;
+      } = customerStatementExcelRows;
 
-      const step2Result = await handleGetFactoryCustomersIdStatementExportExcelStep2({
+      const customerStatementWorkbook = await buildCustomerStatementWorkbook({
         rows,
         bfCombined,
         bfLedger,
@@ -46,7 +46,8 @@ export function registerFactoryCustomerStatementExcelRoutes(app: Express) {
         destFilterXlsx,
         bfRunningXlsx,
       });
-      const { closingLedger, closingNotInLedger, numFmt, allBorders, workbook, sheet, hdrRow } = step2Result;
+      const { closingLedger, closingNotInLedger, numFmt, allBorders, workbook, sheet, hdrRow } =
+        customerStatementWorkbook;
 
       // The closing split: what the ledger holds, and what is not in it yet.
       for (const [label, value] of [

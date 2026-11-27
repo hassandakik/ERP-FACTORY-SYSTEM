@@ -20,8 +20,8 @@ import { toMoney } from "../../../lib/money";
  * freight, other charges and their vouchers were all posted on the first
  * receipt, and repeating them would double-count.
  *
- * It runs inside the caller's transaction and returns the raw-stock row the
- * response needs, which is the one value the branch produced for its caller.
+ * It runs inside the caller's transaction and returns the raw-stock response
+ * row plus the immutable receipt identity for post-commit notifications.
  *
  * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
@@ -53,7 +53,7 @@ export interface SubsequentReceiptContext {
 
 export async function applySubsequentReceipt(
   ctx: SubsequentReceiptContext
-): Promise<typeof factoryRawStock.$inferSelect> {
+): Promise<{ rawStock: typeof factoryRawStock.$inferSelect; receiptId: number; replayed: boolean }> {
   const {
     tx,
     companyId,
@@ -117,7 +117,7 @@ export async function applySubsequentReceipt(
       );
     if (existingReceipt) {
       // Already applied — return current state without re-posting.
-      return lockedRawStock;
+      return { rawStock: lockedRawStock, receiptId: existingReceipt.id, replayed: true };
     }
   }
 
@@ -187,21 +187,24 @@ export async function applySubsequentReceipt(
     .where(eq(factoryContainers.id, containerId));
 
   // 4. Record this receipt event — includes idempotencyKey for retry safety
-  await tx.insert(factoryContainerReceipts).values({
-    companyId,
-    containerId,
-    receiptDate: offloadDate,
-    receivedKg: dReceivedKg.toDecimalPlaces(3).toFixed(3),
-    cumulativeReceivedKg: dNewCumulativeKg.toDecimalPlaces(3).toFixed(3),
-    fixedCostPerKg: String(fixedCostPerKg),
-    fixedCostPerKgUsd: String(fixedCostPerKgUsd),
-    receiptValue: dReceivedKg.times(new Decimal(fixedCostPerKg)).toDecimalPlaces(6).toFixed(6),
-    receiptValueUsd: dReceivedKg.times(new Decimal(fixedCostPerKgUsd)).toDecimalPlaces(6).toFixed(6),
-    currencyCode,
-    fxRateToUsd: String(fxRate),
-    createdBy: userId,
-    idempotencyKey: idempotencyKey || null,
-  });
+  const [receipt] = await tx
+    .insert(factoryContainerReceipts)
+    .values({
+      companyId,
+      containerId,
+      receiptDate: offloadDate,
+      receivedKg: dReceivedKg.toDecimalPlaces(3).toFixed(3),
+      cumulativeReceivedKg: dNewCumulativeKg.toDecimalPlaces(3).toFixed(3),
+      fixedCostPerKg: String(fixedCostPerKg),
+      fixedCostPerKgUsd: String(fixedCostPerKgUsd),
+      receiptValue: dReceivedKg.times(new Decimal(fixedCostPerKg)).toDecimalPlaces(6).toFixed(6),
+      receiptValueUsd: dReceivedKg.times(new Decimal(fixedCostPerKgUsd)).toDecimalPlaces(6).toFixed(6),
+      currencyCode,
+      fxRateToUsd: String(fxRate),
+      createdBy: userId,
+      idempotencyKey: idempotencyKey || null,
+    })
+    .returning({ id: factoryContainerReceipts.id });
 
   // 5. Daybook entry for this incremental receipt
   await writeDaybookEntry(tx, {
@@ -217,5 +220,5 @@ export async function applySubsequentReceipt(
     metaJson: JSON.stringify({ containerId, sourceType: "BASE_MATERIAL", receiptKg: thisReceiptKg }),
   });
 
-  return rawStock;
+  return { rawStock, receiptId: receipt.id, replayed: false };
 }

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
  * rentalUnitsContractsRoutes: RentalStatementExport endpoints.
@@ -17,6 +18,9 @@ import { requireAuth } from "../../../auth";
 import { eq, and, desc } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { parseId } from "../../../lib/parseId";
+
+// This statement's existing monetary columns report USD.
+const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
 export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, tag } = ctx;
@@ -166,12 +170,12 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         const r = ws.addRow([monthLabel, isFutureRow ? "" : exp, paid, out, row.notes || ""]);
         r.getCell(1).font = bodyFont;
         r.getCell(2).font = bodyFont;
-        r.getCell(2).numFmt = "#,##0.00";
+        r.getCell(2).numFmt = moneyFmt;
         r.getCell(2).alignment = { horizontal: "right" };
         r.getCell(3).font = bodyFont;
-        r.getCell(3).numFmt = "#,##0.00";
+        r.getCell(3).numFmt = moneyFmt;
         r.getCell(3).alignment = { horizontal: "right" };
-        r.getCell(4).numFmt = "#,##0.00";
+        r.getCell(4).numFmt = moneyFmt;
         r.getCell(4).alignment = { horizontal: "right" };
         r.getCell(4).font = { ...bodyFont, color: { argb: out > 0 ? "FFCC0000" : out < 0 ? "FF006600" : "FF666666" } };
         r.getCell(5).font = { ...bodyFont, color: { argb: "FF666666" } };
@@ -185,7 +189,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         c.font = { bold: true, size: 10 };
         c.fill = totalFill;
         if (i >= 2 && i <= 4) {
-          c.numFmt = "#,##0.00";
+          c.numFmt = moneyFmt;
           c.alignment = { horizontal: "right" };
         }
         if (i === 4)
@@ -235,7 +239,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
             p.notes || "",
             "",
           ]);
-          r.getCell(3).numFmt = "#,##0.00";
+          r.getCell(3).numFmt = moneyFmt;
           r.getCell(3).alignment = { horizontal: "right" };
           r.height = 15;
         }

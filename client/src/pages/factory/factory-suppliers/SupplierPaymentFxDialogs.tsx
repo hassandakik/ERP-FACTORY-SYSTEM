@@ -14,10 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Info } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatUsd } from "@/lib/moneyDisplay";
-import {
-  SupplierPaymentFxDialogsSection1,
-  type SupplierPaymentFxDialogsProps,
-} from "./SupplierPaymentFxDialogsSection1";
+import { SupplierFxConversionDialog, type SupplierPaymentFxDialogsProps } from "./SupplierFxConversionDialog";
 
 export function SupplierPaymentFxDialogs({
   paymentDialogSupplier,
@@ -213,7 +210,7 @@ export function SupplierPaymentFxDialogs({
         </DialogContent>
       </Dialog>
 
-      <SupplierPaymentFxDialogsSection1
+      <SupplierFxConversionDialog
         fxConversionOpen={fxConversionOpen}
         setFxConversionOpen={setFxConversionOpen}
         fxConversionForm={fxConversionForm}

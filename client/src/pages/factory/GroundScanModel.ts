@@ -1,7 +1,8 @@
 // Extracted from ./GroundScan.tsx: state, queries and handlers for GroundScan.
+import { useRef } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
-import { STORAGE_KEY } from "./groundscan/utils";
+import { normalizeGroundScanReference, STORAGE_KEY } from "./groundscan/utils";
 import { useGroundScanState } from "./useGroundScanState";
 import { exportGroundScanWorkbook } from "./groundScanExport";
 
@@ -34,18 +35,26 @@ export function useGroundScanModel() {
     uploading,
   } = useGroundScanState();
 
-  async function handleScan(code = scanInput) {
-    const value = code.trim().toUpperCase();
-    if (!value) return;
+  const scanInFlight = useRef(false);
 
-    const duplicate = serverItems.find((b) => b.reference_number === value);
-    if (duplicate) {
-      setScanError(`Already scanned: ${value}`);
-      toast({ title: "Duplicate scan", description: `${value} is already in the list.`, variant: "destructive" });
-      setScanInput("");
+  function showDuplicate(value: string) {
+    const message = `This bale has already been scanned: ${value}`;
+    setScanError(message);
+    setScanInput("");
+    toast({ title: "Duplicate scan", description: message, variant: "destructive" });
+    setTimeout(() => scanRef.current?.focus(), 50);
+  }
+
+  async function handleScan(code = scanInput) {
+    const value = normalizeGroundScanReference(code);
+    if (!value || scanInFlight.current) return;
+
+    if (serverItems.some((b) => normalizeGroundScanReference(b.reference_number) === value)) {
+      showDuplicate(value);
       return;
     }
 
+    scanInFlight.current = true;
     setScanError("");
     setScanning(true);
 
@@ -93,13 +102,12 @@ export function useGroundScanModel() {
       setScanInput("");
       setScanError("");
       toast({ title: "Bale scanned", description: `${productName} — ${status}` });
-      invalidate();
+      await invalidate();
     } catch (error) {
       const details = getErrorDetails(error);
       if (details.status === 409) {
-        setScanError(`Already scanned: ${value}`);
-        setScanInput("");
-        toast({ title: "Duplicate scan", description: `${value} is already in the list.`, variant: "destructive" });
+        showDuplicate(value);
+        await invalidate();
       } else if (details.status && details.status < 500) {
         // Show actual validation/permission errors returned by the server.
         setScanError(details.message || `Scan rejected (HTTP ${details.status})`);
@@ -110,6 +118,7 @@ export function useGroundScanModel() {
         setScanError("Connection problem — check the network and retry");
       }
     } finally {
+      scanInFlight.current = false;
       setScanning(false);
       setTimeout(() => scanRef.current?.focus(), 50);
     }

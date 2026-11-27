@@ -3,7 +3,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { type ImportedPriceRow, type ImportPreview } from "./useSupplierProfitCheckModel";
 import { effectivePoPrice, effectiveSellPrice } from "./safeModel";
-import { useSupplierProfitCheckSafeModelPart1, parsedPositiveOrNull } from "./useSupplierProfitCheckSafeModelPart1";
+import { useSupplierProfitCheckOverrides, parsedPositiveOrNull } from "./useSupplierProfitCheckOverrides";
 
 interface ImportMatch {
   inputIndex: number;
@@ -27,7 +27,7 @@ export function useSupplierProfitCheckSafeModel() {
     allManualOverrides,
     setSupplierId,
     setSourceType,
-  } = useSupplierProfitCheckSafeModelPart1();
+  } = useSupplierProfitCheckOverrides();
 
   const handleManualPoChange = useCallback(
     (stockItemId: number, value: string) => {

@@ -1,13 +1,13 @@
 import { LocationInventoryMovementFilter } from "./location-inventory/LocationInventoryMovementFilter";
 import type { AuthMe } from "@shared/apiTypes";
-import { LocationInventorySection4 } from "./LocationInventorySection4";
-import { LocationInventorySection5 } from "./LocationInventorySection5";
-import { LocationInventorySection6 } from "./LocationInventorySection6";
-import { LocationInventorySection7 } from "./LocationInventorySection7";
-import { useLocationInventoryPart2 } from "./useLocationInventoryPart2";
+import { LocationInventoryPageHeader } from "./LocationInventoryPageHeader";
+import { LocationInventoryContent } from "./LocationInventoryContent";
+import { LocationInventoryPageDialogs } from "./LocationInventoryPageDialogs";
+import { LocationInventoryLocationDialogsHost } from "./LocationInventoryLocationDialogsHost";
+import { useLocationInventoryModel } from "./useLocationInventoryModel";
 
 export default function LocationInventory({ posUser }: { posUser?: AuthMe } = {}) {
-  const step2Result = useLocationInventoryPart2(posUser);
+  const locationInventoryModel = useLocationInventoryModel(posUser);
   const {
     navigate,
     formatAmount,
@@ -123,7 +123,7 @@ export default function LocationInventory({ posUser }: { posUser?: AuthMe } = {}
     totalQty,
     totalValue,
     totalItems,
-  } = step2Result;
+  } = locationInventoryModel;
 
   // The server is authoritative: unauthorized POS inventory responses null both
   // cost fields. One capability value is then shared by every inventory view so
@@ -134,7 +134,7 @@ export default function LocationInventory({ posUser }: { posUser?: AuthMe } = {}
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col min-h-0 h-full">
-      <LocationInventorySection4
+      <LocationInventoryPageHeader
         posUser={posUser}
         showNegativeStock={showNegativeStock}
         setShowNegativeStock={setShowNegativeStock}
@@ -156,7 +156,7 @@ export default function LocationInventory({ posUser }: { posUser?: AuthMe } = {}
         setAsOfDate={setAsOfDate}
       />
 
-      <LocationInventorySection5
+      <LocationInventoryContent
         showAllStock={showAllStock}
         setShowAllStock={setShowAllStock}
         allInventoryLoading={allInventoryLoading}
@@ -231,7 +231,7 @@ export default function LocationInventory({ posUser }: { posUser?: AuthMe } = {}
       />
 
       {/* ── Dialogs ────────────────────────────────────────────────────────── */}
-      <LocationInventorySection6
+      <LocationInventoryPageDialogs
         createLocationOpen={createLocationOpen}
         setCreateLocationOpen={setCreateLocationOpen}
         createLocationName={createLocationName}
@@ -246,7 +246,7 @@ export default function LocationInventory({ posUser }: { posUser?: AuthMe } = {}
         setNegativeSearchTerm={setNegativeSearchTerm}
       />
 
-      <LocationInventorySection7
+      <LocationInventoryLocationDialogsHost
         renameDialogOpen={renameDialogOpen}
         setRenameDialogOpen={setRenameDialogOpen}
         renamingLocation={renamingLocation}

@@ -52,19 +52,19 @@ import {
 } from "../accounting/perpetualInventory/stockReceipts";
 import { editPostedFactoryVoucherTx } from "../factory/factoryVoucherCorrection";
 import {
-  applyOffloadOptionalToggleTxStep1,
+  lockOffloadOptionalToggleTarget,
   suspendMessage,
   restoreMessage,
   type OffloadOptionalToggleInput,
   type OffloadOptionalToggleTransaction,
   type OffloadOptionalToggleOutcome,
-} from "./applyOffloadOptionalToggleTxStep1";
+} from "./lockOffloadOptionalToggleTarget";
 export {
   OffloadOptionalToggleError,
   type OffloadOptionalToggleInput,
   type OffloadOptionalToggleTransaction,
   type OffloadOptionalToggleOutcome,
-} from "./applyOffloadOptionalToggleTxStep1";
+} from "./lockOffloadOptionalToggleTarget";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -78,9 +78,10 @@ export async function applyOffloadOptionalToggleTx(
   tx: OffloadOptionalToggleTransaction,
   input: OffloadOptionalToggleInput
 ): Promise<OffloadOptionalToggleOutcome> {
-  const step1Result = await applyOffloadOptionalToggleTxStep1(input, tx);
-  if (step1Result.done) return step1Result.value;
-  const { companyId, offloadId, targetOptional, lockedContainer, lockedOffload, offloadItems } = step1Result;
+  const offloadOptionalToggleTarget = await lockOffloadOptionalToggleTarget(input, tx);
+  if (offloadOptionalToggleTarget.done) return offloadOptionalToggleTarget.value;
+  const { companyId, offloadId, targetOptional, lockedContainer, lockedOffload, offloadItems } =
+    offloadOptionalToggleTarget;
 
   // A caller-supplied identity makes the canonical movement key stable across a
   // retransmission; without one the state guard above is what makes a repeat

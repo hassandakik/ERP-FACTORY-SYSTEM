@@ -5,6 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -21,8 +22,8 @@ import { createDatabaseStockMovementAdapter } from "../../../services/inventory/
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { finalizeInput } from "./balesPressingRoutesSchemas";
-import { handlePostFactoryFinalizeStep1 } from "./handlePostFactoryFinalizeStep1";
-import { handlePostFactoryFinalizeStep2 } from "./handlePostFactoryFinalizeStep2";
+import { validateFinalizeRequest } from "./validateFinalizeRequest";
+import { finalizePressingBalesTx } from "./finalizePressingBalesTx";
 
 // The retired backfill takes no input.
 const backfillCostsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -40,17 +41,17 @@ export function registerBalesFinalizeRoutes(app: Express) {
     validateRequest(finalizeInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePostFactoryFinalizeStep1(req, res);
-        if (step1Result.done) return step1Result.value;
-        const { companyId, pressingBatchId, scannedBaleIds, erpLocationId, mixBatchId } = step1Result;
+        const finalizeRequest = await validateFinalizeRequest(req, res);
+        if (finalizeRequest.done) return finalizeRequest.value;
+        const { companyId, pressingBatchId, scannedBaleIds, erpLocationId, mixBatchId } = finalizeRequest;
 
         const result = await db.transaction(async (tx) => {
-          const step2Result = await handlePostFactoryFinalizeStep2(
+          const finalizedPressing = await finalizePressingBalesTx(
             { pressingBatchId, companyId, mixBatchId, scannedBaleIds, erpLocationId },
             tx,
             req
           );
-          const { balesToFinalize, missingBales, updatedBales, isFullyFinalized } = step2Result;
+          const { balesToFinalize, missingBales, updatedBales, isFullyFinalized } = finalizedPressing;
 
           const productIds: number[] = [];
           for (const b of balesToFinalize) {
@@ -219,6 +220,18 @@ export function registerBalesFinalizeRoutes(app: Express) {
           amountCurrency: 0,
         });
 
+        if (result.updated > 0) {
+          notifyFactoryCommitted({
+            eventType: "FACTORY_BALES_FINALIZED",
+            companyId,
+            entityType: "factory_pressing_batch",
+            entityId: pressingBatchId,
+            userId: req.session.userId,
+            reference: `${result.updated} bales finalized`,
+            title: "Factory bales finalized",
+            isUpdate: true,
+          });
+        }
         res.json(result);
       } catch (error: unknown) {
         if (sendFactoryCostBasisRefusal(res, error)) return;

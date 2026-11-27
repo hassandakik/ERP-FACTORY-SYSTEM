@@ -7,12 +7,12 @@ import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { StockAdjustmentFormData, StockAdjustmentFormProps } from "../stockadjustmentform/types";
-import { useStockAdjustmentFormModelPart1 } from "./useStockAdjustmentFormModelPart1";
-import { useStockAdjustmentFormModelPart2 } from "./useStockAdjustmentFormModelPart2";
-import { useStockAdjustmentFormModelPart3 } from "./useStockAdjustmentFormModelPart3";
+import { useStockAdjustmentFormData } from "./useStockAdjustmentFormData";
+import { useStockAdjustmentItemPicker } from "./useStockAdjustmentItemPicker";
+import { useStockAdjustmentItemFilter } from "./useStockAdjustmentItemFilter";
 
 export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustmentFormProps) {
-  const step1Result = useStockAdjustmentFormModelPart1(voucherIdToEdit);
+  const adjustmentFormData = useStockAdjustmentFormData(voucherIdToEdit);
   const {
     toast,
     modeApiRequest,
@@ -28,9 +28,9 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
     adjustmentFields,
     appendAdjustment,
     removeAdjustment,
-  } = step1Result;
+  } = adjustmentFormData;
 
-  const step2Result = useStockAdjustmentFormModelPart2({ stockAdjustmentForm });
+  const itemPicker = useStockAdjustmentItemPicker({ stockAdjustmentForm });
   const {
     adjustmentEntries,
     adjustmentLocationId,
@@ -46,8 +46,8 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
     setActiveAdjustmentRow,
     showAdjustmentSidebar,
     setShowAdjustmentSidebar,
-  } = step2Result;
-  const step3Result = useStockAdjustmentFormModelPart3({
+  } = itemPicker;
+  const itemFilter = useStockAdjustmentItemFilter({
     stockItems,
     locationInventory,
     adjustmentSearchTerm,
@@ -55,7 +55,7 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
     adjustmentHighlightedIndex,
   });
   const { adjustmentFocusIdRef, adjustmentSidebarRef, adjustmentItemsWithInventory, filteredAdjustmentItems } =
-    step3Result;
+    itemFilter;
 
   useEffect(() => {
     if (stockAdjustmentToEdit && stockAdjustmentToEdit.items && voucherToEdit && stockItems.length > 0) {

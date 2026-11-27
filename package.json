@@ -42,6 +42,8 @@
     "audit:source-text-assertions": "node scripts/audit-source-text-assertions.mjs",
     "audit:god-files": "node scripts/audit-god-file-boundaries.mjs",
     "audit:file-lines": "node scripts/audit-file-lines.mjs",
+    "audit:architecture-census": "node scripts/audit-architecture-census.mjs",
+    "test:architecture-regression": "node scripts/run-architecture-regression.mjs",
     "audit:type-escapes": "node scripts/audit-type-escapes.mjs",
     "audit:type-env-inventory": "node scripts/audit-type-env-inventory.mjs",
     "audit:doc-index": "node scripts/audit-doc-index.mjs",
@@ -101,7 +103,7 @@
     "db:deploy": "node scripts/db/migrate.mjs deploy",
     "db:manifest": "node scripts/db/migrate.mjs manifest --disposable",
     "db:manifest:check": "node scripts/db/migrate.mjs manifest --disposable --check",
-    "test:db:migrations": "node --test tests/db/migration-runner.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/database-performance-audit.node.test.mjs tests/database-restore-target.node.test.mjs tests/database-phase9-release.node.test.mjs tests/database-integrity-catalog.node.test.mjs",
+    "test:db:migrations": "node --test tests/db/migration-runner.node.test.mjs tests/db/report-builder-schema.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/database-performance-audit.node.test.mjs tests/database-restore-target.node.test.mjs tests/database-phase9-release.node.test.mjs tests/database-integrity-catalog.node.test.mjs",
     "audit:runtime-ddl": "node scripts/audit-runtime-ddl.mjs",
     "verify:boot-no-ddl": "node scripts/db/verify-boot-no-ddl.mjs",
     "audit:database-integrity": "node scripts/audit-database-integrity.mjs --json",
@@ -201,6 +203,7 @@
     "react-is": "19.3.0",
     "react-markdown": "^10.1.0",
     "react-to-print": "^3.2.0",
+    "saxes": "5.0.1",
     "recharts": "^3.0.0",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.7.0",
@@ -253,7 +256,8 @@
     "tsx": "^4.23.13",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "^8.69.0",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "yaml": "2.9.1"
   },
   "optionalDependencies": {
     "bufferutil": "^4.0.8"
@@ -270,7 +274,10 @@
     },
     "minimatch@>=7.0.0 <11.0.1": "^11.0.1",
     "glob@>=9.0.0 <14.0.2": "^14.0.2",
-    "deepmerge": "file:vendor/secure-deepmerge"
+    "deepmerge": "file:vendor/secure-deepmerge",
+    "typed-rest-client": {
+      "qs": "6.16.1"
+    }
   },
   "engines": {
     "node": ">=24.0.0"

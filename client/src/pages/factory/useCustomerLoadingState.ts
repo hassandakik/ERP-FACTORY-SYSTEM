@@ -1,6 +1,6 @@
 // Extracted from ./CustomerLoading.tsx to keep that module under the source-size cap.
-import { useCustomerLoadingStatePart1 } from "./useCustomerLoadingStatePart1";
-import { useCustomerLoadingStatePart2 } from "./useCustomerLoadingStatePart2";
+import { useCustomerLoadingData } from "./useCustomerLoadingData";
+import { useCustomerLoadingActions } from "./useCustomerLoadingActions";
 
 export function useCustomerLoadingState() {
   const {
@@ -57,7 +57,7 @@ export function useCustomerLoadingState() {
     visibleProducts,
     weightFilter,
     weights,
-  } = useCustomerLoadingStatePart1();
+  } = useCustomerLoadingData();
   const {
     allVisibleSelected,
     createProformaMutation,
@@ -68,7 +68,7 @@ export function useCustomerLoadingState() {
     summary,
     toggleColumn,
     toggleProduct,
-  } = useCustomerLoadingStatePart2({
+  } = useCustomerLoadingActions({
     customerId,
     draftQuantities,
     hasInvalidSelectedLine,

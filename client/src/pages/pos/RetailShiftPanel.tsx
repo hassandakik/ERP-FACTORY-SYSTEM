@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { money } from "./retailPosTypes";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useRetailShiftPanelPart1, type RetailShift } from "./useRetailShiftPanelPart1";
-export type { RetailShift } from "./useRetailShiftPanelPart1";
+import { useRetailShiftData, type RetailShift } from "./useRetailShiftData";
+export type { RetailShift } from "./useRetailShiftData";
 
 export function RetailShiftPanel({
   locationId,
@@ -17,7 +17,7 @@ export function RetailShiftPanel({
   cashAccountId?: number | null;
   onShiftChange: (shift: RetailShift | null) => void;
 }) {
-  const step1Result = useRetailShiftPanelPart1(locationId, cashAccountId, onShiftChange);
+  const shiftData = useRetailShiftData(locationId, cashAccountId, onShiftChange);
   const {
     closingCash,
     setClosingCash,
@@ -35,7 +35,7 @@ export function RetailShiftPanel({
     openMutation,
     movementMutation,
     closeMutation,
-  } = step1Result;
+  } = shiftData;
 
   if (!locationId) return null;
 

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
 import { queryClient } from "@/lib/queryClient";
 import { SpOffloadDialog } from "@/components/SpOffloadDialog";
@@ -5,17 +6,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exportFileName } from "@/lib/exportFile";
-import { ExcelJS, utils, writeFile } from "@/lib/excelHelper";
+import { ExcelJS, writeFile } from "@/lib/excelHelper";
+import { buildSpPricedContainerWorkbook } from "./spPricedContainerWorkbook";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import ContainerDetailERP from "./ContainerDetail";
 import { fmt2, useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
 import { SpContainerDetailViewDialogSection } from "./SpContainerDetailViewDialogSection";
-import { SpContainerDetailViewSection1 } from "./SpContainerDetailViewSection1";
-import { SpContainerDetailViewSection2 } from "./SpContainerDetailViewSection2";
-import { SpContainerDetailViewSection3 } from "./SpContainerDetailViewSection3";
-import { SpContainerDetailViewSection4 } from "./SpContainerDetailViewSection4";
-import { SpContainerDetailViewSection5 } from "./SpContainerDetailViewSection5";
-import { SpContainerDetailViewSection6 } from "./SpContainerDetailViewSection6";
+import { SpContainerDetailHeader } from "./SpContainerDetailHeader";
+import { SpContainerDetailSummaryCards } from "./SpContainerDetailSummaryCards";
+import { SpContainerDetailItemsTable } from "./SpContainerDetailItemsTable";
+import { SpContainerDetailCostSummary } from "./SpContainerDetailCostSummary";
+import { SpContainerPrepaidChargesCard } from "./SpContainerPrepaidChargesCard";
+import { SpContainerOffloadChargesTable } from "./SpContainerOffloadChargesTable";
 
 export function SpContainerDetailView() {
   const {
@@ -75,44 +77,13 @@ export function SpContainerDetailView() {
     try {
       const fileSubject = "container " + String(title);
       if (includeCosts) {
-        // Same columns and worksheet name used by ERP's Full Export.
-        const items = (spc.lines ?? []).map((line) => ({
-          Code: line.articleCode || "",
-          Name: line.description || line.articleCode,
-          Qty: line.qty || "0",
-          Rate: String(parseFloat(line.unitRateUsd ?? "0") * discountFactor),
-          Value: String(parseFloat(line.qty ?? "0") * parseFloat(line.unitRateUsd ?? "0") * discountFactor),
-        }));
-        const workbook = utils.book_new();
-        utils.book_append_sheet(workbook, utils.json_to_sheet(items), "Container Items");
-        if (invoiceCharges.length > 0) {
-          utils.book_append_sheet(
-            workbook,
-            utils.json_to_sheet(
-              invoiceCharges.map((charge) => ({
-                Type: charge.kind,
-                Description: charge.description,
-                "Amount (USD)": charge.amountUsd,
-              }))
-            ),
-            "Extra Charges"
-          );
-        }
-        utils.book_append_sheet(
-          workbook,
-          utils.json_to_sheet([
-            {
-              "Invoice / PO": spc.invoiceNumber || "",
-              "Container Number": spc.containerNumber || "",
-              Supplier: spc.supplierName || "",
-              "Invoice Date": spc.invoiceDate || "",
-              "Items Total": baseCostAfterDiscount,
-              "Charges Total": chargesTotal,
-              "Recorded Invoice Total": Number(spc.invoiceTotalUsd || 0),
-            },
-          ]),
-          "Summary"
-        );
+        const workbook = buildSpPricedContainerWorkbook({
+          spc,
+          discountFactor,
+          baseCostAfterDiscount,
+          chargesTotal,
+          invoiceCharges,
+        });
         await writeFile(workbook, exportFileName(fileSubject, "xlsx"));
       } else {
         // Same printable NO / hidden BARCODE / DESCRIPTION / Q'TY layout as ERP.
@@ -139,7 +110,7 @@ export function SpContainerDetailView() {
         });
         sheet.getRow(1).font = { bold: true, size: 13 };
         sheet.getRow(3).font = { bold: true };
-        sheet.getColumn(4).numFmt = "#,##0.###";
+        sheet.getColumn(4).numFmt = excelNumberFormat("decimal");
         await writeFile(book, exportFileName(fileSubject + " no cost", "xlsx"));
       }
       toast({ title: "Export successful", description: "Container data downloaded as Excel" });
@@ -155,7 +126,7 @@ export function SpContainerDetailView() {
   return (
     <div className="flex flex-col h-full" data-testid="sp-container-detail">
       {/* ERP-standard detail header; native SP records still use SP accounting and lifecycle APIs. */}
-      <SpContainerDetailViewSection1
+      <SpContainerDetailHeader
         title={title}
         spc={spc}
         formatDisplayDate={formatDisplayDate}
@@ -168,14 +139,14 @@ export function SpContainerDetailView() {
       {/* Body */}
       <div className="flex-1 overflow-auto p-4 md:p-6 space-y-5">
         {/* Same summary structure and labels as the ERP container detail. */}
-        <SpContainerDetailViewSection2
+        <SpContainerDetailSummaryCards
           spc={spc}
           baseCostAfterDiscount={baseCostAfterDiscount}
           chargesTotal={chargesTotal}
         />
         {/* Purchase order layout matches the ERP container view. Article codes remain in storage, not the table. */}
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Purchase Orders</h3>
-        <SpContainerDetailViewSection3
+        <SpContainerDetailItemsTable
           spc={spc}
           baseCostAfterDiscount={baseCostAfterDiscount}
           discountFactor={discountFactor}
@@ -205,7 +176,7 @@ export function SpContainerDetailView() {
             </Table>
           </div>
         )}
-        <SpContainerDetailViewSection4
+        <SpContainerDetailCostSummary
           baseCostAfterDiscount={baseCostAfterDiscount}
           discountTotal={discountTotal}
           spc={spc}
@@ -214,7 +185,7 @@ export function SpContainerDetailView() {
         />
 
         {/* Prepaid Charges */}
-        {(spc.prepaid ?? []).length > 0 && <SpContainerDetailViewSection5 spc={spc} />}
+        {(spc.prepaid ?? []).length > 0 && <SpContainerPrepaidChargesCard spc={spc} />}
 
         {/* Offload Summary */}
         {spc.status === "offloaded" && spc.offload && (
@@ -225,7 +196,7 @@ export function SpContainerDetailView() {
                 <span className="ml-2 font-normal text-muted-foreground text-xs">{spc.offload.offloadDate}</span>
               </CardTitle>
             </CardHeader>
-            <SpContainerDetailViewSection6 spc={spc} />
+            <SpContainerOffloadChargesTable spc={spc} />
           </Card>
         )}
 

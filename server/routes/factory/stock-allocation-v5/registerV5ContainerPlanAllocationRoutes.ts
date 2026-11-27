@@ -1,5 +1,6 @@
 // Extracted from ./container-plan-allocations.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -8,14 +9,12 @@ import { buildCustomerPackingList } from "@shared/containerCustomerAllocation";
 import type { PlannerQueryable } from "./container-planner-source";
 import {
   buildSummary,
-  companyIdFor,
   loadAllocations,
   loadContainersWithLines,
   loadPlanHeader,
-  positiveInt,
   writeAllocationAudit,
-} from "./container-plan-allocationsLoadCustomerDemand";
-import { registerV5ContainerPlanAllocationRoutesPart1 } from "./registerV5ContainerPlanAllocationRoutesPart1";
+} from "./container-plan-allocations-data";
+import { registerV5ContainerAllocationRoutes } from "./registerV5ContainerAllocationRoutes";
 import { z } from "zod";
 import {
   emptyBody,
@@ -33,7 +32,7 @@ const releaseAllocationInput = {
 } satisfies RequestSchemas;
 
 export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
-  registerV5ContainerPlanAllocationRoutesPart1(app);
+  registerV5ContainerAllocationRoutes(app);
 
   // Release a customer's whole reservation on one container.
   app.delete(

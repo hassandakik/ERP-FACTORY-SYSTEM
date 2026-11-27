@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { searchAny } from "@shared/searchNormalization";
 import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";
 import type { V5Row } from "./types";
-import { useFactoryStockAllocationV5ModelPart1, isGarbageOrWipers } from "./useFactoryStockAllocationV5ModelPart1";
+import { useFactoryStockAllocationV5Rows, isGarbageOrWipers } from "./useFactoryStockAllocationV5Rows";
 
 export function useFactoryStockAllocationV5Model() {
-  const step1Result = useFactoryStockAllocationV5ModelPart1();
+  const factoryStockAllocationV5Rows = useFactoryStockAllocationV5Rows();
   const {
     hs,
     cancelDialog,
@@ -18,7 +18,7 @@ export function useFactoryStockAllocationV5Model() {
     totals,
     handleRefresh,
     toggleRow,
-  } = step1Result;
+  } = factoryStockAllocationV5Rows;
 
   /* ── Excel export ────────────────────────────────────────────────────────── */
   async function handleExportExcel() {

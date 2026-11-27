@@ -14,7 +14,7 @@ import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import "./balesExplorerModern.css";
-import "./balesExplorerModernPart2.css";
+import "./balesExplorerTableAndToolbar.css";
 
 type BalesTab = "history" | "barcode" | "products" | "customer-loading";
 

@@ -131,11 +131,10 @@ export function useFactoryContainerCreateState() {
 
   // When supplier changes: if it has a linked broker, auto-set commissionSupplierId
   useEffect(() => {
-    if (selectedSupplier?.parentId) {
-      setFormData((f) => ({ ...f, commissionSupplierId: String(selectedSupplier.parentId) }));
-    }
-    // If supplier has no parent, clear any previously auto-set broker only if it was auto-derived
-    // (we leave manually-chosen broker intact when supplier has no parent)
+    setFormData((f) => ({
+      ...f,
+      commissionSupplierId: selectedSupplier?.parentId ? String(selectedSupplier.parentId) : "",
+    }));
   }, [selectedSupplier?.id, selectedSupplier?.parentId]);
 
   // Show all active suppliers in the dropdown

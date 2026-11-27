@@ -15,7 +15,7 @@ import { createPayrollRunInput } from "./payrollWriteSchemas";
 import { erpPayrollRunItems, erpPayrollRuns } from "@shared/schema";
 import { moneyString, sumMoney } from "../../lib/money";
 import { payrollItemRows, payrollDeductionOf } from "./runsHelpers";
-import { registerPayrollRunRoutesPart1 } from "./registerPayrollRunRoutesPart1";
+import { registerPayrollRunUpdateRoutes } from "./registerPayrollRunUpdateRoutes";
 
 export function registerPayrollRunRoutes(app: Express) {
   // ── ERP Payroll Runs (draft → paid workflow) ──────────────────────────────
@@ -91,5 +91,5 @@ export function registerPayrollRunRoutes(app: Express) {
     }
   });
 
-  registerPayrollRunRoutesPart1(app);
+  registerPayrollRunUpdateRoutes(app);
 }

@@ -1,0 +1,154 @@
+// Extracted from ./useJournalFormState.ts
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import type { WhatsAppPromptState } from "@/lib/whatsapp-prompt";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToast } from "@/hooks/use-toast";
+import { useAppMode, useModePrefix } from "@/contexts/AppModeContext";
+import { getApiRequest } from "@/lib/factoryApi";
+import type {
+  Account,
+  BankAccount,
+  Customer,
+  Employee,
+  FactorySupplierBasic,
+  FixedAsset,
+  JournalFormProps,
+  JournalVoucherToEdit,
+  LedgerAccount,
+  Supplier,
+} from "./types";
+
+export function useJournalFormSetup(props: JournalFormProps) {
+  const { voucherIdToEdit, isPOS } = props;
+  const { toast } = useToast();
+  const { selectedCompany } = useCompany();
+  const appMode = useAppMode();
+  const modeApiRequest = getApiRequest(appMode);
+  const isFactoryCompany = selectedCompany?.companyType === "factory";
+  const isPropertiesCompany = selectedCompany?.companyType === "properties";
+  const isFactoryMode = appMode === "factory";
+  const modePrefix = useModePrefix();
+  const [, setLocation] = useLocation();
+  const { formatAmount, selectedCurrency: preferredCurrency, convertToUSD } = useCurrencyContext();
+  const [transactionRate, setTransactionRate] = useState<number | null>(null);
+  const [journalEffectiveDate, setJournalEffectiveDate] = useState("");
+  const [waPendingPrompt, setWaPendingPrompt] = useState<WhatsAppPromptState>(null);
+  const [accountPickersNeeded, setAccountPickersNeeded] = useState(() => !!voucherIdToEdit);
+  const hydratedVoucherIdRef = useRef<number | null>(null);
+
+  const { data: bankAccounts = [], isFetched: bankAccountsFetched } = useQuery<BankAccount[]>({
+    queryKey: ["/api/bank-accounts", selectedCompany?.id],
+  });
+  const { data: ledgerAccounts = [], isFetched: ledgerAccountsFetched } = useQuery<LedgerAccount[]>({
+    queryKey: ["/api/ledger-accounts?profile=voucher-picker", selectedCompany?.id],
+  });
+  const { data: suppliers = [], isFetched: suppliersFetched } = useQuery<Supplier[]>({
+    queryKey: ["/api/suppliers", selectedCompany?.id],
+    enabled: accountPickersNeeded && !!selectedCompany && !isPropertiesCompany,
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: factorySuppliersList = [] } = useQuery<FactorySupplierBasic[]>({
+    queryKey: ["/api/factory/suppliers", selectedCompany?.id],
+    enabled: isFactoryCompany,
+  });
+  const { data: customers = [], isFetched: customersFetched } = useQuery<Customer[]>({
+    queryKey: ["/api/customers", selectedCompany?.id],
+    enabled: accountPickersNeeded && !!selectedCompany,
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: employees = [] } = useQuery<Employee[]>({
+    queryKey: ["/api/employees", selectedCompany?.id],
+  });
+  const { data: fixedAssets = [] } = useQuery<FixedAsset[]>({
+    queryKey: ["/api/fixed-assets", selectedCompany?.id],
+  });
+  const { data: sidebarAccounts = [] } = useQuery<Account[]>({
+    queryKey: ["/api/accounts/voucher-sidebar", selectedCompany?.id],
+  });
+
+  const [liveAccountSearch, setLiveAccountSearch] = useState("");
+  const [debouncedAccountSearch, setDebouncedAccountSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedAccountSearch(liveAccountSearch), 300);
+    return () => clearTimeout(timer);
+  }, [liveAccountSearch]);
+
+  const { data: supplierSearchResults = [] } = useQuery<Supplier[]>({
+    queryKey: ["/api/suppliers", "live-search", debouncedAccountSearch, selectedCompany?.id],
+    enabled: debouncedAccountSearch.length >= 2 && !!selectedCompany && !isPropertiesCompany,
+    staleTime: 30 * 1000,
+    queryFn: async () => {
+      const response = await fetch(`/api/suppliers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to search suppliers");
+      return response.json();
+    },
+  });
+  const { data: customerSearchResults = [] } = useQuery<Customer[]>({
+    queryKey: ["/api/customers", "live-search", debouncedAccountSearch, selectedCompany?.id],
+    enabled: debouncedAccountSearch.length >= 2 && !!selectedCompany,
+    staleTime: 30 * 1000,
+    queryFn: async () => {
+      const response = await fetch(`/api/customers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to search customers");
+      return response.json();
+    },
+  });
+  const { data: voucherToEdit } = useQuery<JournalVoucherToEdit | undefined>({
+    queryKey: ["/api/vouchers", voucherIdToEdit],
+    enabled: !!voucherIdToEdit,
+    queryFn: async () => {
+      const response = await fetch(`/api/vouchers/${voucherIdToEdit}`);
+      if (!response.ok) throw new Error("Failed to fetch voucher");
+      const voucher = (await response.json()) as JournalVoucherToEdit;
+      return {
+        ...voucher,
+        notes: voucher.notes ?? voucher.description ?? null,
+      };
+    },
+  });
+  return {
+    voucherIdToEdit,
+    isPOS,
+    toast,
+    selectedCompany,
+    appMode,
+    modeApiRequest,
+    isFactoryMode,
+    modePrefix,
+    setLocation,
+    formatAmount,
+    preferredCurrency,
+    convertToUSD,
+    transactionRate,
+    setTransactionRate,
+    journalEffectiveDate,
+    setJournalEffectiveDate,
+    waPendingPrompt,
+    setWaPendingPrompt,
+    setAccountPickersNeeded,
+    hydratedVoucherIdRef,
+    bankAccounts,
+    bankAccountsFetched,
+    ledgerAccounts,
+    ledgerAccountsFetched,
+    suppliers,
+    suppliersFetched,
+    factorySuppliersList,
+    customers,
+    customersFetched,
+    employees,
+    fixedAssets,
+    sidebarAccounts,
+    setLiveAccountSearch,
+    supplierSearchResults,
+    customerSearchResults,
+    voucherToEdit,
+  };
+}

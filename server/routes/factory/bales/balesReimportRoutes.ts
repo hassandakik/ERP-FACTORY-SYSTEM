@@ -6,16 +6,16 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { registerBalesReimportRoutesPart1 } from "./registerBalesReimportRoutesPart1";
+import { registerBaleReimportRoute } from "./registerBaleReimportRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdateNamesInput, spreadsheetUpload } from "./balesReimportRoutesUpload";
 
 export function registerBalesReimportRoutes(app: Express) {
-  registerBalesReimportRoutesPart1(app);
-  registerBalesReimportRoutesPart2(app);
+  registerBaleReimportRoute(app);
+  registerBaleNameBulkEditRoutes(app);
 }
 
-function registerBalesReimportRoutesPart2(app: Express) {
+function registerBaleNameBulkEditRoutes(app: Express) {
   // GET /api/factory/bales/export-names.xlsx — Export all bales for bulk product-name editing
   app.get("/api/factory/bales/export-names.xlsx", requireAuth, async (req: Request, res: Response) => {
     try {

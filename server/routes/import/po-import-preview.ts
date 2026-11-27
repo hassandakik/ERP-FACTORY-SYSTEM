@@ -22,6 +22,7 @@ export interface PoImportPreviewItem {
   rate: number;
   lineTotal: number;
   currency?: string;
+  currencyExplicit?: boolean;
   /** Phase 8: original value before server conversion to historical USD. */
   nativeRate?: string;
   nativeLineTotal?: string;
@@ -96,6 +97,7 @@ function parsePreviewItem(value: unknown): { item: PoImportPreviewItem; moneyRea
       rate: rate ?? 0,
       lineTotal: lineTotal ?? 0,
       ...(currency ? { currency } : {}),
+      ...(typeof value.currencyExplicit === "boolean" ? { currencyExplicit: value.currencyExplicit } : {}),
       stockItemId: stockItemId === undefined ? null : stockItemId,
     },
     moneyReadable: quantity !== undefined && rate !== undefined && lineTotal !== undefined,

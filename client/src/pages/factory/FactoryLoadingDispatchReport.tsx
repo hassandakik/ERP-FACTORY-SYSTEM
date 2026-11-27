@@ -2,14 +2,14 @@ import { AlertTriangle, Loader2, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   FactoryLoadingDispatchReportSection,
-  FactoryLoadingDispatchReportSection2,
+  FactoryLoadingDispatchReportPrintStyles,
   kg,
   qty,
   tripNumber,
   useFactoryLoadingDispatchReportState,
 } from "./useFactoryLoadingDispatchReportState";
-import { FactoryLoadingDispatchReportSection1 } from "./FactoryLoadingDispatchReportSection1";
-import { FactoryLoadingDispatchReportSection3 } from "./FactoryLoadingDispatchReportSection3";
+import { FactoryLoadingDispatchArticleComparison } from "./FactoryLoadingDispatchArticleComparison";
+import { FactoryLoadingDispatchBaleManifest } from "./FactoryLoadingDispatchBaleManifest";
 
 export default function FactoryLoadingDispatchReport() {
   const {
@@ -37,7 +37,7 @@ export default function FactoryLoadingDispatchReport() {
       className="h-full min-w-0 overflow-y-auto bg-slate-50/90 p-3 pb-12 dark:bg-[hsl(var(--factory-hue)_56%_7%)] sm:p-5 lg:p-7"
       data-testid="factory-dispatch-print-report"
     >
-      <FactoryLoadingDispatchReportSection2 />
+      <FactoryLoadingDispatchReportPrintStyles />
       <div className="mx-auto max-w-[1450px] space-y-4">
         <FactoryLoadingDispatchReportSection
           back={back}
@@ -173,9 +173,9 @@ export default function FactoryLoadingDispatchReport() {
               </section>
             )}
 
-            <FactoryLoadingDispatchReportSection1 report={report} />
+            <FactoryLoadingDispatchArticleComparison report={report} />
 
-            <FactoryLoadingDispatchReportSection3 report={report} formatDisplayDateTime={formatDisplayDateTime} />
+            <FactoryLoadingDispatchBaleManifest report={report} formatDisplayDateTime={formatDisplayDateTime} />
 
             {(
               [

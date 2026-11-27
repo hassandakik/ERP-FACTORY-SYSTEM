@@ -12,9 +12,9 @@ import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
 import type { CompanyOption } from "./types";
-import { useTransactionJournalModelPart1 } from "./useTransactionJournalModelPart1";
-import { useTransactionJournalModelPart2 } from "./useTransactionJournalModelPart2";
-export { JOURNAL_PAGE_LIMIT } from "./useTransactionJournalModelPart2";
+import { useTransactionJournalFilterState } from "./useTransactionJournalFilterState";
+import { useTransactionJournalEntries } from "./useTransactionJournalEntries";
+export { JOURNAL_PAGE_LIMIT } from "./useTransactionJournalEntries";
 
 export interface CompanySummary {
   name: string;
@@ -26,7 +26,7 @@ export interface CompanySummary {
 }
 
 export function useTransactionJournalModel() {
-  const step1Result = useTransactionJournalModelPart1();
+  const filterState = useTransactionJournalFilterState();
   const {
     setLocation,
     selectCompany,
@@ -47,8 +47,8 @@ export function useTransactionJournalModel() {
     includeFactory,
     searchInput,
     search,
-  } = step1Result;
-  const step2Result = useTransactionJournalModelPart2({
+  } = filterState;
+  const journalData = useTransactionJournalEntries({
     setFilter,
     selectedCompany,
     toast,
@@ -94,7 +94,7 @@ export function useTransactionJournalModel() {
     viewPurchaseOrder,
     viewPurchaseItems,
     openDetail,
-  } = step2Result;
+  } = journalData;
 
   const handleSearch = useCallback(() => {
     setSearch(searchInput);

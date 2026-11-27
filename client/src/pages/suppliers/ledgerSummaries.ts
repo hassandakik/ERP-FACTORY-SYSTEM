@@ -53,6 +53,21 @@ export function filterLedgerRowsByDate(rows: SupplierLedgerRow[], dateFilter: Su
   return dateFilter === "all" ? rows : rows.filter((row) => matchesSupplierDate(row.date, dateFilter));
 }
 
+export function filterSupplierLedgerForExport(
+  rows: SupplierLedgerRow[],
+  destinationFilter: string,
+  dateFilter: SupplierDateFilter
+): SupplierLedgerRow[] {
+  return filterLedgerRowsByDate(
+    rows.filter(
+      (row) =>
+        matchesSupplierDestination(row.destinationCompanyId, destinationFilter) &&
+        (destinationFilter === "all" || row.type !== "opening")
+    ),
+    dateFilter
+  );
+}
+
 export function filterPurchaseOrdersByDate(
   orders: SupplierPurchaseOrder[],
   dateFilter: SupplierDateFilter

@@ -3,7 +3,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { finalizeFxWalletDraft } from "./fxAgentWalletDraftLifecycle";
 import { settleWalletInput } from "./fxAgentWalletRouteSchemas";
-import { registerFactoryFxAgentSettlementRoutesPart1 } from "./registerFactoryFxAgentSettlementRoutesPart1";
+import { createFxAgentSettlementHandlers } from "./createFxAgentSettlementHandlers";
 
 /**
  * Payment out of an agent's EUR balance to a EUR factory supplier, or to a USD beneficiary.
@@ -11,7 +11,7 @@ import { registerFactoryFxAgentSettlementRoutesPart1 } from "./registerFactoryFx
  * the difference from the actual USD payout is a realized FX gain or loss.
  */
 export function registerFactoryFxAgentSettlementRoutes(app: Express) {
-  const { settleWalletPayment } = registerFactoryFxAgentSettlementRoutesPart1();
+  const { settleWalletPayment } = createFxAgentSettlementHandlers();
 
   app.post(
     "/api/factory/fx-agent-wallets/:id/settle",

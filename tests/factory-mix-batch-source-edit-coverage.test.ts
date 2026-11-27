@@ -1,6 +1,6 @@
 /**
  * PATCH /api/factory/mix-batches/:id reviewed source edits
- * (handlePatchFactoryMixBatchesIdStep2) through the real app inside one
+ * (applyMixBatchUpdateTx) through the real app inside one
  * rolled-back transaction: stale review hashes, completed batches, upstream
  * batch sources (applied, then reversed), container-direct sources whose raw
  * stock can no longer be reversed, and the applied edit with its name, notes,

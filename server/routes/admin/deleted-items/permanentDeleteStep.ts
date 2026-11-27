@@ -3,7 +3,7 @@ import { db, type DbTransaction } from "../../../db";
 import { writeAuditEvent } from "../../../services/audit";
 import { sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { isInDeletedItems, PERMANENT_DELETE_ROLES, snapshotRow, rowIdentifier } from "./permanent-deleteHelpers";
+import { isInDeletedItems, PERMANENT_DELETE_ROLES, snapshotRow, rowIdentifier } from "./permanent-delete-helpers";
 import type { Request, Response } from "express";
 
 export async function permanentDeleteStep({ req, res }: { req: Request; res: Response }) {

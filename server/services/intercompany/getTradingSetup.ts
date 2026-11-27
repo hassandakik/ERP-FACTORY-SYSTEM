@@ -21,17 +21,14 @@ import {
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
 import { assert, TradingImportError } from "./containerTradingWorkbook";
-import {
-  postIntercompanyImportTxStep1Part1,
-  type IntercompanyImportTxContext,
-} from "./postIntercompanyImportTxStep1Part1";
+import { resolveIntercompanyImportLines, type IntercompanyImportTxContext } from "./resolveIntercompanyImportLines";
 export {
   IMPORT_LOCK,
   validatedAccounts,
   assertUsdPair,
   type Policy,
   type IntercompanyImportTxContext,
-} from "./postIntercompanyImportTxStep1Part1";
+} from "./resolveIntercompanyImportLines";
 
 export function withinTrustedPair<T>(source: number, destinations: number[], operation: () => Promise<T>): Promise<T> {
   const scope = getDatabaseScopeRuntimeContext();
@@ -135,7 +132,7 @@ export async function postIntercompanyImportTxStep1(tx: DbTransaction, ctx: Inte
     priorPos,
     plannedStock,
     createdStockItemIds,
-  } = await postIntercompanyImportTxStep1Part1(tx, ctx);
+  } = await resolveIntercompanyImportLines(tx, ctx);
   const plannedRows = new Map(plannedStock.assignments.map((row) => [row.key, row]));
   const mapped = plans.map((plan) => {
     const policy = policies.find((p) => p.id === plan.relationshipId)!;

@@ -11,6 +11,7 @@ import { phase3SharedUiTranslationsPart4 } from "../client/src/i18n/sharedUiPhas
 import { phase3SharedUiTranslationsPart5 } from "../client/src/i18n/sharedUiPhase3Translations.part5";
 import { phase3SharedUiTranslationsPart6 } from "../client/src/i18n/sharedUiPhase3Translations.part6";
 import { phase3SharedUiTranslationsPart7 } from "../client/src/i18n/sharedUiPhase3Translations.part7";
+import { phase3SharedUiTranslationsPart8 } from "../client/src/i18n/sharedUiPhase3Translations.part8";
 
 const reviewedPhase3SharedUiTranslations = [
   ...phase3SharedUiTranslationsPart1,
@@ -20,11 +21,12 @@ const reviewedPhase3SharedUiTranslations = [
   ...phase3SharedUiTranslationsPart5,
   ...phase3SharedUiTranslationsPart6,
   ...phase3SharedUiTranslationsPart7,
+  ...phase3SharedUiTranslationsPart8,
 ] as const;
 
 describe("Phase 3 shared interface translations", () => {
   it("covers every reviewed shared UI phrase exactly once", () => {
-    // The reviewed shared-UI registry is the original seven parts. Phase 3
+    // The reviewed shared-UI registry is the numbered reviewed parts. Phase 3
     // completion appends generated backlog parts to the aggregate registry,
     // so freeze the reviewed inventory itself rather than the completed
     // aggregate that intentionally grows during generation. 598 -> 607 when
@@ -34,8 +36,10 @@ describe("Phase 3 shared interface translations", () => {
     // 665 -> 667 for the training video playback fallback (2026-11-05);
     // 667 -> 669 for the Help & Training tab list and Quick access group (2026-11-06);
     // 669 -> 696 for the FX revaluation correction screens (#3380 +17, #3381 +10).
-    expect(reviewedPhase3SharedUiTranslations).toHaveLength(696);
-    expect(new Set(reviewedPhase3SharedUiTranslations.map((entry) => entry.en)).size).toBe(696);
+    // Notification Phases 1–4 and the latest-main catalog bring the total to 785;
+    // 13 preference and history phrases from Phases 5–6 bring it to 798.
+    expect(reviewedPhase3SharedUiTranslations).toHaveLength(798);
+    expect(new Set(reviewedPhase3SharedUiTranslations.map((entry) => entry.en)).size).toBe(798);
 
     for (const entry of reviewedPhase3SharedUiTranslations) {
       expect(entry.en.trim()).not.toBe("");

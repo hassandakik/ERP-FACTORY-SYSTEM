@@ -1,4 +1,4 @@
-import type { Express, NextFunction, Request, Response } from "express";
+import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { spStockMovements } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
@@ -24,6 +24,12 @@ import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../../serv
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { spWriteFields } from "./spRequestSchemas";
+import {
+  isGoldenCoastCompany,
+  guardLegacyGoldenCoastMutation,
+  type DbLike,
+} from "./spGoldenCoastPhase4CutoverFifoRoutesHelpers";
+export { isGoldenCoastCompany, type DbLike } from "./spGoldenCoastPhase4CutoverFifoRoutesHelpers";
 
 const phase4RequestBudget = privilegedRequestBudget({ maxBodyBytes: 8 * 1024, maxCollectionItems: 10 });
 /**
@@ -32,46 +38,6 @@ const phase4RequestBudget = privilegedRequestBudget({ maxBodyBytes: 8 * 1024, ma
  */
 export const goldenCoastPhase3VoucherNumber = (companyId: number) => `GC-CUTOVER-20260901-C${companyId}`;
 const phase3VoucherNumber = goldenCoastPhase3VoucherNumber;
-
-export type DbLike = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-const RETIRED_GOLDEN_COAST_MUTATIONS: ReadonlyArray<{
-  method: "POST" | "PATCH";
-  pattern: RegExp;
-}> = [
-  { method: "POST", pattern: /^\/opening-stock\/?$/ },
-  { method: "POST", pattern: /^\/sales\/?$/ },
-  { method: "POST", pattern: /^\/sales\/[^/]+\/reverse\/?$/ },
-  { method: "POST", pattern: /^\/offload\/?$/ },
-  { method: "POST", pattern: /^\/offload\/[^/]+\/reverse\/?$/ },
-  { method: "POST", pattern: /^\/prepaid\/?$/ },
-  { method: "POST", pattern: /^\/containers\/?$/ },
-  { method: "PATCH", pattern: /^\/containers\/[^/]+\/?$/ },
-  { method: "POST", pattern: /^\/containers\/[^/]+\/cancel\/?$/ },
-];
-
-function isRetiredGoldenCoastMutation(req: Request): boolean {
-  if (req.baseUrl !== "/api/sp") return false;
-  return RETIRED_GOLDEN_COAST_MUTATIONS.some(({ method, pattern }) => req.method === method && pattern.test(req.path));
-}
-
-/**
- * A Golden Coast company is identified by its canonical Phase 2 partner-capital
- * roles, never by name. Phase 5 reuses this guard so both phases agree on which
- * Supplier Partner companies the Golden Coast redesign applies to.
- */
-export async function isGoldenCoastCompany(conn: DbLike, companyId: number): Promise<boolean> {
-  const rows = await conn.execute(sql`
-    SELECT sub_type
-    FROM ledger_accounts
-    WHERE company_id = ${companyId}
-      AND sub_type IN ('gc_partner_capital', 'gc_owner_capital')
-      AND active = true
-      AND deleted_at IS NULL
-  `);
-  const found = new Set(resultRows(rows).map((row) => String(row.sub_type)));
-  return found.has("gc_partner_capital") && found.has("gc_owner_capital");
-}
 
 async function loadSnapshotState(conn: DbLike, companyId: number) {
   const stockRows = await conn.execute(sql`
@@ -197,30 +163,6 @@ async function loadSnapshotState(conn: DbLike, companyId: number) {
     blockers,
     canPost: blockers.length === 0 && !!plan,
   };
-}
-
-async function guardLegacyGoldenCoastMutation(req: Request, res: Response, next: NextFunction): Promise<void> {
-  if (!isRetiredGoldenCoastMutation(req)) {
-    next();
-    return;
-  }
-
-  try {
-    const companyId = await requireSpCompany(req, res);
-    if (!companyId) return;
-    if (!(await isGoldenCoastCompany(db, companyId))) {
-      next();
-      return;
-    }
-    res.status(410).json({
-      code: "GC_LEGACY_POSTING_RETIRED",
-      message: releaseDebtEnglish(
-        "This Golden Coast legacy mutation is retired by the September 1 redesign. Legacy records remain readable, but production changes must use the replacement Golden Coast workflow."
-      ),
-    });
-  } catch (error) {
-    res.status(500).json({ message: getErrorMessage(error) });
-  }
 }
 
 async function handleStatus(req: Request, res: Response): Promise<void> {

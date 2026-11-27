@@ -87,12 +87,23 @@ function contentAtRef(ref, file) {
   }
 }
 
-function main() {
+export function readSourceLinePolicy() {
   const policy = readRatchet("code-line-policy");
   if (policy.warningAbove !== 300 || policy.hardCapAbove !== 500) {
     throw new Error("Phase 1 policy thresholds are frozen at 300/500; changing them needs a reviewed policy update.");
   }
   if (!/^[a-f0-9]{40}$/.test(policy.referenceCommit)) throw new Error("Invalid pinned baseline commit.");
+  return policy;
+}
+
+export function sourceSizeBand(lines, policy) {
+  if (lines > policy.hardCapAbove) return "over-cap";
+  if (lines > policy.warningAbove) return "warning";
+  return "ok";
+}
+
+function main() {
+  const policy = readSourceLinePolicy();
   const args = process.argv.slice(2);
   let compareRef = null;
   let output = null;
@@ -126,10 +137,11 @@ function main() {
     totals.sourceFiles += 1;
     const tally = categories[category] ??= { total: 0, over500: 0, warnings: 0 };
     tally.total += 1;
-    if (lines > 500) tally.over500 += 1;
-    if (lines > 300 && lines <= 500) tally.warnings += 1;
+    const band = sourceSizeBand(lines, policy);
+    if (band === "over-cap") tally.over500 += 1;
+    if (band === "warning") tally.warnings += 1;
     if (category !== "application") {
-      if (lines > 500) totals.excludedOversize += 1;
+      if (band === "over-cap") totals.excludedOversize += 1;
       continue;
     }
     totals.application += 1;
@@ -158,7 +170,7 @@ function main() {
   }
 
   records.sort((a, b) => b.lines - a.lines || a.file.localeCompare(b.file));
-  const report = { version: policy.version, referenceCommit: policy.referenceCommit, comparisonCommit, thresholds: { warningAbove: 300, hardCapAbove: 500 }, totals, categories, failures, records };
+  const report = { version: policy.version, referenceCommit: policy.referenceCommit, comparisonCommit, thresholds: { warningAbove: policy.warningAbove, hardCapAbove: policy.hardCapAbove }, totals, categories, failures, records };
   if (output) {
     fs.mkdirSync(path.dirname(path.resolve(projectRoot, output)), { recursive: true });
     fs.writeFileSync(path.resolve(projectRoot, output), JSON.stringify(report, null, 2) + "\n");

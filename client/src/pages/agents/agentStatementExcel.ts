@@ -8,37 +8,46 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
  */
 import { format } from "date-fns";
 import { utils, writeFile } from "@/lib/excelHelper";
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import type { Account, GroupedVoucher } from "./agentStatementMath";
 
 export interface AgentStatementExcelContext {
   account: Account;
   vouchersWithBalance: GroupedVoucher[];
   openingBalance: number;
-  formatAmount: (value: number) => string;
+  projectAmount: (value: number) => number;
   /** "USD @ rate 1.2345 per USD" style note, or null when not exporting in FX. */
   fxNote: string | null;
 }
 
-export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): string[][] {
-  const { account, vouchersWithBalance, openingBalance, formatAmount, fxNote } = ctx;
+export type AgentStatementExcelCell = string | number;
+
+export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): AgentStatementExcelCell[][] {
+  const { account, vouchersWithBalance, openingBalance, projectAmount, fxNote } = ctx;
+  const numericAmount = (value: number) => {
+    const projected = projectAmount(value);
+    if (!Number.isFinite(projected)) throw new Error("Invalid agent statement amount");
+    return projected;
+  };
 
   // Build header row — include FX rate when exporting in a converted currency.
-  const rows = [
+  const rows: AgentStatementExcelCell[][] = [
     ["Ledger", "Type", "Debit", "Credit", "Running Balance", "Date", "Notes", ...(fxNote ? ["FX Rate"] : [])],
   ];
   if (fxNote) rows.push(["", "", "", "", "", "", "", fxNote]);
   const firstDate = vouchersWithBalance[0]?.voucherDate.split("T")[0] ?? "";
   const openingDateFmt = firstDate ? format(new Date(firstDate + "T00:00:00"), "dd MMM yyyy") : "";
-  rows.push([account.name, "Opening Balance", "", "", formatAmount(openingBalance), openingDateFmt, ""]);
+  rows.push([account.name, "Opening Balance", "", "", numericAmount(openingBalance), openingDateFmt, ""]);
   for (const v of vouchersWithBalance) {
     const dateFmt = format(new Date(v.voucherDate.split("T")[0] + "T00:00:00"), "dd MMM yyyy");
     const note = v.voucherDescription?.trim() || v.narration?.trim() || "";
     rows.push([
       account.name,
       v.voucherType,
-      v.totalDebit > 0 ? formatAmount(v.totalDebit) : "",
-      v.totalCredit > 0 ? formatAmount(v.totalCredit) : "",
-      formatAmount(v.runningBalance ?? 0),
+      v.totalDebit > 0 ? numericAmount(v.totalDebit) : "",
+      v.totalCredit > 0 ? numericAmount(v.totalCredit) : "",
+      numericAmount(v.runningBalance ?? 0),
       dateFmt,
       note,
     ]);
@@ -46,7 +55,7 @@ export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): s
   return rows;
 }
 
-export async function exportAgentStatementExcel(account: Account, rows: string[][]): Promise<void> {
+export function buildAgentStatementWorkbook(account: Account, rows: AgentStatementExcelCell[][], currencyCode: string) {
   const wb = utils.book_new();
   utils.book_append_sheet(
     wb,
@@ -56,9 +65,51 @@ export async function exportAgentStatementExcel(account: Account, rows: string[]
     },
     account.name.substring(0, 31).replace(/[\\/*?[\]:]/g, "_")
   );
+  const worksheet = wb.worksheets[0];
+  const moneyFmt = excelNumberFormat("money", { currencyCode });
+  for (const column of [3, 4, 5]) worksheet.getColumn(column).numFmt = moneyFmt;
   styleUniversalFinancialWorkbook(
     wb,
     wb.worksheets.map((ws) => ({ name: ws.name, headerRow: 1 }))
   );
+  return wb;
+}
+
+export async function exportAgentStatementExcel(
+  account: Account,
+  rows: AgentStatementExcelCell[][],
+  currencyCode: string
+): Promise<void> {
+  const wb = buildAgentStatementWorkbook(account, rows, currencyCode);
   await writeFile(wb, `Agent_Statement_${account.name.replace(/[\\/*?[\]:]/g, "_").substring(0, 40)}.xlsx`);
+}
+
+interface AgentExportWallet {
+  state: { eur: string; usd: string };
+  currentUsd: string | null;
+}
+
+function agentFxNote(
+  state: CurrencyDisplayState & { isMultiCurrency: boolean },
+  wallet?: AgentExportWallet
+): string | null {
+  if (wallet) {
+    return `Agent native balance: EUR ${wallet.state.eur}; USD ${wallet.state.usd}; current USD equivalent ${wallet.currentUsd ?? "rate missing"}. Historical voucher entries remain in USD.`;
+  }
+  const { selectedCurrency, baseCurrency, displayCurrency, exchangeRate, isMultiCurrency } = state;
+  return isMultiCurrency && displayCurrency && exchangeRate
+    ? `Displayed in ${selectedCurrency}; 1 ${baseCurrency} = ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${displayCurrency}`
+    : null;
+}
+
+export async function exportProjectedAgentStatement(
+  context: Omit<AgentStatementExcelContext, "projectAmount" | "fxNote"> & { wallet?: AgentExportWallet },
+  state: CurrencyDisplayState & { isMultiCurrency: boolean }
+): Promise<void> {
+  const rows = buildAgentStatementExcelRows({
+    ...context,
+    fxNote: agentFxNote(state, context.wallet),
+    projectAmount: (value) => resolveUsdDisplayAmount(state, value).amount,
+  });
+  await exportAgentStatementExcel(context.account, rows, resolveUsdDisplayAmount(state, 0).currency);
 }

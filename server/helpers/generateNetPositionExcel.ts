@@ -10,14 +10,14 @@ import {
   C,
   currencyFmt,
   fmtSheetName,
-  generateNetPositionExcelStep1,
+  buildNetPositionSummarySheets,
   lineKey,
   setThin,
   signedFmt,
   styleHeader,
   styleTitle,
 } from "./generateMonthEnds";
-import { generateNetPositionExcelStep2 } from "./generateNetPositionExcelGenerateNetPositionExcelStep2";
+import { writeNetPositionMonthlyBreakdown } from "./writeNetPositionMonthlyBreakdown";
 export { fmtMonthLabel, generateMonthEnds } from "./generateMonthEnds";
 
 function valueMap(lines: NetPositionLineItem[]): Map<string, number> {
@@ -35,14 +35,14 @@ export async function generateNetPositionExcel(
   endDate: string,
   dest?: NodeJS.WritableStream
 ): Promise<Buffer> {
-  const { snapshots, wb, wsInc } = await generateNetPositionExcelStep1(companyId, companyName, startDate, endDate);
-  generateNetPositionExcelStep2({ snapshots, wsInc });
-  const { buf } = await generateNetPositionExcelStep3({ snapshots, wb }, companyName, dest);
+  const { snapshots, wb, wsInc } = await buildNetPositionSummarySheets(companyId, companyName, startDate, endDate);
+  writeNetPositionMonthlyBreakdown({ snapshots, wsInc });
+  const { buf } = await writeNetPositionMonthSheets({ snapshots, wb }, companyName, dest);
   return buf;
 }
 
-async function generateNetPositionExcelStep3(
-  { snapshots, wb }: Pick<Awaited<ReturnType<typeof generateNetPositionExcelStep1>>, "snapshots" | "wb">,
+async function writeNetPositionMonthSheets(
+  { snapshots, wb }: Pick<Awaited<ReturnType<typeof buildNetPositionSummarySheets>>, "snapshots" | "wb">,
   companyName: string,
   dest?: NodeJS.WritableStream
 ) {

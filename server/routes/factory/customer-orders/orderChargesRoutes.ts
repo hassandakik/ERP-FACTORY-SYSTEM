@@ -16,10 +16,10 @@ import {
   syncOrderTotalsTx,
 } from "./orderChargeLedger";
 import {
-  registerOrderChargesRoutesStep1,
+  registerOrderChargeCreateRoutes,
   OrderChargeHttpError,
   chargeErrorResponse,
-} from "./registerOrderChargesRoutesStep1";
+} from "./registerOrderChargeCreateRoutes";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { deleteChargeInput, updateChargeInput } from "./orderChargesRoutesSchemas";
 
@@ -34,7 +34,7 @@ async function existingCustomerLedgerAccountId(customerId: number): Promise<numb
 const editActor = (req: Request) => ({ userId: req.session.userId, username: req.session.username });
 
 export function registerOrderChargesRoutes(app: Express) {
-  registerOrderChargesRoutesStep1(app);
+  registerOrderChargeCreateRoutes(app);
 
   app.patch(
     "/api/factory/customer-orders/:id/charges/:chargeId",

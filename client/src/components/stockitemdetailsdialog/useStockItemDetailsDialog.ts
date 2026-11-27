@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 import type { StockItemDetailsDialogProps, Transaction } from "./types";
-import { useStockItemDetailsDialogPart1, type TransactionUpdates } from "./useStockItemDetailsDialogPart1";
+import { useStockItemDetailsEditState, type TransactionUpdates } from "./useStockItemDetailsEditState";
 
 export function useStockItemDetailsDialog({
   open,
@@ -11,7 +11,7 @@ export function useStockItemDetailsDialog({
   stockItemId,
   stockItemName,
 }: StockItemDetailsDialogProps) {
-  const step1Result = useStockItemDetailsDialogPart1(stockItemId, open);
+  const stockItemDetailsEditState = useStockItemDetailsEditState(stockItemId, open);
   const {
     toast,
     navigate,
@@ -68,7 +68,7 @@ export function useStockItemDetailsDialog({
     updateTransactionMutation,
     createAliasMutation,
     deleteAliasMutation,
-  } = step1Result;
+  } = stockItemDetailsEditState;
 
   const upsertLocationPriceMutation = useMutation({
     mutationFn: async (data: { locationId: number; sellingPrice: string }) => {

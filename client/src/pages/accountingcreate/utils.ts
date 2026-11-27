@@ -11,7 +11,7 @@ import {
   insertStockGroupSchema,
   insertStockItemSchema,
 } from "@shared/schema";
-import type { EntityType } from "./types";
+import type { AccountingFormValues, EntityType } from "./types";
 
 export const entityConfig = {
   location: {
@@ -46,6 +46,25 @@ export const entityConfig = {
     schema: insertStockItemSchema.omit({ companyId: true }),
   },
 };
+
+/** Build the API payload without sending session-owned fields to strict routes. */
+export function buildMasterDataCreatePayload(entityType: EntityType, data: AccountingFormValues, companyId: number) {
+  if (entityType === "location") {
+    // POST /api/locations derives company and code on the server. Its strict
+    // body schema rejects companyId; the request transport still checks company scope.
+    return { name: data.name };
+  }
+  return {
+    ...data,
+    companyId,
+    ...(entityType === "stockGroup"
+      ? { name: String(data.name || "").trim(), code: String(data.name || "").trim() }
+      : {}),
+    ...(entityType === "stockItem"
+      ? { openingQty: "0", openingRate: "0", openingValue: "0", reorderLevel: "0" }
+      : {}),
+  };
+}
 
 // Get default values for each entity type
 

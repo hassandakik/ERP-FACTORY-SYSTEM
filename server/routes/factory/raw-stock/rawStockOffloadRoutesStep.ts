@@ -13,11 +13,11 @@ import { computeOffloadCosting } from "./offloadCosting";
 import { parseMoneyInput } from "../../../lib/money";
 import { requestNumber } from "./rawStockOffloadRoutesHelpers";
 import type { Request, Response } from "express";
-import { rawStockOffloadRoutesStepStep1 } from "./rawStockOffloadRoutesStepStep1";
+import { parseOffloadRequest } from "./parseOffloadRequest";
 
 export async function rawStockOffloadRoutesStep({ req, res }: { req: Request; res: Response }) {
-  const step1Result = await rawStockOffloadRoutesStepStep1(req, res);
-  if (step1Result.done) return step1Result.value;
+  const offloadRequest = await parseOffloadRequest(req, res);
+  if (offloadRequest.done) return offloadRequest.value;
   const {
     companyId,
     containerId,
@@ -47,7 +47,7 @@ export async function rawStockOffloadRoutesStep({ req, res }: { req: Request; re
     idempotencyKey,
     container,
     materialSupplier,
-  } = step1Result;
+  } = offloadRequest;
   const supplierNarrationSuffix = materialSupplier?.name?.trim() ? ` - ${materialSupplier.name.trim()}` : "";
 
   const [existingRawStock] = await db

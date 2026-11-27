@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { Search, ScanLine } from "lucide-react";
-import { FactoryBaleTrackingSection1, STATUS_CONFIG, type BaleSearchResult } from "./FactoryBaleTrackingSection1";
+import { FactoryBaleTrackingDetailsCard, STATUS_CONFIG, type BaleSearchResult } from "./FactoryBaleTrackingDetailsCard";
 
 export default function FactoryBaleTracking() {
   const mhd = useFactoryMhdView();
@@ -137,7 +137,7 @@ export default function FactoryBaleTracking() {
 
       {/* Result */}
       {!loading && result && statusCfg && (
-        <FactoryBaleTrackingSection1
+        <FactoryBaleTrackingDetailsCard
           statusCfg={statusCfg}
           submitted={submitted}
           baleInfo={baleInfo}

@@ -45,6 +45,23 @@ describe("usePaginatedFilterState", () => {
     expect(result.current.page).toBe(1);
   });
 
+  it("works without a storage key and never writes session storage", () => {
+    const { result } = renderHook(() =>
+      usePaginatedFilterState<TestFilters>({ createInitialFilters: createFilters, initialPage: 2 })
+    );
+
+    expect(result.current.page).toBe(2);
+    act(() => result.current.updateFilters({ includeArchived: true }));
+    expect(result.current.filters.includeArchived).toBe(true);
+    expect(result.current.hasActiveFilters).toBe(true);
+    expect(result.current.page).toBe(2);
+    act(() => result.current.setFilters((current) => ({ ...current, search: "INV-7" })));
+    expect(result.current.filters.search).toBe("INV-7");
+    act(() => result.current.resetFilters());
+    expect(result.current.hasActiveFilters).toBe(false);
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it("persists filters for a remount and resets them intentionally", async () => {
     const first = renderHook(() =>
       usePaginatedFilterState<TestFilters>({

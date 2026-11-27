@@ -2,11 +2,8 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool } from "../../db";
 import { getWaSettings, sendWhatsAppFileToChatId } from "../whatsappService";
-import {
-  getExportAttachmentSize,
-  type ExportAttachmentSource,
-} from "../../helpers/exportAttachmentSource";
-import { WHATSAPP_ATTACHMENT_LIMIT_MB } from "./daily-export";
+import { getExportAttachmentSize, type ExportAttachmentSource } from "../../helpers/exportAttachmentSource";
+import { WHATSAPP_ATTACHMENT_LIMIT_MB } from "./daily-export-helpers";
 
 interface DailyWaSendResult {
   sent: boolean;
@@ -19,7 +16,7 @@ export async function runDailyWhatsAppSend(
   dailyZip: ExportAttachmentSource,
   dateLabel: string,
   companies: { id: number; name: string }[],
-  opts: { bypassAutoSendCheck?: boolean } = {},
+  opts: { bypassAutoSendCheck?: boolean } = {}
 ): Promise<DailyWaSendResult> {
   const skip = (skipReason: string): DailyWaSendResult => {
     logger.info(`[WhatsApp] ${skipReason} — skipping daily ZIP send.`);

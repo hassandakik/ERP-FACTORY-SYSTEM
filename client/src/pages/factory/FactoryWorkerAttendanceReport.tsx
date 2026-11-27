@@ -9,10 +9,10 @@ import { AttendanceLegend } from "./factoryworkerattendancereport/components/Att
 import { AttendanceAdminApprovalDialog } from "./factoryattendance/components/AttendanceAdminApprovalDialog";
 import {
   FactoryWorkerAttendanceReportSection,
-  FactoryWorkerAttendanceReportSection2,
+  FactoryWorkerAttendancePeriodNav,
   useFactoryWorkerAttendanceReportState,
 } from "./FactoryWorkerAttendanceReportSection";
-import { FactoryWorkerAttendanceReportSection1 } from "./FactoryWorkerAttendanceReportSection1";
+import { FactoryWorkerAttendanceGrid } from "./FactoryWorkerAttendanceGrid";
 
 export default function FactoryWorkerAttendanceReport() {
   const {
@@ -34,6 +34,7 @@ export default function FactoryWorkerAttendanceReport() {
     fullyAbsentCount,
     handleApprovalOpenChange,
     hideFullAbsent,
+    inactiveCount,
     isError,
     isLoading,
     mode,
@@ -53,6 +54,8 @@ export default function FactoryWorkerAttendanceReport() {
     setHideFullAbsent,
     setMode,
     setPending,
+    setShowInactive,
+    showInactive,
     sortedWorkers,
   } = useFactoryWorkerAttendanceReportState();
 
@@ -81,7 +84,7 @@ export default function FactoryWorkerAttendanceReport() {
       </div>
 
       {/* ── Date mode selector ──────────────────────────────────────────────── */}
-      <FactoryWorkerAttendanceReportSection2
+      <FactoryWorkerAttendancePeriodNav
         customEnd={customEnd}
         customStart={customStart}
         mode={mode}
@@ -100,12 +103,15 @@ export default function FactoryWorkerAttendanceReport() {
         filter={filter}
         fullyAbsentCount={fullyAbsentCount}
         hideFullAbsent={hideFullAbsent}
+        inactiveCount={inactiveCount}
         presentCount={presentCount}
         recordChanges={recordChanges}
         saveMutation={saveMutation}
         setEditMode={setEditMode}
         setFilter={setFilter}
         setHideFullAbsent={setHideFullAbsent}
+        setShowInactive={setShowInactive}
+        showInactive={showInactive}
         sortedWorkers={sortedWorkers}
       />
 
@@ -165,7 +171,7 @@ export default function FactoryWorkerAttendanceReport() {
           )}
 
           {/* ── No workers state ────────────────────────────────────────────── */}
-          {data.workers.length === 0 ? (
+          {data.workers.length === 0 && inactiveCount === 0 ? (
             <Card>
               <CardContent className="p-10 text-center text-muted-foreground">
                 No workers or payroll records found for this period.
@@ -179,7 +185,7 @@ export default function FactoryWorkerAttendanceReport() {
             </Card>
           ) : (
             /* ── Attendance grid ────────────────────────────────────────────── */
-            <FactoryWorkerAttendanceReportSection1
+            <FactoryWorkerAttendanceGrid
               data={data}
               filteredWorkers={filteredWorkers}
               effectiveStatus={effectiveStatus}

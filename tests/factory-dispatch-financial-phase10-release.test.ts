@@ -16,11 +16,12 @@ function file(p: string) {
   return fs.readFileSync(path.join(process.cwd(), p), "utf8");
 }
 const phase4 = file("docs/sql/manual/2026-11-10-factory-dispatch-trip-financial-phase4-guards.sql");
-const phase7 = file("docs/sql/manual/2026-11-10-factory-dispatch-phase7-order-reconciliation.sql");
 const phase8 = file("docs/sql/manual/2026-11-10-factory-dispatch-phase8-one-invoice.sql");
 const release = file("server/services/factory/dispatchReleaseReadiness.ts");
 const audit = file("server/services/factory/dispatchInvoiceIntegrity.ts");
-const approvals = file("server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts");
+const approvals = readModuleFamily(
+  path.join(process.cwd(), "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts")
+);
 const finalizer = file("server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceService.ts");
 const posting = file("server/services/factory/dispatchTripFinancialPosting.ts");
 const readinessRoute = file("server/routes/factory/customer-orders/loadingDispatchReleaseReadinessRoutes.ts");
@@ -99,7 +100,7 @@ describe("Phase 10 Factory dispatch accounting safety / release contract", () =>
     expect(source).toContain("customerDebit");
     expect(source).toContain("factory_dispatch_trip_postings");
     expect(source).toContain("reverses_posting_id");
-    expect(source).toContain("financial.postingVerified=true");
+    expect(source).toMatch(/financial\.postingVerified\s*=\s*true/);
   });
   it("forces one all-or-nothing correction of ONLY physically unshipped, reserved bales", () => {
     expect(approvals).toContain("await db.transaction(async tx=>");

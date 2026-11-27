@@ -10,11 +10,11 @@ import {
 import { captureExactReplaySnapshot, type ExactReplaySnapshot } from "./exactSnapshot";
 import { assertExactReplayNonCostInvariants, assertPersistedReplaySourceTotals } from "./exactInvariants";
 import {
-  applyExactHistoricalCostReplayV6Step1,
+  lockExactHistoricalCostReplayV6Scope,
   scopeViolation,
   assertOne,
   assertSameIds,
-} from "./applyExactHistoricalCostReplayV6Step1";
+} from "./lockExactHistoricalCostReplayV6Scope";
 
 export interface ExactReplayCommitContext {
   before: ExactReplaySnapshot;
@@ -74,7 +74,7 @@ export async function applyExactHistoricalCostReplayV6(
   const client = await pool.connect();
   const executor = client as unknown as ReplayQueryExecutor;
   try {
-    const step1Result = await applyExactHistoricalCostReplayV6Step1(
+    const exactHistoricalCostReplayV6Scope = await lockExactHistoricalCostReplayV6Scope(
       client,
       companyId,
       supplierIds,
@@ -89,7 +89,7 @@ export async function applyExactHistoricalCostReplayV6(
       algorithmVersion
     );
     const { scope, publicScope, approvedSupplierIds, approvedSourceIds, approvedBatchIds, approvedBaleIds, before } =
-      step1Result;
+      exactHistoricalCostReplayV6Scope;
 
     const sourceCorrections = scope._sourceCorrections ?? new Map();
     for (const sourceId of publicScope.sourceIdsToUpdate) {

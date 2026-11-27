@@ -12,19 +12,19 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
-import { handleGetFactoryV5StockAllocationStep1 } from "./handleGetFactoryV5StockAllocationStep1";
+import { loadV5StockAllocation } from "./loadV5StockAllocation";
 
 export function registerV5StockAllocationRoutes(app: Express) {
-  registerV5StockAllocationRoutesStep1(app);
-  registerV5StockAllocationRoutesStep2(app);
+  registerV5StockAllocationRoute(app);
+  registerV5StockAllocationSummaryRoute(app);
 }
 
-function registerV5StockAllocationRoutesStep1(app: Express) {
+function registerV5StockAllocationRoute(app: Express) {
   // ── GET /api/factory/v5/stock-allocation ────────────────────────────────
   app.get("/api/factory/v5/stock-allocation", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactoryV5StockAllocationStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const v5StockAllocation = await loadV5StockAllocation(req, res);
+      if (v5StockAllocation.done) return v5StockAllocation.value;
       const {
         containerFilter,
         customerFilter,
@@ -37,8 +37,8 @@ function registerV5StockAllocationRoutesStep1(app: Express) {
         rows,
         search,
         statusFilter,
-      } = step1Result;
-      handleGetFactoryV5StockAllocationStep2(
+      } = v5StockAllocation;
+      filterV5StockAllocationRows(
         {
           containerFilter,
           customerFilter,
@@ -62,7 +62,7 @@ function registerV5StockAllocationRoutesStep1(app: Express) {
   return {};
 }
 
-function registerV5StockAllocationRoutesStep2(app: Express) {
+function registerV5StockAllocationSummaryRoute(app: Express) {
   // ── GET /api/factory/v5/stock-allocation/summary ─────────────────────────
   // Returns aggregate totals only — used for dashboard cards without loading the full list.
   app.get("/api/factory/v5/stock-allocation/summary", requireAuth, async (req: Request, res: Response) => {
@@ -103,7 +103,7 @@ function registerV5StockAllocationRoutesStep2(app: Express) {
   return {};
 }
 
-function handleGetFactoryV5StockAllocationStep2(
+function filterV5StockAllocationRows(
   {
     containerFilter,
     customerFilter,
@@ -117,7 +117,7 @@ function handleGetFactoryV5StockAllocationStep2(
     search,
     statusFilter,
   }: Pick<
-    Extract<Awaited<ReturnType<typeof handleGetFactoryV5StockAllocationStep1>>, { done: false }>,
+    Extract<Awaited<ReturnType<typeof loadV5StockAllocation>>, { done: false }>,
     | "containerFilter"
     | "customerFilter"
     | "hideZero"

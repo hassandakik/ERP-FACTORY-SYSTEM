@@ -24,18 +24,18 @@ import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { resultRows } from "../lib/queryResult";
 import { normFactoryEntry } from "../services/factory/factoryVoucherEntryAmounts";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../services/factory/factoryDocumentFxRate";
-import { registerOffloadRoutesPart1 } from "./registerOffloadRoutesPart1";
-import { registerOffloadRoutesPart2 } from "./registerOffloadRoutesPart2";
+import { registerOffloadRepairAndListRoutes } from "./registerOffloadRepairAndListRoutes";
+import { registerOffloadDiagnosticsRoutes } from "./registerOffloadDiagnosticsRoutes";
 
 const backfillPostOffloadVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerOffloadRoutes(app: Express) {
-  registerOffloadRoutesPart1(app);
-  registerOffloadRoutesPart2(app);
-  registerOffloadRoutesPart3(app);
+  registerOffloadRepairAndListRoutes(app);
+  registerOffloadDiagnosticsRoutes(app);
+  registerOffloadDetailRoutes(app);
 }
 
-function registerOffloadRoutesPart3(app: Express) {
+function registerOffloadDetailRoutes(app: Express) {
   // Net Profit (P&L) Report - Tally Prime style
 
   // Backfill missing vouchers for post-offload charges that already have a ledgerAccountId

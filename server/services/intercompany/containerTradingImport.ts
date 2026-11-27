@@ -31,7 +31,7 @@ import {
   type IntercompanyImportTxContext,
   type Policy,
 } from "./getTradingSetup";
-import { postIntercompanyImportTxStep3 } from "./postIntercompanyImportTxStep3";
+import { postIntercompanyImportDocuments } from "./postIntercompanyImportDocuments";
 export { eligibleDestinations, getTradingSetup, withinTrustedPair } from "./getTradingSetup";
 
 export {
@@ -237,7 +237,7 @@ async function postIntercompanyImportTx(tx: DbTransaction, ctx: IntercompanyImpo
     userId,
   } = await postIntercompanyImportTxStep1(tx, ctx);
   const { results } = postIntercompanyImportTxStep2();
-  await postIntercompanyImportTxStep3(
+  await postIntercompanyImportDocuments(
     { batch, external, input, mapped, preview, results, source, sourceCompanyId, usedNumbers, userId },
     tx
   );

@@ -7,11 +7,11 @@ import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchite
 import { format } from "date-fns";
 import { createVoucherSchema } from "./daybook/types";
 import type { EditVoucherForm, DaybookUser, VoucherEntry } from "./daybook/types";
-import { useDaybookFiltersModelPart1 } from "./useDaybookFiltersModelPart1";
-import { useDaybookFiltersModelPart2 } from "./useDaybookFiltersModelPart2";
+import { useDaybookFiltersState } from "./useDaybookFiltersState";
+import { useDaybookVoucherDetails } from "./useDaybookVoucherDetails";
 
 export function useDaybookFiltersModel({ user }: { user: { user: { user?: DaybookUser | null }["user"] }["user"] }) {
-  const step1Result = useDaybookFiltersModelPart1(user);
+  const daybookFiltersState = useDaybookFiltersState(user);
   const {
     toast,
     selectedCompany,
@@ -81,8 +81,8 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     setPoSupplierBalance,
     balanceRefreshKey,
     setBalanceRefreshKey,
-  } = step1Result;
-  const step2Result = useDaybookFiltersModelPart2({
+  } = daybookFiltersState;
+  const daybookVoucherDetails = useDaybookVoucherDetails({
     setBalanceRefreshKey,
     purchaseOrderData,
     setPoSupplierBalance,
@@ -108,7 +108,7 @@ export function useDaybookFiltersModel({ user }: { user: { user: { user?: Dayboo
     retryVoucherRevisions,
     cashAccountBalance,
     entryBalances,
-  } = step2Result;
+  } = daybookVoucherDetails;
   useEffect(() => {
     if (selectedDialogRow !== null)
       document

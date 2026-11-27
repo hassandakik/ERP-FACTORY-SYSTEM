@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { addSheet } from "./sheet-helpers";
-import { qStream, assertExportDate } from "./workbookHelpers";
+import { qStream, assertExportDate, numericColumnsForRows } from "./workbookHelpers";
 
 export async function workbookStep({
   companyId,
@@ -47,7 +47,7 @@ export async function workbookStep({
     // Only queries that contain a date filter reference the bound date values.
     const rows = await qStream(sql, /\$\d/.test(sql) ? dateParams : []);
     try {
-      addSheet(wb, sheetName, rows);
+      addSheet(wb, sheetName, rows, numericColumnsForRows(rows));
     } catch (sheetErr: unknown) {
       logger.warn(`[FullExport] Sheet failed: ${sheetName} - ${getErrorMessage(sheetErr)}`);
     }

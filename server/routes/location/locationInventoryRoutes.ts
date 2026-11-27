@@ -7,7 +7,7 @@ import { getClientDate } from "../../lib/dateUtils";
 import { generateStockPdf } from "../../helpers/generateStockPdf";
 import { inventory, stockItems, companies, stockGroups } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import { registerLocationInventoryRoutesPart1, canViewInventoryCost } from "./registerLocationInventoryRoutesPart1";
+import { registerLocationInventoryListRoutes, canViewInventoryCost } from "./registerLocationInventoryListRoutes";
 
 const MAX_INVENTORY_RATE_STOCK_ITEM_IDS = 250;
 
@@ -73,7 +73,7 @@ export function registerLocationInventoryRoutes(app: Express) {
     }
   });
 
-  registerLocationInventoryRoutesPart1(app);
+  registerLocationInventoryListRoutes(app);
 
   // Location Inventory PDF — Godown Summary (with or without cost)
   app.get("/api/locations/:locationId/inventory/pdf", requireAuth, checkPOSLocation, async (req, res) => {

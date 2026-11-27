@@ -1,5 +1,5 @@
 // Request schemas for the retail brand and product write routes
-// (registerRetailRoutesPart1.ts). The product handlers still parse with
+// (registerRetailProductEditRoutes.ts). The product handlers still parse with
 // retailProductWriteSchema; this is the same shape made strict at every depth.
 import { z } from "zod";
 import { retailProductWriteSchema, retailVariantInputSchema } from "@shared/schema";
@@ -27,8 +27,12 @@ export const createRetailBrandInput = {
 
 export const createRetailProductInput = { query: emptyQuery, body: retailProductBody } satisfies RequestSchemas;
 
+export const appendRetailPhotoBody = z.strictObject({
+  appendPhoto: z.strictObject({ variantId: z.number().int().positive(), fileId: z.number().int().positive() }),
+});
+
 export const updateRetailProductInput = {
   params: idParams,
   query: emptyQuery,
-  body: retailProductBody,
+  body: z.union([retailProductBody, appendRetailPhotoBody]),
 } satisfies RequestSchemas;

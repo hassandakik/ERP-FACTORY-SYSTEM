@@ -133,18 +133,30 @@ export function weekLabel(weekDays: WeekDay[]): string {
   return `${fmt(first)} \u2013 ${fmt(last)}, ${last.getFullYear()}`;
 }
 
-export function buildWeeklySheet(
-  workers: WorkerRow[],
-  weekDays: WeekDay[],
-  shift: string,
-  lang: PrintLang,
-  type: "blank" | "results",
-  attendanceMap: Record<number, AttendanceStatus>,
-  notesMap: Record<number, string>,
-  selectedDate: string,
-  sheetLabel: string,
-  kind: AttendancePersonKind = "worker"
-) {
+export interface WeeklyExcelOptions {
+  workers: WorkerRow[];
+  weekDays: WeekDay[];
+  shift: string;
+  lang: PrintLang;
+  type: "blank" | "results";
+  attendanceMap: Record<number, AttendanceStatus>;
+  notesMap: Record<number, string>;
+  selectedDate: string;
+  kind?: AttendancePersonKind;
+}
+
+export function buildWeeklySheet({
+  workers,
+  weekDays,
+  shift,
+  lang,
+  type,
+  attendanceMap,
+  notesMap,
+  selectedDate,
+  sheetLabel,
+  kind = "worker",
+}: WeeklyExcelOptions & { sheetLabel: string }) {
   const L = LABELS[lang];
   const P = PERSON_LABELS[kind][lang];
   const dayColHeaders = weekDays.map((d) => `${lang === "ar" ? d.dayNameAr : d.dayName} ${d.dayNum}`);
@@ -176,49 +188,25 @@ export function buildWeeklySheet(
   return ws;
 }
 
-export async function exportWeeklyExcel(
-  workers: WorkerRow[],
-  weekDays: WeekDay[],
-  shift: string,
-  lang: PrintLang,
-  type: "blank" | "results",
-  attendanceMap: Record<number, AttendanceStatus>,
-  notesMap: Record<number, string>,
-  selectedDate: string,
-  kind: AttendancePersonKind = "worker"
-) {
+export async function exportWeeklyExcel(options: WeeklyExcelOptions) {
+  const { workers, weekDays, lang, type, kind = "worker" } = options;
   const wb = XLSX.utils.book_new();
   const P = PERSON_LABELS[kind][lang];
 
   const activeWorkers = workers.filter((w) => w.active !== false);
   const inactiveWorkers = workers.filter((w) => w.active === false);
 
-  const activeSheet = buildWeeklySheet(
-    activeWorkers,
-    weekDays,
-    shift,
-    lang,
-    type,
-    attendanceMap,
-    notesMap,
-    selectedDate,
-    P.active,
-    kind
-  );
+  const activeSheet = buildWeeklySheet({ ...options, workers: activeWorkers, sheetLabel: P.active, kind });
   XLSX.utils.book_append_sheet(wb, activeSheet, P.activeSheet);
 
-  const inactiveSheet = buildWeeklySheet(
-    inactiveWorkers,
-    weekDays,
-    shift,
-    lang,
-    type,
-    {},
-    {},
-    selectedDate,
-    P.inactive,
-    kind
-  );
+  const inactiveSheet = buildWeeklySheet({
+    ...options,
+    workers: inactiveWorkers,
+    attendanceMap: {},
+    notesMap: {},
+    sheetLabel: P.inactive,
+    kind,
+  });
   XLSX.utils.book_append_sheet(wb, inactiveSheet, P.inactiveSheet);
 
   const weekRange = weekLabel(weekDays).replace(/[^a-z0-9]/gi, "-");
@@ -230,16 +218,28 @@ export async function exportWeeklyExcel(
   await XLSX.writeFile(wb, `${prefix}-${type}-${weekRange}.xlsx`);
 }
 
-export function buildRangeSheet(
-  workers: WorkerRow[],
-  lookup: Map<number, Map<string, string>>,
-  dates: string[],
-  startDate: string,
-  endDate: string,
-  lang: PrintLang,
-  sheetTitle: string,
-  useBlankDefault = false // true for inactive workers: no record = blank cell, not Present
-) {
+export interface RangeSheetOptions {
+  workers: WorkerRow[];
+  lookup: Map<number, Map<string, string>>;
+  dates: string[];
+  startDate: string;
+  endDate: string;
+  lang: PrintLang;
+  sheetTitle: string;
+  /** true for inactive workers: no record = blank cell, not Present */
+  useBlankDefault?: boolean;
+}
+
+export function buildRangeSheet({
+  workers,
+  lookup,
+  dates,
+  startDate,
+  endDate,
+  lang,
+  sheetTitle,
+  useBlankDefault = false,
+}: RangeSheetOptions) {
   const dateHeaders = dates.map((d) => {
     const dt = new Date(d + "T00:00:00");
     const day = dt.getDate();

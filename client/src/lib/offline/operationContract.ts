@@ -70,40 +70,49 @@ function offlineJournalCents(value: unknown): bigint | null {
   return BigInt(whole) * 100n + BigInt((fractional + "00").slice(0, 2));
 }
 
-export function isVettedOfflineVoucherPayload(input: unknown): boolean {
-  if (!input || typeof input !== "object" || Array.isArray(input)) return false;
-  const data = input as Record<string, unknown>;
-  if (Object.keys(data).some((key) => !OFFLINE_JOURNAL_TOP.has(key))) return false;
-  if (
-    data.clientRequestId !== undefined &&
-    (typeof data.clientRequestId !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.clientRequestId))
-  )
-    return false;
-  if (!data.voucher || typeof data.voucher !== "object" || Array.isArray(data.voucher)) return false;
-  const voucher = data.voucher as Record<string, unknown>;
-  if (
-    Object.keys(voucher).some((key) => !OFFLINE_JOURNAL_HEADER.has(key)) ||
-    voucher.voucherType !== "Journal" ||
-    voucher.optional === true ||
-    String(voucher.currency ?? "USD") !== "USD" ||
-    voucher.locationId != null ||
-    voucher.effectiveDate != null ||
-    typeof voucher.voucherDate !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(voucher.voucherDate)
-  )
-    return false;
-  const parsedDate = new Date(voucher.voucherDate + "T00:00:00Z");
-  if (!Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== voucher.voucherDate)
-    return false;
-  if (!Array.isArray(data.entries) || data.entries.length < 2 || data.entries.length > 100) return false;
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
 
+function hasOnlyKeys(record: Record<string, unknown>, allowed: Set<string>): boolean {
+  return !Object.keys(record).some((key) => !allowed.has(key));
+}
+
+function isAcceptableClientRequestId(value: unknown): boolean {
+  return (
+    value === undefined ||
+    (typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
+  );
+}
+
+/** A real yyyy-mm-dd calendar date (no 2024-02-30). */
+function isOfflineCalendarDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsedDate = new Date(value + "T00:00:00Z");
+  return Number.isFinite(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
+}
+
+/** A USD journal header with a real calendar date and no location, effective date or optional flag. */
+function isVettedOfflineVoucherHeader(voucher: Record<string, unknown>): boolean {
+  return (
+    hasOnlyKeys(voucher, OFFLINE_JOURNAL_HEADER) &&
+    voucher.voucherType === "Journal" &&
+    voucher.optional !== true &&
+    String(voucher.currency ?? "USD") === "USD" &&
+    voucher.locationId == null &&
+    voucher.effectiveDate == null &&
+    isOfflineCalendarDate(voucher.voucherDate)
+  );
+}
+
+/** Each line debits or credits (never both) a real ledger account; the journal must balance. */
+function isBalancedOfflineJournal(entries: unknown[]): boolean {
   let debits = 0n;
   let credits = 0n;
-  for (const entry of data.entries) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
-    const row = entry as Record<string, unknown>;
-    if (Object.keys(row).some((key) => !OFFLINE_JOURNAL_LINE.has(key))) return false;
+  for (const entry of entries) {
+    if (!isPlainRecord(entry)) return false;
+    const row = entry;
+    if (!hasOnlyKeys(row, OFFLINE_JOURNAL_LINE)) return false;
     const account = Number(row.ledgerAccountId);
     if (!Number.isSafeInteger(account) || account <= 0) return false;
     const debit = offlineJournalCents(row.debitAmount);
@@ -113,6 +122,75 @@ export function isVettedOfflineVoucherPayload(input: unknown): boolean {
     credits += credit;
   }
   return debits > 0n && debits === credits;
+}
+
+export function isVettedOfflineVoucherPayload(input: unknown): boolean {
+  if (!isPlainRecord(input)) return false;
+  const data = input;
+  if (!hasOnlyKeys(data, OFFLINE_JOURNAL_TOP)) return false;
+  if (!isAcceptableClientRequestId(data.clientRequestId)) return false;
+  if (!isPlainRecord(data.voucher)) return false;
+  if (!isVettedOfflineVoucherHeader(data.voucher)) return false;
+  if (!Array.isArray(data.entries) || data.entries.length < 2 || data.entries.length > 100) return false;
+  return isBalancedOfflineJournal(data.entries);
+}
+
+function parseJsonPair(first: string, second: string): [unknown, unknown] | null {
+  try {
+    return [JSON.parse(first), JSON.parse(second)];
+  } catch {
+    return null;
+  }
+}
+
+/** Order-independent `account:debit:credit` keys of journal lines, or null for a malformed line. */
+function journalLineSignatures(entries: unknown[]): string[] | null {
+  const result: string[] = [];
+  for (const line of entries) {
+    if (!isPlainRecord(line)) return null;
+    const row = line;
+    const id = Number(row.ledgerAccountId);
+    const debit = offlineJournalCents(row.debitAmount);
+    const credit = offlineJournalCents(row.creditAmount);
+    if (!Number.isSafeInteger(id) || id <= 0 || debit === null || credit === null) return null;
+    result.push(`${id}:${debit}:${credit}`);
+  }
+  return result.sort();
+}
+
+/** The receipt carries this operation's ID and tenant, and a real posted voucher ID. */
+function receiptEchoesOperation(
+  operation: Pick<OfflineOperation, "id" | "companyId">,
+  original: Record<string, unknown>,
+  receipt: Record<string, unknown>,
+  voucher: Record<string, unknown>
+): boolean {
+  return (
+    receipt.clientRequestId === operation.id &&
+    original.clientRequestId === operation.id &&
+    voucher.companyId === operation.companyId &&
+    typeof voucher.id === "number" &&
+    Number.isSafeInteger(voucher.id) &&
+    voucher.id > 0
+  );
+}
+
+/** The posted voucher is the requested USD journal: same date and number of lines. */
+function receiptMatchesJournal(
+  original: Record<string, unknown>,
+  receipt: Record<string, unknown>,
+  voucher: Record<string, unknown>
+): boolean {
+  const requested = original.voucher as Record<string, unknown>;
+  const date = typeof voucher.voucherDate === "string" ? voucher.voucherDate : null;
+  return (
+    voucher.voucherType === "Journal" &&
+    String(voucher.currency ?? "USD") === "USD" &&
+    !!date &&
+    date.slice(0, 10) === requested.voucherDate &&
+    Array.isArray(receipt.entries) &&
+    receipt.entries.length === (original.entries as unknown[]).length
+  );
 }
 
 /**
@@ -126,62 +204,19 @@ export function matchesOfflineVoucherAcknowledgement(
   operation: Pick<OfflineOperation, "id" | "companyId" | "payload">,
   responseText: string
 ): boolean {
-  let source: unknown;
-  let received: unknown;
-  try {
-    source = JSON.parse(operation.payload);
-    received = JSON.parse(responseText);
-  } catch {
-    return false;
-  }
-  if (
-    !isVettedOfflineVoucherPayload(source) ||
-    !source ||
-    typeof source !== "object" ||
-    Array.isArray(source) ||
-    !received ||
-    typeof received !== "object" ||
-    Array.isArray(received)
-  )
-    return false;
-  const original = source as Record<string, unknown>;
-  const receipt = received as Record<string, unknown>;
+  const parsed = parseJsonPair(operation.payload, responseText);
+  if (!parsed) return false;
+  const [source, received] = parsed;
+  if (!isVettedOfflineVoucherPayload(source) || !isPlainRecord(source) || !isPlainRecord(received)) return false;
+  const original = source;
+  const receipt = received;
   const posted = receipt.voucher;
-  if (!posted || typeof posted !== "object" || Array.isArray(posted)) return false;
-  const voucher = posted as Record<string, unknown>;
-  const requested = original.voucher as Record<string, unknown>;
-  const date = typeof voucher.voucherDate === "string" ? voucher.voucherDate : null;
-  if (
-    receipt.clientRequestId !== operation.id ||
-    original.clientRequestId !== operation.id ||
-    voucher.companyId !== operation.companyId ||
-    typeof voucher.id !== "number" ||
-    !Number.isSafeInteger(voucher.id) ||
-    voucher.id <= 0 ||
-    voucher.voucherType !== "Journal" ||
-    String(voucher.currency ?? "USD") !== "USD" ||
-    !date ||
-    date.slice(0, 10) !== requested.voucherDate ||
-    !Array.isArray(receipt.entries) ||
-    receipt.entries.length !== (original.entries as unknown[]).length
-  )
-    return false;
+  if (!isPlainRecord(posted)) return false;
+  if (!receiptEchoesOperation(operation, original, receipt, posted)) return false;
+  if (!receiptMatchesJournal(original, receipt, posted)) return false;
 
-  function signatures(entries: unknown[]): string[] | null {
-    const result: string[] = [];
-    for (const line of entries) {
-      if (!line || typeof line !== "object" || Array.isArray(line)) return null;
-      const row = line as Record<string, unknown>;
-      const id = Number(row.ledgerAccountId);
-      const debit = offlineJournalCents(row.debitAmount);
-      const credit = offlineJournalCents(row.creditAmount);
-      if (!Number.isSafeInteger(id) || id <= 0 || debit === null || credit === null) return null;
-      result.push(`${id}:${debit}:${credit}`);
-    }
-    return result.sort();
-  }
-  const left = signatures(original.entries as unknown[]);
-  const right = signatures(receipt.entries);
+  const left = journalLineSignatures(original.entries as unknown[]);
+  const right = journalLineSignatures(receipt.entries as unknown[]);
   return !!left && !!right && left.every((key, index) => key === right[index]);
 }
 
@@ -197,7 +232,11 @@ export function validateOfflinePayload(value: unknown, depth = 0): boolean {
     return value.length <= 10000 && value.every((item) => validateOfflinePayload(item, depth + 1));
   }
   if (typeof value !== "object") return false;
-  const obj = value as Record<string, unknown>;
+  return validateOfflinePayloadObject(value as Record<string, unknown>, depth);
+}
+
+/** Plain objects only (no class instances), with no credential-like keys anywhere. */
+function validateOfflinePayloadObject(obj: Record<string, unknown>, depth: number): boolean {
   if (Object.getPrototypeOf(obj) !== Object.prototype && Object.getPrototypeOf(obj) !== null) return false;
   return Object.entries(obj).every(
     ([key, entry]) => !SENSITIVE_KEY.test(key) && validateOfflinePayload(entry, depth + 1)

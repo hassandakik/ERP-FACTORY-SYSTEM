@@ -4,15 +4,15 @@ import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
 import type { PayrollRun } from "./types";
 import { getRunDateHeaders } from "./erpRunPayrollDates";
-import { useERPRunPayrollModelPart1 } from "./useERPRunPayrollModelPart1";
-import { useERPRunPayrollModelPart2 } from "./useERPRunPayrollModelPart2";
+import { useERPRunPayrollMutations } from "./useERPRunPayrollMutations";
+import { useERPRunPayrollTemplateRows } from "./useERPRunPayrollTemplateRows";
 
 export function useERPRunPayrollModel() {
-  const step1Result = useERPRunPayrollModelPart1(printRun);
-  const { hs, payRunMutation, deleteRunMutation, undoRunMutation, getWorkerCodeById } = step1Result;
+  const erpRunPayrollMutations = useERPRunPayrollMutations(printRun);
+  const { hs, payRunMutation, deleteRunMutation, undoRunMutation, getWorkerCodeById } = erpRunPayrollMutations;
 
-  const step2Result = useERPRunPayrollModelPart2({ getWorkerCodeById });
-  const { getRunTemplateRows } = step2Result;
+  const erpRunPayrollTemplateRows = useERPRunPayrollTemplateRows({ getWorkerCodeById });
+  const { getRunTemplateRows } = erpRunPayrollTemplateRows;
 
   // ── Print (payroll amounts template) ──────────────────────────────────────
   function printRun(run: PayrollRun) {

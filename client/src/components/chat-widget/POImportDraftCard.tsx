@@ -9,8 +9,8 @@ import { POImportDraft, POImportResult, PODraftLine } from "./chatWidgetTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { POImportDraftCardSection1 } from "./POImportDraftCardSection1";
-import { POImportDraftCardSection2 } from "./POImportDraftCardSection2";
+import { POImportSuccessSummary } from "./POImportSuccessSummary";
+import { POImportDraftFields } from "./POImportDraftFields";
 
 export function POImportDraftCard({
   draft,
@@ -130,7 +130,7 @@ export function POImportDraftCard({
       </div>
 
       {result ? (
-        <POImportDraftCardSection1
+        <POImportSuccessSummary
           result={result}
           fmt={fmt}
           setLocation={setLocation}
@@ -139,7 +139,7 @@ export function POImportDraftCard({
       ) : (
         <div>
           {/* PO header fields */}
-          <POImportDraftCardSection2
+          <POImportDraftFields
             poNumber={poNumber}
             setPoNumber={setPoNumber}
             containerNumber={containerNumber}

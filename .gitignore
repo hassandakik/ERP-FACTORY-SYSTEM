@@ -79,3 +79,7 @@ tmp/
 artifacts/business-journeys/
 .stryker-tmp/
 artifacts/mutation/
+
+# Architecture census and regression evidence (uploaded by CI, never committed)
+artifacts/architecture-census/
+artifacts/architecture-regression/

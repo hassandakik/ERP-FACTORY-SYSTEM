@@ -15,15 +15,15 @@ import { deleteOpeningBalanceInput, updateOpeningBalanceInput } from "../rawStoc
 import { syncContainerCommissionJournalTx } from "../../../../services/factory/containerCommissionJournal";
 import { factoryContainers, factoryRawStock, factoryMixBatchSources } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { registerRawStockOpeningBalanceRoutesPart1 } from "./registerRawStockOpeningBalanceRoutesPart1";
-import { handlePatchFactoryRawStockOpeningBalanceIdStep1 } from "./handlePatchFactoryRawStockOpeningBalanceIdStep1";
+import { registerOpeningBalanceReadRoute } from "./registerOpeningBalanceReadRoute";
+import { updateOpeningBalanceRawStock } from "./updateOpeningBalanceRawStock";
 
 export function registerRawStockOpeningBalanceRoutes(app: Express) {
-  registerRawStockOpeningBalanceRoutesPart1(app);
-  registerRawStockOpeningBalanceRoutesPart2(app);
+  registerOpeningBalanceReadRoute(app);
+  registerOpeningBalanceUpdateRoute(app);
 }
 
-function registerRawStockOpeningBalanceRoutesPart2(app: Express) {
+function registerOpeningBalanceUpdateRoute(app: Express) {
   // PATCH a single opening-balance raw stock record
   // (This route's catch block already returns 400 for any thrown error, including
   // UnresolvedExchangeRateError from the FX helpers used below.)
@@ -32,7 +32,7 @@ function registerRawStockOpeningBalanceRoutesPart2(app: Express) {
     requireAuth,
     validateRequest(updateOpeningBalanceInput),
     async (req: Request, res: Response) => {
-      return await handlePatchFactoryRawStockOpeningBalanceIdStep1(req, res);
+      return await updateOpeningBalanceRawStock(req, res);
     }
   );
 

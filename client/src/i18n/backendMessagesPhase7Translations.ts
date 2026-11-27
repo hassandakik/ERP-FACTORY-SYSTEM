@@ -73,6 +73,7 @@ type CompiledTemplate = {
   adjacentRuns: Record<ApplicationLanguage, readonly (readonly number[])[]>;
   render: Record<ApplicationLanguage, string>;
   specificity: number;
+  opaqueCaptures: boolean;
 };
 
 function compileLanguageTemplate(
@@ -144,6 +145,7 @@ for (const entry of backendMessagesPhase7Translations) {
       languages.map((language) => [language, normalizeTemplate(entry[language], language)])
     ) as Record<ApplicationLanguage, string>,
     specificity: templateSpecificity(englishRender),
+    opaqueCaptures: entry.opaqueCaptures === true,
   });
 }
 
@@ -228,17 +230,21 @@ function translateCompiledTemplate(value: string, language: ApplicationLanguage,
 
       const order = template.captureOrder[sourceLanguage];
       const capturedByPosition = order.map((_entry, index) => match[index + 1] ?? "");
-      for (const run of template.adjacentRuns[sourceLanguage]) {
-        const combined = run.map((position) => capturedByPosition[position]).join("");
-        const parts = splitAdjacentCaptures(combined, run.length, language, depth);
-        run.forEach((position, partIndex) => {
-          capturedByPosition[position] = parts[partIndex];
-        });
+      if (!template.opaqueCaptures) {
+        for (const run of template.adjacentRuns[sourceLanguage]) {
+          const combined = run.map((position) => capturedByPosition[position]).join("");
+          const parts = splitAdjacentCaptures(combined, run.length, language, depth);
+          run.forEach((position, partIndex) => {
+            capturedByPosition[position] = parts[partIndex];
+          });
+        }
       }
 
       const values: string[] = [];
       for (let index = 0; index < order.length; index += 1) {
-        values[order[index]] = translateCapturedValue(capturedByPosition[index], language, depth);
+        values[order[index]] = template.opaqueCaptures
+          ? capturedByPosition[index]
+          : translateCapturedValue(capturedByPosition[index], language, depth);
       }
       return renderTemplate(template.render[language], values);
     }

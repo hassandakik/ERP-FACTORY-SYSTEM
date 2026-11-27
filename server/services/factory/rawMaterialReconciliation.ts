@@ -22,7 +22,7 @@ import {
 } from "@shared/schema";
 import { amountOf, plus, minus, EPS } from "./rawMaterialReconciliationHelpers";
 import { rawMaterialReconciliationStep } from "./rawMaterialReconciliationStep";
-import { rawMaterialReconciliationStep2 } from "./rawMaterialReconciliationStep2";
+import { accumulateSupplierGrossAndPayments } from "./accumulateSupplierGrossAndPayments";
 import type {
   SupplierBalanceByCurrencyRow,
   CrossCompanyContaminationRow,
@@ -56,7 +56,7 @@ export async function getRawMaterialReconciliation(companyId: number): Promise<R
     unresolvedFxRows,
     negativeStockRows,
   } = rmr1;
-  await rawMaterialReconciliationStep2({ rmr1, companyId });
+  await accumulateSupplierGrossAndPayments({ rmr1, companyId });
 
   // FX transfers/settlements between suppliers: the sender's foreign-currency
   // exposure is settled (treated as a payment out in that currency); the

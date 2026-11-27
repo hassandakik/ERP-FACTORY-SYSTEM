@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
-import { SalesSectionPanelCardSectionSection1 } from "./SalesSectionPanelCardSectionSection1";
+import { CustomerOrderAnalyticsTable } from "./CustomerOrderAnalyticsTable";
 
 export function SalesSectionPanelCardSection({
   expandedOrderCustomers,
@@ -123,7 +123,7 @@ export function SalesSectionPanelCardSection({
       ) : !factoryCustomerOrderAnalytics ? (
         <p className="text-sm text-muted-foreground text-center py-8">Customer order analytics are unavailable</p>
       ) : (
-        <SalesSectionPanelCardSectionSection1
+        <CustomerOrderAnalyticsTable
           factoryCustomerOrderAnalytics={factoryCustomerOrderAnalytics}
           factoryOrderIncludeCharges={factoryOrderIncludeCharges}
           formatAmount={formatAmount}

@@ -11,9 +11,9 @@ import { eq, and, or } from "drizzle-orm";
 import { guardProformaOrderCreation } from "./proformaCapacityWriteGuards";
 import { acquireProformaCapacityTransactionLock } from "./proformaCapacityConcurrency";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
-import { registerOrderCrudRoutesPart1 } from "./registerOrderCrudRoutesPart1";
-import { registerOrderCrudRoutesPart2 } from "./registerOrderCrudRoutesPart2";
-import { registerOrderCrudRoutesPart3 } from "./registerOrderCrudRoutesPart3";
+import { registerOrderListAndCustomerChangeRoutes } from "./registerOrderListAndCustomerChangeRoutes";
+import { registerOrderDetailRoutes } from "./registerOrderDetailRoutes";
+import { registerOrderAgentDateAndContainerRoutes } from "./registerOrderAgentDateAndContainerRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 
@@ -35,8 +35,8 @@ const createOrderInput = {
 } satisfies RequestSchemas;
 
 export function registerOrderCrudRoutes(app: Express) {
-  registerOrderCrudRoutesPart1(app);
-  registerOrderCrudRoutesPart2(app);
+  registerOrderListAndCustomerChangeRoutes(app);
+  registerOrderDetailRoutes(app);
 
   // Create Only may add a new DRAFT order dated today (createOnlyVerifiedCreates.ts).
   const createOnlyOrder = requireCreateOnlyVerifiedCreate("factoryCustomerOrders");
@@ -94,15 +94,15 @@ export function registerOrderCrudRoutes(app: Express) {
       }
     }
   );
-  registerOrderCrudRoutesPart3(app);
-  registerOrderCrudRoutesPart4(app);
+  registerOrderAgentDateAndContainerRoutes(app);
+  registerBaleLookupRoute(app);
 
   // ───────────────────────────────────────────────
   // INVOICE EXPORT (Excel/CSV)
   // ───────────────────────────────────────────────
 }
 
-function registerOrderCrudRoutesPart4(app: Express) {
+function registerBaleLookupRoute(app: Express) {
   // ───────────────────────────────────────────────
   // BALE SCAN LOOKUP
   // ───────────────────────────────────────────────

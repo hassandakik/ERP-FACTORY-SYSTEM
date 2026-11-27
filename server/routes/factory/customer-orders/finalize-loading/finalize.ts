@@ -28,8 +28,8 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
-import { handlePostFactoryCustomerOrdersIdFinalizeStep1 } from "./handlePostFactoryCustomerOrdersIdFinalizeStep1";
-import { handlePostFactoryCustomerOrdersIdFinalizeStep2 } from "./handlePostFactoryCustomerOrdersIdFinalizeStep2";
+import { prepareOrderInvoiceTx } from "./prepareOrderInvoiceTx";
+import { completeOrderFinalizationTx } from "./completeOrderFinalizationTx";
 
 // The pending-invoice page sends { txDate }; the invoice create page sends no body.
 const finalizeOrderInput = {
@@ -51,16 +51,10 @@ export function registerOrderFinalizeRoutes(app: Express) {
         const orderId = validatedInput(req, finalizeOrderInput).params.id;
 
         const result = await db.transaction(async (tx) => {
-          const step1Result = await handlePostFactoryCustomerOrdersIdFinalizeStep1(tx, orderId, companyId, req);
-          const { order, invoiceNumber, today } = step1Result;
+          const orderInvoice = await prepareOrderInvoiceTx(tx, orderId, companyId, req);
+          const { order, invoiceNumber, today } = orderInvoice;
 
-          return await handlePostFactoryCustomerOrdersIdFinalizeStep2(
-            { order, invoiceNumber, today },
-            tx,
-            orderId,
-            companyId,
-            req
-          );
+          return await completeOrderFinalizationTx({ order, invoiceNumber, today }, tx, orderId, companyId, req);
         });
 
         // Freeze the exact commercial document immediately after finalization.

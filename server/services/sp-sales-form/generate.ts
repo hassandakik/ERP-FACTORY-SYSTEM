@@ -14,9 +14,9 @@ import {
   S_NAME_COL,
   SpSalesFormParams,
 } from "./layout";
-import { generateSpSalesFormExcelStep1 } from "./generateSpSalesFormExcelStep1";
-import { generateSpSalesFormExcelStep2 } from "./generateSpSalesFormExcelStep2";
-import { generateSpSalesFormExcelStep3 } from "./generateSpSalesFormExcelStep3";
+import { loadSpSalesFormTemplateData } from "./loadSpSalesFormTemplateData";
+import { writeSpSalesFormCostingAndSalesSheets } from "./writeSpSalesFormCostingAndSalesSheets";
+import { writeSpSalesFormEntryAndSummarySheets } from "./writeSpSalesFormEntryAndSummarySheets";
 
 export async function generateSpSalesFormExcel(params: SpSalesFormParams): Promise<Buffer> {
   const {
@@ -36,8 +36,8 @@ export async function generateSpSalesFormExcel(params: SpSalesFormParams): Promi
     summaryIWs,
     toDate,
     wb,
-  } = await generateSpSalesFormExcelStep1(params);
-  generateSpSalesFormExcelStep2({
+  } = await loadSpSalesFormTemplateData(params);
+  writeSpSalesFormCostingAndSalesSheets({
     E_DATA_END,
     costingWs,
     dates,
@@ -50,7 +50,7 @@ export async function generateSpSalesFormExcel(params: SpSalesFormParams): Promi
     salesWs,
     startDate,
   });
-  generateSpSalesFormExcelStep3({
+  writeSpSalesFormEntryAndSummarySheets({
     E_DATA_END,
     costingWs,
     dates,
@@ -78,7 +78,7 @@ async function generateSpSalesFormExcelStep4({
   salesWs,
   wb,
 }: Pick<
-  Awaited<ReturnType<typeof generateSpSalesFormExcelStep1>>,
+  Awaited<ReturnType<typeof loadSpSalesFormTemplateData>>,
   "E_DATA_END" | "dayCount" | "entryWs" | "fromDate" | "salesWs" | "wb"
 >) {
   // ENTRY, Summary, Ageing: leave as visible (template default)

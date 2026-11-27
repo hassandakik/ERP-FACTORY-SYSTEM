@@ -60,7 +60,7 @@ export function lineKey(item: NetPositionLineItem) {
   return `${item.side}::${item.label}`;
 }
 
-export async function generateNetPositionExcelStep1(
+export async function buildNetPositionSummarySheets(
   companyId: number,
   companyName: string,
   startDate: string,

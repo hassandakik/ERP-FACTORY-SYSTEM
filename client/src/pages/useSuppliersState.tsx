@@ -1,3 +1,4 @@
+import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
 import { searchIncludes } from "@shared/searchNormalization";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -25,13 +26,12 @@ import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useSuppliersFilters } from "./suppliers/useSuppliersFilters";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./suppliers/supplierDisplay";
 import {
-  filterLedgerRowsByDate,
-  matchesSupplierDestination,
   supplierLedgerToExportRows,
+  filterSupplierLedgerForExport,
   voucherTabForType,
 } from "./suppliers/ledgerSummaries";
 import type { SupplierDetailTab } from "./suppliers/SupplierDetailDialog";
-import { SuppliersSectionSection1 } from "./SuppliersSectionSection1";
+import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
 
 export function useSuppliersState() {
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
@@ -39,7 +39,7 @@ export function useSuppliersState() {
   const [destinationFilter, setDestinationFilter] = useState("all");
   const [supplierToDelete, setSupplierToDelete] = useState<{ id: number; name: string } | null>(null);
 
-  useEscapeBack(selectedSupplier ? () => setSelectedSupplier(null) : null);
+  useEscapeBack(selectedSupplier ? () => setSelectedSupplier(null) : null, { priority: "layer" });
 
   const { selectedCompany, selectCompany, companies: assignedCompanies } = useCompany();
   const isProperties = selectedCompany?.companyType === "properties";
@@ -184,20 +184,14 @@ export function useSuppliersState() {
       });
       return;
     }
-    const exportRows = filterLedgerRowsByDate(
-      unifiedLedger.filter(
-        (row) =>
-          matchesSupplierDestination(row.destinationCompanyId, destinationFilter) &&
-          (destinationFilter === "all" || row.type !== "opening")
-      ),
-      dateFilter
-    );
+    const exportRows = filterSupplierLedgerForExport(unifiedLedger, destinationFilter, dateFilter);
     if (!exportRows.length) {
       toast({ title: "No transactions to export", description: "Change the destination or date filter." });
       return;
     }
     await exportErpReportRowsExcel({
       rows: supplierLedgerToExportRows(exportRows),
+      ...historicalLedgerExportColumns,
       sheetName: "Supplier Ledger",
       fileName: erpReportFileName(`${selectedSupplier.legalName}_Ledger`, "xlsx"),
       universalDesign: true,
@@ -265,7 +259,7 @@ export function SuppliersSection({
   "activeSuppliers" | "formatAmount" | "isLoading" | "totalBalance" | "totalContainers"
 >) {
   return (
-    <SuppliersSectionSection1
+    <SuppliersSummaryStats
       isLoading={isLoading}
       activeSuppliers={activeSuppliers}
       totalContainers={totalContainers}

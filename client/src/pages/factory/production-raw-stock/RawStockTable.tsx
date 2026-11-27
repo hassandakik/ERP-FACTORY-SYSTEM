@@ -3,13 +3,13 @@ import { formatNumber } from "@/lib/formatNumber";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { SupplierMixBatchHistoryDialog } from "./SupplierMixBatchHistoryDialog";
-import { RawStockTableSection1, type RawStockRow } from "./RawStockTableSection1";
-export type { RawStockRow } from "./RawStockTableSection1";
-import { RawStockTableSection2 } from "./RawStockTableSection2";
-import { RawStockTableSection3 } from "./RawStockTableSection3";
-import { RawStockTableSection4 } from "./RawStockTableSection4";
-import { RawStockTableSection5 } from "./RawStockTableSection5";
-import { RawStockTableSection6 } from "./RawStockTableSection6";
+import { RawStockTableHeader, type RawStockRow } from "./RawStockTableHeader";
+export type { RawStockRow } from "./RawStockTableHeader";
+import { RawStockMobileCategoryHeader } from "./RawStockMobileCategoryHeader";
+import { RawStockMobileRowSummary } from "./RawStockMobileRowSummary";
+import { RawStockMobileRowActions } from "./RawStockMobileRowActions";
+import { RawStockDesktopCategoryRow } from "./RawStockDesktopCategoryRow";
+import { RawStockDesktopRowActions } from "./RawStockDesktopRowActions";
 
 interface RawStockTableProps {
   rawStock: RawStockRow[];
@@ -58,7 +58,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
   return (
     <>
       <div className="min-w-0 space-y-3">
-        <RawStockTableSection1
+        <RawStockTableHeader
           showZeroBalance={showZeroBalance}
           categories={categories}
           groupedStock={groupedStock}
@@ -83,7 +83,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                   key={`mobile-cat-${cat}`}
                   className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
                 >
-                  <RawStockTableSection2
+                  <RawStockMobileCategoryHeader
                     toggleCategory={toggleCategory}
                     cat={cat}
                     isExpanded={isExpanded}
@@ -100,7 +100,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                           className="space-y-3 bg-card p-3"
                           data-testid={`card-raw-stock-mobile-${row.supplierId}`}
                         >
-                          <RawStockTableSection3 openHistory={openHistory} row={row} />
+                          <RawStockMobileRowSummary openHistory={openHistory} row={row} />
 
                           <div className="grid grid-cols-2 gap-2 text-xs">
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
@@ -130,7 +130,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                           </div>
 
                           {recordChanges.allowed && (
-                            <RawStockTableSection4
+                            <RawStockMobileRowActions
                               onAdjust={onAdjust}
                               row={row}
                               onDeduct={onDeduct}
@@ -189,7 +189,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
 
                   return (
                     <>
-                      <RawStockTableSection5
+                      <RawStockDesktopCategoryRow
                         key={`cat-${cat}`}
                         toggleCategory={toggleCategory}
                         cat={cat}
@@ -253,7 +253,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                                 </span>
                               </div>
                             </TableCell>
-                            <RawStockTableSection6
+                            <RawStockDesktopRowActions
                               recordChanges={recordChanges}
                               onAdjust={onAdjust}
                               row={row}

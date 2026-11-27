@@ -21,14 +21,14 @@ import { projectCustomerStatementLines } from "./factory/customers-core/heldUnfi
 import { requireFactoryAgentStatementAccount } from "../middleware/factoryAgentAccountScope";
 import { bankAccounts, customers, employees, fixedAssets, ledgerAccounts, voucherEntries } from "@shared/schema";
 import {
-  registerAccountStatementRoutesPart1,
-  registerAccountStatementRoutesPart2,
-} from "./registerAccountStatementRoutesPart2";
-import { handleGetAccountsStatementExportExcelStep1 } from "./handleGetAccountsStatementExportExcelStep1";
-import { handleGetAccountsStatementExportExcelStep2 } from "./handleGetAccountsStatementExportExcelStep2";
+  registerAccountDeletedVoucherRoutes,
+  registerAccountStatementPdfRoutes,
+} from "./registerAccountDeletedVoucherAndPdfRoutes";
+import { loadAccountStatementExportData } from "./loadAccountStatementExportData";
+import { sendAccountStatementExcel } from "./sendAccountStatementExcel";
 
 export function registerAccountStatementRoutes(app: Express) {
-  registerAccountStatementRoutesPart1(app);
+  registerAccountDeletedVoucherRoutes(app);
 
   const readAgentPrePeriodBalance = async (req: Request, res: Response) => {
     try {
@@ -144,15 +144,15 @@ export function registerAccountStatementRoutes(app: Express) {
     requireFactoryAgentStatementAccount,
     readAgentPrePeriodBalance
   );
-  registerAccountStatementRoutesPart2(app);
-  registerAccountStatementRoutesPart3(app);
+  registerAccountStatementPdfRoutes(app);
+  registerAccountStatementExcelRoutes(app);
 }
 
-function registerAccountStatementRoutesPart3(app: Express) {
+function registerAccountStatementExcelRoutes(app: Express) {
   app.get("/api/accounts/statement/export-excel", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetAccountsStatementExportExcelStep1(req, res);
-      if (step1Result.done) return step1Result.value;
+      const accountStatementExportDataResult = await loadAccountStatementExportData(req, res);
+      if (accountStatementExportDataResult.done) return accountStatementExportDataResult.value;
       const {
         sheet,
         workbook,
@@ -169,9 +169,9 @@ function registerAccountStatementRoutesPart3(app: Express) {
         closingBalance2,
         txRows,
         hdr,
-      } = step1Result;
+      } = accountStatementExportDataResult;
 
-      return await handleGetAccountsStatementExportExcelStep2(
+      return await sendAccountStatementExcel(
         {
           enrichedRows,
           sheet,

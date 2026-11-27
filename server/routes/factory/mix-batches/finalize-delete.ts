@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -17,7 +18,7 @@ import { factoryMixBatches } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { MixLifecycleRefusal, requireMixFinalizeDecision } from "../../../services/factory/mixLifecyclePhase6";
-import { registerFactoryMixBatchFinalizeDeleteRoutesPart1 } from "./registerFactoryMixBatchFinalizeDeleteRoutesPart1";
+import { registerMixBatchDeleteRoute } from "./registerMixBatchDeleteRoute";
 
 export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
   // ── Finalize a mix batch (mark as fully consumed/completed) ──
@@ -94,6 +95,15 @@ export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
             }
           );
         });
+        notifyFactoryCommitted({
+          eventType: "FACTORY_MIX_BATCH_COMPLETED",
+          companyId,
+          entityType: "factory_mix_batch",
+          entityId: updated.id,
+          userId: req.session.userId,
+          reference: updated.batchCode,
+          title: "Factory mix batch completed",
+        });
         res.json(updated);
       } catch (error: unknown) {
         if (error instanceof MixLifecycleRefusal) {
@@ -105,5 +115,5 @@ export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
     }
   );
 
-  registerFactoryMixBatchFinalizeDeleteRoutesPart1(app);
+  registerMixBatchDeleteRoute(app);
 }

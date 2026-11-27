@@ -5,22 +5,21 @@ import { FxAgentEurStatement } from "./FxAgentEurStatement";
 import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { drCrClass } from "@/lib/formatNumber";
 import "./propertiesLedger.css";
-import "./propertiesLedgerPart2.css";
+import "./propertiesLedgerLightTheme.css";
 import { OpeningBalanceAmount, openingBalanceLabel } from "./AccountStatementOpeningBalance";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { AccountStatementViewSection } from "./AccountStatementViewSection";
 import { AccountStatementViewAccountStatementPhoneHeader } from "./AccountStatementViewAccountStatementPhoneHeader";
-import { AccountStatementViewSection1 } from "./AccountStatementViewSection1";
-import { AccountStatementViewSection2 } from "./AccountStatementViewSection2";
-import { AccountStatementViewSection3 } from "./AccountStatementViewSection3";
+import { AccountStatementFactorySupplierPanel } from "./AccountStatementFactorySupplierPanel";
+import { AccountStatementFxCurrencyTabs } from "./AccountStatementFxCurrencyTabs";
+import { AccountStatementDesktopKpis } from "./AccountStatementDesktopKpis";
 
 export function AccountStatementView(props: AccountStatementViewProps) {
   const {
     appMode,
     balSide,
     brokerStatementLoading,
-    buildPdfUrl,
     canChangeExistingRecords,
     canExportExcel,
     destinationFilter,
@@ -77,7 +76,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
 
   if (isFactorySupplierAccount) {
     return (
-      <AccountStatementViewSection1
+      <AccountStatementFactorySupplierPanel
         selectedAccount={selectedAccount}
         onClose={onClose}
         isBrokerSupplier={isBrokerSupplier}
@@ -123,7 +122,6 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         <AccountStatementViewSection
           appMode={appMode}
           balSide={balSide}
-          buildPdfUrl={buildPdfUrl}
           canChangeExistingRecords={canChangeExistingRecords}
           destinationSelect={destinationSelect}
           displayClosingBalance={displayClosingBalance}
@@ -134,6 +132,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
           ledgerCompanyLabel={ledgerCompanyLabel}
           nativeWallet={nativeWallet}
           onClose={onClose}
+          openPdf={openPdf}
           openWaRuleDialog={openWaRuleDialog}
           pdfLang={pdfLang}
           periodFilter={periodFilter}
@@ -153,7 +152,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
       )}
 
       {hasFxTabs && (
-        <AccountStatementViewSection2
+        <AccountStatementFxCurrencyTabs
           isEurTab={isEurTab}
           setFxTabChoice={setFxTabChoice}
           selectedAccount={selectedAccount}
@@ -205,7 +204,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         />
       )}
       {!isEurTab && !isPhone && !hideBalances && !transactionsLoading && !transactionError && (
-        <AccountStatementViewSection3
+        <AccountStatementDesktopKpis
           transactionCount={transactionCount}
           showNativeBalance={showNativeBalance}
           openingBalance={openingBalance}

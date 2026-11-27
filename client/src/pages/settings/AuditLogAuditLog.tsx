@@ -6,19 +6,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AuditLogDialog } from "./AuditLogDialog";
 import { type AuditLogProps } from "./AuditLogGroupLogsByDay";
-import { AuditLogSection1 } from "./AuditLogSection1";
-import { AuditLogSection2 } from "./AuditLogSection2";
-import { useAuditLogPart1 } from "./useAuditLogPart1";
-import { useAuditLogPart2 } from "./useAuditLogPart2";
-import { useAuditLogPart3 } from "./useAuditLogPart3";
-import { AuditLogStep1 } from "./AuditLogStep1";
+import { AuditLogDayCards } from "./AuditLogDayCards";
+import { AuditLogDayRows } from "./AuditLogDayRows";
+import { useAuditLogFilters } from "./useAuditLogFilters";
+import { useAuditLogData } from "./useAuditLogData";
+import { useAuditLogStatus } from "./useAuditLogStatus";
+import { renderAuditLogFilters } from "./renderAuditLogFilters";
 
 export function AuditLog({
   defaultActions = "update,delete",
   context = "settings",
   showHeading = false,
 }: AuditLogProps = {}) {
-  const step1Result = useAuditLogPart1(defaultActions);
+  const filterState = useAuditLogFilters(defaultActions);
   const {
     selectedCompany,
     isCompanyLoading,
@@ -46,9 +46,9 @@ export function AuditLog({
     refetch,
     isFetching,
     selectedLogDetail,
-  } = step1Result;
+  } = filterState;
 
-  const step2Result = useAuditLogPart2(
+  const logData = useAuditLogData(
     {
       isCompanyLoading,
       activeCompanyId,
@@ -62,9 +62,9 @@ export function AuditLog({
     },
     defaultActions
   );
-  const { activityLoading, auditLogs, totalPages, total, knownModules, groupedDays, isDirty } = step2Result;
+  const { activityLoading, auditLogs, totalPages, total, knownModules, groupedDays, isDirty } = logData;
 
-  const step3Result = useAuditLogPart3(
+  const statusState = useAuditLogStatus(
     {
       setFilterAction,
       setFilterModule,
@@ -77,7 +77,7 @@ export function AuditLog({
     },
     defaultActions
   );
-  const { handleReset, isPermissionError, isCompanyError } = step3Result;
+  const { handleReset, isPermissionError, isCompanyError } = statusState;
 
   return (
     <div className="space-y-4">
@@ -91,7 +91,7 @@ export function AuditLog({
       )}
 
       {(() => {
-        return AuditLogStep1(
+        return renderAuditLogFilters(
           {
             erpPhone,
             filterSearch,
@@ -167,7 +167,7 @@ export function AuditLog({
       ) : erpPhone ? (
         <div className="space-y-3" data-testid="activity-cards">
           {groupedDays.map(({ dateKey, dateLabel, logs }) => (
-            <AuditLogSection1
+            <AuditLogDayCards
               key={`day-${dateKey}`}
               dateLabel={dateLabel}
               logs={logs}
@@ -196,7 +196,7 @@ export function AuditLog({
             </TableHeader>
             <TableBody>
               {groupedDays.map(({ dateKey, dateLabel, logs }) => (
-                <AuditLogSection2
+                <AuditLogDayRows
                   key={`day-${dateKey}`}
                   dateLabel={dateLabel}
                   logs={logs}

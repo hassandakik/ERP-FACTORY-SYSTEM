@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useFactoryStockAllocationV5DataModelPart1 } from "./useFactoryStockAllocationV5DataModelPart1";
-import { useFactoryStockAllocationV5DataModelPart2 } from "./useFactoryStockAllocationV5DataModelPart2";
+import { useFactoryStockAllocationV5State } from "./useFactoryStockAllocationV5State";
+import { useFactoryStockAllocationV5DraftEditing } from "./useFactoryStockAllocationV5DraftEditing";
 
 export function useFactoryStockAllocationV5DataModel() {
-  const step1Result = useFactoryStockAllocationV5DataModelPart1();
+  const factoryStockAllocationV5State = useFactoryStockAllocationV5State();
   const {
     toast,
     selectedCompany,
@@ -54,9 +54,9 @@ export function useFactoryStockAllocationV5DataModel() {
     closeDialog,
     setCloseDialog,
     closeProformaMut,
-  } = step1Result;
+  } = factoryStockAllocationV5State;
 
-  const step2Result = useFactoryStockAllocationV5DataModelPart2({ toast });
+  const factoryStockAllocationV5DraftEditing = useFactoryStockAllocationV5DraftEditing({ toast });
   const {
     editDraftDialog,
     setEditDraftDialog,
@@ -65,7 +65,7 @@ export function useFactoryStockAllocationV5DataModel() {
     openEditDraft,
     editDraftMut,
     submitEditDraft,
-  } = step2Result;
+  } = factoryStockAllocationV5DraftEditing;
 
   /* ── Link-Existing-Container dialog state ───────────────────────────────── */
   interface UnlinkedOrder {

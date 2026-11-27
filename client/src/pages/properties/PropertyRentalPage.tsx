@@ -14,9 +14,9 @@ import { RentalUnitCards } from "./property-rental/components/RentalUnitCards";
 import { PaymentsReconciliation } from "./property-rental/components/PaymentsReconciliation";
 import { usePropertyRentalPageState } from "./usePropertyRentalPageState";
 import { PropertyRentalUnitsTable } from "./PropertyRentalUnitsTable";
-import { PropertyRentalPageSection1 } from "./PropertyRentalPageSection1";
-import { PropertyRentalPageSection2 } from "./PropertyRentalPageSection2";
-import { PropertyRentalPageSection3 } from "./PropertyRentalPageSection3";
+import { PropertyRentalMobileSummary } from "./PropertyRentalMobileSummary";
+import { PropertyRentalStatCards } from "./PropertyRentalStatCards";
+import { RenameLocationGroupDialog } from "./RenameLocationGroupDialog";
 
 export default function PropertyRentalPage(props: Props) {
   const m = usePropertyRentalPageState(props);
@@ -149,7 +149,7 @@ export default function PropertyRentalPage(props: Props) {
           </p>
         )}
         {phoneCards ? (
-          <PropertyRentalPageSection1
+          <PropertyRentalMobileSummary
             isPropertiesRental={isPropertiesRental}
             testIdPrefix={testIdPrefix}
             units={units}
@@ -163,7 +163,7 @@ export default function PropertyRentalPage(props: Props) {
         ) : (
           /* Summary tiles: six equal tiles; the former Outstanding/Credit pair overflowed its card at
              tablet widths. */
-          <PropertyRentalPageSection2
+          <PropertyRentalStatCards
             isPropertiesRental={isPropertiesRental}
             testIdPrefix={testIdPrefix}
             units={units}
@@ -226,7 +226,7 @@ export default function PropertyRentalPage(props: Props) {
         )}
 
         {renameGroup && (
-          <PropertyRentalPageSection3
+          <RenameLocationGroupDialog
             renameLocationGroup={renameLocationGroup}
             setRenameGroup={setRenameGroup}
             testIdPrefix={testIdPrefix}

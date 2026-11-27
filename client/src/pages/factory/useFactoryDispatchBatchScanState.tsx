@@ -211,7 +211,7 @@ export function FactoryDispatchBatchScanSection({
   );
 }
 
-export function FactoryDispatchBatchScanSection2({
+export function FactoryDispatchBatchScannedBales({
   canScan,
   rideScans,
   setRemoveScanId,

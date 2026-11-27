@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, Package, Eye, Ban, Loader2, Truck, Check } from "lucide-react";
 import { useContainerSpViewState, type ContainerSpViewProps } from "./useContainerSpViewState";
-import { ContainerSpViewSection1 } from "./ContainerSpViewSection1";
+import { ContainerSpViewFilters } from "./ContainerSpViewFilters";
 
 export function ContainerSpView(props: ContainerSpViewProps) {
   const {
@@ -90,7 +90,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
           <span className="text-xs text-muted-foreground">total value</span>
         </div>
       </div>
-      <ContainerSpViewSection1
+      <ContainerSpViewFilters
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
         statusFilter={statusFilter}

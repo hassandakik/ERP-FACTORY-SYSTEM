@@ -3,10 +3,10 @@ import { useMutation } from "@tanstack/react-query";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useCallback, useEffect } from "react";
 import type { OrderBale } from "./FactoryInvoiceCreateTypes";
-import { useFactoryInvoiceCreateStatePart1 } from "./useFactoryInvoiceCreateStatePart1";
+import { useFactoryInvoiceCreateData } from "./useFactoryInvoiceCreateData";
 
 export function useFactoryInvoiceCreateState() {
-  const step1Result = useFactoryInvoiceCreateStatePart1();
+  const factoryInvoiceCreateData = useFactoryInvoiceCreateData();
   const {
     toast,
     selectedCompany,
@@ -46,7 +46,7 @@ export function useFactoryInvoiceCreateState() {
     removeBaleMutation,
     addChargeMutation,
     removeChargeMutation,
-  } = step1Result;
+  } = factoryInvoiceCreateData;
 
   const relinkVouchersMutation = useMutation({
     mutationFn: async () => {

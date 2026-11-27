@@ -1,8 +1,8 @@
 import { db, type DbTransaction } from "../../../db";
 import { ContainerOffloadLifecycleInput, ContainerOffloadLifecycleResult, positiveIds } from "./types";
 import type { OffloadCostCorrectionApprover } from "./assertOffloadCurrencyValuedTx";
-import { executeContainerOffloadLifecycleTxStep1 } from "./executeContainerOffloadLifecycleTxStep1";
-import { executeContainerOffloadLifecycleTxStep2 } from "./executeContainerOffloadLifecycleTxStep2";
+import { prepareContainerOffloadLifecycle } from "./prepareContainerOffloadLifecycle";
+import { persistContainerOffloadLifecycle } from "./persistContainerOffloadLifecycle";
 export {
   OFFLOAD_BEFORE_CUTOVER_CODE,
   OFFLOAD_BEFORE_CUTOVER_MESSAGE,
@@ -53,8 +53,8 @@ export async function executeContainerOffloadLifecycleTx(
     totalBales,
     totalCharges,
     validCorrectionIds,
-  } = await executeContainerOffloadLifecycleTxStep1(tx, input);
-  const { offload } = await executeContainerOffloadLifecycleTxStep2(
+  } = await prepareContainerOffloadLifecycle(tx, input);
+  const { offload } = await persistContainerOffloadLifecycle(
     {
       additionalCostPerBale,
       container,

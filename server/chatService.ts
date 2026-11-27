@@ -17,7 +17,7 @@
 import { getAvailableProviders } from "./chat/aiProviders";
 import { type UserPreferences } from "./chat/erpContext";
 import { type FilePatchDraft } from "./chat/codeAgentContext";
-import { chatStep1 } from "./chatStep1";
+import { runChatWithProviders } from "./runChatWithProviders";
 
 export { getERPContext, clearERPContextCache } from "./chat/erpContext";
 export { getConfiguredProviders } from "./chat/aiProviders";
@@ -64,7 +64,7 @@ export async function chat(
     };
   }
 
-  return await chatStep1(
+  return await runChatWithProviders(
     userMessage,
     pageContext,
     sessionReadFiles,

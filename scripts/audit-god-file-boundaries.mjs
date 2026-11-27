@@ -3,17 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readRatchet } from "./lib/ratchets.mjs";
+import { classifySourceFile, countPhysicalLines, readSourceLinePolicy, sourceSizeBand } from "./audit-file-lines.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function readText(relativePath) {
   return fs.readFileSync(path.join(projectRoot, relativePath), "utf8");
-}
-
-function countLines(source) {
-  if (source.length === 0) return 0;
-  const lines = source.split(/\r?\n/);
-  return source.endsWith("\n") ? lines.length - 1 : lines.length;
 }
 
 function normalizeRelativePath(absolutePath) {
@@ -42,6 +37,7 @@ function collectSourceFiles(root, scanConfig, output) {
 
 export function auditGodFileBoundaries() {
   const config = readRatchet("god-file-boundaries");
+  const sourcePolicy = readSourceLinePolicy();
   const failures = [];
   const warnings = [];
   const files = [];
@@ -60,7 +56,7 @@ export function auditGodFileBoundaries() {
     }
 
     const source = readText(boundary.path);
-    const lines = countLines(source);
+    const lines = countPhysicalLines(source);
     const matchedPatterns = boundary.forbidPatterns.filter((pattern) => source.includes(pattern));
 
     if (lines > boundary.maxLines) {
@@ -95,9 +91,9 @@ export function auditGodFileBoundaries() {
 
     sourcePaths.sort();
     for (const relativePath of sourcePaths) {
-      const lines = countLines(readText(relativePath));
+      const lines = countPhysicalLines(readText(relativePath));
       const isGrandfathered = Object.prototype.hasOwnProperty.call(grandfathered, relativePath);
-      const cap = isGrandfathered ? grandfathered[relativePath] : config.repositoryScan.softMaxLines;
+      const cap = isGrandfathered ? grandfathered[relativePath] : config.repositoryScan.repositoryBackstopLines;
 
       let severity = "ok";
       if (lines > cap) {
@@ -105,7 +101,7 @@ export function auditGodFileBoundaries() {
         failures.push(
           isGrandfathered
             ? `${relativePath} has ${lines} lines; its frozen baseline is ${cap}. Oversized files may shrink but never grow - split it instead of extending it.`
-            : `${relativePath} has ${lines} lines; the repository maximum is ${cap}. Split it, or record a baseline entry in the god-file-boundaries section of config/ratchets.json if the size is genuinely unavoidable.`
+            : `${relativePath} has ${lines} lines; the repository backstop is ${cap}. Split it, or record a baseline entry in the god-file-boundaries section of config/ratchets.json if the size is genuinely unavoidable.`
         );
       } else if (isGrandfathered) {
         severity = "grandfathered";
@@ -119,7 +115,15 @@ export function auditGodFileBoundaries() {
         }
       }
 
-      scannedFiles.push({ path: relativePath, lines, cap, severity });
+      // The full Git-history ratchet is enforced by audit:file-lines. This
+      // architecture scan also exposes its application size bands without
+      // treating a historical allowance as approval under the 500-line policy.
+      const category = classifySourceFile(relativePath, sourcePolicy);
+      const applicationSizeBand = category === "application" ? sourceSizeBand(lines, sourcePolicy) : null;
+      if (severity === "ok" && applicationSizeBand === "warning") {
+        severity = "warning";
+      }
+      scannedFiles.push({ path: relativePath, lines, cap, severity, category, applicationSizeBand });
     }
   }
 
@@ -134,6 +138,7 @@ export function auditGodFileBoundaries() {
       boundedFiles: config.boundedFiles.length,
       scannedFiles: scannedFiles.length,
       warningFiles: scannedFiles.filter((file) => file.severity === "warning").length,
+      applicationOverCapFiles: scannedFiles.filter((file) => file.applicationSizeBand === "over-cap").length,
       failedScanFiles: scannedFiles.filter((file) => file.severity === "failure").length,
       grandfatheredFiles: scannedFiles.filter((file) => file.severity === "grandfathered").length,
       // Lines carried above the repository limit by grandfathered files. This is
@@ -142,7 +147,7 @@ export function auditGodFileBoundaries() {
       grandfatheredExcessLines: scannedFiles
         .filter((file) => file.severity === "grandfathered")
         .reduce(
-          (total, file) => total + Math.max(0, file.lines - config.repositoryScan.softMaxLines),
+          (total, file) => total + Math.max(0, file.lines - config.repositoryScan.repositoryBackstopLines),
           0
         ),
     },
@@ -152,6 +157,7 @@ export function auditGodFileBoundaries() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const report = auditGodFileBoundaries();
   for (const warning of report.warnings) console.warn(`WARNING: ${warning}`);
+  console.log(`Application size review: ${report.summary.warningFiles} warnings; ${report.summary.applicationOverCapFiles} over cap in architecture scan scope. Run npm run audit:file-lines for authoritative history-aware enforcement.`);
 
   if (report.failures.length > 0) {
     console.error(report.failures.join("\n"));

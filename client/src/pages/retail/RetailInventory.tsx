@@ -6,15 +6,19 @@ import { Card, CardContent } from "@/components/ui/card";
 import { RetailSupplierImportDialog } from "./RetailSupplierImportDialog";
 import { ProductEditor } from "./RetailProductEditor";
 import { useRetailInventoryState } from "./useRetailInventoryState";
-import { RetailInventorySection2, RetailInventorySection3, RetailInventorySection4 } from "./RetailInventorySection";
-import { RetailInventorySection1 } from "./RetailInventorySection1";
-import { RetailInventorySection5 } from "./RetailInventorySection5";
+import { RetailInventorySection, RetailInventorySection2, RetailInventorySection3, RetailInventorySection4 } from "./RetailInventorySection";
+import { RetailStockByColorSizeCard } from "./RetailStockByColorSizeCard";
+import { RetailInventoryCategoryBrands } from "./RetailInventoryCategoryBrands";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { visibleVariants } from "./RetailCatalogList";
+import type { RetailPhotoStatus } from "./retailInventoryTypes";
 
 export default function RetailInventory() {
   const {
     actionDialogs,
     brands,
     bulkBar,
+    bulkSelecting,
     catalogFailed,
     catalogFilters,
     catalogPage,
@@ -38,10 +42,12 @@ export default function RetailInventory() {
     navigationLoading,
     openEditor,
     page,
+    photoStatus,
     products,
     recordChanges,
     retailEnabled,
     search,
+    selectAllMatching,
     selected,
     selectedCategory,
     selectedLocation,
@@ -52,6 +58,7 @@ export default function RetailInventory() {
     setExpandedBrandKey,
     setLocationId,
     setPage,
+    setPhotoStatus,
     setProductActive,
     setSearch,
     setSelected,
@@ -59,6 +66,7 @@ export default function RetailInventory() {
     setSize,
     setStockStatus,
     setSupplierImportOpen,
+    setViewAll,
     showArchived,
     size,
     sizes,
@@ -66,6 +74,7 @@ export default function RetailInventory() {
     supplierImportOpen,
     toggleVariant,
     toggleVariants,
+    viewAll,
   } = useRetailInventoryState();
 
   if (!retailEnabled) {
@@ -94,7 +103,7 @@ export default function RetailInventory() {
       );
     }
     return (
-      <RetailInventorySection1
+      <RetailStockByColorSizeCard
         detailProduct={detailProduct}
         recordChanges={recordChanges}
         setEditingProduct={setEditingProduct}
@@ -119,10 +128,24 @@ export default function RetailInventory() {
   return (
     <div className="mx-auto max-w-[1700px] space-y-6 p-4 pb-24 md:p-6 md:pb-24">
       <PageHeader
-        title="Retail Inventory"
+        title={viewAll ? "All Retail Products" : "Retail Inventory"}
         subtitle="Browse and manage retail products, variants, and stock."
         icon={<Boxes className="h-6 w-6" />}
       >
+        <Button
+          variant="outline"
+          onClick={() => {
+            setViewAll(!viewAll);
+            setCategoryKey(null);
+            setExpandedBrandKey(null);
+            setPhotoStatus("all");
+            setSelected(new Set());
+            setPage(1);
+          }}
+        >
+          {viewAll ? <ArrowLeft className="mr-2 h-4 w-4" /> : <Boxes className="mr-2 h-4 w-4" />}
+          {viewAll ? "Browse categories" : "View All"}
+        </Button>
         {/* Create Only cannot import stock; View Only sees it disabled. */}
         {!recordChanges.isCreateOnly && (
           <Button
@@ -170,6 +193,7 @@ export default function RetailInventory() {
           size="sm"
           onClick={() => {
             setLocationId("");
+            setViewAll(false);
             setCategoryKey(null);
             setExpandedBrandKey(null);
             setSelected(new Set());
@@ -184,6 +208,7 @@ export default function RetailInventory() {
               variant={!categoryKey ? "secondary" : "ghost"}
               size="sm"
               onClick={() => {
+                setViewAll(false);
                 setCategoryKey(null);
                 setExpandedBrandKey(null);
                 setSelected(new Set());
@@ -204,7 +229,55 @@ export default function RetailInventory() {
         )}
       </nav>
 
-      {!locationId ? (
+      {viewAll ? (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3">
+            <Select value={photoStatus} onValueChange={(value) => setPhotoStatus(value as RetailPhotoStatus)}>
+              <SelectTrigger className="w-full sm:w-48" aria-label="Filter by photo">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All photos</SelectItem>
+                <SelectItem value="with">With photo</SelectItem>
+                <SelectItem value="without">No photo</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              disabled={isLoading || catalogFailed || bulkSelecting || !products.length}
+              onClick={() => toggleVariants(products.flatMap((product) => visibleVariants(product, catalogFilters).map((variant) => variant.id)), true)}
+            >
+              Select current page
+            </Button>
+            <Button
+              variant="outline"
+              disabled={isLoading || catalogFailed || bulkSelecting || !products.length}
+              onClick={() => void selectAllMatching()}
+            >
+              {bulkSelecting ? "Selecting…" : "Select all matching"}
+            </Button>
+            <span className="text-sm text-muted-foreground">{selected.size} variants selected · Up to 500 per print job</span>
+          </div>
+          <RetailInventorySection
+            catalogFailed={catalogFailed}
+            catalogFilters={catalogFilters}
+            catalogPage={catalogPage}
+            handleVariantAction={handleVariantAction}
+            isLoading={isLoading}
+            navigate={navigate}
+            openEditor={openEditor}
+            page={page}
+            products={products}
+            recordChanges={recordChanges}
+            selected={selected}
+            setPage={setPage}
+            setProductActive={setProductActive}
+            toggleVariant={toggleVariant}
+            toggleVariants={toggleVariants}
+            showBrandHeadings
+          />
+        </section>
+      ) : !locationId ? (
         <RetailInventorySection3
           locations={locations}
           locationsLoading={locationsLoading}
@@ -228,7 +301,7 @@ export default function RetailInventory() {
           setSelected={setSelected}
         />
       ) : (
-        <RetailInventorySection5
+        <RetailInventoryCategoryBrands
           selectedCategory={selectedCategory}
           categoryKey={categoryKey}
           expandedBrandKey={expandedBrandKey}

@@ -19,11 +19,11 @@ import {
 import { emptyForm, fmt, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
 import {
   FactoryEmployeesDialogSection,
-  FactoryEmployeesDialogSection2,
-  FactoryEmployeesDialogSection3,
+  FactoryEmployeesRecalculateResultDialog,
+  FactoryEmployeesRecalculateConfirmDialog,
 } from "./FactoryEmployeesDialogSection";
-import { FactoryEmployeesSection1 } from "./FactoryEmployeesSection1";
-import { FactoryEmployeesSection2 } from "./FactoryEmployeesSection2";
+import { FactoryEmployeesToolbar } from "./FactoryEmployeesToolbar";
+import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
 
 export default function FactoryEmployees() {
   const {
@@ -178,7 +178,7 @@ export default function FactoryEmployees() {
         ]}
       />
 
-      <FactoryEmployeesSection1
+      <FactoryEmployeesToolbar
         search={search}
         setSearch={setSearch}
         statusFilter={statusFilter}
@@ -217,7 +217,7 @@ export default function FactoryEmployees() {
       />
 
       {/* Table */}
-      <FactoryEmployeesSection2
+      <FactoryEmployeesTable
         isLoading={isLoading}
         isError={isError}
         employeesData={employeesData}
@@ -267,14 +267,14 @@ export default function FactoryEmployees() {
       />
 
       {/* Recalculate Balances — Confirmation */}
-      <FactoryEmployeesDialogSection3
+      <FactoryEmployeesRecalculateConfirmDialog
         recalcConfirmOpen={recalcConfirmOpen}
         recalcMutation={recalcMutation}
         setRecalcConfirmOpen={setRecalcConfirmOpen}
       />
 
       {/* Recalculate Balances — Results */}
-      <FactoryEmployeesDialogSection2
+      <FactoryEmployeesRecalculateResultDialog
         recalcResult={recalcResult}
         recalcResultOpen={recalcResultOpen}
         setRecalcResultOpen={setRecalcResultOpen}

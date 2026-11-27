@@ -1,6 +1,6 @@
 /**
  * GET /api/factory/v5/stock-allocation, step 1 aggregation
- * (server/routes/factory/stock-allocation-v5/handleGetFactoryV5StockAllocationStep1.ts)
+ * (server/routes/factory/stock-allocation-v5/loadV5StockAllocation.ts)
  * against real rows in one rolled-back transaction per test.
  *
  * Pinned: stock, loading and per-container expected quantities per article;

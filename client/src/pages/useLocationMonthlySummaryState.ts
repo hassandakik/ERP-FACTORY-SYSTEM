@@ -1,3 +1,4 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./LocationMonthlySummary.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
@@ -5,12 +6,14 @@ import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
+import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useDateJump } from "@/hooks/use-date-jump";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import type { AuthMe } from "@shared/apiTypes";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
+
+const useView = scopedHistoryViewState("location-monthly");
 
 export interface MonthlyData {
   month: number;
@@ -102,10 +105,10 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
 
   const isAllLocationsMode = locationId === 0;
 
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_year"));
+  const [periodFilter, setPeriodFilter] = useView("periodFilter", () => getDefaultPeriodValue("this_year"));
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
-  const [selectedRowIndex, setSelectedRowIndex] = useState<number>(-1);
-  const [showAllMonths, setShowAllMonths] = useState(true);
+  const [selectedRowIndex, setSelectedRowIndex] = useView<number>("selectedRowIndex", -1);
+  const [showAllMonths, setShowAllMonths] = useView("showAllMonths", true);
   const tableScrollContainer = useRef<HTMLDivElement>(null);
 
   // Drill-down detail dialog state
@@ -211,7 +214,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     };
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [selectedRowIndex, visibleRows, isAllLocationsMode, handleMonthClick]);
+  }, [selectedRowIndex, visibleRows, isAllLocationsMode, handleMonthClick, setSelectedRowIndex]);
 
   useEffect(() => {
     if (selectedRowIndex < 0 || !tableScrollContainer.current) return;
@@ -232,7 +235,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
         }),
     });
     return () => clearCursorNav();
-  }, [clearCursorNav, registerCursorNav, selectedRowIndex, visibleRows]);
+  }, [clearCursorNav, registerCursorNav, selectedRowIndex, visibleRows, setSelectedRowIndex]);
   return {
     refetch,
     isError,

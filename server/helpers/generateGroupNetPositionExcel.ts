@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import ExcelJS from "exceljs";
 import type { GroupNetPositionSnapshot, GroupNetPositionCompany } from "./groupNetPosition";
@@ -13,7 +14,7 @@ const COLORS = {
   white: "FFFFFFFF",
 };
 
-const amountFormat = "#,##0.00;[Red]-#,##0.00";
+const amountFormat = excelNumberFormat("money", { currencyCode: "USD" }).replace(";-", ";[Red]-");
 
 function styleHeader(cell: ExcelJS.Cell, fill = COLORS.navy) {
   cell.font = { bold: true, color: { argb: COLORS.white } };

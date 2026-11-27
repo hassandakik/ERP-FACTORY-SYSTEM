@@ -3,10 +3,10 @@ import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { SafeStyle } from "@/components/SafeStyle";
 import { getPosInvoiceNativeZmwTotal, getPosInvoiceNativeZmwUnits } from "./posInvoiceZmwTotals";
 import Decimal from "decimal.js";
-import { InvoiceTemplateSection1 } from "./InvoiceTemplateSection1";
-import { InvoiceTemplateSection2, type InvoiceSaleItem, type InvoiceSale } from "./InvoiceTemplateSection2";
-export type { InvoiceSaleItem, InvoiceSale } from "./InvoiceTemplateSection2";
-import { InvoiceTemplateSection3 } from "./InvoiceTemplateSection3";
+import { InvoiceItemsHeader } from "./InvoiceItemsHeader";
+import { InvoiceItemsBody, type InvoiceSaleItem, type InvoiceSale } from "./InvoiceItemsBody";
+export type { InvoiceSaleItem, InvoiceSale } from "./InvoiceItemsBody";
+import { InvoiceItemsFooter } from "./InvoiceItemsFooter";
 
 export interface InvoiceTemplateProps {
   printRef: React.RefObject<HTMLDivElement | null>;
@@ -164,8 +164,8 @@ export function InvoiceTemplate({
             fontFamily: "Arial, Helvetica, sans-serif",
           }}
         >
-          <InvoiceTemplateSection1 hasLockedZmw={hasLockedZmw} />
-          <InvoiceTemplateSection2
+          <InvoiceItemsHeader hasLockedZmw={hasLockedZmw} />
+          <InvoiceItemsBody
             savedSale={savedSale}
             fmtPrint={fmtPrint}
             hasLockedZmw={hasLockedZmw}
@@ -174,11 +174,7 @@ export function InvoiceTemplate({
             nativeLineAmount={nativeLineAmount}
             fmtPrintCurrency={fmtPrintCurrency}
           />
-          <InvoiceTemplateSection3
-            fmtPrint={fmtPrint}
-            savedSale={savedSale}
-            formattedInvoiceTotal={formattedInvoiceTotal}
-          />
+          <InvoiceItemsFooter fmtPrint={fmtPrint} savedSale={savedSale} formattedInvoiceTotal={formattedInvoiceTotal} />
         </table>
 
         {/* Total Paid */}

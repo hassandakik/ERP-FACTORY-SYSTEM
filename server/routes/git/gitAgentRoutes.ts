@@ -14,7 +14,12 @@ import { sql } from "drizzle-orm";
 import { resultRows } from "../../lib/queryResult";
 import { parseMoneyInput } from "../../lib/money";
 import { sqlArray } from "../../lib/sqlArray";
-import { registerGitAgentRoutesStep1, pathCompanyId, agentParams, idOrText } from "./registerGitAgentRoutesStep1";
+import {
+  registerGitAgentNoteAdjustmentRoutes,
+  pathCompanyId,
+  agentParams,
+  idOrText,
+} from "./registerGitAgentNoteAdjustmentRoutes";
 
 const setAllPrepaidInput = {
   params: agentParams,
@@ -34,7 +39,7 @@ const replacePrepaidInput = {
 } satisfies RequestSchemas;
 
 export function registerGitAgentRoutes(app: Express) {
-  registerGitAgentRoutesStep1(app);
+  registerGitAgentNoteAdjustmentRoutes(app);
 
   // ── Agent prepaid transit designations ─────────────────────────────────────
   // Containers in transit that have been paid in advance for this agent.

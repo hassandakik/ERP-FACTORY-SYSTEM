@@ -1,18 +1,18 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import {
-  targetScopeGuardStep1,
+  snapshotTargetScopeGuard,
   positiveScopeId,
   type FactoryBilingualSnapshotScope,
   type FactoryBilingualSnapshotTarget,
-} from "./targetScopeGuardStep1";
+} from "./snapshotTargetScopeGuard";
 import {
   FACTORY_BILINGUAL_SNAPSHOT_TARGETS,
   assertIdentifier,
   referencedTables,
 } from "./factoryBilingualSnapshotServiceHelpers";
 export { FACTORY_BILINGUAL_SNAPSHOT_TARGETS } from "./factoryBilingualSnapshotServiceHelpers";
-export type { FactoryBilingualSnapshotScope, FactoryBilingualSnapshotTarget } from "./targetScopeGuardStep1";
+export type { FactoryBilingualSnapshotScope, FactoryBilingualSnapshotTarget } from "./snapshotTargetScopeGuard";
 
 export interface FactoryBilingualSnapshotPlanRow {
   table: string;
@@ -137,7 +137,7 @@ function targetScopeGuard(
   item: FactoryBilingualSnapshotTarget,
   scope: FactoryBilingualSnapshotScope | undefined
 ): SQL | null {
-  return targetScopeGuardStep1(scope, item);
+  return snapshotTargetScopeGuard(scope, item);
 }
 
 export async function buildFactoryBilingualSnapshotPlan(

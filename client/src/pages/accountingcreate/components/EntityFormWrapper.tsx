@@ -13,7 +13,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { AccountingFormValues, EntityType } from "../types";
-import { entityConfig, getDefaultValues } from "../utils";
+import { buildMasterDataCreatePayload, entityConfig, getDefaultValues } from "../utils";
 import { LocationForm } from "./LocationForm";
 import { LedgerAccountForm } from "./LedgerAccountForm";
 import { EmployeeForm } from "./EmployeeForm";
@@ -43,18 +43,8 @@ function EntityFormWrapper({
 
   const createMutation = useMutation({
     mutationFn: async (data: AccountingFormValues) => {
-      // Always submit against the selected company; location routes enforce the session company too.
       if (!selectedCompany?.id) throw new Error("No company selected");
-      const payload = {
-        ...data,
-        companyId: selectedCompany.id,
-        ...(entityType === "stockGroup"
-          ? { name: String(data.name || "").trim(), code: String(data.name || "").trim() }
-          : {}),
-        ...(entityType === "stockItem"
-          ? { openingQty: "0", openingRate: "0", openingValue: "0", reorderLevel: "0" }
-          : {}),
-      };
+      const payload = buildMasterDataCreatePayload(entityType, data, selectedCompany.id);
       const res = await modeApiRequest("POST", config.endpoint, payload);
       return await res.json();
     },

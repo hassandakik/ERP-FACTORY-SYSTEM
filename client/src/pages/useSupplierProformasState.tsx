@@ -3,8 +3,8 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Save, X } from "lucide-react";
-import { calculateLineTotal, useSupplierProformasStatePart1 } from "./useSupplierProformasStatePart1";
-import { useSupplierProformasStatePart2 } from "./useSupplierProformasStatePart2";
+import { calculateLineTotal, useSupplierProformasData } from "./useSupplierProformasData";
+import { useSupplierProformasImportExport } from "./useSupplierProformasImportExport";
 
 export function useSupplierProformasState() {
   const {
@@ -58,8 +58,8 @@ export function useSupplierProformasState() {
     supplierId,
     toast,
     updateLineMutation,
-  } = useSupplierProformasStatePart1();
-  const { downloadTemplate, exportProformaExcel, handleFileImport, startEdit } = useSupplierProformasStatePart2({
+  } = useSupplierProformasData();
+  const { downloadTemplate, exportProformaExcel, handleFileImport, startEdit } = useSupplierProformasImportExport({
     importTarget,
     selectedProformaId,
     setEditLineData,

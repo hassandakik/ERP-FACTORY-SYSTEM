@@ -12,10 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import type { CashAccount, Contract, Payment } from "../types";
 import { useApiBase } from "../shared";
-import { GuaranteeFormSection1 } from "./GuaranteeFormSection1";
-import { GuaranteeFormSection2 } from "./GuaranteeFormSection2";
-import { GuaranteeFormSection3 } from "./GuaranteeFormSection3";
-import { GuaranteeFormSection4 } from "./GuaranteeFormSection4";
+import { GuaranteeSummary } from "./GuaranteeSummary";
+import { GuaranteePostToStatement } from "./GuaranteePostToStatement";
+import { GuaranteeMoveToCash } from "./GuaranteeMoveToCash";
+import { GuaranteeApplyAsRent } from "./GuaranteeApplyAsRent";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
@@ -160,7 +160,7 @@ function GuaranteeForm({
   return (
     <div className="space-y-4 pt-3">
       {/* Info bar */}
-      <GuaranteeFormSection1
+      <GuaranteeSummary
         contract={contract}
         resetGuarantee={resetGuarantee}
         testIdPrefix={testIdPrefix}
@@ -171,7 +171,7 @@ function GuaranteeForm({
       />
 
       {/* ── Section 1: Post to Statement ── */}
-      <GuaranteeFormSection2
+      <GuaranteePostToStatement
         tenantPays={tenantPays}
         postAmount={postAmount}
         setPostAmount={setPostAmount}
@@ -187,7 +187,7 @@ function GuaranteeForm({
       />
 
       {/* ── Section 2: Move to Cash ── */}
-      <GuaranteeFormSection3
+      <GuaranteeMoveToCash
         tenantPays={tenantPays}
         moveAmount={moveAmount}
         setMoveAmount={setMoveAmount}
@@ -203,7 +203,7 @@ function GuaranteeForm({
       />
 
       {/* ── Section 3: Apply as Rent ── */}
-      <GuaranteeFormSection4
+      <GuaranteeApplyAsRent
         remainingForRent={remainingForRent}
         contract={contract}
         tenantPays={tenantPays}

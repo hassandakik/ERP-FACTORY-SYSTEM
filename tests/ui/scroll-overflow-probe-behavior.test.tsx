@@ -130,6 +130,32 @@ describe("useScrollOverflowProbe", () => {
     expect(observed.has(late)).toBe(false);
   });
 
+  it("does not rescan the entire workspace when unrelated table rows change", async () => {
+    const { getByTestId, rerender } = render(
+      <Probe>
+        {strip("tabs")}
+        <div data-testid="rows" />
+      </Probe>
+    );
+    const root = getByTestId("tabs").parentElement!;
+    const scan = vi.spyOn(root, "querySelectorAll");
+
+    rerender(
+      <Probe>
+        {strip("tabs")}
+        <div data-testid="rows">
+          <div>New row</div>
+          {strip("nested-tabs")}
+        </div>
+      </Probe>
+    );
+    await act(async () => {});
+
+    expect(scan).not.toHaveBeenCalled();
+    expect(observed.has(getByTestId("nested-tabs"))).toBe(true);
+    scan.mockRestore();
+  });
+
   it("waits for a root that is not mounted yet", () => {
     vi.useFakeTimers();
     function LateRoot() {

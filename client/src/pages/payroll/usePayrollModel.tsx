@@ -1,11 +1,11 @@
 import { cleanTxnDesc } from "./payrollUtils";
-import { usePayrollModelPart3 } from "./usePayrollModelPart3";
-import { usePayrollModelPart4 } from "./usePayrollModelPart4";
-import { usePayrollModelPart5 } from "./usePayrollModelPart5";
-import { usePayrollModelPart6 } from "./usePayrollModelPart6";
+import { usePayrollBulkActions } from "./usePayrollBulkActions";
+import { usePayrollEmployeeEditing } from "./usePayrollEmployeeEditing";
+import { usePayrollWorkerDeduction } from "./usePayrollWorkerDeduction";
+import { usePayrollBaseModel } from "./usePayrollBaseModel";
 
 export function usePayrollModel() {
-  const step1Result = usePayrollModelPart6();
+  const baseModel = usePayrollBaseModel();
   const {
     allCompanyLocations,
     assertCanChangeRecords,
@@ -100,7 +100,7 @@ export function usePayrollModel() {
     handleDeposit,
     handleWithdrawal,
     withdrawalMutation,
-  } = step1Result;
+  } = baseModel;
   const {
     bulkBonusMutation,
     bulkDepositMutation,
@@ -112,7 +112,7 @@ export function usePayrollModel() {
     saveBonusToPending,
     submitSmartBonus,
     validSelectedEmployees,
-  } = usePayrollModelPart3({
+  } = usePayrollBulkActions({
     allCompanyLocations,
     assertCanChangeRecords,
     balesRows,
@@ -177,7 +177,7 @@ export function usePayrollModel() {
     removeWorkerFromGroupMutation,
     removeWorkerFromWorkerGroupMutation,
     updateWorkerMutation,
-  } = usePayrollModelPart4({
+  } = usePayrollEmployeeEditing({
     assertCanChangeRecords,
     bulkBonusAmounts,
     bulkBonusAutoEnd,
@@ -221,7 +221,7 @@ export function usePayrollModel() {
     showError,
     toast,
   });
-  const { workerDeductionMutation } = usePayrollModelPart5({
+  const { workerDeductionMutation } = usePayrollWorkerDeduction({
     assertCanChangeRecords,
     modeApiRequest,
     setWorkerDeductionAmount,

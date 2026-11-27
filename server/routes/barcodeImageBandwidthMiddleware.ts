@@ -50,6 +50,27 @@ function cachedBarcode(key: string): BarcodeImage | undefined {
   return image;
 }
 
+/** The same cached Code 128 SVG used for individual and bulk barcode labels. */
+export async function renderBarcodeSvg(code: string): Promise<string> {
+  const text = code.trim();
+  if (!text || text.length > 128) throw new Error("Invalid barcode length");
+  const key = `svg:${text}`;
+  const cached = cachedBarcode(key);
+  if (cached && typeof cached.body === "string") return cached.body;
+  const renderer = await getBwipjs();
+  const svg = renderer.toSVG({
+    bcid: "code128",
+    text,
+    scale: 3,
+    height: 10,
+    includetext: false,
+    textxalign: "center",
+    barcolor: "000000",
+  });
+  rememberBarcode(key, { contentType: "image/svg+xml; charset=utf-8", body: svg, profile: "barcode-svg" });
+  return svg;
+}
+
 function sendBarcode(req: import("express").Request, res: import("express").Response, image: BarcodeImage) {
   res.setHeader("Content-Type", image.contentType);
   res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
@@ -96,15 +117,7 @@ export function registerBarcodeImageBandwidthMiddleware(app: Express): void {
       let image: BarcodeImage;
 
       if (useSvg) {
-        const svg = bwipjs.toSVG({
-          bcid: "code128",
-          text: code,
-          scale: 3,
-          height: 10,
-          includetext: false,
-          textxalign: "center",
-          barcolor: "000000",
-        });
+        const svg = await renderBarcodeSvg(code);
         image = rememberBarcode(cacheKey, {
           contentType: "image/svg+xml; charset=utf-8",
           body: svg,

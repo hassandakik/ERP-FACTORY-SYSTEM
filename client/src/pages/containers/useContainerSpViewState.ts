@@ -5,8 +5,8 @@ import {
   type OperationalExcelSheet,
 } from "@/lib/operationalExcelExport";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
-import { useContainerSpViewStatePart1, type ContainerSpViewProps } from "./useContainerSpViewStatePart1";
-export type { ContainerSpViewProps } from "./useContainerSpViewStatePart1";
+import { useContainerSpViewControls, type ContainerSpViewProps } from "./useContainerSpViewControls";
+export type { ContainerSpViewProps } from "./useContainerSpViewControls";
 
 export function useContainerSpViewState({
   spContainersList,
@@ -39,7 +39,7 @@ export function useContainerSpViewState({
     totalValue,
     supplierNames,
     filtered,
-  } = useContainerSpViewStatePart1({ spContainersList, allContainers, suppliers, searchTerm });
+  } = useContainerSpViewControls({ spContainersList, allContainers, suppliers, searchTerm });
 
   const exportContainers = async (full: boolean) => {
     try {

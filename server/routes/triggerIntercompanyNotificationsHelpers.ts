@@ -13,10 +13,7 @@ import {
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-import {
-  registerIntercompanyNotificationRoutesPart1Step1,
-  linkFields,
-} from "./registerIntercompanyNotificationRoutesPart1Step1";
+import { registerIntercompanyLinkListCreateRoutes, linkFields } from "./registerIntercompanyLinkListCreateRoutes";
 
 const linkParams = z.strictObject({ id: stringParam });
 
@@ -32,8 +29,8 @@ const deleteLinkInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
-export function registerIntercompanyNotificationRoutesPart1(app: Express) {
-  registerIntercompanyNotificationRoutesPart1Step1(app);
+export function registerIntercompanyLinkRoutes(app: Express) {
+  registerIntercompanyLinkListCreateRoutes(app);
 
   // ── PUT /api/intercompany-links/:id ─────────────────────────────────────────
   app.put(

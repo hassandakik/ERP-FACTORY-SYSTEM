@@ -1,6 +1,6 @@
 /**
  * Silent transfer template and parse routes
- * (server/routes/import/registerSilentTransferRoutesPart1.ts): request
+ * (server/routes/import/registerSilentTransferUploadRoutes.ts): request
  * validation, another company's location ids, empty sheets, and the three
  * output buckets (valid, warn, error) with duplicate, quantity, unknown
  * barcode, no-stock and short-stock rows. Rolled back per test.

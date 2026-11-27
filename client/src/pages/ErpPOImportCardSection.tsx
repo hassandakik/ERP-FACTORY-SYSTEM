@@ -8,6 +8,7 @@ import { FileSpreadsheet } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SupplierCombobox } from "./poimport/poImportShared";
 import { useErpPOImportState } from "./useErpPOImportState";
+import { getSheetImportCurrency } from "@shared/poImportCurrency";
 
 export function ErpPOImportCardSection({
   containerNumber,
@@ -156,6 +157,7 @@ export function ErpPOImportCardSection({
                   value={containerNumber}
                   onChange={(e) => {
                     setContainerNumber(e.target.value);
+                    setImportCurrency("");
                     setValidationResult(null);
                   }}
                   placeholder="CNTR-001"
@@ -194,7 +196,9 @@ export function ErpPOImportCardSection({
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    Applies to every line of this import. The spreadsheet must not state a different currency.
+                    {getSheetImportCurrency(selectedContainer?.items ?? []) === importCurrency && importCurrency
+                      ? "Invoice currency detected from the spreadsheet."
+                      : "Applies to every line of this import. The spreadsheet must not state a different currency."}
                   </p>
                 </div>
               )}

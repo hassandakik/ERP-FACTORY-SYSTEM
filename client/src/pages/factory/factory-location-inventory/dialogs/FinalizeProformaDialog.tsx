@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileText, X, Check } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { FinalizeProformaDialogSection1 } from "./FinalizeProformaDialogSection1";
+import { FinalizeProformaCustomerPicker } from "./FinalizeProformaCustomerPicker";
 
 export function FinalizeProformaDialog({
   bulkCreateMutation,
@@ -127,7 +127,7 @@ export function FinalizeProformaDialog({
                 Invoicing.
               </p>
             )}
-            <FinalizeProformaDialogSection1
+            <FinalizeProformaCustomerPicker
               showCreateCustomer={showCreateCustomer}
               newCustomerName={newCustomerName}
               setNewCustomerName={setNewCustomerName}

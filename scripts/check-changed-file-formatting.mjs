@@ -42,9 +42,8 @@ function resolveBase() {
 }
 
 const base = resolveBase();
-const changed = git(["diff", "--name-only", "--diff-filter=ACMR", base, "HEAD", "--", ...DIRECTORIES])
-  .split("\n")
-  .map((line) => line.trim())
+const changed = git(["diff", "--name-only", "-z", "--diff-filter=ACMR", base, "HEAD", "--", ...DIRECTORIES])
+  .split("\0")
   .filter((line) => line && EXTENSIONS.test(line));
 
 if (changed.length === 0) {

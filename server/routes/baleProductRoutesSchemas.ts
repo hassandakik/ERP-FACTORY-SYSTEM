@@ -1,6 +1,6 @@
 /**
  * Request schemas for the bale-product catalog and pending-barcode write
- * routes in baleProductRoutes.ts and registerBaleProductRoutesPart1.ts. The handlers still run their own
+ * routes in baleProductRoutes.ts and registerBaleProductCatalogRoutes.ts. The handlers still run their own
  * shared/schema insert parses (which supply the business messages); these
  * schemas only fix the accepted shape and reject unknown fields.
  */

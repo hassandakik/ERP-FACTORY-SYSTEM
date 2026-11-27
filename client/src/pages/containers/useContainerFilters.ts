@@ -1,27 +1,29 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
-import { useState } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
 import type { Container } from "@shared/schema";
 import type { SoldContainer } from "./types";
 
+const useView = scopedHistoryViewState("erp-containers");
+
 export function useContainerFilters(allContainers: Container[], soldContainers: SoldContainer[]) {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [soldSearchTerm, setSoldSearchTerm] = useState("");
-  const [otwSearchTerm, setOtwSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useView("searchTerm", "");
+  const [soldSearchTerm, setSoldSearchTerm] = useView("soldSearchTerm", "");
+  const [otwSearchTerm, setOtwSearchTerm] = useView("otwSearchTerm", "");
   const debouncedSearch = useDebounce(searchTerm, 300);
   const debouncedSoldSearch = useDebounce(soldSearchTerm, 300);
   const debouncedOtwSearch = useDebounce(otwSearchTerm, 300);
-  const [statusFilter, setStatusFilter] = useState("OTW");
-  const [supplierFilter, setSupplierFilter] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useView("statusFilter", "OTW");
+  const [supplierFilter, setSupplierFilter] = useView<string[]>("supplierFilter", []);
   // OTW Tracking filters
-  const [otwLocationFilter, setOtwLocationFilter] = useState("ALL");
-  const [otwSupplierFilter, setOtwSupplierFilter] = useState<string[]>([]);
-  const [otwAgentFilter, setOtwAgentFilter] = useState("ALL");
-  const [otwTransporterFilter, setOtwTransporterFilter] = useState("ALL");
-  const [otwTruckFilter, setOtwTruckFilter] = useState("ALL");
-  const [otwDocReceivedFilter, setOtwDocReceivedFilter] = useState("ALL");
-  const [otwFreightStatusFilter, setOtwFreightStatusFilter] = useState("ALL");
-  const [otwNotesFilter, setOtwNotesFilter] = useState("ALL");
+  const [otwLocationFilter, setOtwLocationFilter] = useView("otwLocationFilter", "ALL");
+  const [otwSupplierFilter, setOtwSupplierFilter] = useView<string[]>("otwSupplierFilter", []);
+  const [otwAgentFilter, setOtwAgentFilter] = useView("otwAgentFilter", "ALL");
+  const [otwTransporterFilter, setOtwTransporterFilter] = useView("otwTransporterFilter", "ALL");
+  const [otwTruckFilter, setOtwTruckFilter] = useView("otwTruckFilter", "ALL");
+  const [otwDocReceivedFilter, setOtwDocReceivedFilter] = useView("otwDocReceivedFilter", "ALL");
+  const [otwFreightStatusFilter, setOtwFreightStatusFilter] = useView("otwFreightStatusFilter", "ALL");
+  const [otwNotesFilter, setOtwNotesFilter] = useView("otwNotesFilter", "ALL");
 
   const clearFilters = async () => {
     setStatusFilter("OTW");

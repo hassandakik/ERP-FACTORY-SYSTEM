@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Database } from "../../db";
 import { toArrayBuffer } from "../../lib/bufferCompatibility";
@@ -12,10 +13,26 @@ import fs from "fs";
 import ExcelJS from "exceljs";
 import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
 import { getProductionBonusTotalsForPayrollIds } from "../../services/payroll/productionBonusPayrollService";
-import { registerFactoryPayrollExportRoutesPart1, money, auditExport } from "./registerFactoryPayrollExportRoutesPart1";
+import { registerFactoryPayrollPdfExportRoutes, money, auditExport } from "./registerFactoryPayrollPdfExportRoutes";
+
+function formatPayrollSummary(summarySheet: import("exceljs").Worksheet): void {
+  ["base", "bale", "kg", "ot", "productionBonus", "otherBonus", "deduct", "advance", "net"].forEach((key) => {
+    summarySheet.getColumn(key).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+  });
+  summarySheet.getColumn("kgProcessed").numFmt = excelNumberFormat("weight");
+  for (const key of ["presentDays", "absentDays"]) {
+    summarySheet.getColumn(key).numFmt = excelNumberFormat("decimal", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 2,
+    });
+  }
+  for (const key of ["totalDays", "balesCount"]) {
+    summarySheet.getColumn(key).numFmt = excelNumberFormat("count");
+  }
+}
 
 export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
-  registerFactoryPayrollExportRoutesPart1(app, requireAuth, db);
+  registerFactoryPayrollPdfExportRoutes(app, requireAuth, db);
 
   app.post(
     "/api/factory/payroll/export-excel",
@@ -157,22 +174,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
             status: p.status,
           });
         }
-        [
-          "base",
-          "bale",
-          "kg",
-          "ot",
-          "productionBonus",
-          "otherBonus",
-          "deduct",
-          "advance",
-          "net",
-          "kgProcessed",
-          "presentDays",
-          "absentDays",
-        ].forEach((key) => {
-          summarySheet.getColumn(key).numFmt = "#,##0.00";
-        });
+        formatPayrollSummary(summarySheet);
 
         const DETAILS_COLS = 12;
         const detailsSheet = workbook.addWorksheet("Worker Details");
@@ -232,7 +234,9 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           });
         }
         ["baseSalary", "perBaleRate", "perKgRate", "overtimeRate"].forEach((key) => {
-          detailsSheet.getColumn(key).numFmt = "#,##0.00";
+          detailsSheet.getColumn(key).numFmt = excelNumberFormat(key === "baseSalary" ? "money" : "unit-price", {
+            currencyCode: "USD",
+          });
         });
 
         styleUniversalFinancialWorkbook(workbook, [

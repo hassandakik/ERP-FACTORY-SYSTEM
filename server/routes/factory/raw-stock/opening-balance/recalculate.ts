@@ -12,7 +12,7 @@ import { validateRequest } from "../../../../lib/validateRequest";
 import { recalculateBaleCostsInput, recalculateUsedInput } from "../rawStockWriteRouteSchemas";
 import { checkFactoryAdmin } from "../../_helpers";
 import { FACTORY_BALE_RECOST_MOVED_MESSAGE, planBaleRecost } from "../../../../services/factory/baleRecost";
-import { handlePostFactoryRawStockRecalculateUsedStep1 } from "./handlePostFactoryRawStockRecalculateUsedStep1";
+import { recalculateOpeningBalanceUsedKg } from "./recalculateOpeningBalanceUsedKg";
 
 export function registerRawStockRecalculateUsedRoutes(app: Express) {
   // Recalculate usedKg for all factory_raw_stock records based on ACTIVE (non-deleted) mix batch sources.
@@ -24,7 +24,7 @@ export function registerRawStockRecalculateUsedRoutes(app: Express) {
     requireAuth,
     validateRequest(recalculateUsedInput),
     async (req: Request, res: Response) => {
-      return await handlePostFactoryRawStockRecalculateUsedStep1(req, res);
+      return await recalculateOpeningBalanceUsedKg(req, res);
     }
   );
 

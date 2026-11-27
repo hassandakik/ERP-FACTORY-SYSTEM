@@ -4,6 +4,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { setAppTimezone, setFactoryAccountingModuleAccess } from "@/lib/queryClient";
 import { accessQueryPolicy, liveCountQueryPolicy, stableSettingsQueryPolicy } from "@/lib/queryPolicies";
 import { useToast } from "@/hooks/use-toast";
+import { isFactoryAccessDenied, shouldRetryFactoryAccess } from "./factoryAccessBootstrap";
 
 export interface FactoryAccess {
   fullAccess: boolean;
@@ -74,17 +75,20 @@ export function useAuthenticatedAppData({
     data: myAccess,
     isLoading: myAccessLoading,
     isError: myAccessError,
+    error: myAccessFailure,
+    refetch: refetchMyAccess,
   } = useQuery<FactoryAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompanyId),
     ...accessQueryPolicy,
     enabled: factoryBootstrapEnabled,
-    retry: 2,
+    retry: shouldRetryFactoryAccess,
   });
 
   const {
     data: myPermissions = [],
     isFetched: myPermissionsFetched,
     isError: myPermissionsError,
+    refetch: refetchMyPermissions,
   } = useQuery<Array<{ featureKey: string; enabled: boolean }>>({
     queryKey: companyQueryKey("/api/my-permissions", selectedCompanyId),
     ...accessQueryPolicy,
@@ -129,6 +133,10 @@ export function useAuthenticatedAppData({
     myAccess,
     myAccessLoading: myAccessLoading || (factoryBootstrapEnabled && !accountingPermissionReady),
     myAccessError: myAccessError || myPermissionsError,
+    myAccessDenied: factoryBootstrapEnabled && isFactoryAccessDenied(myAccessFailure),
+    retryFactoryAccess: async () => {
+      await Promise.all([refetchMyAccess(), ...(!privilegedAccountingRole ? [refetchMyPermissions()] : [])]);
+    },
     factorySettings,
   };
 }

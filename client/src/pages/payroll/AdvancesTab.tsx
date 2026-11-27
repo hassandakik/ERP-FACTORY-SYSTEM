@@ -12,8 +12,8 @@ import {
   AdvancesTabTabsContentSection2,
 } from "./AdvancesTabDialogSection";
 import { isPayrollAdvancesTab, usePayrollAdvancesTab } from "./payrollTabs";
-import { AdvancesTabSection1 } from "./AdvancesTabSection1";
-import { AdvancesTabSection2 } from "./AdvancesTabSection2";
+import { AdvanceTableRow } from "./AdvanceTableRow";
+import { RecordRepaymentDialog } from "./RecordRepaymentDialog";
 
 export function AdvancesTab(props: AdvancesTabProps) {
   const {
@@ -71,7 +71,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
 
   const renderAdvanceRows = (rows: SalaryAdvance[]) =>
     rows.map((advance) => (
-      <AdvancesTabSection1
+      <AdvanceTableRow
         key={advance.id}
         advance={advance}
         formatDisplayDate={formatDisplayDate}
@@ -254,7 +254,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
       />
 
       {/* ── Record Repayment Dialog ── */}
-      <AdvancesTabSection2
+      <RecordRepaymentDialog
         deductionDialogOpen={deductionDialogOpen}
         setDeductionDialogOpen={setDeductionDialogOpen}
         selectedAdvance={selectedAdvance}

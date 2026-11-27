@@ -4,10 +4,10 @@ import { useReactToPrint } from "react-to-print";
 import type { VouchersProps } from "./vouchersPageSupport";
 import { exportVoucherHelper } from "@/pages/vouchers/voucherActions";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
-import { useVouchersModelPart1 } from "./useVouchersModelPart1";
+import { useVouchersEntryState } from "./useVouchersEntryState";
 
 export function useVouchersModel({ posUser }: { posUser: VouchersProps["posUser"] }) {
-  const step1Result = useVouchersModelPart1(posUser);
+  const vouchersEntryState = useVouchersEntryState(posUser);
   const {
     f,
     paymentAccountType,
@@ -37,7 +37,7 @@ export function useVouchersModel({ posUser }: { posUser: VouchersProps["posUser"
     sendWaStatementMutation,
     handleOpenCreateAccountModal,
     handleAccountCreated,
-  } = step1Result;
+  } = vouchersEntryState;
 
   const restorePaymentDraft = () => {
     if (f.paymentDraft?.data) {

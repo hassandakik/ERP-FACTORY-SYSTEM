@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "./components/StatusBadge";
-import { AddItemDialogSection1, Field, type ProfitModel } from "./AddItemDialogSection1";
+import { AddItemDialogForm, Field, type ProfitModel } from "./AddItemDialogForm";
 
 export function SupplierProfitCheckDialogs({ model }: { model: ProfitModel }) {
   return (
@@ -24,7 +24,7 @@ function AddItemDialog({ model }: { model: ProfitModel }) {
     model.setNewItemDubaiPrice("");
     model.setNewItemAvgSell("");
   };
-  return <AddItemDialogSection1 model={model} reset={reset} />;
+  return <AddItemDialogForm model={model} reset={reset} />;
 }
 
 function ImportDialog({ model }: { model: ProfitModel }) {

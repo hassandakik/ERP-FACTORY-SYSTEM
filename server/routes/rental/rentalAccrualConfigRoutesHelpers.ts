@@ -9,7 +9,7 @@ import { rentalAutoTransferConfigs } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { deleteAutoTransferConfigInput } from "./rentalWriteRouteSchemas";
 
-export function registerRentalAccrualConfigRoutesStep4(app: Express, urlPrefix: string) {
+export function registerAutoTransferRuleDeleteRoutes(app: Express, urlPrefix: string) {
   // DELETE — remove a specific auto-transfer rule by ID
   app.delete(
     `${urlPrefix}/auto-transfer-config/:id`,

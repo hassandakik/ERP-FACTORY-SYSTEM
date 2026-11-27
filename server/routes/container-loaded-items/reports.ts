@@ -15,14 +15,14 @@ import { supplierContainerLoadedItems, supplierProformaLines, supplierProformas 
 import { verifyContainerOwnership } from "./_helpers";
 import { toMoney } from "../../lib/money";
 import { diff, times } from "./reportsTimes";
-import { registerContainerLoadedItemReportRoutesPart2 } from "./registerContainerLoadedItemReportRoutesPart2";
+import { registerContainerVerificationExportRoutes } from "./registerContainerVerificationExportRoutes";
 
 export function registerContainerLoadedItemReportRoutes(app: Express, requireAuth: RequestHandler) {
-  registerContainerLoadedItemReportRoutesPart1(app, requireAuth);
-  registerContainerLoadedItemReportRoutesPart2(app, requireAuth);
+  registerContainerVerificationSummaryRoutes(app, requireAuth);
+  registerContainerVerificationExportRoutes(app, requireAuth);
 }
 
-function registerContainerLoadedItemReportRoutesPart1(app: Express, requireAuth: RequestHandler) {
+function registerContainerVerificationSummaryRoutes(app: Express, requireAuth: RequestHandler) {
   app.get(
     "/api/suppliers/:supplierId/containers/:containerId/verification-summary",
     requireAuth,

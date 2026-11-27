@@ -19,7 +19,7 @@ import {
 import { Building2, Plus } from "lucide-react";
 import { RoleSummaryRow } from "./RoleSummaryRow";
 import { InlineRoleEditor } from "./InlineRoleEditor";
-import { PosInventoryCostAccessToggle } from "./PosInventoryCostAccessToggle";
+import { RoleAccessToggles } from "./RoleAccessToggles";
 import type { Company, Location, UserCompanyRole } from "@shared/schema";
 
 interface UserRolesCardProps {
@@ -165,11 +165,7 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
                 onDelete={() => setRoleToDelete(role)}
               />
 
-              {role.role === "POS" && Number(role.companyId) === Number(selectedCompany?.id) && (
-                <div className="mt-2">
-                  <PosInventoryCostAccessToggle userId={userId} companyId={Number(role.companyId)} />
-                </div>
-              )}
+              <RoleAccessToggles role={role} userId={userId} selectedCompanyId={selectedCompany?.id} />
 
               {activeEditorRoleId === role.id && (
                 <div className="mt-2">

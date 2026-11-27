@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { normalizeGroundScanReference } from "@shared/groundScanReference";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
@@ -10,6 +11,13 @@ import {
   clearGroundScanInput,
   resolveScanLocation,
 } from "./factoryGroundScanRoutesHelpers";
+import {
+  findGroundScanByReference,
+  insertBulkGroundScanItem,
+  insertGroundScanItem,
+  listLatestGroundScanItems,
+  type BulkGroundScanScope,
+} from "./factoryGroundScanQueries";
 
 export function registerFactoryGroundScanRoutes(app: Express) {
   app.get(
@@ -22,84 +30,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         const location = await resolveScanLocation(companyId, req.query.locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
         const { locVal } = location;
-        // Scan rows are permanent verification evidence, not the source of truth
-        // for stock state. Resolve the current bale and its live outbound order
-        // each read so loading, sale, return, dispatch and deletion show without rescanning.
-        // Keep the snapshot only for legacy label-only scans with no factory_bales row.
-        const query = `
-        WITH scoped_scans AS (
-          SELECT g.*, ROW_NUMBER() OVER (
-            PARTITION BY UPPER(BTRIM(g.reference_number))
-            ORDER BY g.scanned_at DESC, g.id DESC
-          ) AS scan_rank
-          FROM factory_ground_scan_items g
-          WHERE g.company_id = $1
-            AND ${locVal === null ? "TRUE" : "g.location_id = $2"}
-        )
-        SELECT g.id, g.company_id, g.location_id, g.reference_number,
-               COALESCE(NULLIF(bp.article_code, ''), NULLIF(fb.article_code, ''), g.article_code) AS article_code,
-               COALESCE(NULLIF(fb.product_name, ''), NULLIF(g.product_name, ''), bp.name) AS product_name,
-               COALESCE(fb.weight_kg, g.weight_kg) AS weight_kg,
-               CASE
-                 WHEN fb.deleted_at IS NOT NULL THEN 'DELETED'
-                 WHEN fb.status IN ('DELETED', 'REMOVED') THEN fb.status
-                 WHEN fb.status = 'IN_STOCK' AND active_order.status IN ('FINALIZED', 'DISPATCHED', 'SOLD')
-                   THEN 'SOLD'
-                 WHEN fb.status IN ('IN_STOCK', 'RESERVED_FOR_ORDER')
-                   AND planner_container.lifecycle_status IN ('LOADING', 'LOADED', 'SHIPPED', 'ARRIVED', 'DELIVERED')
-                   THEN planner_container.lifecycle_status
-                 WHEN fb.status IN ('IN_STOCK', 'RESERVED_FOR_ORDER') AND active_order.status = 'LOADING'
-                   THEN 'LOADING'
-                 WHEN fb.status = 'IN_STOCK' AND active_order.status IN ('PENDING_VERIFICATION', 'VERIFIED')
-                   THEN 'RESERVED_FOR_ORDER'
-                 ELSE COALESCE(fb.status, g.status)
-               END AS status,
-               (fb.id IS NOT NULL
-                 AND fb.deleted_at IS NULL
-                 AND fb.status IN ('IN_STOCK', 'RESERVED_FOR_ORDER')
-                 AND (active_order.status = 'LOADING'
-                   OR planner_container.lifecycle_status IN ('LOADING', 'LOADED'))) AS is_in_loading_order,
-               g.scanned_at, g.scanned_by_user_id,
-               fb.stock_entry_date::text AS date_bale_produced,
-               fb.worker_name
-          FROM scoped_scans g
-          LEFT JOIN factory_bales fb
-            ON fb.reference_number = g.reference_number
-           AND fb.company_id = g.company_id::integer
-          LEFT JOIN bale_products bp
-            ON bp.id = fb.product_id
-           AND bp.company_id = g.company_id::integer
-          LEFT JOIN LATERAL (
-            SELECT co.status
-              FROM customer_order_bales cob
-              JOIN customer_orders co ON co.id = cob.order_id
-             WHERE cob.bale_id = fb.id
-               AND co.company_id = fb.company_id
-               AND co.deleted_at IS NULL
-               AND co.status IN ('LOADING', 'PENDING_VERIFICATION', 'VERIFIED', 'FINALIZED', 'DISPATCHED', 'SOLD')
-             ORDER BY CASE co.status
-               WHEN 'FINALIZED' THEN 0
-               WHEN 'SOLD' THEN 1
-               WHEN 'DISPATCHED' THEN 2
-               WHEN 'VERIFIED' THEN 3
-               WHEN 'PENDING_VERIFICATION' THEN 4
-               WHEN 'LOADING' THEN 5
-               ELSE 9 END
-             LIMIT 1
-          ) active_order ON TRUE
-          LEFT JOIN LATERAL (
-            SELECT cpc.lifecycle_status
-            FROM factory_container_plan_bales cpb
-            JOIN factory_container_plan_containers cpc ON cpc.id = cpb.plan_container_id
-            WHERE cpb.bale_id = fb.id
-              AND cpb.company_id = fb.company_id
-              AND cpc.company_id = fb.company_id
-            LIMIT 1
-          ) planner_container ON TRUE
-         WHERE g.scan_rank = 1
-         ORDER BY g.scanned_at DESC, g.id DESC
-      `;
-        const result = await pool.query(query, locVal === null ? [companyId] : [companyId, locVal]);
+        const result = await listLatestGroundScanItems(companyId, locVal);
         return res.json(result.rows);
       } catch (e: unknown) {
         return res.status(500).json({ message: getErrorMessage(e) });
@@ -116,42 +47,24 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const userId = req.session.userId;
-        const { locationId, referenceNumber, articleCode, productName, weightKg, status, isInLoadingOrder } = req.body;
-        if (!referenceNumber) return res.status(400).json({ message: "referenceNumber required" });
-        const ref = String(referenceNumber).trim().toUpperCase();
+        const { locationId, referenceNumber } = req.body;
+        const ref = normalizeGroundScanReference(String(referenceNumber ?? ""));
+        if (!ref) return res.status(400).json({ message: "referenceNumber required" });
         // Physical verification accepts priority non-bale references; Daily Scan applies production exclusions separately.
         const location = await resolveScanLocation(companyId, locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
         const { locVal } = location;
 
-        const check = await pool.query(
-          locVal !== null
-            ? `SELECT id FROM factory_ground_scan_items WHERE company_id=$1 AND location_id=$2 AND reference_number=$3`
-            : `SELECT id FROM factory_ground_scan_items WHERE company_id=$1 AND reference_number=$2`,
-          locVal !== null ? [companyId, locVal, ref] : [companyId, ref]
-        );
+        const check = await findGroundScanByReference(companyId, locVal, ref);
         if (check.rowCount && check.rowCount > 0) {
-          return res.status(409).json({ message: "Already scanned" });
+          return res.status(409).json({ message: "This bale has already been scanned." });
         }
 
-        const result = await pool.query(
-          `INSERT INTO factory_ground_scan_items
-           (company_id, location_id, reference_number, article_code, product_name,
-            weight_kg, status, is_in_loading_order, scanned_by_user_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-         RETURNING *`,
-          [
-            companyId,
-            locVal,
-            ref,
-            articleCode || null,
-            productName || null,
-            weightKg || null,
-            status || null,
-            isInLoadingOrder === true,
-            userId,
-          ]
-        );
+        const result = await insertGroundScanItem(companyId, locVal, ref, req.body, userId);
+        // Another scanner may have inserted the same reference after our initial check.
+        if (!result.rowCount) {
+          return res.status(409).json({ message: "This bale has already been scanned." });
+        }
         return res.status(201).json(result.rows[0]);
       } catch (e: unknown) {
         return res.status(500).json({ message: getErrorMessage(e) });
@@ -176,62 +89,12 @@ export function registerFactoryGroundScanRoutes(app: Express) {
 
         let inserted = 0;
         let skipped = 0;
-        // The unique key (company_id, location_id, reference_number) treats a NULL
-        // location_id as distinct, so ON CONFLICT never fires for unlocated scans.
-        // De-duplicate those within the request and against existing rows here,
-        // using the same NULL-safe check as the single-scan route.
-        const seenUnlocated = new Set<string>();
+        // Each independent list has its own normalized unique reference index.
+        // This also covers concurrent scans in the unassigned All locations list.
+        const scope: BulkGroundScanScope = { companyId, locVal, userId };
         for (const item of items) {
-          const ref = String(item.refCode || item.reference_number || "")
-            .trim()
-            .toUpperCase();
-          if (!ref) {
-            skipped++;
-            continue;
-          }
-          try {
-            // Physical verification must also accept priority non-bale references.
-            if (locVal === null) {
-              if (seenUnlocated.has(ref)) {
-                skipped++;
-                continue;
-              }
-              seenUnlocated.add(ref);
-              const existing = await pool.query(
-                `SELECT id FROM factory_ground_scan_items WHERE company_id=$1 AND reference_number=$2`,
-                [companyId, ref]
-              );
-              if (existing.rowCount) {
-                skipped++;
-                continue;
-              }
-            }
-            const insert = await pool.query(
-              `INSERT INTO factory_ground_scan_items
-               (company_id, location_id, reference_number, article_code, product_name,
-                weight_kg, status, is_in_loading_order, scanned_at, scanned_by_user_id)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-             ON CONFLICT (company_id, location_id, reference_number) DO NOTHING
-             RETURNING id`,
-              [
-                companyId,
-                locVal,
-                ref,
-                item.articleCode || item.article_code || null,
-                item.productName || item.product_name || null,
-                item.weightKg || item.weight_kg || null,
-                item.status || null,
-                item.isInLoadingOrder === true,
-                item.scannedAt ? new Date(item.scannedAt) : new Date(),
-                userId,
-              ]
-            );
-            // ON CONFLICT DO NOTHING returns no row for a duplicate scan.
-            if (insert.rowCount) inserted++;
-            else skipped++;
-          } catch {
-            skipped++;
-          }
+          if (await insertBulkGroundScanItem(scope, item)) inserted++;
+          else skipped++;
         }
         return res.json({ inserted, skipped });
       } catch (e: unknown) {
@@ -275,9 +138,10 @@ export function registerFactoryGroundScanRoutes(app: Express) {
             locVal,
           ]);
         } else {
-          // The "all" view aggregates every scanned location; clearing it must
-          // clear that same scope rather than only legacy unassigned scans.
-          await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1`, [companyId]);
+          // All locations is its own scan list, not a union of named locations.
+          await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1 AND location_id IS NULL`, [
+            companyId,
+          ]);
         }
         return res.json({ success: true });
       } catch (e: unknown) {

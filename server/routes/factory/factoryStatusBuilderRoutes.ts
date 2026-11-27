@@ -8,7 +8,7 @@ import { eq, and, asc } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { refreshRunInput, saveRunValuesInput } from "./factoryStatusBuilderRoutesSchemas";
-import { registerFactoryStatusBuilderRoutesPart1 } from "./registerFactoryStatusBuilderRoutesPart1";
+import { registerStatusBuilderMetricRoutes } from "./registerStatusBuilderMetricRoutes";
 
 // ─── Source data stubs ────────────────────────────────────────────────────────
 // Returns deterministic mock values per (sourceType, date).
@@ -113,7 +113,7 @@ export function registerFactoryStatusBuilderRoutes(app: Express) {
     }
   });
 
-  registerFactoryStatusBuilderRoutesPart1(app);
+  registerStatusBuilderMetricRoutes(app);
 
   // ── POST /api/factory/status-builder/runs/:id/refresh ────────────────────
   // Re-fetches all linked source values; manual adjustments are preserved.

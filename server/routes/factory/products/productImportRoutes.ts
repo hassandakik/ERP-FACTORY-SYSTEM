@@ -22,8 +22,8 @@ import { validateRequest, type RequestSchemas } from "../../../lib/validateReque
 import { factoryProductSpreadsheetUpload } from "./factoryProductSpreadsheetUpload";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { adminOrOwner } from "./productImportRoutesAdminOrOwner";
-import { registerFactoryProductImportRoutesPart1 } from "./registerFactoryProductImportRoutesPart1";
-import { registerFactoryProductImportRoutesPart2 } from "./registerFactoryProductImportRoutesPart2";
+import { registerProductExcelImportRoute } from "./registerProductExcelImportRoute";
+import { registerBaleImportValidationRoute } from "./registerBaleImportValidationRoute";
 
 // The settings screen posts the file and an optional locationId form field.
 const baleImportExcelInput = {
@@ -31,12 +31,12 @@ const baleImportExcelInput = {
 } satisfies RequestSchemas;
 
 export function registerFactoryProductImportRoutes(app: Express) {
-  registerFactoryProductImportRoutesPart1(app);
-  registerFactoryProductImportRoutesPart2(app);
-  registerFactoryProductImportRoutesPart3(app);
+  registerProductExcelImportRoute(app);
+  registerBaleImportValidationRoute(app);
+  registerBaleExcelImportRoute(app);
 }
 
-function registerFactoryProductImportRoutesPart3(app: Express) {
+function registerBaleExcelImportRoute(app: Express) {
   // Phase 19 C (F7/DI10): the bale Excel import creates stock from a sheet with
   // no journal and no cost. Admin/Owner (Developer passes); one transaction that
   // takes the cut-over lock and is refused once the cut-over is applied (409

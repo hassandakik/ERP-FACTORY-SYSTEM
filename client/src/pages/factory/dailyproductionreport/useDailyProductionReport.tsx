@@ -144,6 +144,10 @@ export function useDailyProductionReport(loadProductionData = true) {
       return res.json();
     },
     enabled: loadProductionData && Boolean(selectedCompany?.id) && valuationReady && (preset === "alltime" || (!!from && !!to)),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   const { data: attendanceData } = useQuery<{

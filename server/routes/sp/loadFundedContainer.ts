@@ -211,6 +211,7 @@ export async function loadFundedContainer(
     throw new GoldenCoastPhase8RouteError("Funded container has no lines", "GC_PHASE8_FUNDING_CORRUPT", 409);
   }
   const lines = lineRows.map((line) => ({
+    containerLineId: Number(line.id),
     stockItemId: Number(line.stockItemId),
     articleCode: String(line.articleCode),
     description: line.description == null ? null : String(line.description),

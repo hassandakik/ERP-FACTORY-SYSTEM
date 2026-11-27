@@ -8,7 +8,7 @@ import { logAndConfirmEta, logEtaResolution, resolveEtaFromProvider } from "./et
 import { saveDirectEvents, saveTrackingCheck } from "./persistence";
 import { CMA_PREFIXES, ep } from "./validation-progress";
 
-export async function trackViaParcelsAppStep3(
+export async function trackViaCmaCgmApiFallback(
   containerId: number,
   containerNumber: string,
   detectedCarrier: string | null,

@@ -8,7 +8,7 @@ import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { PosCustomerSalesDialog } from "./PosCustomerSalesDialog";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { SalesSectionPanelCardSection } from "./SalesSectionPanelCardSection";
-import { SalesSectionPanelCardSection2, SalesSectionPanelCardSection3 } from "./SalesSectionPanelCardSection3";
+import { FactoryPosSalesCard, SalesByLocationCard } from "./SalesSectionPanelCards";
 import { EmptyState } from "@/components/ui/page-state";
 
 export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
@@ -79,7 +79,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
               />
 
               {/* ── Factory POS ──────────────────────────────────── */}
-              <SalesSectionPanelCardSection2
+              <FactoryPosSalesCard
                 factoryPosSummary={factoryPosSummary}
                 formatAmount={formatAmount}
                 loadingFactoryPos={loadingFactoryPos}
@@ -96,7 +96,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
               />
             </>
           ) : (
-            <SalesSectionPanelCardSection3
+            <SalesByLocationCard
               formatAmount={formatAmount}
               rangeEnd={rangeEnd}
               rangeStart={rangeStart}

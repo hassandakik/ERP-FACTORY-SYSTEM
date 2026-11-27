@@ -10,6 +10,7 @@ import { HttpError } from "../lib/httpError";
  */
 import type { Express } from "express";
 import { logger } from "../lib/logger";
+import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "../db";
 import { storage } from "../storage";
@@ -19,16 +20,16 @@ import { requireAIActionPermission, logAIAction } from "../lib/aiActionPermissio
 import { poLineItems, purchaseOrders, supplierProformas } from "@shared/schema";
 import { supplierService } from "./suppliers/supplierService";
 import { MoneyDecimal, moneyString, parseMoneyInput } from "../lib/money";
-import { amountOrZero, registerChatbotPoImportRoutesPart1 } from "./registerChatbotPoImportRoutesPart1";
+import { amountOrZero, registerChatbotPoParseRoutes } from "./registerChatbotPoParseRoutes";
 import { validateRequest } from "../lib/validateRequest";
 import { confirmPoImportInput } from "./chatbotPoImportRoutesHelpers";
 
 export function registerChatbotPoImportRoutes(app: Express) {
-  registerChatbotPoImportRoutesPart1(app);
-  registerChatbotPoImportRoutesPart2(app);
+  registerChatbotPoParseRoutes(app);
+  registerChatbotPoConfirmRoutes(app);
 }
 
-function registerChatbotPoImportRoutesPart2(app: Express) {
+function registerChatbotPoConfirmRoutes(app: Express) {
   // ── PO Import Confirm ─────────────────────────────────────────────
   app.post(
     "/api/chatbot/confirm-po-import",
@@ -260,6 +261,15 @@ function registerChatbotPoImportRoutesPart2(app: Express) {
         });
 
         clearERPContextCache(companyId);
+        notifyErpCommitted(
+          "ERP_PURCHASE_ORDER_IMPORTED",
+          companyId,
+          "purchase_order",
+          po.id,
+          req.session.userId,
+          po.poNumber,
+          "ERP purchase order imported"
+        );
         res.json({
           success: true,
           poId: po.id,

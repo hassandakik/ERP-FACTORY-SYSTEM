@@ -4,8 +4,8 @@ import type { PoolClient } from "pg";
 import { historicalInventoryKey } from "./historicalSalesCostRepairEngine";
 import { CompanyDryRun, distinctBlockedItemLocations } from "./historicalSalesCostRepairTypes";
 import { rateHullBlocks } from "./historicalSalesCostRepairRecovery";
-import { dryRunCompanyStep1 } from "./historicalSalesCostRepairDryRunDryRunCompanyStep1";
-import { dryRunCompanyStep2 } from "./historicalSalesCostRepairDryRunDryRunCompanyStep2";
+import { collectDryRunCompanyEvidence } from "./collectDryRunCompanyEvidence";
+import { verifyDryRunCompanyCheckpoint } from "./verifyDryRunCompanyCheckpoint";
 
 export async function dryRunCompany(
   client: PoolClient,
@@ -39,8 +39,8 @@ export async function dryRunCompany(
     targetKeys,
     traceRewind,
     valuationResetMovements,
-  } = await dryRunCompanyStep1(client, companyId, sourceCutoff, options);
-  dryRunCompanyStep2(
+  } = await collectDryRunCompanyEvidence(client, companyId, sourceCutoff, options);
+  verifyDryRunCompanyCheckpoint(
     {
       canonicalForReplay,
       checkpoint,
@@ -110,7 +110,7 @@ function dryRunCompanyStep3(
     stockItems,
     valuationResetMovements,
   }: Pick<
-    Awaited<ReturnType<typeof dryRunCompanyStep1>>,
+    Awaited<ReturnType<typeof collectDryRunCompanyEvidence>>,
     | "canonical"
     | "canonicalStart"
     | "checkpoint"

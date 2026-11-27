@@ -16,11 +16,11 @@ import { requireCreateOnlyVerifiedCreate } from "../../services/security/createO
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "./spRequestSchemas";
-import { registerSpSalesRoutesStep1 } from "./registerSpSalesRoutesStep1";
-import { handlePostSpSalesStep1 } from "./handlePostSpSalesStep1";
-import { handlePostSpSalesStep2 } from "./handlePostSpSalesStep2";
-import { handlePostSpSalesStep3, type SpSalePostedLine } from "./handlePostSpSalesStep3";
-import { registerSpSalesRoutesStep2 } from "./registerSpSalesRoutesStep2";
+import { registerSpSalesListRoutes } from "./registerSpSalesListRoutes";
+import { validateSpSaleRequest } from "./validateSpSaleRequest";
+import { resolveSpSalePayableAccount } from "./resolveSpSalePayableAccount";
+import { recordSpSale, type SpSalePostedLine } from "./recordSpSale";
+import { registerSpStockRoutes } from "./registerSpStockRoutes";
 
 const createSpSaleInput = {
   body: z.strictObject({
@@ -54,7 +54,7 @@ type SpSaleLotRow = {
 // ── Sales + Stock Movements ───────────────────────────────────────────────────
 
 export function registerSpSalesRoutes(app: Express) {
-  registerSpSalesRoutesStep1(app);
+  registerSpSalesListRoutes(app);
 
   // Create Only may add a new SP sale dated today (createOnlyVerifiedCreates.ts).
   const createOnlySpSale = requireCreateOnlyVerifiedCreate("spSales");
@@ -65,10 +65,10 @@ export function registerSpSalesRoutes(app: Express) {
     validateRequest(createSpSaleInput),
     async (req: Request, res: Response) => {
       try {
-        const step2Result = await handlePostSpSalesStep1(req, res);
-        if (step2Result.done) return step2Result.value;
+        const spSaleRequestResult = await validateSpSaleRequest(req, res);
+        if (spSaleRequestResult.done) return spSaleRequestResult.value;
         const { companyId, saleDate, customerName, saleLines, notes, resolvedAccountId, resolvedAccountType } =
-          step2Result;
+          spSaleRequestResult;
 
         // Validate the settlement account belongs to this company, and is the
         // right kind of account for the selected type.
@@ -102,9 +102,9 @@ export function registerSpSalesRoutes(app: Express) {
           settlementBankAccountId = ba.id;
         }
 
-        const step3Result = await handlePostSpSalesStep2({ companyId }, res);
-        if (step3Result.done) return step3Result.value;
-        const { payableAcct } = step3Result;
+        const spSalePayableAccountResult = await resolveSpSalePayableAccount({ companyId }, res);
+        if (spSalePayableAccountResult.done) return spSalePayableAccountResult.value;
+        const { payableAcct } = spSalePayableAccountResult;
 
         const result = await db.transaction(async (tx) => {
           // Phase 22 (C), PE13: exact Decimal money (was parseFloat arithmetic).
@@ -205,7 +205,7 @@ export function registerSpSalesRoutes(app: Express) {
             }
           }
 
-          return await handlePostSpSalesStep3(
+          return await recordSpSale(
             { companyId, saleDate, customerName, notes, payableAcct },
             postedLines,
             totalSalePrice,
@@ -227,5 +227,5 @@ export function registerSpSalesRoutes(app: Express) {
 
   // ── Stock Movements ───────────────────────────────────────────────────────
 
-  return registerSpSalesRoutesStep2(app);
+  return registerSpStockRoutes(app);
 }

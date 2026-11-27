@@ -127,6 +127,37 @@ describe("daybook edits", () => {
     expect(h.writes.some((w) => Array.isArray(w) && w[0] === "delete" && w[1] === "voucher_entries")).toBe(false);
   });
 
+  it.each([
+    ["Payment", "RENT-20261111-c65f33b24019919aa007"],
+    ["Journal", "ADV-REC-20261111-c65f33b24019919aa007"],
+  ])("refuses to void a rental %s independently", async (voucherType, voucherNumber) => {
+    h.d = { tables: { vouchers: [{ id: 5, voucherType, voucherNumber }] } };
+    const res = response();
+    await handlers.get("DELETE/api/factory/daybook/entry/:id/void")!(
+      { params: { id: "-5" }, session, headers: {} },
+      res
+    );
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toMatchObject({ message: expect.stringContaining("Rentals > Payments") });
+    expect(h.writes).toEqual([]);
+  });
+
+  it.each(["-5", "9"])("refuses rental Daybook date edits for row %s before writing", async (entryId) => {
+    h.d = {
+      tables: {
+        vouchers: [{ id: 5, voucherType: "Payment", voucherNumber: "RENT-20261111-c65f33b24019919aa007" }],
+        factory_daybook_entries: [{ id: 9, referenceTable: "vouchers", referenceId: 5 }],
+      },
+    };
+    const res = response();
+    await handlers.get("PUT/api/factory/daybook/:entryId")!(
+      { params: { entryId }, session, headers: {}, body: { reason: "change date", txDate: "2026-11-12" } },
+      res
+    );
+    expect(res.statusCode).toBe(409);
+    expect(h.writes).toEqual([]);
+  });
+
   it("rejects a cost edit whose FX rate does not parse", async () => {
     h.d = {
       recalc: { totalCost: 100, inclusiveCostPerKg: 1 },

@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   PeriodFilter,
@@ -49,6 +49,22 @@ describe("PeriodFilter interactions", () => {
 
     await user.click(screen.getByText("Close", { selector: "button" }));
 
+    expect(screen.queryByTestId("period-custom-range-dialog")).not.toBeInTheDocument();
+  });
+
+  it("orders a custom range when the end date is clicked before the start date", async () => {
+    const user = userEvent.setup();
+    const onChange = renderFilter();
+
+    fireEvent.pointerDown(screen.getByTestId("period-filter-dropdown"), { button: 0, ctrlKey: false });
+    await user.click(await screen.findByTestId("period-preset-custom"));
+    const dialog = await screen.findByTestId("period-custom-range-dialog");
+
+    await user.click(within(dialog).getByRole("button", { name: /July 20(st|nd|rd|th)?, 2026/ }));
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: /July 10(st|nd|rd|th)?, 2026/ }));
+
+    expect(onChange).toHaveBeenCalledWith({ fromDate: "2026-07-10", toDate: "2026-07-20", preset: "custom" });
     expect(screen.queryByTestId("period-custom-range-dialog")).not.toBeInTheDocument();
   });
 

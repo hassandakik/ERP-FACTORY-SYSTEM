@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
  * factoryStockRoutes: FactoryLocationInventoryExport endpoints.
@@ -11,11 +12,8 @@ import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
 import { MoneyDecimal, sumMoney, toMoney } from "../../../lib/money";
-import { handleGetFactoryLocationInventoryExportAllStep1 } from "./handleGetFactoryLocationInventoryExportAllStep1";
-import {
-  handleGetFactoryLocationInventoryExportAllStep2,
-  cents,
-} from "./handleGetFactoryLocationInventoryExportAllStep2";
+import { loadLocationInventoryExportBales } from "./loadLocationInventoryExportBales";
+import { buildLocationInventoryExportWorkbook, cents } from "./buildLocationInventoryExportWorkbook";
 
 /** A stored amount as a number for a worksheet cell. */
 const cell = (value: unknown) => toMoney(value as string).toNumber();
@@ -24,11 +22,15 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
   // Export ALL locations inventory to Excel — summary + bale detail, wipers/garbage on own sheet
   app.get("/api/factory/location-inventory/export/all", requireAuth, async (req: Request, res: Response) => {
     try {
-      const step1Result = await handleGetFactoryLocationInventoryExportAllStep1(req, res);
-      if (step1Result.done) return step1Result.value;
-      const { companyId, includeCost, bales } = step1Result;
+      const locationInventoryExportBales = await loadLocationInventoryExportBales(req, res);
+      if (locationInventoryExportBales.done) return locationInventoryExportBales.value;
+      const { companyId, includeCost, bales } = locationInventoryExportBales;
 
-      const step2Result = await handleGetFactoryLocationInventoryExportAllStep2({ bales, companyId, includeCost });
+      const locationInventoryExportWorkbook = await buildLocationInventoryExportWorkbook({
+        bales,
+        companyId,
+        includeCost,
+      });
       const {
         locationMap,
         productCategoryNameMap,
@@ -39,7 +41,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         NUM_FMT,
         styleHeaderRow,
         applyDataRow,
-      } = step2Result;
+      } = locationInventoryExportWorkbook;
 
       // Sheet 3: Bale Details (main items only — no wipers/garbage)
       const baleSheet = workbook.addWorksheet("Bale Details");
@@ -85,8 +87,8 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         applyDataRow(exRow, idx % 2 === 1, ROW_ALT);
         exRow.getCell("weightKg").numFmt = NUM_FMT;
         if (includeCost) {
-          exRow.getCell("costPerKg").numFmt = NUM_FMT;
-          exRow.getCell("totalCost").numFmt = NUM_FMT;
+          exRow.getCell("costPerKg").numFmt = usdRateFmt;
+          exRow.getCell("totalCost").numFmt = usdMoneyFmt;
         }
       });
 
@@ -146,8 +148,8 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         applyDataRow(exRow, idx % 2 === 1, ROW_WG_DETAIL_ALT_ALL);
         exRow.getCell("weightKg").numFmt = NUM_FMT;
         if (includeCost) {
-          exRow.getCell("costPerKg").numFmt = NUM_FMT;
-          exRow.getCell("totalCost").numFmt = NUM_FMT;
+          exRow.getCell("costPerKg").numFmt = usdRateFmt;
+          exRow.getCell("totalCost").numFmt = usdMoneyFmt;
         }
       });
 
@@ -173,7 +175,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: TOTAL_BG_ALL } };
         });
         gtr.getCell("weightKg").numFmt = NUM_FMT;
-        if (includeCost) gtr.getCell("totalCost").numFmt = NUM_FMT;
+        if (includeCost) gtr.getCell("totalCost").numFmt = usdMoneyFmt;
       }
 
       garbageDetailSheetAll.autoFilter = {
@@ -201,3 +203,6 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
     }
   });
 }
+
+const usdRateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
+const usdMoneyFmt = excelNumberFormat("money", { currencyCode: "USD" });

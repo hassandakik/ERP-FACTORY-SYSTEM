@@ -2,13 +2,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const read = (relative: string) => fs.readFileSync(path.join(process.cwd(), relative), "utf8");
-const data = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts");
+// The loader may be split into sibling modules under the file-size policy; read them together.
+const data = readModuleFamily(
+  path.join(process.cwd(), "server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts")
+);
 const history = read("server/routes/factory/customer-orders/loadingDispatchOrderHistoryData.ts");
 const routes = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewRoutes.ts");
 const workbook = read("server/routes/factory/customer-orders/loadingDispatchOrderOverviewWorkbook.ts");
-const ui = read("client/src/pages/factory/FactoryDispatchOrderDashboard.tsx");
+const ui = readModuleFamily(path.join(process.cwd(), "client/src/pages/factory/FactoryDispatchOrderDashboard.tsx"));
 const parent = read("client/src/pages/factory/FactoryLoadingDispatch.tsx");
 const overview = read("client/src/pages/factory/FactoryLoadingDispatchOverview.tsx");
 const accessManifest = read("config/route-access-manifest.json");
@@ -21,7 +25,7 @@ describe("Factory Dispatch Phase 9 — order-wide reporting, immutable history a
     expect(routes).toContain("state.companyId");
     expect(data).toContain("co.company_id=${companyId} AND co.id=${orderId}");
     expect(data).toContain("f.company_id=${companyId} AND f.order_id=${orderId}");
-    expect(routes).toContain('["admin","owner","developer"]');
+    expect(routes).toContain('["admin", "owner", "developer"]');
     expect(routes).toContain("REPEATABLE READ, READ ONLY");
   });
   it("clearly distinguishes physical bales, posted trip receivables, final invoice and manually generated ERP PO", () => {

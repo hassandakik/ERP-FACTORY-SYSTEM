@@ -8,7 +8,8 @@ import {
   factoryWorkers,
   factoryUserProfiles,
 } from "@shared/schema";
-import { eq, and, sql, inArray, isNull } from "drizzle-orm";
+import { eq, and, sql, inArray, isNull, notInArray } from "drizzle-orm";
+import { PRODUCTION_EXCLUDED_STATUSES } from "../../../services/factory/productionBaleScope";
 import type { Request, Response } from "express";
 
 export async function productionValueReportStep({ req, res }: { req: Request; res: Response }) {
@@ -64,7 +65,8 @@ export async function productionValueReportStep({ req, res }: { req: Request; re
     // REPACKED: when a bale is repacked a new IN_STOCK bale is created with the same
     // weight; the original bale stays in the DB with status REPACKED.  Counting both
     // would double-count that weight in Productions.
-    sql`${factoryBales.status} NOT IN ('DELETED', 'REMOVED', 'REPACKED')`,
+    notInArray(factoryBales.status, [...PRODUCTION_EXCLUDED_STATUSES]),
+    isNull(factoryBales.deletedAt),
   ];
   if (from)
     baleConditions.push(
@@ -117,9 +119,15 @@ export async function productionValueReportStep({ req, res }: { req: Request; re
       workerFullName: factoryWorkers.fullName,
     })
     .from(factoryBales)
-    .leftJoin(factoryBaleProducts, eq(factoryBales.productId, factoryBaleProducts.id))
+    .leftJoin(
+      factoryBaleProducts,
+      and(eq(factoryBales.productId, factoryBaleProducts.id), eq(factoryBaleProducts.companyId, companyId))
+    )
     .leftJoin(factoryCategories, eq(factoryBaleProducts.categoryId, factoryCategories.id))
-    .leftJoin(factoryWorkers, eq(factoryBales.finalizedBy, factoryWorkers.id))
+    .leftJoin(
+      factoryWorkers,
+      and(eq(factoryBales.finalizedBy, factoryWorkers.id), eq(factoryWorkers.companyId, companyId))
+    )
     .where(and(...baleConditions));
 
   const mixBatchRowsPromise = db

@@ -7,16 +7,15 @@
  */
 import type { DaybookEntry, BaleMeta, DisplayEntry } from "./types";
 import { formatFactoryBaleRemovalDescription } from "@shared/factoryBaleRemovalDescription";
+import { addDays, format } from "date-fns";
+import type { PeriodFilterValue } from "@/components/ui/period-filter";
 
 /**
  * Overlay small live loading totals onto already-loaded daybook rows.
  * Retains untouched rows by reference, and never changes non-USD or unrelated
  * transactions. The amounts come from customer_orders, not client pricing.
  */
-export function withLiveLoadingAmounts(
-  entries: DaybookEntry[],
-  amounts?: Record<string, string>
-): DaybookEntry[] {
+export function withLiveLoadingAmounts(entries: DaybookEntry[], amounts?: Record<string, string>): DaybookEntry[] {
   if (!amounts) return entries;
   return entries.map((entry) => {
     if (entry.txType !== "LOADING_CREATED" || entry.referenceId == null || entry.currencyCode !== "USD") {
@@ -58,7 +57,8 @@ export function mergeBaleEntries(entries: DaybookEntry[]): DaybookEntry {
 
 // Expand multi-bale BALE_STOCK_ENTRY rows into one virtual row per bale so
 // each bale gets its own named row (like single-bale entries already do).
-// The cost is divided equally across bales.
+// Live rows carry the exact catalogue price per bale. Only legacy snapshots
+// without price metadata fall back to an equal allocation.
 export function expandBaleEntries(entries: DaybookEntry[]): DisplayEntry[] {
   const out: DisplayEntry[] = [];
   for (const e of entries) {
@@ -68,11 +68,12 @@ export function expandBaleEntries(entries: DaybookEntry[]): DisplayEntry[] {
         const totalAmt = parseFloat(e.amountCurrency || "0");
         const totalUsd = parseFloat(e.amountUsd || "0");
         bales.forEach((bale, i) => {
+          const price = bale.productionPrice == null ? NaN : Number(bale.productionPrice);
           out.push({
             ...e,
             metaJson: JSON.stringify({ bales: [bale] }),
-            amountCurrency: (totalAmt / bales.length).toFixed(2),
-            amountUsd: (totalUsd / bales.length).toFixed(2),
+            amountCurrency: (Number.isFinite(price) ? price : totalAmt / bales.length).toFixed(2),
+            amountUsd: (Number.isFinite(price) && e.currencyCode === "USD" ? price : totalUsd / bales.length).toFixed(2),
             _vKey: `${e.id}_b${i}`,
             _source: e,
           } as DisplayEntry);
@@ -277,3 +278,13 @@ export const VOUCHER_TX_TYPES: Record<string, string> = {
   BALE_SALE: "factory_pos",
   POS_EXPENSE: "factory_pos",
 };
+
+const DATE_FMT = "yyyy-MM-dd";
+
+export function shiftPeriod(prev: PeriodFilterValue, days: number): PeriodFilterValue {
+  return {
+    fromDate: format(addDays(new Date(prev.fromDate + "T00:00:00"), days), DATE_FMT),
+    toDate: format(addDays(new Date(prev.toDate + "T00:00:00"), days), DATE_FMT),
+    preset: "custom",
+  };
+}

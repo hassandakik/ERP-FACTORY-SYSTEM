@@ -54,7 +54,7 @@ describe("Retail search/export backend consolidation", () => {
   });
 
   it("routes share the same parser without duplicating receipt rules", () => {
-    const search = readFileSync("server/routes/pos/registerRetailCustomerRoutesStep2.ts", "utf8");
+    const search = readFileSync("server/routes/pos/registerRetailCustomerHistoryRoutes.ts", "utf8");
     const csv = readFileSync("server/routes/pos/retailSalesHistoryExport.ts", "utf8");
     for (const source of [search, csv]) {
       expect(source).toContain('from "./retailSaleSearchParsing"');

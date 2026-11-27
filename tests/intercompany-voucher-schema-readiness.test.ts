@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it, vi } from "vitest";
 
 const execute = vi.hoisted(() => vi.fn());
@@ -21,7 +21,7 @@ describe("optional intercompany policy table on normal voucher routes", () => {
   });
 
   it("checks schema before matching and rejects explicit mirrored posting without it", () => {
-    const route = readFileSync("server/routes/vouchers/normalIntercompanyVoucherRoutes.ts", "utf8");
+    const route = readModuleFamily("server/routes/vouchers/normalIntercompanyVoucherRoutes.ts");
     expect(route.indexOf("await hasIntercompanyVoucherPoliciesTable()")).toBeLessThan(
       route.indexOf(".from(intercompanyRelationshipPolicies)")
     );

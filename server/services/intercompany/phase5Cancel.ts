@@ -4,18 +4,23 @@ import { intercompanyAuditEvents, intercompanyTradeCancellations, intercompanyTr
 import { db } from "../../db";
 import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { rejectEdit, type EditIdentity, withTradeScope, isNettedIntercompanyTradeTx } from "./tradeSync";
-import { cancelUnreceivedTradeStep1, type CancelIntercompanyTradeInput } from "./cancelUnreceivedTradeStep1";
-export { cancellationFingerprint, type CancelIntercompanyTradeInput } from "./cancelUnreceivedTradeStep1";
-import { cancelUnreceivedTradeStep2 } from "./cancelUnreceivedTradeStep2";
+import { loadCancellableTrade, type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
+export { cancellationFingerprint, type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
+import { lockAndReleaseCancelledTrade } from "./lockAndReleaseCancelledTrade";
 
 export async function cancelUnreceivedTrade(input: CancelIntercompanyTradeInput, actor: EditIdentity) {
-  const step1Result = await cancelUnreceivedTradeStep1(input, actor);
-  const { fingerprint, trade } = step1Result;
+  const cancellableTrade = await loadCancellableTrade(input, actor);
+  const { fingerprint, trade } = cancellableTrade;
   return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction(async (tx) => {
-      const step2Result = await cancelUnreceivedTradeStep2({ trade, fingerprint }, tx, input, actor);
-      if (step2Result.done) return step2Result.value;
-      const { fresh, data, amount, totalReleased } = step2Result;
+      const lockAndReleaseCancelledTradeResult = await lockAndReleaseCancelledTrade(
+        { trade, fingerprint },
+        tx,
+        input,
+        actor
+      );
+      if (lockAndReleaseCancelledTradeResult.done) return lockAndReleaseCancelledTradeResult.value;
+      const { fresh, data, amount, totalReleased } = lockAndReleaseCancelledTradeResult;
       const money = amount.toFixed(2),
         reason = input.reason.trim();
       const netted = await isNettedIntercompanyTradeTx(tx, fresh.id);

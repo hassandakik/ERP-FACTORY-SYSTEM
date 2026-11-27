@@ -13,11 +13,11 @@ import {
   weekLabel,
   type AttendancePersonKind,
 } from "./utilsBuildRangeSheet";
-import { generateWeeklyBlankSheetHtmlStep1, escHtml } from "./generateWeeklyBlankSheetHtmlStep1";
-export { escHtml } from "./generateWeeklyBlankSheetHtmlStep1";
-import { generateWeeklyResultsSheetHtmlStep1 } from "./generateWeeklyResultsSheetHtmlStep1";
-export { STATUS_PRINT_COLORS } from "./generateWeeklyResultsSheetHtmlStep1";
-import { generateRangePrintHtmlStep1 } from "./generateRangePrintHtmlStep1";
+import { buildWeeklyBlankSheetRows, escHtml } from "./buildWeeklyBlankSheetRows";
+export { escHtml } from "./buildWeeklyBlankSheetRows";
+import { buildWeeklyResultsSheetRows } from "./buildWeeklyResultsSheetRows";
+export { STATUS_PRINT_COLORS } from "./buildWeeklyResultsSheetRows";
+import { buildRangePrintRows } from "./buildRangePrintRows";
 export type { AttendancePersonKind } from "./utilsBuildRangeSheet";
 export {
   LABELS,
@@ -52,8 +52,8 @@ export function generateWeeklyBlankSheetHtml(
   lang: PrintLang,
   kind: AttendancePersonKind = "worker"
 ) {
-  const step1Result = generateWeeklyBlankSheetHtmlStep1(lang, kind, weekDays, workers);
-  const { L, P, dayHeaders, rows } = step1Result;
+  const blankSheetRows = buildWeeklyBlankSheetRows(lang, kind, weekDays, workers);
+  const { L, P, dayHeaders, rows } = blankSheetRows;
 
   const htmlLang = lang === "ar" ? "ar" : "en";
 
@@ -109,7 +109,7 @@ export function generateWeeklyResultsSheetHtml(
   lang: PrintLang,
   kind: AttendancePersonKind = "worker"
 ) {
-  const step2Result = generateWeeklyResultsSheetHtmlStep1(
+  const resultsSheetRows = buildWeeklyResultsSheetRows(
     lang,
     kind,
     weekDays,
@@ -118,7 +118,7 @@ export function generateWeeklyResultsSheetHtml(
     attendanceMap,
     notesMap
   );
-  const { L, P, dayHeaders, present, absent, rows } = step2Result;
+  const { L, P, dayHeaders, present, absent, rows } = resultsSheetRows;
 
   const htmlLang = lang === "ar" ? "ar" : "en";
 
@@ -192,8 +192,19 @@ export async function exportRangeExcel(
   const activeLabel = lang === "ar" ? "العمال النشطون" : "Active Workers";
   const inactiveLabel = lang === "ar" ? "العمال غير النشطين" : "Inactive Workers";
 
-  const activeSheet = buildRangeSheet(activeWorkers, lookup, dates, startDate, endDate, lang, activeLabel, false);
-  const inactiveSheet = buildRangeSheet(inactiveWorkers, lookup, dates, startDate, endDate, lang, inactiveLabel, true);
+  const range = { lookup, dates, startDate, endDate, lang };
+  const activeSheet = buildRangeSheet({
+    ...range,
+    workers: activeWorkers,
+    sheetTitle: activeLabel,
+    useBlankDefault: false,
+  });
+  const inactiveSheet = buildRangeSheet({
+    ...range,
+    workers: inactiveWorkers,
+    sheetTitle: inactiveLabel,
+    useBlankDefault: true,
+  });
 
   XLSX.utils.book_append_sheet(wb, activeSheet, lang === "ar" ? "نشط" : "Active Workers");
   XLSX.utils.book_append_sheet(wb, inactiveSheet, lang === "ar" ? "غير نشط" : "Inactive Workers");
@@ -213,8 +224,8 @@ export function generateRangePrintHtml(
   endDate: string,
   lang: PrintLang
 ) {
-  const step3Result = generateRangePrintHtmlStep1(attendance, lang, dates, workers);
-  const { titleLabel, workerLabel, totalPLabel, totalALabel, dateHeaders, rows } = step3Result;
+  const rangePrintRows = buildRangePrintRows(attendance, lang, dates, workers);
+  const { titleLabel, workerLabel, totalPLabel, totalALabel, dateHeaders, rows } = rangePrintRows;
 
   const htmlLang = lang === "ar" ? "ar" : "en";
   const dateColWidth = Math.max(3, Math.floor(70 / dates.length));

@@ -16,7 +16,7 @@ import { factorySuppliers, factoryMixBatches, factoryBales } from "@shared/schem
 import { generateExcel, generatePdf, writeDaybookEntry } from "./_helpers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { handlePostFactoryReportsSupplierUsageStep1 } from "./handlePostFactoryReportsSupplierUsageStep1";
+import { validateSupplierUsageReportRequest } from "./validateSupplierUsageReportRequest";
 
 // The handler keeps its own required-field and format checks.
 const supplierUsageReportInput = {
@@ -37,8 +37,8 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
     validateRequest(supplierUsageReportInput),
     async (req: Request, res: Response) => {
       try {
-        const step1Result = await handlePostFactoryReportsSupplierUsageStep1(req, res, db);
-        if (step1Result.done) return step1Result.value;
+        const supplierUsageReportRequestResult = await validateSupplierUsageReportRequest(req, res, db);
+        if (supplierUsageReportRequestResult.done) return supplierUsageReportRequestResult.value;
         const {
           hideAllCosts,
           companyId,
@@ -50,7 +50,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
           allContainers,
           relevantRawStock,
           allMixSources,
-        } = step1Result;
+        } = supplierUsageReportRequestResult;
 
         const allMixBatches = await db
           .select()

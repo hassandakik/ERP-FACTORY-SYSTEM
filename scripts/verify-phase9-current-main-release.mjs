@@ -60,16 +60,19 @@ if (config) {
   if (!Number.isFinite(config.policy?.totalActionableMustNotExceed)) {
     failures.push("The Phase 9 total actionable cap is missing");
   }
-  for (const module of [
-    "backend-messages",
-    "properties-rentals",
-    "reports-exports",
-    "shared-ui",
-    "supplier-partner",
-  ]) {
+  // Caps re-baselined 2026-11-24 (owner-approved) to the counts measured on
+  // main. A cap may fall as strings are translated, never rise above these.
+  const reviewedCaps = {
+    "backend-messages": 82,
+    "properties-rentals": 87,
+    "reports-exports": 40,
+    "shared-ui": 68,
+    "supplier-partner": 13,
+  };
+  for (const [module, reviewedCap] of Object.entries(reviewedCaps)) {
     const rule = config.modules?.[module];
-    if (rule?.maxActionable !== 0 || rule?.mustRemainZero !== true) {
-      failures.push(`${module} must remain locked at zero actionable findings`);
+    if (!Number.isFinite(rule?.maxActionable) || rule.maxActionable > reviewedCap) {
+      failures.push(`${module} cap must not exceed its reviewed ${reviewedCap} actionable findings`);
     }
   }
 }

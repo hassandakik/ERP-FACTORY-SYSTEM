@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { AttendanceStatus } from "./factoryattendance/types";
 import { STATUS_COLORS, STATUS_OPTIONS } from "./factoryattendance/utils";
-import { useFactoryAttendanceState } from "./useFactoryAttendanceStatePart2";
+import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 
 export function FactoryAttendanceCardSectionContent({
   attendanceMap,

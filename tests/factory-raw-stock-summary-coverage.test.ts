@@ -1,6 +1,6 @@
 /**
  * GET /api/factory/raw-stock
- * (server/routes/factory/raw-stock/registerRawStockReceiptRoutesPart1.ts) over
+ * (server/routes/factory/raw-stock/registerRawStockListRoute.ts) over
  * HTTP in one rolled-back factory company per test: per-supplier aggregation of
  * opening-balance and container receipts, unsupplied containers, deleted rows
  * left out, supplier and standalone manual adjustments (ADD / REMOVE / DEDUCT),

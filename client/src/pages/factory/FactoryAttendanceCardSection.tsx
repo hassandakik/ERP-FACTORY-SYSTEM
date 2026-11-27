@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarDays, Loader2, Save, Search } from "lucide-react";
 import { formatDate } from "./factoryattendance/utils";
 import { attendanceToday } from "./factoryattendance/attendanceEditPolicy";
-import { useFactoryAttendanceState } from "./useFactoryAttendanceStatePart2";
+import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 import { SearchField } from "@/components/ui/search-field";
 import { FactoryAttendanceCardSectionContent } from "./FactoryAttendanceCardSectionContent";
 

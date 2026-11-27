@@ -24,7 +24,7 @@ import {
 import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../../edge/phase9AttachmentEnvelope.mjs";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { registerFileRoutesStep1, deleteByIdInput } from "./registerFileRoutesStep1";
+import { registerFileFolderRoutes, deleteByIdInput } from "./registerFileFolderRoutes";
 
 /** Multipart form fields (strings after multer); the file itself is req.file. */
 const uploadFileInput = {
@@ -42,7 +42,7 @@ const updateFileInput = {
 } satisfies RequestSchemas;
 
 export function registerFileRoutes(app: Express) {
-  registerFileRoutesStep1(app);
+  registerFileFolderRoutes(app);
 
   app.post(
     "/api/files/upload",

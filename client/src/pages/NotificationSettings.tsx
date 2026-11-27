@@ -1,63 +1,17 @@
 import type { ClientErrorLike } from "@/lib/clientError";
+import { EVENT_TYPES } from "./NotificationSettingsEventCatalog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { PageHeader } from "@/components/PageHeader";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Truck, FileText, ArrowLeftRight, CheckCircle2, X, Loader2, Shield } from "lucide-react";
+import { Bell, Truck, FileText, ArrowLeftRight, X, Loader2, Shield } from "lucide-react";
 import { GROUP_COLORS, initials, UserPicker, type NotifRule, type UserItem } from "./NotificationSettingsParts";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 // ── Constants ──────────────────────────────────────────────────────────────────
-
-const EVENT_TYPES = [
-  {
-    id: "LOADING_STARTED",
-    label: "Loading Started",
-    description: "Triggered when a new loading order is created.",
-    icon: Truck,
-    group: "Loading",
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
-  },
-  {
-    id: "LOADING_FINALIZED",
-    label: "Loading Finalized",
-    description: "Triggered when bales are submitted for verification.",
-    icon: CheckCircle2,
-    group: "Loading",
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
-  },
-  {
-    id: "INVOICE_PENDING",
-    label: "Invoice Pending",
-    description: "Triggered when a loading is submitted and awaiting verification.",
-    icon: FileText,
-    group: "Invoice",
-    color: "text-amber-500",
-    bg: "bg-amber-500/10",
-  },
-  {
-    id: "INVOICE_FINALIZED",
-    label: "Invoice Finalized",
-    description: "Triggered when an invoice is approved and posted.",
-    icon: CheckCircle2,
-    group: "Invoice",
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
-  },
-  {
-    id: "INTERCOMPANY_REQUEST",
-    label: "Intercompany Request",
-    description: "Triggered when a new intercompany payment request is created.",
-    icon: ArrowLeftRight,
-    group: "Intercompany",
-    color: "text-purple-500",
-    bg: "bg-purple-500/10",
-  },
-] as const;
 
 const GROUP_ICONS: Record<string, typeof Truck> = {
   Loading: Truck,
@@ -74,9 +28,12 @@ const GROUP_ICONS: Record<string, typeof Truck> = {
 export default function NotificationSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
 
   const { data: rules = [], isLoading: rulesLoading } = useQuery<NotifRule[]>({
-    queryKey: ["/api/notification-rules"],
+    queryKey: ["/api/notification-rules", companyId],
+    enabled: !!companyId,
     queryFn: async () => {
       const r = await fetch("/api/notification-rules", { credentials: "include" });
       if (!r.ok) throw new Error("Failed to load rules");
@@ -85,7 +42,8 @@ export default function NotificationSettings() {
   });
 
   const { data: allUsers = [], isLoading: usersLoading } = useQuery<UserItem[]>({
-    queryKey: ["/api/notification-users"],
+    queryKey: ["/api/notification-users", companyId],
+    enabled: !!companyId,
     queryFn: async () => {
       const r = await fetch("/api/notification-users", { credentials: "include" });
       if (!r.ok) throw new Error("Failed to load users");
@@ -103,7 +61,7 @@ export default function NotificationSettings() {
     mutationFn: ({ eventType, recipientUserIds }: { eventType: string; recipientUserIds: string[] }) =>
       apiRequest("PUT", "/api/notification-rules", { eventType, recipientUserIds }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notification-rules"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] });
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Save failed", description: err.message, variant: "destructive" }),

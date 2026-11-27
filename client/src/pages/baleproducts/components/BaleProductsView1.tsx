@@ -6,8 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "../components/EmptyState";
 import { useBaleProductsView1State, type Model } from "./useBaleProductsView1State";
 import { BaleProductsView1Section } from "./BaleProductsView1Section";
-import { BaleProductsView1Section1 } from "./BaleProductsView1Section1";
-import { BaleProductsView1Section2 } from "./BaleProductsView1Section2";
+import { BaleProductsGroupedTable } from "./BaleProductsGroupedTable";
+import { BaleProductsFlatTable } from "./BaleProductsFlatTable";
 
 export function BaleProductsView1(props: { model: Model }) {
   const {
@@ -88,7 +88,7 @@ export function BaleProductsView1(props: { model: Model }) {
           </div>
         ) : condensedView ? (
           groupedProducts.length > 0 ? (
-            <BaleProductsView1Section1
+            <BaleProductsGroupedTable
               hideAvgRate={hideAvgRate}
               hideSellingPriceBP={hideSellingPriceBP}
               mhd={mhd}
@@ -106,7 +106,7 @@ export function BaleProductsView1(props: { model: Model }) {
             <EmptyState onCreateClick={openCreateDialog} />
           )
         ) : activeProducts && activeProducts.length > 0 ? (
-          <BaleProductsView1Section2
+          <BaleProductsFlatTable
             activeProducts={activeProducts}
             selectedIds={selectedIds}
             toggleSelectAll={toggleSelectAll}

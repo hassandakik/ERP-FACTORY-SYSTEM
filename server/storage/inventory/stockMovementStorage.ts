@@ -9,7 +9,7 @@ import {
   type InventoryMovementLine,
 } from "../../services/accounting/perpetualInventory/inventoryMovementJournal";
 import { getStockGroupLocationArchiveById } from "./stockMovementStorageHelpers";
-import { archiveStockGroupAtLocationPart1 } from "./archiveStockGroupAtLocationPart1";
+import { loadStockGroupArchiveTarget } from "./loadStockGroupArchiveTarget";
 export {
   getStockGroupLocationArchives,
   getStockGroupLocationArchiveById,
@@ -31,7 +31,7 @@ export async function archiveStockGroupAtLocation(
   archivedBy: string,
   notes?: string
 ): Promise<schema.StockGroupLocationArchive> {
-  const { location, stockGroupName, stockItems, stockItemIds, occurredAt } = await archiveStockGroupAtLocationPart1(
+  const { location, stockGroupName, stockItems, stockItemIds, occurredAt } = await loadStockGroupArchiveTarget(
     companyId,
     locationId,
     stockGroupId

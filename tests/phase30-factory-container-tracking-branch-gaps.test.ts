@@ -116,7 +116,7 @@ vi.mock("../server/services/factory-container-tracking/progress-quota", () => ({
   initProgress: harness.progressInit,
 }));
 
-vi.mock("../server/services/factory-container-tracking/track-one", () => ({
+vi.mock("../server/services/factory-container-tracking/parcels-app-fallback", () => ({
   trackViaParcelsAppFallback: harness.cmaFallback,
 }));
 

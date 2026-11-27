@@ -8,11 +8,11 @@ import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
 import {
-  ProductionBonusWeeklyPreviewPanelSection1,
+  ProductionBonusWeeklyPreviewTable,
   type PreviewResponse,
   type Decision,
   type ReviewsResponse,
-} from "./ProductionBonusWeeklyPreviewPanelSection1";
+} from "./ProductionBonusWeeklyPreviewTable";
 
 const endpoint = "/api/factory/production-target-bonuses/weekly-preview";
 const reviewsEndpoint = "/api/factory/production-target-bonuses/weekly-reviews";
@@ -137,7 +137,7 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
           </p>
         )}
         {data && (
-          <ProductionBonusWeeklyPreviewPanelSection1
+          <ProductionBonusWeeklyPreviewTable
             data={data}
             totalEligible={totalEligible}
             reviewsByWorker={reviewsByWorker}

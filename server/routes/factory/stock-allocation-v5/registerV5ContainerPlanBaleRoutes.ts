@@ -1,5 +1,6 @@
 // Extracted from ./container-plan-bales.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -15,23 +16,21 @@ import {
 } from "@shared/containerBaleAssignment";
 import {
   buildTarget,
-  companyIdFor,
   loadAssignmentState,
   loadPlanHeader,
   lookupBales,
-  positiveInt,
   toAssignableBale,
   writeAssignmentAudit,
   type BaleLookupRow,
-} from "./container-plan-balesLoadAssignmentState";
+} from "./container-plan-bales-data";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../../lib/validateRequest";
-import { registerV5ContainerPlanBaleRoutesStep1 } from "./registerV5ContainerPlanBaleRoutesStep1";
+import { registerV5ContainerPlanBaleReadRoutes } from "./registerV5ContainerPlanBaleReadRoutes";
 import {
-  registerV5ContainerPlanBaleRoutesStep2,
+  registerV5ContainerBaleRemovalRoutes,
   containerParams,
   baleTokens,
-} from "./registerV5ContainerPlanBaleRoutesStep2";
+} from "./registerV5ContainerBaleRemovalRoutes";
 
 const assignBalesInput = {
   params: containerParams,
@@ -40,7 +39,7 @@ const assignBalesInput = {
 } satisfies RequestSchemas;
 
 export function registerV5ContainerPlanBaleRoutes(app: Express): void {
-  registerV5ContainerPlanBaleRoutesStep1(app);
+  registerV5ContainerPlanBaleReadRoutes(app);
 
   // Assign scanned / selected bales to one container.
   app.post(
@@ -212,5 +211,5 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
     }
   );
 
-  return registerV5ContainerPlanBaleRoutesStep2(app);
+  return registerV5ContainerBaleRemovalRoutes(app);
 }

@@ -16,8 +16,8 @@
  */
 
 import { pool } from "../../db";
-import { rentalReconciliationServiceStep1, type ReconciliationMismatch } from "./rentalReconciliationServiceStep1";
-export type { ReconciliationMismatch } from "./rentalReconciliationServiceStep1";
+import { findRentalReconciliationMismatches, type ReconciliationMismatch } from "./findRentalReconciliationMismatches";
+export type { ReconciliationMismatch } from "./findRentalReconciliationMismatches";
 
 export interface ReconciliationSummary {
   totalChecked: {
@@ -58,8 +58,8 @@ export async function runRentalReconciliation(
   module: string,
   asOf: string
 ): Promise<ReconciliationSummary> {
-  const step1Result = await rentalReconciliationServiceStep1(companyId, module, asOf);
-  const { mismatches, contractRows, paymentRows, ledgerRows } = step1Result;
+  const rentalReconciliationMismatches = await findRentalReconciliationMismatches(companyId, module, asOf);
+  const { mismatches, contractRows, paymentRows, ledgerRows } = rentalReconciliationMismatches;
 
   // ── Type H: detect settlement debits missing from real payable accruals ─
   // Existing historical AP-CLEAR-{paymentVoucherId} journals are legitimate;

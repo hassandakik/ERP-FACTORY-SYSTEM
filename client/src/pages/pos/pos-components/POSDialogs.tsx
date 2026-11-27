@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, Trash2, Check } from "lucide-react";
 
 import type { Location, PosDraftSummary, PosStockPrintRow } from "./posTypes";
-import { POSDialogsSection1 } from "./POSDialogsSection1";
-import { POSDialogsSection2 } from "./POSDialogsSection2";
+import { PrintInvoiceDialog } from "./PrintInvoiceDialog";
+import { LocationStockReportDialog } from "./LocationStockReportDialog";
 
 export interface POSDialogsProps {
   zeroStockAlert: boolean;
@@ -181,7 +181,7 @@ export function POSDialogs({
       </AlertDialog>
 
       {/* Print Dialog */}
-      <POSDialogsSection1
+      <PrintInvoiceDialog
         showPrintDialog={showPrintDialog}
         editVoucherId={editVoucherId}
         setShowPrintDialog={setShowPrintDialog}
@@ -199,7 +199,7 @@ export function POSDialogs({
       />
 
       {/* Stock Report Prompt Dialog */}
-      <POSDialogsSection2
+      <LocationStockReportDialog
         showStockPrompt={showStockPrompt}
         setShowStockPrompt={setShowStockPrompt}
         activeLocation={activeLocation}

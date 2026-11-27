@@ -2,13 +2,13 @@
 import { useEffect } from "react";
 import type { RetailCustomerSummary } from "./retailWave2Types";
 import { type RetailPaymentDraft } from "./retailPosTypes";
-import { useRetailPOSStatePart1 } from "./useRetailPOSStatePart1";
-import { useRetailPOSStatePart2 } from "./useRetailPOSStatePart2";
-import { useRetailPOSStatePart3 } from "./useRetailPOSStatePart3";
-import { useRetailPOSStatePart4 } from "./useRetailPOSStatePart4";
+import { useRetailPOSLocalState } from "./useRetailPOSLocalState";
+import { useRetailPOSSetup } from "./useRetailPOSSetup";
+import { useRetailPOSCatalog } from "./useRetailPOSCatalog";
+import { useRetailPOSSaleMutations } from "./useRetailPOSSaleMutations";
 
 export function useRetailPOSState() {
-  const step1Result = useRetailPOSStatePart1();
+  const localState = useRetailPOSLocalState();
   const {
     selectedCompany,
     selectedLocation,
@@ -46,8 +46,8 @@ export function useRetailPOSState() {
     setApprovalToken,
     approvalRequest,
     setApprovalRequest,
-  } = step1Result;
-  const step2Result = useRetailPOSStatePart2({
+  } = localState;
+  const setup = useRetailPOSSetup({
     selectedCompany,
     selectedLocation,
     setSelectedLocation,
@@ -78,9 +78,9 @@ export function useRetailPOSState() {
     receiptPaperWidth,
     setReceiptPaperWidth,
     focusScan,
-  } = step2Result;
+  } = setup;
 
-  const step3Result = useRetailPOSStatePart3({
+  const catalog = useRetailPOSCatalog({
     selectedCompany,
     selectedLocation,
     search,
@@ -104,9 +104,9 @@ export function useRetailPOSState() {
     refreshRetailPos,
     addItem,
     scanBarcode,
-  } = step3Result;
+  } = catalog;
 
-  const step4Result = useRetailPOSStatePart4({
+  const saleMutations = useRetailPOSSaleMutations({
     selectedLocation,
     cart,
     orderDiscount,
@@ -136,7 +136,7 @@ export function useRetailPOSState() {
     orderDiscountPayload,
     refreshRetailPos,
   });
-  const { saleMutation, approvalMutation } = step4Result;
+  const { saleMutation, approvalMutation } = saleMutations;
 
   const total = preview?.pricing.totalAmount ?? cart.reduce((sum, line) => sum + line.price * line.cartQuantity, 0);
   const units = cart.reduce((sum, line) => sum + line.cartQuantity, 0);

@@ -20,15 +20,12 @@ import {
   type PriorityScanTransaction,
   resolvePriorityScanArticleTarget,
 } from "./priorityScanQueue";
-import {
-  allocateAutomaticPriorityBaleTxStep1,
-  type AutomaticPriorityAllocation,
-} from "./allocateAutomaticPriorityBaleTxStep1";
+import { resolvePriorityAllocationBaleTx, type AutomaticPriorityAllocation } from "./resolvePriorityAllocationBaleTx";
 export {
   isNonBalePriorityProductTx,
   automaticPriorityModeEnabled,
   type AutomaticPriorityAllocation,
-} from "./allocateAutomaticPriorityBaleTxStep1";
+} from "./resolvePriorityAllocationBaleTx";
 
 /** Caller must hold PRIORITY_SCAN_LOCK_NAMESPACE/companyId. */
 export async function allocateAutomaticPriorityBaleTx(
@@ -41,9 +38,9 @@ export async function allocateAutomaticPriorityBaleTx(
     source: "stock-entry" | "reprint";
   }
 ): Promise<AutomaticPriorityAllocation | null> {
-  const step1Result = await allocateAutomaticPriorityBaleTxStep1(args, tx);
-  if (step1Result.done) return step1Result.value;
-  const { companyId, baleId, username, userId, source, bale } = step1Result;
+  const priorityAllocationBale = await resolvePriorityAllocationBaleTx(args, tx);
+  if (priorityAllocationBale.done) return priorityAllocationBale.value;
+  const { companyId, baleId, username, userId, source, bale } = priorityAllocationBale;
 
   const articleCode =
     (bale.articleCode || "").trim() ||

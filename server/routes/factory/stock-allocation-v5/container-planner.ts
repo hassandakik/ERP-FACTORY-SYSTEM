@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -6,15 +7,8 @@ import { logger } from "../../../lib/logger";
 import { rebalanceUnlockedContainerPlan, type SavedPlannerContainer } from "@shared/containerPlanner";
 import { pruneOverAllocatedPlanAllocations, pruneOverAssignedPlanBales } from "./container-plan-bale-prune";
 import { isShipmentCommitted, type ContainerLifecycleStatus } from "@shared/containerShipment";
-import {
-  companyIdFor,
-  insertPlanLines,
-  loadPlanDetail,
-  lockPlan,
-  positiveInt,
-  writePlannerAudit,
-} from "./container-plannerLoadPlanDetail";
-import { registerV5ContainerPlannerRoutesPart1 } from "./registerV5ContainerPlannerRoutesPart1";
+import { insertPlanLines, loadPlanDetail, lockPlan, writePlannerAudit } from "./container-planner-data";
+import { registerV5ContainerPlanCrudRoutes } from "./registerV5ContainerPlanCrudRoutes";
 import { z } from "zod";
 import {
   emptyBody,
@@ -38,11 +32,11 @@ const rebalancePlanInput = { params: planIdParams, query: emptyQuery, body: empt
 const deletePlanInput = { params: planIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 export function registerV5ContainerPlannerRoutes(app: Express): void {
-  registerV5ContainerPlannerRoutesPart1(app);
-  registerV5ContainerPlannerRoutesPart2(app);
+  registerV5ContainerPlanCrudRoutes(app);
+  registerV5ContainerPlanLockAndRebalanceRoutes(app);
 }
 
-function registerV5ContainerPlannerRoutesPart2(app: Express) {
+function registerV5ContainerPlanLockAndRebalanceRoutes(app: Express) {
   app.patch(
     "/api/factory/v5/container-plans/:planId/containers/:containerId/lock",
     requireAuth,

@@ -1,3 +1,4 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryBaleProductMonthDetail.tsx
 import { searchAny } from "@shared/searchNormalization";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +13,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { type WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { BaleDetailResponse } from "./types";
+
+const useView = scopedHistoryViewState("factory-bale-month");
 
 export function useFactoryBaleProductMonthDetailState() {
   const params = useParams();
@@ -28,8 +31,8 @@ export function useFactoryBaleProductMonthDetailState() {
   const month = params.month || "1";
   const backPath = `/factory/bale-product-history/${productId}/${locationId}/${year}`;
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [searchTerm, setSearchTerm] = useView("searchTerm", "");
+  const [statusFilter, setStatusFilter] = useView("statusFilter", "all");
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({

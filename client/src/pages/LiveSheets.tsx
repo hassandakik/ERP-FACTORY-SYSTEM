@@ -28,7 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { AuthMe } from "@shared/apiTypes";
-import { LiveSheetsSection1, type LiveSpreadsheet } from "./LiveSheetsSection1";
+import { LiveSheetsSheetList, type LiveSpreadsheet } from "./LiveSheetsSheetList";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -244,7 +244,7 @@ export default function LiveSheets() {
           className="py-12"
         />
       ) : (
-        <LiveSheetsSection1 sheets={sheets} isAdmin={isAdmin} openEdit={openEdit} setDeleteTarget={setDeleteTarget} />
+        <LiveSheetsSheetList sheets={sheets} isAdmin={isAdmin} openEdit={openEdit} setDeleteTarget={setDeleteTarget} />
       )}
 
       <SheetFormDialog open={dialogOpen} onClose={closeDialog} existing={editTarget} isAdmin={isAdmin} />

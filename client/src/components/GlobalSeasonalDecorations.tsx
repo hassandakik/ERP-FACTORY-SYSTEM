@@ -6,7 +6,7 @@
 import { useEffect } from "react";
 import { Gift, Snowflake, Sparkles, Star, TreePine } from "lucide-react";
 import "@/styles/christmas-decorations.css";
-import "@/styles/christmas-decorationsPart2.css";
+import "@/styles/christmas-atmosphere-garlands.css";
 
 export function GlobalSeasonalDecorations({
   enabled,

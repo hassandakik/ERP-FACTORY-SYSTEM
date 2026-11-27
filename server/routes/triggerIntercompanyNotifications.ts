@@ -5,7 +5,7 @@ import { db } from "../db";
 import { dispatchNotification } from "../lib/notificationService";
 import { intercompanyAccountLinks, intercompanyPaymentRequests } from "@shared/schema";
 import { and, eq, inArray } from "drizzle-orm";
-export { registerIntercompanyNotificationRoutesPart1 } from "./triggerIntercompanyNotificationsHelpers";
+export { registerIntercompanyLinkRoutes } from "./triggerIntercompanyNotificationsHelpers";
 
 // ── Helper: fire-and-forget intercompany notification trigger ────────────────
 // Call after a voucher is successfully saved. Checks if any ledger entry in

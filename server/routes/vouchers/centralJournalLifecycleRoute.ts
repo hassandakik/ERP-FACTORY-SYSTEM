@@ -11,6 +11,7 @@ import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
@@ -141,6 +142,17 @@ async function deleteActiveJournal(req: Request, res: Response, next: NextFuncti
       return { replayed: false, voucher: lockedVoucher, entries };
     });
 
+    if (!deletion.replayed) {
+      notifyErpCommitted(
+        "ERP_VOUCHER_DELETED",
+        companyId,
+        "voucher",
+        voucherId,
+        req.session.userId,
+        deletion.voucher.voucherNumber,
+        "ERP voucher deleted"
+      );
+    }
     res.json({
       message: "Voucher deleted successfully",
       replayed: deletion.replayed,

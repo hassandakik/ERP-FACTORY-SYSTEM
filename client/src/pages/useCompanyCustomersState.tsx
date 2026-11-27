@@ -7,7 +7,7 @@ import { type Customer } from "@shared/schema";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { z } from "zod";
-import { useCompanyCustomersStatePart1, formSchema } from "./useCompanyCustomersStatePart1";
+import { useCompanyCustomersData, formSchema } from "./useCompanyCustomersData";
 
 export const typeBadgeClass: Record<string, string> = {
   Payment: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
@@ -20,7 +20,7 @@ export const typeBadgeClass: Record<string, string> = {
 };
 
 export function useCompanyCustomersState() {
-  const step1Result = useCompanyCustomersStatePart1();
+  const companyCustomersData = useCompanyCustomersData();
   const {
     selectedCompany,
     formatHistoricalBaseAmount,
@@ -50,7 +50,7 @@ export function useCompanyCustomersState() {
     form,
     createMutation,
     updateMutation,
-  } = step1Result;
+  } = companyCustomersData;
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
     if (editingCustomer) {

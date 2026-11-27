@@ -68,14 +68,12 @@ function attach(root: HTMLElement): () => void {
       resize.observe(el);
       update(el);
     };
-    const scan = () => {
-      root.querySelectorAll<HTMLElement>(SCROLL_OVERFLOW_SELECTOR).forEach(track);
-      for (const el of tracked) {
-        if (!el.isConnected) {
-          resize.unobserve(el);
-          tracked.delete(el);
-        }
-      }
+    // A table update can insert hundreds of rows. Only inspect added
+    // subtrees instead of querying the entire workspace on every mutation.
+    const trackSubtree = (node: Node) => {
+      if (!(node instanceof HTMLElement) || !root.contains(node)) return;
+      if (node.matches(SCROLL_OVERFLOW_SELECTOR)) track(node);
+      node.querySelectorAll<HTMLElement>(SCROLL_OVERFLOW_SELECTOR).forEach(track);
     };
 
     const onScroll = (event: Event) => {
@@ -83,9 +81,28 @@ function attach(root: HTMLElement): () => void {
       if (target instanceof HTMLElement && tracked.has(target)) update(target);
     };
 
-    scan();
+    root.querySelectorAll<HTMLElement>(SCROLL_OVERFLOW_SELECTOR).forEach(track);
     root.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    const mutations = new MutationObserver(() => scan());
+    const mutations = new MutationObserver((records) => {
+      let hadRemovals = false;
+      for (const record of records) {
+        const target = record.target;
+        if (target instanceof HTMLElement && root.contains(target) && target.matches(SCROLL_OVERFLOW_SELECTOR)) {
+          track(target);
+        }
+        for (const node of Array.from(record.addedNodes)) trackSubtree(node);
+        hadRemovals ||= record.removedNodes.length > 0;
+      }
+      if (hadRemovals) {
+        for (const el of tracked) {
+          if (!root.contains(el)) {
+            resize.unobserve(el);
+            el.removeAttribute(ATTR);
+            tracked.delete(el);
+          }
+        }
+      }
+    });
     mutations.observe(root, { childList: true, subtree: true });
 
     return () => {

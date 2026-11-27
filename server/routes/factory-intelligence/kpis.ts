@@ -19,6 +19,60 @@ import {
   factoryWorkers,
 } from "@shared/schema";
 
+type FactoryBale = typeof factoryBales.$inferSelect;
+
+/** Bales produced, kg pressed and waste kg per day, in date order. */
+function summarizeDailyKpis(bales: FactoryBale[], wasteEntries: (typeof factoryWasteEntries.$inferSelect)[]) {
+  const dailyMap: Record<string, { balesProduced: number; kgPressed: number; wasteKg: number }> = {};
+
+  for (const bale of bales) {
+    const d = bale.finalizedAt ? new Date(bale.finalizedAt).toISOString().split("T")[0] : null;
+    if (!d) continue;
+    if (!dailyMap[d]) dailyMap[d] = { balesProduced: 0, kgPressed: 0, wasteKg: 0 };
+    dailyMap[d].balesProduced++;
+    dailyMap[d].kgPressed = plusMoney(dailyMap[d].kgPressed, bale.weightKg);
+  }
+
+  for (const w of wasteEntries) {
+    const d = w.date;
+    if (!d) continue;
+    if (!dailyMap[d]) dailyMap[d] = { balesProduced: 0, kgPressed: 0, wasteKg: 0 };
+    dailyMap[d].wasteKg = plusMoney(dailyMap[d].wasteKg, w.kgWaste);
+  }
+
+  return Object.entries(dailyMap)
+    .map(([date, data]) => ({ date, ...data }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Input kg, output bales and kg, and waste of one mix batch. */
+function summarizeMixKpi(
+  mix: typeof factoryMixBatches.$inferSelect,
+  sources: (typeof factoryMixBatchSources.$inferSelect)[],
+  bales: FactoryBale[]
+) {
+  const mixSources = sources.filter((s) => s.mixBatchId === mix.id);
+  const totalInputKg = mixSources.reduce((s: number, src) => plusMoney(s, src.weightKg), 0);
+
+  const mixBales = bales.filter((b) => b.mixBatchId === mix.id);
+  const outputBalesCount = mixBales.length;
+  const totalOutputKg = mixBales.reduce((s: number, b) => plusMoney(s, b.weightKg), 0);
+
+  const wasteKg = toMoney(totalInputKg).minus(totalOutputKg).toNumber();
+  const wastePct = totalInputKg > 0 ? (wasteKg / totalInputKg) * 100 : 0;
+
+  return {
+    mixBatchId: mix.id,
+    batchCode: mix.batchCode,
+    name: mix.name,
+    totalInputKg,
+    outputBalesCount,
+    totalOutputKg,
+    wasteKg,
+    wastePct: Math.round(wastePct * 100) / 100,
+  };
+}
+
 export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.get("/api/factory/kpis/daily", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -51,26 +105,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
           )
         );
 
-      const dailyMap: Record<string, { balesProduced: number; kgPressed: number; wasteKg: number }> = {};
-
-      for (const bale of bales) {
-        const d = bale.finalizedAt ? new Date(bale.finalizedAt).toISOString().split("T")[0] : null;
-        if (!d) continue;
-        if (!dailyMap[d]) dailyMap[d] = { balesProduced: 0, kgPressed: 0, wasteKg: 0 };
-        dailyMap[d].balesProduced++;
-        dailyMap[d].kgPressed = plusMoney(dailyMap[d].kgPressed, bale.weightKg);
-      }
-
-      for (const w of wasteEntries) {
-        const d = w.date;
-        if (!d) continue;
-        if (!dailyMap[d]) dailyMap[d] = { balesProduced: 0, kgPressed: 0, wasteKg: 0 };
-        dailyMap[d].wasteKg = plusMoney(dailyMap[d].wasteKg, w.kgWaste);
-      }
-
-      const result = Object.entries(dailyMap)
-        .map(([date, data]) => ({ date, ...data }))
-        .sort((a, b) => a.date.localeCompare(b.date));
+      const result = summarizeDailyKpis(bales, wasteEntries);
 
       res.json(result);
     } catch (error: unknown) {
@@ -176,28 +211,7 @@ export function registerFactoryKpiRoutes(app: Express, requireAuth: RequestHandl
           )
         );
 
-      const result = mixes.map((mix) => {
-        const mixSources = sources.filter((s) => s.mixBatchId === mix.id);
-        const totalInputKg = mixSources.reduce((s: number, src) => plusMoney(s, src.weightKg), 0);
-
-        const mixBales = bales.filter((b) => b.mixBatchId === mix.id);
-        const outputBalesCount = mixBales.length;
-        const totalOutputKg = mixBales.reduce((s: number, b) => plusMoney(s, b.weightKg), 0);
-
-        const wasteKg = toMoney(totalInputKg).minus(totalOutputKg).toNumber();
-        const wastePct = totalInputKg > 0 ? (wasteKg / totalInputKg) * 100 : 0;
-
-        return {
-          mixBatchId: mix.id,
-          batchCode: mix.batchCode,
-          name: mix.name,
-          totalInputKg,
-          outputBalesCount,
-          totalOutputKg,
-          wasteKg,
-          wastePct: Math.round(wastePct * 100) / 100,
-        };
-      });
+      const result = mixes.map((mix) => summarizeMixKpi(mix, sources, bales));
 
       result.sort((a: { wastePct: number }, b: { wastePct: number }) => a.wastePct - b.wastePct);
       res.json(result);

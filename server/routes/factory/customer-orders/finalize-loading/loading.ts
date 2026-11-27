@@ -5,10 +5,10 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { registerOrderLoadingRoutesPart1 } from "./registerOrderLoadingRoutesPart1";
-import { registerOrderLoadingRoutesPart2 } from "./registerOrderLoadingRoutesPart2";
+import { registerOrderLoadingCreateRoute } from "./registerOrderLoadingCreateRoute";
+import { registerOrderFinalizeLoadingRoute } from "./registerOrderFinalizeLoadingRoute";
 
 export function registerOrderLoadingRoutes(app: Express) {
-  registerOrderLoadingRoutesPart1(app);
-  registerOrderLoadingRoutesPart2(app);
+  registerOrderLoadingCreateRoute(app);
+  registerOrderFinalizeLoadingRoute(app);
 }

@@ -15,7 +15,7 @@ import {
   type RetailPosItem,
   type RetailSale,
 } from "./retailPosTypes";
-import { RetailExchangeDialogSection1 } from "./RetailExchangeDialogSection1";
+import { RetailExchangeDialogContent } from "./RetailExchangeDialogContent";
 
 interface ExchangeResult {
   replayed: boolean;
@@ -231,7 +231,7 @@ export function RetailExchangeDialog({
   };
 
   return (
-    <RetailExchangeDialogSection1
+    <RetailExchangeDialogContent
       sale={sale}
       onOpenChange={onOpenChange}
       returnQty={returnQty}

@@ -1,10 +1,10 @@
 import type { Express } from "express";
-import { registerFactoryStaffTrackingRoutesPart1 } from "./registerFactoryStaffTrackingRoutesPart1";
-import { registerFactoryStaffTrackingRoutesPart2 } from "./registerFactoryStaffTrackingRoutesPart2";
-import { registerFactoryStaffTrackingRoutesPart3 } from "./registerFactoryStaffTrackingRoutesPart3";
+import { registerStaffTrackingReadRoutes } from "./registerStaffTrackingReadRoutes";
+import { registerStaffTrackingTargetDefaultsRoute } from "./registerStaffTrackingTargetDefaultsRoute";
+import { registerStaffTrackingBulkRoute } from "./registerStaffTrackingBulkRoute";
 
 export function registerFactoryStaffTrackingRoutes(app: Express): void {
-  registerFactoryStaffTrackingRoutesPart1(app);
-  registerFactoryStaffTrackingRoutesPart2(app);
-  registerFactoryStaffTrackingRoutesPart3(app);
+  registerStaffTrackingReadRoutes(app);
+  registerStaffTrackingTargetDefaultsRoute(app);
+  registerStaffTrackingBulkRoute(app);
 }

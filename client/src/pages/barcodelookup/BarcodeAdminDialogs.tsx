@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { BarcodeAdminDialogsSection1, type BarcodeLookupModel } from "./BarcodeAdminDialogsSection1";
-import { BarcodeAdminDialogsSection2 } from "./BarcodeAdminDialogsSection2";
+import { ChangeLinkedProductDialog, type BarcodeLookupModel } from "./ChangeLinkedProductDialog";
+import { SwapBaleDialog } from "./SwapBaleDialog";
 
 export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
@@ -111,9 +111,9 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
         </DialogContent>
       </Dialog>
 
-      <BarcodeAdminDialogsSection1 model={model} referenceNumber={referenceNumber} />
+      <ChangeLinkedProductDialog model={model} referenceNumber={referenceNumber} />
 
-      <BarcodeAdminDialogsSection2 model={model} referenceNumber={referenceNumber} />
+      <SwapBaleDialog model={model} referenceNumber={referenceNumber} />
 
       <Dialog
         open={model.showReturnToStockDialog}

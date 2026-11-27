@@ -1,6 +1,6 @@
 /**
  * DELETE /api/factory/customer-orders/:id/bales/:baleId
- * (registerOrderBaleRemovalRoutesPart2) through the real app and the real
+ * (registerOrderBaleDeleteRoute) through the real app and the real
  * truck-dispatch workflow inside one rolled-back transaction: the retired
  * per-bale reconciliation path, id/company/status checks, bales scanned on an
  * open trip, posted trips (shipped bales, stale items, changed stock

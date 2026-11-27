@@ -13,11 +13,7 @@ import { requireAuth } from "../auth";
 import { employees, insertEmployeeGroupSchema } from "@shared/schema";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-import {
-  registerEmployeeGroupRoutesStep1,
-  groupBodyFields,
-  deleteGroupInput,
-} from "./registerEmployeeGroupRoutesStep1";
+import { registerEmployeeGroupCrudRoutes, groupBodyFields, deleteGroupInput } from "./registerEmployeeGroupCrudRoutes";
 
 const createWorkerGroupInput = {
   query: emptyQuery,
@@ -31,7 +27,7 @@ const workerMemberInput = {
 } satisfies RequestSchemas;
 
 export function registerEmployeeGroupRoutes(app: Express) {
-  registerEmployeeGroupRoutesStep1(app);
+  registerEmployeeGroupCrudRoutes(app);
 
   app.get("/api/worker-groups/with-members", requireAuth, async (req, res) => {
     try {

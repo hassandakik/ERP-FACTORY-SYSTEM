@@ -335,10 +335,10 @@
       "reason": "selectSql is composed only of code-owned text and $n placeholders; limit, offset and every filter are passed in pageArgs."
     },
     {
-      "id": "081db60aabee16e7ad52",
+      "id": "8a93ec79c14c629fb156",
       "path": "server/routes/whatsappRoutes.ts",
       "kind": "assembled-sql-text",
-      "context": "registerWhatsAppRoutesPart3",
+      "context": "registerWhatsAppRecipientRoutes",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -1160,10 +1160,10 @@
       "reason": "Only `$n` placeholder text and code-owned SQL fragments are generated; every request-derived value is pushed into the bound-parameter array and sent by node-postgres as a parameter."
     },
     {
-      "id": "1bf4140706dd48db3786",
+      "id": "b6cfc980eade9e8c9116",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -1398,8 +1398,8 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "id": "21e2967b10c372b7ac35",
-      "path": "server/services/accounting/integrity/runAccountingIntegrityDiagnosticStep1.ts",
+      "id": "c4f90a0ae08251ab81f1",
+      "path": "server/services/accounting/integrity/runIntegrityVoucherAndLineChecks.ts",
       "kind": "indirect-query-text",
       "context": "rows",
       "classification": "trusted-sql-fragment",
@@ -1695,10 +1695,10 @@
       "reason": "The FROM table is a constant tracked-table name (round-tripped through a bound unnest() parameter); table_name and baseline time are bound as $1/$2."
     },
     {
-      "id": "28f2e64e066cc5e87910",
+      "id": "a815f7d2a17b9d653693",
       "path": "server/routes/offloadRoutes.ts",
       "kind": "assembled-sql-text",
-      "context": "registerOffloadRoutesPart3",
+      "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -1793,17 +1793,17 @@
       "dynamicInputs": [
         {
           "expression": "BANK_OWNED_LINE",
-          "source": "BANK_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"bank_account_id\") module constant at server/storage/accounting/vouchers.ts:45.",
+          "source": "BANK_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"bank_account_id\") module constant at server/storage/accounting/vouchersHelpers.ts:10, imported into server/storage/accounting/vouchers.ts.",
           "validation": "higherPriorityTargetsAbsent (server/services/accounting/balances/partyLineRules.ts:132) checks alias against /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ and emits `ve.<col> IS NULL` for columns from the const NON_CUSTOMER_TARGET_COLUMNS tuple (partyLineRules.ts:31); `column` is typed PartyTargetColumn and passed as a literal."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesByBankAccount (server/storage/accounting/vouchers.ts:161-164) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesByBankAccount (server/storage/accounting/vouchers.ts:95-98) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesByBankAccount (server/storage/accounting/vouchers.ts:153-160) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesByBankAccount (server/storage/accounting/vouchers.ts:87-94) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -2227,17 +2227,17 @@
       "dynamicInputs": [
         {
           "expression": "ledgerMatch",
-          "source": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId) at server/storage/accounting/vouchers.ts:82 (server/services/rental/hadiRentExpenseConsolidation.ts:19).",
+          "source": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId) at server/storage/accounting/vouchers.ts:16 (server/services/rental/hadiRentExpenseConsolidation.ts:19).",
           "validation": "companyId/ledgerAccountId are only compared (!==) with the frozen HADI_ERP_RENT_MERGE constants (hadiRentExpenseConsolidation.ts:10-16) and never interpolated; the output is either `ve.ledger_account_id = $1` or the same plus the integer constants 881/1, all code-owned. ledgerAccountId itself is bound as $1."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesByLedger (server/storage/accounting/vouchers.ts:95-98) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesByLedger (server/storage/accounting/vouchers.ts:31-34) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesByLedger (server/storage/accounting/vouchers.ts:83-91) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesByLedger (server/storage/accounting/vouchers.ts:18-25) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -2695,10 +2695,10 @@
       "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
     },
     {
-      "id": "3f40ca2494cf4b36c8e0",
+      "id": "c04dcb8e3c8d5672c432",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -2711,10 +2711,10 @@
       "reason": "sourceCte is a literal module constant; the request's from/to dates (regex-checked), id, limit, offset are all bound params."
     },
     {
-      "id": "3fa91ec9cac0a42fcd1a",
+      "id": "94c822850a4d10a71ff7",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -3130,10 +3130,10 @@
       "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
     },
     {
-      "id": "4af927f7c2f2e5974f2c",
+      "id": "419d266ae953a6260aba",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -3183,8 +3183,8 @@
       "reason": "Table and column names come from pg_catalog and are double-quoted with quote escaping; the company id is bound as $1."
     },
     {
-      "id": "4d5c6728d20c0f211d61",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "id": "a64387cde162ee1a682c",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "kind": "assembled-sql-text",
       "context": "foreignKeyMatchCondition",
       "classification": "catalog-identifier",
@@ -3214,10 +3214,10 @@
       "reason": "Same as the single-column branch: identifiers are pg_catalog names wrapped by quoteIdent, and parentWhere is recursively composed of the same quoted identifiers and the `$1` placeholder."
     },
     {
-      "id": "4d6b8ec0be9612bf5aae",
-      "path": "server/routes/registerCostCenterPrefixPart1.ts",
+      "id": "00c329c082b04c4dba15",
+      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart1",
+      "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -3667,17 +3667,17 @@
       "dynamicInputs": [
         {
           "expression": "baseCtes",
-          "source": "server/routes/daybookPaginationRoutes.ts:162-280 baseCtes template: literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
-          "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (:150-154); dates normalized by ISO regex (:21,51) and bound"
+          "source": "server/routes/daybookPaginationRoutes.ts:125 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam); template at server/routes/daybookPaginationRoutesSql.ts:13-130: literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
+          "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (server/routes/daybookPaginationRoutes.ts:69-73); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
         },
         {
           "expression": "cursorCondition",
-          "source": "server/routes/daybookPaginationRoutes.ts:307-315 cursorCondition = \"TRUE\" or literal comparison text over bind(cursor.sortDate/typeRank/sortId)",
-          "validation": "Only $n placeholders from bind(); cursor values are HMAC-scoped decoded and checked by isDaybookCursor (ISO regex, Number.isInteger) at :55-71, :303-304"
+          "source": "server/routes/daybookPaginationRoutes.ts:153-162 cursorCondition = \"TRUE\" or literal comparison text over bind(cursor.sortDate/typeRank/sortId)",
+          "validation": "Only $n placeholders from bind(); cursor values are HMAC-scoped decoded and checked by isDaybookCursor (ISO regex, Number.isInteger) at server/routes/daybookPaginationRoutesHelpers.ts:41-56 and server/routes/daybookPaginationRoutes.ts:147-150"
         },
         {
           "expression": "limit",
-          "source": "server/routes/daybookPaginationRoutes.ts:282-285 limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, 50))",
+          "source": "server/routes/daybookPaginationRoutes.ts:128-131 limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE)) with MAX_PAGE_SIZE = 250 (server/routes/daybookPaginationRoutesHelpers.ts:6)",
           "validation": "parsePositiveInt (server/lib/listPagination.ts:17-19) returns Number.parseInt result only if finite and >0, else default; Math.min caps at 250, so limit is a positive integer 1..250"
         }
       ],
@@ -3849,10 +3849,10 @@
       "reason": "ADD COLUMN text is compiled from a missing-column entry of the committed manifest (compareSnapshots returns the expected entry for anything missing), so only reviewed migration DDL and quoted identifiers reach it. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "5d24dfb51dd5a8d4e8ec",
+      "id": "e923a354bbe658cd2c1e",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -4023,17 +4023,17 @@
       "dynamicInputs": [
         {
           "expression": "SUPPLIER_OWNED_LINE",
-          "source": "SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"supplier_id\") module constant at server/storage/accounting/vouchers.ts:263.",
+          "source": "SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"supplier_id\") module constant at server/storage/accounting/vouchersHelpers.ts:22, imported into server/storage/accounting/vouchers.ts.",
           "validation": "higherPriorityTargetsAbsent (server/services/accounting/balances/partyLineRules.ts:132) checks alias against /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ and emits `ve.<col> IS NULL` for columns from the const NON_CUSTOMER_TARGET_COLUMNS tuple (partyLineRules.ts:31); `column` is typed PartyTargetColumn and passed as a literal."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesBySupplier (server/storage/accounting/vouchers.ts:273-276) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesBySupplier (server/storage/accounting/vouchers.ts:199-202) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesBySupplier (server/storage/accounting/vouchers.ts:277-284) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesBySupplier (server/storage/accounting/vouchers.ts:203-210) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -4760,17 +4760,17 @@
       "dynamicInputs": [
         {
           "expression": "EMPLOYEE_OWNED_LINE",
-          "source": "EMPLOYEE_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"employee_id\") module constant at server/storage/accounting/vouchers.ts:47.",
+          "source": "EMPLOYEE_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"employee_id\") module constant at server/storage/accounting/vouchersHelpers.ts:12, imported into server/storage/accounting/vouchers.ts.",
           "validation": "higherPriorityTargetsAbsent (server/services/accounting/balances/partyLineRules.ts:132) checks alias against /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ and emits `ve.<col> IS NULL` for columns from the const NON_CUSTOMER_TARGET_COLUMNS tuple (partyLineRules.ts:31); `column` is typed PartyTargetColumn and passed as a literal."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesByEmployee (server/storage/accounting/vouchers.ts:330-333) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesByEmployee (server/storage/accounting/vouchers.ts:256-259) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesByEmployee (server/storage/accounting/vouchers.ts:334-341) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesByEmployee (server/storage/accounting/vouchers.ts:260-267) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -5045,10 +5045,10 @@
       "reason": "Opening-balance lock attacks run against each table in a constant, code-owned list; only bound parameters carry values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "7ab83415a8a0190026df",
+      "id": "22a88aa2724a4e98f43e",
       "path": "server/routes/offloadRoutes.ts",
       "kind": "assembled-sql-text",
-      "context": "registerOffloadRoutesPart3",
+      "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -5861,10 +5861,10 @@
       "reason": "The only interpolated value is the shared literal constant \"Asia/Beirut\"; request day/company values are bound ($1/$2)."
     },
     {
-      "id": "9d4cb7e65960a7892f96",
+      "id": "0410abdc36956248be77",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -5935,8 +5935,8 @@
       "reason": "Schema identifier at :40 is a code constant concatenated with the process pid (:36), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "8f9bc37ac7ae9fbd1c8b",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "id": "cfb4bc14a57b472907ad",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "kind": "assembled-sql-text",
       "context": "foreignKeyMatchCondition",
       "classification": "catalog-identifier",
@@ -6781,10 +6781,10 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "id": "a527cca209ee3426b135",
+      "id": "8ecccac134d04ff65f9a",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -6986,21 +6986,21 @@
       "dynamicInputs": [
         {
           "expression": "baseCtes",
-          "source": "server/routes/daybookPaginationRoutes.ts:162-280 baseCtes template: literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
-          "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (:150-154); dates normalized by ISO regex (:21,51) and bound"
+          "source": "server/routes/daybookPaginationRoutes.ts:125 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam); template at server/routes/daybookPaginationRoutesSql.ts:13-130: literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
+          "validation": "voucherConditions as above (literals, constants, $n); offloadConditions are literals (server/routes/daybookPaginationRoutes.ts:69-73); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
         },
         {
           "expression": "cursorCondition",
-          "source": "server/routes/daybookPaginationRoutes.ts:386-406 (page query) does not interpolate cursorCondition; it is only used in the continuous-chunk query (:320)",
-          "validation": "Not present in this SQL text; in the other branch it is $n-only (:307-315)"
+          "source": "server/routes/daybookPaginationRoutes.ts:232-252 (page query) does not interpolate cursorCondition; it is only used in the continuous-chunk query (:166-204)",
+          "validation": "Not present in this SQL text; in the other branch it is $n-only (:153-162)"
         },
         {
           "expression": "limit",
-          "source": "server/routes/daybookPaginationRoutes.ts:383-385 parsePagination(): limit = Math.min(250, parsePositiveInt(...)) (:38)",
-          "validation": "In this query limit is bound via limitParam = bind(limit) (:384); only $n placeholders appear in LIMIT/OFFSET"
+          "source": "server/routes/daybookPaginationRoutes.ts:229-230 parsePagination() (server/routes/daybookPaginationRoutesHelpers.ts:19-31): limit = Math.min(250, parsePositiveInt(...)) (helpers :24)",
+          "validation": "In this query limit is bound via limitParam = bind(limit) (:230); only $n placeholders appear in LIMIT/OFFSET"
         }
       ],
-      "reason": "The page query text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary at :160) and bind()-generated $n placeholders for limit/offset; no request value is interpolated."
+      "reason": "The page query text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary at :123) and bind()-generated $n placeholders for limit/offset; no request value is interpolated."
     },
     {
       "id": "aae9e6e3c5a84d3f1e38",
@@ -7604,8 +7604,8 @@
       "reason": "Schema identifier at :64 is a code constant concatenated with the process pid (:60), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "ba7308059310bdfa7bed",
-      "path": "server/routes/factory/stock-allocation-v5/container-plannerLoadPlanDetail.ts",
+      "id": "c80395f675d693947dfe",
+      "path": "server/routes/factory/stock-allocation-v5/container-planner-data.ts",
       "kind": "query-text",
       "context": "insertPlanLines",
       "classification": "placeholder-text",
@@ -7862,10 +7862,10 @@
       "reason": "Request data (kind) only chooses which code-owned OPENING_CONFIG entry is used; column/table text is never copied from the request, and id/companyId are bound as $1/$2. Recommend adding an Object.hasOwn(OPENING_CONFIG, kind) check so bad kinds fail cleanly rather than via SQL error."
     },
     {
-      "id": "c01c889ac75c2f9d26c7",
+      "id": "bbac566e89b784732f85",
       "path": "server/routes/offloadRoutes.ts",
       "kind": "assembled-sql-text",
-      "context": "registerOffloadRoutesPart3",
+      "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -7995,8 +7995,8 @@
       "reason": "Relation names come from pg_catalog and are emitted as double-quoted identifiers with quote escaping, so no name can break out of identifier context; the script runs against disposable clones."
     },
     {
-      "id": "c544840aad7b0be68f20",
-      "path": "server/storage/company-deletionLoadSchemaMetadata.ts",
+      "id": "e15614f03c870229513d",
+      "path": "server/storage/company-deletion-schema-metadata.ts",
       "kind": "query-text",
       "context": "findCompanyHistory",
       "classification": "allowlisted-identifier",
@@ -8535,10 +8535,10 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "id": "d4fc299229bc6db9a1b2",
-      "path": "server/routes/registerCostCenterPrefixPart1.ts",
+      "id": "ad89227d735cf43e32ca",
+      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
       "kind": "sql-array-join",
-      "context": "registerCostCenterPrefixPart1",
+      "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -8964,10 +8964,10 @@
       "reason": "Opening-balance lock attacks run against each table in a constant, code-owned list; only bound parameters carry values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "e08858ab43d037959a76",
+      "id": "fbcdcd6a805501820df4",
       "path": "server/routes/costCenterRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart2",
+      "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
       "userControlled": "no",
       "dynamicInputs": [
@@ -9176,20 +9176,30 @@
       "reason": "from/group are code-owned text with only $n placeholders; request values are bound."
     },
     {
-      "id": "e6346c943104b1ef56c9",
-      "path": "server/routes/daybookPaginationRoutes.ts",
+      "id": "e4e6821766b4cb2f49c1",
+      "path": "server/routes/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
-      "context": "registerDaybookPaginationRoutes",
+      "context": "daybookBaseCtes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
         {
+          "expression": "hideStockTransferAmountsParam",
+          "source": "Parameter; the only caller passes hideStockTransferAmountsParam = bind(isPos) (server/routes/daybookPaginationRoutes.ts:122)",
+          "validation": "bind() (server/routes/daybookPaginationRoutes.ts:50-53) pushes the value into values[] and returns a $n placeholder, so only $n reaches the text"
+        },
+        {
           "expression": "voucherConditions.join(\" AND \")",
-          "source": "server/routes/daybookPaginationRoutes.ts:89-149 voucherConditions: literals, `v.id <> ${ROUTINE_CORRECTION_VOUCHER_ID}` (const 16303), operationalHistoricalSupplierExclusionSql(companyId,\"v\") and bind()-generated $n fragments",
-          "validation": "voucherType, search, min/maxAmount, locationIds go through bind() (:85-88) into values[]; exclusion helper takes alias typed \"v\"|\"vouchers\" and companyId only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80)"
+          "source": "Parameter; the only caller passes voucherConditions built at server/routes/daybookPaginationRoutes.ts:54-118: literals, `v.id <> ${ROUTINE_CORRECTION_VOUCHER_ID}` (const 16303), operationalHistoricalSupplierExclusionSql(companyId,\"v\") and bind()-generated $n fragments",
+          "validation": "voucherType, search, min/maxAmount, locationIds go through bind() (server/routes/daybookPaginationRoutes.ts:77, 86-87, 103-106, 118) into values[]; exclusion helper takes alias typed \"v\"|\"vouchers\" and companyId only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80)"
+        },
+        {
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "Parameter; the only caller passes offloadConditions, three string literals (server/routes/daybookPaginationRoutes.ts:69-73)",
+          "validation": "Literal SQL with the fixed $1-$3 placeholders only; nothing is pushed into offloadConditions"
         }
       ],
-      "reason": "Each condition is either a literal, a code-owned helper output, or a literal wrapping a bind()-generated $n placeholder; request filters are only ever pushed into the values array."
+      "reason": "Each condition is either a literal, a code-owned helper output, or a literal wrapping a bind()-generated $n placeholder; request filters are only ever pushed into the values array. daybookBaseCtes receives the condition lists and the bind() placeholder from its only caller, registerDaybookPaginationRoutes."
     },
     {
       "id": "e6b0d9b7253d36f38726",
@@ -9328,17 +9338,17 @@
       "dynamicInputs": [
         {
           "expression": "FIXED_ASSET_OWNED_LINE",
-          "source": "FIXED_ASSET_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"fixed_asset_id\") module constant at server/storage/accounting/vouchers.ts:46.",
+          "source": "FIXED_ASSET_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"fixed_asset_id\") module constant at server/storage/accounting/vouchersHelpers.ts:11, imported into server/storage/accounting/vouchers.ts.",
           "validation": "higherPriorityTargetsAbsent (server/services/accounting/balances/partyLineRules.ts:132) checks alias against /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ and emits `ve.<col> IS NULL` for columns from the const NON_CUSTOMER_TARGET_COLUMNS tuple (partyLineRules.ts:31); `column` is typed PartyTargetColumn and passed as a literal."
         },
         {
           "expression": "companyFilter",
-          "source": "Built in getVoucherEntriesByFixedAsset (server/storage/accounting/vouchers.ts:217-220) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
+          "source": "Built in getVoucherEntriesByFixedAsset (server/storage/accounting/vouchers.ts:151-154) as \" AND v.company_id = $\" + params.length; companyId is pushed into params.",
           "validation": "Literal text plus integer array length; companyId value is a bound parameter."
         },
         {
           "expression": "dateFilters",
-          "source": "Built in getVoucherEntriesByFixedAsset (server/storage/accounting/vouchers.ts:209-216) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
+          "source": "Built in getVoucherEntriesByFixedAsset (server/storage/accounting/vouchers.ts:143-150) as literal text \" AND COALESCE(v.effective_date::date, v.voucher_date::date) >= $\" + params.length + \"::date\" (and <=); startDate/endDate are pushed into params.",
           "validation": "Only literal SQL plus `$` + params.length (a JS array length, integer); the caller-supplied dates are bound parameters, never concatenated."
         }
       ],
@@ -9446,10 +9456,10 @@
       "reason": "ALTER SEQUENCE ... AS uses the manifest's quoted sequence identity and catalog-rendered integer type name only. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "ec6898079ba081978712",
-      "path": "server/routes/registerCostCenterPrefixPart1.ts",
+      "id": "51cf90ba004241eaa778",
+      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
       "kind": "query-text",
-      "context": "registerCostCenterPrefixPart1",
+      "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
@@ -9717,10 +9727,10 @@
       "reason": "UPDATE/DELETE against one of two approval-evidence tables named literally in the it.each table; the row id is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "f62b98a46867a241ac24",
-      "path": "server/routes/registerExportRoutesStep2.ts",
+      "id": "faf233e48c08ae40397e",
+      "path": "server/routes/registerExportRecipientAndJobRoutes.ts",
       "kind": "query-text",
-      "context": "registerExportRoutesStep1",
+      "context": "registerExportRecipientRoutes",
       "classification": "placeholder-text",
       "userControlled": "no",
       "dynamicInputs": [
@@ -10423,6 +10433,587 @@
       ],
       "reason": "Savepoint names for the leases of a pinned database scope (Phase E offline factory replay); the name is generated from a counter, never from input.",
       "userControlled": "no"
+    },
+    {
+      "id": "98d9848b7cc6b2e8f033",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.name",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (display name column expression)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.name at line 39 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "cb37219490ba4258ea44",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.code",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (code column expression)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.code at line 39 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "761046661beb7d1abe02",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.type",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (account type column or literal label)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.type at line 40 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "444351960d4f720a0866",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.active",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (active flag column)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.active at line 40 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "a379143bde77da7d7090",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.link",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (linked ledger expression)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.link at line 41 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "42088f27e9ab48f42b14",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "dynamic-identifier",
+      "context": "readPickerAccounts",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.table",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (master table name)",
+          "validation": "One of seven literal table names in MASTERS chosen by the zod-validated account kind; emitted through sql.identifier quoting."
+        }
+      ],
+      "reason": "The FROM table is one of seven fixed master tables (ledger_accounts, bank_accounts, fixed_assets, suppliers, employees, factory_suppliers, customers) selected by a validated enum and quoted with sql.identifier."
+    },
+    {
+      "id": "48f7a12ba76b9dd391e6",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.visible",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (visibility predicate)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.visible at line 43 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "51bf51656ece83af0a70",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.active",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (active flag column in the active-only filter)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.active at line 44 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "c9f06ae96b29173047eb",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.name",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (display name in the search filter)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.name at line 46 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "6898b51d0a4b72807a8b",
+      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "kind": "sql.raw",
+      "context": "readPickerAccounts",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "master.code",
+          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (code in the search filter)",
+          "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
+        }
+      ],
+      "reason": "master.code at line 47 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "495ef9d24b6d70b35f19",
+      "path": "server/services/reportBuilder/accountStatementSource.ts",
+      "kind": "sql.raw",
+      "context": "readAccountStatement",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "customerOwnedLinePredicate(\"ve\", intLiteral(companyId), intLiteral(id))",
+          "source": "server/services/accounting/balances/partyLineRules.ts:93 canonical customer line predicate shared with the posted statements",
+          "validation": "intLiteral (partyLineRules.ts:50) throws unless the company and account ids are safe integers; the alias is the literal \"ve\" checked by assertSqlAlias."
+        }
+      ],
+      "reason": "The customer statement predicate is the canonical code-owned party-line rule; its only variable parts are the active company id and the zod-validated account id rendered by intLiteral, which rejects anything but a safe integer."
+    },
+    {
+      "id": "ef0caa6b0ccb19792c06",
+      "path": "server/services/reportBuilder/accountStatementSource.ts",
+      "kind": "sql.raw",
+      "context": "readAccountStatement",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "higherPriorityTargetsAbsent(\"ve\", column!)",
+          "source": "server/services/accounting/balances/partyLineRules.ts:136; column comes from the fields constant at accountStatementSource.ts:8",
+          "validation": "column is a literal voucher_entries target column chosen by the zod-validated account kind; the helper only joins literal NON_CUSTOMER_TARGET_COLUMNS names and checks the alias pattern."
+        }
+      ],
+      "reason": "Builds 'IS NULL' checks over the canonical higher-priority target columns, all literal column names owned by partyLineRules.ts; the account id is bound separately as a parameter."
+    },
+    {
+      "id": "e422b14ce62ad959b316",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.company",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (company column, always t.company_id)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.company at line 21 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "f6c5da68129e094456a3",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.predicate",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (fixed row predicate such as t.deleted_at IS NULL)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.predicate at line 22 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "89435cec469abc6e20ee",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.id",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (record id column, always t.id)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.id at line 23 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "6c2e8adfa432bb0eb11c",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.dateExpression",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (as-of date expression)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.dateExpression at line 27 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters, and the as-of date is bound and cast with ::date."
+    },
+    {
+      "id": "5a35de3e59196e180ec2",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.dateExpression",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (from date expression)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.dateExpression at line 28 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters, and the from date is bound and cast with ::date."
+    },
+    {
+      "id": "081bddbf58e3a9f1e39f",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.fromSql",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (FROM clause with fixed joins)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.fromSql at line 42 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "3a038cb98af041499d1c",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.id",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (keyset cursor column)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.id at line 43 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "2bc10581ba1fd1cc166b",
+      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "kind": "sql.raw",
+      "context": "readRecordSource",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "source.id",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (ORDER BY column)",
+          "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
+        }
+      ],
+      "reason": "source.id at line 44 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "b7933f09b9d2fa7bd667",
+      "path": "server/services/reportBuilder/sourceCatalog.ts",
+      "kind": "sql.raw",
+      "context": "sourceProjection",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "field.expression",
+          "source": "f/money/date/stamp field builders in sourceCatalog.ts:17-22 called only with literal expressions in RECORD_SOURCES",
+          "validation": "Fields are module constants; the projection never receives a field list from the request, so template bindings select columns after the query, not SQL text."
+        }
+      ],
+      "reason": "Each projected expression is a literal column expression authored in the record source catalog; no request, template or stored value is concatenated into the select list."
+    },
+    {
+      "id": "73a6b0cd9756cc74a370",
+      "path": "server/services/reportBuilder/sourceCatalog.ts",
+      "kind": "dynamic-identifier",
+      "context": "sourceProjection",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "field.key",
+          "source": "Literal camelCase keys passed to f/money/date/stamp in RECORD_SOURCES (sourceCatalog.ts and operationalSourceCatalog.ts)",
+          "validation": "Keys are module constants used as output aliases and quoted with sql.identifier."
+        }
+      ],
+      "reason": "The output alias is a fixed camelCase key from the code-owned record source definition and is emitted with sql.identifier quoting."
+    },
+    {
+      "id": "d6ad4759138b9936025a",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "database",
+          "source": "tests/db/report-builder-schema.node.test.mjs:35 report_schema_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "CREATE DATABASE for a randomly named disposable migration database (line 42). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "54363c0c0ca635397614",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/report-builder-schema.node.test.mjs:109 report_probe_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "CREATE ROLE for a random NOBYPASSRLS probe role used to check row-level security (line 110). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "9e09ffc8df2bb56c6155",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/report-builder-schema.node.test.mjs:109 report_probe_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "GRANT USAGE on schema public to the random probe role (line 111). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "eec42e33025620e3bd89",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "tables.join(\", \")",
+          "source": "tests/db/report-builder-schema.node.test.mjs:18 table names read from the committed expected report manifest",
+          "validation": "Literal report_* table names from the repository's manifest fixture, joined with commas."
+        },
+        {
+          "expression": "role",
+          "source": "tests/db/report-builder-schema.node.test.mjs:109 report_probe_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "GRANT table privileges on the report tables to the random probe role (line 112). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "c5b744b3f514867c37a3",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/report-builder-schema.node.test.mjs:109 report_probe_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "SET LOCAL ROLE to the random probe role inside the test transaction (line 113). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "4f9ce4140c7e59ac42c8",
+      "path": "tests/db/report-builder-schema.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "database",
+          "source": "tests/db/report-builder-schema.node.test.mjs:35 report_schema_ prefix plus randomUUID with hyphens removed",
+          "validation": "Generated as a lowercase hex identifier by the test; never from input."
+        }
+      ],
+      "reason": "DROP DATABASE of the test's own disposable database during cleanup (line 126). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "c8b2207c84e830499534",
+      "path": "tests/report-builder-sources.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "one",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "one() helper in tests/report-builder-sources.database.test.ts; every caller passes an INSERT ... RETURNING id string literal",
+          "validation": "Literal SQL with $n placeholders and a separate params array of synthetic fixture values; the client is a transaction that is always rolled back."
+        }
+      ],
+      "reason": "Thin INSERT ... RETURNING id helper over a rolled-back test client seeding synthetic report-builder fixtures. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "2565ce035d70fd5db38a",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "query-text",
+      "context": "visiblePairs",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: SELECT of owner and source company pairs on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "fc179d10e2427dca0e19",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: DELETE of another owner's rows (expected to affect none) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "76aec326e2f8a2447215",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: DELETE of rows reading an out-of-scope source (expected to affect none) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "7a81b7895b992e96e296",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: UPDATE re-pointing the source company (expected policy refusal) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "434a4e9ccad6f3cd87c8",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "describe.each over OWNER_AND_SOURCE_SCOPED in tests/db-guards-row-level-security.test.ts (two literal Report Builder table names)",
+          "validation": "Constant set of literal table names in the test; double-quoted, company ids bound as parameters."
+        }
+      ],
+      "reason": "Owner-and-source row-level security probe: UPDATE re-pointing the owner company (expected policy refusal) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "e22c3b644e41474e7dca",
+      "path": "server/routes/factory/factoryGroundScanQueries.ts",
+      "kind": "assembled-sql-text",
+      "context": "latestGroundScanItemsSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "groundScanReferenceKeySql(\"g.reference_number\")",
+          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"g.reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"g.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
+        }
+      ],
+      "reason": "Ground Scan reference-key expression is code-owned SQL built from literals; companyId and locVal are bound as $1/$2 by listLatestGroundScanItems, and the locVal branch only selects between the literals \"g.location_id IS NULL\" and \"g.location_id = $2\"."
+    },
+    {
+      "id": "04348ca09e853dbb4a0b",
+      "path": "server/routes/factory/factoryGroundScanQueries.ts",
+      "kind": "query-text",
+      "context": "findGroundScanByReference",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "groundScanReferenceKeySql(\"reference_number\")",
+          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
+        }
+      ],
+      "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."
     }
   ]
 }

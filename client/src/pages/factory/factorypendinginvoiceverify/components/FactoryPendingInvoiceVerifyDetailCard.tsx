@@ -3,16 +3,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { ComparisonItem } from "../types";
 import { fmtNum } from "../utils";
 import {
-  FactoryPendingInvoiceVerifyDetailCardSection1,
+  FactoryPendingInvoiceVerifyComparisonSection,
   type Model,
-} from "./FactoryPendingInvoiceVerifyDetailCardSection1";
-import { FactoryPendingInvoiceVerifyDetailCardSection2 } from "./FactoryPendingInvoiceVerifyDetailCardSection2";
+} from "./FactoryPendingInvoiceVerifyComparisonSection";
+import { FactoryPendingInvoiceVerifyLoadedBales } from "./FactoryPendingInvoiceVerifyLoadedBales";
 
 export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model }) {
   const { navigate, statusFilter, setStatusFilter, verification, isAdminOrOwner, getStatusBadge } = model;
   return (
     <Card className="mb-6">
-      <FactoryPendingInvoiceVerifyDetailCardSection1
+      <FactoryPendingInvoiceVerifyComparisonSection
         model={model}
         verification={verification}
         statusFilter={statusFilter}
@@ -215,7 +215,7 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                 )}
               </div>
 
-              <FactoryPendingInvoiceVerifyDetailCardSection2
+              <FactoryPendingInvoiceVerifyLoadedBales
                 verification={verification}
                 isAdminOrOwner={isAdminOrOwner}
                 navigate={navigate}

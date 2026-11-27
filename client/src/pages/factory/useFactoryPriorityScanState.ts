@@ -8,7 +8,7 @@ import {
   type PriorityScanAllocation,
   type PriorityScanRequestError,
 } from "./FactoryPriorityScanTypes";
-import { useFactoryPriorityScanStatePart1 } from "./useFactoryPriorityScanStatePart1";
+import { useFactoryPriorityScanSession } from "./useFactoryPriorityScanSession";
 
 export function useFactoryPriorityScanState() {
   const {
@@ -33,7 +33,7 @@ export function useFactoryPriorityScanState() {
     flashConfirmedRoute,
     focusScanner,
     resolvePriorityRoute,
-  } = useFactoryPriorityScanStatePart1();
+  } = useFactoryPriorityScanSession();
 
   const allocatePriorityScan = async (referenceNumber: string): Promise<PriorityScanAllocation> => {
     const maxAttempts = Math.max(3, activeQueue.length + 1);

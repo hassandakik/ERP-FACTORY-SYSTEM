@@ -13,61 +13,22 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { userLocations } from "@shared/schema";
 import { parseMoneyInput } from "../lib/money";
 import { parsePositiveInt } from "../lib/listPagination";
-import { filterRoutineCorrection, ROUTINE_CORRECTION_VOUCHER_ID } from "../services/accounting/operationalCorrectionVisibility";
+import {
+  filterRoutineCorrection,
+  ROUTINE_CORRECTION_VOUCHER_ID,
+} from "../services/accounting/operationalCorrectionVisibility";
 import { operationalHistoricalSupplierExclusionSql } from "../services/accounting/internalHistoricalSupplierRoutineVisibility";
-
-const DEFAULT_PAGE_SIZE = 100;
-const MAX_PAGE_SIZE = 250;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-type DaybookSortCursor = {
-  sortDate: string;
-  typeRank: number;
-  sortId: number;
-};
-
-type DaybookCursor = DaybookSortCursor & {
-  total: number;
-};
-
-function parsePagination(req: Request): {
-  page: number;
-  limit: number;
-  offset: number;
-} {
-  const limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE));
-  if (req.query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(req.query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = parsePositiveInt(req.query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
-
-function wantsContinuousChunk(req: Request): boolean {
-  return req.query.continuous === "1" || typeof req.query.cursor === "string";
-}
-
-function normalizeDate(value: unknown): string | undefined {
-  return typeof value === "string" && ISO_DATE.test(value) ? value : undefined;
-}
-
-function isDaybookSortCursor(value: unknown): value is DaybookSortCursor {
-  if (!value || typeof value !== "object") return false;
-  const cursor = value as Partial<DaybookSortCursor>;
-  return (
-    typeof cursor.sortDate === "string" &&
-    ISO_DATE.test(cursor.sortDate) &&
-    Number.isInteger(cursor.typeRank) &&
-    Number.isInteger(cursor.sortId)
-  );
-}
-
-function isDaybookCursor(value: unknown): value is DaybookCursor {
-  if (!isDaybookSortCursor(value)) return false;
-  const cursor = value as Partial<DaybookCursor>;
-  return Number.isInteger(cursor.total) && Number(cursor.total) >= 0;
-}
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  type DaybookCursor,
+  isDaybookCursor,
+  isDaybookSortCursor,
+  normalizeDate,
+  parsePagination,
+  wantsContinuousChunk,
+} from "./daybookPaginationRoutesHelpers";
+import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 
 export function registerDaybookPaginationRoutes(app: Express): void {
   app.get("/api/daybook", requireAuth, async (req: Request, res: Response) => {
@@ -98,7 +59,9 @@ export function registerDaybookPaginationRoutes(app: Express): void {
         "v.voucher_number NOT LIKE 'SP-OTW-REV-%'",
         "v.voucher_number NOT LIKE 'SP-STOCK-%'",
         "v.voucher_number NOT LIKE 'SP-OPNSTK-%'",
-        ...(filterRoutineCorrection(companyId, req.session.currentRole) ? [`v.id <> ${ROUTINE_CORRECTION_VOUCHER_ID}`] : []),
+        ...(filterRoutineCorrection(companyId, req.session.currentRole)
+          ? [`v.id <> ${ROUTINE_CORRECTION_VOUCHER_ID}`]
+          : []),
         // This is an operational daybook projection, not the official GL.
         // Exclude only the known Oct-14 catchup batch before counting/paging.
         operationalHistoricalSupplierExclusionSql(companyId, "v"),
@@ -159,124 +122,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       const hideStockTransferAmountsParam = bind(isPos);
       const direction = req.query.sortOrder === "asc" ? "ASC" : "DESC";
 
-      const baseCtes = `
-        voucher_rows AS (
-          SELECT
-            'voucher'::text AS row_type,
-            COALESCE(v.effective_date, v.voucher_date)::date AS sort_date,
-            CASE v.voucher_type
-              WHEN 'Purchase' THEN 0
-              WHEN 'PurchaseOrder' THEN 1
-              WHEN 'Sales' THEN 2
-              WHEN 'POS' THEN 3
-              WHEN 'Payment' THEN 4
-              WHEN 'Receipt' THEN 5
-              WHEN 'Journal' THEN 6
-              WHEN 'Contra' THEN 7
-              WHEN 'StockTransfer' THEN 8
-              WHEN 'Stock Transfer' THEN 8
-              WHEN 'Credit Note' THEN 9
-              WHEN 'Debit Note' THEN 10
-              ELSE 98
-            END AS type_rank,
-            v.id AS sort_id,
-            jsonb_build_object(
-              'id', v.id,
-              'companyId', v.company_id,
-              'locationId', v.location_id,
-              'locationName', v.location_name,
-              'voucherNumber', v.voucher_number,
-              'voucherType', v.voucher_type,
-              'voucherDate', v.voucher_date,
-              'effectiveDate', v.effective_date,
-              'description',
-                CASE
-                  WHEN LOWER(REPLACE(v.voucher_type, ' ', '')) IN ('stocktransfer', 'transfer')
-                  THEN COALESCE(
-                    (
-                      SELECT 'Stock Transfer from "' ||
-                             string_agg(DISTINCT src.name, ', ' ORDER BY src.name) ||
-                             '" to "' || dst.name || '"'
-                      FROM stock_transfer_vouchers st
-                      JOIN locations dst ON dst.id = st.destination_location_id AND dst.company_id = v.company_id
-                      JOIN stock_transfer_items sti ON sti.transfer_id = st.id
-                      JOIN locations src ON src.id = COALESCE(sti.source_location_id, st.source_location_id)
-                        AND src.company_id = v.company_id
-                      WHERE st.voucher_id = v.id
-                      GROUP BY dst.name
-                      LIMIT 1
-                    ),
-                    v.description
-                  )
-                  ELSE v.description
-                END,
-              'totalAmount',
-                CASE
-                  WHEN ${hideStockTransferAmountsParam}::boolean
-                   AND LOWER(REPLACE(v.voucher_type, ' ', '')) = 'stocktransfer'
-                    THEN 0
-                  WHEN v.voucher_type = 'Journal'
-                   AND EXISTS (
-                     SELECT 1
-                     FROM voucher_entries ve_gcow
-                     JOIN ledger_accounts la_gcow ON la_gcow.id = ve_gcow.ledger_account_id
-                     WHERE ve_gcow.voucher_id = v.id
-                       AND la_gcow.sub_type = 'gc_owner_withdrawal_clearing'
-                   )
-                    THEN v.total_amount::numeric / 2
-                  ELSE v.total_amount
-                END,
-              'currency', v.currency,
-              'optional', v.optional,
-              'shiftId', v.shift_id,
-              'exchangeRate', v.exchange_rate,
-              'sourceModule', v.source_module,
-              'isCreditSale', v.is_credit_sale,
-              'clientSaleId', v.client_sale_id,
-              'createdAt', v.created_at
-            ) AS payload
-          FROM vouchers v
-          WHERE ${voucherConditions.join(" AND ")}
-        ),
-        offload_rows AS (
-          SELECT
-            'offload'::text AS row_type,
-            co.offloaded_at::date AS sort_date,
-            99 AS type_rank,
-            co.id AS sort_id,
-            jsonb_build_object(
-              'id', co.id,
-              'containerId', co.container_id,
-              'containerNumber', c.container_number,
-              'locationId', co.location_id,
-              'locationName', l.name,
-              'duties', co.duties,
-              'officeCharges', co.office_charges,
-              'transferCharges', co.transfer_charges,
-              'transportFees', co.transport_fees,
-              'totalCharges', co.total_charges,
-              'totalBales', co.total_bales,
-              'additionalCostPerBale', co.additional_cost_per_bale,
-              'offloadedAt', co.offloaded_at,
-              'itemsTotal', COALESCE(
-                (
-                  SELECT SUM(coi.total_value)
-                  FROM container_offload_items coi
-                  WHERE coi.offload_id = co.id
-                ),
-                0
-              )
-            ) AS payload
-          FROM container_offloads co
-          JOIN containers c ON c.id = co.container_id
-          LEFT JOIN locations l ON l.id = co.location_id
-          WHERE ${offloadConditions.join(" AND ")}
-        ),
-        combined AS (
-          SELECT * FROM voucher_rows
-          UNION ALL
-          SELECT * FROM offload_rows
-        )`;
+      const baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam);
 
       if (wantsContinuousChunk(req)) {
         const limit = Math.min(

@@ -10,11 +10,7 @@ import xlsxStyle from "xlsx-js-style";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { deleteSheetInput, importSheetsInput } from "./factoryStatusBuilderSheetsRoutesSchemas";
 import type { WorkBook } from "xlsx-js-style";
-import {
-  registerFactoryStatusBuilderSheetsRoutesPart1,
-  getColLabel,
-  type SRow,
-} from "./registerFactoryStatusBuilderSheetsRoutesPart1";
+import { registerStatusBuilderSheetRoutes, getColLabel, type SRow } from "./registerStatusBuilderSheetRoutes";
 
 const { read: readExcel, utils: xlsxUtils, write: writeExcel } = xlsxStyle;
 
@@ -33,7 +29,7 @@ function getCellRawValue(cell: unknown): CellVal {
 }
 
 export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
-  registerFactoryStatusBuilderSheetsRoutesPart1(app);
+  registerStatusBuilderSheetRoutes(app);
 
   // ── Delete a sheet ─────────────────────────────────────────────────────────
   app.delete(

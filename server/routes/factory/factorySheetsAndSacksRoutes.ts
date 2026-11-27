@@ -1,4 +1,6 @@
 import type { Express, Request, Response } from "express";
+import type { PoolClient } from "pg";
+import type { z } from "zod";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool } from "../../db";
@@ -8,21 +10,44 @@ import { validateRequest } from "../../lib/validateRequest";
 import { createItemInput, stockMoveInput, updateItemInput } from "./factorySheetsAndSacksRoutesSchemas";
 import { getFactoryCompanyId, hasWriteAccess, insertLog } from "./factorySheetsAndSacksRoutesHelpers";
 import { itemNumbersStep1, stockMoveRequestStep1 } from "./factorySheetsAndSacksRoutesSteps";
-import { registerFactorySheetsAndSacksRoutesPart1 } from "./factorySheetsAndSacksRoutesPart1";
-import { registerFactorySheetsAndSacksRoutesPart2 } from "./factorySheetsAndSacksRoutesPart2";
+import { registerSheetsAndSacksLogRoute } from "./registerSheetsAndSacksLogRoute";
+import { registerSheetsAndSacksDeleteRoute } from "./registerSheetsAndSacksDeleteRoute";
+import {
+  insertSheetsAndSacksItem,
+  listSheetsAndSacksItems,
+  updateSheetsAndSacksItem,
+  writeSheetsAndSacksStock,
+} from "./factorySheetsAndSacksItemQueries";
 
 export { insertLog };
 
-const SELECT_COLS = `
-  id, company_id AS "companyId", type, name, size,
-  quantity, unit_price AS "unitPrice",
-  pack_qty AS "packQty", pcs_per_pack AS "pcsPerPack",
-  row_color AS "rowColor",
-  notes, created_at AS "createdAt"
-`;
+/** Logs a new item's opening quantity as an "IN" movement when it is positive. */
+async function logInitialSheetsAndSacksStock(
+  client: PoolClient,
+  companyId: number,
+  itemId: number,
+  body: z.infer<typeof createItemInput.body>
+) {
+  const { type, name, quantity, unitPrice, packQty } = body;
+  const pcs = parseInt(quantity as string) || 0;
+  if (pcs > 0) {
+    await insertLog(
+      client,
+      companyId,
+      itemId,
+      name as string,
+      type as string,
+      "IN",
+      pcs,
+      packQty != null ? parseInt(packQty as string) : null,
+      unitPrice,
+      "Initial stock"
+    );
+  }
+}
 
 export function registerFactorySheetsAndSacksRoutes(app: Express) {
-  registerFactorySheetsAndSacksRoutesPart1(app);
+  registerSheetsAndSacksLogRoute(app);
 
   // ── GET /api/factory/sheets-sacks ─────────────────────────────────────────
   app.get("/api/factory/sheets-sacks", requireAuth, async (req: Request, res: Response) => {
@@ -30,13 +55,7 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
       const companyId = getFactoryCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { rows } = await pool.query(
-        `SELECT ${SELECT_COLS}
-         FROM factory_sheets_sacks
-         WHERE company_id = $1
-         ORDER BY type, name`,
-        [companyId]
-      );
+      const { rows } = await listSheetsAndSacksItems(companyId);
       res.json(rows);
     } catch (err: unknown) {
       logger.error("GET /api/factory/sheets-sacks error:", { error: err });
@@ -55,46 +74,14 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!(await hasWriteAccess(req, companyId))) return res.status(403).json({ message: "Access denied" });
 
-        const { type, name, size, quantity, unitPrice, packQty, pcsPerPack, rowColor, notes } = req.body;
+        const { type, name } = req.body;
         if (!name || !type) return res.status(400).json({ message: "name and type are required" });
 
         const client = await pool.connect();
         try {
           await client.query("BEGIN");
-          const { rows } = await client.query(
-            `INSERT INTO factory_sheets_sacks
-             (company_id, type, name, size, quantity, unit_price, pack_qty, pcs_per_pack, row_color, notes)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-           RETURNING ${SELECT_COLS}`,
-            [
-              companyId,
-              type,
-              name,
-              size || null,
-              quantity || 0,
-              unitPrice || 0,
-              packQty != null ? parseInt(packQty) : null,
-              pcsPerPack != null ? parseInt(pcsPerPack) : null,
-              rowColor || null,
-              notes || null,
-            ]
-          );
-          const item = rows[0];
-          const pcs = parseInt(quantity) || 0;
-          if (pcs > 0) {
-            await insertLog(
-              client,
-              companyId,
-              item.id,
-              name,
-              type,
-              "IN",
-              pcs,
-              packQty != null ? parseInt(packQty) : null,
-              unitPrice,
-              "Initial stock"
-            );
-          }
+          const item = await insertSheetsAndSacksItem(client, companyId, req.body);
+          await logInitialSheetsAndSacksStock(client, companyId, item.id, req.body);
           await client.query("COMMIT");
           res.status(201).json(item);
         } catch (e) {
@@ -122,39 +109,11 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!(await hasWriteAccess(req, companyId))) return res.status(403).json({ message: "Access denied" });
 
-        const { type, name, size, quantity, unitPrice, packQty, pcsPerPack, rowColor, notes } = req.body;
+        const { quantity, unitPrice, packQty, pcsPerPack } = req.body;
 
         const step1 = itemNumbersStep1(res, { quantity, unitPrice, packQty, pcsPerPack });
         if (step1.done) return step1.value;
-        const { quantityParam, unitPriceParam, packQtyParam, pcsPerPackParam } = step1;
-
-        const { rows } = await pool.query(
-          `UPDATE factory_sheets_sacks
-         SET type         = COALESCE($1, type),
-             name         = COALESCE($2, name),
-             size         = $3,
-             quantity     = COALESCE($4, quantity),
-             unit_price   = COALESCE($5, unit_price),
-             pack_qty     = $6,
-             pcs_per_pack = $7,
-             row_color    = $8,
-             notes        = $9
-         WHERE id = $10 AND company_id = $11
-         RETURNING ${SELECT_COLS}`,
-          [
-            type || null,
-            name || null,
-            size || null,
-            quantityParam,
-            unitPriceParam,
-            packQtyParam,
-            pcsPerPackParam,
-            rowColor || null,
-            notes || null,
-            id,
-            companyId,
-          ]
-        );
+        const { rows } = await updateSheetsAndSacksItem(id, companyId, req.body, step1);
         if (rows.length === 0) return res.status(404).json({ message: "Item not found" });
         res.json(rows[0]);
       } catch (err: unknown) {
@@ -195,13 +154,7 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
           const newQty = currentQty.plus(pieces).toFixed();
           const newPackQty = packs != null && currentPackQty != null ? currentPackQty + packs : currentPackQty;
 
-          const { rows } = await client.query(
-            `UPDATE factory_sheets_sacks
-           SET quantity = $1, pack_qty = $2
-           WHERE id = $3 AND company_id = $4
-           RETURNING ${SELECT_COLS}`,
-            [newQty, newPackQty, id, companyId]
-          );
+          const { rows } = await writeSheetsAndSacksStock(client, id, companyId, newQty, newPackQty);
           await insertLog(
             client,
             companyId,
@@ -261,13 +214,7 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
           const newPackQty =
             packs != null && currentPackQty != null ? Math.max(0, currentPackQty - packs) : currentPackQty;
 
-          const { rows } = await client.query(
-            `UPDATE factory_sheets_sacks
-           SET quantity = $1, pack_qty = $2
-           WHERE id = $3 AND company_id = $4
-           RETURNING ${SELECT_COLS}`,
-            [newQty, newPackQty, id, companyId]
-          );
+          const { rows } = await writeSheetsAndSacksStock(client, id, companyId, newQty, newPackQty);
           await insertLog(
             client,
             companyId,
@@ -295,5 +242,5 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
     }
   );
 
-  registerFactorySheetsAndSacksRoutesPart2(app);
+  registerSheetsAndSacksDeleteRoute(app);
 }

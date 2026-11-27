@@ -11,18 +11,18 @@ import { requireAuth } from "../../../auth";
 import { factoryRawStock, factoryBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
-import { registerFactoryAnalyticsRoutesPart1 } from "./registerFactoryAnalyticsRoutesPart1";
-import { registerFactoryAnalyticsRoutesPart2 } from "./registerFactoryAnalyticsRoutesPart2";
-import { registerFactoryAnalyticsRoutesPart3 } from "./registerFactoryAnalyticsRoutesPart3";
+import { registerSalesAnalyticsRoutes } from "./registerSalesAnalyticsRoutes";
+import { registerCustomerOrdersAnalyticsRoute } from "./registerCustomerOrdersAnalyticsRoute";
+import { registerCustomerOrderItemsAnalyticsRoute } from "./registerCustomerOrderItemsAnalyticsRoute";
 
 export function registerFactoryAnalyticsRoutes(app: Express) {
-  registerFactoryAnalyticsRoutesPart1(app);
-  registerFactoryAnalyticsRoutesPart2(app);
-  registerFactoryAnalyticsRoutesPart3(app);
-  registerFactoryAnalyticsRoutesPart4(app);
+  registerSalesAnalyticsRoutes(app);
+  registerCustomerOrdersAnalyticsRoute(app);
+  registerCustomerOrderItemsAnalyticsRoute(app);
+  registerStockSummaryAnalyticsRoute(app);
 }
 
-function registerFactoryAnalyticsRoutesPart4(app: Express) {
+function registerStockSummaryAnalyticsRoute(app: Express) {
   // ── Factory Analytics: Stock Summary (opening + closing stock) ───────────
   app.get("/api/factory/analytics/stock-summary", requireAuth, async (req: Request, res: Response) => {
     try {

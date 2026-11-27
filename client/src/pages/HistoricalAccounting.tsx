@@ -4,11 +4,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   HistoricalAccountingSection,
-  HistoricalAccountingSection2,
+  HistoricalTrialBalanceTable,
   useHistoricalAccountingState,
 } from "./useHistoricalAccountingState";
-import { HistoricalAccountingSection1, prettify } from "./HistoricalAccountingSection1";
-import { HistoricalAccountingSection3 } from "./HistoricalAccountingSection3";
+import { HistoricalAccountingHeader, prettify } from "./HistoricalAccountingHeader";
+import { HistoricalReconciliationEvidenceCard } from "./HistoricalReconciliationEvidenceCard";
 
 export default function HistoricalAccounting() {
   const {
@@ -33,7 +33,7 @@ export default function HistoricalAccounting() {
   } = useHistoricalAccountingState();
   return (
     <div className="space-y-5 p-3 sm:p-5" data-testid="historical-accounting">
-      <HistoricalAccountingSection1
+      <HistoricalAccountingHeader
         selected={selected}
         section={section}
         from={from}
@@ -164,7 +164,7 @@ export default function HistoricalAccounting() {
                   posted vouchers effective by the selected date; retired vouchers are excluded under the canonical
                   ledger policy.
                 </p>
-                <HistoricalAccountingSection2 accounts={accounts} />
+                <HistoricalTrialBalanceTable accounts={accounts} />
               </CardContent>
             </Card>
           )}
@@ -201,7 +201,7 @@ export default function HistoricalAccounting() {
               </CardContent>
             </Card>
           )}
-          {section === "matching" && <HistoricalAccountingSection3 selected={selected} />}
+          {section === "matching" && <HistoricalReconciliationEvidenceCard selected={selected} />}
           {section === "stock" && (
             <Card>
               <CardHeader>

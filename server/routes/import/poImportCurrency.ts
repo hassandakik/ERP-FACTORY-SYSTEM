@@ -1,19 +1,8 @@
-/**
- * Phase 8: explicit purchase-import currency.
- *
- * The Excel parser labels each line with the sheet's optional "Currency"
- * column, defaulting to USD. For a company configured USD base / ZMW display a
- * Kwacha invoice without that column would otherwise be posted as USD: raw
- * Kwacha prices would enter inventory, goods-in-transit and the parent's
- * supplier credit as dollars. The wizard therefore states the invoice currency
- * explicitly for such a company, and the server applies it to every line
- * before any rate lookup, conversion or write. Mali (USD/CFA) and every other
- * company keep the sheet-driven behaviour unchanged.
- */
+/** Explicit or worksheet-confirmed invoice currency, before validation or posting. */
+import { getSheetImportCurrency, IMPORT_CURRENCY_CHOICES } from "@shared/poImportCurrency";
 import type { PoImportPreviewItem } from "./po-import-preview";
 
-export const IMPORT_CURRENCY_CHOICES = ["USD", "ZMW"] as const;
-export type PurchaseImportCurrency = (typeof IMPORT_CURRENCY_CHOICES)[number];
+export { IMPORT_CURRENCY_CHOICES, type PurchaseImportCurrency } from "@shared/poImportCurrency";
 
 export interface ImportCurrencyCompany {
   baseCurrency?: string | null;
@@ -28,39 +17,43 @@ export function requiresExplicitImportCurrency(company: ImportCurrencyCompany | 
 }
 
 /**
- * Stamps the selected currency on the preview lines (mutating them, as the
- * import route already does for converted values) and returns the validation
- * errors. With no selection, a Kwacha-enabled company fails closed; other
- * companies keep the sheet's own labels.
+ * Use a unanimous explicitly labelled worksheet when the wizard does not send
+ * a selection. Blank cells still require an operator decision: the parser's
+ * legacy USD fallback is not proof. Validate every label before stamping lines.
+ * Other companies keep their existing sheet-driven behaviour.
  */
 export function applyExplicitImportCurrency(
   items: PoImportPreviewItem[],
   requested: unknown,
   company: ImportCurrencyCompany | null | undefined
 ): string[] {
-  const errors: string[] = [];
-  const selected = typeof requested === "string" && requested.trim() ? requested.trim().toUpperCase() : null;
-  if (selected !== null && !(IMPORT_CURRENCY_CHOICES as readonly string[]).includes(selected)) {
+  const requiresCurrency = requiresExplicitImportCurrency(company);
+  const requestedCurrency = typeof requested === "string" ? requested.trim().toUpperCase() : "";
+  const selected = requestedCurrency || (requiresCurrency ? getSheetImportCurrency(items) : "");
+  if (selected && !(IMPORT_CURRENCY_CHOICES as readonly string[]).includes(selected)) {
     return [`Unsupported import currency "${selected}". Choose USD or ZMW.`];
   }
-  if (selected === "ZMW" && !requiresExplicitImportCurrency(company)) {
+  if (selected === "ZMW" && !requiresCurrency) {
     return ["Kwacha purchase imports require the active company to be configured USD base / ZMW display."];
   }
-  if (selected === null) {
-    if (requiresExplicitImportCurrency(company)) {
-      errors.push("Select the invoice currency (USD or ZMW) before validating a purchase import for this company.");
-    }
-    return errors;
+  if (!selected) {
+    return requiresCurrency
+      ? ["Select the invoice currency (USD or ZMW) before validating a purchase import for this company."]
+      : [];
   }
+
+  const errors: string[] = [];
   items.forEach((item, index) => {
-    const sheetCurrency = item.currency ? item.currency.trim().toUpperCase() : "";
-    if (sheetCurrency && sheetCurrency !== selected) {
+    const sheetCurrency = item.currency?.trim().toUpperCase();
+    // Only a known parser default is replaceable. A legacy preview without
+    // provenance must be reparsed to override a conflicting USD label.
+    const defaultedUsd = item.currencyExplicit === false && sheetCurrency === "USD";
+    if (sheetCurrency && !defaultedUsd && sheetCurrency !== selected) {
       errors.push(
         `Row ${index + 1}: the spreadsheet Currency column says ${sheetCurrency} but ${selected} was selected for this import.`
       );
-      return;
     }
-    item.currency = selected;
   });
+  if (errors.length === 0) items.forEach((item) => (item.currency = selected));
   return errors;
 }

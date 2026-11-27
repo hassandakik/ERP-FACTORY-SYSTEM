@@ -58,6 +58,8 @@ export async function auditFactoryDispatchInvoiceTx(
   if(!order)throw new Error("LOADING_NOT_FOUND");
   const finalized=order.combinedStatus==="FINALIZED";
   const details=json(order.finalDetails);
+  // Retained reversals for archived physical trips are not included trucks.
+  // Keep every other financial record visible to the invoice integrity checks.
   const trips=await query(tx,sql`
     SELECT f.id::text AS id,f.dispatch_id::text AS "dispatchId",
       f.status,f.goods_subtotal::text AS goods,
@@ -72,6 +74,12 @@ export async function auditFactoryDispatchInvoiceTx(
      AND p.dispatch_id=f.dispatch_id AND p.financial_id=f.id
      AND p.posting_revision=f.posting_revision AND p.kind='POST'
     WHERE f.company_id=${companyId} AND f.order_id=${orderId}
+      AND NOT EXISTS (
+        SELECT 1 FROM factory_loading_dispatches archived
+         WHERE archived.id=f.dispatch_id AND archived.company_id=f.company_id
+           AND archived.order_id=f.order_id AND archived.status='CANCELLED'
+           AND f.status='REVERSED'
+      )
     ORDER BY f.dispatch_id
   `);
   const posted=trips.filter(t=>t.status==="POSTED"||t.status==="CONSOLIDATED");

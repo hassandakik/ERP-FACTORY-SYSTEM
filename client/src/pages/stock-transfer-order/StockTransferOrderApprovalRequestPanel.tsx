@@ -9,14 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { confirmAction } from "@/components/ConfirmHost";
-import {
-  useStockTransferOrderApprovalRequestPanelPart1,
-  type Model,
-} from "./useStockTransferOrderApprovalRequestPanelPart1";
-import { StockTransferOrderApprovalRequestPanelSection1 } from "./StockTransferOrderApprovalRequestPanelSection1";
+import { useStockTransferOrderApprovalRequestState, type Model } from "./useStockTransferOrderApprovalRequestState";
+import { StockTransferOrderRecentApprovalRequests } from "./StockTransferOrderRecentApprovalRequests";
 
 export function StockTransferOrderApprovalRequestPanel({ model, open }: { model: Model; open: boolean }) {
-  const step1Result = useStockTransferOrderApprovalRequestPanelPart1(open, model);
+  const panelState = useStockTransferOrderApprovalRequestState(open, model);
   const {
     destinationId,
     selectedIds,
@@ -39,7 +36,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
     cancel,
     selectDestination,
     toggle,
-  } = step1Result;
+  } = panelState;
 
   return (
     <div className="space-y-4" data-testid="sto-wa-approval-request">
@@ -225,7 +222,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
         </div>
       )}
       {(recent.data?.batches.length || 0) > 0 && (
-        <StockTransferOrderApprovalRequestPanelSection1
+        <StockTransferOrderRecentApprovalRequests
           recent={recent}
           config={config}
           setReviewBatchId={setReviewBatchId}

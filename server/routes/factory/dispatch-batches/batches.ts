@@ -23,7 +23,7 @@ import { customerDispatchBatches, customerDispatchTruckRides } from "@shared/sch
 import { getCompanyId } from "./_helpers";
 import { resultRows } from "../../../lib/queryResult";
 import { sqlArray } from "../../../lib/sqlArray";
-import { registerDispatchBatchCrudRoutesPart1 } from "./registerDispatchBatchCrudRoutesPart1";
+import { registerDispatchBatchCreateAndDetailRoutes } from "./registerDispatchBatchCreateAndDetailRoutes";
 
 const optionalText = z.string().nullable().optional();
 
@@ -88,7 +88,7 @@ export function registerDispatchBatchCrudRoutes(app: Express) {
     }
   });
 
-  registerDispatchBatchCrudRoutesPart1(app);
+  registerDispatchBatchCreateAndDetailRoutes(app);
 
   // ── PATCH /api/factory/dispatch-batches/:id ───────────────────────────────
   // Update batch notes / destination / date (only while not INVOICED)

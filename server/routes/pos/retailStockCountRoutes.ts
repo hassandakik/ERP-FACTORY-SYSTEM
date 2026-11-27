@@ -27,10 +27,10 @@ import {
 } from "../../services/retail/retailStockCount";
 import { currentUserId, requireRetailCompany } from "./retailPosContext";
 import {
-  registerRetailStockCountRoutesPart1,
+  registerRetailStockCountSessionRoutes,
   respondStockCountError,
   sessionInput,
-} from "./registerRetailStockCountRoutesPart1";
+} from "./registerRetailStockCountSessionRoutes";
 
 const lineSchema = z.strictObject({
   countedQuantity: z.coerce.number().finite().nonnegative().optional(),
@@ -60,7 +60,7 @@ const finalizeInput = sessionInput(finalizeSchema);
 const cancelInput = sessionInput(z.strictObject({ reason: z.string().trim().max(500).nullable().optional() }));
 
 export function registerRetailStockCountRoutes(app: Express): void {
-  registerRetailStockCountRoutesPart1(app);
+  registerRetailStockCountSessionRoutes(app);
 
   app.patch(
     "/api/pos/retail/stock-counts/:id/lines/:lineId",

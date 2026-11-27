@@ -6,14 +6,14 @@ import { ProductionTargetsEditorDialog } from "./productiontargets/ProductionTar
 import { ProductionExcelRangeDialog } from "./productiontargets/ProductionExcelRangeDialog";
 import { ProductionTargetsDateRangeDialog } from "./productiontargets/ProductionTargetsDateRangeDialog";
 import "./productiontargets/productionTargetsPremium.css";
-import "./productiontargets/productionTargetsPremiumPart2.css";
-import "./productiontargets/productionTargetsPremiumPart3.css";
+import "./productiontargets/productionTargetsTableAndLightTheme.css";
+import "./productiontargets/productionTargetsLightTableRows.css";
 import { ProductionTargetKpiGrid } from "./productiontargets/ProductionTargetKpiGrid";
 import { ProductionBonusesLauncher } from "./productiontargets/ProductionBonusesLauncher";
 import { ProductionTargetNotices } from "./productiontargets/ProductionTargetNotices";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
 import { FactoryProductionTargetsSection } from "./FactoryProductionTargetsSection";
-import { FactoryProductionTargetsSection2 } from "./FactoryProductionTargetsSection2";
+import { FactoryProductionTargetsReportCapture } from "./FactoryProductionTargetsReportCapture";
 import { FactoryProductionTargetsContent } from "./FactoryProductionTargetsContent";
 
 export default function FactoryProductionTargets() {
@@ -203,7 +203,7 @@ export default function FactoryProductionTargets() {
         finalized={finalized}
       />
 
-      <FactoryProductionTargetsSection2
+      <FactoryProductionTargetsReportCapture
         productionReportGroups={productionReportGroups}
         productionReportRef={productionReportRef}
         referenceDate={referenceDate}

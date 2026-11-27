@@ -37,13 +37,9 @@ import { accessQueryPolicy, stableSettingsQueryPolicy } from "@/lib/queryPolicie
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { NAV_COLOR, type NavItem } from "@/components/sidebar/sidebarPrimitives";
-import {
-  FACTORY_SIDEBAR_PAGES,
-  factoryPageAllowsRole,
-  hasFactoryPageKey,
-  resolveFactoryPage,
-} from "@/app/factoryAccessRegistry";
-import { FACTORY_OTHERS_NAV_LINKS, factoryHubTabHideKey } from "@/factory/config/navigationPresentation";
+import { FACTORY_SIDEBAR_PAGES } from "@/app/factoryAccessRegistry";
+import { FACTORY_OTHERS_NAV_LINKS } from "@/factory/config/navigationPresentation";
+import { isFactoryHubTabUrlVisible, isFactoryPageUrlVisible, type FactoryMyAccess } from "./factoryNavVisibility";
 import {
   FACTORY_SIDEBAR_GROUP_ORDER,
   visibleFactoryGroup,
@@ -179,60 +175,16 @@ export function useFactoryVisibleSections(user?: FactorySidebarUser): {
     enabled: !!user && !!selectedCompany?.id,
   });
 
-  const { data: myAccess } = useQuery<{
-    fullAccess: boolean;
-    pageKeys: string[];
-    hiddenCostFields: string[];
-  }>({
+  const { data: myAccess } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     ...accessQueryPolicy,
     enabled: !!user && !!selectedCompany?.id,
   });
 
-  const isPinnedVisible = (item: Pick<NavItem, "url">): boolean => {
-    const page = resolveFactoryPage(item.url);
-    if (!page || !myAccess) return false; // Never show destinations before company grants resolve.
-    if (item.url.includes("tab=sale-returns") && !isAdmin) return false;
-    if (!factoryPageAllowsRole(page, user?.role)) return false;
-    if (page.featureFlag) {
-      const defaultOn = !!page.featureFlagDefaultOn;
-      const enabled = defaultOn ? settings?.[page.featureFlag] !== false : settings?.[page.featureFlag] === true;
-      if (!enabled) return false;
-    }
-    // The ordinary Factory route guard bypasses per-user page lists for these roles.
-    const privilegedRole = ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
-    if (!privilegedRole && !myAccess.fullAccess && !hasFactoryPageKey(page, myAccess.pageKeys)) {
-      return false;
-    }
-    return true;
-  };
+  const isPinnedVisible = (item: Pick<NavItem, "url">): boolean =>
+    isFactoryPageUrlVisible(item.url, { myAccess, settings, role: user?.role, isAdmin });
 
-  const isHubTabVisible = (url: string): boolean => {
-    if (!myAccess) return false;
-    const [pathname, query = ""] = url.split("?", 2);
-    const params = new URLSearchParams(query);
-    const tab = params.get("tab");
-    const section = params.get("section");
-    const hidden = myAccess.hiddenCostFields ?? [];
-    const value = tab ?? section;
-    const hideKey = factoryHubTabHideKey(pathname, value);
-    if (hideKey && hidden.includes(hideKey)) return false;
-    if (
-      pathname === "/factory/invoicing" &&
-      ["pending", "priority"].includes(tab ?? "") &&
-      (hidden.includes("hide_invoicing_loadings_tab") || settings?.loadingsTabPendingEnabled === false)
-    )
-      return false;
-    if (
-      pathname === "/factory/sales/loadings" &&
-      ["pending", "priority"].includes(tab ?? "") &&
-      settings?.loadingsTabPendingEnabled === false
-    )
-      return false;
-    if (pathname === "/factory/bales-hub" && tab === "barcode" && settings?.balesTabBarcodeEnabled === false)
-      return false;
-    return true;
-  };
+  const isHubTabVisible = (url: string): boolean => isFactoryHubTabUrlVisible(url, myAccess, settings);
 
   const sections = FACTORY_NAV_SECTIONS.filter((s) => !s.developerOnly || isDeveloper)
     .map((s) => ({

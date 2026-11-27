@@ -40,17 +40,6 @@ type PlannerLineRow = {
   planned_qty: number | string;
 };
 
-export function companyIdFor(req: Request): number | null {
-  const value = req.session.factoryCompanyId || req.session.currentCompanyId;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-export function positiveInt(value: unknown): number | null {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
 export async function loadPlanHeader(
   client: PlannerQueryable,
   companyId: number,

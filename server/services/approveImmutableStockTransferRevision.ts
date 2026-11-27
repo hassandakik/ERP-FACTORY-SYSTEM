@@ -15,7 +15,7 @@ import {
   toRevisionAuditItems,
   type ReviewImmutableRevisionResult,
 } from "./immutableStockTransferRevisionLifecycleAssertCompanyScope";
-import { executeApprovalStep1 } from "./executeApprovalStep1";
+import { prepareStockTransferRevisionApproval } from "./prepareStockTransferRevisionApproval";
 
 export async function approveImmutableStockTransferRevision(
   companyIdInput: number,
@@ -30,8 +30,13 @@ export async function approveImmutableStockTransferRevision(
   if (!reviewerId) throw new Error("Reviewer ID is required");
 
   const executeApproval = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
-    const step1Result = await executeApprovalStep1(tx, auditTx, revisionId, companyId);
-    if (step1Result.done) return step1Result.value;
+    const stockTransferRevisionApproval = await prepareStockTransferRevisionApproval(
+      tx,
+      auditTx,
+      revisionId,
+      companyId
+    );
+    if (stockTransferRevisionApproval.done) return stockTransferRevisionApproval.value;
     const {
       finish,
       transferId,
@@ -43,7 +48,7 @@ export async function approveImmutableStockTransferRevision(
       revisionItems,
       overriddenRevisionIds,
       changes,
-    } = step1Result;
+    } = stockTransferRevisionApproval;
 
     if (inventoryApplied) {
       for (const change of changes) {

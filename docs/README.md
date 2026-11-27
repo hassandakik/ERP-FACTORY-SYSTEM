@@ -34,6 +34,16 @@ End-user guides: what the system is, first login, vocabulary, worked examples.
 | [use-cases.md](guides/use-cases.md) | What each role does day to day |
 | [what-is-this.md](guides/what-is-this.md) | What the system is, in one page |
 
+## Notifications — [`features/`](features/)
+
+| Doc | What it covers |
+|---|---|
+| [web-push-phase2.md](features/web-push-phase2.md) | Phase 2 Web Push transport, subscription lifecycle, VAPID configuration and activation limits |
+| [erp-notification-phase3.md](features/erp-notification-phase3.md) | Phase 3 ERP notification events, opt-in rules, delivery boundaries and overdue-balance limitations |
+| [factory-notification-phase4.md](features/factory-notification-phase4.md) | Phase 4 Factory lifecycle alerts, recipients and posting replay boundaries |
+| [notification-history-phase6.md](features/notification-history-phase6.md) | Phase 6 notification history, cursor pagination and inbox states |
+| [notification-push-preferences-phase5.md](features/notification-push-preferences-phase5.md) | Phase 5 company-specific personal Web Push controls for ERP, Factory and all alerts |
+
 ## Modules and features — [`modules/`](modules/)
 
 How each business module and feature behaves today.
@@ -83,6 +93,8 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 
 ## Operations — [`operations/`](operations/)
 
+[CI workflow ownership and validation](operations/ci-workflow-guide.md) explains required checks, functional suites, maintenance entry points, and validation limits.
+
 Deploying, configuring, monitoring and recovering production. The factory-LAN and offline documents describe work that is not enabled in production.
 
 | Doc | What it covers |
@@ -106,6 +118,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [remote-support-phase-17-transport-resilience.md](operations/remote-support-phase-17-transport-resilience.md) | Remote-support Phase 17: binary transport with a conditional HTTP polling fallback |
 | [render-production-logging.md](operations/render-production-logging.md) | Logging configuration on Render |
 | [troubleshooting.md](operations/troubleshooting.md) | Common failures and fixes |
+| [universal-excel-report-builder-rollout.md](operations/universal-excel-report-builder-rollout.md) | Report Builder controlled rollout: default-off operator checklist for storage, delivery and acceptance gates |
 
 ## Security and permissions — [`security/`](security/)
 
@@ -140,6 +153,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [audit-framework.md](engineering/audit-framework.md) | Server-side audit foundation |
 | [backend-verification.md](engineering/backend-verification.md) | CI-sized backend shards, timing, and merged coverage |
 | [bandwidth-cache-hardening.md](engineering/bandwidth-cache-hardening.md) | Why the caching work exists |
+| [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
 | [coverage-program.md](engineering/coverage-program.md) | Coverage targets and phases, the UI test harness, measured coverage and removal candidates |
@@ -304,3 +318,5 @@ moment to check that it is still true.
 
 Programme folders: [`accounting/`](archive/accounting/), [`christmas-mode/`](archive/christmas-mode/), [`company12-historical-reconciliation/`](archive/company12-historical-reconciliation/), [`cost-centers/`](archive/cost-centers/), [`database-hardening/`](archive/database-hardening/), [`engineering/`](archive/engineering/), [`erp-90/`](archive/erp-90/), [`erp-supplier-returns/`](archive/erp-supplier-returns/), [`factory-dispatch-trip-accounting/`](archive/factory-dispatch-trip-accounting/), [`factory-loading-dispatch/`](archive/factory-loading-dispatch/), [`factory-mix-cost-integrity/`](archive/factory-mix-cost-integrity/), [`golden-coast/`](archive/golden-coast/), [`historical-sales-cogs/`](archive/historical-sales-cogs/), [`intercompany-container-trading/`](archive/intercompany-container-trading/), [`known-issues/`](archive/known-issues/), [`mobile/`](archive/mobile/), [`multi-currency/`](archive/multi-currency/), [`observability/`](archive/observability/), [`offline/`](archive/offline/), [`performance/`](archive/performance/), [`permissions-control-center/`](archive/permissions-control-center/), [`pressing-machine-tracking/`](archive/pressing-machine-tracking/), [`production-target-bonuses/`](archive/production-target-bonuses/), [`properties/`](archive/properties/), [`releases/`](archive/releases/), [`remote-support/`](archive/remote-support/), [`retail-pos-inventory/`](archive/retail-pos-inventory/), [`retail-supplier-stock-import/`](archive/retail-supplier-stock-import/), [`root-reports/`](archive/root-reports/), [`security/`](archive/security/), [`shared-ui/`](archive/shared-ui/), [`stock-transfer-order-whatsapp-approval/`](archive/stock-transfer-order-whatsapp-approval/), [`ticket-management/`](archive/ticket-management/), [`translation/`](archive/translation/), [`ui-unification-audit-2026-11-13/`](archive/ui-unification-audit-2026-11-13/), [`unified-accounting/`](archive/unified-accounting/).
 Older records sit directly in `archive/`.
+
+[CI workflow simplification implementation plan](superpowers/plans/2026-11-24-ci-workflow-simplification.md) records the ten-phase scope and verification decisions.

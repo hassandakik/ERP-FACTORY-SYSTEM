@@ -1,3 +1,4 @@
+import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 /**
  * Excel export builders for the Factory Daybook.
  *
@@ -19,6 +20,42 @@ export interface DaybookExportResult {
 }
 
 /** Summary export: one row per daybook entry, single "Factory Daybook" sheet. */
+const summaryColumns: UniversalExcelColumn[] = [
+  { key: "Date", header: "Date", width: 12 },
+  { key: "Type", header: "Type", width: 22 },
+  { key: "Description", header: "Description", width: 40 },
+  { key: "Currency", header: "Currency", width: 10 },
+  { key: "Amount", header: "Amount", type: "money", currencyKey: "Currency", width: 15 },
+  { key: "FX Rate", header: "FX Rate", type: "decimal", width: 12, numFmt: "0.000000" },
+  {
+    key: "Amount (USD)",
+    header: "Amount (USD)",
+    type: "money",
+    numberFormatOptions: { currencyCode: "USD" },
+    width: 17,
+  },
+  { key: "Optional", header: "Optional", width: 10 },
+];
+
+const detailColumns = [
+  { key: "Date", header: "Date", width: 12 },
+  { key: "Type", header: "Type", width: 22 },
+  { key: "Description", header: "Description", width: 40 },
+  { key: "Currency", header: "Currency", width: 10 },
+  { key: "Amount", header: "Amount", type: "money" as const, currencyKey: "Currency", width: 15 },
+  {
+    key: "Amount (USD)",
+    header: "Amount (USD)",
+    type: "money" as const,
+    numberFormatOptions: { currencyCode: "USD" },
+    width: 15,
+  },
+  { key: "Optional", header: "Optional", width: 10 },
+  { key: "Account Name", header: "Account Name", width: 30 },
+  { key: "Debit", header: "Debit", type: "money" as const, width: 15 },
+  { key: "Credit", header: "Credit", type: "money" as const, width: 15 },
+];
+
 export async function exportFactoryDaybookSummary(
   entries: DaybookEntry[],
   formatDisplayDate: FormatDisplayDate
@@ -40,16 +77,7 @@ export async function exportFactoryDaybookSummary(
     sheets: [
       {
         name: "Factory Daybook",
-        columns: [
-          { key: "Date", header: "Date", width: 12 },
-          { key: "Type", header: "Type", width: 22 },
-          { key: "Description", header: "Description", width: 40 },
-          { key: "Currency", header: "Currency", width: 10 },
-          { key: "Amount", header: "Amount", type: "money", width: 15 },
-          { key: "FX Rate", header: "FX Rate", type: "decimal", width: 12, numFmt: "0.000000" },
-          { key: "Amount (USD)", header: "Amount (USD)", type: "money", width: 17 },
-          { key: "Optional", header: "Optional", width: 10 },
-        ],
+        columns: summaryColumns,
         rows: exportData,
       },
     ],
@@ -130,18 +158,6 @@ export async function exportFactoryDaybookDetailed(
     if (!dataByType[row.Type]) dataByType[row.Type] = [];
     dataByType[row.Type].push(row);
   }
-  const detailColumns = [
-    { key: "Date", header: "Date", width: 12 },
-    { key: "Type", header: "Type", width: 22 },
-    { key: "Description", header: "Description", width: 40 },
-    { key: "Currency", header: "Currency", width: 10 },
-    { key: "Amount", header: "Amount", type: "money" as const, width: 15 },
-    { key: "Amount (USD)", header: "Amount (USD)", type: "money" as const, width: 15 },
-    { key: "Optional", header: "Optional", width: 10 },
-    { key: "Account Name", header: "Account Name", width: 30 },
-    { key: "Debit", header: "Debit", type: "money" as const, width: 15 },
-    { key: "Credit", header: "Credit", type: "money" as const, width: 15 },
-  ];
   const sheets = Object.keys(dataByType)
     .sort()
     .map((type) => ({

@@ -27,11 +27,11 @@ import {
 } from "lucide-react";
 
 import { CompanyRow } from "./CompanyRow";
-import { useTransferWhatsAppSectionPart1 } from "./useTransferWhatsAppSectionPart1";
-import { TransferWhatsAppSectionStep1 } from "./TransferWhatsAppSectionStep1";
+import { useTransferWhatsAppState } from "./useTransferWhatsAppState";
+import { renderTransferLocationRow } from "./renderTransferLocationRow";
 
 export function TransferWhatsAppSection() {
-  const step1Result = useTransferWhatsAppSectionPart1();
+  const sectionState = useTransferWhatsAppState();
   const {
     expanded,
     setExpanded,
@@ -55,7 +55,7 @@ export function TransferWhatsAppSection() {
     saveLocGroupMutation,
     openLocDialog,
     handleSaveLocGroup,
-  } = step1Result;
+  } = sectionState;
 
   const filteredChats = chats.filter((c) => c.name.toLowerCase().includes(chatSearch.toLowerCase()));
 
@@ -140,7 +140,7 @@ export function TransferWhatsAppSection() {
               ) : (
                 <div className="space-y-2">
                   {locations.map((loc) => {
-                    return TransferWhatsAppSectionStep1({ chats, saveLocGroupMutation, openLocDialog }, loc);
+                    return renderTransferLocationRow({ chats, saveLocGroupMutation, openLocDialog }, loc);
                   })}
                 </div>
               )}

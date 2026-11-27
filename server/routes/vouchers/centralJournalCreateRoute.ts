@@ -4,6 +4,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { PostingValidationError, postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
 import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
@@ -234,6 +235,17 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
       durationMs: Date.now() - startedAt,
     });
 
+    if (!result.replayed) {
+      notifyErpCommitted(
+        "ERP_VOUCHER_POSTED",
+        companyId,
+        "voucher",
+        result.voucher.id,
+        userId,
+        result.voucher.voucherNumber,
+        "ERP voucher posted"
+      );
+    }
     res.json({
       voucher: result.voucher,
       entries: result.entries,

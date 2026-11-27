@@ -11,8 +11,11 @@ import { useAuthenticatedAppData } from "./useAuthenticatedAppData";
 import { resolveAuthenticatedAppRoute } from "./authenticatedAppRouteGuard";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
+import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
+import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
-import { useErpScrollRestoration } from "./useErpScrollRestoration";
+import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
+import { preservePushNotificationIntent } from "@/lib/pushNotificationIntent";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -31,21 +34,29 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   useWsInvalidation();
 
   const [currentLocation] = useLocation();
-  useErpScrollRestoration(currentLocation);
+  useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
   const isPOS = user.role === "POS";
 
-  const { chatUnread, posImportEnabled, myAccess, myAccessLoading, myAccessError, factorySettings } =
-    useAuthenticatedAppData({
-      selectedCompanyId: selectedCompany?.id,
-      companyType: selectedCompany?.companyType ?? undefined,
-      userPresent: true,
-      isPOS,
-      userRole: user.role ?? undefined,
-    });
+  const {
+    chatUnread,
+    posImportEnabled,
+    myAccess,
+    myAccessLoading,
+    myAccessError,
+    myAccessDenied,
+    retryFactoryAccess,
+    factorySettings,
+  } = useAuthenticatedAppData({
+    selectedCompanyId: selectedCompany?.id,
+    companyType: selectedCompany?.companyType,
+    userPresent: true,
+    isPOS,
+    userRole: user.role ?? undefined,
+  });
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
-
+  if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
   const isAdminOwner = user.role === "Admin" || user.role === "Owner" || user.role === "Developer";
   const routeState = resolveAuthenticatedAppRoute({
     currentLocation,
@@ -55,14 +66,18 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
     myAccess,
     myAccessLoading,
     myAccessError,
+    myAccessDenied,
     factorySettings,
   });
 
-  if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
-  if (routeState.decision.kind === "bootstrap-error") {
-    return <AppLoadingState message="Loading Factory access" showRecovery />;
+  if (routeState.decision.kind === "access-denied") {
+    return <FactoryAccessRecovery onRetry={retryFactoryAccess} onLogout={handleLogout} />;
   }
-  if (routeState.decision.kind === "redirect") return <Redirect replace to={routeState.decision.to} />;
+  if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
+  if (routeState.decision.kind === "bootstrap-error")
+    return <AppLoadingState message="Loading Factory access" showRecovery />;
+  if (routeState.decision.kind === "redirect")
+    return <Redirect replace to={preservePushNotificationIntent(routeState.decision.to, window.location.search)} />;
 
   const leaveConfirmDialog = (
     <AppLeaveConfirmDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm} onConfirm={handleConfirmLeave} />
