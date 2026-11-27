@@ -8,6 +8,7 @@ import { and, eq, lte, or, sql } from "drizzle-orm";
 import { classifyEquityAccounts, classifyNetPositionAccounts } from "../../netPositionHelper";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
+import { readRetailNetPositionStock } from "../../services/retail/retailNetPositionStock";
 import { companyStockValue } from "../../services/inventory/stockValuation";
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
@@ -117,10 +118,15 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   ).filter((a) => !parties.customerLedgerIds.has(a.id));
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const classified = classifyNetPositionAccounts(accountsForClassify, accountBalances, {
-    includeSupplierTypeAccounts: shouldIncludeSuppliers,
-    ledgerStockAccounts: ledgerStock,
-  });
+  const retailStock = await readRetailNetPositionStock(companyId, company?.companyType, toDate, accountsForClassify, accountBalances);
+  const classified = classifyNetPositionAccounts(
+    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
+    accountBalances,
+    {
+      includeSupplierTypeAccounts: shouldIncludeSuppliers,
+      ledgerStockAccounts: ledgerStock,
+    }
+  );
   const equity = classifyEquityAccounts(companyAccounts, accountBalances);
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
@@ -131,8 +137,8 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // Wave 11: the one stock valuation (stockValuation), SUM(total_value)
   // over the company's non-deleted locations, bale mirror left out;
   // negative stock does not subtract.
-  const stockOnFloor = ledgerStock ? 0 : Number(await companyStockValue(db, companyId, toDate));
-  if (stockOnFloor > 0) {
+  const stockOnFloor = retailStock?.value ?? (ledgerStock ? 0 : Number(await companyStockValue(db, companyId, toDate)));
+  if (retailStock ? stockOnFloor !== 0 : stockOnFloor > 0) {
     forUsTotal += stockOnFloor;
     forUsAccounts.push({
       name: "Stock In Hand (Inventory)",
