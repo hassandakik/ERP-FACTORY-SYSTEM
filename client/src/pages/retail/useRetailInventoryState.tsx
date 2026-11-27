@@ -263,7 +263,7 @@ export function useRetailInventoryState() {
       setLabelItems([labelItemFor(product, variant)]);
       setLabelOpen(true);
     } else if (action === "delete") {
-      if (!recordChanges.allowed || !["Owner", "Developer"].includes(selectedCompany?.role ?? "")) return;
+      if (!recordChanges.allowed || !["Admin", "Owner", "Developer"].includes(selectedCompany?.role ?? "")) return;
       if (deletingVariants.current.has(variant.id)) return;
       deletingVariants.current.add(variant.id);
       try {
