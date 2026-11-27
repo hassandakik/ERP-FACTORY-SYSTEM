@@ -75,3 +75,15 @@ owner-approved accounting semantics and fixture-based parity first.
 6. Gate future high-risk duplicate implementations using reviewed baselines,
    focused behavior tests and existing CI policies. No production repairs or
    financial data migrations are authorized by this extraction alone.
+
+## Stock source convergence
+
+Generic ERP live, dated and Excel projections now resolve Retail stock,
+ledger-owned stock and ERP location stock through one source selector. A
+Retail zero is authoritative. OTW queries and amount calculation use a shared
+company-scoped service with the existing report profiles. The dated snapshot
+previously tested offload-date rather than formal status, and treated a stored
+zero string differently from live/Excel; Excel also previously included
+supplier-partner containers. These differences remain explicit and tested,
+not silently converted into accounting changes. Factory and Golden Coast
+specialized projections remain outside this refactor.

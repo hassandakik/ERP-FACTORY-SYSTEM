@@ -9,15 +9,14 @@
 import { selectErpNetPositionAccounts } from "../services/accounting/erpNetPositionAccountPolicy";
 import { db, type RawQueryRow } from "../db";
 import { storage } from "../storage";
-import { containers } from "@shared/schema";
-import { eq, and, or, isNull, lte, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { classifyEquityAccounts, classifyNetPositionAccounts, round2 } from "../netPositionHelper";
 import { readRetailNetPositionStock } from "../services/retail/retailNetPositionStock";
-import { companyStockValue } from "../services/inventory/stockValuation";
+import { resolveErpNetPositionStock } from "../services/accounting/erpNetPositionStockSource";
+import { readErpNetPositionOtw } from "../services/accounting/erpNetPositionOtw";
 import { loadNetPositionParties, type NotInLedgerSection } from "../services/accounting/balances/netPositionParties";
 import { toFiniteNumber, toPositiveInteger } from "@shared/typeGuards";
 import { ledgerCarriesStock } from "../services/accounting/perpetualInventory/reportBasis";
-import { plusMoney } from "../lib/money";
 
 /**
  * The two grouped balance projections read below.
@@ -208,11 +207,8 @@ export async function calculateNetPositionAsOf(
   // the date over the company's non-deleted locations, active or inactive,
   // bale mirror left out. Negative stock does not subtract (owner decision);
   // its provisional value is reported by the valuation, not netted here.
-  let stockFloorTotal = retailStock?.value ?? 0;
-  if (!retailStock && !ledgerStock) {
-    stockFloorTotal = Number(await companyStockValue(db, companyId, toDate));
-  }
-  stockFloorTotal = round2(stockFloorTotal);
+  const stock = await resolveErpNetPositionStock(companyId, toDate, ledgerStock, retailStock);
+  const stockFloorTotal = round2(stock.value);
   if (stockFloorTotal !== 0) {
     forUsTotal += stockFloorTotal;
     forUsLines.push({
@@ -227,28 +223,16 @@ export async function calculateNetPositionAsOf(
   // SP companies track OTW via their sp_goods_otw ledger account ("Goods On The Way"),
   // so we skip the containers-based calculation to avoid double-counting.
   // From the cut-over, Goods in Transit in the ledger carries the containers on the way.
-  if (!isSupplierPartner && !ledgerStock) {
-    const otwContainers = await db
-      .select({ grandTotal: containers.grandTotal, itemsTotal: containers.itemsTotal })
-      .from(containers)
-      .where(
-        and(
-          eq(containers.companyId, companyId),
-          lte(containers.importDate, toDate),
-          or(isNull(containers.offloadDate), sql`${containers.offloadDate} > ${toDate}`)
-        )
-      )
-      .execute();
-
-    let otwTotal = 0;
-    for (const c of otwContainers) {
-      otwTotal = plusMoney(otwTotal, c.grandTotal || c.itemsTotal);
-    }
-    otwTotal = round2(otwTotal);
-    if (otwTotal !== 0) {
-      forUsTotal += otwTotal;
-      forUsLines.push({ label: "Stock On The Way (OTW)", value: otwTotal, category: "In Transit", side: "forUs" });
-    }
+  const { value: otwTotal } = await readErpNetPositionOtw({
+    companyId,
+    asOf: toDate,
+    report: "historical",
+    ledgerStock,
+    isSupplierPartner,
+  });
+  if (otwTotal !== 0) {
+    forUsTotal += otwTotal;
+    forUsLines.push({ label: "Stock On The Way (OTW)", value: otwTotal, category: "In Transit", side: "forUs" });
   }
 
   forUsTotal = round2(forUsTotal);
