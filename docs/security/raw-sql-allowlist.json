@@ -6632,7 +6632,7 @@
       "reason": "INSERT DEFAULT VALUES into a table named by the test or by foreign-key catalog metadata; no values are interpolated. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "a0af4a2eb7157c9f62e8",
+      "id": "58e6c0e00684a11e9b47",
       "path": "server/routes/retailCatalogRoutes.ts",
       "kind": "query-text",
       "context": "registerRetailCatalogRoutes",
@@ -6641,21 +6641,21 @@
       "dynamicInputs": [
         {
           "expression": "where.text",
-          "source": "where.text from buildCatalogWhere at retailCatalogRoutes.ts:469 (LIMIT/OFFSET are $n built at :483-484)",
-          "validation": "every request value goes through add() (:111-114) which pushes to params and returns only \"$n\"; other clauses are literals; stockStatus comparator is a literal ternary (:189)"
+          "source": "where.text from buildCatalogWhere (server/routes/buildCatalogWhere.ts:112); LIMIT/OFFSET are $n built at server/routes/retailCatalogRoutes.ts:184-185",
+          "validation": "every request value goes through add() (server/routes/buildCatalogWhere.ts:114-116), which pushes to params and returns only \"$n\"; other clauses are literals"
         },
         {
           "expression": "limitParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:486)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
+          "source": "`$n` placeholder built from where.params.length in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:184-185)",
+          "validation": "text is `$` followed by an array length; pageSize and offset are bound in pageParams (:183)"
         },
         {
           "expression": "offsetParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:486)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
+          "source": "`$n` placeholder built from where.params.length in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:184-185)",
+          "validation": "text is `$` followed by an array length; pageSize and offset are bound in pageParams (:183)"
         }
       ],
-      "reason": "where.text and limit/offset are placeholder text; pageSize and offset are bound in pageParams (:482)."
+      "reason": "where.text and limit/offset are placeholder text; ORDER BY is one of three literal strings chosen by the parsed sort enum (:187); pageSize and offset are bound in pageParams."
     },
     {
       "id": "a0e0a6e6bd71491263dc",
@@ -11145,6 +11145,22 @@
         }
       ],
       "reason": "Eligibility predicate built from a literal alias union and a constant status list; nothing user-controlled reaches it."
+    },
+    {
+      "id": "1646ec76625bc357b2c2",
+      "path": "tests/retail-inventory-redesign.test.ts",
+      "kind": "indirect-query-text",
+      "context": "list",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/retail-inventory-redesign.test.ts:27 list(query) helper over supertest",
+          "validation": "supertest .query() serialises an object into the HTTP query string of GET /api/retail/products-page; it is never SQL text"
+        }
+      ],
+      "reason": "False positive: supertest's .query() builds a URL query string for an HTTP request in a test, not a database query."
     }
   ]
 }
