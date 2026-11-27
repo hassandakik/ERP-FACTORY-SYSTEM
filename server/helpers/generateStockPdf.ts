@@ -95,7 +95,7 @@ export async function generateStockPdf(
   const stockPdfTotalsAndTitles = computeStockPdfTotalsAndTitles({ rows }, locationName, companyName, stockGroupId);
   const { grandTotalQty, grandTotalValue, uomFirst, dateStr, printedStr, mainTitle, subTitle, COL_UOM_W, COL_NUM_W } =
     stockPdfTotalsAndTitles;
-  const stockPdfDocument = await createStockPdfDocument({ COL_UOM_W, COL_NUM_W }, includeCost);
+  const stockPdfDocument = await createStockPdfDocument({ COL_UOM_W }, includeCost);
   const { X_NUM, COL_RATE_W, COL_VAL_W, X_VAL, X_RATE, HEADER_BAR_H, META_H, COL_HDR_H, doc, pdfReady } =
     stockPdfDocument;
 

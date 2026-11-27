@@ -2,7 +2,7 @@ import { loadChatDraftStockQuantities } from "./draftBalanceBatchReads";
 // Extracted from ./stockTransferDrafts.ts to keep that module under the source-size cap.
 import { db } from "../db";
 import * as schema from "@shared/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { type AIProvider, callAIWithFallback } from "./aiProviders";
 import {
   RE_MULTI_SOURCE_LOCATIONS,
@@ -14,7 +14,6 @@ import {
 } from "./intent";
 import { buildStockTransferDraftsAnalysis } from "./buildStockTransferDraftsAnalysis";
 import { buildStockTransferDraftsMultiSource } from "./buildStockTransferDraftsMultiSource";
-import { toMoney } from "../lib/money";
 import type { StockTransferChatDraft } from "./stockTransferDraftsTypes";
 
 export async function buildStockTransferDrafts(params: {

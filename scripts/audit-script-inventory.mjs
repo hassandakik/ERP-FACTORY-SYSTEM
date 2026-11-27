@@ -43,6 +43,8 @@ export const ENVIRONMENT_DEPENDENT = {
     "Requires a Git worktree with the frozen baseline commit and history; the dedicated code-file-line-policy workflow checks out full Git history and runs this blocking gate. CI repository audits consume a source-only archive without .git.",
   "verify-database-phase9-release.mjs":
     "Requires --commit=<sha> and release evidence; refuses to run without them.",
+  "verify-engineering-phase6.mjs":
+    "Requires --sha=<40-digit-sha> and --evidence=<json> release evidence; fails closed without them.",
   "verify-restore-target.mjs":
     "Validates a restore target database URL supplied by the caller.",
   "verify-server-bundle.mjs":

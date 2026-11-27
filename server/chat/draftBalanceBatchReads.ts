@@ -27,15 +27,13 @@ export async function loadChatDraftStockQuantities(
     FROM inventory
     WHERE company_id = ${companyId}
       AND location_id = ${locationId}
-      AND stock_item_id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})
+      AND stock_item_id IN (${sql.join(
+        ids.map((id) => sql`${id}`),
+        sql`, `
+      )})
     GROUP BY stock_item_id
   `);
-  return new Map(
-    resultRows(result).map((row) => [
-      Number(row.stockItemId),
-      toMoney(row.qty as string).toNumber(),
-    ])
-  );
+  return new Map(resultRows(result).map((row) => [Number(row.stockItemId), toMoney(row.qty as string).toNumber()]));
 }
 
 export async function loadChatDraftAccountBalances(
@@ -55,13 +53,11 @@ export async function loadChatDraftAccountBalances(
       AND v.deleted_at IS NULL
       AND v.optional = false
       AND v.company_id = ${companyId}
-    WHERE ve.ledger_account_id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})
+    WHERE ve.ledger_account_id IN (${sql.join(
+      ids.map((id) => sql`${id}`),
+      sql`, `
+    )})
     GROUP BY ve.ledger_account_id
   `);
-  return new Map(
-    resultRows(result).map((row) => [
-      Number(row.ledgerAccountId),
-      toMoney(row.net as string).toNumber(),
-    ])
-  );
+  return new Map(resultRows(result).map((row) => [Number(row.ledgerAccountId), toMoney(row.net as string).toNumber()]));
 }

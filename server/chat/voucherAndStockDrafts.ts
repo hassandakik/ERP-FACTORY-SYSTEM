@@ -1,7 +1,7 @@
 import { loadChatDraftAccountBalances, loadChatDraftStockQuantities } from "./draftBalanceBatchReads";
 import { db } from "../db";
 import * as schema from "@shared/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { callAIWithFallback, type AIProvider } from "./aiProviders";
 import { RE_STOCK_ADJ, RE_VOUCHER } from "./intent";
 import { toMoney } from "../lib/money";

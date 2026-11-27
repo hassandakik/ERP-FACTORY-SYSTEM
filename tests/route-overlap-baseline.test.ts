@@ -17,10 +17,7 @@ describe("Phase 3 route registration overlap baseline", () => {
     expect(result.uniqueMethodPaths).toBe(3);
     expect(result.repeatedMethodPathCount).toBe(1);
     expect(result.excessRegistrations).toBe(1);
-    expect(result.repeated["GET /api/x"].guardChains).toEqual([
-      "requireAuth > handler",
-      "denyMutation > handler",
-    ]);
+    expect(result.repeated["GET /api/x"].guardChains).toEqual(["requireAuth > handler", "denyMutation > handler"]);
   });
   it("accepts preexisting registered overlap but prevents unreviewed growth", () => {
     const measured = measureRouteOverlap(manifest);

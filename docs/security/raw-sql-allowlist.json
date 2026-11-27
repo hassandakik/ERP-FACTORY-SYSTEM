@@ -2631,22 +2631,6 @@
       "reason": "Table name is one of two code-owned literal table names enforced by the TS union type; company id is bound as $1. Test-only helper with no external input. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "3d34280337dfd6496014",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "kind": "indirect-query-text",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "conditions.join(\" AND \")",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:92-147 conditions: literals and literal wrappers around bind()-generated $n lists",
-          "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146)"
-        }
-      ],
-      "reason": "Each condition is code-owned literal SQL around $n placeholders; all query-string filters (including free-text search and statuses) are bound values."
-    },
-    {
       "id": "3d6ea75aafca8130dac3",
       "path": "server/edge/applyStagedEventOnce.mjs",
       "kind": "query-text",
@@ -3571,27 +3555,6 @@
         }
       ],
       "reason": "Any caller value is rejected unless it is one of seven code-owned table names; it is then double-quoted by sql.identifier."
-    },
-    {
-      "id": "549d16fd7dfadbb65f96",
-      "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "kind": "indirect-query-text",
-      "context": "registerFactoryDaybookPaginationRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "realConditions.join(\" AND \")",
-          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:183-252 realConditions: literals, buildPaginationIntegrityConditions(companyParam) and bind()-generated $n fragments",
-          "validation": "buildPaginationIntegrityConditions (server/services/factory/daybookSourceIntegrity.ts:227) uses code-owned SOURCE_GROUPS (:52) and companyParam=\"$1\" from bind (:182); txType/currencyCode/dates/userId bound via bind() (:177-180)"
-        },
-        {
-          "expression": "voucherConditions.join(\" AND \")",
-          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:206-257 voucherConditions: literals, operationalHistoricalSupplierExclusionSql(companyId,\"v\"), bind() fragments",
-          "validation": "Exclusion helper alias typed \"v\"|\"vouchers\", companyId (session) only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80); request filters bound"
-        }
-      ],
-      "reason": "Both condition arrays contain only literals, code-owned helper output and $n placeholders; every query-string filter is pushed into values via bind()."
     },
     {
       "id": "54d7732c9bb92ddd4727",
@@ -11014,6 +10977,174 @@
         }
       ],
       "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."
+    },
+    {
+      "id": "63410a8950128f87b1fe",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "`$n` placeholder passed in by the only caller server/routes/factory/factoryDaybookPaginationRoutes.ts:35 (companyParam = bind(companyId), bind defined at server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
+          "validation": "text is `$` followed by the values array length; companyId comes from the authenticated session and travels as a bound parameter"
+        }
+      ],
+      "reason": "The company predicate interpolates only the `$n` placeholder produced by the caller's bind(); the company id value itself is sent to node-postgres as a bound parameter."
+    },
+    {
+      "id": "f2915a677fba21566303",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "userParam",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:44 userParam = bind(currentUserId) using the caller's bind() helper (server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
+          "validation": "text is `$` followed by the values array length; currentUserId comes from the authenticated session and is a bound parameter"
+        }
+      ],
+      "reason": "Own-only visibility for elevated roles interpolates only the `$n` placeholder for the session user id; the id is a bound parameter, never SQL text."
+    },
+    {
+      "id": "0f4ed6490535d2911073",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "userParam",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:44 userParam = bind(currentUserId) using the caller's bind() helper (server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
+          "validation": "text is `$` followed by the values array length; currentUserId comes from the authenticated session and is a bound parameter"
+        }
+      ],
+      "reason": "Own-only visibility for non-elevated roles interpolates only the `$n` placeholder for the session user id; the id is a bound parameter, never SQL text."
+    },
+    {
+      "id": "8756e75a7edbffb97e36",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "date",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:35 productionBaleDateSql(\"b\") from server/services/factory/productionBaleScope.ts:11-13",
+          "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+        },
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:36-38 conditions: company `$n` predicate, productionBaleEligibleSql(\"b\") (server/services/factory/productionBaleScope.ts:15-18) and start/end date predicates wrapping bind() placeholders",
+          "validation": "startDate/endDate are pushed through bind() so only `$n::date` text is appended; eligibility clause is built from the PRODUCTION_EXCLUDED_STATUSES const tuple"
+        },
+        {
+          "expression": "companyParam",
+          "source": "`$n` placeholder passed in by the only caller server/routes/factory/factoryDaybookPaginationRoutes.ts:35 (companyParam = bind(companyId), bind defined at server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
+          "validation": "text is `$` followed by the values array length; companyId comes from the authenticated session and travels as a bound parameter"
+        },
+        {
+          "expression": "visibility",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:40-48 visibility is the literal TRUE/FALSE or one of two literal predicates around userParam",
+          "validation": "userParam is a bind() `$n` placeholder for the session user id; no request text is interpolated"
+        }
+      ],
+      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind()."
+    },
+    {
+      "id": "549d16fd7dfadbb65f96",
+      "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
+      "kind": "indirect-query-text",
+      "context": "registerFactoryDaybookPaginationRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "productionCtes",
+          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:132-134 productionCtes = buildProductionDaybookCtes({ companyParam, bind, ... }) from server/routes/factory/factoryProductionDaybookProjection.ts:26 or empty string",
+          "validation": "helper output is code-owned SQL with only bind()-generated `$n` placeholders (reviewed entries 63410a8950128f87b1fe, 8756e75a7edbffb97e36 in server/routes/factory/factoryProductionDaybookProjection.ts)"
+        },
+        {
+          "expression": "realConditions.join(\" AND \")",
+          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:36-130 realConditions: literals, buildPaginationIntegrityConditions(companyParam) and bind()-generated $n fragments",
+          "validation": "buildPaginationIntegrityConditions (server/services/factory/daybookSourceIntegrity.ts) uses code-owned SOURCE_GROUPS and companyParam from bind (:35); txType/currencyCode/dates/userId bound via bind()"
+        },
+        {
+          "expression": "voucherConditions.join(\" AND \")",
+          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:36-130 voucherConditions: literals, operationalHistoricalSupplierExclusionSql(companyId,\"v\"), bind() fragments",
+          "validation": "Exclusion helper alias typed \"v\"|\"vouchers\", companyId (session) only compared; request filters bound"
+        }
+      ],
+      "reason": "The query text combines the reviewed production CTE helper output with condition arrays that contain only literals, code-owned helper output and $n placeholders; every query-string filter is pushed into values via bind()."
+    },
+    {
+      "id": "fbfec936b76918957e29",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "productionDate",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionBaleDateSql(\"fb\") from server/services/factory/productionBaleScope.ts:11-13",
+          "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+        }
+      ],
+      "reason": "The bale JSON projection only interpolates the fixed production date expression for alias fb returned by productionBaleDateSql; no request data reaches the text."
+    },
+    {
+      "id": "3d34280337dfd6496014",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "indirect-query-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "productionDate",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionBaleDateSql(\"fb\") from server/services/factory/productionBaleScope.ts:11-13",
+          "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+        },
+        {
+          "expression": "balesProjection",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:177-200 balesProjection is either the literal '[]'::jsonb or the JSONB_AGG literal (reviewed entry fbfec936b76918957e29)",
+          "validation": "chosen by the boolean lite flag; both branches are code-owned SQL text"
+        },
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:94-150 conditions: literals, productionBaleEligibleSql(\"fb\") and literal wrappers around bind()-generated $n lists",
+          "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values"
+        }
+      ],
+      "reason": "Each fragment is code-owned literal SQL or a fixed helper expression around $n placeholders; all query-string filters (including free-text search and statuses) are bound values."
+    },
+    {
+      "id": "ebd04f4e1ee817aa4c84",
+      "path": "server/services/factory/productionBaleScope.ts",
+      "kind": "assembled-sql-text",
+      "context": "productionBaleEligibleSql",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "alias",
+          "source": "server/services/factory/productionBaleScope.ts:9,15 alias parameter typed BaleAlias = \"b\" | \"fb\"",
+          "validation": "all callers pass string literals: server/routes/factory/factoryProductionDaybookProjection.ts:36 (\"b\") and server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:104 (\"fb\")"
+        },
+        {
+          "expression": "excluded",
+          "source": "server/services/factory/productionBaleScope.ts:16 excluded built from the PRODUCTION_EXCLUDED_STATUSES as-const tuple (server/services/factory/productionBaleScope.ts:7)",
+          "validation": "four fixed uppercase status literals quoted by code; nothing external enters"
+        }
+      ],
+      "reason": "The eligibility predicate is assembled from a typed table-alias literal and a frozen tuple of status constants; no request or database value is interpolated."
     }
   ]
 }

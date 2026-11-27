@@ -167,17 +167,20 @@ describe("Phase 2 — financial posting validation safety contract", () => {
     ["nonnumeric debit", "100 USD", "0", "POSTING_AMOUNT_INVALID"],
     ["infinite debit", "Infinity", "0", "POSTING_AMOUNT_INVALID"],
     ["both sides positive", "100", "1", "POSTING_ENTRY_SIDE_INVALID"],
-  ] as const)("rejects %s instead of silently normalizing a financial amount", (_label, debitAmount, creditAmount, code) => {
-    const input = request({
-      entries: [
-        { ledgerAccountId: 10, debitAmount, creditAmount },
-        { bankAccountId: 20, debitAmount: "0", creditAmount: "100" },
-      ],
-    });
-    expect(() => validateCentralPostingRequest(input)).toThrowError(
-      expect.objectContaining<PostingValidationError>({ code })
-    );
-  });
+  ] as const)(
+    "rejects %s instead of silently normalizing a financial amount",
+    (_label, debitAmount, creditAmount, code) => {
+      const input = request({
+        entries: [
+          { ledgerAccountId: 10, debitAmount, creditAmount },
+          { bankAccountId: 20, debitAmount: "0", creditAmount: "100" },
+        ],
+      });
+      expect(() => validateCentralPostingRequest(input)).toThrowError(
+        expect.objectContaining<PostingValidationError>({ code })
+      );
+    }
+  );
 
   it.each([
     ["missing source ID", { sourceType: "test-document", sourceId: "", idempotencyKey: "test-document:doc-1:v1" }],

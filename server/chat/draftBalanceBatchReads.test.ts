@@ -26,7 +26,10 @@ describe("Phase 5 — company-scoped chat draft balance batch reads", () => {
 
   it("loads all voucher ledger balances with one query, including negative credit balances", async () => {
     execute.mockResolvedValueOnce({
-      rows: [{ ledgerAccountId: 41, net: "-33.75" }, { ledgerAccountId: 42, net: "100.25" }],
+      rows: [
+        { ledgerAccountId: 41, net: "-33.75" },
+        { ledgerAccountId: 42, net: "100.25" },
+      ],
     });
     const accounts = await loadChatDraftAccountBalances(7, [41, 42, 41, 43]);
     expect(execute).toHaveBeenCalledTimes(1);

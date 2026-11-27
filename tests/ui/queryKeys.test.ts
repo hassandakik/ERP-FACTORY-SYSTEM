@@ -143,11 +143,7 @@ describe("Phase 4 — filtered company query-key characterization", () => {
       7,
       { page: 0 },
     ]);
-    expect(inventoryKeys.list(7, { negativeOnly: true })).toEqual([
-      "/api/inventory",
-      7,
-      { negativeOnly: true },
-    ]);
+    expect(inventoryKeys.list(7, { negativeOnly: true })).toEqual(["/api/inventory", 7, { negativeOnly: true }]);
   });
 
   it("never mixes the same filtered endpoint across companies", () => {
@@ -167,11 +163,7 @@ describe("Phase 4 — filtered company query-key characterization", () => {
 
   it("does not mutate the input filters or accidentally discard false and zero", () => {
     const input = Object.freeze({ page: 0, includeZero: false, search: "" });
-    expect(factoryKeys.bales(4, input)).toEqual([
-      "/api/factory/bales",
-      4,
-      { includeZero: false, page: 0 },
-    ]);
+    expect(factoryKeys.bales(4, input)).toEqual(["/api/factory/bales", 4, { includeZero: false, page: 0 }]);
     expect(input).toEqual({ page: 0, includeZero: false, search: "" });
   });
 });

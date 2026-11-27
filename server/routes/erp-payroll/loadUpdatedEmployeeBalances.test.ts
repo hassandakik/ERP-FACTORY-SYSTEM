@@ -40,9 +40,7 @@ describe("Phase 5 — payroll batch balance projection", () => {
 
   it("skips database reads for an empty or invalid batch", async () => {
     expect(await attachUpdatedEmployeeBalances(7, [])).toEqual([]);
-    expect(await attachUpdatedEmployeeBalances(7, [{ employeeId: 0 }])).toEqual([
-      { employeeId: 0, newBalance: 0 },
-    ]);
+    expect(await attachUpdatedEmployeeBalances(7, [{ employeeId: 0 }])).toEqual([{ employeeId: 0, newBalance: 0 }]);
     expect(select).not.toHaveBeenCalled();
   });
 });

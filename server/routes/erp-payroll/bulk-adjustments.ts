@@ -19,7 +19,7 @@ import {
   sessionPostingActor,
   type ErpVoucherLine,
 } from "../../services/accounting/erpVoucherPosting";
-import { bankAccounts, employeeGroupMembers, employeeGroups, employees, type LedgerAccount } from "@shared/schema";
+import { bankAccounts, employeeGroupMembers, employeeGroups, type LedgerAccount } from "@shared/schema";
 import { sumMoney, toMoney } from "../../lib/money";
 import { postableAdjustments } from "./postableAdjustments";
 

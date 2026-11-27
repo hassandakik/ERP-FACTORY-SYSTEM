@@ -13,7 +13,9 @@ export async function attachUpdatedEmployeeBalances<T extends { employeeId: numb
   companyId: number,
   results: readonly T[]
 ): Promise<Array<T & { newBalance: number }>> {
-  const ids = [...new Set(results.map((result) => Number(result.employeeId)).filter((id) => Number.isSafeInteger(id) && id > 0))];
+  const ids = [
+    ...new Set(results.map((result) => Number(result.employeeId)).filter((id) => Number.isSafeInteger(id) && id > 0)),
+  ];
   if (!ids.length) return results.map((result) => ({ ...result, newBalance: 0 }));
   const rows = await db
     .select({ id: employees.id, currentBalance: employees.currentBalance })
