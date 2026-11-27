@@ -39,6 +39,30 @@ export type CatalogPreview = {
   summary: { newProducts: number; newVariants: number; existingVariants: number; conflicts: number };
 };
 
+// Use the durable request identity so retries retain exactly the same reference.
+export function resolveRetailSupplierInvoiceReference(
+  invoiceReference: string,
+  partialReceipt: boolean,
+  importKey: string
+): string {
+  const provided = invoiceReference.trim();
+  if (provided || partialReceipt) return provided;
+  return `AUTO-${importKey}`;
+}
+
+// This is a draft-specific read-only preview, not live inventory. The purchase
+// transaction reconciles the current catalog again before any stock is posted.
+export const retailSupplierCatalogPreviewPolicy = {
+  staleTime: "static",
+  gcTime: 0,
+  refetchInterval: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  refetchOnMount: false,
+  retry: false,
+  retryOnMount: false,
+} as const;
+
 export const catalogLabels: Record<CatalogDecision["status"], string> = {
   "new-product": "New product",
   "new-variant": "New variant",
