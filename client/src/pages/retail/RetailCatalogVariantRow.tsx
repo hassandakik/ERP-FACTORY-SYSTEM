@@ -72,7 +72,15 @@ export function RetailVariantRow({
   onToggle: (variantId: number) => void;
 }) {
   const role = useOptionalCompany()?.selectedCompany?.role;
-  const canDelete = role === "Owner" || role === "Developer";
+  const deleteDisabledReason = changeDisabledReason ?? (
+    !["Admin", "Owner", "Developer"].includes(role ?? "")
+      ? "Only an administrator, owner or developer can delete supplier stock."
+      : !variant.active
+        ? "Restore this archived variant before deleting supplier stock."
+        : variant.quantity <= 0
+          ? "No stock available to remove and credit the supplier."
+          : null
+  );
   // Exact-variant photos come first; generic style photos follow.
   // Never add photos from other color/size variants here.
   const images = [...(variant.imageUrls ?? []), ...(product.imageUrls ?? [])];
@@ -118,20 +126,20 @@ export function RetailVariantRow({
         >
           <Printer className="h-4 w-4" />
         </Button>
-        {canDelete && product.active && variant.active && variant.quantity > 0 && (
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 text-destructive hover:text-destructive"
-            aria-label="Delete item and credit supplier"
-            title={changeDisabledReason ?? "Delete item and deduct its purchase cost from supplier balance"}
-            disabled={!!changeDisabledReason}
-            onClick={() => onVariantAction("delete", product, variant)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 gap-1.5 border-destructive/30 text-destructive hover:text-destructive"
+          aria-label="Delete item and credit supplier"
+          title={deleteDisabledReason ?? "Delete item and deduct its purchase cost from supplier balance"}
+          disabled={!!deleteDisabledReason}
+          data-testid="retail-delete-variant"
+          onClick={() => onVariantAction("delete", product, variant)}
+        >
+          <Trash2 className="h-4 w-4" />
+          Delete
+        </Button>
         <VariantArchiveButton
           product={product}
           variant={variant}
