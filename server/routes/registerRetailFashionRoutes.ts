@@ -189,11 +189,11 @@ export function registerRetailFashionRoutes(app: Express): void {
     }
   );
 
-  // A financial deletion is separate from ordinary archive/restore and owner-only.
+  // A financial deletion is separate from ordinary archive/restore and requires elevated access.
   app.post(
     "/api/retail/variants/:id/supplier-credit-delete",
     requireAuth,
-    requireRole("Owner"),
+    requireRole("Admin", "Owner"),
     validateRequest(supplierItemDeletionInput),
     async (req, res) => {
       try {
