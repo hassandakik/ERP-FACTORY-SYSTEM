@@ -98,3 +98,12 @@ not include ledger samples, individual identities, financial amounts or raw
 SQL. The original response and permission policy remain unchanged. The UI
 never auto-runs these expensive checks, rejects a mismatched company, and
 provides a portable JSON download. This is detection only, not remediation.
+
+## Container tracking convergence
+
+The ERP and Factory CMA provider chains now use one shared provider-attempt
+status, success condition, tracking-check writer, common update projection and
+successful response builder. The callers retain their existing quota checks,
+provider order, event persistence, ETA rules, Factory progress events, and
+fallback behavior. The shared functions never choose a container table or
+perform an external provider request.
