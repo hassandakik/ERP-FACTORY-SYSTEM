@@ -113,9 +113,8 @@ export function useRetailInventoryState() {
     staleTime: 60_000,
   });
 
-  // Only fetch the paginated product cards when a brand is expanded. The
-  // independent navigation endpoint enumerates *all* matching categories and
-  // brands, so pagination cannot hide a group.
+  // Legacy grouped browsing remains available to existing consumers; the new
+  // inventory workspace always queries the flat, filtered catalog.
   const navigationParams = useMemo(() => {
     const params = new URLSearchParams({ stockStatus });
     if (locationId) params.set("locationId", locationId);
@@ -188,7 +187,7 @@ export function useRetailInventoryState() {
     variantId: variant.id,
     title: `${product.brand.name} · ${product.name} · ${variant.color} · ${variant.size}`,
     barcode: variant.barcode,
-    stockQuantity: variantQuantity(variant, locationId),
+    stockQuantity: variantQuantity(variant, detailMatch ? "" : locationId),
   });
   const cancelSelectionLoad = () => {
     selectionLoad.current?.abort();
@@ -342,8 +341,8 @@ export function useRetailInventoryState() {
   const bulkBar =
     selected.size > 0 ? (
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-3xl items-center gap-2">
-          <span className="flex-1 text-sm" data-i18n-ui>
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+          <span className="min-w-0 flex-1 text-sm" data-i18n-ui>
             Selected for labels: {selected.size}
           </span>
           <Button variant="ghost" onClick={() => { cancelSelectionLoad(); selectionCache.current.clear(); setSelected(new Set()); }}>
