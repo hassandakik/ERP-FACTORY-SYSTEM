@@ -38,8 +38,8 @@ API behind them and the guarantees the system keeps.
   the same identity. Every print is audited in `retail_label_print_events` with copies,
   layout, reprint flag and user (`GET /api/retail/variants/:id/labels`).
 - Layouts: thermal 50 × 30 mm and 58 × 40 mm (one label per page) and A4 24-up
-  (70 × 37 mm). Labels show brand, style, color · size, a Code 128 barcode, the
-  human-readable digits and optionally the selling price. The barcode image comes from
+  (70 × 37 mm). Labels show brand, category, color · size, a Code 128 barcode and the
+  human-readable digits. Neither selling prices nor purchase costs are printed. The barcode image comes from
   the existing `/api/barcode/:code` renderer and is stretched to the label width with a
   quiet zone from the label padding. Printing uses the browser print dialog.
 - Verified: the printed 50 × 30 mm PDF rasterised at 203 dpi decodes back to the exact
