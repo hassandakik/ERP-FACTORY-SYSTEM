@@ -50,6 +50,8 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     postingError,
     purchaseResult,
     readyForPosting,
+    recheckCatalog,
+    resolvedInvoiceReference,
     receiptLabelItems,
     receiptLabelsOpen,
     rows,
@@ -164,9 +166,10 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
               catalogPreview={catalogPreview}
               catalogChecking={catalogChecking}
               catalogFailed={catalogFailed}
+              onRecheckCatalog={() => void recheckCatalog()}
               knownSupplier={knownSupplier}
               knownLocation={knownLocation}
-              invoiceReference={invoiceReference}
+              invoiceReference={resolvedInvoiceReference}
               invoiceDate={invoiceDate}
               purchaseRecorded={Boolean(purchaseResult)}
               showProblemsOnly={showProblemsOnly}
