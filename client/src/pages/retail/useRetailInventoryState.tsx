@@ -47,6 +47,7 @@ export function useRetailInventoryState() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [labelItems, setLabelItems] = useState<RetailLabelRequestItem[]>([]);
   const [labelOpen, setLabelOpen] = useState(false);
+  const deletingVariants = useRef(new Set<number>());
   const selectionCache = useRef(new Map<number, RetailLabelRequestItem>());
   const selectionLoad = useRef<AbortController | null>(null);
   const [bulkSelecting, setBulkSelecting] = useState(false);
@@ -261,6 +262,46 @@ export function useRetailInventoryState() {
     if (action === "print") {
       setLabelItems([labelItemFor(product, variant)]);
       setLabelOpen(true);
+    } else if (action === "delete") {
+      if (!recordChanges.allowed || !["Owner", "Developer"].includes(selectedCompany?.role ?? "")) return;
+      if (deletingVariants.current.has(variant.id)) return;
+      deletingVariants.current.add(variant.id);
+      try {
+        const url = "/api/retail/variants/" + variant.id + "/supplier-credit-delete";
+        const preview = await (await apiRequest("POST", url, { mode: "preview" })).json() as {
+          supplierName: string; quantity: number; barcode: string; currency: string;
+          amount: string; confirmationHash: string;
+        };
+        if (preview.barcode !== variant.barcode || preview.quantity !== variant.quantity) {
+          await refreshCatalog();
+          throw new Error("Stock changed. Review the updated inventory and try again.");
+        }
+        const credit = preview.currency === "USD" ? "$" + preview.amount : preview.currency + " " + preview.amount;
+        if (!(await confirmAction({
+          title: "Delete item and reduce supplier balance?",
+          description: "The original invoice and audit history will be retained.",
+          tone: "destructive",
+          confirmText: "Delete item",
+          details: [
+            { label: "Item", value: product.name + " (" + variant.color + " / " + variant.size + ")" },
+            { label: "Quantity to remove", value: preview.quantity },
+            { label: "Supplier", value: preview.supplierName },
+            { label: "Amount deducted", value: credit },
+          ],
+        }))) return;
+        const result = await (await apiRequest("POST", url, {
+          mode: "delete", confirmationHash: preview.confirmationHash,
+        })).json() as { voucherId: number };
+        selectionCache.current.delete(variant.id);
+        setSelected(previous => { const next = new Set(previous); next.delete(variant.id); return next; });
+        await refreshCatalog();
+        await queryClient.invalidateQueries();
+        toast({ title: "Item deleted", description: "Supplier balance reduced by " + credit + " · Voucher #" + result.voucherId });
+      } catch (error) {
+        toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
+      } finally {
+        deletingVariants.current.delete(variant.id);
+      }
     } else {
       if (!recordChanges.allowed) return;
       const active = action === "restore";

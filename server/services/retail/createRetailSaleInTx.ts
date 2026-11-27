@@ -143,6 +143,11 @@ export async function createRetailSaleInTx(
   // priced cart is integer cents (retailPricing.ts).
   let totalCost = new MoneyDecimal(0);
 
+  // Serialize sale eligibility with supplier-credit deletion, including when negative stock is enabled.
+  await tx.select({ id: retailProductVariants.id }).from(retailProductVariants)
+    .where(and(eq(retailProductVariants.companyId, companyId), inArray(retailProductVariants.id, input.items.map(item => item.variantId))))
+    .orderBy(retailProductVariants.id).for("update");
+
   // ── Price the cart from the database ──────────────────────────────────────
   const { priced, variantsById } = await prepareRetailSalePricing(tx, {
     companyId,
