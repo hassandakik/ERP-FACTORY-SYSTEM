@@ -4,6 +4,29 @@ import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";
 import type { V5Row } from "./types";
 import { useFactoryStockAllocationV5Rows, isGarbageOrWipers } from "./useFactoryStockAllocationV5Rows";
 
+type AllocationFilterState = ReturnType<typeof useFactoryStockAllocationV5Rows>["hs"];
+
+/** Matches the visible allocation table: garbage/wipers, negative-only, categories and search. */
+function matchesTable(row: V5Row, hs: AllocationFilterState, search: string): boolean {
+  if (!hs.showGarbageWipers && isGarbageOrWipers(row)) return false;
+  if (hs.showNegativeOnly && row.freeToPromise >= 0) return false;
+  if (hs.categoryFilter.length > 0 && !hs.categoryFilter.includes(row.categoryName ?? "")) return false;
+  return !search || searchAny(search, row.productName, row.articleCode);
+}
+
+/** The export's positive / negative / zero free-to-promise choices. */
+function matchesExportSign(row: V5Row, hs: AllocationFilterState): boolean {
+  if (row.freeToPromise > 0) return hs.exportIncludePositive;
+  if (row.freeToPromise < 0) return hs.exportIncludeNegative;
+  return hs.exportIncludeZero;
+}
+
+/** The complete rows narrowed exactly like the visible allocation table, then by the export sign choices. */
+function exportableRows(complete: V5Row[], hs: AllocationFilterState): V5Row[] {
+  const search = hs.searchQuery.trim();
+  return complete.filter((row) => matchesTable(row, hs, search) && matchesExportSign(row, hs));
+}
+
 export function useFactoryStockAllocationV5Model() {
   const factoryStockAllocationV5Rows = useFactoryStockAllocationV5Rows();
   const {
@@ -39,21 +62,7 @@ export function useFactoryStockAllocationV5Model() {
       });
       return;
     }
-    if (!hs.showGarbageWipers) exportRows = exportRows.filter((row) => !isGarbageOrWipers(row));
-    if (hs.showNegativeOnly) exportRows = exportRows.filter((row) => row.freeToPromise < 0);
-    // Export the same category and text matches as the visible allocation table.
-    if (hs.categoryFilter.length > 0) {
-      exportRows = exportRows.filter((row) => hs.categoryFilter.includes(row.categoryName ?? ""));
-    }
-    if (hs.searchQuery.trim()) {
-      exportRows = exportRows.filter((row) => searchAny(hs.searchQuery, row.productName, row.articleCode));
-    }
-
-    const filtered = exportRows.filter((r) => {
-      if (r.freeToPromise > 0) return hs.exportIncludePositive;
-      if (r.freeToPromise < 0) return hs.exportIncludeNegative;
-      return hs.exportIncludeZero;
-    });
+    const filtered = exportableRows(exportRows, hs);
 
     const rows = filtered.map((r) => ({
       articleCode: r.articleCode,

@@ -14,9 +14,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatNumber } from "@/lib/formatNumber";
 import { usePOSDaybookState } from "./usePOSDaybookState";
-import { openPosReceiptPdf } from "./utils/openPosReceiptPdf";
-import { useToast } from "@/hooks/use-toast";
+import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
 import { formatPosVoucherAmount, formatPosZmwUnitPrice, formatPosZmwLineTotal } from "./posdaybook/zmwDisplay";
+
+/** A POS user may resend only their own sales. */
+function isOwnVoucher(voucher: { userId?: unknown } | null | undefined, user: { id?: unknown } | null | undefined) {
+  return voucher?.userId != null && String(voucher.userId) === String(user?.id);
+}
 
 export function POSDaybookDialogSection({
   canEditDaybook,
@@ -48,7 +52,7 @@ export function POSDaybookDialogSection({
   | "voucherDetails"
   | "whatsappMutation"
 >) {
-  const { toast } = useToast();
+  const printReceipt = usePrintPosReceipt();
   const [, navigate] = useLocation();
   const isTransfer = Boolean(selectedVoucher && selectedVoucher.voucherType !== "Sales");
   const { selectedCompany } = useCompany();
@@ -191,30 +195,19 @@ export function POSDaybookDialogSection({
               kind="print"
               variant="outline"
               disabled={!voucherDetails}
-              onClick={() => {
-                if (voucherDetails && !openPosReceiptPdf(voucherDetails.id)) {
-                  toast({
-                    title: "Pop-up blocked",
-                    description: "Allow pop-ups to open the receipt PDF.",
-                    variant: "destructive",
-                  });
-                }
-              }}
+              onClick={() => voucherDetails && printReceipt(voucherDetails.id)}
             />
           )}
-          {!isTransfer &&
-            recordChanges.allowed &&
-            (!posUser ||
-              (selectedVoucher?.userId != null && String(selectedVoucher.userId) === String(currentUser?.id))) && (
-              <Button
-                variant="outline"
-                disabled={!voucherDetails || whatsappMutation.isPending}
-                onClick={() => voucherDetails && whatsappMutation.mutate(voucherDetails)}
-              >
-                <MessageCircle className="mr-2 h-4 w-4" />
-                Resend WhatsApp
-              </Button>
-            )}
+          {!isTransfer && recordChanges.allowed && (!posUser || isOwnVoucher(selectedVoucher, currentUser)) && (
+            <Button
+              variant="outline"
+              disabled={!voucherDetails || whatsappMutation.isPending}
+              onClick={() => voucherDetails && whatsappMutation.mutate(voucherDetails)}
+            >
+              <MessageCircle className="mr-2 h-4 w-4" />
+              Resend WhatsApp
+            </Button>
+          )}
           {recordChanges.allowed &&
             isAdminOrOwner &&
             selectedVoucher?.voucherType === "Sales" &&

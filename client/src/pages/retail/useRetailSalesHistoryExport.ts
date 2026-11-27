@@ -12,6 +12,17 @@ export interface RetailSalesExportFilters {
   locationId: number | "";
 }
 
+/** Submitted filters and the selected customer as export query parameters. */
+function exportQuery(submittedFilters: RetailSalesExportFilters | null, customer: RetailCustomerSummary | null) {
+  const query = new URLSearchParams();
+  // Customer-only history has no submitted filters: ignore unsent form edits.
+  for (const [key, value] of Object.entries(submittedFilters ?? {})) {
+    if (value !== null && value !== undefined && String(value).trim()) query.set(key, String(value));
+  }
+  if (customer) query.set("customerId", String(customer.id));
+  return query;
+}
+
 /** Complete server-side CSV export; do not export the capped historyQuery results. */
 export function useRetailSalesHistoryExport(
   submittedFilters: RetailSalesExportFilters | null,
@@ -22,12 +33,7 @@ export function useRetailSalesHistoryExport(
 
   async function exportFilteredSales() {
     if (!submittedFilters && !customer) return;
-    const query = new URLSearchParams();
-    // Customer-only history has no submitted filters: ignore unsent form edits.
-    for (const [key, value] of Object.entries(submittedFilters ?? {})) {
-      if (value !== null && value !== undefined && String(value).trim()) query.set(key, String(value));
-    }
-    if (customer) query.set("customerId", String(customer.id));
+    const query = exportQuery(submittedFilters, customer);
     setExporting(true);
     try {
       await downloadFromUrl(`/api/pos/retail/sales/export.csv?${query.toString()}`, {

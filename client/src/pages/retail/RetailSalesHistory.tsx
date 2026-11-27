@@ -1,6 +1,4 @@
-import { History, Search, UserRound } from "lucide-react";
-import { ExportButton } from "@/components/export/ReportExportMenu";
-import { useCanExportExcel } from "@/components/export/RowsExportMenu";
+import { History, UserRound } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,11 +8,11 @@ import { Label } from "@/components/ui/label";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RetailHistoryActions } from "./RetailHistoryActions";
 import { RetailNav } from "./RetailNav";
 import { money } from "./retailInventoryTypes";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
-import { useRetailSalesHistoryExport } from "./useRetailSalesHistoryExport";
 
 /**
  * Retail history workspace: find any past sale by receipt number, customer, item/barcode or date,
@@ -37,10 +35,7 @@ export default function RetailSalesHistory() {
     customerHistoryQuery,
   } = useRetailSalesHistoryState();
 
-  const { exporting, exportFilteredSales } = useRetailSalesHistoryExport(submittedFilters, customer);
-  // The server requires the same Excel/CSV export permission (exp_excel) as other list exports.
-  const canExport = useCanExportExcel("retail.pos").allowed;
-
+  const historyActions = { draft: filters, submitted: submittedFilters, submit: setSubmittedFilters, customer };
   if (!retailEnabled) return null;
 
   const sales = historyQuery.data ?? [];
@@ -226,20 +221,7 @@ export default function RetailSalesHistory() {
               </Select>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setSubmittedFilters({ ...filters })} data-testid="retail-history-search">
-              <Search className="mr-1 h-4 w-4" /> Search
-            </Button>
-            {canExport && (
-              <ExportButton
-                kind="csv"
-                onClick={() => void exportFilteredSales()}
-                disabled={!submittedFilters && !customer}
-                busy={exporting}
-                data-testid="retail-history-export"
-              />
-            )}
-          </div>
+          <RetailHistoryActions {...historyActions} />
         </CardContent>
       </Card>
 
