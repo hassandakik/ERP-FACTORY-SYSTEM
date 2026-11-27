@@ -1,4 +1,9 @@
-import { draftAmountFor, loadChatDraftAccountBalances, loadChatDraftStockQuantities } from "./draftBalanceBatchReads";
+import {
+  draftAmountFor,
+  loadChatDraftAccountBalances,
+  loadChatDraftStockQuantities,
+  requireDraftAmount,
+} from "./draftBalanceBatchReads";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
@@ -178,7 +183,7 @@ If intent is unclear, respond with exactly: null`;
               );
               for (const item of parsedAdj.items) {
                 if (item.stockItemId) {
-                  const currentStock = draftAmountFor(stockByItem, item.stockItemId);
+                  const currentStock = requireDraftAmount(stockByItem, item.stockItemId);
                   item.currentStock = toMoney(currentStock.toFixed(3)).toNumber();
                   const delta = item.type === "PRODUCE" ? item.quantity : -item.quantity;
                   item.projectedStock = toMoney((currentStock + delta).toFixed(3)).toNumber();

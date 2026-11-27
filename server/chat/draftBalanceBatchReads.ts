@@ -14,9 +14,21 @@ function validIds(ids: readonly unknown[]): number[] {
   return [...new Set(ids.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))];
 }
 
-/** Amount for a draft line, treating ids with no rows as a zero balance. */
-export function draftAmountFor(amounts: ReadonlyMap<number, number>, id: unknown): number {
-  return amounts.get(Number(id)) ?? 0;
+/**
+ * Amount for a draft line. Valid ids with no rows are a zero balance; ids that
+ * are not positive integers have no balance at all (undefined), matching the
+ * previous per-line lookup, which failed and left the field unset.
+ */
+export function draftAmountFor(amounts: ReadonlyMap<number, number>, id: unknown): number | undefined {
+  const [validId] = validIds([id]);
+  return validId === undefined ? undefined : (amounts.get(validId) ?? 0);
+}
+
+/** Like draftAmountFor, but rejects an invalid id so the caller's enrichment guard skips the draft numbers. */
+export function requireDraftAmount(amounts: ReadonlyMap<number, number>, id: unknown): number {
+  const amount = draftAmountFor(amounts, id);
+  if (amount === undefined) throw new Error(`Invalid draft id: ${String(id)}`);
+  return amount;
 }
 
 export async function loadChatDraftStockQuantities(
