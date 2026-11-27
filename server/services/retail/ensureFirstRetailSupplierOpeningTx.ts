@@ -41,6 +41,15 @@ export async function ensureFirstRetailSupplierOpeningTx(
       EXISTS (SELECT 1 FROM retail_stock_movements WHERE company_id = ${companyId})
       OR EXISTS (SELECT 1 FROM retail_stock_operations WHERE company_id = ${companyId})
       OR EXISTS (SELECT 1 FROM vouchers WHERE company_id = ${companyId})
+      OR EXISTS (
+        SELECT 1 FROM ledger_accounts
+        WHERE company_id = ${companyId}
+          AND (
+            COALESCE(opening_balance, 0) <> 0
+            OR COALESCE(opening_balance_base_amount, 0) <> 0
+            OR COALESCE(opening_balance_native_amount, 0) <> 0
+          )
+      )
       AS has_history`
   );
   if (!history || history.has_history) throw new Error(manualOpeningRequired);
