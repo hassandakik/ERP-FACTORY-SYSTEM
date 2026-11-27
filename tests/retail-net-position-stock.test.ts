@@ -19,7 +19,12 @@ vi.mock("../server/services/accounting/companyBusinessDate", () => ({
 }));
 
 const account = (id: number, code: string, name: string, accountType = "Asset"): AccountLike => ({
-  id, code, name, accountType, openingBalance: "0", openingBalanceSide: "Dr",
+  id,
+  code,
+  name,
+  accountType,
+  openingBalance: "0",
+  openingBalanceSide: "Dr",
 });
 
 const accounts = [
@@ -72,7 +77,10 @@ describe("Retail net position stock valuation", () => {
 
   it("uses dated ledger balances instead of copying current stock to a historical date", async () => {
     harness.stock.mockResolvedValue({ value: toMoney("999") });
-    const earlier = new Map([[1, { debit: 5, credit: 0 }], [2, { debit: 3, credit: 1 }]]);
+    const earlier = new Map([
+      [1, { debit: 5, credit: 0 }],
+      [2, { debit: 3, credit: 1 }],
+    ]);
     const stock = await readRetailNetPositionStock(7, "retail", "2026-11-26", accounts, earlier);
     expect(stock?.value).toBe(7);
     expect(harness.stock).not.toHaveBeenCalled();
