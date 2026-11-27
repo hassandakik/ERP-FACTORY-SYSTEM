@@ -1,3 +1,4 @@
+import { normalizeSearchText } from "@shared/searchNormalization";
 import { Archive, ArchiveRestore, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +16,7 @@ export interface RetailCatalogFilters {
   stockStatus: string;
   showArchived: boolean;
   photoStatus?: RetailPhotoStatus;
+  search?: string;
 }
 
 const norm = (value: string) => value.trim().toLowerCase();
@@ -37,6 +39,14 @@ export function visibleVariants(product: RetailProduct, filters: RetailCatalogFi
   return sortRetailVariants(
     product.variants.filter((variant) => {
       if (!filters.showArchived && (!variant.active || !product.active)) return false;
+      const search = filters.search?.trim().toLowerCase();
+      if (search) {
+        const compact = normalizeSearchText(search);
+        const matches = (text: string) => text.toLowerCase().includes(search) ||
+          (!!compact && text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "").includes(compact));
+        if (!matches([product.code, product.name, product.brand.name].join(" ")) &&
+          !matches([variant.color, variant.size, variant.barcode, variant.sku ?? ""].join(" "))) return false;
+      }
       if (filters.color && norm(variant.color) !== norm(filters.color)) return false;
       if (filters.size && norm(variant.size) !== norm(filters.size)) return false;
       // The row gallery uses exact-variant photos and shared style photos, never sibling photos.
@@ -48,6 +58,9 @@ export function visibleVariants(product: RetailProduct, filters: RetailCatalogFi
       if (filters.locationId && !variant.stocks.some((stock) => stock.locationId === Number(filters.locationId)))
         return false;
       const quantity = variantQuantity(variant, filters.locationId);
+      if (filters.stockStatus === "low" && !filters.locationId) {
+        return variant.stocks.some((stock) => matchesStockStatus(stock.quantity, "low", variant.lowStockThreshold));
+      }
       return matchesStockStatus(quantity, filters.stockStatus, variant.lowStockThreshold);
     })
   );

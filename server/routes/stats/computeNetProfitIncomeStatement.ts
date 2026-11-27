@@ -125,8 +125,8 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
 
   // ERP Stock In Hand - location inventory at weighted-average cost,
   // computed in ./netProfitStockSection.
-  const stockOnFloor = ledgerStock ? 0 : await computeStockInHand(companyId, toDate);
-  if (stockOnFloor > 0) {
+  const stockOnFloor = snp1.retailStock?.value ?? (ledgerStock ? 0 : await computeStockInHand(companyId, toDate));
+  if (snp1.retailStock ? stockOnFloor !== 0 : stockOnFloor > 0) {
     snp1.forUsTotal = plusMoney(snp1.forUsTotal, stockOnFloor);
     categoryTotals["asset_Stock In Hand"] = stockOnFloor;
     forUsAccounts.push({
