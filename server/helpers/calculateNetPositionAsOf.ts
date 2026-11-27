@@ -12,6 +12,7 @@ import { storage } from "../storage";
 import { containers } from "@shared/schema";
 import { eq, and, or, isNull, lte, sql } from "drizzle-orm";
 import { classifyEquityAccounts, classifyNetPositionAccounts, round2 } from "../netPositionHelper";
+import { readRetailNetPositionStock } from "../services/retail/retailNetPositionStock";
 import { companyStockValue } from "../services/inventory/stockValuation";
 import { loadNetPositionParties, type NotInLedgerSection } from "../services/accounting/balances/netPositionParties";
 import { toFiniteNumber, toPositiveInteger } from "@shared/typeGuards";
@@ -164,10 +165,15 @@ export async function calculateNetPositionAsOf(
     !isExcludedFromCompany12ManagementReports(companyId, a));
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const classified = classifyNetPositionAccounts(accountsForClassify, accountBalances, {
-    includeSupplierTypeAccounts: shouldIncludeSuppliers,
-    ledgerStockAccounts: ledgerStock,
-  });
+  const retailStock = await readRetailNetPositionStock(companyId, companyRow?.companyType, toDate, accountsForClassify, accountBalances);
+  const classified = classifyNetPositionAccounts(
+    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
+    accountBalances,
+    {
+      includeSupplierTypeAccounts: shouldIncludeSuppliers,
+      ledgerStockAccounts: ledgerStock,
+    }
+  );
   const equity = classifyEquityAccounts(companyAccounts, accountBalances);
 
   let forUsTotal = classified.forUsTotal;
@@ -211,8 +217,8 @@ export async function calculateNetPositionAsOf(
   // the date over the company's non-deleted locations, active or inactive,
   // bale mirror left out. Negative stock does not subtract (owner decision);
   // its provisional value is reported by the valuation, not netted here.
-  let stockFloorTotal = 0;
-  if (!ledgerStock) {
+  let stockFloorTotal = retailStock?.value ?? 0;
+  if (!retailStock && !ledgerStock) {
     stockFloorTotal = Number(await companyStockValue(db, companyId, toDate));
   }
   stockFloorTotal = round2(stockFloorTotal);
