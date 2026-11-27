@@ -5,7 +5,7 @@ import { toCsv } from "../server/services/retail/retailVariantReports";
 
 const server = readFileSync(resolve(process.cwd(), "server/routes/pos/retailSalesHistoryExport.ts"), "utf8");
 const registry = readFileSync(resolve(process.cwd(), "server/routes/pos/retailCustomerRoutes.ts"), "utf8");
-const page = readFileSync(resolve(process.cwd(), "client/src/pages/retail/RetailSalesHistory.tsx"), "utf8");
+const actions = readFileSync(resolve(process.cwd(), "client/src/pages/retail/RetailHistoryActions.tsx"), "utf8");
 const hook = readFileSync(resolve(process.cwd(), "client/src/pages/retail/useRetailSalesHistoryExport.ts"), "utf8");
 
 describe("Retail sale-history CSV export contract", () => {
@@ -32,8 +32,8 @@ describe("Retail sale-history CSV export contract", () => {
     expect(hook).toContain("downloadFromUrl(");
     expect(hook).toContain('exportFileName("retail-sales-history", "csv"');
     expect(hook).toContain("Object.entries(submittedFilters ?? {})");
-    expect(page).toContain("useRetailSalesHistoryExport(submittedFilters, customer)");
-    expect(page).toContain('kind="csv"');
+    expect(actions).toContain("useRetailSalesHistoryExport(submitted, customer)");
+    expect(actions).toContain('kind="csv"');
   });
 
   it("keeps dangerous spreadsheet formulas as text in CSV", () => {

@@ -6,8 +6,9 @@ import { useFactoryStockAllocationV5Model } from "@/pages/factory/factorystockal
 const io = vi.hoisted(() => ({ fetchAll: vi.fn(), save: vi.fn() }));
 vi.mock("@/lib/v5AllocationPaginationClient", () => ({ fetchAllV5AllocationData: io.fetchAll }));
 vi.mock("@/lib/excelHelper", () => ({ writeFile: io.save }));
-vi.mock("@/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5ModelPart1", () => ({
-  useFactoryStockAllocationV5ModelPart1: () => ({
+vi.mock("@/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Rows", () => ({
+  isGarbageOrWipers: () => false,
+  useFactoryStockAllocationV5Rows: () => ({
     hs: {
       searchQuery: "blue",
       debouncedSearch: "old search",
