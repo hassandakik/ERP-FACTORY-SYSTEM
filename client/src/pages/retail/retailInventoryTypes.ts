@@ -1,4 +1,13 @@
 export type RetailPhotoStatus = "all" | "with" | "without";
+export type RetailCatalogSort = "newest" | "name" | "brand";
+
+export interface RetailCatalogOverview {
+  productCount: number;
+  variantCount: number;
+  stockUnits: number;
+  inventoryValue: number;
+  locations: Array<{ locationId: number; stockUnits: number; inventoryValue: number }>;
+}
 
 export const NO_BRAND = "Other / No Brand";
 export const MAX_PRODUCT_IMAGES = 8;
@@ -70,6 +79,7 @@ export interface RetailCatalogFacets {
   colors: string[];
   sizes: string[];
   categories: string[];
+  overview?: RetailCatalogOverview;
 }
 
 export interface RetailCatalogNavigation {
