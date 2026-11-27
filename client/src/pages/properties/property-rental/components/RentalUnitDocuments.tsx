@@ -302,8 +302,7 @@ export function RentalUnitDocuments({
                     disabled={mutation.isPending}
                     onClick={async () => {
                       const confirmed = await confirmAction({
-                        title: `Delete "${doc.displayName}"?`,
-                        description: "This cannot be undone.",
+                        title: `Delete "${doc.displayName}"? This cannot be undone.`,
                         confirmText: "Delete",
                         tone: "destructive",
                       });
