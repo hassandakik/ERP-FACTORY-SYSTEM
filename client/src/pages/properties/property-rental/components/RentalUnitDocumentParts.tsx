@@ -115,8 +115,7 @@ interface DocumentRowProps {
 
 async function confirmDelete(doc: RentalDocument, onDelete: (doc: RentalDocument) => void) {
   const confirmed = await confirmAction({
-    title: `Delete "${doc.displayName}"?`,
-    description: "This cannot be undone.",
+    title: `Delete "${doc.displayName}"? This cannot be undone.`,
     confirmText: "Delete",
     tone: "destructive",
   });
