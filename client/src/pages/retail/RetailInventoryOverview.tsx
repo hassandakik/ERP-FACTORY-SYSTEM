@@ -20,7 +20,7 @@ export function RetailInventoryOverview({
   failed: boolean;
 }) {
   const metrics = [
-    { label: "Total products", value: overview && units(overview.productCount), icon: Package, tone: "text-blue-500 bg-blue-500/10" },
+    { label: "Active products", value: overview && units(overview.productCount), icon: Package, tone: "text-blue-500 bg-blue-500/10" },
     { label: "Active variants", value: overview && units(overview.variantCount), icon: Layers, tone: "text-violet-500 bg-violet-500/10" },
     { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-amber-500 bg-amber-500/10" },
     { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-emerald-500 bg-emerald-500/10" },
@@ -29,7 +29,7 @@ export function RetailInventoryOverview({
     <section className="space-y-3" aria-label="Company inventory overview">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Company overview</span>
-        <span className="text-xs text-muted-foreground">All locations · current balances</span>
+        <span className="text-xs text-muted-foreground">All locations · stock includes archived items</span>
       </div>
       {failed && <p role="alert" className="text-sm text-destructive">Inventory summary unavailable. Use Refresh to retry.</p>}
       <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
