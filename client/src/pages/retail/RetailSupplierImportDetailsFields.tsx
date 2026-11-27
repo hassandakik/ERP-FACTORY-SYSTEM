@@ -126,7 +126,9 @@ export function RetailSupplierImportDetailsFields({
         {locationsFailed && <p className="text-xs text-destructive">Locations could not be loaded.</p>}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="retail-import-invoice">Supplier invoice / reference</Label>
+        <Label htmlFor="retail-import-invoice">
+          Supplier invoice / reference {partialReceipt ? "*" : "(optional)"}
+        </Label>
         <Input
           id="retail-import-invoice"
           value={invoiceReference}
@@ -135,9 +137,14 @@ export function RetailSupplierImportDetailsFields({
             setPurchaseResult(null);
             setImportKey(`retail-supplier-${crypto.randomUUID()}`);
           }}
-          placeholder="INV-0001"
+          placeholder={partialReceipt ? "INV-0001" : "Auto-generated if left blank"}
           maxLength={100}
         />
+        <p className="text-xs text-muted-foreground">
+          {partialReceipt
+            ? "Enter the original invoice reference for all deliveries of this invoice."
+            : "Leave blank for a generated receipt reference. Enter the supplier invoice number if available to prevent duplicate invoices across separate imports."}
+        </p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">

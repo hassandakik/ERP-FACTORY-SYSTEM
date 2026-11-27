@@ -20,7 +20,6 @@ export function AccountStatementView(props: AccountStatementViewProps) {
     appMode,
     balSide,
     brokerStatementLoading,
-    buildPdfUrl,
     canChangeExistingRecords,
     canExportExcel,
     destinationFilter,
@@ -123,7 +122,6 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         <AccountStatementViewSection
           appMode={appMode}
           balSide={balSide}
-          buildPdfUrl={buildPdfUrl}
           canChangeExistingRecords={canChangeExistingRecords}
           destinationSelect={destinationSelect}
           displayClosingBalance={displayClosingBalance}
@@ -134,6 +132,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
           ledgerCompanyLabel={ledgerCompanyLabel}
           nativeWallet={nativeWallet}
           onClose={onClose}
+          openPdf={openPdf}
           openWaRuleDialog={openWaRuleDialog}
           pdfLang={pdfLang}
           periodFilter={periodFilter}

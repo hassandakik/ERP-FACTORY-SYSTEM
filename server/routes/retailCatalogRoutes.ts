@@ -11,6 +11,7 @@ import {
   requireRetailCompany,
   type CatalogProductRow,
 } from "./buildCatalogWhere";
+import { readRetailCatalogOverview } from "./retailCatalogOverview";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
 
 export function registerRetailCatalogRoutes(app: Express): void {
@@ -124,31 +125,35 @@ export function registerRetailCatalogRoutes(app: Express): void {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
 
-      const [colors, sizes, categories] = await Promise.all([
+      const includeArchived = req.query.overview === "1" && req.query.archived === "include";
+      const activeClause = includeArchived ? "" : "AND active = true";
+      const [colors, sizes, categories, overview] = await Promise.all([
         pool.query<{ color: string }>(
           `SELECT DISTINCT color
            FROM retail_product_variants
-           WHERE company_id = $1 AND active = true AND NULLIF(BTRIM(color), '') IS NOT NULL
+           WHERE company_id = $1 ${activeClause} AND NULLIF(BTRIM(color), '') IS NOT NULL
            ORDER BY color`,
           [companyId]
         ),
         pool.query<{ size: string }>(
           `SELECT DISTINCT size
            FROM retail_product_variants
-           WHERE company_id = $1 AND active = true AND NULLIF(BTRIM(size), '') IS NOT NULL
+           WHERE company_id = $1 ${activeClause} AND NULLIF(BTRIM(size), '') IS NOT NULL
            ORDER BY size`,
           [companyId]
         ),
         pool.query<{ category: string }>(
           `SELECT DISTINCT category
            FROM retail_products
-           WHERE company_id = $1 AND active = true AND NULLIF(BTRIM(category), '') IS NOT NULL
+           WHERE company_id = $1 ${activeClause} AND NULLIF(BTRIM(category), '') IS NOT NULL
            ORDER BY category`,
           [companyId]
         ),
+        req.query.overview === "1" ? readRetailCatalogOverview(companyId) : Promise.resolve(undefined),
       ]);
 
       res.json({
+        ...(overview ? { overview } : {}),
         colors: colors.rows.map((row) => row.color),
         sizes: sizes.rows.map((row) => row.size),
         categories: categories.rows.map((row) => row.category),
@@ -180,12 +185,13 @@ export function registerRetailCatalogRoutes(app: Express): void {
       const limitParam = `$${where.params.length + 1}`;
       const offsetParam = `$${where.params.length + 2}`;
 
+      const orderBy = query.sort === "newest" ? "p.id DESC" : query.sort === "name" ? "LOWER(p.name), p.id" : "LOWER(COALESCE(b.name, '')), LOWER(p.name), p.id";
       const idResult = await pool.query<{ id: number }>(
         `SELECT p.id
          FROM retail_products p
          LEFT JOIN retail_brands b ON b.id = p.brand_id AND b.company_id = p.company_id
          WHERE ${where.text}
-         ORDER BY LOWER(COALESCE(b.name, '')), LOWER(p.name), p.id
+         ORDER BY ${orderBy}
          LIMIT ${limitParam} OFFSET ${offsetParam}`,
         pageParams
       );

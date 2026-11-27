@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it } from "vitest";
 import { resolveAuthenticatedAppRoute } from "@/app/authenticatedAppRouteGuard";
+import { isFactoryAccessDenied, shouldRetryFactoryAccess } from "@/app/factoryAccessBootstrap";
 import { canUsePropertiesCapability } from "@/properties/config/propertiesNavigation";
 
 const baseGuardInput = {
@@ -131,6 +132,68 @@ describe("Phase 3 factory bootstrap isolation", () => {
     });
 
     expect(result.decision).toEqual({ kind: "bootstrap-error" });
+  });
+
+  it("keeps denied Normal Users signed in without mounting Factory business pages", () => {
+    for (const currentLocation of ["/", "/factory/production-report", "/my-settings"]) {
+      for (const myAccess of [undefined, fullFactoryAccess]) {
+        expect(
+          resolveAuthenticatedAppRoute({
+            ...baseGuardInput,
+            currentLocation,
+            companyType: "factory",
+            userRole: "Normal User",
+            myAccess,
+            myAccessError: true,
+            myAccessDenied: true,
+          }).decision
+        ).toEqual({ kind: "access-denied" });
+      }
+    }
+  });
+
+  it("does not redirect a disabled Factory profile into an endless route loop", () => {
+    for (const currentLocation of ["/", "/factory/production-report"]) {
+      expect(
+        resolveAuthenticatedAppRoute({
+          ...baseGuardInput,
+          currentLocation,
+          companyType: "factory_v2",
+          userRole: "Normal User",
+          myAccess: { ...fullFactoryAccess, hasFactoryAccess: false },
+        }).decision
+      ).toEqual({ kind: "access-denied" });
+    }
+  });
+
+  it("does not retry permanent access denials but permits bounded transient recovery", () => {
+    expect(isFactoryAccessDenied({ status: 403 })).toBe(true);
+    expect(isFactoryAccessDenied(new Error("network"))).toBe(false);
+    for (const status of [400, 401, 403, 404]) {
+      expect(shouldRetryFactoryAccess(0, { status })).toBe(false);
+    }
+    for (const status of [408, 429, 503]) {
+      expect(shouldRetryFactoryAccess(0, { status })).toBe(true);
+      expect(shouldRetryFactoryAccess(2, { status })).toBe(false);
+    }
+    expect(shouldRetryFactoryAccess(0, new Error("offline"))).toBe(true);
+  });
+
+  it("continues for a Normal User with a valid Factory access grant", () => {
+    const myAccess = { ...fullFactoryAccess, fullAccess: false, pageKeys: ["factory/stock-entry"] };
+    const input = {
+      ...baseGuardInput,
+      companyType: "factory",
+      userRole: "Normal User",
+      myAccess,
+    };
+    expect(resolveAuthenticatedAppRoute({ ...input, currentLocation: "/" }).decision).toEqual({
+      kind: "redirect",
+      to: "/factory/stock-entry",
+    });
+    expect(resolveAuthenticatedAppRoute({ ...input, currentLocation: "/factory/stock-entry" }).decision).toEqual({
+      kind: "continue",
+    });
   });
 
   it("keeps cached Factory access usable when a background refetch fails", () => {

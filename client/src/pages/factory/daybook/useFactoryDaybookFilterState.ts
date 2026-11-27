@@ -114,6 +114,7 @@ export function useFactoryDaybookFilterState() {
   } = useQuery<DaybookEntry[]>({
     queryKey: [
       "/api/factory/daybook",
+      selectedCompany?.id,
       startDate,
       endDate,
       txTypeFilter,
@@ -131,13 +132,13 @@ export function useFactoryDaybookFilterState() {
       const { fetchAllDaybookEntries } = await import("@/lib/daybookPaginationClient");
       return fetchAllDaybookEntries(new URLSearchParams(queryParams), signal);
     },
-    // Avoid the bandwidth spike from constant refetching: the daybook list doesn't
-    // need to be second-by-second live, and refocusing/reconnecting shouldn't
-    // trigger a fresh multi-MB fetch every time.
+    // Same-day views refresh when returning to the app. Larger historical ranges
+    // use the existing write invalidation instead of repeatedly downloading history.
+    enabled: Boolean(selectedCompany?.id),
     staleTime: 0,
     refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnWindowFocus: Boolean(startDate && startDate === endDate),
+    refetchOnReconnect: Boolean(startDate && startDate === endDate),
     // Never show a previous date/company/filter's transactions while fetching.
   });
 
@@ -157,7 +158,8 @@ export function useFactoryDaybookFilterState() {
   } = useQuery<{
     types: string[];
   }>({
-    queryKey: ["/api/factory/daybook", "filter-options", startDate, endDate, currencyFilter],
+    queryKey: ["/api/factory/daybook", "filter-options", selectedCompany?.id, startDate, endDate, currencyFilter],
+    enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const params = new URLSearchParams({
         filterOptions: "true",

@@ -7,11 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { planRetailReceiptLabelJob, type RetailSupplierReceiptLabelItem } from "./retailSupplierReceiptLabels";
+import { planRetailReceiptLabelJob } from "./retailSupplierReceiptLabels";
 import {
   RETAIL_LABEL_LAYOUTS,
   LAYOUT_STORAGE_KEY,
-  PRICE_STORAGE_KEY,
   readPreference,
   writePreference,
   useRetailLabelPrinter,
@@ -33,22 +32,22 @@ export function RetailLabelPrintDialog({
   open,
   onOpenChange,
   items,
-  currency,
   purpose = "standard",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: RetailLabelRequestItem[];
-  currency?: string | null;
   purpose?: "standard" | "supplier-receipt";
 }) {
   const { toast } = useToast();
-  const { print, portal, printing } = useRetailLabelPrinter();
+  const { print, portal, printing, ready, error: printError, printPrepared, cancelPrepared } = useRetailLabelPrinter();
   const receiptMode = purpose === "supplier-receipt";
   const [layout, setLayout] = useState<RetailLabelLayout>(
-    () => readPreference(LAYOUT_STORAGE_KEY, "thermal-50x30") as RetailLabelLayout
+    () => {
+      const stored = readPreference(LAYOUT_STORAGE_KEY, "thermal-50x30");
+      return RETAIL_LABEL_LAYOUTS.find((option) => option.id === stored)?.id ?? "thermal-50x30";
+    }
   );
-  const [showPrice, setShowPrice] = useState(() => readPreference(PRICE_STORAGE_KEY, "true") === "true");
   const [copies, setCopies] = useState<Record<number, number>>({});
   const [remaining, setRemaining] = useState<Record<number, number>>({});
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -64,46 +63,51 @@ export function RetailLabelPrintDialog({
     }
   }, [open, items, receiptMode]);
 
-  const receiptJob = receiptMode
-    ? planRetailReceiptLabelJob(items as RetailSupplierReceiptLabelItem[], remaining, selected)
-    : [];
+  const receiptJob = receiptMode ? planRetailReceiptLabelJob(items, remaining, selected) : [];
+  const standardRemaining = Object.fromEntries(items.map((item) => [item.variantId, copies[item.variantId] ?? 1]));
+  const standardPending = Object.values(standardRemaining).reduce((sum, value) => sum + value, 0);
+  const standardJob = receiptMode ? [] : planRetailReceiptLabelJob(items, standardRemaining, new Set(items.map((item) => item.variantId)));
+  const requestedItems = receiptMode ? receiptJob : standardJob;
   const receiptPending = receiptMode ? items.reduce((sum, item) => sum + (remaining[item.variantId] ?? 0), 0) : 0;
   const selectedPending = receiptMode
     ? items.reduce((sum, item) => sum + (selected.has(item.variantId) ? (remaining[item.variantId] ?? 0) : 0), 0)
     : 0;
-  const totalLabels = receiptMode
-    ? receiptJob.reduce((sum, item) => sum + item.copies, 0)
-    : items.reduce((sum, item) => sum + (copies[item.variantId] ?? 1), 0);
+  const totalLabels = requestedItems.reduce((sum, item) => sum + item.copies, 0);
 
   const submit = async () => {
     if (busy || printing) return;
     setBusy(true);
     try {
       writePreference(LAYOUT_STORAGE_KEY, layout);
-      writePreference(PRICE_STORAGE_KEY, String(showPrice));
-      const requestedItems = receiptMode
-        ? receiptJob
-        : items.map((item) => ({ variantId: item.variantId, copies: Math.max(1, copies[item.variantId] ?? 1) }));
       if (!requestedItems.length) throw new Error("Select one or more variants with labels remaining");
       const response = await apiRequest("POST", "/api/retail/labels", {
         layout,
+        includeBarcodeSvg: true,
         items: requestedItems,
       });
       const body = (await response.json()) as { labels: RetailLabelData[] };
-      await print(body.labels, layout, showPrice, currency);
-      if (receiptMode) {
-        // Tracks prepared print jobs only: the browser cannot reliably tell
-        // whether the printer completed each job or the user cancelled it.
-        setRemaining((current) => {
+      if (!Array.isArray(body.labels) || body.labels.length !== requestedItems.length ||
+          requestedItems.some((item, index) => body.labels[index]?.variantId !== item.variantId ||
+            body.labels[index]?.copies !== item.copies)) {
+        throw new Error("The server returned an incomplete barcode print job");
+      }
+      await print(body.labels, layout, () => {
+        // The browser reports the end of its print dialog, not physical printer success.
+        // Only advance the prepared batch once; retries of the same prepared sheet
+        // do not issue another request or silently discard the remaining copies.
+        const subtract = (current: Record<number, number>) => {
           const next = { ...current };
           for (const item of requestedItems) {
-            next[item.variantId] = Math.max(0, (next[item.variantId] ?? 0) - item.copies);
+            next[item.variantId] = Math.max(0, (next[item.variantId] ?? (receiptMode ? 0 : 1)) - item.copies);
           }
           return next;
-        });
-      } else {
-        onOpenChange(false);
-      }
+        };
+        if (receiptMode) setRemaining(subtract);
+        else {
+          setCopies(subtract);
+          if (standardPending === totalLabels) onOpenChange(false);
+        }
+      });
     } catch (error) {
       toast({
         title: "Could not print labels",
@@ -118,7 +122,11 @@ export function RetailLabelPrintDialog({
   return (
     <>
       {portal}
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={(next) => {
+        if (!next && busy) return;
+        if (!next) cancelPrepared();
+        onOpenChange(next);
+      }}>
         <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{receiptMode ? "Print received stock labels" : "Print barcode labels"}</DialogTitle>
@@ -137,6 +145,7 @@ export function RetailLabelPrintDialog({
                       name="retail-label-layout"
                       className="mt-1"
                       checked={layout === option.id}
+                      disabled={busy || printing}
                       onChange={() => setLayout(option.id)}
                     />
                     <span>
@@ -147,11 +156,6 @@ export function RetailLabelPrintDialog({
                 ))}
               </div>
             </div>
-
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={showPrice} onCheckedChange={(value) => setShowPrice(value === true)} />
-              <span>Show selling price on label</span>
-            </label>
 
             {receiptMode && (
               <div className="space-y-2 rounded-md border p-3">
@@ -195,10 +199,11 @@ export function RetailLabelPrintDialog({
                     type="button"
                     size="sm"
                     variant="ghost"
+                    disabled={busy || printing}
                     onClick={() =>
                       setCopies(
                         Object.fromEntries(
-                          items.map((item) => [item.variantId, Math.max(1, Math.round(item.stockQuantity ?? 1))])
+                          items.map((item) => [item.variantId, Math.max(0, Math.round(item.stockQuantity ?? 0))])
                         )
                       )
                     }
@@ -244,15 +249,16 @@ export function RetailLabelPrintDialog({
                     ) : (
                       <Input
                         type="number"
-                        min={1}
-                        max={500}
+                        min={0}
+                        max={1000000}
+                        disabled={busy || printing}
                         className="w-20"
                         aria-label="Copies"
                         value={copies[item.variantId] ?? 1}
                         onChange={(event) =>
                           setCopies((current) => ({
                             ...current,
-                            [item.variantId]: Math.min(500, Math.max(1, Number(event.target.value) || 1)),
+                            [item.variantId]: Math.min(1000000, Math.max(0, Math.round(Number(event.target.value) || 0))),
                           }))
                         }
                       />
@@ -264,20 +270,25 @@ export function RetailLabelPrintDialog({
 
             <p className="text-xs text-muted-foreground" data-i18n-ui>
               {receiptMode
-                ? "Prints only the stored barcode and optional selling price. Supplier purchase cost is never printed. Browser print cancellation cannot be detected; reopen this receipt to prepare reprints if needed."
+                ? "Labels show the brand, category, color, size and stored barcode without any prices. Browser print cancellation cannot be detected; reopen this receipt to prepare reprints if needed."
                 : "Reprinting uses the same barcode. Labels scan straight into the Retail POS."}
             </p>
+            {!receiptMode && standardPending > totalLabels && (
+              <p className="text-sm text-muted-foreground">{standardPending} labels remaining · {totalLabels} in the next batch.</p>
+            )}
+            {printError && <p role="alert" className="text-sm text-destructive">{printError}</p>}
+            {ready && <p className="text-sm">Labels ready. If the print dialog did not open, click Print now.</p>}
             <div className="flex justify-end gap-2 border-t pt-3">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => { cancelPrepared(); onOpenChange(false); }}>
                 {receiptMode ? "Done / skip printing" : "Cancel"}
               </Button>
               <Button
                 type="button"
-                onClick={() => void submit()}
-                disabled={busy || printing || !items.length || (receiptMode && !selectedPending)}
+                onClick={() => ready ? printPrepared() : void submit()}
+                disabled={busy || (!ready && (printing || !totalLabels || (receiptMode && !selectedPending)))}
               >
                 <Printer className="mr-2 h-4 w-4" />
-                {busy || printing
+                {ready ? "Print now" : busy || printing
                   ? "Preparing…"
                   : receiptMode
                     ? totalLabels

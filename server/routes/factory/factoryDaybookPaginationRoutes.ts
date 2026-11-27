@@ -3,6 +3,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
+import { buildProductionDaybookCtes } from "./factoryProductionDaybookProjection";
 import { buildPaginationIntegrityConditions } from "../../services/factory/daybookSourceIntegrity";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import {
@@ -14,7 +15,9 @@ import {
 export function registerFactoryDaybookPaginationRoutes(app: Express): void {
   app.get("/api/factory/daybook", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
     const filterOptionsOnly = req.query.filterOptions === "true";
-    if (!wantsPagination(req) && !filterOptionsOnly) return next();
+    const paginated = wantsPagination(req);
+    // Preserve the legacy array response while using the identical live projection.
+    if (!paginated && !filterOptionsOnly && !req.session.factoryCompanyId && !req.session.currentCompanyId) return next();
 
     try {
       const step1 = await factoryDaybookRequestStep1(req, res);
@@ -32,6 +35,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
       const companyParam = bind(companyId);
       const realConditions = [
         `f.company_id = ${companyParam}`,
+        `f.tx_type <> 'BALE_STOCK_ENTRY'`,
         `f.tx_type NOT LIKE '%_VOIDED'`,
         `f.tx_type NOT LIKE '%_DELETED'`,
         `f.tx_type NOT IN ('LOADING_SUBMITTED','ORDER_VERIFIED','INVOICE_REVERTED','SUPPLIER_FX_TRANSFER_DELETE','WORKER_CREATED','ORDER_CANCELLED','CONTRACT_SETTLED','CONTRACT_REACTIVATED','CONTRACT_ENDED')`,
@@ -124,11 +128,16 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
       if (Number.isFinite(minAmount)) outerConditions.push(`"amountCurrency"::numeric >= ${bind(minAmount)}`);
       if (Number.isFinite(maxAmount)) outerConditions.push(`"amountCurrency"::numeric <= ${bind(maxAmount)}`);
 
-      const limitParam = bind(limit);
-      const offsetParam = bind(offset);
+      const includeProduction = (!txType || txType === "BALE_STOCK_ENTRY") && (!currencyCode || currencyCode === "USD");
+      const productionCtes = includeProduction
+        ? buildProductionDaybookCtes({ companyParam, bind, startDate, endDate, currentUserId, elevatedRole, ownOnly })
+        : "";
+      const limitParam = bind(paginated ? limit : null);
+      const offsetParam = bind(paginated ? offset : 0);
 
       const query = `
-          WITH real_rows AS (
+          WITH ${productionCtes ? `${productionCtes},` : ""}
+          real_rows AS (
             SELECT
               f.id,
               f.company_id AS "companyId",
@@ -234,6 +243,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
             SELECT * FROM real_rows
             UNION ALL
             SELECT * FROM synthetic_rows
+            ${includeProduction ? "UNION ALL SELECT * FROM production_rows" : ""}
           ),
           ranked AS (
             SELECT
@@ -278,6 +288,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
       if (filterOptionsOnly) {
         return res.json({ types: result.rows.map((row: { txType: string }) => row.txType) });
       }
+      if (!paginated) return res.json(Array.isArray(result.rows[0]?.items) ? result.rows[0].items : []);
       return await sendFactoryDaybookPage(res, result.rows, { companyId, page, limit });
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });

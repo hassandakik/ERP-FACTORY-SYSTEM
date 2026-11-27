@@ -46,9 +46,10 @@ export function createStockEntryHistoryGroupBaleHelpers({
     const groupParams = new URLSearchParams();
     groupParams.set("startDate", group.stockEntryDate);
     groupParams.set("endDate", group.stockEntryDate);
-    if (group.workerId) groupParams.set("workerId", String(group.workerId));
-    if (group.productId) groupParams.set("productId", String(group.productId));
-    if (group.erpLocationId) groupParams.set("locationId", String(group.erpLocationId));
+    groupParams.set("scopeDate", "1");
+    groupParams.set("workerId", String(group.workerId ?? "null"));
+    groupParams.set("productId", String(group.productId ?? "null"));
+    groupParams.set("locationId", String(group.erpLocationId ?? "null"));
 
     const activeStatus = params.get("status");
     const activeSearch = params.get("search");
@@ -58,7 +59,7 @@ export function createStockEntryHistoryGroupBaleHelpers({
     const rows = await queryClient.fetchQuery<GroupRow[]>({
       queryKey: companyQueryKey("/api/factory/bales/stock-entry-history/group", companyId, groupParams.toString()),
       queryFn: () => fetchAllStockEntryHistoryPages(groupParams),
-      staleTime: 5 * 60 * 1000,
+      staleTime: 0,
     });
     return rows.flatMap((row) => row.bales ?? []).map((bale) => bale.id);
   }

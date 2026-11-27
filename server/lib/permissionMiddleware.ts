@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import { logger } from "./logger";
 import { storage } from "../storage";
 import { buildPermissionMap, canAccess } from "./permissionHelpers";
+import { getFactoryAccessState, hasExplicitNormalUserFactoryGrant } from "./factoryAccessControl";
 import {
   ActiveCompanyPermissionContextError,
   getActiveCompanyPermissionContext,
@@ -117,6 +118,41 @@ function sendLookupFailure(
   });
 }
 
+/** Only the manifest's page-guarded Factory routes can reconcile a missing
+ * role-module record with an explicit, tenant-local individual page grant.
+ * An explicit module denial still wins; every subsequent page/tab/action
+ * policy and handler guard still runs.
+ */
+async function hasAssignedFactoryModuleAccess(
+  req: Request,
+  state: PermissionState,
+  key: string,
+  permType: PermMiddlewareType
+): Promise<boolean> {
+  const route = req.routeAccess;
+  if (
+    key !== "mod_factory" ||
+    permType !== "module" ||
+    state.context.role !== "Normal User" ||
+    state.permissionMap.has(key) ||
+    route?.companyScope !== "pinned-company" ||
+    route.methodFallback ||
+    !route.policies.includes("factory-company-pin") ||
+    !route.policies.includes("factory-page-access") ||
+    !req.path.startsWith("/api/factory/") ||
+    req.session.currentCompanyId !== state.context.companyId
+  ) {
+    return false;
+  }
+
+  const access = await getFactoryAccessState(req);
+  return (
+    access?.companyId === state.context.companyId &&
+    access.userId === state.context.userId &&
+    hasExplicitNormalUserFactoryGrant(access)
+  );
+}
+
 /**
  * Check one permission key for the signed-in caller. Returns true when the
  * request may continue; otherwise the refusal (403, or 503 when permissions
@@ -130,7 +166,10 @@ export async function enforcePermissionKey(
 ): Promise<boolean> {
   try {
     const state = await getPermissionState(req);
-    if (!canAccess(state.context.role, key, state.permissionMap)) {
+    if (
+      !canAccess(state.context.role, key, state.permissionMap) &&
+      !(await hasAssignedFactoryModuleAccess(req, state, key, permType))
+    ) {
       sendDenied(req, res, key, permType, state.context);
       return false;
     }

@@ -1,12 +1,13 @@
+import { normalizeSearchText } from "@shared/searchNormalization";
 import { Archive, ArchiveRestore, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { RetailVariantRow } from "./RetailCatalogVariantRow";
-import { sortRetailVariants, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
+import { sortRetailVariants, type RetailPhotoStatus, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 
-export type RetailVariantAction = "print" | "archive" | "restore";
+export type RetailVariantAction = "print" | "archive" | "restore" | "delete";
 
 export interface RetailCatalogFilters {
   color: string;
@@ -14,6 +15,8 @@ export interface RetailCatalogFilters {
   locationId: string;
   stockStatus: string;
   showArchived: boolean;
+  photoStatus?: RetailPhotoStatus;
+  search?: string;
 }
 
 const norm = (value: string) => value.trim().toLowerCase();
@@ -36,13 +39,28 @@ export function visibleVariants(product: RetailProduct, filters: RetailCatalogFi
   return sortRetailVariants(
     product.variants.filter((variant) => {
       if (!filters.showArchived && (!variant.active || !product.active)) return false;
+      const search = filters.search?.trim().toLowerCase();
+      if (search) {
+        const compact = normalizeSearchText(search);
+        const matches = (text: string) => text.toLowerCase().includes(search) ||
+          (!!compact && text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "").includes(compact));
+        if (!matches([product.code, product.name, product.brand.name].join(" ")) &&
+          !matches([variant.color, variant.size, variant.barcode, variant.sku ?? ""].join(" "))) return false;
+      }
       if (filters.color && norm(variant.color) !== norm(filters.color)) return false;
       if (filters.size && norm(variant.size) !== norm(filters.size)) return false;
+      // The row gallery uses exact-variant photos and shared style photos, never sibling photos.
+      const hasPhoto = [...(product.imageUrls ?? []), ...(variant.imageUrls ?? [])].some((url) => Boolean(url.trim()));
+      if (filters.photoStatus === "with" && !hasPhoto) return false;
+      if (filters.photoStatus === "without" && hasPhoto) return false;
       // Only show variants assigned to the chosen location; a different branch
       // can hold other sizes/colors of the same style.
       if (filters.locationId && !variant.stocks.some((stock) => stock.locationId === Number(filters.locationId)))
         return false;
       const quantity = variantQuantity(variant, filters.locationId);
+      if (filters.stockStatus === "low" && !filters.locationId) {
+        return variant.stocks.some((stock) => matchesStockStatus(stock.quantity, "low", variant.lowStockThreshold));
+      }
       return matchesStockStatus(quantity, filters.stockStatus, variant.lowStockThreshold);
     })
   );

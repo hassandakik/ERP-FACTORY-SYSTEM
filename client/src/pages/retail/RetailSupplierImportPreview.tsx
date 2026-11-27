@@ -17,6 +17,7 @@ interface RetailSupplierImportPreviewProps {
   catalogPreview: CatalogPreview | undefined;
   catalogChecking: boolean;
   catalogFailed: boolean;
+  onRecheckCatalog: () => void;
   knownSupplier: SupplierOption | undefined;
   knownLocation: Location | undefined;
   invoiceReference: string;
@@ -44,6 +45,7 @@ export function RetailSupplierImportPreview({
   catalogPreview,
   catalogChecking,
   catalogFailed,
+  onRecheckCatalog,
   knownSupplier,
   knownLocation,
   invoiceReference,
@@ -126,6 +128,11 @@ export function RetailSupplierImportPreview({
         <p className="text-xs text-muted-foreground">
           Checking product / variant identities against this company's catalog…
         </p>
+      )}
+      {!purchaseRecorded && !catalogChecking && !summary.invalidRows && (
+        <Button type="button" size="sm" variant="outline" onClick={onRecheckCatalog}>
+          Recheck catalog
+        </Button>
       )}
       {catalogFailed && (
         <p role="alert" className="text-xs text-destructive">
@@ -269,7 +276,7 @@ export function RetailSupplierImportPreview({
       <p className="text-xs text-muted-foreground">
         {readyForPosting
           ? "Ready to receive the purchase and credit the selected supplier. Verify invoice-currency costs and USD retail selling prices before confirming."
-          : "Select a supplier/location/reference and resolve spreadsheet, image, rate and catalog conflicts before posting."}
+          : "Select a supplier and receiving location, and resolve any required reference, spreadsheet, image, rate or catalog issues before posting."}
       </p>
     </div>
   );

@@ -100,6 +100,8 @@ export function RetailStockByColorSizeCard({
               size: "",
               stockStatus: "all",
               showArchived: true,
+              photoStatus: "all",
+              search: "",
             }}
             selected={selected}
             onToggle={toggleVariant}

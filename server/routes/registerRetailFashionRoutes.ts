@@ -8,7 +8,10 @@ import {
   retailProductVariants,
   users,
 } from "@shared/schema";
-import { requireAuth, requireNonPOS } from "../auth";
+import { requireAuth, requireNonPOS, requireRole } from "../auth";
+import { z } from "zod";
+import { emptyQuery, idParams, type RequestSchemas } from "../lib/validateRequest";
+import { previewRetailSupplierItemDeletion, deleteRetailSupplierItem } from "../services/retail/retailSupplierItemDeletion";
 import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { validateRequest, validatedInput } from "../lib/validateRequest";
@@ -16,6 +19,16 @@ import { retailActiveInput, retailLabelsInput } from "./retailFashionRouteSchema
 import { currentUserId, requireRetailCompany } from "./pos/retailPosContext";
 import { labelRequestSchema, loadLabelRows, toNumber } from "./validateQuickAddVariants";
 import { registerRetailQuickAddRoutes } from "./registerRetailQuickAddRoutes";
+import { renderBarcodeSvg } from "./barcodeImageBandwidthMiddleware";
+
+const supplierItemDeletionInput = {
+  params: idParams,
+  query: emptyQuery,
+  body: z.discriminatedUnion("mode", [
+    z.strictObject({ mode: z.literal("preview") }),
+    z.strictObject({ mode: z.literal("delete"), confirmationHash: z.string().regex(/^[a-f0-9]{64}$/) }),
+  ]),
+} satisfies RequestSchemas;
 
 export function registerRetailFashionRoutes(app: Express): void {
   registerRetailQuickAddRoutes(app);
@@ -62,6 +75,16 @@ export function registerRetailFashionRoutes(app: Express): void {
       const rows = await loadLabelRows(companyId, variantIds);
       if (rows.length !== variantIds.length) return res.status(404).json({ message: "Retail variant not found" });
 
+      // Render requested barcode artwork in the single authenticated label response,
+      // instead of making hundreds of independent rate-limited image requests.
+      // Validate rendering before recording the prepared print job.
+      const barcodeSvgs = new Map<number, string>();
+      if (body.includeBarcodeSvg) {
+        for (const row of rows) {
+          barcodeSvgs.set(row.variantId, await renderBarcodeSvg(row.barcode));
+        }
+      }
+
       const printed = await db
         .select({ variantId: retailLabelPrintEvents.variantId })
         .from(retailLabelPrintEvents)
@@ -94,6 +117,7 @@ export function registerRetailFashionRoutes(app: Express): void {
             sellingPrice: toNumber(row.sellingPrice),
             copies: copiesByVariant.get(row.variantId) ?? 1,
             isReprint: printedBefore.has(row.variantId),
+            ...(body.includeBarcodeSvg ? { barcodeSvg: barcodeSvgs.get(row.variantId) } : {}),
           })),
       });
     } catch (error) {
@@ -161,6 +185,30 @@ export function registerRetailFashionRoutes(app: Express): void {
         res.json({ id: updated.id, active });
       } catch (error) {
         res.status(400).json({ message: getErrorMessage(error) });
+      }
+    }
+  );
+
+  // A financial deletion is separate from ordinary archive/restore and requires elevated access.
+  app.post(
+    "/api/retail/variants/:id/supplier-credit-delete",
+    requireAuth,
+    requireRole("Admin", "Owner"),
+    validateRequest(supplierItemDeletionInput),
+    async (req, res) => {
+      try {
+        const companyId = await requireRetailCompany(req, res);
+        if (!companyId) return;
+        const { params: { id: variantId }, body } = validatedInput(req, supplierItemDeletionInput);
+        res.set("Cache-Control", "no-store");
+        if (body.mode === "preview") {
+          return res.json(await previewRetailSupplierItemDeletion(companyId, variantId));
+        }
+        return res.json(await deleteRetailSupplierItem(companyId, variantId, body.confirmationHash, {
+          userId: currentUserId(req), username: req.user?.username ?? null,
+        }));
+      } catch (error) {
+        return res.status(409).json({ message: getErrorMessage(error) });
       }
     }
   );

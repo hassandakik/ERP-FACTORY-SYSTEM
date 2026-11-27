@@ -7,6 +7,7 @@ export type RetailLabelLayout = "thermal-50x30" | "thermal-58x40" | "a4-24";
 export interface RetailLabelData {
   variantId: number;
   name: string;
+  category: string | null;
   brand: string;
   color: string;
   size: string;
@@ -14,6 +15,7 @@ export interface RetailLabelData {
   sellingPrice: number;
   copies: number;
   isReprint?: boolean;
+  barcodeSvg?: string;
 }
 
 /** One entry the user wants a label for, with a suggested number of copies. */
@@ -33,8 +35,6 @@ export const RETAIL_LABEL_LAYOUTS: Array<{ id: RetailLabelLayout; title: string;
 ];
 
 export const LAYOUT_STORAGE_KEY = "retail-label-layout";
-
-export const PRICE_STORAGE_KEY = "retail-label-show-price";
 
 export function readPreference(key: string, fallback: string) {
   try {
@@ -61,32 +61,34 @@ const PAGE_CSS: Record<RetailLabelLayout, string> = {
 const LABEL_CSS = `
 #retail-label-print-root { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; }
 #retail-label-print-root .rl-label { box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
-#retail-label-print-root .rl-top { display: flex; justify-content: space-between; gap: 1mm; font-weight: 700; line-height: 1.1; }
+#retail-label-print-root .rl-top { display: flex; font-weight: 700; line-height: 1.1; }
 #retail-label-print-root .rl-brand { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-transform: uppercase; }
-#retail-label-print-root .rl-price { white-space: nowrap; }
-#retail-label-print-root .rl-style { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.15; }
+#retail-label-print-root .rl-category { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.15; text-transform: uppercase; }
 #retail-label-print-root .rl-variant { font-weight: 700; line-height: 1.15; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #retail-label-print-root .rl-code { position: relative; flex: 1 1 auto; min-height: 0; margin-top: 0.6mm; }
 #retail-label-print-root .rl-code img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #retail-label-print-root .rl-digits { font-family: "Courier New", monospace; text-align: center; letter-spacing: 0.4mm; line-height: 1.1; }
-#retail-label-print-root .layout-thermal-50x30 .rl-label { width: 50mm; height: 30mm; padding: 1.4mm 3.5mm 1mm; page-break-after: always; break-after: page; }
+#retail-label-print-root .layout-thermal-50x30 .rl-label { width: 50mm; height: 30mm; padding: 1.4mm 3.5mm 1mm; break-inside: avoid; }
 #retail-label-print-root .layout-thermal-50x30 .rl-top, #retail-label-print-root .layout-thermal-50x30 .rl-variant { font-size: 7.5pt; }
-#retail-label-print-root .layout-thermal-50x30 .rl-style { font-size: 6.5pt; }
+#retail-label-print-root .layout-thermal-50x30 .rl-category { font-size: 6.5pt; }
 #retail-label-print-root .layout-thermal-50x30 .rl-digits { font-size: 7pt; }
-#retail-label-print-root .layout-thermal-58x40 .rl-label { width: 58mm; height: 40mm; padding: 2mm 4mm 1.5mm; page-break-after: always; break-after: page; }
+#retail-label-print-root .layout-thermal-58x40 .rl-label { width: 58mm; height: 40mm; padding: 2mm 4mm 1.5mm; break-inside: avoid; }
 #retail-label-print-root .layout-thermal-58x40 .rl-top, #retail-label-print-root .layout-thermal-58x40 .rl-variant { font-size: 9pt; }
-#retail-label-print-root .layout-thermal-58x40 .rl-style { font-size: 8pt; }
+#retail-label-print-root .layout-thermal-58x40 .rl-category { font-size: 8pt; }
 #retail-label-print-root .layout-thermal-58x40 .rl-digits { font-size: 8.5pt; }
-#retail-label-print-root .layout-a4-24 { display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37.1mm; padding: 0; }
-#retail-label-print-root .layout-a4-24 .rl-label { width: 70mm; height: 37.1mm; padding: 2.5mm 5mm 2mm; break-inside: avoid; }
+#retail-label-print-root .rl-a4-page { display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; padding: 0; width: 210mm; break-inside: avoid; }
+#retail-label-print-root .layout-a4-24 .rl-label { width: 70mm; height: 37mm; padding: 2.5mm 5mm 2mm; break-inside: avoid; }
 #retail-label-print-root .layout-a4-24 .rl-top, #retail-label-print-root .layout-a4-24 .rl-variant { font-size: 9pt; }
-#retail-label-print-root .layout-a4-24 .rl-style { font-size: 8pt; }
+#retail-label-print-root .layout-a4-24 .rl-category { font-size: 8pt; }
 #retail-label-print-root .layout-a4-24 .rl-digits { font-size: 9pt; }
-@media screen { #retail-label-print-root { display: none; } }
+#retail-label-print-root .rl-a4-page:not(:last-child),
+#retail-label-print-root .layout-thermal-50x30 .rl-label:not(:last-child),
+#retail-label-print-root .layout-thermal-58x40 .rl-label:not(:last-child) { page-break-after: always; break-after: page; }
+@media screen { #retail-label-print-root { position: fixed; left: -10000px; top: 0; pointer-events: none; } }
 @media print {
-  html, body { background: #fff !important; }
+  html, body { background: #fff !important; overflow: visible !important; height: auto !important; position: static !important; margin: 0 !important; padding: 0 !important; }
   body > *:not(#retail-label-print-root) { display: none !important; }
-  #retail-label-print-root { display: block; }
+  #retail-label-print-root { display: block !important; position: static !important; width: auto; height: auto; overflow: visible !important; }
   #retail-label-print-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 `;
@@ -106,43 +108,48 @@ export async function loadBarcodeSvg(barcode: string): Promise<string> {
   return dataUrl;
 }
 
-function formatPrice(value: number, currency?: string | null) {
-  const amount = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-    value || 0
-  );
-  return currency ? `${amount} ${currency}` : amount;
+/** Validate every returned label before a bulk job can open the print dialog. */
+export function prepareRetailLabelSvgs(labels: RetailLabelData[]): Record<string, string> {
+  if (!labels.length) throw new Error("No barcode labels were returned");
+  return Object.fromEntries(labels.map((label) => {
+    const svg = label.barcodeSvg?.trim();
+    if (!svg || !svg.startsWith("<svg") || !svg.endsWith("</svg>")) {
+      throw new Error(`Barcode image missing for ${label.barcode}`);
+    }
+    return [label.barcode, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/<svg\b/, '<svg preserveAspectRatio="none"'))}`];
+  }));
 }
 
 export function RetailLabelSheet({
   labels,
   layout,
-  showPrice,
-  currency,
   svgs,
 }: {
   labels: RetailLabelData[];
   layout: RetailLabelLayout;
-  showPrice: boolean;
-  currency?: string | null;
   svgs: Record<string, string>;
 }) {
   const copies = labels.flatMap((label) => Array.from({ length: label.copies }, (_, index) => ({ label, index })));
-  return (
-    <div className={`layout-${layout}`} data-no-translate>
-      {copies.map(({ label, index }) => (
+  const renderLabel = ({ label, index }: (typeof copies)[number]) => (
         <div className="rl-label" key={`${label.variantId}-${index}`} data-testid="retail-label">
           <div className="rl-top">
             <span className="rl-brand">{label.brand}</span>
-            {showPrice && <span className="rl-price">{formatPrice(label.sellingPrice, currency)}</span>}
           </div>
-          <div className="rl-style">{label.name}</div>
+          {label.category?.trim() && <div className="rl-category">{label.category.trim()}</div>}
           <div className="rl-variant">
             {label.color} · {label.size}
           </div>
           <div className="rl-code">{svgs[label.barcode] && <img src={svgs[label.barcode]} alt={label.barcode} />}</div>
           <div className="rl-digits">{label.barcode}</div>
         </div>
-      ))}
+  );
+  return (
+    <div className={`layout-${layout}`} data-no-translate>
+      {layout === "a4-24"
+        ? Array.from({ length: Math.ceil(copies.length / 24) }, (_, page) => (
+            <div className="rl-a4-page" key={page}>{copies.slice(page * 24, page * 24 + 24).map(renderLabel)}</div>
+          ))
+        : copies.map(renderLabel)}
     </div>
   );
 }
@@ -155,10 +162,11 @@ export function useRetailLabelPrinter() {
   const [job, setJob] = useState<{
     labels: RetailLabelData[];
     layout: RetailLabelLayout;
-    showPrice: boolean;
-    currency?: string | null;
     svgs: Record<string, string>;
+    onFinished?: () => void;
   } | null>(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!job) return;
@@ -166,11 +174,59 @@ export function useRetailLabelPrinter() {
     style.setAttribute("data-retail-label-print", "true");
     style.textContent = `${LABEL_CSS}\n@media print { ${PAGE_CSS[job.layout]} }`;
     document.head.appendChild(style);
-    const finish = () => setJob(null);
-    window.addEventListener("afterprint", finish, { once: true });
-    const timer = window.setTimeout(() => window.print(), 150);
+    let active = true;
+    let finished = false;
+    let attempted = false;
+    let frame = 0;
+    let timeout = 0;
+    const finish = () => {
+      if (!active || finished || !attempted) return;
+      finished = true;
+      setReady(false);
+      setJob(null);
+      job.onFinished?.();
+    };
+    window.addEventListener("afterprint", finish);
+    const root = document.getElementById("retail-label-print-root");
+    const images = Array.from(root?.querySelectorAll("img") ?? []);
+    const expected = job.labels.reduce((sum, label) => sum + label.copies, 0);
+    const fail = (message: string) => {
+      if (!active) return;
+      setReady(false);
+      setError(message);
+      setJob(null);
+    };
+    if (images.length !== expected) {
+      fail("The print sheet is incomplete. Please prepare the labels again.");
+    } else {
+      timeout = window.setTimeout(() => fail("Barcode images did not load in time. Please try again."), 30000);
+      void Promise.all(images.map(async (img) => {
+        await img.decode();
+        if (!img.naturalWidth) throw new Error("Barcode image is empty");
+      })).then(() => {
+        window.clearTimeout(timeout);
+        if (!active) return;
+        // The portal is committed and every barcode has decoded before printing.
+        frame = window.requestAnimationFrame(() => {
+          if (!active) return;
+          setReady(true);
+          attempted = true;
+          try {
+            window.print();
+          } catch {
+            // Keep the prepared sheet available for a direct user-initiated retry.
+            setError("Automatic printing could not open. Click Print now.");
+          }
+        });
+      }).catch(() => {
+        window.clearTimeout(timeout);
+        fail("A barcode image could not load. Please prepare the labels again.");
+      });
+    }
     return () => {
-      window.clearTimeout(timer);
+      active = false;
+      window.clearTimeout(timeout);
+      window.cancelAnimationFrame(frame);
       window.removeEventListener("afterprint", finish);
       style.remove();
     };
@@ -179,22 +235,35 @@ export function useRetailLabelPrinter() {
   const print = async (
     labels: RetailLabelData[],
     layout: RetailLabelLayout,
-    showPrice: boolean,
-    currency?: string | null
+    onFinished?: () => void
   ) => {
-    const unique = [...new Set(labels.map((label) => label.barcode))];
-    const entries = await Promise.all(unique.map(async (barcode) => [barcode, await loadBarcodeSvg(barcode)] as const));
-    setJob({ labels, layout, showPrice, currency, svgs: Object.fromEntries(entries) });
+    const svgs = prepareRetailLabelSvgs(labels);
+    setReady(false);
+    setError(null);
+    setJob({ labels, layout, svgs, onFinished });
   };
 
+  const printPrepared = () => {
+    if (!ready || !job) return;
+    try {
+      window.print();
+    } catch {
+      setError("Could not open the browser print dialog. Please try again.");
+    }
+  };
+  const cancelPrepared = () => {
+    setReady(false);
+    setError(null);
+    setJob(null);
+  };
   const portal = job
     ? createPortal(
-        <div id="retail-label-print-root">
+        <div id="retail-label-print-root" aria-hidden="true">
           <RetailLabelSheet {...job} />
         </div>,
         document.body
       )
     : null;
 
-  return { print, portal, printing: Boolean(job) };
+  return { print, portal, printing: Boolean(job), ready, error, printPrepared, cancelPrepared };
 }
