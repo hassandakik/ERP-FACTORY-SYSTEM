@@ -191,3 +191,61 @@ describe("retail labels and archive", () => {
       expect(foreign.active).toBe(true);
     }));
 });
+
+describe("retail inventory view all and quick photos", () => {
+  it("filters by exact variant photo, appends a company-owned image without changing stock, and rejects foreign files", () =>
+    withFactoryWorld(async (w) => {
+      await retail(w);
+      const created = await quickAdd(w, {
+        variants: [
+          { color: "Red", size: "M", sellingPrice: 20, cost: 8, quantity: 2 },
+          { color: "Blue", size: "L", sellingPrice: 25, cost: 9, quantity: 3 },
+        ],
+      });
+      expect(created.status, created.text).toBe(201);
+      const productId = created.body.productId;
+      const red = await w.one(
+        `SELECT id FROM retail_product_variants WHERE product_id = $1 AND color = 'Red'`,
+        [productId]
+      );
+      const blue = await w.one(
+        `SELECT id FROM retail_product_variants WHERE product_id = $1 AND color = 'Blue'`,
+        [productId]
+      );
+      const snapshot = () => w.q(
+        `SELECT v.id, v.barcode, v.cost, v.selling_price, i.quantity
+         FROM retail_product_variants v JOIN retail_variant_inventory i ON i.variant_id = v.id
+         WHERE v.product_id = $1 ORDER BY v.id, i.location_id`,
+        [productId]
+      );
+      const before = await snapshot();
+      const photo = (owner: number, type: string) => w.one(
+        `INSERT INTO stored_files (company_id, file_name, file_type, file_size, file_data)
+         VALUES ($1, 'photo.png', $2, 3, 'AAAA') RETURNING id`,
+        [owner, type]
+      );
+      const fileId = await photo(w.companyId, "image/png");
+      const foreignId = await photo(await otherCompany(w), "image/png");
+      const pdfId = await photo(w.companyId, "application/pdf");
+      const append = (variantId: number, id: number) =>
+        w.agent.patch(`/api/retail/products/${productId}`).send({ appendPhoto: { variantId, fileId: id } });
+      expect((await append(red, foreignId)).status).toBe(400);
+      expect((await append(red, pdfId)).status).toBe(400);
+      const added = await append(red, fileId);
+      expect(added.status, added.text).toBe(200);
+      expect(added.body.imageUrls).toEqual([`/api/retail/media/${fileId}`]);
+      expect((await append(red, fileId)).body.imageUrls).toEqual(added.body.imageUrls);
+      expect(await snapshot()).toEqual(before);
+      const [untouched] = await w.q(`SELECT image_urls FROM retail_product_variants WHERE id = $1`, [blue]);
+      expect(untouched.image_urls).toEqual([]);
+
+      const list = (photoStatus: string, color: string) =>
+        w.agent.get("/api/retail/products-page").query({ photoStatus, color, pageSize: 1 });
+      const withRed = await list("with", "Red");
+      expect(withRed.status, withRed.text).toBe(200);
+      expect(withRed.body.items.map((p: { id: number }) => p.id)).toContain(productId);
+      expect((await list("without", "Red")).body.total).toBe(0);
+      expect((await list("with", "Blue")).body.total).toBe(0);
+      expect((await list("without", "Blue")).body.items.map((p: { id: number }) => p.id)).toContain(productId);
+    }));
+});
