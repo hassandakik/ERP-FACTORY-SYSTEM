@@ -87,3 +87,14 @@ zero string differently from live/Excel; Excel also previously included
 supplier-partner containers. These differences remain explicit and tested,
 not silently converted into accounting changes. Factory and Golden Coast
 specialized projections remain outside this refactor.
+
+## Accounting integrity integration
+
+The existing company-scoped accounting diagnostic is available on demand in
+System Diagnostics. The compact response at
+`/api/accounting/integrity?format=diagnostic` carries each check's status and
+count, overall status, trial-balance status, company ID and timestamp. It does
+not include ledger samples, individual identities, financial amounts or raw
+SQL. The original response and permission policy remain unchanged. The UI
+never auto-runs these expensive checks, rejects a mismatched company, and
+provides a portable JSON download. This is detection only, not remediation.

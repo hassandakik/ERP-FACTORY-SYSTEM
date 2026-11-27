@@ -15,6 +15,7 @@ import {
   ensureSystemAccounts,
 } from "../../services/accounting/systemAccounts";
 import { runAccountingIntegrityDiagnostic } from "../../services/accounting/integrity/accountingIntegrityDiagnostic";
+import { buildAccountingIntegritySummary } from "../../services/accounting/integrity/accountingIntegritySummary";
 import { buildTrialBalance } from "../../services/accounting/integrity/trialBalance";
 import { planFactoryFxLegacyRepair } from "../../services/factory/factoryFxLegacyRepair";
 
@@ -52,7 +53,12 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      res.json(await runAccountingIntegrityDiagnostic(companyId));
+      const report = await runAccountingIntegrityDiagnostic(companyId);
+      if (req.query?.format === "diagnostic") {
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json({ integritySummary: buildAccountingIntegritySummary(report) });
+      }
+      res.json(report);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

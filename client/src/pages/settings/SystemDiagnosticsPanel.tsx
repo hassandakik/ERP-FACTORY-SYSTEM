@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { getSystemDiagnosticsCopy, type SystemDiagnosticsCopy } from "@/i18n/systemDiagnosticsTranslations";
 import type { OperationalDiagnosticReport } from "@shared/operationalDiagnosticReport";
+import { AccountingIntegrityPanel } from "./AccountingIntegrityPanel";
 
 const endpoint = "/api/admin/operational-monitoring";
 
@@ -143,6 +144,7 @@ function DiagnosticsContent({ companyId, copy }: { companyId: number; copy: Syst
         </p>
       )}
       {!query.isFetching && !query.isError && query.data && <DiagnosticEvidence report={query.data} copy={copy} />}
+      <AccountingIntegrityPanel companyId={companyId} copy={copy} />
     </div>
   );
 }
