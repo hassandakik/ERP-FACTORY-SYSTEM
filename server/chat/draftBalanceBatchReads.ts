@@ -14,6 +14,11 @@ function validIds(ids: readonly unknown[]): number[] {
   return [...new Set(ids.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))];
 }
 
+/** Amount for a draft line, treating ids with no rows as a zero balance. */
+export function draftAmountFor(amounts: ReadonlyMap<number, number>, id: unknown): number {
+  return amounts.get(Number(id)) ?? 0;
+}
+
 export async function loadChatDraftStockQuantities(
   companyId: number,
   locationId: number,

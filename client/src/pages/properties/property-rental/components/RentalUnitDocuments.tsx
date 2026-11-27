@@ -197,8 +197,7 @@ export function RentalUnitDocuments({ apiBase, unitId, companyId }: {
                 )}
                 {data.canDelete && (
                   <Button variant="outline" size="sm" disabled={mutation.isPending} onClick={async () => {
-                    if (!(await confirmAction({ title: "Delete this document?", description: "This cannot be undone.", confirmText: "Delete", tone: "destructive", details: [{ label: "Document", value: doc.displayName }] }))) return;
-                    mutation.mutate({ deleteId: doc.id });
+                    if (await confirmAction({ title: "Delete this document?", description: "This cannot be undone.", confirmText: "Delete", tone: "destructive", details: [{ label: "Document", value: doc.displayName }] })) mutation.mutate({ deleteId: doc.id });
                   }}><Trash2 className="mr-1 h-4 w-4" /> Delete</Button>
                 )}
               </div>

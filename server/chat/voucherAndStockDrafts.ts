@@ -1,4 +1,4 @@
-import { loadChatDraftAccountBalances, loadChatDraftStockQuantities } from "./draftBalanceBatchReads";
+import { draftAmountFor, loadChatDraftAccountBalances, loadChatDraftStockQuantities } from "./draftBalanceBatchReads";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
@@ -84,7 +84,7 @@ If the intent is unclear or amounts/accounts are too ambiguous to resolve, respo
             );
             for (const entry of parsed.entries) {
               if (entry.accountId) {
-                entry.balanceBefore = balanceByAccount.get(Number(entry.accountId)) ?? 0;
+                entry.balanceBefore = draftAmountFor(balanceByAccount, entry.accountId);
               }
             }
           } catch (_) {
@@ -178,7 +178,7 @@ If intent is unclear, respond with exactly: null`;
               );
               for (const item of parsedAdj.items) {
                 if (item.stockItemId) {
-                  const currentStock = stockByItem.get(Number(item.stockItemId)) ?? 0;
+                  const currentStock = draftAmountFor(stockByItem, item.stockItemId);
                   item.currentStock = toMoney(currentStock.toFixed(3)).toNumber();
                   const delta = item.type === "PRODUCE" ? item.quantity : -item.quantity;
                   item.projectedStock = toMoney((currentStock + delta).toFixed(3)).toNumber();
