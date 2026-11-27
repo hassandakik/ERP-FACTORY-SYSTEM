@@ -15,6 +15,7 @@ interface CatalogQuery {
   locationId?: number;
   archived: "exclude" | "include" | "only";
   stockStatus: "all" | "in" | "low" | "out";
+  photoStatus?: "all" | "with" | "without";
   page: number;
   pageSize: number;
 }
@@ -79,6 +80,7 @@ export function parseCatalogQuery(req: Request): CatalogQuery {
     locationId: positiveInteger(req.query.locationId),
     archived: req.query.archived === "include" || req.query.archived === "only" ? req.query.archived : "exclude",
     stockStatus,
+    photoStatus: req.query.photoStatus === "with" || req.query.photoStatus === "without" ? req.query.photoStatus : "all",
     page,
     pageSize,
   };
@@ -163,12 +165,21 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
   // Location, color, size and stock filters must refer to the SAME exact
   // variant. Independent EXISTS checks could show a size held in another
   // location and leave the selected location's item card empty.
-  if (query.color || query.size || query.locationId || query.stockStatus !== "all") {
+  const photoFiltered = query.photoStatus === "with" || query.photoStatus === "without";
+  if (query.color || query.size || query.locationId || query.stockStatus !== "all" || photoFiltered) {
     const variantClauses: string[] = [
       "match_variant.company_id = p.company_id",
       "match_variant.product_id = p.id",
-      "match_variant.active = true",
     ];
+    if (query.archived === "exclude") variantClauses.push("match_variant.active = true");
+    if (photoFiltered) {
+      const hasPhoto = `(EXISTS (
+        SELECT 1 FROM jsonb_array_elements_text(p.image_urls) AS product_photo(url)
+        WHERE BTRIM(product_photo.url) <> '') OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements_text(match_variant.image_urls) AS variant_photo(url)
+        WHERE BTRIM(variant_photo.url) <> ''))`;
+      variantClauses.push(query.photoStatus === "with" ? hasPhoto : `NOT ${hasPhoto}`);
+    }
     if (query.color) variantClauses.push(`LOWER(match_variant.color) = ${add(query.color)}`);
     if (query.size) variantClauses.push(`LOWER(match_variant.size) = ${add(query.size)}`);
     if (query.locationId) {
