@@ -112,56 +112,67 @@ export async function applyRetailInventoryOpening(
     if (plan.blockers.length) throw new RetailInventoryOpeningRefusal(plan.blockers[0]);
     if (plan.planHash !== input.planHash)
       throw new RetailInventoryOpeningRefusal("RETAIL_INVENTORY_OPENING_PLAN_CHANGED");
-    const amount = toMoney(plan.amount);
-    const voucherId = await postRetailJournalTx(tx, {
-      companyId,
-      voucherNumber: retailInventoryOpeningVoucherNumber(companyId),
-      sourceType: "retail-inventory-opening",
-      sourceId: String(companyId),
-      description: `Retail inventory opening at ${plan.openingDate}: stock ${plan.subLedgerValue}, ledger ${plan.ledgerBalance}`,
-      voucherDate: plan.openingDate,
-      lines: [
-        { ledgerAccountId: plan.inventoryAccountId, amount, narration: "Retail stock sub-ledger value at the opening" },
-        { ledgerAccountId: plan.equityAccountId, amount: amount.negated(), narration: "Retail inventory opening" },
-      ],
-      actor: input.actor,
-      reason: "Retail inventory opening",
-    });
-    const [opening] = await tx
-      .insert(retailInventoryOpenings)
-      .values({
-        companyId,
-        openingDate: plan.openingDate,
-        voucherId,
-        subLedgerValue: plan.subLedgerValue,
-        ledgerBalanceBefore: plan.ledgerBalance,
-        amount: plan.amount,
-        planHash: plan.planHash,
-        appliedBy: input.actor.userId,
-      })
-      .returning();
-    await writeAuditEvent(
-      {
-        userId: input.actor.userId,
-        username: input.actor.username ?? input.actor.userId,
-        companyId,
-        action: "create",
-        tableName: "retail_inventory_openings",
-        recordId: opening.id,
-        recordIdentifier: `Retail inventory opening ${plan.openingDate}`,
-        changes: {
-          openingDate: { new: plan.openingDate },
-          subLedgerValue: { new: plan.subLedgerValue },
-          ledgerBalanceBefore: { new: plan.ledgerBalance },
-          amount: { new: plan.amount },
-          voucherId: { new: voucherId },
-          planHash: { new: plan.planHash },
-        },
-      },
-      tx
-    );
-    return { ...plan, blockers: [], applied: true, voucherId, alreadyApplied: null };
+    return writeRetailInventoryOpeningPlanTx(tx, plan, input.actor);
   });
+}
+
+/** Persist a validated, locked opening plan and its audit in the caller's transaction. */
+export async function writeRetailInventoryOpeningPlanTx(
+  tx: DbTransaction,
+  plan: Awaited<ReturnType<typeof planRetailInventoryOpeningTx>>,
+  actor: RetailJournalActor
+) {
+  if (plan.blockers.length) throw new RetailInventoryOpeningRefusal(plan.blockers[0]);
+  const { companyId } = plan;
+  const amount = toMoney(plan.amount);
+  const voucherId = await postRetailJournalTx(tx, {
+    companyId,
+    voucherNumber: retailInventoryOpeningVoucherNumber(companyId),
+    sourceType: "retail-inventory-opening",
+    sourceId: String(companyId),
+    description: `Retail inventory opening at ${plan.openingDate}: stock ${plan.subLedgerValue}, ledger ${plan.ledgerBalance}`,
+    voucherDate: plan.openingDate,
+    lines: [
+      { ledgerAccountId: plan.inventoryAccountId, amount, narration: "Retail stock sub-ledger value at the opening" },
+      { ledgerAccountId: plan.equityAccountId, amount: amount.negated(), narration: "Retail inventory opening" },
+    ],
+    actor: actor,
+    reason: "Retail inventory opening",
+  });
+  const [opening] = await tx
+    .insert(retailInventoryOpenings)
+    .values({
+      companyId,
+      openingDate: plan.openingDate,
+      voucherId,
+      subLedgerValue: plan.subLedgerValue,
+      ledgerBalanceBefore: plan.ledgerBalance,
+      amount: plan.amount,
+      planHash: plan.planHash,
+      appliedBy: actor.userId,
+    })
+    .returning();
+  await writeAuditEvent(
+    {
+      userId: actor.userId,
+      username: actor.username ?? actor.userId,
+      companyId,
+      action: "create",
+      tableName: "retail_inventory_openings",
+      recordId: opening.id,
+      recordIdentifier: `Retail inventory opening ${plan.openingDate}`,
+      changes: {
+        openingDate: { new: plan.openingDate },
+        subLedgerValue: { new: plan.subLedgerValue },
+        ledgerBalanceBefore: { new: plan.ledgerBalance },
+        amount: { new: plan.amount },
+        voucherId: { new: voucherId },
+        planHash: { new: plan.planHash },
+      },
+    },
+    tx
+  );
+  return { ...plan, blockers: [], applied: true, voucherId, alreadyApplied: null };
 }
 
 // ---------------------------------------------------------------------------
