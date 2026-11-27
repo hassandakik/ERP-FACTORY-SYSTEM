@@ -86,6 +86,9 @@ export async function deleteContainer(
     await tx.delete(schema.containerFreight).where(eq(schema.containerFreight.containerId, id));
     await tx.delete(schema.containerDocuments).where(eq(schema.containerDocuments.containerId, id));
     await tx.delete(schema.importLogs).where(eq(schema.importLogs.containerId, id));
+    // Imported supplier loading rows have a restrictive container FK in production.
+    // Remove only this container's rows in the same audited transaction.
+    await tx.delete(schema.supplierContainerLoadedItems).where(eq(schema.supplierContainerLoadedItems.containerId, id));
     await tx.delete(schema.containers).where(eq(schema.containers.id, id));
 
     // Perpetual inventory (wave 8.2): the container's linked journals go with it.
