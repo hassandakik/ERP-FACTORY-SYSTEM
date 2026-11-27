@@ -82,6 +82,78 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
   );
 }
 
+function CatalogTable({ state }: { state: State }) {
+  return (
+    <div className="min-w-0 overflow-x-auto rounded-xl border bg-card" role="region" aria-label="Product inventory table" tabIndex={0}>
+      <table className="w-full min-w-[800px] text-sm">
+        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="p-3">Select</th>
+            <th scope="col" className="p-3">Product</th>
+            <th scope="col" className="p-3">Variants</th>
+            <th scope="col" className="p-3">Selling price</th>
+            <th scope="col" className="p-3">Units</th>
+            <th scope="col" className="p-3">Location</th>
+            <th scope="col" className="p-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {state.products.map((product) => {
+            const variants = visibleVariants(product, state.catalogFilters);
+            const ids = variants.map((variant) => variant.id);
+            const qty = variants.reduce((sum, variant) => sum + variantQuantity(variant, state.locationId), 0);
+            const prices = variants.map((variant) => variant.sellingPrice);
+            const min = prices.length ? Math.min(...prices) : 0;
+            const max = prices.length ? Math.max(...prices) : 0;
+            const locations = [...new Set(variants.flatMap((variant) => variant.stocks
+              .filter((stock) => stock.quantity > 0 && (!state.locationId || String(stock.locationId) === state.locationId))
+              .map((stock) => stock.locationName)))];
+            return (
+              <tr key={product.id} className="border-t hover:bg-muted/20">
+                <td className="p-3">
+                  <Checkbox
+                    aria-label={`Select variants of ${product.name}`}
+                    checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
+                    disabled={!ids.length || state.catalogPending}
+                    onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)}
+                  />
+                </td>
+                <td className="p-3">
+                  <div className="flex items-center gap-3">
+                    <RetailPhotoGallery images={[...product.imageUrls, ...variants.flatMap((variant) => variant.imageUrls)]}
+                      title={product.name} imageClassName="h-12 w-12 rounded-lg object-cover" />
+                    <div className="min-w-0">
+                      <button type="button" className="text-left font-semibold hover:text-primary"
+                        onClick={() => state.navigate(`/retail/products/${product.id}`)}>{product.name}</button>
+                      <p className="text-xs text-muted-foreground">{product.brand.name} · {product.code}</p>
+                      {!product.active && <p className="text-xs text-muted-foreground">Archived</p>}
+                    </div>
+                  </div>
+                </td>
+                <td className="p-3 tabular-nums">{variants.length}</td>
+                <td className="p-3 tabular-nums">{prices.length ? "$" + money(min) + (max !== min ? " – $" + money(max) : "") : "—"}</td>
+                <td className={cn("p-3 font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")}>{qty.toLocaleString()}</td>
+                <td className="max-w-40 break-words p-3 text-xs text-muted-foreground">{locations.join(" · ") || "—"}</td>
+                <td className="p-3">
+                  <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => state.navigate(`/retail/products/${product.id}`)}>Details</Button>
+                    <Button variant="ghost" size="icon" aria-label="Edit product" title={state.recordChanges.reason ?? "Edit product"}
+                      disabled={!state.recordChanges.allowed} onClick={() => state.openEditor(product)}><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" aria-label={product.active ? "Archive product" : "Restore product"}
+                      disabled={!state.recordChanges.allowed} onClick={() => void state.setProductActive(product, !product.active)}>
+                      {product.active ? <Archive className="h-4 w-4" /> : <ArchiveRestore className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function RetailInventoryCatalog({ state, view }: { state: State; view: "grid" | "table" }) {
   const page = state.catalogPage?.page ?? state.page;
   const totalPages = state.catalogPage?.totalPages ?? 0;
@@ -120,9 +192,12 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
           <p className="text-sm text-muted-foreground">Change or clear your filters, or add a new product.</p>
         </div>
       ) : (
-        <div className={view === "grid" ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "grid gap-2"}>
-          {state.products.map((product) => <CatalogItem key={product.id} product={product} state={state} view={view} />)}
-        </div>
+        <>
+          {view === "table" && <div className="hidden lg:block"><CatalogTable state={state} /></div>}
+          <div className={view === "grid" ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "grid gap-2 lg:hidden"}>
+            {state.products.map((product) => <CatalogItem key={product.id} product={product} state={state} view={view} />)}
+          </div>
+        </>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <span className="text-xs text-muted-foreground">{totalPages ? `Page ${page} of ${totalPages}` : "No pages"}</span>
