@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CleanEmptyAccountsDialog } from "./CleanEmptyAccountsDialog";
 import { ResetCompanyDataDialog } from "./SystemMaintenanceDialogs";
 import { GroupNetPositionPage } from "./GroupNetPositionPage";
+import { SystemDiagnosticsPanel } from "./SystemDiagnosticsPanel";
 import { useLocation } from "wouter";
 import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard } from "./SystemToolsTabParts";
 
@@ -168,6 +169,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
         </span>
       </div>
 
+      {currentUser?.role === "Owner" && <SystemDiagnosticsPanel companyId={selectedCompany?.id} />}
       <section className="space-y-4">
         <SectionHeading
           icon={Sparkles}

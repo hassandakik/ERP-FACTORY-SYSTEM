@@ -16,8 +16,15 @@ Baseline: `1ad772b2c8169aaf46a9f2878b9e839dedbc8b7c` (27 November 2026).
   an additive, bounded `diagnosticReport` projection suitable for controlled
   support export. It includes build, process metrics, alert codes and recent
   correlation IDs; it omits free-form messages, paths, user IDs, arbitrary
-  request identifiers and request/database payloads. It is process-local,
-  not a durable incident store. No new route or permission is introduced.
+  request identifiers and request/database payloads. Incident rows are
+  filtered to the authenticated session company; aggregate metrics and alerts
+  are explicitly process-wide. The compact response is requested using
+  `?format=diagnostic`. No new route or permission is introduced.
+- Settings → System Tools → System Diagnostics is visible to Owners. It
+  loads on demand, shows process health and scoped recent events, and can
+  copy or download the compact report. Company mismatches fail closed.
+  The existing monitoring endpoint retains its Admin/Owner access policy.
+  The report is process-local, not a durable incident store.
 
 ## Reproduce and inspect
 
@@ -59,9 +66,9 @@ owner-approved accounting semantics and fixture-based parity first.
 3. Inventory remaining voucher, reversal, inventory, container, import and
    intercompany mutation paths; converge only with transaction and regression
    evidence.
-4. Extend diagnostics to a company-scoped owner-only Settings UI, durable
-   incident evidence, integrity checks and calculation explanations. Reuse the
-   existing audit, authorization, request tracing and error infrastructure.
+4. Extend the initial Settings diagnostics UI with durable incident evidence,
+   integrity checks and calculation explanations. Reuse the existing audit,
+   authorization, request tracing and error infrastructure.
 5. Consolidate frontend filters, downloads, exports and drafts; retain
    platform-specific behavior where required.
 6. Gate future high-risk duplicate implementations using reviewed baselines,

@@ -15,12 +15,16 @@ export function registerOperationalMonitoringRoutes(app: Express): void {
     "/api/admin/operational-monitoring",
     requireAuth,
     requireRole("Admin", "Owner"),
-    (_req: Request, res: Response) => {
+    (req: Request, res: Response) => {
       const snapshot = getOperationalHealthSnapshot();
+      const diagnosticReport = buildOperationalDiagnosticReport(snapshot, req.session.currentCompanyId);
       res.setHeader("Cache-Control", "private, no-store");
+      if (req.query.format === "diagnostic") {
+        return res.status(200).json({ diagnosticReport });
+      }
       res.status(200).json({
         ...snapshot,
-        diagnosticReport: buildOperationalDiagnosticReport(snapshot),
+        diagnosticReport,
         readMicrocache: getReadMicrocacheStats(),
       });
     }
