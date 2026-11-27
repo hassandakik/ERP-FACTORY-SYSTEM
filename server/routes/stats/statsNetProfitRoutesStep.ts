@@ -10,6 +10,7 @@ import { getNetPositionCurrencySummary } from "../../services/accounting/netPosi
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { storage } from "../../storage";
 import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts";
+import { readRetailNetPositionStock } from "../../services/retail/retailNetPositionStock";
 import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
 import { minusMoney, roundCents, toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
@@ -119,10 +120,15 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   ).filter((a) => !parties.customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a));
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const classified = classifyNetPositionAccounts(accountsForClassify, accountBalances, {
-    includeSupplierTypeAccounts: shouldIncludeSuppliers,
-    ledgerStockAccounts: ledgerStock,
-  });
+  const retailStock = await readRetailNetPositionStock(companyId, companyRecord?.companyType, toDate, accountsForClassify, accountBalances);
+  const classified = classifyNetPositionAccounts(
+    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
+    accountBalances,
+    {
+      includeSupplierTypeAccounts: shouldIncludeSuppliers,
+      ledgerStockAccounts: ledgerStock,
+    }
+  );
   const equity = classifyEquityAccounts(companyAccounts, accountBalances);
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
@@ -217,6 +223,7 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
     equityIncludedInNetPosition,
     parties,
     ledgerStock,
+    retailStock,
     equity,
     forUsTotal,
     onUsTotal,
