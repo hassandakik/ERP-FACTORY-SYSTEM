@@ -1,5 +1,5 @@
 // Extracted from ./statsNetProfitRoutes.ts: a stage of statsNetProfitRoutes.
-import { isExcludedFromCompany12ManagementReports } from "../../lib/payrollOverpaymentReporting";
+import { selectErpNetPositionAccounts } from "../../services/accounting/erpNetPositionAccountPolicy";
 import { db } from "../../db";
 import { exchangeRates } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
@@ -105,19 +105,12 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
     banks: true,
     missingAccounts: false,
   });
-  // Ledger accounts a customer owns are left out: the engine rolls them
-  // into the customer line added below.
-  const accountsForClassify = (
-    isSupplierPartner
-      ? companyAccounts.filter(
-          (a) =>
-            a.accountType === "Cash" ||
-            a.accountType === "Loan" ||
-            a.accountType === "Loans" ||
-            a.subType === "sp_payable"
-        )
-      : companyAccounts.filter((a) => a.subType !== "sp_stock" && a.subType !== "sp_cost_clearing")
-  ).filter((a) => !parties.customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a));
+  const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
+    report: "live",
+    companyId,
+    isSupplierPartner,
+    customerLedgerIds: parties.customerLedgerIds,
+  });
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
   const retailStock = await readRetailNetPositionStock(

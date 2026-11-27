@@ -1,0 +1,69 @@
+# Shared Business Engines & System Integrity Program
+
+Baseline: `1ad772b2c8169aaf46a9f2878b9e839dedbc8b7c` (27 November 2026).
+
+## First delivery
+
+- The existing architecture census now exposes `graph.sharedEngineCandidates`:
+  cross-file exact or identifier-normalized function clones, their locations,
+  domains and risk categories. Identical location sets are listed once; exact
+  matches take precedence. Matches are review leads, not confirmed bugs.
+- Generic ERP live, historical and Excel net-position pre-classification calls
+  use `erpNetPositionAccountPolicy.ts`. Account-selection decisions have
+  stable reason codes. This extraction preserves prior selection behavior,
+  order, customer-ledger exclusions and company-specific policy differences.
+- The existing authenticated Admin/Owner operational-monitoring GET exposes
+  an additive, bounded `diagnosticReport` projection suitable for controlled
+  support export. It includes build, process metrics, alert codes and recent
+  correlation IDs; it omits free-form messages, paths, user IDs, arbitrary
+  request identifiers and request/database payloads. It is process-local,
+  not a durable incident store. No new route or permission is introduced.
+
+## Reproduce and inspect
+
+```bash
+npm run audit:architecture-census
+node --test tests/shared-engine-candidates.node.test.mjs
+npm run test:backend -- tests/erp-net-position-account-policy.test.ts tests/operational-diagnostic-report.test.ts tests/retail-net-position-stock.test.ts tests/stats-net-position-excel-behavior.test.ts tests/supplier-partner-net-position-inclusion.test.ts
+```
+
+The existing census writes `artifacts/architecture-census/report.json`.
+Review `graph.sharedEngineCandidates` and the existing exact/normalized
+duplicates, parse failures, skipped files, unresolved imports and source
+revision. The clone threshold in the existing census is 12 lines; it cannot
+prove semantic equivalence or find every duplicate SQL or short predicate.
+
+## Reconciliation gates before further convergence
+
+| Report profile | Supplier-partner prefilter | Extra prefilter |
+| --- | --- | --- |
+| Live | Cash, Loan, Loans, sp_payable | company-12 management exclusion |
+| Historical | Live plus sp_hadi_intercompany | company-12 management exclusion |
+| Excel | Live supplier-partner list | non-SP Insurance liability exclusion |
+
+All three exclude customer-owned ledger rows and, for non-SP companies,
+sp_stock/sp_cost_clearing. Final account classification still follows
+`netPositionHelper.ts`; a prefilter inclusion does not mean an account is
+included in the final calculation. The Retail stock adapter introduced on
+the baseline is preserved. Factory and specialized Golden Coast projections
+are untouched. Do not silently align these differing rules: establish
+owner-approved accounting semantics and fixture-based parity first.
+
+## Remaining work
+
+1. Run the clean-head census and triage every high-risk clone and repeated SQL
+   business rule. Record intended differences, canonical service and callers.
+2. Add cross-report characterization fixtures for rental, FX, OTW, supplier
+   partner, payroll, Retail and historical accounting bases. Then migrate
+   report assembly to the authoritative engines without rewriting postings.
+3. Inventory remaining voucher, reversal, inventory, container, import and
+   intercompany mutation paths; converge only with transaction and regression
+   evidence.
+4. Extend diagnostics to a company-scoped owner-only Settings UI, durable
+   incident evidence, integrity checks and calculation explanations. Reuse the
+   existing audit, authorization, request tracing and error infrastructure.
+5. Consolidate frontend filters, downloads, exports and drafts; retain
+   platform-specific behavior where required.
+6. Gate future high-risk duplicate implementations using reviewed baselines,
+   focused behavior tests and existing CI policies. No production repairs or
+   financial data migrations are authorized by this extraction alone.

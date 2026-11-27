@@ -1,4 +1,5 @@
 // Extracted from ./buildNetPositionExcel.ts
+import { selectErpNetPositionAccounts } from "../../services/accounting/erpNetPositionAccountPolicy";
 import type { Request, Response } from "express";
 import { db, pool } from "../../db";
 import { storage } from "../../storage";
@@ -100,22 +101,12 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
     banks: true,
     missingAccounts: false,
   });
-  const accountsForClassify = (
-    isSupplierPartner
-      ? companyAccounts.filter(
-          (a) =>
-            a.accountType === "Cash" ||
-            a.accountType === "Loan" ||
-            a.accountType === "Loans" ||
-            a.subType === "sp_payable"
-        )
-      : companyAccounts.filter(
-          (a) =>
-            a.subType !== "sp_stock" &&
-            a.subType !== "sp_cost_clearing" &&
-            !(a.accountType === "Liability" && (a.name as string)?.startsWith("Insurance"))
-        )
-  ).filter((a) => !parties.customerLedgerIds.has(a.id));
+  const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
+    report: "excel",
+    companyId,
+    isSupplierPartner,
+    customerLedgerIds: parties.customerLedgerIds,
+  });
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
   const retailStock = await readRetailNetPositionStock(

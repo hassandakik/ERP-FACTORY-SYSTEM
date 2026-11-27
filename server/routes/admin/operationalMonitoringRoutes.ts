@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { getOperationalHealthSnapshot } from "../../services/operations/operationalHealthService";
+import { buildOperationalDiagnosticReport } from "../../services/operations/operationalDiagnosticReport";
 import { getReadMicrocacheStats } from "../performance/readMicrocache";
 
 /**
@@ -15,8 +16,11 @@ export function registerOperationalMonitoringRoutes(app: Express): void {
     requireAuth,
     requireRole("Admin", "Owner"),
     (_req: Request, res: Response) => {
+      const snapshot = getOperationalHealthSnapshot();
+      res.setHeader("Cache-Control", "private, no-store");
       res.status(200).json({
-        ...getOperationalHealthSnapshot(),
+        ...snapshot,
+        diagnosticReport: buildOperationalDiagnosticReport(snapshot),
         readMicrocache: getReadMicrocacheStats(),
       });
     }

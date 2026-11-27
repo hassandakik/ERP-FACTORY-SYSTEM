@@ -1,4 +1,3 @@
-import { isExcludedFromCompany12ManagementReports } from "../lib/payrollOverpaymentReporting";
 /**
  * Shared helper: calculate the ERP net position as of a specific date.
  *
@@ -7,6 +6,7 @@ import { isExcludedFromCompany12ManagementReports } from "../lib/payrollOverpaym
  * per-month sheets.
  */
 
+import { selectErpNetPositionAccounts } from "../services/accounting/erpNetPositionAccountPolicy";
 import { db, type RawQueryRow } from "../db";
 import { storage } from "../storage";
 import { containers } from "@shared/schema";
@@ -142,27 +142,12 @@ export async function calculateNetPositionAsOf(
   // dashboard: supplier payables count in the posting company.
   const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
 
-  // SP formula: What We Have = Cash + SP-HADI-IC receivable (Hadi holds the cash on SP's behalf);
-  // What We Owe = Supplier Cash Payable plus Loan/Loans balances. Customers are excluded by design.
-  // sp_hadi_intercompany is included so that when cash is transferred to Hadi via interco POS
-  // transfer, the receivable offsets the supplier payable and Net Position stays at 0.
-  // All other SP ledger accounts (OTW, prepaid, clearing, etc.) are excluded.
-  // For non-SP companies, the generic exclusion of internal sp_stock / sp_cost_clearing applies.
-  // Ledger accounts a customer owns are left out everywhere: the engine rolls them
-  // into the customer, whose line comes from loadNetPositionParties.
-  const accountsForClassify = (
-    isSupplierPartner
-      ? companyAccounts.filter(
-          (a) =>
-            a.accountType === "Cash" ||
-            a.accountType === "Loan" ||
-            a.accountType === "Loans" ||
-            a.subType === "sp_payable" ||
-            a.subType === "sp_hadi_intercompany"
-        )
-      : companyAccounts.filter((a) => a.subType !== "sp_stock" && a.subType !== "sp_cost_clearing")
-  ).filter((a) => !parties.customerLedgerIds.has(a.id) &&
-    !isExcludedFromCompany12ManagementReports(companyId, a));
+  const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
+    report: "historical",
+    companyId,
+    isSupplierPartner,
+    customerLedgerIds: parties.customerLedgerIds,
+  });
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
   const retailStock = await readRetailNetPositionStock(
