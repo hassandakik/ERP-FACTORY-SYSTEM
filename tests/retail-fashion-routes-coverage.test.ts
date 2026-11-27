@@ -175,7 +175,8 @@ describe("retail labels and archive", () => {
         expect(label.barcodeSvg).toMatch(/^<svg/);
         const individual = await w.agent.get(`/api/barcode/${encodeURIComponent(label.barcode)}?format=svg`);
         expect(individual.status).toBe(200);
-        expect(label.barcodeSvg).toBe(individual.text);
+        const artwork = Buffer.isBuffer(individual.body) ? individual.body.toString("utf8") : individual.text;
+        expect(label.barcodeSvg).toBe(artwork);
       }
     }));
 
