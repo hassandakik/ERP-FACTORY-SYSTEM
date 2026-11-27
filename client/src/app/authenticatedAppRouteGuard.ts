@@ -15,7 +15,11 @@ const SUPPLIER_PARTNER_PATHS = new Set([
 const RETAIL_INVENTORY_ALIASES = new Set(["/inventory", "/stock", "/location-inventory", "/stock-items"]);
 
 export type AuthenticatedAppRouteDecision =
-  { kind: "continue" } | { kind: "loading" } | { kind: "bootstrap-error" } | { kind: "redirect"; to: string };
+  | { kind: "continue" }
+  | { kind: "loading" }
+  | { kind: "bootstrap-error" }
+  | { kind: "access-denied" }
+  | { kind: "redirect"; to: string };
 
 interface ResolveAuthenticatedAppRouteOptions {
   currentLocation: string;
@@ -25,6 +29,7 @@ interface ResolveAuthenticatedAppRouteOptions {
   myAccess?: FactoryAccess;
   myAccessLoading: boolean;
   myAccessError: boolean;
+  myAccessDenied?: boolean;
   factorySettings?: Record<string, unknown>;
 }
 
@@ -36,6 +41,7 @@ export function resolveAuthenticatedAppRoute({
   myAccess,
   myAccessLoading,
   myAccessError,
+  myAccessDenied = false,
   factorySettings,
 }: ResolveAuthenticatedAppRouteOptions) {
   const isPropertiesCompany = companyType === "properties";
@@ -55,8 +61,13 @@ export function resolveAuthenticatedAppRoute({
 
   let decision: AuthenticatedAppRouteDecision = { kind: "continue" };
 
+  // Explicit denials are not stale assets or a slow connection. Never mount a
+  // Factory page using an older grant after a server denial, or redirect a
+  // disabled Factory profile repeatedly between the root and a Factory page.
+  if (isFactoryCompany && userRole !== "POS" && (myAccessDenied || myAccess?.hasFactoryAccess === false)) {
+    decision = { kind: "access-denied" };
   // All Daybook is intentionally unavailable to ERP Tester, including direct links.
-  if (
+  } else if (
     userRole === "ERP Tester" &&
     (currentLocation === "/transaction-journal" || currentLocation.startsWith("/transaction-journal/"))
   ) {

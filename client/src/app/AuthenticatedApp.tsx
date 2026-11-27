@@ -11,6 +11,7 @@ import { useAuthenticatedAppData } from "./useAuthenticatedAppData";
 import { resolveAuthenticatedAppRoute } from "./authenticatedAppRouteGuard";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
+import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
@@ -37,14 +38,16 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
   const isPOS = user.role === "POS";
 
-  const { chatUnread, posImportEnabled, myAccess, myAccessLoading, myAccessError, factorySettings } =
-    useAuthenticatedAppData({
-      selectedCompanyId: selectedCompany?.id,
-      companyType: selectedCompany?.companyType,
-      userPresent: true,
-      isPOS,
-      userRole: user.role ?? undefined,
-    });
+  const {
+    chatUnread, posImportEnabled, myAccess, myAccessLoading, myAccessError,
+    myAccessDenied, retryFactoryAccess, factorySettings,
+  } = useAuthenticatedAppData({
+    selectedCompanyId: selectedCompany?.id,
+    companyType: selectedCompany?.companyType,
+    userPresent: true,
+    isPOS,
+    userRole: user.role ?? undefined,
+  });
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
   if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
@@ -57,9 +60,13 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
     myAccess,
     myAccessLoading,
     myAccessError,
+    myAccessDenied,
     factorySettings,
   });
 
+  if (routeState.decision.kind === "access-denied") {
+    return <FactoryAccessRecovery onRetry={retryFactoryAccess} onLogout={handleLogout} />;
+  }
   if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
   if (routeState.decision.kind === "bootstrap-error")
     return <AppLoadingState message="Loading Factory access" showRecovery />;
