@@ -1,4 +1,9 @@
 // Extracted from ./buildNetPositionExcel.ts
+import {
+  classifyStandardErpNetPosition,
+  standardNetPositionPartyOptions,
+  usesStandardErpNetPosition,
+} from "../../services/accounting/standardNetPosition";
 import type { Request, Response } from "express";
 import { db, pool } from "../../db";
 import { storage } from "../../storage";
@@ -86,54 +91,73 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
   // SP formula: Cash + Customer A/R + Stock (inventory) → What We Have; sp_payable and Loan/Loans → What We Owe.
   const isSupplierPartner = company?.companyType === "supplier_partner";
+  const useSharedNetPosition = usesStandardErpNetPosition(company?.companyType);
   // Customers, suppliers and employees from the one balance engine (as the
   // live /api/stats/net-profit); supplier-partner companies exclude
   // customers by design. Amounts not in the ledger are listed separately.
-  const parties = await loadNetPositionParties(companyId, {
-    asOf: toDate,
-    customers: !isSupplierPartner,
-    suppliers: shouldIncludeSuppliers,
-    factorySuppliers: false,
-    employees: "erp",
-    codes: "erp",
-    payrollCurrentBalanceMemo: true,
-    banks: true,
-    missingAccounts: false,
-  });
-  const accountsForClassify = (
-    isSupplierPartner
-      ? companyAccounts.filter(
-          (a) =>
-            a.accountType === "Cash" ||
-            a.accountType === "Loan" ||
-            a.accountType === "Loans" ||
-            a.subType === "sp_payable"
-        )
-      : companyAccounts.filter(
-          (a) =>
-            a.subType !== "sp_stock" &&
-            a.subType !== "sp_cost_clearing" &&
-            !(a.accountType === "Liability" && (a.name as string)?.startsWith("Insurance"))
-        )
-  ).filter((a) => !parties.customerLedgerIds.has(a.id));
-  // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
-  const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const retailStock = await readRetailNetPositionStock(
+  const parties = await loadNetPositionParties(
     companyId,
-    company?.companyType,
-    toDate,
-    accountsForClassify,
-    accountBalances
+    useSharedNetPosition
+      ? standardNetPositionPartyOptions(toDate, "excel")
+      : {
+        asOf: toDate,
+        customers: !isSupplierPartner,
+        suppliers: shouldIncludeSuppliers,
+        factorySuppliers: false,
+        employees: "erp",
+        codes: "erp",
+        payrollCurrentBalanceMemo: true,
+        banks: true,
+        missingAccounts: false,
+        }
   );
-  const classified = classifyNetPositionAccounts(
-    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
-    accountBalances,
-    {
-      includeSupplierTypeAccounts: shouldIncludeSuppliers,
-      ledgerStockAccounts: ledgerStock,
-    }
-  );
-  const equity = classifyEquityAccounts(companyAccounts, accountBalances);
+  const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
+    ? await classifyStandardErpNetPosition({
+        companyId,
+        companyType: company?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        customerLedgerIds: parties.customerLedgerIds,
+        report: "excel",
+      })
+    : await (async () => {
+        const accountsForClassify = (
+          isSupplierPartner
+            ? companyAccounts.filter(
+                (a) =>
+                  a.accountType === "Cash" ||
+                  a.accountType === "Loan" ||
+                  a.accountType === "Loans" ||
+                  a.subType === "sp_payable"
+              )
+            : companyAccounts.filter(
+                (a) =>
+                  a.subType !== "sp_stock" &&
+                  a.subType !== "sp_cost_clearing" &&
+                  !(a.accountType === "Liability" && (a.name as string)?.startsWith("Insurance"))
+              )
+        ).filter((a) => !parties.customerLedgerIds.has(a.id));
+        // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
+        const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
+        const retailStock = await readRetailNetPositionStock(
+          companyId,
+          company?.companyType,
+          toDate,
+          accountsForClassify,
+          accountBalances
+        );
+        const classified = classifyNetPositionAccounts(
+          retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
+          accountBalances,
+          {
+            includeSupplierTypeAccounts: shouldIncludeSuppliers,
+            ledgerStockAccounts: ledgerStock,
+          }
+        );
+        const equity = classifyEquityAccounts(companyAccounts, accountBalances);
+        return { classified, equity, ledgerStock, retailStock };
+      })();
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
   const forUsAccounts = [...classified.forUsAccounts];

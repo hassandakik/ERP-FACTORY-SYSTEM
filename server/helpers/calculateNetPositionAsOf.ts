@@ -1,3 +1,8 @@
+import {
+  classifyStandardErpNetPosition,
+  standardNetPositionPartyOptions,
+  usesStandardErpNetPosition,
+} from "../services/accounting/standardNetPosition";
 import { isExcludedFromCompany12ManagementReports } from "../lib/payrollOverpaymentReporting";
 /**
  * Shared helper: calculate the ERP net position as of a specific date.
@@ -68,6 +73,7 @@ export async function calculateNetPositionAsOf(
   const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
   const companyRow = await storage.getCompanyById(companyId);
   const isSupplierPartner = companyRow?.companyType === "supplier_partner";
+  const useSharedNetPosition = usesStandardErpNetPosition(companyRow?.companyType);
 
   // Ledger accounts: this company's vouchers on its own accounts (engine rule
   // 4, wave 17 A). They were filtered by the ACCOUNT's company_id, so another
@@ -116,16 +122,21 @@ export async function calculateNetPositionAsOf(
     // Customers, suppliers and employees come from the one balance engine
     // (services/accounting/balances/netPositionParties.ts); supplier-partner
     // companies exclude customers by design.
-    loadNetPositionParties(companyId, {
-      asOf: toDate,
-      customers: !isSupplierPartner,
-      suppliers: true, // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
-      factorySuppliers: false,
-      employees: "erp",
-      codes: "erp",
-      banks: true,
-      missingAccounts: false,
-    }),
+    loadNetPositionParties(
+      companyId,
+      useSharedNetPosition
+        ? standardNetPositionPartyOptions(toDate, "historical")
+        : {
+          asOf: toDate,
+          customers: !isSupplierPartner,
+          suppliers: true, // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
+          factorySuppliers: false,
+          employees: "erp",
+          codes: "erp",
+          banks: true,
+          missingAccounts: false,
+          }
+    ),
   ]);
 
   const accountBalances = new Map<number, { debit: number; credit: number }>();
@@ -138,49 +149,54 @@ export async function calculateNetPositionAsOf(
     }
   }
 
-  // One supplier-inclusion rule (wave 13, owner decision 2), as the live
-  // dashboard: supplier payables count in the posting company.
   const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
 
-  // SP formula: What We Have = Cash + SP-HADI-IC receivable (Hadi holds the cash on SP's behalf);
-  // What We Owe = Supplier Cash Payable plus Loan/Loans balances. Customers are excluded by design.
-  // sp_hadi_intercompany is included so that when cash is transferred to Hadi via interco POS
-  // transfer, the receivable offsets the supplier payable and Net Position stays at 0.
-  // All other SP ledger accounts (OTW, prepaid, clearing, etc.) are excluded.
-  // For non-SP companies, the generic exclusion of internal sp_stock / sp_cost_clearing applies.
-  // Ledger accounts a customer owns are left out everywhere: the engine rolls them
-  // into the customer, whose line comes from loadNetPositionParties.
-  const accountsForClassify = (
-    isSupplierPartner
-      ? companyAccounts.filter(
-          (a) =>
-            a.accountType === "Cash" ||
-            a.accountType === "Loan" ||
-            a.accountType === "Loans" ||
-            a.subType === "sp_payable" ||
-            a.subType === "sp_hadi_intercompany"
-        )
-      : companyAccounts.filter((a) => a.subType !== "sp_stock" && a.subType !== "sp_cost_clearing")
-  ).filter((a) => !parties.customerLedgerIds.has(a.id) &&
-    !isExcludedFromCompany12ManagementReports(companyId, a));
-  // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
-  const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const retailStock = await readRetailNetPositionStock(
-    companyId,
-    companyRow?.companyType,
-    toDate,
-    accountsForClassify,
-    accountBalances
-  );
-  const classified = classifyNetPositionAccounts(
-    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
-    accountBalances,
-    {
-      includeSupplierTypeAccounts: shouldIncludeSuppliers,
-      ledgerStockAccounts: ledgerStock,
-    }
-  );
-  const equity = classifyEquityAccounts(companyAccounts, accountBalances);
+  // Legacy SP keeps cash, loans, payable and the HADI transfer receivable; linked customer ledgers stay excluded.
+  const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
+    ? await classifyStandardErpNetPosition({
+        companyId,
+        companyType: companyRow?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        customerLedgerIds: parties.customerLedgerIds,
+        report: "historical",
+      })
+    : await (async () => {
+        const accountsForClassify = (
+          isSupplierPartner
+            ? companyAccounts.filter(
+                (a) =>
+                  a.accountType === "Cash" ||
+                  a.accountType === "Loan" ||
+                  a.accountType === "Loans" ||
+                  a.subType === "sp_payable" ||
+                  a.subType === "sp_hadi_intercompany"
+              )
+            : companyAccounts.filter((a) => a.subType !== "sp_stock" && a.subType !== "sp_cost_clearing")
+        ).filter(
+          (a) => !parties.customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a)
+        );
+        // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
+        const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
+        const retailStock = await readRetailNetPositionStock(
+          companyId,
+          companyRow?.companyType,
+          toDate,
+          accountsForClassify,
+          accountBalances
+        );
+        const classified = classifyNetPositionAccounts(
+          retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
+          accountBalances,
+          {
+            includeSupplierTypeAccounts: shouldIncludeSuppliers,
+            ledgerStockAccounts: ledgerStock,
+          }
+        );
+        const equity = classifyEquityAccounts(companyAccounts, accountBalances);
+        return { classified, equity, ledgerStock, retailStock };
+      })();
 
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
