@@ -33,7 +33,10 @@ export function ViewEntryBaleStockSection({
             Bale Stock Entry
           </Badge>
         </div>
-        <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
+        <DialogDescription>
+          {formatDisplayDate(entry.txDate + "T00:00:00")} · Production price per bale ·{" "}
+          {formatNumber(bales.reduce((sum, bale) => sum + (Number(bale.weightKg) || 0), 0))} kg
+        </DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
         <div className="rounded-md border overflow-hidden">

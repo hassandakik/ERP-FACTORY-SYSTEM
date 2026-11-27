@@ -5,6 +5,7 @@ import { requireAuth } from "../../auth";
 import { pool } from "../../db";
 import { getClientDate } from "../../lib/dateUtils";
 import { parsePositiveInt } from "../../lib/listPagination";
+import { productionBaleDateSql, productionBaleEligibleSql } from "../../services/factory/productionBaleScope";
 
 const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGE_SIZE = 250;
@@ -89,17 +90,21 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         };
 
         const companyParam = bind(companyId);
-        const conditions = [`fb.company_id = ${companyParam}`, `fb.stock_entry_date IS NOT NULL`];
+        const productionDate = productionBaleDateSql("fb");
+        const conditions = [`fb.company_id = ${companyParam}`, `${productionDate} IS NOT NULL`];
         // Exact/reference searches are global across production dates. A selected
         // day must not make a valid bale disappear from Stock Entry History.
-        if (!search) {
+        if (!search || req.query.scopeDate === "1") {
           conditions.push(
-            `fb.stock_entry_date >= ${bind(startDate)}::date`,
-            `fb.stock_entry_date <= ${bind(endDate)}::date`
+            `${productionDate} >= ${bind(startDate)}::date`,
+            `${productionDate} <= ${bind(endDate)}::date`
           );
         }
 
-        if (!(isPrivileged && search)) conditions.push(`fb.status NOT IN ('DELETED', 'REMOVED')`);
+        if (!(isPrivileged && search)) conditions.push(productionBaleEligibleSql("fb"));
+        if (req.query.workerId === "null") conditions.push("fb.finalized_by IS NULL");
+        if (req.query.productId === "null") conditions.push("fb.product_id IS NULL");
+        if (req.query.locationId === "null") conditions.push("fb.erp_location_id IS NULL");
         if (workerIds.length > 0) {
           const placeholders = workerIds.map((id) => bind(id)).join(", ");
           conditions.push(`fb.finalized_by IN (${placeholders})`);
@@ -177,25 +182,25 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
               'weightKg', fb.weight_kg,
               'status', fb.status,
               'finalizedAt', ${finalizedAtJsonSql},
-              'stockEntryDate', fb.stock_entry_date::text,
+              'stockEntryDate', ${productionDate}::text,
               'locationName', COALESCE(l.name, 'Unknown'),
               'workerId', fb.finalized_by,
-              'workerName', fw.full_name,
-              'productName', fbp.name,
-              'articleCode', fbp.article_code
+              'workerName', COALESCE(fw.full_name, fb.worker_name),
+              'productName', COALESCE(fbp.name, fb.product_name, fb.article_code, 'Unknown'),
+              'articleCode', COALESCE(fbp.article_code, fb.article_code)
             ) ORDER BY ${effectiveFinalizedAtSql} ASC) AS bales`;
 
         const query = `
           WITH grouped AS (
             SELECT
-              fb.stock_entry_date::text AS "stockEntryDate",
+              ${productionDate}::text AS "stockEntryDate",
               fb.erp_location_id AS "erpLocationId",
               COALESCE(l.name, 'Unknown') AS "locationName",
               fb.finalized_by AS "workerId",
-              fw.full_name AS "workerName",
+              COALESCE(fw.full_name, fb.worker_name) AS "workerName",
               fb.product_id AS "productId",
-              fbp.name AS "productName",
-              fbp.article_code AS "articleCode",
+              COALESCE(fbp.name, fb.product_name, fb.article_code, 'Unknown') AS "productName",
+              COALESCE(fbp.article_code, fb.article_code) AS "articleCode",
               COUNT(*)::int AS "baleCount",
               ROUND(SUM(CAST(fb.weight_kg AS numeric)), 3)::text AS "totalWeight",
               ROUND(AVG(CAST(fb.weight_kg AS numeric)), 3)::text AS "avgWeight",
@@ -208,14 +213,14 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
             LEFT JOIN locations l ON fb.erp_location_id = l.id AND l.company_id = ${companyParam}
             WHERE ${conditions.join(" AND ")}
             GROUP BY
-              fb.stock_entry_date,
+              ${productionDate},
               fb.erp_location_id,
               l.name,
               fb.finalized_by,
-              fw.full_name,
+              COALESCE(fw.full_name, fb.worker_name),
               fb.product_id,
-              fbp.name,
-              fbp.article_code
+              COALESCE(fbp.name, fb.product_name, fb.article_code, 'Unknown'),
+              COALESCE(fbp.article_code, fb.article_code)
           ),
           metadata AS (
             SELECT
@@ -231,7 +236,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
               "stockEntryDate" DESC,
               "locationName" ASC NULLS LAST,
               "workerName" ASC NULLS LAST,
-              "productName" ASC NULLS LAST
+              "productName" ASC NULLS LAST, "erpLocationId" ASC NULLS LAST, "workerId" ASC NULLS LAST, "productId" ASC NULLS LAST
             LIMIT ${limitParam} OFFSET ${offsetParam}
           )
           SELECT
@@ -246,7 +251,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
                     "stockEntryDate" DESC,
                     "locationName" ASC NULLS LAST,
                     "workerName" ASC NULLS LAST,
-                    "productName" ASC NULLS LAST
+                    "productName" ASC NULLS LAST, "erpLocationId" ASC NULLS LAST, "workerId" ASC NULLS LAST, "productId" ASC NULLS LAST
                 )
                 FROM page_rows
               ),

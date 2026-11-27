@@ -94,6 +94,11 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
         </div>
       </div>
 
+      {seh.hasNextPage && (
+        <p className="text-xs text-muted-foreground">
+          Worker and product subtotals show loaded groups; the totals above cover the entire filtered period.
+        </p>
+      )}
       {seh.viewMode === "condensed" && (
         <div className="rounded-xl border overflow-hidden">
           <table className="w-full text-sm">
