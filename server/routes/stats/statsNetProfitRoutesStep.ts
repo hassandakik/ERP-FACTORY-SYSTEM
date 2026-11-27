@@ -105,15 +105,15 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
     useSharedNetPosition
       ? standardNetPositionPartyOptions(toDate, "live")
       : {
-        asOf: toDate,
-        customers: !isSupplierPartner,
-        suppliers: shouldIncludeSuppliers,
-        factorySuppliers: false,
-        employees: "erp",
-        codes: "erp",
-        payrollCurrentBalanceMemo: true,
-        banks: true,
-        missingAccounts: false,
+          asOf: toDate,
+          customers: !isSupplierPartner,
+          suppliers: shouldIncludeSuppliers,
+          factorySuppliers: false,
+          employees: "erp",
+          codes: "erp",
+          payrollCurrentBalanceMemo: true,
+          banks: true,
+          missingAccounts: false,
         }
   );
   // Ledger accounts a customer owns are left out: the engine rolls them
@@ -139,7 +139,9 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
                   a.subType === "sp_payable"
               )
             : companyAccounts.filter((a) => a.subType !== "sp_stock" && a.subType !== "sp_cost_clearing")
-        ).filter((a) => !parties.customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a));
+        ).filter(
+          (a) => !parties.customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a)
+        );
         // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
         const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
         const retailStock = await readRetailNetPositionStock(

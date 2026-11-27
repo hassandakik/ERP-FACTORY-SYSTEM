@@ -127,14 +127,14 @@ export async function calculateNetPositionAsOf(
       useSharedNetPosition
         ? standardNetPositionPartyOptions(toDate, "historical")
         : {
-          asOf: toDate,
-          customers: !isSupplierPartner,
-          suppliers: true, // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
-          factorySuppliers: false,
-          employees: "erp",
-          codes: "erp",
-          banks: true,
-          missingAccounts: false,
+            asOf: toDate,
+            customers: !isSupplierPartner,
+            suppliers: true, // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
+            factorySuppliers: false,
+            employees: "erp",
+            codes: "erp",
+            banks: true,
+            missingAccounts: false,
           }
     ),
   ]);

@@ -100,15 +100,15 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
     useSharedNetPosition
       ? standardNetPositionPartyOptions(toDate, "excel")
       : {
-        asOf: toDate,
-        customers: !isSupplierPartner,
-        suppliers: shouldIncludeSuppliers,
-        factorySuppliers: false,
-        employees: "erp",
-        codes: "erp",
-        payrollCurrentBalanceMemo: true,
-        banks: true,
-        missingAccounts: false,
+          asOf: toDate,
+          customers: !isSupplierPartner,
+          suppliers: shouldIncludeSuppliers,
+          factorySuppliers: false,
+          employees: "erp",
+          codes: "erp",
+          payrollCurrentBalanceMemo: true,
+          banks: true,
+          missingAccounts: false,
         }
   );
   const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
