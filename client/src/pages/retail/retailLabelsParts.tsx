@@ -108,10 +108,12 @@ export async function loadBarcodeSvg(barcode: string): Promise<string> {
 }
 
 function formatPrice(value: number, currency?: string | null) {
-  const amount = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+  // Retail selling prices are in USD unless a different currency is explicitly supplied.
+  const code = currency?.trim().toUpperCase() || "USD";
+  const amount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(
     value || 0
   );
-  return currency ? `${amount} ${currency}` : amount;
+  return code === "USD" ? `${amount}` : `${amount} ${code}`;
 }
 
 export function RetailLabelSheet({
