@@ -11,7 +11,6 @@ import { planRetailReceiptLabelJob } from "./retailSupplierReceiptLabels";
 import {
   RETAIL_LABEL_LAYOUTS,
   LAYOUT_STORAGE_KEY,
-  PRICE_STORAGE_KEY,
   readPreference,
   writePreference,
   useRetailLabelPrinter,
@@ -33,13 +32,11 @@ export function RetailLabelPrintDialog({
   open,
   onOpenChange,
   items,
-  currency,
   purpose = "standard",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: RetailLabelRequestItem[];
-  currency?: string | null;
   purpose?: "standard" | "supplier-receipt";
 }) {
   const { toast } = useToast();
@@ -51,7 +48,6 @@ export function RetailLabelPrintDialog({
       return RETAIL_LABEL_LAYOUTS.find((option) => option.id === stored)?.id ?? "thermal-50x30";
     }
   );
-  const [showPrice, setShowPrice] = useState(() => readPreference(PRICE_STORAGE_KEY, "true") === "true");
   const [copies, setCopies] = useState<Record<number, number>>({});
   const [remaining, setRemaining] = useState<Record<number, number>>({});
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -83,7 +79,6 @@ export function RetailLabelPrintDialog({
     setBusy(true);
     try {
       writePreference(LAYOUT_STORAGE_KEY, layout);
-      writePreference(PRICE_STORAGE_KEY, String(showPrice));
       if (!requestedItems.length) throw new Error("Select one or more variants with labels remaining");
       const response = await apiRequest("POST", "/api/retail/labels", {
         layout,
@@ -96,7 +91,7 @@ export function RetailLabelPrintDialog({
             body.labels[index]?.copies !== item.copies)) {
         throw new Error("The server returned an incomplete barcode print job");
       }
-      await print(body.labels, layout, showPrice, currency, () => {
+      await print(body.labels, layout, () => {
         // The browser reports the end of its print dialog, not physical printer success.
         // Only advance the prepared batch once; retries of the same prepared sheet
         // do not issue another request or silently discard the remaining copies.
@@ -161,11 +156,6 @@ export function RetailLabelPrintDialog({
                 ))}
               </div>
             </div>
-
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox disabled={busy || printing} checked={showPrice} onCheckedChange={(value) => setShowPrice(value === true)} />
-              <span>Show selling price on label</span>
-            </label>
 
             {receiptMode && (
               <div className="space-y-2 rounded-md border p-3">
@@ -280,7 +270,7 @@ export function RetailLabelPrintDialog({
 
             <p className="text-xs text-muted-foreground" data-i18n-ui>
               {receiptMode
-                ? "Prints only the stored barcode and optional selling price. Supplier purchase cost is never printed. Browser print cancellation cannot be detected; reopen this receipt to prepare reprints if needed."
+                ? "Labels show the brand, category, color, size and stored barcode without any prices. Browser print cancellation cannot be detected; reopen this receipt to prepare reprints if needed."
                 : "Reprinting uses the same barcode. Labels scan straight into the Retail POS."}
             </p>
             {!receiptMode && standardPending > totalLabels && (
