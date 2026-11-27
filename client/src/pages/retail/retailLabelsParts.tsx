@@ -194,10 +194,13 @@ export function useRetailLabelPrinter() {
     style.textContent = `${LABEL_CSS}\n@media print { ${PAGE_CSS[job.layout]} }`;
     document.head.appendChild(style);
     let active = true;
+    let finished = false;
+    let attempted = false;
     let frame = 0;
     let timeout = 0;
     const finish = () => {
-      if (!active) return;
+      if (!active || finished || !attempted) return;
+      finished = true;
       setReady(false);
       setJob(null);
       job.onFinished?.();
@@ -226,6 +229,7 @@ export function useRetailLabelPrinter() {
         frame = window.requestAnimationFrame(() => {
           if (!active) return;
           setReady(true);
+          attempted = true;
           try {
             window.print();
           } catch {
