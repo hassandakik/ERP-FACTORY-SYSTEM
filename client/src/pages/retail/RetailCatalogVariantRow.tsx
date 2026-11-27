@@ -1,5 +1,6 @@
 // Extracted from ./RetailCatalogList.tsx: one size/color row of a style card.
-import { Archive, ArchiveRestore, Printer } from "lucide-react";
+import { Archive, ArchiveRestore, Printer, Trash2 } from "lucide-react";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { RetailQuickPhotoButton } from "./RetailQuickPhotoButton";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -70,6 +71,8 @@ export function RetailVariantRow({
   selected: boolean;
   onToggle: (variantId: number) => void;
 }) {
+  const role = useOptionalCompany()?.selectedCompany?.role;
+  const canDelete = role === "Owner" || role === "Developer";
   // Exact-variant photos come first; generic style photos follow.
   // Never add photos from other color/size variants here.
   const images = [...(variant.imageUrls ?? []), ...(product.imageUrls ?? [])];
@@ -115,6 +118,20 @@ export function RetailVariantRow({
         >
           <Printer className="h-4 w-4" />
         </Button>
+        {canDelete && product.active && variant.active && variant.quantity > 0 && (
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 text-destructive hover:text-destructive"
+            aria-label="Delete item and credit supplier"
+            title={changeDisabledReason ?? "Delete item and deduct its purchase cost from supplier balance"}
+            disabled={!!changeDisabledReason}
+            onClick={() => onVariantAction("delete", product, variant)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
         <VariantArchiveButton
           product={product}
           variant={variant}
