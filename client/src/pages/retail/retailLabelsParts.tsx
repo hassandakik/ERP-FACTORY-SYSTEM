@@ -36,8 +36,6 @@ export const RETAIL_LABEL_LAYOUTS: Array<{ id: RetailLabelLayout; title: string;
 
 export const LAYOUT_STORAGE_KEY = "retail-label-layout";
 
-export const PRICE_STORAGE_KEY = "retail-label-show-price";
-
 export function readPreference(key: string, fallback: string) {
   try {
     return window.localStorage.getItem(key) ?? fallback;
@@ -63,9 +61,8 @@ const PAGE_CSS: Record<RetailLabelLayout, string> = {
 const LABEL_CSS = `
 #retail-label-print-root { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; }
 #retail-label-print-root .rl-label { box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
-#retail-label-print-root .rl-top { display: flex; justify-content: space-between; gap: 1mm; font-weight: 700; line-height: 1.1; }
+#retail-label-print-root .rl-top { display: flex; font-weight: 700; line-height: 1.1; }
 #retail-label-print-root .rl-brand { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-transform: uppercase; }
-#retail-label-print-root .rl-price { white-space: nowrap; }
 #retail-label-print-root .rl-category { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.15; text-transform: uppercase; }
 #retail-label-print-root .rl-variant { font-weight: 700; line-height: 1.15; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #retail-label-print-root .rl-code { position: relative; flex: 1 1 auto; min-height: 0; margin-top: 0.6mm; }
@@ -123,26 +120,13 @@ export function prepareRetailLabelSvgs(labels: RetailLabelData[]): Record<string
   }));
 }
 
-function formatPrice(value: number, currency?: string | null) {
-  // Retail selling prices are in USD unless a different currency is explicitly supplied.
-  const code = currency?.trim().toUpperCase() || "USD";
-  const amount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(
-    value || 0
-  );
-  return code === "USD" ? "$" + amount : `${amount} ${code}`;
-}
-
 export function RetailLabelSheet({
   labels,
   layout,
-  showPrice,
-  currency,
   svgs,
 }: {
   labels: RetailLabelData[];
   layout: RetailLabelLayout;
-  showPrice: boolean;
-  currency?: string | null;
   svgs: Record<string, string>;
 }) {
   const copies = labels.flatMap((label) => Array.from({ length: label.copies }, (_, index) => ({ label, index })));
@@ -150,7 +134,6 @@ export function RetailLabelSheet({
         <div className="rl-label" key={`${label.variantId}-${index}`} data-testid="retail-label">
           <div className="rl-top">
             <span className="rl-brand">{label.brand}</span>
-            {showPrice && <span className="rl-price">{formatPrice(label.sellingPrice, currency)}</span>}
           </div>
           {label.category?.trim() && <div className="rl-category">{label.category.trim()}</div>}
           <div className="rl-variant">
@@ -179,8 +162,6 @@ export function useRetailLabelPrinter() {
   const [job, setJob] = useState<{
     labels: RetailLabelData[];
     layout: RetailLabelLayout;
-    showPrice: boolean;
-    currency?: string | null;
     svgs: Record<string, string>;
     onFinished?: () => void;
   } | null>(null);
@@ -254,14 +235,12 @@ export function useRetailLabelPrinter() {
   const print = async (
     labels: RetailLabelData[],
     layout: RetailLabelLayout,
-    showPrice: boolean,
-    currency?: string | null,
     onFinished?: () => void
   ) => {
     const svgs = prepareRetailLabelSvgs(labels);
     setReady(false);
     setError(null);
-    setJob({ labels, layout, showPrice, currency, svgs, onFinished });
+    setJob({ labels, layout, svgs, onFinished });
   };
 
   const printPrepared = () => {
