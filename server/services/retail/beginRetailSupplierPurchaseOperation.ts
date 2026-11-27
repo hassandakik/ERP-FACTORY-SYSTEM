@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { locations, retailStockOperations, storedFiles } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
-import { retailInventoryOpeningTx } from "./retailInventoryJournal";
+import { ensureFirstRetailSupplierOpeningTx } from "./ensureFirstRetailSupplierOpeningTx";
 import type { RetailSupplierPurchaseItem } from "./retailSupplierPurchaseHistory";
 import {
   retailSupplierFileMagicMatches,
@@ -78,11 +78,8 @@ export async function beginRetailSupplierPurchaseOperation(
   if (!location) throw new Error("Receiving location is not active in this company");
   const today = await companyBusinessDate(companyId, tx);
   if (input.invoiceDate > today) throw new Error("Supplier invoice date cannot be in the future");
-  const opening = await retailInventoryOpeningTx(tx, companyId);
-  if (!opening) {
-    throw new Error("Apply the Retail inventory accounting opening before importing supplier purchases");
-  }
-  if (input.invoiceDate < String(opening.openingDate).slice(0, 10)) {
+  const openingDate = await ensureFirstRetailSupplierOpeningTx(tx, companyId, input.invoiceDate, today, actor);
+  if (input.invoiceDate < openingDate) {
     throw new Error("Supplier invoice date cannot be earlier than the Retail inventory opening date");
   }
   const invoiceReceipts = await tx

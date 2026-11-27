@@ -1,17 +1,21 @@
 // Extracted from ./centralPaymentReceiptLifecycleRoute.ts
 import { logger } from "../../lib/logger";
-import type { BuildPaymentReceiptPostingInput } from "../../services/accounting/paymentReceiptPosting";
+import type {
+  BuildPaymentReceiptPostingInput,
+  PaymentReceiptVoucherType,
+} from "../../services/accounting/paymentReceiptPosting";
 import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
 
 type PaymentReceiptAccount = Pick<
   BuildPaymentReceiptPostingInput,
-  "paymentAccountId" | "paymentAccountType" | "voucherType" | "voucherDate"
+  "paymentAccountId" | "paymentAccountType" | "voucherDate"
 >;
 
 export async function paymentReceiptWhatsAppPrompt(
   companyId: number,
   voucherId: number,
   body: PaymentReceiptAccount,
+  voucherType: PaymentReceiptVoucherType,
   operation: "create" | "update"
 ): ReturnType<typeof checkAccountWhatsAppRule> {
   try {
@@ -19,7 +23,7 @@ export async function paymentReceiptWhatsAppPrompt(
       companyId,
       accountId: Number(body.paymentAccountId),
       accountType: String(body.paymentAccountType),
-      voucherType: body.voucherType,
+      voucherType,
       voucherDate: body.voucherDate,
     });
   } catch (error: unknown) {

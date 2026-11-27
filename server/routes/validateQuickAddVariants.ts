@@ -83,6 +83,7 @@ export function productCodeFor(brandName: string, name: string, suffix = "") {
 
 export const labelRequestSchema = z.object({
   layout: z.enum(RETAIL_LABEL_LAYOUTS),
+  includeBarcodeSvg: z.boolean().optional(),
   items: z
     .array(
       z.object({
@@ -100,6 +101,7 @@ export async function loadLabelRows(companyId: number, variantIds: number[]) {
       variantId: retailProductVariants.id,
       productId: retailProducts.id,
       name: retailProducts.name,
+      category: retailProducts.category,
       brand: retailBrands.name,
       color: retailProductVariants.color,
       size: retailProductVariants.size,

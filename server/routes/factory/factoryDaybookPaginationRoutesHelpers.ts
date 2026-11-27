@@ -5,6 +5,7 @@ import { db } from "../../db";
 import { factoryBaleProducts, factoryBales, factoryUserProfiles } from "@shared/schema";
 import { parseMoneyInput, toMoney } from "../../lib/money";
 import { parsePositiveInt } from "../../lib/listPagination";
+import { getClientDate } from "../../lib/dateUtils";
 
 const MAX_PAGE_SIZE = 250;
 const DEFAULT_PAGE_SIZE = 100;
@@ -44,7 +45,8 @@ type BaleStockDaybookRow = {
 };
 
 async function deriveBaleStockEntryAmounts(rows: BaleStockDaybookRow[], companyId: number): Promise<void> {
-  const baleRows = rows.filter((row) => row.txType === "BALE_STOCK_ENTRY" && row.metaJson);
+  // Live synthetic production rows already contain exact per-bale prices.
+  const baleRows = rows.filter((row) => row.id > 0 && row.txType === "BALE_STOCK_ENTRY" && row.metaJson);
   if (baleRows.length === 0) return;
 
   const baleIdToRows = new Map();
@@ -148,7 +150,7 @@ export async function factoryDaybookRequestStep1(req: Request, res: Response) {
   let startDate = normalizeDateFilter(req.query.startDate);
   let endDate = normalizeDateFilter(req.query.endDate);
   if (req.query.startDate === undefined && req.query.endDate === undefined) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getClientDate(req);
     startDate = today;
     endDate = today;
   }

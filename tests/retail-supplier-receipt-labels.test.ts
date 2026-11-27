@@ -70,3 +70,15 @@ describe("supplier receipt barcode labels", () => {
     expect(() => planRetailReceiptLabelJob(targets, { 101: 650 }, new Set([101]), 501)).toThrow();
   });
 });
+
+describe("standard bulk barcode batches", () => {
+  it("keeps all physical copies across bounded batches without requiring receipt metadata", () => {
+    const variants = [{ variantId: 1 }, { variantId: 2 }];
+    const selected = new Set([1, 2]);
+    const first = planRetailReceiptLabelJob(variants, { 1: 520, 2: 4 }, selected);
+    expect(first).toEqual([{ variantId: 1, copies: 500 }]);
+    expect(planRetailReceiptLabelJob(variants, { 1: 20, 2: 4 }, selected)).toEqual([
+      { variantId: 1, copies: 20 }, { variantId: 2, copies: 4 },
+    ]);
+  });
+});

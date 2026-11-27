@@ -96,9 +96,10 @@ export function useStockEntryHistoryModel({
     },
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
     enabled: Boolean(selectedCompany?.id) && dateRangeValid,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   useEffect(() => {
@@ -117,11 +118,8 @@ export function useStockEntryHistoryModel({
   const firstPage = historyPages?.pages[0];
   const groups: GroupRow[] = useMemo(() => historyPages?.pages.flatMap((page) => page.items) ?? [], [historyPages]);
   const allBales = useMemo(() => groups.flatMap((group) => group.bales ?? []), [groups]);
-  const totalBales = useMemo(() => groups.reduce((sum, group) => sum + group.baleCount, 0), [groups]);
-  const totalWeight = useMemo(
-    () => groups.reduce((sum, group) => sum + parseFloat(group.totalWeight || "0"), 0),
-    [groups]
-  );
+  const totalBales = firstPage?.totalBales ?? 0;
+  const totalWeight = firstPage?.totalWeight ?? 0;
 
   const { data: workers = [] } = useQuery<StockEntryWorker[]>({
     queryKey: companyQueryKey("/api/factory/workers?profile=picker", selectedCompany?.id),
@@ -166,9 +164,10 @@ export function useStockEntryHistoryModel({
       const groupParams = new URLSearchParams();
       groupParams.set("startDate", group.stockEntryDate);
       groupParams.set("endDate", group.stockEntryDate);
-      if (group.workerId) groupParams.set("workerId", String(group.workerId));
-      if (group.productId) groupParams.set("productId", String(group.productId));
-      if (group.erpLocationId) groupParams.set("locationId", String(group.erpLocationId));
+      groupParams.set("scopeDate", "1");
+      groupParams.set("workerId", String(group.workerId ?? "null"));
+      groupParams.set("productId", String(group.productId ?? "null"));
+      groupParams.set("locationId", String(group.erpLocationId ?? "null"));
       if (debouncedSearch.trim()) groupParams.set("search", debouncedSearch.trim());
 
       return {
@@ -179,8 +178,8 @@ export function useStockEntryHistoryModel({
         ),
         queryFn: (): Promise<BaleDetail[]> =>
           fetchAllStockEntryHistoryPages(groupParams).then((rows) => rows.flatMap((item) => item.bales ?? [])),
-        staleTime: 5 * 60 * 1000,
-        refetchOnWindowFocus: false,
+        staleTime: 0,
+        refetchOnWindowFocus: true,
         enabled: useLite && Boolean(selectedCompany?.id),
       };
     }),

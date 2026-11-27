@@ -137,12 +137,7 @@ export function ContainerFormBody({
               setFormData((f) => ({
                 ...f,
                 commissionSupplierId: newBroker,
-                supplierId: (() => {
-                  if (!newBroker || !f.supplierId) return f.supplierId;
-                  const sup = activeSuppliers.find((s) => s.id === parseInt(f.supplierId));
-                  if (sup?.parentId && sup.parentId !== parseInt(newBroker)) return "";
-                  return f.supplierId;
-                })(),
+                commissionAccountId: newBroker === f.commissionSupplierId ? f.commissionAccountId : "",
               }));
             }}
           >
@@ -163,7 +158,22 @@ export function ContainerFormBody({
           <Label>Purchase Supplier</Label>
           <Select
             value={formData.supplierId || "__none__"}
-            onValueChange={(val) => setFormData((f) => ({ ...f, supplierId: val === "__none__" ? "" : val }))}
+            onValueChange={(val) => {
+              const supplierId = val === "__none__" ? "" : val;
+              const supplier = activeSuppliers.find((s) => String(s.id) === supplierId);
+              const commissionSupplierId = supplier?.parentId ? String(supplier.parentId) : "";
+              setFormData((f) =>
+                supplierId === f.supplierId
+                  ? f
+                  : {
+                      ...f,
+                      supplierId,
+                      commissionSupplierId,
+                      commissionAccountId:
+                        commissionSupplierId === f.commissionSupplierId ? f.commissionAccountId : "",
+                    }
+              );
+            }}
           >
             <SelectTrigger data-testid="select-container-supplier">
               <SelectValue placeholder="Select supplier..." />
@@ -180,7 +190,7 @@ export function ContainerFormBody({
           </Select>
           {formData.commissionSupplierId && (
             <p className="text-xs text-muted-foreground mt-1">
-              Showing suppliers linked to broker + standalone suppliers
+              Changing the purchase supplier selects its linked broker automatically. You may override the commission recipient.
             </p>
           )}
         </div>
@@ -201,7 +211,7 @@ export function ContainerFormBody({
                 {activeSuppliers.find((s) => s.id === selectedSupplier?.parentId)?.name ??
                   `Broker #${selectedSupplier?.parentId}`}
               </strong>
-              , not the selected broker.
+              . Commission will be assigned to the explicitly selected recipient.
             </span>
           </div>
         )}

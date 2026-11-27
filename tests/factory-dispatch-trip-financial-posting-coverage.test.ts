@@ -238,6 +238,105 @@ describe("trip financial finalization", () => {
 });
 
 describe("trip financial reversal", () => {
+  it.each([false, true])(
+    "deletes a reversed, reopened trip without changing accounting (scans removed: %s)",
+    async (removeScans) => {
+      await withFactoryWorld(async (w) => {
+        const { orderId, bales } = await loadingWithBales(w, ["40.00"]);
+        const { dispatchId } = await postedTrip(w, orderId, [bales[0].reference]);
+        const url = `${dispatchBase(orderId)}/${dispatchId}`;
+        const reversed = await reverse(w, orderId, dispatchId, "Customer cancelled this truck before departure");
+        expect(reversed.status).toBe(200);
+        expect(reversed.body.status).toBe("REVERSED");
+        expect(
+          (await w.agent.post(`${url}/reopen`).send({ reason: "Reopen the reversed truck for deletion" })).status
+        ).toBe(200);
+        if (removeScans) {
+          await w.q(
+            `UPDATE factory_loading_dispatch_scans SET removed_at = now(), removal_reason = 'Corrected scan' WHERE dispatch_id = $1`,
+            [dispatchId]
+          );
+        }
+
+        const preserved = () =>
+          Promise.all([
+            w.q(`SELECT * FROM factory_dispatch_trip_financials WHERE dispatch_id = $1 ORDER BY id`, [dispatchId]),
+            w.q(`SELECT * FROM factory_dispatch_trip_postings WHERE dispatch_id = $1 ORDER BY id`, [dispatchId]),
+            w.q(`SELECT * FROM factory_dispatch_trip_financial_bales WHERE dispatch_id = $1 ORDER BY id`, [dispatchId]),
+            w.q(`SELECT * FROM factory_loading_dispatch_closure_history WHERE dispatch_id = $1 ORDER BY id`, [
+              dispatchId,
+            ]),
+            w.q(`SELECT * FROM vouchers WHERE company_id = $1 ORDER BY id`, [w.companyId]),
+            w.q(
+              `SELECT e.* FROM voucher_entries e JOIN vouchers v ON v.id = e.voucher_id WHERE v.company_id = $1 ORDER BY e.id`,
+              [w.companyId]
+            ),
+            w.q(`SELECT * FROM customer_orders WHERE id = $1`, [orderId]),
+            w.q(`SELECT * FROM customer_order_bales WHERE order_id = $1 ORDER BY id`, [orderId]),
+            w.q(`SELECT * FROM factory_bales WHERE company_id = $1 ORDER BY id`, [w.companyId]),
+          ]);
+        const before = await preserved();
+        expect(before[0][0].status).toBe("REVERSED");
+        expect(before[1].map((p) => p.kind)).toEqual(["POST", "REVERSAL"]);
+        expect(before[4]).toHaveLength(2);
+
+        const removed = await w.agent.post(`${url}/cancel`).send({ reason: "Delete this reversed truck" });
+        expect(removed.status).toBe(200);
+        expect(removed.body).toEqual({ success: true, removedScans: removeScans ? 0 : 1 });
+        expect(await preserved()).toEqual(before);
+        expect((await w.q(`SELECT status FROM factory_loading_dispatches WHERE id = $1`, [dispatchId]))[0].status).toBe(
+          "CANCELLED"
+        );
+        expect((await w.agent.get(dispatchBase(orderId))).body.dispatches).toEqual([]);
+        expect((await w.agent.get(url)).status).toBe(404);
+        const events = await w.q(
+          `SELECT event_data FROM factory_loading_dispatch_events WHERE dispatch_id = $1 AND event_type = 'DISPATCH_CANCELLED'`,
+          [dispatchId]
+        );
+        expect(events).toHaveLength(1);
+        expect(events[0].event_data.reason).toBe("Delete this reversed truck");
+      });
+    }
+  );
+
+  it.each(["POSTED", "CONSOLIDATED"])(
+    "still refuses deletion with %s finances even if the physical trip was reopened",
+    async (status) => {
+      await withFactoryWorld(async (w) => {
+        const { orderId, bales } = await loadingWithBales(w, ["40.00"]);
+        const { dispatchId } = await postedTrip(w, orderId, [bales[0].reference]);
+        await w.q(`UPDATE factory_dispatch_trip_financials SET status = 'REVERSED' WHERE dispatch_id = $1`, [
+          dispatchId,
+        ]);
+        await w.q(
+          `UPDATE factory_loading_dispatch_closure_history SET reopened_at = now(), reopen_reason = 'Inconsistent legacy reopen' WHERE dispatch_id = $1`,
+          [dispatchId]
+        );
+        await w.q(`UPDATE factory_loading_dispatches SET status = 'OPEN' WHERE id = $1`, [dispatchId]);
+        await w.q(`UPDATE factory_dispatch_trip_financials SET status = $2 WHERE dispatch_id = $1`, [
+          dispatchId,
+          status,
+        ]);
+        const before = await tripVouchers(w);
+
+        const refused = await w.agent
+          .post(`${dispatchBase(orderId)}/${dispatchId}/cancel`)
+          .send({ reason: "Delete without a reversal" });
+        expect(refused.status).toBe(409);
+        expect(refused.body.message).toMatch(/financial records/);
+        expect(await tripVouchers(w)).toEqual(before);
+        expect((await w.q(`SELECT status FROM factory_loading_dispatches WHERE id = $1`, [dispatchId]))[0].status).toBe(
+          "OPEN"
+        );
+        expect(
+          await w.q(`SELECT id FROM factory_loading_dispatch_scans WHERE dispatch_id = $1 AND removed_at IS NULL`, [
+            dispatchId,
+          ])
+        ).toHaveLength(1);
+      });
+    }
+  );
+
   it("mirrors every posted voucher once, records the reversal and allows a later re-post", async () => {
     await withFactoryWorld(async (w) => {
       const { orderId, bales } = await loadingWithBales(w, ["40.00"]);

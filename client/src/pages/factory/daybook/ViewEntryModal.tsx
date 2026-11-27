@@ -129,7 +129,8 @@ export function ViewEntryModal({
       const key = b.productName || b.ref || "Unknown";
       if (!acc[key]) acc[key] = { count: 0, totalAmount: 0 };
       acc[key].count += 1;
-      acc[key].totalAmount += amtPerBale;
+      const price = b.productionPrice == null ? NaN : Number(b.productionPrice);
+      acc[key].totalAmount += Number.isFinite(price) ? price : amtPerBale;
       return acc;
     }, {});
     const sortedGroups = Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));

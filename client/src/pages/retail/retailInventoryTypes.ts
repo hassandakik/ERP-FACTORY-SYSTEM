@@ -1,3 +1,5 @@
+export type RetailPhotoStatus = "all" | "with" | "without";
+
 export const NO_BRAND = "Other / No Brand";
 export const MAX_PRODUCT_IMAGES = 8;
 export const MAX_VARIANT_IMAGES = 4;
@@ -135,8 +137,8 @@ export const blankDraft = (): ProductDraft => ({
   variants: [blankVariant()],
 });
 
-export async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: "include" });
+export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { credentials: "include", signal });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message || `Request failed (${response.status})`);

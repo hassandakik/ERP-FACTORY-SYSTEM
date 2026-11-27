@@ -9,6 +9,7 @@ import { usePhoneSheet } from "./phone-sheet";
 type TableProps = React.TableHTMLAttributes<HTMLTableElement> & {
   wrapperClassName?: string;
   scrollLabel?: string;
+  historyScrollKey?: string;
   scrollDescription?: string;
   minimumWidth?: string;
   /** Optional ref to the actual scroll-region wrapper, used by bounded large-list rendering. */
@@ -34,12 +35,18 @@ type TableProps = React.TableHTMLAttributes<HTMLTableElement> & {
   density?: TableDensity;
 };
 
+function assignRef<T>(target: React.Ref<T> | undefined, node: T | null): void {
+  if (typeof target === "function") target(node);
+  else if (target) (target as React.MutableRefObject<T | null>).current = node;
+}
+
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
   (
     {
       className,
       wrapperClassName,
       scrollLabel = "Scrollable data table",
+      historyScrollKey,
       scrollDescription,
       minimumWidth,
       scrollRef,
@@ -57,8 +64,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     const setTableRef = React.useCallback(
       (node: HTMLTableElement | null) => {
         setCardTable(node);
-        if (typeof ref === "function") ref(node);
-        else if (ref) ref.current = node;
+        assignRef(ref, node);
       },
       [ref, setCardTable]
     );
@@ -77,8 +83,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     const setWrapperRef = React.useCallback(
       (node: HTMLDivElement | null) => {
         wrapperRef.current = node;
-        if (typeof scrollRef === "function") scrollRef(node);
-        else if (scrollRef) scrollRef.current = node;
+        assignRef(scrollRef, node);
       },
       [scrollRef]
     );
@@ -141,6 +146,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         tabIndex={cards ? undefined : 0}
         data-horizontal-scroll="true"
         data-table-scroll-region="true"
+        data-history-scroll-region={historyScrollKey}
         data-table-density={density}
         data-mobile-cards={cards ? "true" : undefined}
         data-scroll-mode={scrollMode}

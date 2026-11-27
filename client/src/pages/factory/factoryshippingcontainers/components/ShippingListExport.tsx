@@ -17,13 +17,14 @@ const COLUMNS: { id: ShippingColId; column: RowsExportColumn<DisplayRow> }[] = [
     column: { header: "Finalized", value: (r) => (r.finalizedDate ? fmtDate(r.finalizedDate) : "Not finalized") },
   },
   { id: "shippingCo", column: { header: "Shipping Co.", value: (r) => r.shippingCompany } },
-  { id: "documents", column: { header: "Documents", value: (r) => r.documentCount, type: "number" } },
+  { id: "documents", column: { header: "Documents", value: (r) => r.documentCount, type: "count" } },
   {
     id: "containerCost",
     column: {
       header: "Container Cost (USD)",
       value: (r) => (r.grandTotal ? Number(r.grandTotal) : null),
-      type: "number",
+      type: "money",
+      numberFormatOptions: { currencyCode: "USD" },
     },
   },
   { id: "ciNumber", column: { header: "CI No.", value: (r) => r.ciNumber } },

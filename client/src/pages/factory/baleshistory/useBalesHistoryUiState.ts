@@ -1,3 +1,4 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useBalesHistoryDataModel.ts
 import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +18,8 @@ import { useBalesHistoryDateKeyboard } from "./pagePolicies";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { BaleRow, BalesPage } from "./useBalesHistoryModelTypes";
 
+const useView = scopedHistoryViewState("factory-bale-history");
+
 export function useBalesHistoryUiState() {
   const { selectedCompany } = useCompany();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
@@ -27,10 +30,10 @@ export function useBalesHistoryUiState() {
   const [exportLoading, setExportLoading] = useState(false);
   const { colors: designColors } = useLabelDesignColors();
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useView("searchTerm", "");
   const [batchFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [statusFilter, setStatusFilter] = useView("statusFilter", "all");
+  const [dateFilter, setDateFilter] = useView("dateFilter", () => new Date().toLocaleDateString("en-CA"));
   const [currentPage, setCurrentPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
@@ -42,7 +45,7 @@ export function useBalesHistoryUiState() {
   const [pendingReprintLabels, setPendingReprintLabels] = useState<LabelData[] | null>(null);
   const [repackConfirm, setRepackConfirm] = useState<BaleRow | null>(null);
   const [returnToStockBale, setReturnToStockBale] = useState<BaleRow | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const [expandedGroups, setExpandedGroups] = useView("expandedGroups", new Set<string>());
   const nameInputRef = useRef<HTMLInputElement>(null);
   const reimportFileRef = useRef<HTMLInputElement>(null);
   const namesFileRef = useRef<HTMLInputElement>(null);

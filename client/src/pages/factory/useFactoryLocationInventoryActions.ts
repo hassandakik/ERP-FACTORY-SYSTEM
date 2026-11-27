@@ -200,7 +200,7 @@ export function useFactoryLocationInventoryActions({
     setSelections(new Map());
   };
 
-  useEscapeBack(selectedLocation ? handleBackToLocations : null);
+  useEscapeBack(selectedLocation ? handleBackToLocations : null, { priority: "layer" });
 
   const toggleProformaMode = useCallback(() => {
     if (proformaMode) {

@@ -9,9 +9,20 @@ import { pool } from "../../db";
 // Peak RAM = ExcelJS workbook + one dataset, instead of all datasets at once.
 // ─────────────────────────────────────────────────────────────────────────────
 
+const numericColumnsByRows = new WeakMap<object, ReadonlySet<string>>();
+
+export function numericColumnsForRows(rows: readonly unknown[]): ReadonlySet<string> | undefined {
+  return numericColumnsByRows.get(rows);
+}
+
 export async function qStream(sql: string, params: readonly string[] = []) {
   try {
     const r = await pool.query(sql, params.length ? [...params] : undefined);
+    // PostgreSQL NUMERIC/DECIMAL OID 1700 is authoritative; text codes and bigint IDs stay untouched.
+    numericColumnsByRows.set(
+      r.rows,
+      new Set((r.fields ?? []).filter((field) => field.dataTypeID === 1700).map((field) => field.name))
+    );
     return r.rows;
   } catch (err: unknown) {
     logger.warn(`[ExportStream] Query warning: ${getErrorMessage(err)}`);

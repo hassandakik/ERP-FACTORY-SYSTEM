@@ -179,7 +179,7 @@ describe("validateSpExcelImport", () => {
     });
   });
 
-  it("applies the Fresh Start rules: no supplier, the fixed source name, mapped unique items, at most 100 lines", async () => {
+  it("applies the Fresh Start rules: no supplier, the fixed source name, mapped items, at most 100 lines", async () => {
     await withWorld(async (w) => {
       const refused = await validateSpExcelImport(
         w.companyId,
@@ -199,7 +199,6 @@ describe("validateSpExcelImport", () => {
         "Fresh Start FZE imports cannot be linked to a supplier account.",
         "Fresh Start FZE is the required internal container source.",
         "1 Excel item line(s) have no matching GC-LSHI stock item. Add or map stock items before importing into Golden Coast Phase 8.",
-        "Golden Coast Phase 8 requires each stock item only once in a container. Consolidate duplicate item rows.",
       ]);
 
       const many = Array.from({ length: 101 }, () => ({
@@ -219,7 +218,14 @@ describe("validateSpExcelImport", () => {
 
       const ok = await validateSpExcelImport(
         w.companyId,
-        valid(w, { supplierId: "", supplierName: "Fresh Start FZE" }),
+        valid(w, {
+          supplierId: "",
+          supplierName: "Fresh Start FZE",
+          lines: [
+            { articleCode: "A", qty: 10, unitRateUsd: 10, stockItemId: w.itemA },
+            { articleCode: "A", qty: 5, unitRateUsd: 16, stockItemId: w.itemA },
+          ],
+        }),
         undefined,
         true,
         true

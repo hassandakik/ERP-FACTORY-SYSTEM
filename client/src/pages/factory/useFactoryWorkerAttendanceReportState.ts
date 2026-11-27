@@ -1,10 +1,13 @@
 // Extracted from ./FactoryWorkerAttendanceReportSection.tsx
+import { useMemo, useState } from "react";
+import { scopeAttendanceReport } from "./factoryworkerattendancereport/workerScope";
 import {
   useFactoryWorkerAttendanceReportModel,
   useFactoryWorkerAttendanceReportStats,
 } from "./useFactoryWorkerAttendanceReportModel";
 
 export function useFactoryWorkerAttendanceReportState() {
+  const [showInactive, setShowInactive] = useState(false);
   const {
     approvalDates,
     approvalOpen,
@@ -37,6 +40,8 @@ export function useFactoryWorkerAttendanceReportState() {
     setMode,
     setPending,
   } = useFactoryWorkerAttendanceReportModel();
+  const inactiveCount = data?.workers.filter((worker) => worker.active === false).length ?? 0;
+  const scopedData = useMemo(() => scopeAttendanceReport(data, showInactive), [data, showInactive]);
   const {
     absentCount,
     filteredWorkers,
@@ -46,7 +51,14 @@ export function useFactoryWorkerAttendanceReportState() {
     rangeLabel,
     salaryKpi,
     sortedWorkers,
-  } = useFactoryWorkerAttendanceReportStats({ customEnd, customStart, data, filter, hideFullAbsent, mode });
+  } = useFactoryWorkerAttendanceReportStats({
+    customEnd,
+    customStart,
+    data: scopedData,
+    filter,
+    hideFullAbsent,
+    mode,
+  });
   return {
     absentCount,
     approvalDates,
@@ -55,7 +67,7 @@ export function useFactoryWorkerAttendanceReportState() {
     customEnd,
     customStart,
     cycleCell,
-    data,
+    data: scopedData,
     dateRangeError,
     editMode,
     effectiveStatus,
@@ -66,6 +78,7 @@ export function useFactoryWorkerAttendanceReportState() {
     fullyAbsentCount,
     handleApprovalOpenChange,
     hideFullAbsent,
+    inactiveCount,
     isError,
     isLoading,
     mode,
@@ -85,6 +98,8 @@ export function useFactoryWorkerAttendanceReportState() {
     setHideFullAbsent,
     setMode,
     setPending,
+    setShowInactive,
+    showInactive,
     sortedWorkers,
   };
 }

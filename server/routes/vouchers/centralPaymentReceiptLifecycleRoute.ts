@@ -243,7 +243,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
       };
     });
 
-    const whatsapp = await paymentReceiptWhatsAppPrompt(companyId, voucherId, body, "update");
+    const whatsapp = await paymentReceiptWhatsAppPrompt(companyId, voucherId, body, body.voucherType, "update");
 
     logger.info("central Payment/Receipt update succeeded", {
       module: "vouchers",

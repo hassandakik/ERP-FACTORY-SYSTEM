@@ -75,6 +75,31 @@ describe("Phase 5 operational workbook adapter", () => {
     expect(reopened.getWorksheet("Stock")!.getCell("C6").value).toBe(24.5);
   });
 
+  it("passes explicit per-field precision and currency metadata to the workbook", () => {
+    const rows = [{ Code: "001278", Weight: 650, Amount: 125.5, FX: 1.123456 }];
+    const columns = columnsFromOperationalRows(rows, {
+      types: { Code: "text", Weight: "decimal", Amount: "money", FX: "decimal" },
+      formats: {
+        Weight: { numberFormat: "weight" },
+        Amount: { numberFormatOptions: { currencyCode: "EUR" } },
+        FX: { numberFormat: "exchange-rate", numberFormatOptions: { minimumFractionDigits: 6 } },
+      },
+    });
+    const { workbook } = buildUniversalExcelWorkbook({
+      schemaVersion: 1,
+      mode: "report",
+      title: "Stock",
+      currencyCode: "USD",
+      sheets: [{ kind: "table", name: "Stock", columns, rows }],
+    });
+    const ws = workbook.getWorksheet("Stock")!;
+    expect(ws.getCell("A6").value).toBe("001278");
+    expect(ws.getCell("B6").numFmt).toContain("0.0##");
+    expect(ws.getCell("C6").numFmt).toContain('"€"');
+    expect(ws.getCell("C6").value).toBe(125.5);
+    expect(ws.getCell("D6").numFmt).toContain("0.000000##");
+  });
+
   it("sends a branded report specification with exact filename, rows and filters", async () => {
     const rows = [{ Code: "C1", Amount: 2.5 }];
     await exportOperationalWorkbook({

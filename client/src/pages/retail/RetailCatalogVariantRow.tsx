@@ -1,5 +1,7 @@
 // Extracted from ./RetailCatalogList.tsx: one size/color row of a style card.
-import { Archive, ArchiveRestore, Printer } from "lucide-react";
+import { Archive, ArchiveRestore, Printer, Trash2 } from "lucide-react";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { RetailQuickPhotoButton } from "./RetailQuickPhotoButton";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -69,6 +71,16 @@ export function RetailVariantRow({
   selected: boolean;
   onToggle: (variantId: number) => void;
 }) {
+  const role = useOptionalCompany()?.selectedCompany?.role;
+  const deleteDisabledReason = changeDisabledReason ?? (
+    !["Admin", "Owner", "Developer"].includes(role ?? "")
+      ? "Only an administrator, owner or developer can delete supplier stock."
+      : !variant.active
+        ? "Restore this archived variant before deleting supplier stock."
+        : variant.quantity <= 0
+          ? "No stock available to remove and credit the supplier."
+          : null
+  );
   // Exact-variant photos come first; generic style photos follow.
   // Never add photos from other color/size variants here.
   const images = [...(variant.imageUrls ?? []), ...(product.imageUrls ?? [])];
@@ -81,11 +93,14 @@ export function RetailVariantRow({
       data-testid="variant-row"
     >
       <Checkbox aria-label="Select for labels" checked={selected} onCheckedChange={() => onToggle(variant.id)} />
-      <RetailPhotoGallery
-        images={images}
-        title={`${product.name} · ${variant.color} / ${variant.size}`}
-        imageClassName="h-28 w-28 rounded-xl border border-border/70 object-cover shadow-sm sm:h-36 sm:w-36 lg:h-40 lg:w-40"
-      />
+      <div className="relative shrink-0">
+        <RetailPhotoGallery
+          images={images}
+          title={`${product.name} · ${variant.color} / ${variant.size}`}
+          imageClassName="h-28 w-28 rounded-xl border border-border/70 object-cover shadow-sm sm:h-36 sm:w-36 lg:h-40 lg:w-40"
+        />
+        <RetailQuickPhotoButton product={product} variant={variant} disabledReason={changeDisabledReason} />
+      </div>
       <div className="min-w-[150px] flex-1 space-y-2" data-no-translate>
         <div className="inline-flex rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-foreground">
           {variant.color} / {variant.size}
@@ -110,6 +125,20 @@ export function RetailVariantRow({
           onClick={() => onVariantAction("print", product, variant)}
         >
           <Printer className="h-4 w-4" />
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 gap-1.5 border-destructive/30 text-destructive hover:text-destructive"
+          aria-label="Delete item and credit supplier"
+          title={deleteDisabledReason ?? "Delete item and deduct its purchase cost from supplier balance"}
+          disabled={!!deleteDisabledReason}
+          data-testid="retail-delete-variant"
+          onClick={() => onVariantAction("delete", product, variant)}
+        >
+          <Trash2 className="h-4 w-4" />
+          Delete
         </Button>
         <VariantArchiveButton
           product={product}

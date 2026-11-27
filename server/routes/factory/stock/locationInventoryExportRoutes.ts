@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
  * factoryStockRoutes: FactoryLocationInventoryExport endpoints.
@@ -86,8 +87,8 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         applyDataRow(exRow, idx % 2 === 1, ROW_ALT);
         exRow.getCell("weightKg").numFmt = NUM_FMT;
         if (includeCost) {
-          exRow.getCell("costPerKg").numFmt = NUM_FMT;
-          exRow.getCell("totalCost").numFmt = NUM_FMT;
+          exRow.getCell("costPerKg").numFmt = usdRateFmt;
+          exRow.getCell("totalCost").numFmt = usdMoneyFmt;
         }
       });
 
@@ -147,8 +148,8 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         applyDataRow(exRow, idx % 2 === 1, ROW_WG_DETAIL_ALT_ALL);
         exRow.getCell("weightKg").numFmt = NUM_FMT;
         if (includeCost) {
-          exRow.getCell("costPerKg").numFmt = NUM_FMT;
-          exRow.getCell("totalCost").numFmt = NUM_FMT;
+          exRow.getCell("costPerKg").numFmt = usdRateFmt;
+          exRow.getCell("totalCost").numFmt = usdMoneyFmt;
         }
       });
 
@@ -174,7 +175,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: TOTAL_BG_ALL } };
         });
         gtr.getCell("weightKg").numFmt = NUM_FMT;
-        if (includeCost) gtr.getCell("totalCost").numFmt = NUM_FMT;
+        if (includeCost) gtr.getCell("totalCost").numFmt = usdMoneyFmt;
       }
 
       garbageDetailSheetAll.autoFilter = {
@@ -202,3 +203,6 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
     }
   });
 }
+
+const usdRateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
+const usdMoneyFmt = excelNumberFormat("money", { currencyCode: "USD" });

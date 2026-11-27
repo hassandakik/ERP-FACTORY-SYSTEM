@@ -332,4 +332,75 @@ export const reportsExportsPhase6TranslationsPart6: readonly Phase6ReportsExport
     ar: "فعّل يومًا واحدًا على الأقل من أيام الأسبوع",
     fr: "Activez au moins un jour de la semaine",
   },
+  // Excel numeric export validation (PR #3449).
+  {
+    en: "Invalid numeric Excel export value",
+    ar: "قيمة رقمية غير صالحة لتصدير Excel",
+    fr: "Valeur numérique non valide pour l’export Excel",
+  },
+  {
+    en: "Invalid agent statement amount",
+    ar: "مبلغ غير صالح في كشف حساب الوكيل",
+    fr: "Montant non valide dans le relevé de l’agent",
+  },
+  {
+    en: "Unsupported Excel number-format kind",
+    ar: "نوع تنسيق أرقام Excel غير مدعوم",
+    fr: "Type de format numérique Excel non pris en charge",
+  },
+  {
+    en: "Excel currency code is only valid for money or unit-price",
+    ar: "رمز عملة Excel صالح فقط للمبالغ النقدية أو سعر الوحدة",
+    fr: "Le code devise Excel ne s’applique qu’aux montants ou aux prix unitaires",
+  },
+  {
+    en: "Excel money format requires a currency code",
+    ar: "يتطلب تنسيق المبالغ في Excel رمز عملة",
+    fr: "Le format monétaire Excel exige un code devise",
+  },
+  {
+    en: "Invalid Excel currency code",
+    ar: "رمز عملة Excel غير صالح",
+    fr: "Code devise Excel non valide",
+  },
+  {
+    en: "Invalid Excel numeric precision",
+    ar: "دقة رقمية غير صالحة في Excel",
+    fr: "Précision numérique Excel non valide",
+  },
+  {
+    en: "Invalid Excel negative-number style",
+    ar: "تنسيق الأرقام السالبة في Excel غير صالح",
+    fr: "Format Excel des nombres négatifs non valide",
+  },
+  {
+    en: "Excel number format does not match the cell type:",
+    ar: "تنسيق أرقام Excel لا يطابق نوع الخلية:",
+    fr: "Le format numérique Excel ne correspond pas au type de cellule :",
+  },
+  {
+    en: "Excel number format options require a numeric column:",
+    ar: "تتطلب خيارات تنسيق الأرقام في Excel عمودًا رقميًا:",
+    fr: "Les options de format numérique Excel exigent une colonne numérique :",
+  },
+  {
+    en: "Row currency requires a money column:",
+    ar: "تتطلب عملة الصف عمودًا للمبالغ النقدية:",
+    fr: "La devise de ligne exige une colonne monétaire :",
+  },
+  {
+    en: "Cannot combine fixed and row currency:",
+    ar: "لا يمكن الجمع بين العملة الثابتة وعملة الصف:",
+    fr: "Impossible de combiner une devise fixe et une devise de ligne :",
+  },
+  {
+    en: "Invalid row currency configuration:",
+    ar: "إعداد عملة الصف غير صالح:",
+    fr: "Configuration de devise de ligne non valide :",
+  },
+  {
+    en: "Missing Excel row currency for",
+    ar: "عملة صف Excel مفقودة لـ",
+    fr: "Devise de ligne Excel manquante pour",
+  },
 ];

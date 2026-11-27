@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./baleOrderSheetExport.ts
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import type { Cell as ExcelCell, FillPattern } from "exceljs";
@@ -114,7 +115,7 @@ export async function writeNoPriceBaleOrderSheet({
       if (colNum === 5) cell.alignment = { horizontal: "right" };
       if (colNum === 6) cell.alignment = { horizontal: "center" };
     });
-    if (weight !== "") row.getCell(5).numFmt = "#,##0.##";
+    if (weight !== "") row.getCell(5).numFmt = excelNumberFormat("weight");
   });
 
   // ── Total row ────────────────────────────────────────────────────

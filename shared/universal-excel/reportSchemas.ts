@@ -113,8 +113,14 @@ export function buildFactoryDaybookReportColumns(
     { key: "type", header: "Type", type: "text", width: 23 },
     { key: "description", header: "Description", type: "text", width: 42 },
     { key: "currency", header: "Currency", type: "text", width: 13 },
-    { key: "amount", header: "Amount", type: "money", width: 20 },
-    { key: "amountUsd", header: "Amount (USD)", type: "money", width: 20 },
+    { key: "amount", header: "Amount", type: "money", currencyKey: "currency", width: 20 },
+    {
+      key: "amountUsd",
+      header: "Amount (USD)",
+      type: "money",
+      numberFormatOptions: { currencyCode: "USD" },
+      width: 20,
+    },
     { key: "optional", header: "Optional", type: "text", width: 12 },
   ];
   if (mode === "detailed") {
@@ -153,7 +159,7 @@ export function buildFinanceCurrencyReportColumns(
   const base: UniversalExcelColumn[] = [
     { key: "date", header: "Date", type: "date", width: 16 },
     { key: "description", header: "Description", type: "text", width: 40 },
-    { key: "totalUsd", header: "Total USD", type: "money", width: 20 },
+    { key: "totalUsd", header: "Total USD", type: "money", numberFormatOptions: { currencyCode: "USD" }, width: 20 },
   ];
   const amountColumns = buildCurrencyColumns(currencies, {
     measure: "amount",

@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { GroundScanItem, ScannedBale, StockLocation } from "./groundscan/types";
-import { loadLocalBales, LOCATION_KEY, rowToScannedBale } from "./groundscan/utils";
+import { loadLocalBales, LOCATION_KEY, rowToScannedBale, groundScanItemsForLocation } from "./groundscan/utils";
 
 export function useGroundScanState() {
   const [scanInput, setScanInput] = useState("");
@@ -33,12 +33,16 @@ export function useGroundScanState() {
     refetchInterval: visibleTabInterval(60_000),
   });
 
-  const { data: serverItems = [], isLoading } = useQuery<GroundScanItem[]>({
+  const { data: rawServerItems = [], isLoading } = useQuery<GroundScanItem[]>({
     queryKey: ["/api/factory/ground-scan-items", selectedLocationId],
-    queryFn: () =>
-      fetch(`/api/factory/ground-scan-items?locationId=${selectedLocationId}`, { credentials: "include" }).then((r) =>
-        r.json()
-      ),
+    queryFn: async () => {
+      const response = await fetch(`/api/factory/ground-scan-items?locationId=${encodeURIComponent(selectedLocationId)}`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Failed to load the selected Ground Scan list");
+      return response.json();
+    },
     staleTime: 10_000,
     // Realtime invalidation updates immediately after writes; polling catches
     // cross-system mutations and reconnects without refreshing the page itself.
@@ -47,6 +51,7 @@ export function useGroundScanState() {
     refetchIntervalInBackground: false,
   });
 
+  const serverItems = groundScanItemsForLocation(rawServerItems, selectedLocationId);
   const scannedBales: ScannedBale[] = serverItems.map(rowToScannedBale);
   const totalWeight = scannedBales.reduce((s, b) => s + b.weightKg, 0);
 
@@ -59,15 +64,8 @@ export function useGroundScanState() {
     localStorage.setItem(LOCATION_KEY, selectedLocationId);
   }, [selectedLocationId]);
 
-  useEffect(() => {
-    if (!stockLocations) return;
-    // Never silently change an "All locations" verification into a single
-    // location; doing so hides historical unassigned scans and inflates missing.
-    if (selectedLocationId !== "all") {
-      const valid = stockLocations.some((l) => String(l.id) === selectedLocationId);
-      if (!valid) setSelectedLocationId("all");
-    }
-  }, [selectedLocationId, stockLocations]);
+  // A location disappearing from the available-stock list must never redirect
+  // a scanner into the independent All locations list.
 
   const invalidate = () =>
     queryClient.invalidateQueries(
@@ -128,7 +126,10 @@ export function GroundScanSection({
   selectedLocationId,
   setSelectedLocationId,
   stockLocations,
-}: Pick<ReturnType<typeof useGroundScanState>, "selectedLocationId" | "setSelectedLocationId" | "stockLocations">) {
+  busy,
+}: Pick<ReturnType<typeof useGroundScanState>, "selectedLocationId" | "setSelectedLocationId" | "stockLocations"> & {
+  busy?: boolean;
+}) {
   return (
     <div className="ground-scan-location flex items-center gap-2 text-sm flex-wrap">
       <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -136,6 +137,7 @@ export function GroundScanSection({
       <Select
         value={selectedLocationId}
         onValueChange={setSelectedLocationId}
+        disabled={busy}
         data-testid="select-ground-scan-location"
       >
         <SelectTrigger className="w-60 max-w-full" data-testid="trigger-ground-scan-location">
@@ -143,6 +145,9 @@ export function GroundScanSection({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All locations</SelectItem>
+          {selectedLocationId !== "all" && !stockLocations?.some((loc) => String(loc.id) === selectedLocationId) && (
+            <SelectItem value={selectedLocationId}>Location {selectedLocationId}</SelectItem>
+          )}
           {(stockLocations ?? []).map((loc) => (
             <SelectItem key={loc.id} value={String(loc.id)}>
               {loc.name} ({loc.count} bales)

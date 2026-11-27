@@ -1,7 +1,7 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryOtwTrackingTab.tsx: state, queries and handlers for FactoryOtwTrackingTab.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useState } from "react";
 import { useQuery, useMutation, useQueryClient as useTQClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -19,16 +19,18 @@ import { useOtwCsvTools } from "./factoryotwtrackingtab/hooks/useOtwCsvTools";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AuthMe } from "@shared/apiTypes";
 
+const useView = scopedHistoryViewState("factory-otw");
+
 function useOtwFilterState() {
-  const [supplierFilter, setSupplierFilter] = useState<string>("all");
-  const [freightFilter, setFreightFilter] = useState<string>("all");
-  const [weightFilter, setWeightFilter] = useState<string>("all");
-  const [docsFilter, setDocsFilter] = useState<string>("all");
-  const [delayedFilter, setDelayedFilter] = useState<string>("all");
-  const [sortOrder, setSortOrder] = useState<string>("DEFAULT");
-  const [search, setSearch] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
-  const [detailedView, setDetailedView] = useState(false);
+  const [supplierFilter, setSupplierFilter] = useView<string>("supplierFilter", "all");
+  const [freightFilter, setFreightFilter] = useView<string>("freightFilter", "all");
+  const [weightFilter, setWeightFilter] = useView<string>("weightFilter", "all");
+  const [docsFilter, setDocsFilter] = useView<string>("docsFilter", "all");
+  const [delayedFilter, setDelayedFilter] = useView<string>("delayedFilter", "all");
+  const [sortOrder, setSortOrder] = useView<string>("sortOrder", "DEFAULT");
+  const [search, setSearch] = useView("search", "");
+  const [showFilters, setShowFilters] = useView("showFilters", false);
+  const [detailedView, setDetailedView] = useView("detailedView", false);
   function clearFilters() {
     setSearch("");
     setSupplierFilter("all");

@@ -7,6 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { getSheetImportCurrency, type PurchaseImportCurrency } from "@shared/poImportCurrency";
 import type { Supplier } from "@shared/schema";
 import {
   draftStorageKey,
@@ -31,11 +33,13 @@ export function useErpPOImportData() {
   const [importDate, setImportDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
   const [freightPaidBy, setFreightPaidBy] = useState<"supplier" | "parent">("supplier");
   const [freightParentAccountId, setFreightParentAccountId] = useState<string>("");
-  // A USD-base / ZMW-display company must state its invoice currency; a sheet
-  // without a Currency column is otherwise read as USD and Kwacha prices would
-  // be posted as dollars. Mali and other companies keep the sheet's labels.
-  const requiresImportCurrency = selectedCompany?.displayCurrency?.toUpperCase() === "ZMW";
-  const [importCurrency, setImportCurrency] = useState<"" | "USD" | "ZMW">("");
+  // The company assignment response does not include displayCurrency. Read
+  // the authoritative company settings already used by the currency header.
+  const { baseCurrency, displayCurrency } = useCurrencyContext();
+  const requiresImportCurrency = baseCurrency === "USD" && displayCurrency === "ZMW";
+  const [selectedImportCurrency, setImportCurrency] = useState<"" | PurchaseImportCurrency>("");
+  const sheetItems = preview?.preview.find((container) => container.containerNumber === containerNumber)?.items;
+  const importCurrency = selectedImportCurrency || getSheetImportCurrency(sheetItems ?? []);
   useEffect(() => {
     setImportCurrency("");
     setValidationResult(null);
@@ -87,7 +91,7 @@ export function useErpPOImportData() {
       importDate,
       freightPaidBy,
       freightParentAccountId,
-      importCurrency,
+      importCurrency: selectedImportCurrency,
     };
     try {
       window.sessionStorage.setItem(draftStorageKey(companyId), JSON.stringify(draft));
@@ -103,7 +107,7 @@ export function useErpPOImportData() {
     importDate,
     freightPaidBy,
     freightParentAccountId,
-    importCurrency,
+    selectedImportCurrency,
   ]);
 
   const {
@@ -151,6 +155,7 @@ export function useErpPOImportData() {
     },
     onSuccess: (data) => {
       setPreview(data);
+      setImportCurrency("");
       setPreviewCompanyId(selectedCompany?.id ?? null);
       setValidationResult(null);
       if (data.preview.length > 0) setContainerNumber(data.preview[0].containerNumber || "");

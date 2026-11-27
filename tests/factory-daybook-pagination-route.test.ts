@@ -124,6 +124,12 @@ describe("factory Daybook pagination route", () => {
     );
     const [query, values] = harness.poolQuery.mock.calls[0];
     expect(query).toContain("source integrity condition");
+    expect(query).toContain("f.tx_type <> 'BALE_STOCK_ENTRY'");
+    expect(query).toContain("UNION ALL SELECT * FROM production_rows");
+    expect(query).toContain("COALESCE(b.stock_entry_date, b.created_at::date)");
+    expect(query).toContain("DISTINCT ON (b.id)");
+    expect(query).toContain("e.event_id IS NOT NULL");
+    expect(query).toContain("pg_input_is_valid");
     expect(query).toContain("f.created_by =");
     expect(query).toContain("LEFT JOIN factory_raw_stock offload_raw_stock");
     expect(query).toContain("LEFT JOIN factory_containers offload_container");

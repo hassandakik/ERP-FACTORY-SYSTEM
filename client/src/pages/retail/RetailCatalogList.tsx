@@ -4,9 +4,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { RetailVariantRow } from "./RetailCatalogVariantRow";
-import { sortRetailVariants, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
+import { sortRetailVariants, type RetailPhotoStatus, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 
-export type RetailVariantAction = "print" | "archive" | "restore";
+export type RetailVariantAction = "print" | "archive" | "restore" | "delete";
 
 export interface RetailCatalogFilters {
   color: string;
@@ -14,6 +14,7 @@ export interface RetailCatalogFilters {
   locationId: string;
   stockStatus: string;
   showArchived: boolean;
+  photoStatus?: RetailPhotoStatus;
 }
 
 const norm = (value: string) => value.trim().toLowerCase();
@@ -38,6 +39,10 @@ export function visibleVariants(product: RetailProduct, filters: RetailCatalogFi
       if (!filters.showArchived && (!variant.active || !product.active)) return false;
       if (filters.color && norm(variant.color) !== norm(filters.color)) return false;
       if (filters.size && norm(variant.size) !== norm(filters.size)) return false;
+      // The row gallery uses exact-variant photos and shared style photos, never sibling photos.
+      const hasPhoto = [...(product.imageUrls ?? []), ...(variant.imageUrls ?? [])].some((url) => Boolean(url.trim()));
+      if (filters.photoStatus === "with" && !hasPhoto) return false;
+      if (filters.photoStatus === "without" && hasPhoto) return false;
       // Only show variants assigned to the chosen location; a different branch
       // can hold other sizes/colors of the same style.
       if (filters.locationId && !variant.stocks.some((stock) => stock.locationId === Number(filters.locationId)))

@@ -205,6 +205,57 @@ describe("Fresh Start Excel import posting", () => {
       expect(await containers(w)).toHaveLength(1);
     }));
 
+  it("imports and offloads repeated stock items at their original rates as distinct FIFO lots", () =>
+    withFactoryWorld(async (w) => {
+      const { item } = await goldenCoast(w);
+      const res = await post(
+        w,
+        body(item, {
+          invoiceTotalUsd: "1375",
+          discountPct: "0",
+          freightEstimateUsd: "0",
+          surchargeUsd: "0",
+          fumigationUsd: "0",
+          documentChargesUsd: "0",
+          lines: [
+            { stockItemId: item, articleCode: "BAG", qty: "30", unitRateUsd: "37.50" },
+            { stockItemId: item, articleCode: "BAG", qty: "20", unitRateUsd: "12.50" },
+          ],
+        })
+      );
+      expect(res.status, res.text).toBe(200);
+      const lines = res.body.lines;
+      expect(
+        lines.map((line: { qty: string; unitRateUsd: string }) => [Number(line.qty), Number(line.unitRateUsd)])
+      ).toEqual([
+        [30, 37.5],
+        [20, 12.5],
+      ]);
+      const offloadKey = `${w.tag}-OFFLOAD`;
+      const offload = await w.agent
+        .post("/api/sp/golden-coast/phase8/offload")
+        .set("X-Idempotency-Key", offloadKey)
+        .send({
+          clientRequestId: offloadKey,
+          containerId: res.body.container.id,
+          locationId: w.locationId,
+          offloadDate: "2026-09-06",
+          charges: [],
+        });
+      expect(offload.status, offload.text).toBe(200);
+      expect(Number(offload.body.offload.totalQty)).toBe(50);
+      expect(Number(offload.body.offload.totalFinalCostUsd)).toBe(1375);
+      const lots = await w.q(
+        `SELECT container_line_id, qty_in, final_unit_cost_usd FROM sp_stock_movements
+          WHERE company_id = $1 AND container_id = $2 ORDER BY container_line_id`,
+        [w.companyId, res.body.container.id]
+      );
+      expect(lots.map((lot) => [lot.container_line_id, Number(lot.qty_in), Number(lot.final_unit_cost_usd)])).toEqual([
+        [lines[0].id, 30, 37.5],
+        [lines[1].id, 20, 12.5],
+      ]);
+    }));
+
   it("reports a replayed voucher whose container document is gone as corrupt", () =>
     withFactoryWorld(async (w) => {
       const { item } = await goldenCoast(w);

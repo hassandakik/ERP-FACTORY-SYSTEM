@@ -31,6 +31,7 @@ export interface ParsedItemRow {
   rate: number;
   lineTotal: number;
   currency: string;
+  currencyExplicit: boolean;
   freight: number;
   surcharge: number;
   fumigation: number;
@@ -164,6 +165,7 @@ export async function parsePoImportSheetRows(
         continue;
       }
 
+      const sheetCurrency = columnText(row, "Currency").trim();
       itemRows.push({
         rowNum,
         poNumber: columnText(row, "PO_Number", "PO Number"),
@@ -175,7 +177,8 @@ export async function parsePoImportSheetRows(
         quantity: quantity,
         rate: rate,
         lineTotal: quantity * rate,
-        currency: columnText(row, "Currency") || "USD",
+        currency: sheetCurrency || "USD",
+        currencyExplicit: Boolean(sheetCurrency),
         freight: columnNumber(row, "Freight"),
         surcharge: columnNumber(row, "Surcharge"),
         fumigation: columnNumber(row, "Fumigation"),

@@ -1,3 +1,4 @@
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useAccountsLegacyDialogsModel.ts
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useCallback } from "react";
@@ -19,6 +20,8 @@ import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period
 import { LedgerAccount, BankAccount } from "@shared/schema";
 import { Account } from "../accounts/accountTypes";
 import { type VoucherSearchResult } from "./useAccountsLegacyModelConstants";
+
+const useView = scopedHistoryViewState("accounts-legacy");
 
 export function useAccountsLegacyDialogsState() {
   const { selectedCompany } = useCompany();
@@ -61,14 +64,15 @@ export function useAccountsLegacyDialogsState() {
           setSelectedAccount(null);
           updateUrlParams({ accountId: null, accountType: null, startDate: null, endDate: null });
         }
-      : null
+      : null,
+    { priority: "layer" }
   );
 
   // Query key includes selectedCompany?.id and periodFilter.toDate so React Query refetches
   // when company or selected end date changes, keeping list balance in sync with statement.
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>(() => {
+  const [searchTerm, setSearchTerm] = useView("searchTerm", "");
+  const [periodFilter, setPeriodFilter] = useView<PeriodFilterValue>("periodFilter", () => {
     if (urlStartDate || urlEndDate) {
       return { fromDate: urlStartDate, toDate: urlEndDate, preset: "custom" as const };
     }
@@ -82,7 +86,7 @@ export function useAccountsLegacyDialogsState() {
   const [bankToEdit, setBankToEdit] = useState<BankAccount | null>(null);
   const [pendingDelete, setPendingDelete] = useState<(() => void) | null>(null);
   const [alterSelectedAccount, setAlterSelectedAccount] = useState<Account | null>(null);
-  const [findQuery, setFindQuery] = useState("");
+  const [findQuery, setFindQuery] = useView("findQuery", "");
   const debouncedFindQuery = useDebounce(findQuery, 350);
 
   const updateUrlParams = useCallback((updates: Record<string, string | null>) => {
@@ -92,11 +96,8 @@ export function useAccountsLegacyDialogsState() {
       else params.delete(key);
     });
     const newSearch = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      newSearch ? `${window.location.pathname}?${newSearch}` : window.location.pathname
-    );
+    const nextUrl = newSearch ? `${window.location.pathname}?${newSearch}` : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
   }, []);
 
   useDateJump((date) => {
@@ -105,10 +106,10 @@ export function useAccountsLegacyDialogsState() {
     updateUrlParams({ startDate: date, endDate: date });
   });
 
-  const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
+  const [expandedParents, setExpandedParents] = useView("expandedParents", new Set<string>());
   const [selectedVoucherIds, setSelectedVoucherIds] = useState<Set<number>>(new Set());
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
-  const [showDeletedVouchers, setShowDeletedVouchers] = useState(false);
+  const [showDeletedVouchers, setShowDeletedVouchers] = useView("showDeletedVouchers", false);
   const [parentGroupOpen, setParentGroupOpen] = useState(false);
   const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);

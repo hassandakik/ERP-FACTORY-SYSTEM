@@ -50,6 +50,8 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     postingError,
     purchaseResult,
     readyForPosting,
+    recheckCatalog,
+    resolvedInvoiceReference,
     receiptLabelItems,
     receiptLabelsOpen,
     rows,
@@ -102,8 +104,8 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
           <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">
             <strong>Supplier stock import.</strong> Confirming receives additional units, posts the inventory debit and
             supplier payable credit together, then opens the barcode label dialog with one label per unit received (in
-            printable batches). The selected Retail company must have completed its inventory accounting opening before
-            importing supplier purchases.
+            printable batches). An unused Retail company can automatically initialize a zero inventory opening on its
+            first purchase today. Companies with existing stock or accounting history must apply a reviewed opening first.
           </div>
 
           <RetailSupplierImportDetailsFields
@@ -164,9 +166,10 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
               catalogPreview={catalogPreview}
               catalogChecking={catalogChecking}
               catalogFailed={catalogFailed}
+              onRecheckCatalog={() => void recheckCatalog()}
               knownSupplier={knownSupplier}
               knownLocation={knownLocation}
-              invoiceReference={invoiceReference}
+              invoiceReference={resolvedInvoiceReference}
               invoiceDate={invoiceDate}
               purchaseRecorded={Boolean(purchaseResult)}
               showProblemsOnly={showProblemsOnly}
@@ -258,7 +261,6 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
         open={receiptLabelsOpen}
         onOpenChange={setReceiptLabelsOpen}
         items={receiptLabelItems}
-        currency="USD"
         purpose="supplier-receipt"
       />
     </>

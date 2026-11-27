@@ -57,7 +57,8 @@ export function mergeBaleEntries(entries: DaybookEntry[]): DaybookEntry {
 
 // Expand multi-bale BALE_STOCK_ENTRY rows into one virtual row per bale so
 // each bale gets its own named row (like single-bale entries already do).
-// The cost is divided equally across bales.
+// Live rows carry the exact catalogue price per bale. Only legacy snapshots
+// without price metadata fall back to an equal allocation.
 export function expandBaleEntries(entries: DaybookEntry[]): DisplayEntry[] {
   const out: DisplayEntry[] = [];
   for (const e of entries) {
@@ -67,11 +68,12 @@ export function expandBaleEntries(entries: DaybookEntry[]): DisplayEntry[] {
         const totalAmt = parseFloat(e.amountCurrency || "0");
         const totalUsd = parseFloat(e.amountUsd || "0");
         bales.forEach((bale, i) => {
+          const price = bale.productionPrice == null ? NaN : Number(bale.productionPrice);
           out.push({
             ...e,
             metaJson: JSON.stringify({ bales: [bale] }),
-            amountCurrency: (totalAmt / bales.length).toFixed(2),
-            amountUsd: (totalUsd / bales.length).toFixed(2),
+            amountCurrency: (Number.isFinite(price) ? price : totalAmt / bales.length).toFixed(2),
+            amountUsd: (Number.isFinite(price) && e.currencyCode === "USD" ? price : totalUsd / bales.length).toFixed(2),
             _vKey: `${e.id}_b${i}`,
             _source: e,
           } as DisplayEntry);

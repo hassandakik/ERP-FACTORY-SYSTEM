@@ -137,9 +137,8 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
     () => [...PROPERTIES_PINNED_DEFAULTS, ...visibleSections.flatMap((s) => s.items)],
     [visibleSections]
   );
-  const recentItems = useRecentNav(
-    allNavItems.filter((item) => canNavigateProperties(item.url, user, selectedCompany)),
-    selectedCompany?.id
+  const recentItems = useRecentNav(allNavItems, selectedCompany?.id, (item) =>
+    canNavigateProperties(item.url, user, selectedCompany)
   );
 
   const testIdFor = (i: NavItem) => `link-properties-${i.url.split("/").pop()}`;

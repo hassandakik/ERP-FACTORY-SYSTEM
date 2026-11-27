@@ -155,12 +155,9 @@ export function parseGoldenCoastPhase8ContainerInput(input: {
   }
   if (raw.lines.length > maxLines) throw new GoldenCoastPhase8Error(`lines must contain at most ${maxLines} lines`);
 
-  const seen = new Set<number>();
   const lines = raw.lines.map((value, index): GoldenCoastPhase8ContainerLineInput => {
     const line = record(value, `lines[${index}]`);
     const stockItemId = positiveId(line.stockItemId, `lines[${index}].stockItemId`);
-    if (seen.has(stockItemId)) throw new GoldenCoastPhase8Error(`lines[${index}] repeats stock item ${stockItemId}`);
-    seen.add(stockItemId);
     const qty = decimal(line.qty, `lines[${index}].qty`);
     const unitRate = decimal(line.unitRateUsd, `lines[${index}].unitRateUsd`);
     if (!qty.gt(0) || qty.decimalPlaces() > QUANTITY_SCALE) {

@@ -1,3 +1,4 @@
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import ExcelJS from "exceljs";
 import { computeStats, fmt, type NetProfitSheetContext } from "./netProfitExcelSheetsComputeStats";
 export { computeBalancesFromEntries, computeStats, fmt, netProfitSection } from "./netProfitExcelSheetsComputeStats";
@@ -48,7 +49,7 @@ export function writeSummarySheet(
   ws.getRow(2).height = 22;
 
   // Helper: write a data row
-  const numFmt = "$#,##0";
+  const numFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
   const writeRow = (
     label: string,

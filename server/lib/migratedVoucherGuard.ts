@@ -58,6 +58,21 @@ export function isIntercompanyPairedVoucher(voucher: { sourceModule?: string | n
 }
 
 /**
+ * Shop rent payment and recognition vouchers are paired with rental payment
+ * groups and monthly ledger allocations. A standalone edit (including an
+ * optional-status change) or delete can strand the other half of the posting.
+ * Only the originating rental payment lifecycle may cancel these vouchers.
+ */
+export const RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE =
+  "This voucher is linked to a rental payment. Correct or delete it from Rentals > Payments so the linked rent accounting stays balanced.";
+
+export function isRentalWorkflowVoucher(voucher: { voucherNumber?: string | null }): boolean {
+  return /^(?:RENT|ADV-REC)-(?:\d{8}-(?:[a-z0-9-]{6}|[a-f0-9]{20})|\d{13}-[a-z0-9]+(?:-\d+)?)(?:~DEL\d+)?$/i.test(
+    voucher?.voucherNumber || ""
+  );
+}
+
+/**
  * Single check for every voucher mutation route: returns the reason a voucher
  * may not be changed, or null when it is editable. Callers must use this rather
  * than testing one protection in isolation, so a new protected class reaches
@@ -71,5 +86,6 @@ export function voucherMutationBlockReason(voucher: {
   if (isReadonlyMigratedVoucher(voucher)) return READONLY_MIGRATED_VOUCHER_MESSAGE;
   if (isGoldenCoastProgrammeVoucher(voucher)) return GOLDEN_COAST_PROGRAMME_VOUCHER_MESSAGE;
   if (isIntercompanyPairedVoucher(voucher)) return INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE;
+  if (isRentalWorkflowVoucher(voucher)) return RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE;
   return null;
 }

@@ -259,13 +259,17 @@ export function buildCurrencyColumns(
     sourceKey: options.sourceKey ?? (options.measure === "fx-rate" ? "fxRatesByCurrency" : "amountsByCurrency"),
     dimensions: currencies.map((currency) => ({ id: currency, label: currency })),
     type: options.measure === "fx-rate" ? "decimal" : "money",
-    numFmt: options.measure === "fx-rate" ? "#,##0.000000" : "#,##0.00",
+    numFmt: options.measure === "fx-rate" ? "#,##0.000000" : undefined,
     permissionTag: options.permissionTag,
     headerPrefix: options.measure === "fx-rate" ? "FX Rate (" : "Amount (",
     headerSuffix: ")",
     order: "id",
     width: 18,
-  });
+  }).map((column) =>
+    options.measure === "amount"
+      ? { ...column, numberFormatOptions: { currencyCode: decodeURIComponent(column.key.split("__")[1]) } }
+      : column
+  );
 }
 
 /** Page-specific, explicitly declared optional attributes (no key guessing). */
