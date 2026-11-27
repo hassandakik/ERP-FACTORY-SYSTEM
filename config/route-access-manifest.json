@@ -1789,7 +1789,7 @@
     {"id":"GET /api/pos/retail/transfers/workflow#1","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_pos"]},
     {"id":"POST /api/pos/retail/transfers/dispatch#1","guards":"requireAuth > requireNonPOS > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_pos"],"policies":["permissions-v2"]},
     {"id":"POST /api/pos/retail/transfers/:id/receive#1","guards":"requireAuth > requireNonPOS > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_pos"],"policies":["permissions-v2"]},
-    {"id":"GET /api/pos/retail/sales/export.csv#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
+    {"id":"GET /api/pos/retail/sales/export.csv#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos","exp_excel"]},
     {"id":"GET /api/pos/retail/customers#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"GET /api/pos/retail/customers/:id/balance#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"POST /api/pos/retail/customers#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},

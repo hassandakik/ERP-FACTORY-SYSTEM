@@ -1,5 +1,6 @@
 import { History, Search, UserRound } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
+import { useCanExportExcel } from "@/components/export/RowsExportMenu";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +38,8 @@ export default function RetailSalesHistory() {
   } = useRetailSalesHistoryState();
 
   const { exporting, exportFilteredSales } = useRetailSalesHistoryExport(submittedFilters, customer);
+  // The server requires the same Excel/CSV export permission (exp_excel) as other list exports.
+  const canExport = useCanExportExcel("retail.pos").allowed;
 
   if (!retailEnabled) return null;
 
@@ -227,13 +230,15 @@ export default function RetailSalesHistory() {
             <Button onClick={() => setSubmittedFilters({ ...filters })} data-testid="retail-history-search">
               <Search className="mr-1 h-4 w-4" /> Search
             </Button>
-            <ExportButton
-              kind="csv"
-              onClick={() => void exportFilteredSales()}
-              disabled={!submittedFilters && !customer}
-              busy={exporting}
-              data-testid="retail-history-export"
-            />
+            {canExport && (
+              <ExportButton
+                kind="csv"
+                onClick={() => void exportFilteredSales()}
+                disabled={!submittedFilters && !customer}
+                busy={exporting}
+                data-testid="retail-history-export"
+              />
+            )}
           </div>
         </CardContent>
       </Card>
