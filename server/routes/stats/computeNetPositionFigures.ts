@@ -118,7 +118,13 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   ).filter((a) => !parties.customerLedgerIds.has(a.id));
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const retailStock = await readRetailNetPositionStock(companyId, company?.companyType, toDate, accountsForClassify, accountBalances);
+  const retailStock = await readRetailNetPositionStock(
+    companyId,
+    company?.companyType,
+    toDate,
+    accountsForClassify,
+    accountBalances
+  );
   const classified = classifyNetPositionAccounts(
     retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
     accountBalances,
@@ -137,7 +143,8 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // Wave 11: the one stock valuation (stockValuation), SUM(total_value)
   // over the company's non-deleted locations, bale mirror left out;
   // negative stock does not subtract.
-  const stockOnFloor = retailStock?.value ?? (ledgerStock ? 0 : Number(await companyStockValue(db, companyId, toDate)));
+  const stockOnFloor =
+    retailStock?.value ?? (ledgerStock ? 0 : Number(await companyStockValue(db, companyId, toDate)));
   if (retailStock ? stockOnFloor !== 0 : stockOnFloor > 0) {
     forUsTotal += stockOnFloor;
     forUsAccounts.push({
