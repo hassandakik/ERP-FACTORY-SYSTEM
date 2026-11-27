@@ -47,6 +47,37 @@ describe("iOS Safari file-download lifecycle", () => {
     expect(document.body.contains(clickedAnchor)).toBe(false);
   });
 
+  it("downloads PDF exports as binary files without changing their bytes or filename", async () => {
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(bytes, {
+            headers: {
+              "Content-Type": "application/pdf",
+              "Content-Disposition": 'attachment; filename="Beira_Godown_with_cost.pdf"',
+            },
+          })
+      )
+    );
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    try {
+      await expect(
+        downloadFromUrl("/api/locations/1/inventory/pdf?includeCost=1", { fileName: "stock.pdf" })
+      ).resolves.toBe("Beira_Godown_with_cost.pdf");
+      expect(create).toHaveBeenCalledTimes(1);
+      const attachment = create.mock.calls[0][0] as Blob;
+      expect(attachment.type).toBe("application/octet-stream");
+      expect(new Uint8Array(await attachment.arrayBuffer())).toEqual(bytes);
+      expect(clickedAnchor?.download).toBe("Beira_Godown_with_cost.pdf");
+      expect(clickedAnchor?.target).toBe("");
+      expect(open).not.toHaveBeenCalled();
+    } finally {
+      open.mockRestore();
+    }
+  });
+
   it("does not revoke the file URL before Safari can consume the download", () => {
     downloadBlob(new Blob(["xlsx"]), "production.xlsx");
     expect(revoke).not.toHaveBeenCalled();

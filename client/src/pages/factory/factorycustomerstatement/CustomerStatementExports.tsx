@@ -31,14 +31,27 @@ export function CustomerStatementExports({
       <ExportButton
         kind="pdf"
         size="sm"
-        onClick={() => {
+        onClick={async () => {
           const url = `/api/factory/customers/${customerId}/statement/export-pdf${exportQuery()}`;
           if (!navigator.onLine) {
             // The PDF is built on the server; offline there is nothing to save (owner decision 11).
             toast({ title: "PDF needs a connection", variant: "destructive" });
             return;
           }
-          window.open(url, "_blank");
+          try {
+            await downloadFromUrl(url, {
+              fileName: exportFileName(`customer statement ${customerId ?? ""}`, "pdf", {
+                from: filterDateFrom || undefined,
+                to: filterDateTo || undefined,
+              }),
+            });
+          } catch (error) {
+            toast({
+              title: "Export failed",
+              description: error instanceof Error ? error.message : "Please try again.",
+              variant: "destructive",
+            });
+          }
         }}
         data-testid="button-export-pdf"
       />
