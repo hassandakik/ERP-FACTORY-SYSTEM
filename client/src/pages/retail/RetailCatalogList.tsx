@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { RetailVariantRow } from "./RetailCatalogVariantRow";
 import { sortRetailVariants, type RetailPhotoStatus, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 
-export type RetailVariantAction = "print" | "archive" | "restore";
+export type RetailVariantAction = "print" | "archive" | "restore" | "delete";
 
 export interface RetailCatalogFilters {
   color: string;
