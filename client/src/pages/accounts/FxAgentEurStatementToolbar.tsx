@@ -1,6 +1,8 @@
 // Extracted from ./FxAgentEurStatement.tsx
 import { Clock, FileDown, FileSpreadsheet, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { EurStatement } from "@/pages/accounts/fxEurStatementUrlTypes";
 import type { useFxAgentEurStatementState } from "./fxEurStatementUrl";
 import type { UseMutationResult } from "@tanstack/react-query";
@@ -26,6 +28,7 @@ export function FxAgentEurStatementToolbar({
   setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
   exportUrl: (extension: string) => string;
 }) {
+  const { toast } = useToast();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -63,7 +66,22 @@ export function FxAgentEurStatementToolbar({
         <Button
           size="sm"
           variant="outline"
-          onClick={() => window.open(exportUrl(".pdf"), "_blank")}
+          onClick={async () => {
+            try {
+              await downloadFromUrl(exportUrl(".pdf"), {
+                fileName: exportFileName("EUR statement", "pdf", {
+                  from: data.fromDate || data.activatedOn,
+                  to: data.toDate,
+                }),
+              });
+            } catch (error) {
+              toast({
+                title: "Export failed",
+                description: error instanceof Error ? error.message : "Please try again.",
+                variant: "destructive",
+              });
+            }
+          }}
           data-testid="fx-agent-export-eur-pdf"
         >
           <FileDown className="w-4 h-4 mr-1" /> EUR PDF
