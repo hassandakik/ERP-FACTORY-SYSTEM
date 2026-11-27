@@ -113,7 +113,7 @@ function formatPrice(value: number, currency?: string | null) {
   const amount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(
     value || 0
   );
-  return code === "USD" ? `${amount}` : `${amount} ${code}`;
+  return code === "USD" ? "$" + amount : `${amount} ${code}`;
 }
 
 export function RetailLabelSheet({
