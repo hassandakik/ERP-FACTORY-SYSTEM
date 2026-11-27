@@ -136,7 +136,7 @@ export async function writeRetailInventoryOpeningPlanTx(
       { ledgerAccountId: plan.inventoryAccountId, amount, narration: "Retail stock sub-ledger value at the opening" },
       { ledgerAccountId: plan.equityAccountId, amount: amount.negated(), narration: "Retail inventory opening" },
     ],
-    actor: actor,
+    actor,
     reason: "Retail inventory opening",
   });
   const [opening] = await tx
