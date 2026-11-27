@@ -10,6 +10,8 @@ async function fixture(client: PoolClient, loadedRows: number) {
   const companyId = Number(
     (await client.query("INSERT INTO companies(code,name) VALUES($1,$1) RETURNING id", [tag])).rows[0].id
   );
+  // The routed pool bypasses the normal request connection scope.
+  await client.query("SELECT set_config('app.current_company_id',$1,true)", [String(companyId)]);
   const supplierId = Number(
     (
       await client.query(
@@ -64,10 +66,12 @@ describe("ERP container deletion with imported supplier loading rows", () => {
       const other = await fixture(client, 2);
       expect(await counts(client, target.id)).toEqual({ containers: 1, loaded: 107, pos: 1, charges: 1, imports: 1 });
 
+      await client.query("SELECT set_config('app.current_company_id',$1,true)", [String(target.companyId)]);
       await deleteContainer(target.id);
       expect(await counts(client, target.id)).toEqual({ containers: 0, loaded: 0, pos: 0, charges: 0, imports: 0 });
       expect(await counts(client, other.id)).toEqual({ containers: 1, loaded: 2, pos: 1, charges: 1, imports: 1 });
 
+      await client.query("SELECT set_config('app.current_company_id',$1,true)", [String(other.companyId)]);
       const replacement = await client.query(
         "INSERT INTO containers(company_id,container_number,supplier_id,import_date) VALUES($1,$2,$3,'2026-10-07') RETURNING id",
         [other.companyId, target.tag, other.supplierId]
