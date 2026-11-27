@@ -1,5 +1,6 @@
 // Extracted from ./RetailCatalogList.tsx: one size/color row of a style card.
 import { Archive, ArchiveRestore, Printer } from "lucide-react";
+import { RetailQuickPhotoButton } from "./RetailQuickPhotoButton";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -81,11 +82,14 @@ export function RetailVariantRow({
       data-testid="variant-row"
     >
       <Checkbox aria-label="Select for labels" checked={selected} onCheckedChange={() => onToggle(variant.id)} />
-      <RetailPhotoGallery
-        images={images}
-        title={`${product.name} · ${variant.color} / ${variant.size}`}
-        imageClassName="h-28 w-28 rounded-xl border border-border/70 object-cover shadow-sm sm:h-36 sm:w-36 lg:h-40 lg:w-40"
-      />
+      <div className="relative shrink-0">
+        <RetailPhotoGallery
+          images={images}
+          title={`${product.name} · ${variant.color} / ${variant.size}`}
+          imageClassName="h-28 w-28 rounded-xl border border-border/70 object-cover shadow-sm sm:h-36 sm:w-36 lg:h-40 lg:w-40"
+        />
+        <RetailQuickPhotoButton product={product} variant={variant} disabledReason={changeDisabledReason} />
+      </div>
       <div className="min-w-[150px] flex-1 space-y-2" data-no-translate>
         <div className="inline-flex rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-foreground">
           {variant.color} / {variant.size}
