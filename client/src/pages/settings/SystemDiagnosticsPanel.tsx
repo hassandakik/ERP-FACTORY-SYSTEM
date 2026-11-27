@@ -22,7 +22,9 @@ async function fetchDiagnostics(companyId: number, signal: AbortSignal): Promise
   return report;
 }
 
-function DiagnosticEvidence({ report, copy }: { report: OperationalDiagnosticReport; copy: SystemDiagnosticsCopy }) {
+type EvidenceProps = { report: OperationalDiagnosticReport; copy: SystemDiagnosticsCopy };
+
+function DiagnosticActions({ report, copy }: EvidenceProps) {
   const { toast } = useToast();
   const json = JSON.stringify(report, null, 2);
   const copyReport = async () => {
@@ -33,6 +35,30 @@ function DiagnosticEvidence({ report, copy }: { report: OperationalDiagnosticRep
       toast({ title: copy.copyFailed, variant: "destructive" });
     }
   };
+  const downloadReport = () =>
+    downloadBlob(
+      new Blob([json], { type: "application/json" }),
+      `diagnostics-company-${report.eventScopeCompanyId}.json`
+    );
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="text-xs text-muted-foreground">
+        <span className="font-semibold">{report.status.toUpperCase()}</span> · {copy.build}: {report.buildVersion} ·{" "}
+        {report.generatedAt}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={copyReport}>
+          <Copy className="me-2 h-4 w-4" /> {copy.copy}
+        </Button>
+        <Button variant="outline" size="sm" onClick={downloadReport}>
+          <Download className="me-2 h-4 w-4" /> {copy.download}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function DiagnosticMetrics({ report, copy }: EvidenceProps) {
   const metrics = [
     [copy.errorRate, `${report.summary.serverErrorPercent}%`],
     [copy.slowRate, `${report.summary.slowRequestPercent}%`],
@@ -42,35 +68,43 @@ function DiagnosticEvidence({ report, copy }: { report: OperationalDiagnosticRep
     [copy.critical, report.summary.recentCriticalEvents],
   ];
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs text-muted-foreground">
-          <span className="font-semibold">{report.status.toUpperCase()}</span> · {copy.build}: {report.buildVersion} ·{" "}
-          {report.generatedAt}
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+      {metrics.map(([label, value]) => (
+        <div key={label} className="rounded-lg border p-3">
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="text-lg font-semibold tabular-nums">{value}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={copyReport}>
-            <Copy className="me-2 h-4 w-4" /> {copy.copy}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              downloadBlob(new Blob([json], { type: "application/json" }), `diagnostics-company-${report.eventScopeCompanyId}.json`)
-            }
-          >
-            <Download className="me-2 h-4 w-4" /> {copy.download}
-          </Button>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-        {metrics.map(([label, value]) => (
-          <div key={label} className="rounded-lg border p-3">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="text-lg font-semibold tabular-nums">{value}</p>
+      ))}
+    </div>
+  );
+}
+
+function DiagnosticIncidents({ report, copy }: EvidenceProps) {
+  return (
+    <div className="space-y-2">
+      <h4 className="font-medium">{copy.incidents}</h4>
+      {report.recentEvents.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{copy.empty}</p>
+      ) : (
+        report.recentEvents.map((event, index) => (
+          <div key={`${event.timestamp}-${index}`} className="rounded-lg border p-3 text-sm">
+            <p className="break-all font-medium">{event.code}</p>
+            <p className="text-xs text-muted-foreground">
+              {event.category} · {event.severity} · {event.timestamp}
+            </p>
+            {event.requestId && <p className="break-all font-mono text-xs">{event.requestId}</p>}
           </div>
-        ))}
-      </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+function DiagnosticEvidence({ report, copy }: EvidenceProps) {
+  return (
+    <div className="space-y-4">
+      <DiagnosticActions report={report} copy={copy} />
+      <DiagnosticMetrics report={report} copy={copy} />
       <div className="space-y-1">
         <h4 className="font-medium">{copy.alerts}</h4>
         {report.alerts.map((alert) => (
@@ -79,22 +113,7 @@ function DiagnosticEvidence({ report, copy }: { report: OperationalDiagnosticRep
           </p>
         ))}
       </div>
-      <div className="space-y-2">
-        <h4 className="font-medium">{copy.incidents}</h4>
-        {report.recentEvents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{copy.empty}</p>
-        ) : (
-          report.recentEvents.map((event, index) => (
-            <div key={`${event.timestamp}-${index}`} className="rounded-lg border p-3 text-sm">
-              <p className="break-all font-medium">{event.code}</p>
-              <p className="text-xs text-muted-foreground">
-                {event.category} · {event.severity} · {event.timestamp}
-              </p>
-              {event.requestId && <p className="break-all font-mono text-xs">{event.requestId}</p>}
-            </div>
-          ))
-        )}
-      </div>
+      <DiagnosticIncidents report={report} copy={copy} />
     </div>
   );
 }
@@ -113,14 +132,22 @@ function DiagnosticsContent({ companyId, copy }: { companyId: number; copy: Syst
       <Button variant="outline" size="sm" onClick={() => void query.refetch()} disabled={query.isFetching}>
         <RefreshCw className="me-2 h-4 w-4" /> {copy.refresh}
       </Button>
-      {query.isFetching && <p role="status" className="text-sm text-muted-foreground">{copy.loading}</p>}
-      {query.isError && <p role="alert" className="text-sm text-destructive">{copy.loadFailed}</p>}
+      {query.isFetching && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {copy.loading}
+        </p>
+      )}
+      {query.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {copy.loadFailed}
+        </p>
+      )}
       {!query.isFetching && !query.isError && query.data && <DiagnosticEvidence report={query.data} copy={copy} />}
     </div>
   );
 }
 
-export function SystemDiagnosticsPanel({ companyId }: { companyId: number | undefined }) {
+function SystemDiagnosticsPanel({ companyId }: { companyId: number | undefined }) {
   const { language } = useApplicationLanguage();
   const copy = getSystemDiagnosticsCopy(language);
   const [open, setOpen] = useState(false);
@@ -141,4 +168,8 @@ export function SystemDiagnosticsPanel({ companyId }: { companyId: number | unde
       </CardContent>
     </Card>
   );
+}
+
+export function OwnerSystemDiagnosticsPanel({ role, companyId }: { role?: string; companyId?: number }) {
+  return role === "Owner" ? <SystemDiagnosticsPanel companyId={companyId} /> : null;
 }

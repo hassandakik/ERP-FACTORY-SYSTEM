@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CleanEmptyAccountsDialog } from "./CleanEmptyAccountsDialog";
 import { ResetCompanyDataDialog } from "./SystemMaintenanceDialogs";
 import { GroupNetPositionPage } from "./GroupNetPositionPage";
-import { SystemDiagnosticsPanel } from "./SystemDiagnosticsPanel";
+import { OwnerSystemDiagnosticsPanel } from "./SystemDiagnosticsPanel";
 import { useLocation } from "wouter";
 import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard } from "./SystemToolsTabParts";
 
@@ -36,7 +36,6 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
   const [isResetDataDialogOpen, setIsResetDataDialogOpen] = useState(false);
   const [emptyAccountsOpen, setEmptyAccountsOpen] = useState(false);
   const [groupNetPositionOpen, setGroupNetPositionOpen] = useState(false);
-
   const { data: parentCompanyData } = useQuery<{ parentCompanyId: number | null }>({
     queryKey: ["/api/system/parent-company"],
     enabled: ["Admin", "Owner", "Developer"].includes(currentUser?.role || ""),
@@ -117,7 +116,6 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
       : []),
   ];
   const visibleCards = cards.filter((card) => isDev || !card.devOnly);
-
   return (
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-linear-to-br from-card via-card to-primary/10 p-5 shadow-xs sm:p-6">
@@ -169,7 +167,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
         </span>
       </div>
 
-      {currentUser?.role === "Owner" && <SystemDiagnosticsPanel companyId={selectedCompany?.id} />}
+      <OwnerSystemDiagnosticsPanel role={currentUser?.role} companyId={selectedCompany?.id} />
       <section className="space-y-4">
         <SectionHeading
           icon={Sparkles}

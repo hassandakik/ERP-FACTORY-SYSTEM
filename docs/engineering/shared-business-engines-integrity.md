@@ -31,6 +31,7 @@ Baseline: `1ad772b2c8169aaf46a9f2878b9e839dedbc8b7c` (27 November 2026).
 ```bash
 npm run audit:architecture-census
 node --test tests/shared-engine-candidates.node.test.mjs
+npx vitest run --config vitest.config.frontend.ts client/src/pages/settings/SystemDiagnosticsPanel.test.tsx
 npm run test:backend -- tests/erp-net-position-account-policy.test.ts tests/operational-diagnostic-report.test.ts tests/retail-net-position-stock.test.ts tests/stats-net-position-excel-behavior.test.ts tests/supplier-partner-net-position-inclusion.test.ts
 ```
 
