@@ -8,12 +8,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import {
-  visibleVariants,
-  variantQuantity,
-  type RetailCatalogFilters,
-  type RetailVariantAction,
-} from "./RetailCatalogList";
+import { visibleVariants, variantQuantity, type RetailCatalogFilters, type RetailVariantAction } from "./RetailCatalogList";
 import { RetailLabelPrintDialog, type RetailLabelRequestItem } from "./retailLabels";
 import { confirmAction } from "@/components/ConfirmHost";
 import {
@@ -67,18 +62,7 @@ export function useRetailInventoryState() {
 
   useEffect(() => {
     setPage(1);
-  }, [
-    debouncedSearch,
-    color,
-    size,
-    categoryKey,
-    expandedBrandKey,
-    locationId,
-    stockStatus,
-    showArchived,
-    photoStatus,
-    sort,
-  ]);
+  }, [debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, sort]);
 
   const retailEnabled = selectedCompany?.companyType === "retail";
   const companyKey = selectedCompany?.id ?? 0;
@@ -111,21 +95,7 @@ export function useRetailInventoryState() {
     selectionLoad.current = null;
     setBulkSelecting(false);
     return () => selectionLoad.current?.abort();
-  }, [
-    companyKey,
-    search,
-    debouncedSearch,
-    color,
-    size,
-    locationId,
-    categoryKey,
-    expandedBrandKey,
-    stockStatus,
-    showArchived,
-    viewAll,
-    photoStatus,
-    sort,
-  ]);
+  }, [companyKey, search, debouncedSearch, color, size, locationId, categoryKey, expandedBrandKey, stockStatus, showArchived, viewAll, photoStatus, sort]);
   const { data: brands = [] } = useQuery<Brand[]>({
     queryKey: ["retail-brands", companyKey],
     queryFn: () => getJson("/api/retail/brands"),
@@ -136,15 +106,9 @@ export function useRetailInventoryState() {
     queryFn: () => getJson("/api/locations"),
     enabled: retailEnabled,
   });
-  const {
-    data: catalogFacets,
-    isLoading: overviewLoading,
-    isError: overviewFailed,
-    refetch: refetchOverview,
-  } = useQuery<RetailCatalogFacets>({
+  const { data: catalogFacets, isLoading: overviewLoading, isError: overviewFailed, refetch: refetchOverview } = useQuery<RetailCatalogFacets>({
     queryKey: ["retail-catalog-facets", companyKey, "overview", showArchived],
-    queryFn: ({ signal }) =>
-      getJson(`/api/retail/catalog-facets?overview=1&archived=${showArchived ? "include" : "exclude"}`, signal),
+    queryFn: ({ signal }) => getJson(`/api/retail/catalog-facets?overview=1&archived=${showArchived ? "include" : "exclude"}`, signal),
     enabled: retailEnabled,
     staleTime: 60_000,
   });
@@ -184,19 +148,7 @@ export function useRetailInventoryState() {
     if (locationId) params.set("locationId", locationId);
     if (showArchived) params.set("archived", "include");
     return params.toString();
-  }, [
-    page,
-    debouncedSearch,
-    color,
-    size,
-    categoryKey,
-    expandedBrandKey,
-    locationId,
-    stockStatus,
-    showArchived,
-    photoStatus,
-    sort,
-  ]);
+  }, [page, debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, sort]);
 
   const {
     data: catalogPage,
@@ -226,15 +178,7 @@ export function useRetailInventoryState() {
     enabled: retailEnabled && productId > 0,
   });
 
-  const catalogFilters: RetailCatalogFilters = {
-    color,
-    size,
-    locationId,
-    stockStatus,
-    showArchived,
-    photoStatus,
-    search: debouncedSearch,
-  };
+  const catalogFilters: RetailCatalogFilters = { color, size, locationId, stockStatus, showArchived, photoStatus, search: debouncedSearch };
   const knownVariants = new Map<number, { product: RetailProduct; variant: RetailVariant }>();
   for (const product of [...products, ...(detailProduct ? [detailProduct] : [])]) {
     for (const variant of product.variants) knownVariants.set(variant.id, { product, variant });
@@ -291,8 +235,7 @@ export function useRetailInventoryState() {
           for (const variant of visibleVariants(product, catalogFilters)) {
             matches.set(variant.id, labelItemFor(product, variant));
           }
-          if (matches.size > 500)
-            throw new Error("More than 500 variants match. Narrow the filters or select smaller batches.");
+          if (matches.size > 500) throw new Error("More than 500 variants match. Narrow the filters or select smaller batches.");
         }
       }
       if (controller.signal.aborted) return;
@@ -301,11 +244,7 @@ export function useRetailInventoryState() {
       if (!matches.size) toast({ title: "No matching barcode variants" });
     } catch (error) {
       if (!controller.signal.aborted) {
-        toast({
-          title: "Could not select all barcodes",
-          description: (error as Error).message,
-          variant: "destructive",
-        });
+        toast({ title: "Could not select all barcodes", description: (error as Error).message, variant: "destructive" });
       }
     } finally {
       if (selectionLoad.current === controller) {
@@ -349,52 +288,35 @@ export function useRetailInventoryState() {
       deletingVariants.current.add(variant.id);
       try {
         const url = "/api/retail/variants/" + variant.id + "/supplier-credit-delete";
-        const preview = (await (await apiRequest("POST", url, { mode: "preview" })).json()) as {
-          supplierName: string;
-          quantity: number;
-          barcode: string;
-          currency: string;
-          amount: string;
-          confirmationHash: string;
+        const preview = await (await apiRequest("POST", url, { mode: "preview" })).json() as {
+          supplierName: string; quantity: number; barcode: string; currency: string;
+          amount: string; confirmationHash: string;
         };
         if (preview.barcode !== variant.barcode || preview.quantity !== variant.quantity) {
           await refreshCatalog();
           throw new Error("Stock changed. Review the updated inventory and try again.");
         }
         const credit = preview.currency === "USD" ? "$" + preview.amount : preview.currency + " " + preview.amount;
-        if (
-          !(await confirmAction({
-            title: "Delete item and reduce supplier balance?",
-            description: "The original invoice and audit history will be retained.",
-            tone: "destructive",
-            confirmText: "Delete item",
-            details: [
-              { label: "Item", value: product.name + " (" + variant.color + " / " + variant.size + ")" },
-              { label: "Quantity to remove", value: preview.quantity },
-              { label: "Supplier", value: preview.supplierName },
-              { label: "Amount deducted", value: credit },
-            ],
-          }))
-        )
-          return;
-        const result = (await (
-          await apiRequest("POST", url, {
-            mode: "delete",
-            confirmationHash: preview.confirmationHash,
-          })
-        ).json()) as { voucherId: number };
+        if (!(await confirmAction({
+          title: "Delete item and reduce supplier balance?",
+          description: "The original invoice and audit history will be retained.",
+          tone: "destructive",
+          confirmText: "Delete item",
+          details: [
+            { label: "Item", value: product.name + " (" + variant.color + " / " + variant.size + ")" },
+            { label: "Quantity to remove", value: preview.quantity },
+            { label: "Supplier", value: preview.supplierName },
+            { label: "Amount deducted", value: credit },
+          ],
+        }))) return;
+        const result = await (await apiRequest("POST", url, {
+          mode: "delete", confirmationHash: preview.confirmationHash,
+        })).json() as { voucherId: number };
         selectionCache.current.delete(variant.id);
-        setSelected((previous) => {
-          const next = new Set(previous);
-          next.delete(variant.id);
-          return next;
-        });
+        setSelected(previous => { const next = new Set(previous); next.delete(variant.id); return next; });
         await refreshCatalog();
         await queryClient.invalidateQueries();
-        toast({
-          title: "Item deleted",
-          description: "Supplier balance reduced by " + credit + " · Voucher #" + result.voucherId,
-        });
+        toast({ title: "Item deleted", description: "Supplier balance reduced by " + credit + " · Voucher #" + result.voucherId });
       } catch (error) {
         toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
       } finally {
@@ -423,14 +345,7 @@ export function useRetailInventoryState() {
           <span className="min-w-0 flex-1 text-sm" data-i18n-ui>
             Selected for labels: {selected.size}
           </span>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              cancelSelectionLoad();
-              selectionCache.current.clear();
-              setSelected(new Set());
-            }}
-          >
+          <Button variant="ghost" onClick={() => { cancelSelectionLoad(); selectionCache.current.clear(); setSelected(new Set()); }}>
             Clear
           </Button>
           <Button
