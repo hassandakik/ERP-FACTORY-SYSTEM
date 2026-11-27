@@ -192,10 +192,11 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
     topics = ["factory", "payroll", "accounting"];
   } else if (startsWithAny(path, ["/api/factory/daily-bale-scans", "/api/factory/ground-scan-items"])) {
     topics = ["scans"];
+  } else if (startsWithAny(path, ["/api/factory/bale-products", "/api/factory/categories"])) {
+    // The three live production projections include current catalogue names and prices.
+    topics = ["factory", "reference"];
   } else if (
     startsWithAny(path, [
-      "/api/factory/bale-products",
-      "/api/factory/categories",
       "/api/factory/settings",
       "/api/factory/my-access",
       "/api/factory/users",

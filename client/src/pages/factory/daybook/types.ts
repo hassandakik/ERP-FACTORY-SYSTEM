@@ -32,6 +32,8 @@ export interface BaleMeta {
   productName: string;
   weightKg: string;
   status: string;
+  /** Live catalogue production price, when returned by the reconciled Daybook. */
+  productionPrice?: string;
 }
 
 // A DisplayEntry is a DaybookEntry augmented with a stable React key and a

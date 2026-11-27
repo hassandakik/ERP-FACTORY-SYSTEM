@@ -32,8 +32,8 @@ export async function computeProductionValueTotals({
   let missingSellingPriceBales = 0;
 
   for (const bale of baleRows) {
-    const code = bale.articleCode || "UNKNOWN";
-    const name = bale.productName || code;
+    const code = bale.catalogArticleCode || bale.articleCode || "UNKNOWN";
+    const name = bale.catalogProductName || bale.productName || code;
     const catName = bale.categoryName || "Uncategorized";
     const wt = toMoney(bale.weightKg).toNumber();
     const costPrice = toMoney(bale.productionPrice).toNumber();
