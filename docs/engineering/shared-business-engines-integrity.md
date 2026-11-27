@@ -107,3 +107,20 @@ successful response builder. The callers retain their existing quota checks,
 provider order, event persistence, ETA rules, Factory progress events, and
 fallback behavior. The shared functions never choose a container table or
 perform an external provider request.
+
+## Canonical engine adoption and calculation evidence
+
+The architecture census includes `graph.sharedEngineAdoption`, a direct
+runtime/type-only caller inventory of 21 existing canonical services. Its
+CLI fails when a canonical module or a specifically migrated report/tracking
+runtime edge is missing. General direct-import counts are review leads, not
+proof of complete runtime adoption or safe mutation behavior.
+
+The generic Net Position formula card has an expandable calculation evidence
+section built from the actual returned report. It displays assets, liabilities,
+explicit signed-equity contribution, reported result, formula and line-sum
+reconciliation differences, reported categories and excluded memorandum
+amounts. It identifies provisional currency data and does not invent missing
+equity metadata. It neither adjusts the source report nor changes its values.
+The default monitoring response shape remains unchanged; the portable report
+is exposed only by the explicitly requested compact format.

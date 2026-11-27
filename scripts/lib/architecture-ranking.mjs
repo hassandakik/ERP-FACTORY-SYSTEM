@@ -1,4 +1,5 @@
 import { findCycles } from "./architecture-metrics.mjs";
+import { buildSharedEngineAdoption } from "./shared-engine-adoption.mjs";
 
 // Mechanical split names (`FooPart2.ts`, `handleXStep3.ts`, `BarSection1.tsx`)
 // say nothing about responsibility. Shared by the census and the ratchet.
@@ -104,5 +105,5 @@ export function graphReport(records) {
   }
   const groups = (map) => [...map.values()].filter((g) => g.length > 1).sort((a, b) => b.length - a.length);
   const duplicates = { exact: groups(clones.exact), identifierNormalized: groups(clones.shape) };
-  return { edges: all, cycles: findCycles(nodes, all), runtimeCycles: findCycles(nodes, runtime), modules: [...modules.values()].map((m) => ({ ...m, externalDomains: [...m.externalDomains].sort() })).sort((a,b) => b.crossEdges - a.crossEdges || a.domain.localeCompare(b.domain)), duplicates, sharedEngineCandidates: rankSharedEngineCandidates(duplicates) };
+  return { edges: all, cycles: findCycles(nodes, all), runtimeCycles: findCycles(nodes, runtime), modules: [...modules.values()].map((m) => ({ ...m, externalDomains: [...m.externalDomains].sort() })).sort((a,b) => b.crossEdges - a.crossEdges || a.domain.localeCompare(b.domain)), duplicates, sharedEngineCandidates: rankSharedEngineCandidates(duplicates), sharedEngineAdoption: buildSharedEngineAdoption(records) };
 }
