@@ -28,8 +28,8 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
     s.quantity > 0 && (!state.locationId || String(s.locationId) === state.locationId)).map((s) => s.locationName)))];
   const open = () => state.navigate(`/retail/products/${product.id}`);
   return (
-    <article className={cn("min-w-0 overflow-hidden rounded-xl border bg-card", view === "table" && "flex flex-col gap-2 p-3 sm:flex-row sm:items-center")} data-testid="retail-catalog-item">
-      <div className={cn("relative min-w-0", view === "grid" ? "aspect-[16/10]" : "w-24 shrink-0 self-start sm:w-20")}>
+    <article className={cn("min-w-0 overflow-hidden rounded-xl border bg-card", view === "table" && "flex flex-row items-start gap-2 p-3 sm:items-center")} data-testid="retail-catalog-item">
+      <div className={cn("relative min-w-0", view === "grid" ? "aspect-[16/10]" : "w-16 shrink-0 self-start sm:w-24")}>
         <RetailPhotoGallery images={images} title={product.name} className="h-full w-full rounded-none"
           imageClassName={cn("w-full object-cover", view === "grid" ? "aspect-[16/10]" : "aspect-square rounded-lg")} />
         <div className="absolute left-2 top-2 rounded-md bg-background/95 p-1.5">
@@ -39,7 +39,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
         </div>
       </div>
       <div className={cn("min-w-0 flex-1 space-y-2", view === "grid" && "p-3 sm:p-4")}>
-        <div className="flex min-w-0 items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <button type="button" onClick={open} className="block w-full break-words text-left font-semibold hover:text-primary" data-no-translate>
               {product.name}
