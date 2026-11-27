@@ -10,7 +10,13 @@
 export const BLOB_DOWNLOAD_GRACE_MS = 60_000;
 
 export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
+  // A PDF-typed object URL can be handed off to a PDF viewer by mobile
+  // browsers. Download actions use a binary attachment URL instead, keeping
+  // the original bytes and .pdf filename. Preview/print callers are separate.
+  const download = /\.pdf$/i.test(filename) && blob.type !== "application/octet-stream"
+    ? blob.slice(0, blob.size, "application/octet-stream")
+    : blob;
+  const url = URL.createObjectURL(download);
   let link: HTMLAnchorElement | null = null;
   try {
     link = document.createElement("a");
