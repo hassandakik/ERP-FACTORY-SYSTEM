@@ -244,6 +244,70 @@ describe("DELETE /api/factory/users/:userId", () => {
 });
 
 describe("GET /api/factory/my-access", () => {
+  it("restores assigned Stock Entry access without granting other Normal Users or admin pages", async () => {
+    await withFactoryWorld(async (w) => {
+      const normal = await w.agentFor("Normal User");
+      const id = await userIdOf(w, "u1");
+      const other = await w.agentFor("Normal User");
+      const path = "/api/factory/my-access";
+      expect((await normal.get(path)).status).toBe(403);
+
+      await w.q(
+        `INSERT INTO factory_user_profiles (company_id, user_id, display_name, has_factory_access)
+         VALUES ($1, $2, 'Stock Entry User', true)`,
+        [w.companyId, id]
+      );
+      // A profile without an explicit page assignment must remain denied.
+      expect((await normal.get(path)).status).toBe(403);
+      await w.q(
+        `INSERT INTO factory_user_page_access (company_id, user_id, page_key) VALUES ($1, $2, 'factory/stock-entry')`,
+        [w.companyId, id]
+      );
+
+      const restored = await normal.get(path).set("User-Agent", "Mobile Safari");
+      expect(restored.status).toBe(200);
+      expect(restored.body).toMatchObject({
+        fullAccess: false,
+        hasFactoryAccess: true,
+        pageKeys: ["factory/stock-entry"],
+        companyId: w.companyId,
+      });
+      expect((await normal.get("/api/factory/settings")).status).toBe(200);
+      expect((await normal.get("/api/factory/stock-entry/in-stock-locations")).status).toBe(200);
+      expect((await normal.get("/api/factory/users")).status).toBe(403);
+      expect((await other.get(path)).status).toBe(403);
+
+      await w.q(
+        `UPDATE factory_user_profiles SET has_factory_access = false WHERE company_id = $1 AND user_id = $2`,
+        [w.companyId, id]
+      );
+      expect((await normal.get(path)).status).toBe(403);
+    });
+  });
+
+  it("preserves an explicit Factory module denial even with an assigned page", async () => {
+    await withFactoryWorld(async (w) => {
+      const normal = await w.agentFor("Normal User");
+      const id = await userIdOf(w, "u1");
+      await w.q(
+        `INSERT INTO factory_user_profiles (company_id, user_id, display_name, has_factory_access)
+         VALUES ($1, $2, 'Stock Entry User', true)`,
+        [w.companyId, id]
+      );
+      await w.q(
+        `INSERT INTO factory_user_page_access (company_id, user_id, page_key) VALUES ($1, $2, 'factory/stock-entry')`,
+        [w.companyId, id]
+      );
+      await w.q(
+        `INSERT INTO role_feature_permissions (company_id, role, feature_key, enabled)
+         VALUES ($1, 'Normal User', 'mod_factory', false)`,
+        [w.companyId]
+      );
+      expect((await normal.get("/api/factory/my-access")).status).toBe(403);
+      expect((await normal.get("/api/factory/stock-entry/in-stock-locations")).status).toBe(403);
+    });
+  });
+
   it("gives managers full access, served from the pinned factory on the next call", async () => {
     await withFactoryWorld(async (w) => {
       const first = await w.agent.get("/api/factory/my-access");
