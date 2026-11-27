@@ -1,9 +1,7 @@
 // Extracted from ./RetailInventory.tsx to keep that module under the source-size cap.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
-import { Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -15,6 +13,12 @@ import {
   type RetailVariantAction,
 } from "./RetailCatalogList";
 import { RetailLabelPrintDialog, type RetailLabelRequestItem } from "./retailLabels";
+import { catalogQueryString, navigationQueryString } from "./retailCatalogQuery";
+import {
+  deleteVariantWithSupplierCredit,
+  refreshRetailCatalog,
+  RetailLabelSelectionBar,
+} from "./retailInventoryActions";
 import { confirmAction } from "@/components/ConfirmHost";
 import {
   type Brand,
@@ -65,9 +69,8 @@ export function useRetailInventoryState() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
-    setPage(1);
-  }, [
+  // One stable key for "any catalog filter changed"; JSON keeps null and "" distinct.
+  const filterKey = JSON.stringify([
     debouncedSearch,
     color,
     size,
@@ -80,6 +83,9 @@ export function useRetailInventoryState() {
     photoStatus,
     sort,
   ]);
+  useEffect(() => {
+    setPage(1);
+  }, [filterKey]);
 
   const retailEnabled = selectedCompany?.companyType === "retail";
   const companyKey = selectedCompany?.id ?? 0;
@@ -112,21 +118,7 @@ export function useRetailInventoryState() {
     selectionLoad.current = null;
     setBulkSelecting(false);
     return () => selectionLoad.current?.abort();
-  }, [
-    companyKey,
-    search,
-    debouncedSearch,
-    color,
-    size,
-    locationId,
-    categoryKey,
-    expandedBrandKey,
-    stockStatus,
-    showArchived,
-    viewAll,
-    photoStatus,
-    sort,
-  ]);
+  }, [companyKey, search, filterKey]);
   const { data: brands = [] } = useQuery<Brand[]>({
     queryKey: ["retail-brands", companyKey],
     queryFn: () => getJson("/api/retail/brands"),
@@ -152,15 +144,8 @@ export function useRetailInventoryState() {
 
   // Legacy grouped browsing remains available to existing consumers; the new
   // inventory workspace always queries the flat, filtered catalog.
-  const navigationParams = useMemo(() => {
-    const params = new URLSearchParams({ stockStatus });
-    if (locationId) params.set("locationId", locationId);
-    if (debouncedSearch) params.set("search", debouncedSearch);
-    if (color) params.set("color", color);
-    if (size) params.set("size", size);
-    if (showArchived) params.set("archived", "include");
-    return params.toString();
-  }, [locationId, debouncedSearch, color, size, stockStatus, showArchived]);
+  const filterValues = { locationId, debouncedSearch, color, size, stockStatus, showArchived };
+  const navigationParams = navigationQueryString(filterValues);
 
   const {
     data: navigationData,
@@ -174,30 +159,8 @@ export function useRetailInventoryState() {
   const selectedLocation = locations.find((entry) => String(entry.id) === locationId);
   const selectedCategory = navigationData?.categories.find((entry) => entry.key === categoryKey);
 
-  const catalogParams = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), pageSize: "60", stockStatus, sort });
-    if (debouncedSearch) params.set("search", debouncedSearch);
-    if (color) params.set("color", color);
-    if (size) params.set("size", size);
-    if (categoryKey) params.set("category", categoryKey);
-    if (expandedBrandKey) params.set("brandId", expandedBrandKey);
-    if (photoStatus !== "all") params.set("photoStatus", photoStatus);
-    if (locationId) params.set("locationId", locationId);
-    if (showArchived) params.set("archived", "include");
-    return params.toString();
-  }, [
-    page,
-    debouncedSearch,
-    color,
-    size,
-    categoryKey,
-    expandedBrandKey,
-    locationId,
-    stockStatus,
-    showArchived,
-    photoStatus,
-    sort,
-  ]);
+  const catalogPageValues = { ...filterValues, page, sort, categoryKey, expandedBrandKey, photoStatus };
+  const catalogParams = catalogQueryString(catalogPageValues);
 
   const {
     data: catalogPage,
@@ -320,14 +283,7 @@ export function useRetailInventoryState() {
     setEditingProduct(product);
     setEditorOpen(true);
   };
-  const refreshCatalog = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-    ]);
+  const refreshCatalog = refreshRetailCatalog;
   const setProductActive = async (product: RetailProduct, active: boolean) => {
     if (!recordChanges.allowed) return;
     if (!active && !(await confirmAction({ title: `Archive ${product.name}? Its sales and stock history are kept.` })))
@@ -349,41 +305,8 @@ export function useRetailInventoryState() {
       if (deletingVariants.current.has(variant.id)) return;
       deletingVariants.current.add(variant.id);
       try {
-        const url = "/api/retail/variants/" + variant.id + "/supplier-credit-delete";
-        const preview = (await (await apiRequest("POST", url, { mode: "preview" })).json()) as {
-          supplierName: string;
-          quantity: number;
-          barcode: string;
-          currency: string;
-          amount: string;
-          confirmationHash: string;
-        };
-        if (preview.barcode !== variant.barcode || preview.quantity !== variant.quantity) {
-          await refreshCatalog();
-          throw new Error("Stock changed. Review the updated inventory and try again.");
-        }
-        const credit = preview.currency === "USD" ? "$" + preview.amount : preview.currency + " " + preview.amount;
-        if (
-          !(await confirmAction({
-            title: "Delete item and reduce supplier balance?",
-            description: "The original invoice and audit history will be retained.",
-            tone: "destructive",
-            confirmText: "Delete item",
-            details: [
-              { label: "Item", value: product.name + " (" + variant.color + " / " + variant.size + ")" },
-              { label: "Quantity to remove", value: preview.quantity },
-              { label: "Supplier", value: preview.supplierName },
-              { label: "Amount deducted", value: credit },
-            ],
-          }))
-        )
-          return;
-        const result = (await (
-          await apiRequest("POST", url, {
-            mode: "delete",
-            confirmationHash: preview.confirmationHash,
-          })
-        ).json()) as { voucherId: number };
+        const deleted = await deleteVariantWithSupplierCredit(product, variant);
+        if (!deleted) return;
         selectionCache.current.delete(variant.id);
         setSelected((previous) => {
           const next = new Set(previous);
@@ -394,7 +317,7 @@ export function useRetailInventoryState() {
         await queryClient.invalidateQueries();
         toast({
           title: "Item deleted",
-          description: "Supplier balance reduced by " + credit + " · Voucher #" + result.voucherId,
+          description: "Supplier balance reduced by " + deleted.credit + " · Voucher #" + deleted.voucherId,
         });
       } catch (error) {
         toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
@@ -417,43 +340,31 @@ export function useRetailInventoryState() {
     }
   };
 
-  const bulkBar =
-    selected.size > 0 ? (
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
-          <span className="min-w-0 flex-1 text-sm" data-i18n-ui>
-            Selected for labels: {selected.size}
-          </span>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              cancelSelectionLoad();
-              selectionCache.current.clear();
-              setSelected(new Set());
-            }}
-          >
-            Clear
-          </Button>
-          <Button
-            disabled={bulkSelecting || search.trim() !== debouncedSearch}
-            onClick={() => {
-              const items = [...selected].map((id) => {
-                const entry = knownVariants.get(id);
-                return entry ? labelItemFor(entry.product, entry.variant) : selectionCache.current.get(id);
-              });
-              if (items.some((item) => !item)) {
-                toast({ title: "Selection changed. Please select the barcodes again.", variant: "destructive" });
-                return;
-              }
-              setLabelItems(items.filter((item): item is RetailLabelRequestItem => Boolean(item)));
-              setLabelOpen(true);
-            }}
-          >
-            <Printer className="mr-2 h-4 w-4" /> Print labels
-          </Button>
-        </div>
-      </div>
-    ) : null;
+  const printSelected = () => {
+    const items = [...selected].map((id) => {
+      const entry = knownVariants.get(id);
+      return entry ? labelItemFor(entry.product, entry.variant) : selectionCache.current.get(id);
+    });
+    if (items.some((item) => !item)) {
+      toast({ title: "Selection changed. Please select the barcodes again.", variant: "destructive" });
+      return;
+    }
+    setLabelItems(items.filter((item): item is RetailLabelRequestItem => Boolean(item)));
+    setLabelOpen(true);
+  };
+  const clearSelection = () => {
+    cancelSelectionLoad();
+    selectionCache.current.clear();
+    setSelected(new Set());
+  };
+  const bulkBar = (
+    <RetailLabelSelectionBar
+      count={selected.size}
+      printDisabled={bulkSelecting || search.trim() !== debouncedSearch}
+      onClear={clearSelection}
+      onPrint={printSelected}
+    />
+  );
 
   const actionDialogs = (
     <>
