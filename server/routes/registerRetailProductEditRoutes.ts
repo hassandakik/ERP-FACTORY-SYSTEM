@@ -17,6 +17,7 @@ import { requireRetailCompany } from "./retailCompanyGuard";
 import { registerRetailSupplierImportRoutes } from "./retailSupplierImportRoutes";
 import { assertUniqueBarcodes, loadProducts, resolveBrand, validateLocations } from "./retailRoutesLoadProducts";
 import { registerRetailProductCatalogRoutes } from "./registerRetailProductCatalogRoutes";
+import { appendRetailVariantPhoto } from "../services/retail/appendRetailVariantPhoto";
 
 export function registerRetailProductEditRoutes(app: Express) {
   registerRetailSupplierImportRoutes(app);
@@ -49,7 +50,14 @@ export function registerRetailProductEditRoutes(app: Express) {
         const companyId = await requireRetailCompany(req, res);
         if (!companyId) return;
 
-        const productId = validatedInput(req, updateRetailProductInput).params.id;
+        const { params: { id: productId }, body } = validatedInput(req, updateRetailProductInput);
+        // The quick-photo action uses the same existing edit authorization, but
+        // intentionally bypasses the full product/stock write workflow.
+        if ("appendPhoto" in body) {
+          const { variantId, fileId } = body.appendPhoto;
+          const imageUrls = await appendRetailVariantPhoto(companyId, productId, variantId, fileId);
+          return res.json({ imageUrls });
+        }
 
         const input = retailProductWriteSchema.parse(req.body);
         validateRetailVariantPayload(input);
