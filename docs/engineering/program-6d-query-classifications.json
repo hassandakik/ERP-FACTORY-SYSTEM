@@ -6971,6 +6971,315 @@
       "status": "transaction-order-dependency",
       "rationale": "ERP supplier return locks the globally sorted inventory demand set before applying the return.",
       "orderingDependency": "The code aggregates quantities by location/item, sorts keys for consistent lock order and SELECTs each row FOR UPDATE under the same transaction before recording shortages and accounting."
+    },
+    {
+      "id": "P6D-524738b13679",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Migration source/destination company locks are applied in ascending ID order to preserve transaction safety. (Carried forward from P6D-53726270dadb after main's module split moved this code; query text unchanged.)",
+      "orderingDependency": "lockCompanies sorts both company IDs and acquires transaction-scoped advisory locks sequentially; parallelizing them would invalidate the explicit deadlock-prevention order."
+    },
+    {
+      "id": "P6D-aa274f31bc21",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Container offload cost correction must reprice the currently locked inventory row atomically. (Carried forward from P6D-c113d4809b51 after main's module split moved this code; query text unchanged.)",
+      "orderingDependency": "Within the offload posting transaction, SELECT inventory FOR UPDATE precedes computing corrected quantity*rate and updating that same stock row; moving the read outside the transaction risks costing corruption."
+    },
+    {
+      "id": "P6D-99c867a5450d",
+      "reviewedAt": "2026-11-27",
+      "status": "false-positive",
+      "rationale": "findCompanyHistory checks a fixed list of named history tables to fail closed before a company deletion. (Carried forward from P6D-509adb3a4fef after main's module split moved this code; query text unchanged.)",
+      "falsePositiveReason": "The loop iterates COMPANY_HISTORY_CHECKS (static schema metadata) and checks only tables with company_id; each LIMIT 1 existence check covers a distinct integrity category, not one user row."
+    },
+    {
+      "id": "P6D-1ade815b789f",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Phase 9 factory replay conflict check reads each changed cloud row once per distinct PC write before replaying the request.",
+      "orderingDependency": "Phase 9 factory replay runs inside one transaction per PC request; each write's cloud row and stored digest must be read in the PC's write order, after earlier writes' local ids are translated, before the live route is replayed. Writes are deduplicated by table+key (seen set) and capped at 5000 by phase9FactoryRequestEnvelope.mjs:130."
+    },
+    {
+      "id": "P6D-dbda61534813",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Phase 9 factory replay reads the stored PC row digest for each distinct changed row to compare against the cloud row it just read.",
+      "orderingDependency": "Phase 9 factory replay runs inside one transaction per PC request; each write's cloud row and stored digest must be read in the PC's write order, after earlier writes' local ids are translated, before the live route is replayed. The digest lookup is keyed by site/table/row_key and depends on the translated key computed for the same write."
+    },
+    {
+      "id": "P6D-7a9e808ab772",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Phase 9 replay records the serial position of each table the PC inserted into, immediately before the live route replays the request.",
+      "orderingDependency": "Positions must be captured inside the replay transaction just before replay so factory_edge_rows_inserted_since only returns rows this replay created; tables come from insertedByTable(p.writes), at most the distinct tables in a <=5000-write envelope."
+    },
+    {
+      "id": "P6D-f97590b26b58",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Phase 9 replay maps rows created by the live route back to the PC's local ids, one lookup per inserted table.",
+      "orderingDependency": "Runs after the replay inside the same transaction and depends on the per-table positions captured before it; the set of tables is the distinct inserted tables of one capped envelope."
+    },
+    {
+      "id": "P6D-b20041c1af7c",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Phase 9 replay verification confirms every cloud row filed for this operation still exists before committing the record map.",
+      "orderingDependency": "Reads factory_edge_pc_record_map for one operation_id/company and checks each filed row in the same transaction that wrote them; bounded by rows filed for a single <=5000-write request."
+    },
+    {
+      "id": "P6D-72bbf06abbf7",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Phase 9 POS sale replay checks on-hand stock for each distinct stock item in the sale before posting it.",
+      "orderingDependency": "Quantities are first aggregated per stock item (needed map), then each item's inventory row is read in the same posting transaction that consumes it, so the check sees this transaction's view; one read per distinct item of a single sale."
+    },
+    {
+      "id": "P6D-03f81373add5",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Notification delivery opens one short transaction per authorized active recipient to insert a deduplicated notification.",
+      "orderingDependency": "Each recipient's insert takes a recipient+event+entity advisory xact lock and checks the stable key under it; the lock must be per recipient so concurrent deliveries to different users do not serialize. Recipients are the distinct rule recipients already filtered by one inArray user/role query."
+    },
+    {
+      "id": "P6D-1fe40f003410",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Per-recipient advisory lock that serializes duplicate notification delivery for one recipient, event and entity.",
+      "orderingDependency": "pg_advisory_xact_lock(hashtextextended(identity)) must be taken in the recipient's own transaction before the stable-key duplicate check; batching would widen the lock to unrelated recipients."
+    },
+    {
+      "id": "P6D-c6b04e6a3e9e",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "Admin-only inventory rebuild replays every offloaded container PO's line items to recompute expected stock; it is an explicit full-company repair.",
+      "maximumRows": 200000,
+      "boundingEvidence": "Route is requireRole(\"Admin\") repair tooling run on demand; reads are scoped to one company's offloaded containers and their purchase orders, never cross-company, and the job is not on a request hot path."
+    },
+    {
+      "id": "P6D-55aca13936ea",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "Admin-only inventory rebuild reads each active sales voucher's items to recompute expected stock per location.",
+      "maximumRows": 200000,
+      "boundingEvidence": "requireRole(\"Admin\") repair route; activeSalesVouchers is filtered by company, non-deleted, non-optional vouchers with a location; one-off repair, not a user-facing path."
+    },
+    {
+      "id": "P6D-a91e65a92662",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "Admin-only inventory rebuild reads each active credit/debit note's items to recompute expected stock.",
+      "maximumRows": 200000,
+      "boundingEvidence": "requireRole(\"Admin\") repair route; activeCreditDebitVouchers is filtered by company and non-deleted, non-optional vouchers; one-off repair, not a user-facing path."
+    },
+    {
+      "id": "P6D-ff2c401f19e9",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Container re-costing reads each line item before updating its rate so the new line total uses the row's current quantity.",
+      "orderingDependency": "Runs in one transaction: each poLineItems row is read and then updated in the same iteration, and ownership is checked against containerPoIds before writing; line ids come from the submitted container costing rows."
+    },
+    {
+      "id": "P6D-0b8ba7822a7a",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Container re-costing recomputes each container PO's items total after its line items were updated earlier in the same transaction.",
+      "orderingDependency": "Totals must be read after the per-line updates above so they include the new line totals; containerPOs is the POs of one container."
+    },
+    {
+      "id": "P6D-c8efef8699c8",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "Container helper verifies at most 20 candidate vouchers by reading their entries to find an exact two-line match.",
+      "maximumRows": 20,
+      "boundingEvidence": "The candidate query applies .limit(20) immediately before the loop (containerHelpersStep.ts:207)."
+    },
+    {
+      "id": "P6D-6aa109d58497",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Raw-stock recalculation undo restores each mix-batch source's cost from the locked snapshot.",
+      "orderingDependency": "Each UPDATE is row-specific (cost_per_kg/total_cost from the snapshot) and gated by the parent batch's company; it runs in the undo transaction after the snapshot rows were locked, and rowCount is checked per source."
+    },
+    {
+      "id": "P6D-22ccfd0a3b3b",
+      "reviewedAt": "2026-11-27",
+      "status": "false-positive",
+      "rationale": "Credit note read looks up the ledger account of entries only until the first cash/bank account is found.",
+      "falsePositiveReason": "The loop breaks at the first bank or cash/bank ledger entry; a credit note voucher has a small fixed number of entries (cash side plus contra), so this is not a per-row scan of a large set."
+    },
+    {
+      "id": "P6D-835e9eff3030",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Rental bulk payment posts each submitted contract payment independently and reports per-item success or error.",
+      "orderingDependency": "Each item creates its own payment group through createRentalPaymentGroup with its own posting transaction; the unit lookup belongs to that item's posting and a failure is isolated to that item's result entry."
+    },
+    {
+      "id": "P6D-d8d1774a57f8",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration stock-opening reconciliation compares per-location source totals after the opening is written.",
+      "maximumRows": 500,
+      "boundingEvidence": "Loop iterates the source->target location map of one migration (locMap); one aggregate per location, run by the one-off SP migration operator route."
+    },
+    {
+      "id": "P6D-346fcbce7f9d",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration stock-opening reconciliation compares per-location target totals after the opening is written.",
+      "maximumRows": 500,
+      "boundingEvidence": "Same locMap of one migration as the source-side check; one aggregate per mapped location in operator-run migration tooling."
+    },
+    {
+      "id": "P6D-e59fa1721518",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Golden Coast Fresh Start HADI payment replay reads the entries of each role's already-posted voucher to verify idempotent replay.",
+      "orderingDependency": "roles is a fixed literal list of posting roles (spGoldenCoastFreshStartHadiPaymentRoutes.ts:47); each role's company scope is asserted, then its marker, voucher and entries are read in that order inside one transaction."
+    },
+    {
+      "id": "P6D-8c8612fdad54",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Golden Coast phase 16 HADI transfer replay reads the entries of each role's posted voucher to verify they were not altered.",
+      "orderingDependency": "roles is a fixed two-element literal (spGoldenCoastPhase16HadiTransferGuardFindReplay.ts:92); company scope is asserted per role before reading marker, voucher and entries in the same transaction."
+    },
+    {
+      "id": "P6D-f507232f5dad",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration cutover readiness compares each mapped source inventory row with its target row.",
+      "maximumRows": 50000,
+      "boundingEvidence": "Operator-run readiness report over one source company's inventory rows; reads are company-scoped and read-only, and the report runs once per cutover rehearsal."
+    },
+    {
+      "id": "P6D-8317f979c568",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration phase 4 verification lists each migrated user's source locations to confirm they are mapped.",
+      "maximumRows": 1000,
+      "boundingEvidence": "Loop iterates user roles of one source company in an operator-run verification report; each query is scoped by user_id and source company_id."
+    },
+    {
+      "id": "P6D-94b68aadd1d9",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration phase 4 verification lists each migrated user's location cash-account mappings.",
+      "maximumRows": 1000,
+      "boundingEvidence": "Same per-company user role loop as the location check; read-only verification tooling scoped by user and source company."
+    },
+    {
+      "id": "P6D-36f3569ba947",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration container verification reads each linked target container header.",
+      "maximumRows": 5000,
+      "boundingEvidence": "Iterates one source company's containers with provenance links; read-only operator verification, every query bounded by id and company with LIMIT 1."
+    },
+    {
+      "id": "P6D-98ea4f3331a1",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration container verification reads the latest source PO for each container.",
+      "maximumRows": 5000,
+      "boundingEvidence": "Per-container lookup ORDER BY id DESC LIMIT 1 within the same one-company verification loop."
+    },
+    {
+      "id": "P6D-b6c301064961",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration container verification lists target container lines per migrated container.",
+      "maximumRows": 5000,
+      "boundingEvidence": "Lines are scoped by target company and container id; read-only operator verification of one migration."
+    },
+    {
+      "id": "P6D-0a9751a5bdb8",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration container verification checks which target lines were tracked by a rehearsal run.",
+      "maximumRows": 5000,
+      "boundingEvidence": "One ANY(array) query per container over that container's line ids; read-only verification tooling."
+    },
+    {
+      "id": "P6D-820293fa16a4",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration container verification confirms an open container's goods-on-the-way voucher is still active.",
+      "maximumRows": 5000,
+      "boundingEvidence": "Single LIMIT 1 voucher lookup per open container in the one-company verification loop."
+    },
+    {
+      "id": "P6D-e6ef2060e8d4",
+      "reviewedAt": "2026-11-27",
+      "status": "intentional-full-read",
+      "rationale": "SP migration container verification checks an offloaded container's goods-on-the-way voucher was retired.",
+      "maximumRows": 5000,
+      "boundingEvidence": "Single LIMIT 1 voucher lookup per offloaded container in the one-company verification loop."
+    },
+    {
+      "id": "P6D-a21ccd39df2e",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "SP sale reversal reads each sale line's stock movement before writing its reversing movement.",
+      "orderingDependency": "Runs in the reversal transaction: every movement is read by id and company and then reversed in the same iteration, so each reversal is based on the row as seen in this transaction; lines are the lines of one sale."
+    },
+    {
+      "id": "P6D-76f816c12a18",
+      "reviewedAt": "2026-11-27",
+      "status": "false-positive",
+      "rationale": "Legacy payment/receipt edit revalidates at most the two changed ledger accounts (cash side and contra).",
+      "falsePositiveReason": "changes is built from a two-element literal array filtered to changed lines (buildLegacyPaymentReceiptEditTarget.ts:191-194), so the loop runs zero, one or two times."
+    },
+    {
+      "id": "P6D-d60ad46e2768",
+      "reviewedAt": "2026-11-27",
+      "status": "false-positive",
+      "rationale": "Monetary FX valuation reads opening balances for at most two linked account rows (bank account and its linked ledger).",
+      "falsePositiveReason": "kinds is a literal one- or two-element array (monetaryFxValuation.ts:105-111), not a data-driven row set."
+    },
+    {
+      "id": "P6D-fced65b2818d",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Intercompany manual PO allocation checks each chosen trade is still active and payable before allocating the payment.",
+      "orderingDependency": "Runs in the payment transaction; each chosen trade is read and validated (state, pair, remaining amount) in the order chosen so allocations apply against the transaction's view; choices are the POs the user picked for one payment."
+    },
+    {
+      "id": "P6D-937c13ec7021",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Scheduled rental payment posting loads each due group's contract unit before posting that group.",
+      "orderingDependency": "Each payment group is posted in its own try/catch and transaction so one failure does not block other groups; the unit read belongs to that group's posting. Rows are distinct due SCHEDULED groups for one company/module up to the as-of date."
+    },
+    {
+      "id": "P6D-c2bbeb5dc1b6",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Rental payment group posting reads the amount paid before the billing date for each allocated month while deciding accrual settlement.",
+      "orderingDependency": "Executed inside the posting transaction per allocation, after the month-link evidence row for that same month (LIMIT 1) is read; the result feeds that month's accounting split, so it must be read in allocation order."
+    },
+    {
+      "id": "P6D-0a4ba0bf5ae4",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Soft-delete purge isolates each expired mix batch in its own savepoint so an unknown FK blocker only retains that batch.",
+      "orderingDependency": "SAVEPOINT per candidate is required so a failing delete rolls back just that batch (maintenancePurgeOldSoftDeletes.ts:60-66 explains); a set-based delete would abort the whole purge."
+    },
+    {
+      "id": "P6D-a9d7d04a8f3b",
+      "reviewedAt": "2026-11-27",
+      "status": "transaction-order-dependency",
+      "rationale": "Soft-delete purge counts production/history references for each expired mix batch before deciding to delete it.",
+      "orderingDependency": "The reference check runs inside the batch's savepoint immediately before its conditional delete, so it sees the same state the delete acts on; protected batches are retained and logged."
+    },
+    {
+      "id": "P6D-b8af50a7ae90",
+      "reviewedAt": "2026-11-27",
+      "status": "false-positive",
+      "rationale": "Soft-delete purge iterates a fixed literal list of tables, issuing one set-based retained-count query per table.",
+      "falsePositiveReason": "simplePurges is a code-owned literal array of table descriptors (maintenancePurgeOldSoftDeletes.ts:225-241); each query is a single set-based COUNT over that table, not a per-row lookup."
     }
   ]
 }
