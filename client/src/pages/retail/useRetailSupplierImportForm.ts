@@ -12,7 +12,13 @@ import { getJson, type Location } from "./retailInventoryTypes";
 import { matchRetailSupplierImages, type RetailSupplierImageArchive } from "./retailSupplierImageZip";
 import { type RetailSupplierImportRow, summarizeRetailSupplierImport } from "./retailSupplierImportDraft";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
-import type { CatalogPreview, SupplierOption, SupplierPurchaseResult } from "./retailSupplierImportTypes";
+import {
+  retailSupplierCatalogPreviewPolicy,
+  resolveRetailSupplierInvoiceReference,
+  type CatalogPreview,
+  type SupplierOption,
+  type SupplierPurchaseResult,
+} from "./retailSupplierImportTypes";
 
 export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { open, onOpenChange } = props;
@@ -112,6 +118,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     data: catalogPreview,
     isFetching: catalogChecking,
     isError: catalogFailed,
+    refetch: recheckCatalog,
   } = useQuery<CatalogPreview>({
     queryKey: ["retail-supplier-catalog-preview", companyId, rows],
     queryFn: async () => {
@@ -130,16 +137,16 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
       return response.json();
     },
     enabled: enabled && rows.length > 0 && summary.invalidRows === 0,
-    staleTime: 30000,
-    retry: false,
+    ...retailSupplierCatalogPreviewPolicy,
   });
   const needsRate = currency !== "USD";
   const validRate = !needsRate || (Number.isFinite(Number(exchangeRate)) && Number(exchangeRate) > 0);
+  const resolvedInvoiceReference = resolveRetailSupplierInvoiceReference(invoiceReference, partialReceipt, importKey);
   const hasMissingContext =
     !supplierId ||
     !locationId ||
     !invoiceDate.trim() ||
-    !invoiceReference.trim() ||
+    !resolvedInvoiceReference ||
     !validRate ||
     photoBusy ||
     (partialReceipt && !deliveryReference.trim()) ||
@@ -228,6 +235,8 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     postingError,
     purchaseResult,
     readyForPosting,
+    recheckCatalog,
+    resolvedInvoiceReference,
     receiptLabelItems,
     receiptLabelsOpen,
     rows,
