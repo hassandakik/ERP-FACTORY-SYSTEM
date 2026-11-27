@@ -278,9 +278,16 @@ export function useRetailInventoryState() {
         }
         const credit = preview.currency === "USD" ? "$" + preview.amount : preview.currency + " " + preview.amount;
         if (!(await confirmAction({
-          title: "Delete " + product.name + " (" + variant.color + " / " + variant.size + ")?",
-          description: "Remove " + preview.quantity + " unit(s) and deduct " + credit + " from " +
-            preview.supplierName + "'s balance. The original invoice and audit history will be retained.",
+          title: "Delete item and reduce supplier balance?",
+          description: "The original invoice and audit history will be retained.",
+          tone: "destructive",
+          confirmText: "Delete item",
+          details: [
+            { label: "Item", value: product.name + " (" + variant.color + " / " + variant.size + ")" },
+            { label: "Quantity to remove", value: preview.quantity },
+            { label: "Supplier", value: preview.supplierName },
+            { label: "Amount deducted", value: credit },
+          ],
         }))) return;
         const result = await (await apiRequest("POST", url, {
           mode: "delete", confirmationHash: preview.confirmationHash,
