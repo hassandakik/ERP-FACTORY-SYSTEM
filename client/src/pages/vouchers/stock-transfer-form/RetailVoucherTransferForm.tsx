@@ -199,6 +199,7 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
         queryClient.invalidateQueries({ queryKey: ["retail-voucher-transfer-items"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
+      queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-transfer-options"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-variant-movements"] }),
       ]);
