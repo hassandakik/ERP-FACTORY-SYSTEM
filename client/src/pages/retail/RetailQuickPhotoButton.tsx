@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2, Upload } from "lucide-react";
+import { Camera, Loader2, Upload, Webcam } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -55,12 +55,17 @@ export function RetailQuickPhotoButton({ product, variants, disabledReason, plac
     setFile(next);
     setCamera(false);
   };
+  // Request the OS capture interface synchronously from the user's click.
+  // Mobile browsers can open their native camera; desktop browsers may show a file picker.
   const takePhoto = () => {
-    if (typeof navigator.mediaDevices?.getUserMedia === "function") {
-      setFile(null);
-      setCameraAttempt((attempt) => attempt + 1);
-      setCamera(true);
-    } else nativeCamera.current?.click();
+    setCamera(false);
+    nativeCamera.current?.click();
+  };
+  const canUseWebcam = typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
+  const openWebcam = () => {
+    if (!canUseWebcam) return;
+    setCameraAttempt((attempt) => attempt + 1);
+    setCamera(true);
   };
   const addPhoto = async () => {
     if (uploading.current || unavailable || !file || !variant || variant.imageUrls.length >= MAX_VARIANT_IMAGES) return;
@@ -150,7 +155,13 @@ export function RetailQuickPhotoButton({ product, variants, disabledReason, plac
                 <Upload className="mr-2 h-4 w-4 shrink-0" /> Upload photo
               </Button>
             </div>
-            {camera ? <RetailPhotoCamera key={cameraAttempt} onCapture={choose} onFallback={() => { setCamera(false); nativeCamera.current?.click(); }} /> :
+            {canUseWebcam && !camera && (
+              <Button type="button" variant="ghost" size="sm" disabled={busy}
+                className="w-full justify-center gap-2 text-muted-foreground" onClick={openWebcam}>
+                <Webcam className="h-4 w-4 shrink-0" /> Use webcam
+              </Button>
+            )}
+            {camera ? <RetailPhotoCamera key={cameraAttempt} onCapture={choose} onFallback={takePhoto} /> :
               preview ? <img src={preview} alt="New product photo preview" className="aspect-[4/3] max-h-[40dvh] w-full rounded-lg bg-muted object-contain object-center" /> : null}
             <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={main} disabled={busy} onCheckedChange={(value) => setMain(value === true)} />
