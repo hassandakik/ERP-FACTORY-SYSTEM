@@ -1,9 +1,9 @@
+import { classifyLegacyHistoricalNetPosition } from "./classifyLegacyHistoricalNetPosition";
 import {
   classifyStandardErpNetPosition,
   standardNetPositionPartyOptions,
   usesStandardErpNetPosition,
 } from "../services/accounting/standardNetPosition";
-import { isExcludedFromCompany12ManagementReports } from "../lib/payrollOverpaymentReporting";
 /**
  * Shared helper: calculate the ERP net position as of a specific date.
  *
@@ -16,12 +16,10 @@ import { db, type RawQueryRow } from "../db";
 import { storage } from "../storage";
 import { containers } from "@shared/schema";
 import { eq, and, or, isNull, lte, sql } from "drizzle-orm";
-import { classifyEquityAccounts, classifyNetPositionAccounts, round2 } from "../netPositionHelper";
-import { readRetailNetPositionStock } from "../services/retail/retailNetPositionStock";
+import { round2 } from "../netPositionHelper";
 import { companyStockValue } from "../services/inventory/stockValuation";
 import { loadNetPositionParties, type NotInLedgerSection } from "../services/accounting/balances/netPositionParties";
 import { toFiniteNumber, toPositiveInteger } from "@shared/typeGuards";
-import { ledgerCarriesStock } from "../services/accounting/perpetualInventory/reportBasis";
 import { plusMoney } from "../lib/money";
 
 /**
@@ -149,8 +147,6 @@ export async function calculateNetPositionAsOf(
     }
   }
 
-  const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
-
   // Legacy SP keeps cash, loans, payable and the HADI transfer receivable; linked customer ledgers stay excluded.
   const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
     ? await classifyStandardErpNetPosition({
@@ -162,41 +158,14 @@ export async function calculateNetPositionAsOf(
         customerLedgerIds: parties.customerLedgerIds,
         report: "historical",
       })
-    : await (async () => {
-        const accountsForClassify = (
-          isSupplierPartner
-            ? companyAccounts.filter(
-                (a) =>
-                  a.accountType === "Cash" ||
-                  a.accountType === "Loan" ||
-                  a.accountType === "Loans" ||
-                  a.subType === "sp_payable" ||
-                  a.subType === "sp_hadi_intercompany"
-              )
-            : companyAccounts.filter((a) => a.subType !== "sp_stock" && a.subType !== "sp_cost_clearing")
-        ).filter(
-          (a) => !parties.customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a)
-        );
-        // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
-        const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-        const retailStock = await readRetailNetPositionStock(
-          companyId,
-          companyRow?.companyType,
-          toDate,
-          accountsForClassify,
-          accountBalances
-        );
-        const classified = classifyNetPositionAccounts(
-          retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
-          accountBalances,
-          {
-            includeSupplierTypeAccounts: shouldIncludeSuppliers,
-            ledgerStockAccounts: ledgerStock,
-          }
-        );
-        const equity = classifyEquityAccounts(companyAccounts, accountBalances);
-        return { classified, equity, ledgerStock, retailStock };
-      })();
+    : await classifyLegacyHistoricalNetPosition({
+        companyId,
+        companyType: companyRow?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        parties,
+      });
 
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;

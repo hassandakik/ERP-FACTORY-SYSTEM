@@ -83,7 +83,7 @@ function selectStandardNetPositionAccounts({
 export async function classifyStandardErpNetPosition(input: StandardNetPositionInput) {
   const { companyId, companyType, toDate, companyAccounts, accountBalances } = input;
   if (!usesStandardErpNetPosition(companyType)) {
-    throw new Error("Shared Net Position is only enabled for standard ERP company types");
+    throw new Error("STANDARD_NET_POSITION_UNSUPPORTED_COMPANY_TYPE");
   }
   const accountsForClassify = selectStandardNetPositionAccounts(input);
   const ledgerStock = await ledgerCarriesStock(companyId, toDate);

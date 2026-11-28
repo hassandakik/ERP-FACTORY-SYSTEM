@@ -1,22 +1,19 @@
 // Extracted from ./statsNetProfitRoutes.ts: a stage of statsNetProfitRoutes.
+import { classifyLegacyLiveNetPosition } from "./classifyLegacyLiveNetPosition";
 import {
   classifyStandardErpNetPosition,
   standardNetPositionPartyOptions,
   usesStandardErpNetPosition,
 } from "../../services/accounting/standardNetPosition";
-import { isExcludedFromCompany12ManagementReports } from "../../lib/payrollOverpaymentReporting";
 import { db } from "../../db";
 import { exchangeRates } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
-import { classifyEquityAccounts, classifyNetPositionAccounts } from "../../netPositionHelper";
 import { _getCached } from "../../services/shared/ttlCache";
 import { loadNetProfitData } from "./netProfitDataLoad";
 import { getNetPositionCurrencySummary } from "../../services/accounting/netPositionCurrency";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { storage } from "../../storage";
 import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts";
-import { readRetailNetPositionStock } from "../../services/retail/retailNetPositionStock";
-import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
 import { minusMoney, roundCents, toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
 
@@ -128,40 +125,14 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
         customerLedgerIds: parties.customerLedgerIds,
         report: "live",
       })
-    : await (async () => {
-        const accountsForClassify = (
-          isSupplierPartner
-            ? companyAccounts.filter(
-                (a) =>
-                  a.accountType === "Cash" ||
-                  a.accountType === "Loan" ||
-                  a.accountType === "Loans" ||
-                  a.subType === "sp_payable"
-              )
-            : companyAccounts.filter((a) => a.subType !== "sp_stock" && a.subType !== "sp_cost_clearing")
-        ).filter(
-          (a) => !parties.customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a)
-        );
-        // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
-        const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-        const retailStock = await readRetailNetPositionStock(
-          companyId,
-          companyRecord?.companyType,
-          toDate,
-          accountsForClassify,
-          accountBalances
-        );
-        const classified = classifyNetPositionAccounts(
-          retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
-          accountBalances,
-          {
-            includeSupplierTypeAccounts: shouldIncludeSuppliers,
-            ledgerStockAccounts: ledgerStock,
-          }
-        );
-        const equity = classifyEquityAccounts(companyAccounts, accountBalances);
-        return { classified, equity, ledgerStock, retailStock };
-      })();
+    : await classifyLegacyLiveNetPosition({
+        companyId,
+        companyType: companyRecord?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        parties,
+      });
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
   const forUsAccounts = classified.forUsAccounts;

@@ -1,4 +1,5 @@
 // Extracted from ./buildNetPositionExcel.ts
+import { classifyLegacyExcelNetPosition } from "./classifyLegacyExcelNetPosition";
 import {
   classifyStandardErpNetPosition,
   standardNetPositionPartyOptions,
@@ -10,10 +11,7 @@ import { storage } from "../../storage";
 import { sumMoney, toMoney } from "../../lib/money";
 import { containers } from "@shared/schema";
 import { and, eq, lte, or, sql } from "drizzle-orm";
-import { classifyEquityAccounts, classifyNetPositionAccounts } from "../../netPositionHelper";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
-import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
-import { readRetailNetPositionStock } from "../../services/retail/retailNetPositionStock";
 import { companyStockValue } from "../../services/inventory/stockValuation";
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
@@ -121,43 +119,14 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
         customerLedgerIds: parties.customerLedgerIds,
         report: "excel",
       })
-    : await (async () => {
-        const accountsForClassify = (
-          isSupplierPartner
-            ? companyAccounts.filter(
-                (a) =>
-                  a.accountType === "Cash" ||
-                  a.accountType === "Loan" ||
-                  a.accountType === "Loans" ||
-                  a.subType === "sp_payable"
-              )
-            : companyAccounts.filter(
-                (a) =>
-                  a.subType !== "sp_stock" &&
-                  a.subType !== "sp_cost_clearing" &&
-                  !(a.accountType === "Liability" && (a.name as string)?.startsWith("Insurance"))
-              )
-        ).filter((a) => !parties.customerLedgerIds.has(a.id));
-        // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
-        const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-        const retailStock = await readRetailNetPositionStock(
-          companyId,
-          company?.companyType,
-          toDate,
-          accountsForClassify,
-          accountBalances
-        );
-        const classified = classifyNetPositionAccounts(
-          retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
-          accountBalances,
-          {
-            includeSupplierTypeAccounts: shouldIncludeSuppliers,
-            ledgerStockAccounts: ledgerStock,
-          }
-        );
-        const equity = classifyEquityAccounts(companyAccounts, accountBalances);
-        return { classified, equity, ledgerStock, retailStock };
-      })();
+    : await classifyLegacyExcelNetPosition({
+        companyId,
+        companyType: company?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        parties,
+      });
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
   const forUsAccounts = [...classified.forUsAccounts];

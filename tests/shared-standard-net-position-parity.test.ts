@@ -86,7 +86,7 @@ describe("shared standard-company Net Position parity", () => {
           customerLedgerIds,
           report: "live",
         })
-      ).rejects.toThrow("only enabled for standard ERP company types");
+      ).rejects.toThrow("STANDARD_NET_POSITION_UNSUPPORTED_COMPANY_TYPE");
     }
   });
 
