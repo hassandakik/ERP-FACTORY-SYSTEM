@@ -109,7 +109,8 @@ export async function requireRetailCompany(req: Request, res: Response): Promise
   return companyId;
 }
 
-export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
+/** matchVariantRows is for facet queries joining the exact variant as match_variant. */
+export function buildCatalogWhere(companyId: number, query: CatalogQuery, matchVariantRows = false) {
   const params: unknown[] = [];
   const add = (value: unknown): string => {
     params.push(value);
@@ -139,7 +140,7 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
   // variant. Independent EXISTS checks could show a size held in another
   // location and leave the selected location's item card empty.
   const photoFiltered = query.photoStatus === "with" || query.photoStatus === "without";
-  if (query.search || query.color || query.size || query.locationId || query.stockStatus !== "all" || photoFiltered) {
+  if (matchVariantRows || query.search || query.color || query.size || query.locationId || query.stockStatus !== "all" || photoFiltered) {
     const variantClauses: string[] = [
       "match_variant.company_id = p.company_id",
       "match_variant.product_id = p.id",
@@ -194,10 +195,14 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
           ${locationClause}
       ), 0) ${comparator}`);
     }
-    where.push(`EXISTS (
-      SELECT 1 FROM retail_product_variants match_variant
-      WHERE ${variantClauses.join(" AND ")}
-    )`);
+    if (matchVariantRows) {
+      where.push(...variantClauses);
+    } else {
+      where.push(`EXISTS (
+        SELECT 1 FROM retail_product_variants match_variant
+        WHERE ${variantClauses.join(" AND ")}
+      )`);
+    }
   }
 
   return { text: where.join(" AND "), params };
