@@ -1,4 +1,5 @@
 // Extracted from ./RetailPOS.tsx to keep that module under the source-size cap.
+import { retailCartWithinStock } from "./useRetailCartState";
 import type { RetailCustomerSummary } from "./retailWave2Types";
 import { buildRetailCheckoutPayment } from "./RetailPaymentAccountSelect";
 import { useRetailPOSLocalState } from "./useRetailPOSLocalState";
@@ -19,6 +20,7 @@ export function useRetailPOSState() {
     setSearch,
     cart,
     setCart,
+    addCartItem,
     notes,
     setNotes,
     lastScan,
@@ -60,7 +62,6 @@ export function useRetailPOSState() {
   const {
     scanInputRef,
     saleAttemptRef,
-    allowNegative,
     paymentAccounts,
     isPosRole,
     locations,
@@ -81,7 +82,7 @@ export function useRetailPOSState() {
     toast,
     setLastScan,
     setScanText,
-    allowNegative,
+    addCartItem,
     focusScan,
   });
   const {
@@ -139,6 +140,7 @@ export function useRetailPOSState() {
     !previewQuery.isFetching &&
     !previewQuery.isError &&
     !saleMutation.isPending &&
+    retailCartWithinStock(cart) &&
     payment
   );
 

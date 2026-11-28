@@ -1,10 +1,11 @@
 // Extracted from ./useRetailPOSState.ts
 import { useState } from "react";
+import { useRetailCartState } from "./useRetailCartState";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLocation as useLocationContext } from "@/contexts/LocationContext";
 import { useToast } from "@/hooks/use-toast";
 import type { RetailCustomerSummary } from "./retailWave2Types";
-import { type CartLine, type RetailSale, type ScanOutcome } from "./retailPosTypes";
+import { type RetailSale, type ScanOutcome } from "./retailPosTypes";
 
 export function useRetailPOSLocalState() {
   const { selectedCompany } = useCompany();
@@ -12,7 +13,7 @@ export function useRetailPOSLocalState() {
   const { toast } = useToast();
   const [scanText, setScanText] = useState("");
   const [search, setSearch] = useState("");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const { cart, setCart, addCartItem } = useRetailCartState();
   const [notes, setNotes] = useState("");
   const [lastScan, setLastScan] = useState<ScanOutcome | null>(null);
   const [lastSale, setLastSale] = useState<RetailSale | null>(null);
@@ -39,6 +40,7 @@ export function useRetailPOSLocalState() {
     setSearch,
     cart,
     setCart,
+    addCartItem,
     notes,
     setNotes,
     lastScan,

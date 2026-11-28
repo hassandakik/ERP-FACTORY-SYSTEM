@@ -7,7 +7,8 @@ import { PosCartCell, PosCartGrid, PosCartRow, PosCartSummary, type PosCartColum
 import { RetailPhotoGallery } from "@/pages/retail/RetailProductImage";
 import { RetailCameraScanner } from "./RetailCameraScanner";
 import { RetailScanFeedback } from "./RetailScanFeedback";
-import { money, type CartLine, type RetailPosItem, type ScanOutcome } from "./retailPosTypes";
+import { money, retailItemBrandCategory, type CartLine, type RetailPosItem, type ScanOutcome } from "./retailPosTypes";
+import { retailUnitsRemaining } from "./useRetailCartState";
 import type { RetailPricedLinePreview } from "./retailWave2Types";
 
 interface RetailErpPosSaleGridProps {
@@ -60,13 +61,13 @@ export function RetailErpPosSaleGrid({
             <PosCartCell width={RETAIL_CART_COLUMNS[0].width} className="flex items-center gap-2 p-2">
               <RetailPhotoGallery
                 images={line.imageUrls ?? []}
-                title={`${line.brand} · ${line.name} · ${line.color} / ${line.size}`}
+                title={`${retailItemBrandCategory(line)} · ${line.color} / ${line.size}`}
                 imageClassName="h-12 w-12 rounded-md border"
               />
               <div className="min-w-0 flex-1" data-no-translate>
-                <div className="truncate font-semibold">{line.name}</div>
+                <div className="truncate font-semibold">{retailItemBrandCategory(line)}</div>
                 <div className="truncate text-xs text-muted-foreground">
-                  {line.brand} · {line.color} / {line.size}
+                  {line.color} / {line.size}
                 </div>
                 <div className="truncate font-mono text-[10px] text-muted-foreground">{line.barcode}</div>
                 {adjusted && (
@@ -98,6 +99,7 @@ export function RetailErpPosSaleGrid({
                 size="icon"
                 variant="ghost"
                 className="h-7 w-7"
+                disabled={retailUnitsRemaining(line, line.cartQuantity) === 0}
                 onClick={() => onIncrease(line)}
                 aria-label={`Increase ${line.name} quantity`}
               >
@@ -161,6 +163,7 @@ export function RetailErpPosSaleGrid({
 
 interface RetailErpPosItemPickerProps {
   items: RetailPosItem[];
+  cart?: CartLine[];
   searchText: string;
   onSearchChange: (search: string) => void;
   onBarcodeSubmit: (barcode: string) => void;
@@ -174,6 +177,7 @@ interface RetailErpPosItemPickerProps {
 /** Same side-panel search pattern as ERP POS; photo clicks never select or sell. */
 export function RetailErpPosItemPicker({
   items,
+  cart = [],
   searchText,
   onSearchChange,
   onBarcodeSubmit,
@@ -184,6 +188,7 @@ export function RetailErpPosItemPicker({
   lastScan,
 }: RetailErpPosItemPickerProps) {
   const availableItems = items.filter((item) => item.quantity > 0);
+  const cartById = new Map(cart.map((line) => [line.variantId, line]));
   return (
     <Card
       className="flex min-h-[340px] flex-col overflow-hidden xl:sticky xl:top-3 xl:max-h-[min(76vh,760px)]"
@@ -227,40 +232,47 @@ export function RetailErpPosItemPicker({
           <div className="p-5 text-sm text-muted-foreground">Loading variants…</div>
         ) : (
           <>
-            {availableItems.map((item) => (
-              <div
-                key={item.variantId}
-                className="flex min-h-[68px] items-center gap-2 border-b px-3 py-2 hover:bg-muted/30"
-              >
-                <RetailPhotoGallery
-                  images={item.imageUrls ?? []}
-                  title={`${item.brand} · ${item.name} · ${item.color} / ${item.size}`}
-                  imageClassName="h-12 w-12 rounded-md border"
-                />
-                <button
-                  type="button"
-                  onClick={() => onPick(item)}
-                  className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={`Add ${item.name}, ${item.color}, size ${item.size} to sale`}
+            {availableItems.map((item) => {
+              const cartLine = cartById.get(item.variantId);
+              const remaining = retailUnitsRemaining({ quantity: Math.min(item.quantity, cartLine?.quantity ?? item.quantity) }, cartLine?.cartQuantity ?? 0);
+              return (
+                <div
+                  key={item.variantId}
+                  className="flex min-h-[68px] items-center gap-2 border-b px-3 py-2 hover:bg-muted/30"
                 >
-                  <div className="truncate text-sm font-semibold" data-no-translate>
-                    {item.name}
-                  </div>
-                  <div className="truncate text-xs text-muted-foreground" data-no-translate>
-                    {item.brand} · {item.color} / {item.size}
-                  </div>
-                  <div className="truncate font-mono text-[10px] text-muted-foreground" data-no-translate>
-                    {item.barcode}
-                  </div>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold" data-no-translate>
-                      {item.promotion ? money(item.promotion.promotionPrice) : money(item.price)}
-                    </span>
-                    <span className="text-emerald-600 dark:text-emerald-400">Stock {item.quantity}</span>
-                  </div>
-                </button>
-              </div>
-            ))}
+                  <RetailPhotoGallery
+                    images={item.imageUrls ?? []}
+                    title={`${retailItemBrandCategory(item)} · ${item.color} / ${item.size}`}
+                    imageClassName="h-12 w-12 rounded-md border"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onPick(item)}
+                    disabled={remaining === 0}
+                    className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                    aria-label={`Add ${item.name}, ${item.color}, size ${item.size} to sale`}
+                  >
+                    <div className="truncate text-sm font-semibold" data-no-translate>
+                      {retailItemBrandCategory(item)}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground" data-no-translate>
+                      {item.color} / {item.size}
+                    </div>
+                    <div className="truncate font-mono text-[10px] text-muted-foreground" data-no-translate>
+                      {item.barcode}
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold" data-no-translate>
+                        {item.promotion ? money(item.promotion.promotionPrice) : money(item.price)}
+                      </span>
+                      <span className={remaining > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}>
+                        {remaining > 0 ? `Available ${remaining}` : "All in cart"}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
             {!availableItems.length && <div className="p-5 text-sm text-muted-foreground">No matching retail variants.</div>}
           </>
         )}

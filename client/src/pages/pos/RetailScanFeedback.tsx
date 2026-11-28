@@ -1,7 +1,7 @@
 import { AlertTriangle, Ban, CheckCircle2, HelpCircle, ImageIcon } from "lucide-react";
 import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { cn } from "@/lib/utils";
-import { money, type RetailPosItem, type ScanOutcome } from "./retailPosTypes";
+import { money, retailItemBrandCategory, type RetailPosItem, type ScanOutcome } from "./retailPosTypes";
 
 export function RetailItemImage({
   item,
@@ -95,11 +95,12 @@ export function RetailScanFeedback({ outcome }: { outcome: ScanOutcome | null })
           </span>
         </div>
         <div className="truncate font-semibold">
-          {item.brand} · {item.name}
+          {retailItemBrandCategory(item)}
         </div>
         <div className="text-sm">
           <strong>{item.color}</strong> · <strong>{item.size}</strong> · {money(item.price)}
         </div>
+        <div className="truncate font-mono text-[10px] text-muted-foreground">{item.barcode}</div>
         <div className="text-xs text-muted-foreground">
           <span data-i18n-ui>Available here</span>: {item.quantity}
           {outcome.status === "added" && (

@@ -30,6 +30,7 @@ export function registerRetailItemRoutes(app: Express) {
           productId: retailProducts.id,
           code: retailProducts.code,
           name: retailProducts.name,
+          category: retailProducts.category,
           brand: retailBrands.name,
           brandId: retailProducts.brandId,
           color: retailProductVariants.color,
@@ -63,6 +64,7 @@ export function registerRetailItemRoutes(app: Express) {
             search
               ? or(
                   punctuationInsensitiveSearch(retailProducts.name, search),
+                  punctuationInsensitiveSearch(retailProducts.category, search),
                   punctuationInsensitiveSearch(retailProducts.code, search),
                   punctuationInsensitiveSearch(retailProductVariants.sku, search),
                   punctuationInsensitiveSearch(retailProductVariants.barcode, search),

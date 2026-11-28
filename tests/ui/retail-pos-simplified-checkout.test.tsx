@@ -1,19 +1,88 @@
 import { createRef } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RetailErpPosItemPicker, RetailErpPosSaleGrid } from "@/pages/pos/RetailErpPosWorkspace";
 import { RetailLineAdjustDialog } from "@/pages/pos/RetailLineAdjustDialog";
 import type { CartLine } from "@/pages/pos/retailPosTypes";
+import { addRetailCartItem, retailCartWithinStock, useRetailCartState } from "@/pages/pos/useRetailCartState";
 
 vi.mock("@/pages/pos/RetailCameraScanner", () => ({ RetailCameraScanner: () => null }));
 
 const line: CartLine = {
   variantId: 1, productId: 1, code: "P1", name: "In stock shirt",
-  brand: "Brand", imageUrls: [], color: "Black", size: "M", sku: "P1-M",
+  brand: "Brand", category: "Tops", imageUrls: [], color: "Black", size: "M", sku: "P1-M",
   barcode: "100001", price: 15, quantity: 2, cartQuantity: 1,
 };
 
 describe("Simplified Retail POS", () => {
+  it("caps rapid consecutive additions even before React rerenders", () => {
+    const { result } = renderHook(() => useRetailCartState());
+    const item = { ...line, quantity: 1 };
+    act(() => {
+      expect(result.current.addCartItem(item).status).toBe("added");
+      expect(result.current.addCartItem(item).status).toBe("out");
+      expect(result.current.addCartItem(item).status).toBe("out");
+    });
+    expect(result.current.cart[0].cartQuantity).toBe(1);
+    act(() => {
+      result.current.setCart([]);
+      expect(result.current.addCartItem(item).status).toBe("added");
+    });
+    expect(result.current.cart[0].cartQuantity).toBe(1);
+  });
+
+  it("blocks stale picker stock and detects a fresh scan of reduced stock", () => {
+    const initial = addRetailCartItem([], { ...line, quantity: 1 });
+    expect(initial.outcome.status).toBe("added");
+    expect(addRetailCartItem(initial.cart, { ...line, quantity: 4 }).outcome.status).toBe("out");
+    const reduced = addRetailCartItem(initial.cart, { ...line, quantity: 0 }, 1, true);
+    expect(reduced.outcome.status).toBe("out");
+    expect(retailCartWithinStock(reduced.cart)).toBe(false);
+    expect(addRetailCartItem(reduced.cart, line).outcome.status).toBe("out");
+    const restocked = addRetailCartItem(reduced.cart, { ...line, quantity: 3 }, 1, true);
+    expect(restocked.outcome.status).toBe("added");
+    expect(restocked.cart[0].cartQuantity).toBe(2);
+    expect(addRetailCartItem([], { ...line, quantity: 0 }).outcome.status).toBe("out");
+  });
+
+  it("disables the plus button at available stock and shows compact variant details", () => {
+    const onIncrease = vi.fn();
+    render(<RetailErpPosSaleGrid
+      cart={[{ ...line, quantity: 1 }]} pricingLines={[]} units={1} total={15}
+      onDecrease={vi.fn()} onIncrease={onIncrease} onAdjust={vi.fn()}
+      onRateAdjust={vi.fn()} onRemove={vi.fn()}
+    />);
+    expect(screen.queryByText(line.name)).toBeNull();
+    expect(screen.getByText("Brand · Tops")).toBeTruthy();
+    expect(screen.getByText("Black / M")).toBeTruthy();
+    expect(screen.getByText("100001")).toBeTruthy();
+    const plus = screen.getByRole("button", { name: "Increase In stock shirt quantity" }) as HTMLButtonElement;
+    expect(plus.disabled).toBe(true);
+    fireEvent.click(plus);
+    expect(onIncrease).not.toHaveBeenCalled();
+  });
+
+  it("disables an exhausted sidebar variant and restores availability when removed", () => {
+    const item = { ...line, quantity: 1 };
+    const props = {
+      items: [item], searchText: "", onSearchChange: vi.fn(), onBarcodeSubmit: vi.fn(),
+      onPick: vi.fn(), scanInputRef: createRef<HTMLInputElement>(), loading: false,
+      hasLocation: true, lastScan: null,
+    };
+    const { rerender } = render(<RetailErpPosItemPicker {...props} cart={[item]} />);
+    const pick = screen.getByRole("button", { name: "Add In stock shirt, Black, size M to sale" }) as HTMLButtonElement;
+    expect(pick.disabled).toBe(true);
+    expect(screen.getByText("All in cart")).toBeTruthy();
+    expect(screen.queryByText(line.name)).toBeNull();
+    fireEvent.click(pick);
+    expect(props.onPick).not.toHaveBeenCalled();
+    rerender(<RetailErpPosItemPicker {...props} cart={[]} />);
+    expect(pick.disabled).toBe(false);
+    expect(screen.getByText("Available 1")).toBeTruthy();
+    fireEvent.click(pick);
+    expect(props.onPick).toHaveBeenCalledWith(item);
+  });
+
   it("opens a sale-specific price override directly from the rate column", () => {
     const onRateAdjust = vi.fn();
     render(<RetailErpPosSaleGrid

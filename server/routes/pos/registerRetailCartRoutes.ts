@@ -211,6 +211,7 @@ export function registerRetailCartRoutes(app: Express) {
             productId: retailProducts.id,
             code: retailProducts.code,
             name: retailProducts.name,
+            category: retailProducts.category,
             brand: retailBrands.name,
             color: retailProductVariants.color,
             variantImageUrls: retailProductVariants.imageUrls,

@@ -1,12 +1,11 @@
 // Extracted from ./useRetailPOSState.ts
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useRetailBarcodeScanner } from "./useRetailBarcodeScanner";
 import { type CartRequestLine, fetchRetailCartPreview } from "./retailWave2Api";
 import type { RetailCartPreview } from "./retailWave2Types";
 import {
-  type CartLine,
   lookupRetailBarcode,
   readJson,
   type RetailPosItem,
@@ -26,7 +25,7 @@ export function useRetailPOSCatalog({
   toast,
   setLastScan,
   setScanText,
-  allowNegative,
+  addCartItem,
   focusScan,
 }: Pick<
   ReturnType<typeof useRetailPOSLocalState>,
@@ -36,11 +35,12 @@ export function useRetailPOSCatalog({
   | "cart"
   | "setApprovalToken"
   | "setCart"
+  | "addCartItem"
   | "toast"
   | "setLastScan"
   | "setScanText"
 > &
-  Pick<ReturnType<typeof useRetailPOSSetup>, "allowNegative" | "focusScan">) {
+  Pick<ReturnType<typeof useRetailPOSSetup>, "focusScan">) {
   const itemsQuery = useQuery({
     queryKey: ["retail-pos-items", selectedCompany?.id, selectedLocation?.id, search, "in-stock"],
     queryFn: () =>
@@ -101,31 +101,34 @@ export function useRetailPOSCatalog({
     ]);
   };
 
-  const cartQuantityOf = (variantId: number, lines: CartLine[] = cart) =>
-    lines.find((line) => line.variantId === variantId)?.cartQuantity ?? 0;
-
-  /** Adds one unit, enforcing the same stock rule the server applies at checkout. */
-  const addItem = (item: RetailPosItem, quantity = 1): ScanOutcome => {
-    const nextQuantity = cartQuantityOf(item.variantId) + quantity;
-    if (nextQuantity > item.quantity && !allowNegative) {
-      return { status: "out", item, cartQuantity: nextQuantity - quantity };
-    }
+  // Do not infer zero stock from a missing search result: the catalog is paginated.
+  // For variants in the returned page, keep the cart's available quantity current.
+  useEffect(() => {
+    if (!itemsQuery.data) return;
+    const stockById = new Map(itemsQuery.data.map((item) => [item.variantId, item.quantity]));
     setCart((current) => {
-      const existing = current.find((line) => line.variantId === item.variantId);
-      if (existing) {
-        return current.map((line) =>
-          line.variantId === item.variantId ? { ...line, ...item, cartQuantity: line.cartQuantity + quantity } : line
-        );
-      }
-      return [...current, { ...item, cartQuantity: quantity }];
+      let changed = false;
+      const next = current.map((line) => {
+        const quantity = stockById.get(line.variantId);
+        if (quantity === undefined || quantity === line.quantity) return line;
+        changed = true;
+        return { ...line, quantity };
+      });
+      return changed ? next : current;
     });
-    return {
-      status: "added",
-      item,
-      cartQuantity: nextQuantity,
-      warning: nextQuantity > item.quantity ? `Only ${item.quantity} in stock here` : undefined,
-    };
-  };
+  }, [itemsQuery.data, setCart]);
+
+  // A delayed barcode response must never add a previous location's stock.
+  const scanScope = useRef<object | null>(null);
+  useLayoutEffect(() => {
+    scanScope.current = {};
+    return () => { scanScope.current = null; };
+  }, [selectedCompany?.id, selectedLocation?.id]);
+
+  const addItem = useCallback((item: RetailPosItem, quantity = 1): ScanOutcome => {
+    const available = itemsQuery.data?.find((entry) => entry.variantId === item.variantId) ?? item;
+    return addCartItem(available, quantity);
+  }, [itemsQuery.data, addCartItem]);
 
   const scanBarcode = useCallback(
     async (rawBarcode: string) => {
@@ -135,13 +138,17 @@ export function useRetailPOSCatalog({
         toast({ title: "Select a location first", variant: "destructive" });
         return;
       }
+      const scope = scanScope.current;
+      if (!scope) return;
       let outcome: ScanOutcome;
       try {
         const result = await lookupRetailBarcode(barcode, selectedLocation.id);
+        if (scanScope.current !== scope) return;
         if (result.kind === "unknown") outcome = { status: "unknown", barcode };
         else if (result.kind === "inactive") outcome = { status: "inactive", item: result.item };
-        else outcome = addItem(result.item);
+        else outcome = addCartItem(result.item, 1, true);
       } catch (error) {
+        if (scanScope.current !== scope) return;
         outcome = { status: "error", barcode, message: error instanceof Error ? error.message : String(error) };
       }
       setLastScan(outcome);
@@ -151,9 +158,7 @@ export function useRetailPOSCatalog({
       if (outcome.status !== "unknown" || /^\S*\d\S*$/.test(barcode)) setScanText("");
       focusScan();
     },
-    // addItem reads the latest cart through state; recreate when the cart or location changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedLocation?.id, cart, allowNegative, focusScan, toast, setScanText, setLastScan]
+    [selectedLocation?.id, addCartItem, focusScan, toast, setScanText, setLastScan]
   );
 
   useRetailBarcodeScanner(scanBarcode);
