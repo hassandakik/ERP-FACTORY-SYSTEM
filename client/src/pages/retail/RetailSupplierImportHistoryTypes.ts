@@ -3,6 +3,8 @@
 export interface RetailSupplierPurchaseHistoryEntry {
   operationId: number;
   invoiceReference: string;
+  sackCode?: string | null;
+  sackReference?: string | null;
   deliveryReference: string | null;
   partialReceipt: boolean;
   invoiceDate: string;
@@ -24,6 +26,8 @@ export interface RetailSupplierPurchaseHistoryEntry {
 export interface RetailSupplierPurchaseDetail {
   operationId: number;
   invoiceReference: string;
+  sackCode?: string | null;
+  sackReference?: string | null;
   deliveryReference: string | null;
   partialReceipt: boolean;
   invoiceDate: string;
@@ -43,6 +47,7 @@ export interface RetailSupplierPurchaseDetail {
     variantId: number;
     barcode: string;
     quantity: number;
+    currentStockUnits?: number;
     name?: string;
     brand?: string;
     color?: string;
