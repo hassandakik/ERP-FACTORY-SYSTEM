@@ -97,9 +97,9 @@ export function RetailVariantRow({
         <RetailPhotoGallery
           images={images}
           title={`${product.name} · ${variant.color} / ${variant.size}`}
-          imageClassName="h-28 w-28 rounded-xl border border-border/70 object-cover shadow-sm sm:h-36 sm:w-36 lg:h-40 lg:w-40"
+          imageClassName="h-28 w-28 rounded-xl border border-border/70 object-contain object-center shadow-sm sm:h-36 sm:w-36 lg:h-40 lg:w-40"
         />
-        <RetailQuickPhotoButton product={product} variant={variant} disabledReason={changeDisabledReason} />
+        <RetailQuickPhotoButton product={product} variants={[variant]} disabledReason={changeDisabledReason} />
       </div>
       <div className="min-w-[150px] flex-1 space-y-2" data-no-translate>
         <div className="inline-flex rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-foreground">
