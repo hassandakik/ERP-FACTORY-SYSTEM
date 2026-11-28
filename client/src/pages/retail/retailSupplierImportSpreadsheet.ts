@@ -30,30 +30,9 @@ function spreadsheetText(value: unknown): unknown {
 }
 
 export async function downloadSupplierTemplate() {
-  const sample = [
-    {
-
-      Category: "Shoes",
-      Brand: "Acme",
-      Size: "42",
-      Color: "Black",
-      Quantity: 10,
-      "Cost Price": 35,
-      "Selling Price": 65,
-    },
-    {
-
-      Category: "Clothing",
-      Brand: "Acme",
-      Size: "M",
-      Color: "White",
-      Quantity: 20,
-      "Cost Price": 12,
-      "Selling Price": 24.99,
-    },
-  ];
   const workbook = utils.book_new();
-  const sheet = utils.json_to_sheet(sample, { header: [...RETAIL_SUPPLIER_TEMPLATE_COLUMNS] });
+  // A blank, ready-to-fill template avoids accidentally importing example stock.
+  const sheet = utils.json_to_sheet([], { header: [...RETAIL_SUPPLIER_TEMPLATE_COLUMNS] });
   const worksheet = utils.book_append_sheet(workbook, sheet, "Supplier Stock");
   worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   worksheet.getRow(1).height = 24;
