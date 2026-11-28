@@ -21,7 +21,6 @@ import { useAccountStatementViewState } from "./useAccountStatementViewState";
 export function AccountStatementViewSection({
   appMode,
   balSide,
-  buildPdfUrl,
   canChangeExistingRecords,
   destinationSelect,
   displayClosingBalance,
@@ -32,6 +31,7 @@ export function AccountStatementViewSection({
   ledgerCompanyLabel,
   nativeWallet,
   onClose,
+  openPdf,
   openWaRuleDialog,
   pdfLang,
   periodFilter,
@@ -51,7 +51,6 @@ export function AccountStatementViewSection({
   ReturnType<typeof useAccountStatementViewState>,
   | "appMode"
   | "balSide"
-  | "buildPdfUrl"
   | "canChangeExistingRecords"
   | "destinationSelect"
   | "displayClosingBalance"
@@ -62,6 +61,7 @@ export function AccountStatementViewSection({
   | "ledgerCompanyLabel"
   | "nativeWallet"
   | "onClose"
+  | "openPdf"
   | "openWaRuleDialog"
   | "pdfLang"
   | "periodFilter"
@@ -185,10 +185,7 @@ export function AccountStatementViewSection({
             title={isEurTab ? "Download EUR PDF Statement" : "Download PDF Statement"}
             aria-label={isEurTab ? "Export PDF (EUR)" : "Export PDF"}
             data-testid="button-pdf-download"
-            onClick={() => {
-              const url = buildPdfUrl();
-              if (url) window.open(url, "_blank");
-            }}
+            onClick={() => openPdf(pdfLang)}
           >
             <FileDown className="h-4 w-4" />
           </Button>

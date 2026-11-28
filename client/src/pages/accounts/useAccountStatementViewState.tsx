@@ -1,5 +1,7 @@
 // Extracted from ./AccountStatementView.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { fxEurStatementUrl } from "./FxAgentEurStatement";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewOptions } from "./useAccountStatementViewOptions";
@@ -34,6 +36,7 @@ export function useAccountStatementViewState({
   brokerStatementLoading,
   transactionError,
 }: AccountStatementViewProps) {
+  const { toast } = useToast();
   const {
     canChangeExistingRecords,
     formatTransactionAmount,
@@ -101,9 +104,24 @@ export function useAccountStatementViewState({
       endDate: periodFilter.toDate || null,
     });
   };
-  const openPdf = (lang: "en" | "fr" | "ar") => {
+  const openPdf = async (lang: "en" | "fr" | "ar") => {
     const url = buildPdfUrl(lang);
-    if (url) window.open(url, "_blank");
+    if (!url) return;
+    try {
+      await downloadFromUrl(url, {
+        fileName: exportFileName(
+          `account statement ${selectedAccount.name} ${isEurTab ? "EUR" : lang}`,
+          "pdf",
+          { from: periodFilter?.fromDate, to: periodFilter?.toDate }
+        ),
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    }
   };
   // Rule changes and statement sends are business writes; read-only roles do not see them.
   const showWhatsApp = canChangeExistingRecords && (appMode === "factory" || appMode === "erp");
