@@ -125,7 +125,6 @@ export default function RetailPOS() {
         lastSale={lastSale}
         lastScan={lastScan}
         notes={notes}
-        payments={payments}
         printReceipt={printReceipt}
         receiptPaperWidth={receiptPaperWidth}
         requiresApproval={requiresApproval}
@@ -145,7 +144,6 @@ export default function RetailPOS() {
         setCart={setCart}
         setLastScan={setLastScan}
         setNotes={setNotes}
-        setPayments={setPayments}
         setReceiptPaperWidth={setReceiptPaperWidth}
         setScanText={setScanText}
         settings={settings}
