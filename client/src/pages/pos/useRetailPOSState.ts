@@ -30,16 +30,10 @@ export function useRetailPOSState() {
     setExchangeSale,
     returnDialogOpen,
     setReturnDialogOpen,
-    currentShift,
-    setCurrentShift,
     payments,
     setPayments,
     customer,
     setCustomer,
-    orderDiscount,
-    setOrderDiscount,
-    orderDiscountOpen,
-    setOrderDiscountOpen,
     adjustLine,
     setAdjustLine,
     approvalToken,
@@ -60,8 +54,6 @@ export function useRetailPOSState() {
     setLastSale,
     setReturnDialogOpen,
     setCustomer,
-    setOrderDiscount,
-    setOrderDiscountOpen,
     setAdjustLine,
     setApprovalToken,
     scanText,
@@ -85,7 +77,6 @@ export function useRetailPOSState() {
     selectedLocation,
     search,
     cart,
-    orderDiscount,
     setApprovalToken,
     setCart,
     toast,
@@ -97,7 +88,6 @@ export function useRetailPOSState() {
   const {
     itemsQuery,
     checkoutItems,
-    orderDiscountPayload,
     previewSignature,
     previewQuery,
     preview,
@@ -109,8 +99,6 @@ export function useRetailPOSState() {
   const saleMutations = useRetailPOSSaleMutations({
     selectedLocation,
     cart,
-    orderDiscount,
-    currentShift,
     customer,
     notes,
     payments,
@@ -121,19 +109,15 @@ export function useRetailPOSState() {
     setLastSale,
     setCustomer,
     setPayments,
-    setOrderDiscount,
-    setOrderDiscountOpen,
     setApprovalToken,
     setApprovalRequest,
     toast,
-    isPosRole,
     saleAttemptRef,
     focusScan,
     preview,
     previewQuery,
     previewSignature,
     checkoutItems,
-    orderDiscountPayload,
     refreshRetailPos,
   });
   const { saleMutation, approvalMutation } = saleMutations;
@@ -186,8 +170,7 @@ export function useRetailPOSState() {
     preview &&
     !previewQuery.isFetching &&
     !saleMutation.isPending &&
-    paymentsValid &&
-    (!isPosRole || currentShift)
+    paymentsValid
   );
 
   // Credit is owed by the selected customer; clearing the customer must never
@@ -212,7 +195,6 @@ export function useRetailPOSState() {
     canCompleteSale,
     cart,
     creditAmount,
-    currentShift,
     customer,
     exchangeSale,
     focusScan,
@@ -224,8 +206,6 @@ export function useRetailPOSState() {
     lastScan,
     locations,
     notes,
-    orderDiscount,
-    orderDiscountOpen,
     paymentAccounts,
     payments,
     printReceipt,
@@ -244,13 +224,10 @@ export function useRetailPOSState() {
     setAdjustLine,
     setApprovalRequest,
     setCart,
-    setCurrentShift,
     setExchangeSale,
     setLastSale,
     setLastScan,
     setNotes,
-    setOrderDiscount,
-    setOrderDiscountOpen,
     setPayments,
     setReceiptPaperWidth,
     setReturnDialogOpen,

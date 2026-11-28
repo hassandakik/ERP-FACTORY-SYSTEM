@@ -19,8 +19,6 @@ export function useRetailPOSSetup({
   setLastSale,
   setReturnDialogOpen,
   setCustomer,
-  setOrderDiscount,
-  setOrderDiscountOpen,
   setAdjustLine,
   setApprovalToken,
   scanText,
@@ -38,8 +36,6 @@ export function useRetailPOSSetup({
   | "setLastSale"
   | "setReturnDialogOpen"
   | "setCustomer"
-  | "setOrderDiscount"
-  | "setOrderDiscountOpen"
   | "setAdjustLine"
   | "setApprovalToken"
   | "scanText"
@@ -94,8 +90,6 @@ export function useRetailPOSSetup({
     setLastSale(null);
     setReturnDialogOpen(false);
     setCustomer(null);
-    setOrderDiscount({ type: "none", value: 0, reason: "" });
-    setOrderDiscountOpen(false);
     setAdjustLine(null);
     setApprovalToken(null);
   }, [
@@ -110,8 +104,6 @@ export function useRetailPOSSetup({
     setReturnDialogOpen,
     setPayments,
     setCustomer,
-    setOrderDiscount,
-    setOrderDiscountOpen,
     setAdjustLine,
     setApprovalToken,
   ]);

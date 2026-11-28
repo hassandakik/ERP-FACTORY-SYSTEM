@@ -21,7 +21,6 @@ export function useRetailPOSCatalog({
   selectedLocation,
   search,
   cart,
-  orderDiscount,
   setApprovalToken,
   setCart,
   toast,
@@ -35,7 +34,6 @@ export function useRetailPOSCatalog({
   | "selectedLocation"
   | "search"
   | "cart"
-  | "orderDiscount"
   | "setApprovalToken"
   | "setCart"
   | "toast"
@@ -44,10 +42,10 @@ export function useRetailPOSCatalog({
 > &
   Pick<ReturnType<typeof useRetailPOSSetup>, "allowNegative" | "focusScan">) {
   const itemsQuery = useQuery({
-    queryKey: ["retail-pos-items", selectedCompany?.id, selectedLocation?.id, search],
+    queryKey: ["retail-pos-items", selectedCompany?.id, selectedLocation?.id, search, "in-stock"],
     queryFn: () =>
       readJson<RetailPosItem[]>(
-        `/api/pos/retail/items?locationId=${selectedLocation!.id}&search=${encodeURIComponent(search)}&limit=60`
+        `/api/pos/retail/items?locationId=${selectedLocation!.id}&search=${encodeURIComponent(search)}&limit=60&inStockOnly=true`
       ),
     enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id),
   });
@@ -65,27 +63,22 @@ export function useRetailPOSCatalog({
     [cart]
   );
 
-  const orderDiscountPayload = useMemo(
-    () => ({ type: orderDiscount.type, value: orderDiscount.value, reason: orderDiscount.reason.trim() || null }),
-    [orderDiscount]
-  );
-
   const previewSignature = JSON.stringify({
     locationId: selectedLocation?.id ?? null,
     items: checkoutItems,
-    order: orderDiscountPayload,
+    order: null,
   });
 
   /** Authoritative Subtotal → Discount → Tax → Total ladder and the approval policy. */
   const previewQuery = useQuery({
     queryKey: ["retail-cart-preview", previewSignature],
-    queryFn: () => fetchRetailCartPreview(checkoutItems, orderDiscountPayload, selectedLocation?.id),
+    queryFn: () => fetchRetailCartPreview(checkoutItems, null, selectedLocation?.id),
     enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id) && cart.length > 0,
     staleTime: 30_000,
   });
   const preview: RetailCartPreview | null = previewQuery.data ?? null;
 
-  // Any change to the cart or order discount invalidates a manager approval issued for it.
+  // Any change to the cart invalidates a manager approval issued for it.
   useEffect(() => {
     setApprovalToken(null);
   }, [previewSignature, setApprovalToken]);
@@ -166,7 +159,6 @@ export function useRetailPOSCatalog({
   return {
     itemsQuery,
     checkoutItems,
-    orderDiscountPayload,
     previewSignature,
     previewQuery,
     preview,

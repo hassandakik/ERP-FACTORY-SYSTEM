@@ -1,7 +1,7 @@
 // Extracted from ./registerRetailCartRoutes.ts
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import type { Express } from "express";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { retailBrands, retailProducts, retailProductVariants, retailVariantInventory } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
@@ -22,6 +22,7 @@ export function registerRetailItemRoutes(app: Express) {
       await ensureCompanyLocation(companyId, locationId);
       const search = String(req.query.search ?? "").trim();
       const limit = Math.min(Math.max(Number(req.query.limit) || 40, 1), 100);
+      const inStockOnly = req.query.inStockOnly === "true";
 
       const rows = await db
         .select({
@@ -57,6 +58,8 @@ export function registerRetailItemRoutes(app: Express) {
             eq(retailProducts.companyId, companyId),
             eq(retailProductVariants.active, true),
             eq(retailProducts.active, true),
+            // Apply before LIMIT; missing inventory rows and nonpositive quantities are excluded.
+            inStockOnly ? sql`${retailVariantInventory.quantity} > 0` : undefined,
             search
               ? or(
                   punctuationInsensitiveSearch(retailProducts.name, search),
