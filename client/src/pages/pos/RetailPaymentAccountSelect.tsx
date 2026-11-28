@@ -34,6 +34,25 @@ export function paymentFromAccount(
   throw new Error("Select a valid payment account");
 }
 
+/** Derive the entire normal sale tender from the header account and priced total.
+ * A missing, revoked or invalid destination must never fall back to default cash. */
+export function buildRetailCheckoutPayment(
+  selection: string,
+  total: number,
+  accounts: RetailPaymentAccounts | undefined,
+  customerId: number | null | undefined
+): RetailPaymentDraft | null {
+  if (!accounts || !selection || !Number.isFinite(total) || total <= 0) return null;
+  if (selection === "credit" && !customerId) return null;
+  const amount = Number(total.toFixed(2));
+  if (amount <= 0) return null;
+  try {
+    return paymentFromAccount(selection, amount, accounts);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Retail tender account chooser. Cash/bank ledger and bank account identifiers
  * are namespaced to avoid collisions. Customer credit is an explicit tender

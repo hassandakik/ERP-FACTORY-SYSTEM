@@ -4,7 +4,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useLocation as useLocationContext } from "@/contexts/LocationContext";
 import { useToast } from "@/hooks/use-toast";
 import type { RetailCustomerSummary } from "./retailWave2Types";
-import { type CartLine, type RetailPaymentDraft, type RetailSale, type ScanOutcome } from "./retailPosTypes";
+import { type CartLine, type RetailSale, type ScanOutcome } from "./retailPosTypes";
 
 export function useRetailPOSLocalState() {
   const { selectedCompany } = useCompany();
@@ -18,7 +18,7 @@ export function useRetailPOSLocalState() {
   const [lastSale, setLastSale] = useState<RetailSale | null>(null);
   const [exchangeSale, setExchangeSale] = useState<RetailSale | null>(null);
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
-  const [payments, setPayments] = useState<RetailPaymentDraft[]>([{ method: "cash", amount: 0, tenderedAmount: null }]);
+  const [settlementAccount, setSettlementAccount] = useState("");
   const [customer, setCustomer] = useState<RetailCustomerSummary | null>(null);
   const [adjustLine, setAdjustLine] = useState<CartLine | null>(null);
   const [approvalToken, setApprovalToken] = useState<string | null>(null);
@@ -49,8 +49,8 @@ export function useRetailPOSLocalState() {
     setExchangeSale,
     returnDialogOpen,
     setReturnDialogOpen,
-    payments,
-    setPayments,
+    settlementAccount,
+    setSettlementAccount,
     customer,
     setCustomer,
     adjustLine,
