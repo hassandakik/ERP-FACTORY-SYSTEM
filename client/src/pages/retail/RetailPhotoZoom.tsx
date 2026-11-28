@@ -136,16 +136,39 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
           {position}
         </span>
         <div className="flex items-center gap-1.5" role="group" aria-label="Photo zoom controls">
-          <Button type="button" size="icon" variant="outline" className="h-10 w-10" onClick={() => stepZoom(-0.5)} disabled={!ready || !zoomed} aria-label="Zoom out photo">
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            className="h-10 w-10"
+            onClick={() => stepZoom(-0.5)}
+            disabled={!ready || !zoomed}
+            aria-label="Zoom out photo"
+          >
             <ZoomOut className="h-4 w-4" />
           </Button>
           <span className="min-w-12 text-center text-xs tabular-nums" aria-label="Zoom level" aria-live="polite">
             {Math.round(bounded.scale * 100)}%
           </span>
-          <Button type="button" size="icon" variant="outline" className="h-10 w-10" onClick={() => stepZoom(0.5)} disabled={!ready || bounded.scale >= MAX_PHOTO_ZOOM} aria-label="Zoom in photo">
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            className="h-10 w-10"
+            onClick={() => stepZoom(0.5)}
+            disabled={!ready || bounded.scale >= MAX_PHOTO_ZOOM}
+            aria-label="Zoom in photo"
+          >
             <ZoomIn className="h-4 w-4" />
           </Button>
-          <Button type="button" size="sm" variant="outline" className="h-10" onClick={() => setView(FIT_PHOTO)} disabled={!ready || !zoomed}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-10"
+            onClick={() => setView(FIT_PHOTO)}
+            disabled={!ready || !zoomed}
+          >
             Fit photo
           </Button>
         </div>
@@ -184,7 +207,9 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
               alt={alt}
               draggable={false}
               decoding="async"
-              onLoad={(event) => setImage({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
+              onLoad={(event) =>
+                setImage({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })
+              }
               onError={() => setFailed(true)}
               className="pointer-events-none max-h-full max-w-full shrink-0 rounded-lg object-contain"
               style={{
