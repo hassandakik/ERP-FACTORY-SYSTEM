@@ -155,3 +155,19 @@ The manual accounting and convergence panels also reuse a common scoped
 read-only check component for request state, result metrics, discrepancy rows
 and downloads. Their individual labels and evidence projections remain
 separate; a language switch does not rerun the reconciliation.
+
+## Rental and dated exchange-rate convergence
+
+The ERP live rent projection and existing rent accrual selection now use one
+owned-shop/linked-lease predicate and contract deduplication helper. Each
+keeps its original first/last precedence, join shape and posting behavior.
+ERP rent reporting now delegates billing-day-aware sums and gross prepaid/
+payable projection to focused pure calculation functions. No Factory or
+Golden Coast specialized Net Position math was changed. The report's existing
+CFA conversion and legacy missing-rate behavior are deliberately preserved;
+a failed read is logged with company, date and a stable diagnostic code.
+
+Exchange-rate storage and rental-payment posting now share the exact-pair,
+inclusive effective-date filter and existing ordering. This does not change
+payment rate precedence, historical-rate validation, or current monetary FX
+translation; those distinct policy surfaces still require parity review.

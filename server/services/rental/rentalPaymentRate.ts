@@ -2,11 +2,11 @@
  * The rate a rental payment posts at (accounting audit phase 19 B, PE2).
  */
 import Decimal from "decimal.js";
-import { and, eq, sql } from "drizzle-orm";
 
 import { exchangeRates } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { parseMoneyInput } from "../../lib/money";
+import { recordedExchangeRateFilter, recordedExchangeRateOrder } from "../accounting/recordedExchangeRateQuery";
 
 /** A rate refusal that carries the HTTP status and the missing pair. */
 export type RentalRateRequiredError = Error & { status: number; code: string; currency: string; date: string };
@@ -40,15 +40,8 @@ async function recordedRate(
   const [row] = await executor
     .select({ rate: exchangeRates.rate })
     .from(exchangeRates)
-    .where(
-      and(
-        eq(exchangeRates.companyId, companyId),
-        eq(exchangeRates.fromCurrency, fromCurrency),
-        eq(exchangeRates.toCurrency, toCurrency),
-        sql`${exchangeRates.effectiveDate} <= ${day}`
-      )
-    )
-    .orderBy(sql`${exchangeRates.effectiveDate} DESC`)
+    .where(recordedExchangeRateFilter({ companyId, fromCurrency, toCurrency, asOf: day }))
+    .orderBy(recordedExchangeRateOrder())
     .limit(1);
   return row ? String(row.rate) : null;
 }

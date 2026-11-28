@@ -30,6 +30,21 @@ export const canonicalEngines = [
   { key: "net-position-stock", file: accounting + "erpNetPositionStockSource.ts", required: stockReports },
   { key: "net-position-otw", file: accounting + "erpNetPositionOtw.ts", required: otwReports },
   { key: "fx-valuation", file: accounting + "monetaryFxValuationService.ts" },
+  {
+    key: "recorded-fx-rate-query",
+    file: accounting + "recordedExchangeRateQuery.ts",
+    required: ["server/storage/accounting/exchange-rates.ts", "server/services/rental/rentalPaymentRate.ts"],
+  },
+  {
+    key: "tenant-rental-contract-policy",
+    file: "server/services/rental/tenantRentalContractPolicy.ts",
+    required: ["server/routes/stats/netProfitRentalSection.ts", "server/routes/rental/shared/accrualContext.ts"],
+  },
+  {
+    key: "erp-rental-position-math",
+    file: "server/services/rental/erpRentalPositionMath.ts",
+    required: ["server/routes/stats/netProfitRentalSection.ts"],
+  },
   { key: "accounting-integrity", file: accounting + "integrity/accountingIntegrityDiagnostic.ts" },
   { key: "inventory-movement", file: "server/services/inventory/stockMovementIntegrityService.ts" },
   { key: "inventory-valuation", file: "server/services/inventory/stockValuation.ts" },

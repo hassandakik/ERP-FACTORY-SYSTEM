@@ -2,6 +2,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { db } from "../../db";
 import * as schema from "@shared/schema";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
+import { recordedExchangeRateFilter, recordedExchangeRateOrder } from "../../services/accounting/recordedExchangeRateQuery";
 
 export async function getExchangeRates(companyId: number): Promise<schema.ExchangeRate[]> {
   return await db
@@ -36,15 +37,8 @@ export async function getExchangeRateForDate(
   const results = await db
     .select()
     .from(schema.exchangeRates)
-    .where(
-      and(
-        eq(schema.exchangeRates.companyId, companyId),
-        eq(schema.exchangeRates.fromCurrency, fromCurrency),
-        eq(schema.exchangeRates.toCurrency, toCurrency),
-        sql`${schema.exchangeRates.effectiveDate} <= ${date}`
-      )
-    )
-    .orderBy(sql`${schema.exchangeRates.effectiveDate} DESC`)
+    .where(recordedExchangeRateFilter({ companyId, fromCurrency, toCurrency, asOf: date }))
+    .orderBy(recordedExchangeRateOrder())
     .limit(1);
   return results[0];
 }
