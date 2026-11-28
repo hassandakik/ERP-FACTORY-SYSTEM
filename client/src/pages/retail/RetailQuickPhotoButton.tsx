@@ -55,7 +55,7 @@ export function RetailQuickPhotoButton({ product, variants, disabledReason, clas
     setCamera(false);
   };
   const takePhoto = () => {
-    if (navigator.mediaDevices?.getUserMedia) {
+    if (typeof navigator.mediaDevices?.getUserMedia === "function") {
       setFile(null);
       setCameraAttempt((attempt) => attempt + 1);
       setCamera(true);
