@@ -20,10 +20,12 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     currency,
     exchangeRate,
     fileError,
+    fileName,
     handleSpreadsheet,
     historyOpen,
     importKey,
     invoiceDate,
+    invoiceFile,
     invoiceFileError,
     knownLocation,
     knownSupplier,
@@ -103,6 +105,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             setInvoiceFile={setInvoiceFile}
             setInvoiceFileError={setInvoiceFileError}
             uploadedInvoiceCache={uploadedInvoiceCache}
+            invoiceFile={invoiceFile}
             invoiceFileError={invoiceFileError}
             needsRate={needsRate}
             exchangeRate={exchangeRate}
@@ -116,6 +119,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             handleSpreadsheet={handleSpreadsheet}
             busy={busy}
             fileError={fileError}
+            fileName={fileName}
           />
 
           {rows.length > 0 && (
