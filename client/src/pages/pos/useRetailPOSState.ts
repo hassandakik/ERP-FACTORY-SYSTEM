@@ -1,8 +1,7 @@
 // Extracted from ./RetailPOS.tsx to keep that module under the source-size cap.
-import { useEffect } from "react";
 import { retailCartWithinStock } from "./useRetailCartState";
 import type { RetailCustomerSummary } from "./retailWave2Types";
-import { type RetailPaymentDraft } from "./retailPosTypes";
+import { buildRetailCheckoutPayment } from "./RetailPaymentAccountSelect";
 import { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import { useRetailPOSSetup } from "./useRetailPOSSetup";
 import { useRetailPOSCatalog } from "./useRetailPOSCatalog";
@@ -32,8 +31,8 @@ export function useRetailPOSState() {
     setExchangeSale,
     returnDialogOpen,
     setReturnDialogOpen,
-    payments,
-    setPayments,
+    settlementAccount,
+    setSettlementAccount,
     customer,
     setCustomer,
     adjustLine,
@@ -48,7 +47,7 @@ export function useRetailPOSState() {
     selectedLocation,
     setSelectedLocation,
     setCart,
-    setPayments,
+    setSettlementAccount,
     setNotes,
     setScanText,
     setSearch,
@@ -97,19 +96,31 @@ export function useRetailPOSState() {
     scanBarcode,
   } = catalog;
 
+  const total = preview?.pricing.totalAmount ?? cart.reduce((sum, line) => sum + line.price * line.cartQuantity, 0);
+  const units = cart.reduce((sum, line) => sum + line.cartQuantity, 0);
+  const ladder = preview?.pricing ?? null;
+  const settings = preview?.settings ?? null;
+  const requiresApproval = Boolean(preview?.policy.requiresApproval) && !approvalToken;
+
+  const hasCreditTender = settlementAccount === "credit";
+  const creditAmount = hasCreditTender ? total : 0;
+  // The cart preview is authoritative; the cashier never types a second amount.
+  const payment = buildRetailCheckoutPayment(settlementAccount, total, paymentAccounts, customer?.id);
+
   const saleMutations = useRetailPOSSaleMutations({
     selectedLocation,
     cart,
     customer,
     notes,
-    payments,
+    payment,
+    settlementAccount,
     approvalToken,
     setCart,
     setNotes,
     setLastScan,
     setLastSale,
     setCustomer,
-    setPayments,
+    setSettlementAccount,
     setApprovalToken,
     setApprovalRequest,
     toast,
@@ -123,72 +134,19 @@ export function useRetailPOSState() {
   });
   const { saleMutation, approvalMutation } = saleMutations;
 
-  const total = preview?.pricing.totalAmount ?? cart.reduce((sum, line) => sum + line.price * line.cartQuantity, 0);
-  const units = cart.reduce((sum, line) => sum + line.cartQuantity, 0);
-  const ladder = preview?.pricing ?? null;
-  const settings = preview?.settings ?? null;
-  const requiresApproval = Boolean(preview?.policy.requiresApproval) && !approvalToken;
-
-  // Reprice the default single tender without silently reverting a cashier's selected
-  // card/bank method to cash. A split tender is kept intact for manual rebalancing.
-  useEffect(() => {
-    const amount = Number(total.toFixed(2));
-    setPayments((current) => {
-      if (current.length !== 1) return current;
-      const payment = current[0];
-      return [
-        {
-          ...payment,
-          amount,
-          tenderedAmount: payment.method === "cash" ? Math.max(amount, Number(payment.tenderedAmount ?? 0)) : null,
-        },
-      ];
-    });
-  }, [total, setPayments]);
-
-  const paymentTotal = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-  const hasCreditTender = payments.some((payment) => payment.method === "credit");
-  const creditAmount = payments.reduce(
-    (sum, payment) => (payment.method === "credit" ? sum + Number(payment.amount || 0) : sum),
-    0
-  );
-  const paymentsValid =
-    (!hasCreditTender || Boolean(customer?.id)) &&
-    Boolean(paymentAccounts) &&
-    Math.abs(paymentTotal - total) <= 0.005 &&
-    payments.every(
-      (payment) =>
-        Number(payment.amount) > 0 &&
-        (payment.method === "credit"
-          ? Boolean(customer?.id)
-          : Boolean(payment.ledgerAccountId || payment.bankAccountId)) &&
-        (payment.method !== "cash" ||
-          payment.tenderedAmount == null ||
-          Number(payment.tenderedAmount) + 0.000001 >= Number(payment.amount))
-    );
   const canCompleteSale = Boolean(
     cart.length &&
     preview &&
     !previewQuery.isFetching &&
+    !previewQuery.isError &&
     !saleMutation.isPending &&
     retailCartWithinStock(cart) &&
-    paymentsValid
+    payment
   );
 
-  // Credit is owed by the selected customer; clearing the customer must never
-  // leave an on-account tender that the server would reject at checkout.
-  const selectCustomer = (next: RetailCustomerSummary | null) => {
-    if (!next?.id) {
-      setPayments((current) =>
-        current.map((payment) =>
-          payment.method === "credit"
-            ? ({ method: "cash", amount: payment.amount, tenderedAmount: null } as RetailPaymentDraft)
-            : payment
-        )
-      );
-    }
-    setCustomer(next);
-  };
+  // Clearing a customer on a credit sale must require a new customer or
+  // an explicit cash/bank choice, rather than silently collecting cash.
+  const selectCustomer = (next: RetailCustomerSummary | null) => setCustomer(next);
   return {
     addItem,
     adjustLine,
@@ -209,7 +167,7 @@ export function useRetailPOSState() {
     locations,
     notes,
     paymentAccounts,
-    payments,
+    settlementAccount,
     printReceipt,
     receiptPaperWidth,
     receiptPortal,
@@ -230,7 +188,7 @@ export function useRetailPOSState() {
     setLastSale,
     setLastScan,
     setNotes,
-    setPayments,
+    setSettlementAccount,
     setReceiptPaperWidth,
     setReturnDialogOpen,
     setScanText,
