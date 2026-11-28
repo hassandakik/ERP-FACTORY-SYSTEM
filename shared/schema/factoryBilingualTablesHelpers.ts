@@ -40,6 +40,7 @@ export const factoryBaleProducts = pgTable(
   },
   (t) => ({
     uniqueCompanyCode: uniqueIndex("factory_bale_products_company_code_unique").on(t.companyId, t.code),
+    masterBaleScopeUnique: uniqueIndex("factory_bale_products_master_scope_uidx").on(t.companyId, t.id),
     uniqueCompanyArticleCode: uniqueIndex("factory_bale_products_company_article_code_unique").on(
       t.companyId,
       t.articleCode
