@@ -11,6 +11,7 @@ import { MoneyDecimal } from "../../../lib/money";
 import { amount, cents } from "./locationInventoryRoutesAmount";
 import { loadLocationInventoryExcelData } from "./loadLocationInventoryExcelData";
 import { buildLocationInventoryExcelWorkbook } from "./buildLocationInventoryExcelWorkbook";
+import { appendIndependentInventoryExport } from "./appendIndependentInventoryExport";
 
 export function registerLocationInventoryExcelExportRoute(app: Express) {
   app.get(
@@ -20,7 +21,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
       try {
         const locationInventoryExcelData = await loadLocationInventoryExcelData(req, res);
         if (locationInventoryExcelData.done) return locationInventoryExcelData.value;
-        const { locationId, includeCost, includeSellPrice, bales, products, productCategoryNameMap } =
+        const { companyId, locationId, includeCost, includeSellPrice, bales, products, productCategoryNameMap } =
           locationInventoryExcelData;
         const productProductionPriceMap = new Map(products.map((p) => [p.id, amount(p.productionPrice).toNumber()]));
         const productSellingPriceMap = new Map(products.map((p) => [p.id, amount(p.sellingPrice).toNumber()]));
@@ -174,7 +175,9 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
 
         const dateStr = getClientDate(req);
         // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
+        const independentSheets = await appendIndependentInventoryExport(workbook, req, companyId, locationId, includeSellPrice);
         styleFactoryOperationalWorkbook(workbook, [
+          ...independentSheets,
           { name: "Stock Summary", headerRow: 1 },
           { name: "Wipers & Garbage", headerRow: 1 },
           { name: "Bale Details", headerRow: 1 },

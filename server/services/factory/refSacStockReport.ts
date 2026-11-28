@@ -4,7 +4,7 @@ import { resultRows } from "../../lib/queryResult";
 import { HttpError } from "../../lib/httpError";
 import { describeCurrentRefSacValuation, summarizeRefSacStock, type RefSacReportFilters, type RefSacStockRow, type RefSacNetPositionDisclosure } from "@shared/factoryRefSacReports";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
-import { netPositionKnownTransactionThrough } from "./netPositionAsOf";
+import { netPositionRecordedThrough } from "./netPositionAsOf";
 
 export type RefSacStockScope = Pick<RefSacReportFilters, "locationId" | "categoryId" | "search">;
 const MAX_GROUPS = 5000;
@@ -79,7 +79,7 @@ export async function loadRefSacNetPosition(companyId: number, scope: FactoryNet
   if (scope.isHistorical) {
     const [row] = resultRows<{ present: boolean } & Record<string, unknown>>(await db.execute(sql`
       SELECT EXISTS(SELECT 1 FROM factory_master_bales m WHERE m.company_id=${companyId}
-        AND ${netPositionKnownTransactionThrough(sql`m.business_date`, sql`m.created_at`, scope, "timestamptz")}) AS present
+        AND ${netPositionRecordedThrough(sql`m.created_at`, scope, "timestamptz")}) AS present
     `));
     return row?.present ? { basis: "historical-unavailable" } : null;
   }

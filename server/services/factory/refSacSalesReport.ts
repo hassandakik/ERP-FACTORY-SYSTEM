@@ -38,7 +38,7 @@ export async function loadRefSacSales(executor: DatabaseOrTransaction, companyId
       receipt.number AS "receiptNumber", day.n::int AS "daybookCount", receipt.n::int AS "voucherCount",
       COALESCE(receipt.balanced,false) AS "voucherBalanced", receipt.currency AS "receiptCurrency",
       ps.currency_code AS "saleCurrency",
-      (CASE WHEN ps.status='VOIDED' THEN cb.n=0 WHEN ps.payment_type='CREDIT' AND ps.customer_id IS NOT NULL THEN
+      (CASE WHEN ps.status='VOIDED' THEN cb.n=0 AND day.all_n=0 WHEN ps.payment_type='CREDIT' AND ps.customer_id IS NOT NULL THEN
         cb.sale_n=1 AND cb.sale_amount=ps.total_amount AND cb.deposit_n=CASE WHEN COALESCE(ps.deposit_amount,0)>0 THEN 1 ELSE 0 END
         AND cb.deposit_amount=COALESCE(ps.deposit_amount,0) AND cb.valid
         ELSE cb.n=0 END) AS "customerBalancesMatch",
@@ -66,9 +66,10 @@ export async function loadRefSacSales(executor: DatabaseOrTransaction, companyId
       SELECT count(*) AS n FROM factory_ref_sacs s WHERE s.company_id=ps.company_id AND s.sold_sale_id=ps.id
     ) links
     CROSS JOIN LATERAL (
-      SELECT count(*) AS n, sum(d.amount_usd) AS amount
+      SELECT count(*) FILTER (WHERE d.tx_type='BALE_SALE') AS n,
+        sum(d.amount_usd) FILTER (WHERE d.tx_type='BALE_SALE') AS amount, count(*) AS all_n
       FROM factory_daybook_entries d WHERE d.company_id=ps.company_id AND d.reference_table='factory_pos_sales'
-        AND d.reference_id=ps.id AND d.tx_type='BALE_SALE'
+        AND d.reference_id=ps.id
     ) day
     CROSS JOIN LATERAL (
       SELECT count(*) AS n,

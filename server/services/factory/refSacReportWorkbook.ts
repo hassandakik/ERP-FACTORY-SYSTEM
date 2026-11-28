@@ -9,8 +9,7 @@ const numeric = (value: string | null) => {
   return value.replace(/[^0-9]/g,"").replace(/^0+/,"").length<=15 ? Number(value) : value;
 };
 
-export async function buildRefSacReportWorkbook(report: RefSacStockReport): Promise<Buffer> {
-  const workbook = new ExcelJS.Workbook();
+export function appendRefSacStockWorksheet(workbook: ExcelJS.Workbook, report: Pick<RefSacStockReport,"stock"|"totals"|"priceVisible">) {
   const stock = workbook.addWorksheet("Independent Stock");
   const stockHeaders = ["Location","Article","Product","Master records","Open masters","Original kg","Remaining master kg",
     "Available sacks","Available sack kg","Sold sacks","Sold kg","Voided sacks","Physical stock kg",
@@ -32,7 +31,12 @@ export async function buildRefSacReportWorkbook(report: RefSacStockReport): Prom
   if(report.priceVisible) stock.getColumn(15).numFmt='"$"#,##0.00';
   stock.views=[{state:"frozen",ySplit:1}];
   stock.autoFilter={from:{row:1,column:1},to:{row:Math.max(1,stock.rowCount-1),column:stockHeaders.length}};
-  const styles=[{name:stock.name,headerRow:1}];
+  return {name:stock.name,headerRow:1};
+}
+
+export async function buildRefSacReportWorkbook(report: RefSacStockReport): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  const styles=[appendRefSacStockWorksheet(workbook,report)];
 
   if(report.salesSummary) {
     const sales=workbook.addWorksheet("REF SAC POS Sales");
