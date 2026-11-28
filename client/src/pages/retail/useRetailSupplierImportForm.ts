@@ -125,6 +125,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     Boolean(invoiceFileError);
   const readyForPosting =
     rows.length > 0 &&
+    !busy &&
     !summary.invalidRows &&
     !hasMissingContext &&
     Boolean(catalogPreview) &&
