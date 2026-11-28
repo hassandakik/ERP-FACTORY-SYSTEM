@@ -1,5 +1,6 @@
 // Extracted from ./RetailPOS.tsx to keep that module under the source-size cap.
 import { useEffect } from "react";
+import { retailCartWithinStock } from "./useRetailCartState";
 import type { RetailCustomerSummary } from "./retailWave2Types";
 import { type RetailPaymentDraft } from "./retailPosTypes";
 import { useRetailPOSLocalState } from "./useRetailPOSLocalState";
@@ -20,6 +21,7 @@ export function useRetailPOSState() {
     setSearch,
     cart,
     setCart,
+    addCartItem,
     notes,
     setNotes,
     lastScan,
@@ -61,7 +63,6 @@ export function useRetailPOSState() {
   const {
     scanInputRef,
     saleAttemptRef,
-    allowNegative,
     paymentAccounts,
     isPosRole,
     locations,
@@ -82,7 +83,7 @@ export function useRetailPOSState() {
     toast,
     setLastScan,
     setScanText,
-    allowNegative,
+    addCartItem,
     focusScan,
   });
   const {
@@ -170,6 +171,7 @@ export function useRetailPOSState() {
     preview &&
     !previewQuery.isFetching &&
     !saleMutation.isPending &&
+    retailCartWithinStock(cart) &&
     paymentsValid
   );
 
