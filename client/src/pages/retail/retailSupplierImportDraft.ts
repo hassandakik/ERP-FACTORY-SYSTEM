@@ -21,9 +21,7 @@ export interface RetailSupplierImportRow {
 
 export const RETAIL_SUPPLIER_IMPORT_LIMIT = 5000;
 export const RETAIL_SUPPLIER_TEMPLATE_COLUMNS = [
-  "Item Name", "Category", "Brand", "Size", "Color", "Quantity",
-  "Cost Price", "Selling Price",
-  "SKU", "Barcode", "Description",
+  "Category", "Brand", "Size", "Color", "Quantity", "Cost Price", "Selling Price",
 ] as const;
 
 type SourceRow = { rowNumber: number; values: Record<string, unknown> };
@@ -63,11 +61,17 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
   return sources.map(({ rowNumber, values }) => {
     const errors: string[] = [];
     const warnings: string[] = [];
-    const name = asText(field(values, "Item Name", "Name"));
+    const suppliedName = asText(field(values, "Item Name", "Name"));
     const category = asText(field(values, "Category"));
     const brand = asText(field(values, "Brand")) || "Other / No Brand";
-    const size = asText(field(values, "Size"));
+    const size = asText(field(values, "Size")) || "One Size";
     const color = asText(field(values, "Color")) || "Default";
+    // Deterministic names follow the existing retail naming convention. Retain
+    // explicit legacy names so existing named styles and barcodes still match.
+    const name = suppliedName || (category
+      ? [brand === "Other / No Brand" ? "" : brand, category, color, size]
+          .filter(Boolean).join(" ").replace(/\s+/g, " ").trim()
+      : "");
     const qtyInput = asText(field(values, "Quantity", "Qty"));
     const costInput = field(values, "Cost Price", "Cost");
     const sellingInput = field(values, "Selling Price", "Price");
@@ -83,7 +87,6 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
     const costPrice = validPrice(costInput);
     const sellingPrice = validPrice(sellingInput);
 
-    if (!name) errors.push("Item Name is required");
     if (!category) errors.push("Category is required");
     // Excel numeric cells silently remove leading zeroes and can round long
     // identifiers. Require explicit text for all scanner identities.
@@ -98,7 +101,7 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
       errors.push("Barcode must be 4–191 letters, digits or hyphens");
     }
     if (sku.length > 191) errors.push("SKU must be 191 characters or fewer");
-    if (name.length > 240) errors.push("Item Name must be 240 characters or fewer");
+    if (name.length > 240) errors.push("Item Name must be 240 characters or fewer (including automatically generated names)");
     if (brand.length > 120) errors.push("Brand must be 120 characters or fewer");
     if (category.length > 160) errors.push("Category must be 160 characters or fewer");
     if (size.length > 100 || color.length > 100) errors.push("Size and Color must be 100 characters or fewer");
