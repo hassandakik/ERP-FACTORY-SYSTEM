@@ -2,17 +2,13 @@ import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { planRetailReceiptLabelJob } from "./retailSupplierReceiptLabels";
 import {
-  RETAIL_LABEL_LAYOUTS,
-  LAYOUT_STORAGE_KEY,
-  readPreference,
-  writePreference,
   useRetailLabelPrinter,
   type RetailLabelLayout,
   type RetailLabelData,
@@ -28,6 +24,10 @@ export {
   type RetailLabelRequestItem,
 } from "./retailLabelsParts";
 
+// Retail printers use one standard roll size. Keep the other renderers/API layouts
+// available for historical jobs, but do not let a saved browser preference override this.
+const RETAIL_PRINT_LAYOUT: RetailLabelLayout = "thermal-58x40";
+
 export function RetailLabelPrintDialog({
   open,
   onOpenChange,
@@ -42,12 +42,6 @@ export function RetailLabelPrintDialog({
   const { toast } = useToast();
   const { print, portal, printing, ready, error: printError, printPrepared, cancelPrepared } = useRetailLabelPrinter();
   const receiptMode = purpose === "supplier-receipt";
-  const [layout, setLayout] = useState<RetailLabelLayout>(
-    () => {
-      const stored = readPreference(LAYOUT_STORAGE_KEY, "thermal-50x30");
-      return RETAIL_LABEL_LAYOUTS.find((option) => option.id === stored)?.id ?? "thermal-50x30";
-    }
-  );
   const [copies, setCopies] = useState<Record<number, number>>({});
   const [remaining, setRemaining] = useState<Record<number, number>>({});
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -78,10 +72,9 @@ export function RetailLabelPrintDialog({
     if (busy || printing) return;
     setBusy(true);
     try {
-      writePreference(LAYOUT_STORAGE_KEY, layout);
       if (!requestedItems.length) throw new Error("Select one or more variants with labels remaining");
       const response = await apiRequest("POST", "/api/retail/labels", {
-        layout,
+        layout: RETAIL_PRINT_LAYOUT,
         includeBarcodeSvg: true,
         items: requestedItems,
       });
@@ -91,7 +84,7 @@ export function RetailLabelPrintDialog({
             body.labels[index]?.copies !== item.copies)) {
         throw new Error("The server returned an incomplete barcode print job");
       }
-      await print(body.labels, layout, () => {
+      await print(body.labels, RETAIL_PRINT_LAYOUT, () => {
         // The browser reports the end of its print dialog, not physical printer success.
         // Only advance the prepared batch once; retries of the same prepared sheet
         // do not issue another request or silently discard the remaining copies.
@@ -127,36 +120,14 @@ export function RetailLabelPrintDialog({
         if (!next) cancelPrepared();
         onOpenChange(next);
       }}>
-        <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="flex min-w-0 flex-col gap-3 overflow-hidden sm:max-w-3xl" data-testid="retail-label-dialog">
+          <DialogHeader className="shrink-0">
             <DialogTitle>{receiptMode ? "Print received stock labels" : "Print barcode labels"}</DialogTitle>
+            <DialogDescription>
+              <span className="font-medium text-foreground">Thermal 58 × 40 mm</span> · Larger roll labels
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Label layout</Label>
-              <div className="grid gap-2">
-                {RETAIL_LABEL_LAYOUTS.map((option) => (
-                  <label
-                    key={option.id}
-                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${layout === option.id ? "border-primary bg-primary/5" : ""}`}
-                  >
-                    <input
-                      type="radio"
-                      name="retail-label-layout"
-                      className="mt-1"
-                      checked={layout === option.id}
-                      disabled={busy || printing}
-                      onChange={() => setLayout(option.id)}
-                    />
-                    <span>
-                      <span className="block text-sm font-medium">{option.title}</span>
-                      <span className="block text-xs text-muted-foreground">{option.hint}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
+          <DialogBody className="flex-1 space-y-4 overflow-x-hidden pr-1" data-testid="retail-label-scroll-body">
             {receiptMode && (
               <div className="space-y-2 rounded-md border p-3">
                 <p className="text-sm font-medium">
@@ -192,13 +163,14 @@ export function RetailLabelPrintDialog({
             )}
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <Label>{receiptMode ? "Received quantity per variant" : "Copies"}</Label>
                 {!receiptMode && items.some((item) => (item.stockQuantity ?? 0) > 0) && (
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
+                    className="min-w-0 whitespace-normal text-left"
                     disabled={busy || printing}
                     onClick={() =>
                       setCopies(
@@ -212,9 +184,9 @@ export function RetailLabelPrintDialog({
                   </Button>
                 )}
               </div>
-              <div className="max-h-64 space-y-2 overflow-y-auto">
+              <div className="min-w-0 space-y-2">
                 {items.map((item) => (
-                  <div key={item.variantId} className="flex items-center gap-3 rounded-md border p-2">
+                  <div key={item.variantId} className="flex min-w-0 items-center gap-2 rounded-md border p-2 sm:gap-3">
                     {receiptMode && (
                       <Checkbox
                         aria-label={`Include ${item.title}`}
@@ -231,10 +203,10 @@ export function RetailLabelPrintDialog({
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium" data-no-translate>
+                      <div className="whitespace-normal text-sm font-medium [overflow-wrap:anywhere]" data-no-translate>
                         {item.title}
                       </div>
-                      <div className="font-mono text-xs text-muted-foreground">{item.barcode}</div>
+                      <div className="break-all font-mono text-xs text-muted-foreground">{item.barcode}</div>
                       {receiptMode && (
                         <div className="text-xs text-muted-foreground">
                           Received: {item.receivedQuantity ?? 0} · Unprepared: {remaining[item.variantId] ?? 0}
@@ -242,7 +214,7 @@ export function RetailLabelPrintDialog({
                       )}
                     </div>
                     {receiptMode ? (
-                      <div className="w-20 text-right text-sm tabular-nums">
+                      <div className="w-20 shrink-0 text-right text-sm tabular-nums">
                         {receiptJob.find((entry) => entry.variantId === item.variantId)?.copies ?? 0}
                         <span className="block text-xs text-muted-foreground">this batch</span>
                       </div>
@@ -252,7 +224,7 @@ export function RetailLabelPrintDialog({
                         min={0}
                         max={1000000}
                         disabled={busy || printing}
-                        className="w-20"
+                        className="w-20 min-w-0 shrink-0"
                         aria-label="Copies"
                         value={copies[item.variantId] ?? 1}
                         onChange={(event) =>
@@ -273,17 +245,21 @@ export function RetailLabelPrintDialog({
                 ? "Labels show the brand, category, color, size and stored barcode without any prices. Browser print cancellation cannot be detected; reopen this receipt to prepare reprints if needed."
                 : "Reprinting uses the same barcode. Labels scan straight into the Retail POS."}
             </p>
+          </DialogBody>
+          <div className="min-w-0 shrink-0 space-y-1">
             {!receiptMode && standardPending > totalLabels && (
               <p className="text-sm text-muted-foreground">{standardPending} labels remaining · {totalLabels} in the next batch.</p>
             )}
-            {printError && <p role="alert" className="text-sm text-destructive">{printError}</p>}
+            {printError && <p role="alert" className="break-words text-sm text-destructive">{printError}</p>}
             {ready && <p className="text-sm">Labels ready. If the print dialog did not open, click Print now.</p>}
-            <div className="flex justify-end gap-2 border-t pt-3">
-              <Button type="button" variant="outline" disabled={busy} onClick={() => { cancelPrepared(); onOpenChange(false); }}>
+          </div>
+          <DialogFooter className="min-w-0 shrink-0 border-t pt-3 sm:border-t sm:pt-3" data-testid="retail-label-actions">
+              <Button type="button" variant="outline" className="min-w-0 whitespace-normal" disabled={busy} onClick={() => { cancelPrepared(); onOpenChange(false); }}>
                 {receiptMode ? "Done / skip printing" : "Cancel"}
               </Button>
               <Button
                 type="button"
+                className="min-w-0 whitespace-normal"
                 onClick={() => ready ? printPrepared() : void submit()}
                 disabled={busy || (!ready && (printing || !totalLabels || (receiptMode && !selectedPending)))}
               >
@@ -296,8 +272,7 @@ export function RetailLabelPrintDialog({
                       : "Select labels"
                     : `Print labels (${totalLabels})`}
               </Button>
-            </div>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
