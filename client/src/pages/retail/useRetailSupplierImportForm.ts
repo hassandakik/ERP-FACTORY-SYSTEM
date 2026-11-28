@@ -9,7 +9,6 @@ import {
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { getJson, type Location } from "./retailInventoryTypes";
-import { matchRetailSupplierImages, type RetailSupplierImageArchive } from "./retailSupplierImageZip";
 import { type RetailSupplierImportRow, summarizeRetailSupplierImport } from "./retailSupplierImportDraft";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
 import {
@@ -38,13 +37,9 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
       }`
   );
   const [uploadProgress, setUploadProgress] = useState("");
-  const uploadedPhotoCache = useRef<Map<File, string>>(new Map());
   const [purchaseResult, setPurchaseResult] = useState<SupplierPurchaseResult | null>(null);
   const [receiptLabelItems, setReceiptLabelItems] = useState<RetailSupplierReceiptLabelItem[]>([]);
   const [receiptLabelsOpen, setReceiptLabelsOpen] = useState(false);
-  const [invoiceReference, setInvoiceReference] = useState("");
-  const [partialReceipt, setPartialReceipt] = useState(false);
-  const [deliveryReference, setDeliveryReference] = useState("");
   const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
   const [invoiceFileError, setInvoiceFileError] = useState("");
   const uploadedInvoiceCache = useRef<{ file: File; id: number } | null>(null);
@@ -52,11 +47,6 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
   const [postingError, setPostingError] = useState("");
   const [invoiceDate, setInvoiceDate] = useState(localISODate);
   const [fileName, setFileName] = useState("");
-  const [photoArchiveName, setPhotoArchiveName] = useState("");
-  const [photoArchive, setPhotoArchive] = useState<RetailSupplierImageArchive | null>(null);
-  const [photoError, setPhotoError] = useState("");
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [photoPreviewUrls, setPhotoPreviewUrls] = useState<Map<number, string>>(new Map());
   const [rows, setRows] = useState<RetailSupplierImportRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [fileError, setFileError] = useState("");
@@ -65,23 +55,16 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
   useEffect(() => {
     setSupplierId("");
     setLocationId("");
-    setInvoiceReference("");
     setInvoiceDate(localISODate());
     setCurrency("USD");
     setExchangeRate("");
     setShowProblemsOnly(false);
     setFileName("");
-    setPhotoArchiveName("");
-    setPhotoArchive(null);
-    setPhotoError("");
-    uploadedPhotoCache.current.clear();
     setRows([]);
     setFileError("");
     setPurchaseResult(null);
     setReceiptLabelItems([]);
     setReceiptLabelsOpen(false);
-    setPartialReceipt(false);
-    setDeliveryReference("");
     setInvoiceFile(null);
     setInvoiceFileError("");
     uploadedInvoiceCache.current = null;
@@ -105,15 +88,6 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     enabled,
   });
   const summary = useMemo(() => summarizeRetailSupplierImport(rows), [rows]);
-  const imageMatches = useMemo(() => matchRetailSupplierImages(rows, photoArchive), [rows, photoArchive]);
-  const imageIssueCount = useMemo(
-    () => [...imageMatches.values()].filter((result) => result.errors.length > 0).length,
-    [imageMatches]
-  );
-  const imageMatchedCount = useMemo(
-    () => [...imageMatches.values()].reduce((count, result) => count + result.files.length, 0),
-    [imageMatches]
-  );
   const {
     data: catalogPreview,
     isFetching: catalogChecking,
@@ -141,36 +115,22 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
   });
   const needsRate = currency !== "USD";
   const validRate = !needsRate || (Number.isFinite(Number(exchangeRate)) && Number(exchangeRate) > 0);
-  const resolvedInvoiceReference = resolveRetailSupplierInvoiceReference(invoiceReference, partialReceipt, importKey);
+  const resolvedInvoiceReference = resolveRetailSupplierInvoiceReference("", false, importKey);
   const hasMissingContext =
     !supplierId ||
     !locationId ||
     !invoiceDate.trim() ||
     !resolvedInvoiceReference ||
     !validRate ||
-    photoBusy ||
-    (partialReceipt && !deliveryReference.trim()) ||
     Boolean(invoiceFileError);
   const readyForPosting =
     rows.length > 0 &&
     !summary.invalidRows &&
-    !imageIssueCount &&
     !hasMissingContext &&
     Boolean(catalogPreview) &&
     !catalogChecking &&
     !catalogFailed &&
     !catalogPreview?.summary.conflicts;
-  useEffect(() => {
-    const previews = new Map<number, string>();
-    for (const row of rows.slice(0, 100)) {
-      const file = imageMatches.get(row.rowNumber)?.files[0];
-      if (file) previews.set(row.rowNumber, URL.createObjectURL(file));
-    }
-    setPhotoPreviewUrls(previews);
-    return () => {
-      previews.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [rows, imageMatches]);
 
   const showSavedPurchase = (result: SupplierPurchaseResult) => {
     setPurchaseResult(result);
@@ -207,31 +167,20 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     catalogPreview,
     companyId,
     currency,
-    deliveryReference,
     exchangeRate,
     fileError,
     fileName,
     historyOpen,
-    imageIssueCount,
-    imageMatchedCount,
-    imageMatches,
     importKey,
     invoiceDate,
     invoiceFile,
     invoiceFileError,
-    invoiceReference,
     locationId,
     locations,
     locationsFailed,
     needsRate,
     onOpenChange,
     open,
-    partialReceipt,
-    photoArchive,
-    photoArchiveName,
-    photoBusy,
-    photoError,
-    photoPreviewUrls,
     postingError,
     purchaseResult,
     readyForPosting,
@@ -243,7 +192,6 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     selectedCompany,
     setBusy,
     setCurrency,
-    setDeliveryReference,
     setExchangeRate,
     setFileError,
     setFileName,
@@ -252,13 +200,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     setInvoiceDate,
     setInvoiceFile,
     setInvoiceFileError,
-    setInvoiceReference,
     setLocationId,
-    setPartialReceipt,
-    setPhotoArchive,
-    setPhotoArchiveName,
-    setPhotoBusy,
-    setPhotoError,
     setPostingError,
     setPurchaseResult,
     setReceiptLabelItems,
@@ -276,7 +218,6 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     toast,
     uploadProgress,
     uploadedInvoiceCache,
-    uploadedPhotoCache,
     validRate,
   };
 }
