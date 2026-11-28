@@ -62,6 +62,16 @@ describe("ERP role and navigation policy", () => {
     expect(isErpNavigationItemVisible({ role: "POS", path: "/pos-import", posExcelImportEnabled: true })).toBe(true);
   });
 
+  it("exposes the existing Agent Ledger to Retail without enabling it for POS cashiers", () => {
+    expect(ERP_PINNED_ITEMS.some((item) => item.title === "Agent Ledger" && item.url === "/agents")).toBe(true);
+    expect(ERP_RETAIL_HIDDEN_ROUTES.has("/agents")).toBe(false);
+    expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/agents" })).toBe(true);
+    expect(isErpNavigationItemVisible({ role: "Owner", companyType: "retail", path: "/agents", access: { fullAccess: true, pageKeys: [] } })).toBe(true);
+    expect(isErpNavigationItemVisible({ role: "POS", companyType: "retail", path: "/agents", access: { fullAccess: true, pageKeys: [] } })).toBe(false);
+    expect(isErpNavigationItemVisible({ role: "Normal User", companyType: "retail", path: "/agents", access: { fullAccess: false, pageKeys: [] } })).toBe(false);
+    expect(isErpNavigationItemVisible({ role: "Admin", companyType: "erp", path: "/agents" })).toBe(true);
+  });
+
   it("keeps retail menu exclusions and company feature grants", () => {
     expect(ERP_RETAIL_HIDDEN_ROUTES.has("/stock")).toBe(true);
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/stock" })).toBe(false);
