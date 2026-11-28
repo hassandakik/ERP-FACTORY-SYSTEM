@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRetailSupplierImportRows } from "../client/src/pages/retail/retailSupplierImportDraft";
+import { parseRetailSupplierImportRows, RETAIL_SUPPLIER_TEMPLATE_COLUMNS } from "../client/src/pages/retail/retailSupplierImportDraft";
 import {
   retailSupplierFileMagicMatches,
   RETAIL_SUPPLIER_ALLOWED_IMAGE_TYPES,
@@ -19,6 +19,16 @@ function source(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Phase 7 supplier import source-level contract", () => {
+  it("omits image columns from the new template and accepts older sheets without a ZIP", () => {
+    expect(RETAIL_SUPPLIER_TEMPLATE_COLUMNS).not.toContain("Main Image");
+    expect(RETAIL_SUPPLIER_TEMPLATE_COLUMNS).not.toContain("Extra Images");
+    expect(RETAIL_SUPPLIER_TEMPLATE_COLUMNS).toContain("SKU");
+    expect(RETAIL_SUPPLIER_TEMPLATE_COLUMNS).toContain("Barcode");
+    const [row] = parseRetailSupplierImportRows(source({ "Main Image": "old.jpg", "Extra Images": "back.jpg" }));
+    expect(row.errors).toEqual([]);
+    expect(row.warnings).toContain("Image columns are ignored by supplier stock import");
+  });
+
   it("accepts deliberate text barcodes with leading zeroes", () => {
     const [row] = parseRetailSupplierImportRows(source({ Barcode: "0000123456789" }));
     expect(row.errors).toEqual([]);

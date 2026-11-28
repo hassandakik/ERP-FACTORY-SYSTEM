@@ -1,9 +1,7 @@
 // Extracted from ./RetailSupplierImportDialog.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { uploadRetailPhoto } from "./retailPhotoUpload";
 import type { RetailSupplierPurchaseDetail } from "./RetailSupplierImportHistory";
-import { readRetailSupplierImageZip } from "./retailSupplierImageZip";
 import type { SupplierPurchaseResult } from "./retailSupplierImportTypes";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useRetailSupplierImportForm } from "./useRetailSupplierImportForm";
@@ -12,29 +10,21 @@ export { useRetailSupplierImportSpreadsheet } from "./useRetailSupplierImportSpr
 export function useRetailSupplierImportSave({
   catalogPreview,
   currency,
-  deliveryReference,
   exchangeRate,
-  imageMatches,
   importKey,
   invoiceDate,
   invoiceFile,
-  invoiceReference,
+  resolvedInvoiceReference,
   locationId,
   locations,
   needsRate,
-  partialReceipt,
   readyForPosting,
   rows,
-  setDeliveryReference,
   setFileError,
   setFileName,
   setImportKey,
   setInvoiceFile,
-  setInvoiceReference,
-  setPhotoArchive,
-  setPhotoArchiveName,
-  setPhotoBusy,
-  setPhotoError,
+  setInvoiceFileError,
   setPostingError,
   setPurchaseResult,
   setReceiptLabelItems,
@@ -48,34 +38,25 @@ export function useRetailSupplierImportSave({
   suppliers,
   toast,
   uploadedInvoiceCache,
-  uploadedPhotoCache,
 }: Pick<
   Awaited<ReturnType<typeof useRetailSupplierImportForm>>,
   | "catalogPreview"
   | "currency"
-  | "deliveryReference"
   | "exchangeRate"
-  | "imageMatches"
   | "importKey"
   | "invoiceDate"
   | "invoiceFile"
-  | "invoiceReference"
+  | "resolvedInvoiceReference"
   | "locationId"
   | "locations"
   | "needsRate"
-  | "partialReceipt"
   | "readyForPosting"
   | "rows"
-  | "setDeliveryReference"
   | "setFileError"
   | "setFileName"
   | "setImportKey"
   | "setInvoiceFile"
-  | "setInvoiceReference"
-  | "setPhotoArchive"
-  | "setPhotoArchiveName"
-  | "setPhotoBusy"
-  | "setPhotoError"
+  | "setInvoiceFileError"
   | "setPostingError"
   | "setPurchaseResult"
   | "setReceiptLabelItems"
@@ -89,7 +70,6 @@ export function useRetailSupplierImportSave({
   | "suppliers"
   | "toast"
   | "uploadedInvoiceCache"
-  | "uploadedPhotoCache"
 >) {
   /** Inspect the durable receipt identity after a lost network response. Never submit stock again here. */
   const checkPurchaseStatus = async () => {
@@ -148,18 +128,11 @@ export function useRetailSupplierImportSave({
     setReceiptLabelsOpen(false);
     setRows([]);
     setFileName("");
-    setDeliveryReference("");
-    if (!partialReceipt) {
-      setInvoiceReference("");
-      setInvoiceFile(null);
-      uploadedInvoiceCache.current = null;
-    }
-    setPhotoArchive(null);
-    setPhotoArchiveName("");
-    setPhotoError("");
+    setInvoiceFile(null);
+    setInvoiceFileError("");
+    uploadedInvoiceCache.current = null;
     setFileError("");
     setShowProblemsOnly(false);
-    uploadedPhotoCache.current.clear();
     setPostingError("");
     setImportKey(`retail-supplier-${crypto.randomUUID()}`);
   };
@@ -181,22 +154,8 @@ export function useRetailSupplierImportSave({
       if (!confirmed) {
         throw new Error("Purchase confirmation cancelled");
       }
-      // Reuse uploaded URLs on retry. Otherwise a lost success response would
-      // generate new file IDs and turn the same idempotency key into a changed payload.
-      const photoUrls = uploadedPhotoCache.current;
-      const upload = async (file: File): Promise<string> => {
-        const cached = photoUrls.get(file);
-        if (cached) return cached;
-        setUploadProgress(`Uploading picture ${photoUrls.size + 1}…`);
-        const url = await uploadRetailPhoto(file);
-        photoUrls.set(file, url);
-        return url;
-      };
       const lines = [];
       for (const row of rows) {
-        const matched = imageMatches.get(row.rowNumber)?.files ?? [];
-        const imageUrls = [];
-        for (const file of matched) imageUrls.push(await upload(file));
         lines.push({
           rowNumber: row.rowNumber,
           name: row.name,
@@ -210,7 +169,7 @@ export function useRetailSupplierImportSave({
           barcode: row.barcode,
           sku: row.sku,
           description: row.description,
-          imageUrls,
+          imageUrls: [],
         });
       }
       let invoiceFileId: number | null = null;
@@ -239,11 +198,11 @@ export function useRetailSupplierImportSave({
         idempotencyKey: importKey,
         supplierId: Number(supplierId),
         locationId: Number(locationId),
-        invoiceReference: invoiceReference.trim(),
+        invoiceReference: resolvedInvoiceReference,
         invoiceDate,
         currency,
-        partialReceipt,
-        deliveryReference: partialReceipt ? deliveryReference.trim() : "",
+        partialReceipt: false,
+        deliveryReference: "",
         invoiceFileId,
         exchangeRate: needsRate ? (1 / Number(exchangeRate)).toFixed(10) : "1",
         lines,
@@ -264,27 +223,7 @@ export function useRetailSupplierImportSave({
     },
   });
 
-  const handlePhotoArchive = async (file?: File) => {
-    setPhotoArchive(null);
-    setPhotoArchiveName("");
-    setPhotoError("");
-    uploadedPhotoCache.current.clear();
-    setPurchaseResult(null);
-    setImportKey(`retail-supplier-${crypto.randomUUID()}`);
-    if (!file) return;
-    setPhotoBusy(true);
-    try {
-      const archive = await readRetailSupplierImageZip(file);
-      setPhotoArchive(archive);
-      setPhotoArchiveName(archive.filename);
-      toast({ title: "Image archive checked", description: `${archive.imageCount} images available for matching` });
-    } catch (error) {
-      setPhotoError(error instanceof Error ? error.message : "Cannot open image ZIP");
-    } finally {
-      setPhotoBusy(false);
-    }
-  };
   const knownSupplier = suppliers.find((supplier) => String(supplier.id) === supplierId);
   const knownLocation = locations.find((location) => String(location.id) === locationId);
-  return { checkPurchaseStatus, handlePhotoArchive, knownLocation, knownSupplier, saveMutation, startNextDelivery };
+  return { checkPurchaseStatus, knownLocation, knownSupplier, saveMutation, startNextDelivery };
 }

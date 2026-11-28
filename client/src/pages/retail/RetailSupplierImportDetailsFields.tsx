@@ -1,9 +1,8 @@
 // Extracted from ./RetailSupplierImportDialogView.tsx
-import { FileText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
-import type { Dispatch } from "react";
+import { useEffect, useRef, type Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { SupplierPurchaseResult } from "@/pages/retail/retailSupplierImportTypes";
 import type { SupplierOption } from "@/pages/retail/retailSupplierImportTypes";
@@ -21,17 +20,11 @@ export function RetailSupplierImportDetailsFields({
   setLocationId,
   locations,
   locationsFailed,
-  invoiceReference,
-  setInvoiceReference,
   invoiceDate,
   setInvoiceDate,
   currency,
   setCurrency,
-  partialReceipt,
-  setPartialReceipt,
-  setDeliveryReference,
   setPostingError,
-  deliveryReference,
   setInvoiceFile,
   setInvoiceFileError,
   uploadedInvoiceCache,
@@ -52,17 +45,11 @@ export function RetailSupplierImportDetailsFields({
   setLocationId: Dispatch<SetStateAction<string>>;
   locations: Location[];
   locationsFailed: boolean;
-  invoiceReference: string;
-  setInvoiceReference: Dispatch<SetStateAction<string>>;
   invoiceDate: string;
   setInvoiceDate: Dispatch<SetStateAction<string>>;
   currency: string;
   setCurrency: Dispatch<SetStateAction<string>>;
-  partialReceipt: boolean;
-  setPartialReceipt: Dispatch<SetStateAction<boolean>>;
-  setDeliveryReference: Dispatch<SetStateAction<string>>;
   setPostingError: Dispatch<SetStateAction<string>>;
-  deliveryReference: string;
   setInvoiceFile: Dispatch<SetStateAction<File | null>>;
   setInvoiceFileError: Dispatch<SetStateAction<string>>;
   uploadedInvoiceCache: RefObject<{ file: File; id: number } | null>;
@@ -73,6 +60,10 @@ export function RetailSupplierImportDetailsFields({
   setExchangeRate: Dispatch<SetStateAction<string>>;
   validRate: boolean;
 }) {
+  const invoiceInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!invoiceFile && invoiceInput.current) invoiceInput.current.value = "";
+  }, [invoiceFile]);
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <div className="space-y-1.5">
@@ -125,28 +116,7 @@ export function RetailSupplierImportDetailsFields({
         </Select>
         {locationsFailed && <p className="text-xs text-destructive">Locations could not be loaded.</p>}
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="retail-import-invoice">
-          Supplier invoice / reference {partialReceipt ? "*" : "(optional)"}
-        </Label>
-        <Input
-          id="retail-import-invoice"
-          value={invoiceReference}
-          onChange={(event) => {
-            setInvoiceReference(event.target.value);
-            setPurchaseResult(null);
-            setImportKey(`retail-supplier-${crypto.randomUUID()}`);
-          }}
-          placeholder={partialReceipt ? "INV-0001" : "Auto-generated if left blank"}
-          maxLength={100}
-        />
-        <p className="text-xs text-muted-foreground">
-          {partialReceipt
-            ? "Enter the original invoice reference for all deliveries of this invoice."
-            : "Leave blank for a generated receipt reference. Enter the supplier invoice number if available to prevent duplicate invoices across separate imports."}
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:col-span-2">
         <div className="space-y-1.5">
           <Label htmlFor="retail-import-date">Receipt date *</Label>
           <Input
@@ -183,51 +153,11 @@ export function RetailSupplierImportDetailsFields({
           </Select>
         </div>
       </div>
-      <div className="space-y-2 md:col-span-2">
-        <label htmlFor="retail-supplier-partial" className="flex cursor-pointer items-start gap-2 text-sm">
-          <input
-            id="retail-supplier-partial"
-            type="checkbox"
-            className="mt-1"
-            checked={partialReceipt}
-            onChange={(event) => {
-              setPartialReceipt(event.target.checked);
-              setDeliveryReference("");
-              setPurchaseResult(null);
-              setPostingError("");
-              setImportKey(`retail-supplier-${crypto.randomUUID()}`);
-            }}
-          />
-          <span>
-            <strong>Partial delivery against this supplier invoice</strong>
-            <span className="block text-xs text-muted-foreground">
-              Use only the actually received units in this Excel file. Each shipment needs a unique delivery reference;
-              earlier delivered stock and debt remain unchanged.
-            </span>
-          </span>
-        </label>
-        {partialReceipt && (
-          <div className="space-y-1">
-            <Label htmlFor="retail-supplier-delivery">Delivery / packing list reference *</Label>
-            <Input
-              id="retail-supplier-delivery"
-              value={deliveryReference}
-              maxLength={100}
-              placeholder="DELIVERY-001"
-              onChange={(event) => {
-                setDeliveryReference(event.target.value);
-                setPurchaseResult(null);
-                setPostingError("");
-                setImportKey(`retail-supplier-${crypto.randomUUID()}`);
-              }}
-            />
-          </div>
-        )}
-      </div>
       <div className="space-y-1.5 md:col-span-2">
         <Label htmlFor="retail-supplier-invoice-file">Supplier invoice attachment (optional)</Label>
         <Input
           id="retail-supplier-invoice-file"
+          ref={invoiceInput}
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
           onChange={(event) => {
@@ -246,12 +176,6 @@ export function RetailSupplierImportDetailsFields({
             setImportKey(`retail-supplier-${crypto.randomUUID()}`);
           }}
         />
-        {invoiceFile && (
-          <p className="text-xs text-muted-foreground">
-            <FileText className="mr-1 inline h-3 w-3" />
-            {invoiceFile.name} — saved with the receipt
-          </p>
-        )}
         {invoiceFileError && (
           <p role="alert" className="text-xs text-destructive">
             {invoiceFileError}
@@ -270,12 +194,8 @@ export function RetailSupplierImportDetailsFields({
               setPurchaseResult(null);
               setImportKey(`retail-supplier-${crypto.randomUUID()}`);
             }}
-            placeholder="USD value of 1 unit of invoice currency"
+            placeholder="USD per 1 unit of invoice currency"
           />
-          <p className="text-xs text-muted-foreground">
-            Enter USD per 1 unit of invoice currency (e.g. 1 EUR = 1.18 USD, enter 1.18). The converted historical rate
-            is saved on the voucher.
-          </p>
           {!validRate && <p className="text-xs text-destructive">A positive exchange rate is required.</p>}
         </div>
       )}

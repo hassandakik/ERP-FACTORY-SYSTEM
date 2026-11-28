@@ -22,7 +22,7 @@ export interface RetailSupplierImportRow {
 export const RETAIL_SUPPLIER_IMPORT_LIMIT = 5000;
 export const RETAIL_SUPPLIER_TEMPLATE_COLUMNS = [
   "Item Name", "Category", "Brand", "Size", "Color", "Quantity",
-  "Cost Price", "Selling Price", "Main Image", "Extra Images",
+  "Cost Price", "Selling Price",
   "SKU", "Barcode", "Description",
 ] as const;
 
@@ -123,7 +123,7 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
       else seenSkus.set(normalizeIdentity(sku), rowNumber);
     }
     if (!barcode) warnings.push("A barcode will be assigned when the supplier purchase is confirmed");
-    if (mainImage || extraImages.length) warnings.push("Image filenames will be verified against the ZIP before the purchase is posted");
+    if (mainImage || extraImages.length) warnings.push("Image columns are ignored by supplier stock import");
 
     return {
       rowNumber, name, category, brand, size, color,
