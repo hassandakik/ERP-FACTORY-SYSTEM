@@ -81,6 +81,7 @@ export function useRetailSupplierImportDialogState(props: { open: boolean; onOpe
       setFileName,
       setImportKey,
       setInvoiceFile,
+      setInvoiceFileError,
       setPostingError,
       setPurchaseResult,
       setReceiptLabelItems,
