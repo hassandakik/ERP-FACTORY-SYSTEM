@@ -144,6 +144,46 @@ describe("reverseVoucherTx", () => {
     expect(adapter.createReversal).not.toHaveBeenCalled();
   });
 
+  it("rejects recorded replay evidence for a different voucher or operation", async () => {
+    const existing = { originalVoucherId: 10, reversalVoucherId: 11, state: "REVERSED", idempotent: false };
+    for (const over of [
+      { originalVoucherId: 99 },
+      { reversalVoucherId: 10 },
+      { reversalVoucherId: 0 },
+      { state: "REPLACED", replacementVoucherId: 12 },
+      { replacementVoucherId: 12 },
+    ]) {
+      adapter.findOperation.mockResolvedValueOnce({ ...existing, ...over });
+      expect((await lifecycleError(reverseVoucherTx(adapter, request()))).code).toBe(
+        "VOUCHER_LIFECYCLE_REPLAY_MISMATCH"
+      );
+    }
+    expect(adapter.lockVoucher).not.toHaveBeenCalled();
+    expect(adapter.createReversal).not.toHaveBeenCalled();
+  });
+
+  it("rejects cross-company or wrong-original snapshots before posting", async () => {
+    for (const original of [snapshot(10, { companyId: 9 }), snapshot(99)]) {
+      adapter.lockVoucher.mockResolvedValueOnce(original);
+      expect((await lifecycleError(reverseVoucherTx(adapter, request()))).code).toBe(
+        "VOUCHER_LIFECYCLE_ORIGINAL_MISMATCH"
+      );
+    }
+    expect(adapter.createReversal).not.toHaveBeenCalled();
+  });
+
+  it("refuses a mismatched created reversal before linked effects and lifecycle recording", async () => {
+    for (const reversal of [snapshot(11, { companyId: 9 }), snapshot(10), snapshot(0)]) {
+      adapter.createReversal.mockResolvedValueOnce(reversal);
+      expect((await lifecycleError(reverseVoucherTx(adapter, request()))).code).toBe(
+        "VOUCHER_LIFECYCLE_RESULT_MISMATCH"
+      );
+    }
+    expect(adapter.reverseLinkedEffects).not.toHaveBeenCalled();
+    expect(adapter.markReversed).not.toHaveBeenCalled();
+    expect(adapter.recordOperation).not.toHaveBeenCalled();
+  });
+
   it("uses an empty actor when none is given", async () => {
     await reverseVoucherTx(adapter, request({ actor: undefined }));
     expect(adapter.createReversal.mock.calls[0][0].actor).toEqual({});
@@ -160,7 +200,7 @@ describe("reverseVoucherTx", () => {
       const error = await lifecycleError(reverseVoucherTx(adapter, request(over)));
       expect(error).toMatchObject({ code: "VOUCHER_LIFECYCLE_INPUT_REQUIRED", message });
     }
-    for (const over of [{ companyId: 0 }, { companyId: 1.5 }, { voucherId: 2.5 }]) {
+    for (const over of [{ companyId: 0 }, { companyId: 1.5 }, { voucherId: 2.5 }, { voucherId: 0 }, { voucherId: -1 }]) {
       expect((await lifecycleError(reverseVoucherTx(adapter, request(over)))).code).toBe(
         "VOUCHER_LIFECYCLE_TARGET_INVALID"
       );
@@ -190,6 +230,7 @@ describe("reverseVoucherTx", () => {
       { debitAmount: "0", creditAmount: "-0.01" },
       { debitAmount: "Infinity", creditAmount: "0" },
       { debitAmount: "0", creditAmount: "NaN" },
+      { debitAmount: "invalid", creditAmount: "0" },
     ]) {
       const original = snapshot(10);
       original.entries = [original.entries[0], entry];
@@ -241,6 +282,22 @@ describe("replaceVoucherTx", () => {
       expect.objectContaining({ operation: "REPLACE", idempotencyKey: "rep-1", result })
     );
     expect(adapter.createReversal.mock.calls[0][0].entries[0]).toMatchObject({ creditAmount: "100.5" });
+  });
+
+  it("rejects a reversal replay on the replacement path and refuses reused replacement IDs", async () => {
+    const req = request({ replacementPayload: {} }) as never;
+    adapter.findOperation.mockResolvedValueOnce({
+      originalVoucherId: 10,
+      reversalVoucherId: 11,
+      state: "REVERSED",
+      idempotent: false,
+    });
+    expect((await lifecycleError(replaceVoucherTx(adapter, req))).code).toBe("VOUCHER_LIFECYCLE_REPLAY_MISMATCH");
+
+    adapter.createReplacement.mockResolvedValueOnce(snapshot(11));
+    expect((await lifecycleError(replaceVoucherTx(adapter, req))).code).toBe("VOUCHER_LIFECYCLE_RESULT_MISMATCH");
+    expect(adapter.markReversed).not.toHaveBeenCalled();
+    expect(adapter.recordOperation).not.toHaveBeenCalled();
   });
 
   it("replays a recorded replacement and needs a replacement adapter", async () => {

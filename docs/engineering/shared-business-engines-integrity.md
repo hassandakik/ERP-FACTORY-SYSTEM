@@ -171,3 +171,16 @@ Exchange-rate storage and rental-payment posting now share the exact-pair,
 inclusive effective-date filter and existing ordering. This does not change
 payment rate precedence, historical-rate validation, or current monetary FX
 translation; those distinct policy surfaces still require parity review.
+
+## Voucher lifecycle and correction boundary
+
+Active correction/edit/delete and exact-reversal paths reuse one company-
+scoped voucher row lock/read helper. The exact reversal's persisted source
+identity is now shared with the existing-reversal lookup. Posting engines,
+closed-period rules, audit writes, and linked-document ownership remain as
+before. The separate adapter-driven lifecycle service rejects mismatched
+replay evidence, wrong locked originals and wrong-company/reused created
+voucher identities before further lifecycle effects/recording. This adapter
+still requires a caller-owned rollback-capable transaction and is not a new
+replacement for the active correction or central posting engines. Live write
+migration and database parity certification are still open.

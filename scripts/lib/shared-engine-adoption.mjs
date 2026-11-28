@@ -24,6 +24,16 @@ export const canonicalEngines = [
   { key: "ledger-balances", file: accounting + "balances/ledgerBalanceEngine.ts" },
   { key: "voucher-posting", file: accounting + "centralPostingEngine.ts" },
   { key: "voucher-lifecycle", file: accounting + "voucherLifecycleService.ts" },
+  {
+    key: "company-voucher-lock",
+    file: accounting + "companyVoucherLock.ts",
+    required: [accounting + "voucherCorrectionHelpers.ts", accounting + "databaseVoucherReversalLoader.ts"],
+  },
+  {
+    key: "exact-voucher-reversal-identity",
+    file: accounting + "exactVoucherReversalIdentity.ts",
+    required: [accounting + "voucherCorrectionHelpers.ts", accounting + "voucherReversal.ts"],
+  },
   { key: "account-classification", file: accounting + "accountClassification.ts" },
   { key: "net-position-account-policy", file: accounting + "erpNetPositionAccountPolicy.ts", required: genericReports },
   { key: "net-position-party-options", file: accounting + "erpNetPositionPartyOptions.ts", required: genericReports },
