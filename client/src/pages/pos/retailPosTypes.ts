@@ -16,6 +16,7 @@ export interface RetailPosItem {
   code: string;
   name: string;
   brand: string;
+  category?: string | null;
   brandId?: number | null;
   imageUrls: string[];
   color: string;
@@ -164,12 +165,9 @@ export function money(value: number): string {
   return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
 }
 
-/** Mirrors the server rule in server/auth.ts: managers and above may sell into negative stock. */
-export function canSellIntoNegative(company: { role?: string; canSellNegativeStock?: boolean | null } | null) {
-  if (!company) return false;
-  return (
-    ["Admin", "Owner", "Manager", "Developer"].includes(company.role ?? "") || Boolean(company.canSellNegativeStock)
-  );
+/** Compact visual identity for retail POS; the catalog name remains searchable. */
+export function retailItemBrandCategory(item: Pick<RetailPosItem, "brand" | "category">): string {
+  return [item.brand, item.category?.trim()].filter(Boolean).join(" · ");
 }
 
 /**
@@ -182,6 +180,7 @@ export async function lookupRetailBarcode(
 ): Promise<{ kind: "found"; item: RetailPosItem } | { kind: "inactive"; item: RetailPosItem } | { kind: "unknown" }> {
   const response = await fetch(`/api/pos/retail/barcodes/${encodeURIComponent(barcode)}?locationId=${locationId}`, {
     credentials: "include",
+    cache: "no-store",
   });
   const body = await response.json().catch(() => ({}));
   if (response.status === 404) return { kind: "unknown" };
