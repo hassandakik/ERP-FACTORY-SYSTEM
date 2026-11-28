@@ -16,7 +16,7 @@ vi.mock("@/pages/retail/retailLabels", () => ({
 function makeState() {
   return {
     open: true, historyOpen: false, receiptLabelsOpen: false, onOpenChange: vi.fn(),
-    supplierId: "", locationId: "", invoiceDate: "2026-11-28", currency: "USD",
+    supplierId: "", locationId: "", sackReference: "", setSackReference: vi.fn(), invoiceDate: "2026-11-28", currency: "USD",
     suppliers: [], locations: [], rows: [], suppliersFailed: false, locationsFailed: false,
     exchangeRate: "", needsRate: false, validRate: true, busy: false, fileError: "",
     invoiceFileError: "", postingError: "", purchaseResult: null, readyForPosting: false,
@@ -39,6 +39,8 @@ describe("simplified retail supplier import", () => {
     expect(screen.getByLabelText("Supplier *")).toBeTruthy();
     expect(screen.getByLabelText("Receiving location *")).toBeTruthy();
     expect(screen.getByLabelText("Receipt date *")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Sack reference (optional)"), { target: { value: "SACK-001" } });
+    expect(state.setSackReference).toHaveBeenCalledWith("SACK-001");
     expect(screen.getByLabelText("Invoice currency")).toBeTruthy();
     expect(screen.getByLabelText("Supplier invoice attachment (optional)")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Download template" })).toBeTruthy();
