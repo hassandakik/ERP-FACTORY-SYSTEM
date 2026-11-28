@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import request from "supertest";
 import { rolledBackApp, withFactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -6,6 +8,33 @@ import { otherCompany } from "./helpers/voucherReadFixture";
 import { retailMediaEtag, retailMediaNotModified, retailMediaThumbnail } from "../server/services/retail/retailMediaResponse";
 
 describe("retail photo HTTP cache", () => {
+  it("revalidates only retail media, never serves stale private photos offline, and keeps other API requests network-only", async () => {
+    let onFetch: ((event: { request: Request; respondWith: (response: Promise<Response>) => void }) => void) | undefined;
+    const fetch = vi.fn(async (_request: Request, _options: RequestInit) => new Response("ok"));
+    runInNewContext(readFileSync("client/public/sw.js", "utf8"), {
+      self: {
+        location: { origin: "https://erp.example" },
+        addEventListener: (name: string, handler: typeof onFetch) => { if (name === "fetch") onFetch = handler; },
+      },
+      URL, Request, Response, fetch,
+    });
+    const dispatch = (path: string, cache: RequestCache = "default") => {
+      let result: Promise<Response> | undefined;
+      onFetch!({ request: new Request("https://erp.example" + path, { cache }), respondWith: (value) => { result = value; } });
+      return result!;
+    };
+    await dispatch("/api/retail/media/5?v=2&size=thumb");
+    expect(fetch.mock.calls.at(-1)?.[1]).toEqual({ cache: "no-cache" });
+    await dispatch("/api/retail/media/5?v=2", "reload");
+    expect(fetch.mock.calls.at(-1)?.[1]).toEqual({ cache: "reload" });
+    await dispatch("/api/retail/products-page");
+    expect(fetch.mock.calls.at(-1)?.[1]).toEqual({ cache: "no-store" });
+    await dispatch("/api/retail/media/5/extra");
+    expect(fetch.mock.calls.at(-1)?.[1]).toEqual({ cache: "no-store" });
+    fetch.mockRejectedValueOnce(new Error("Offline"));
+    expect((await dispatch("/api/retail/media/5?v=2")).status).toBe(503);
+  });
+
   it("binds validators to the actual bytes, user, company, file and representation", () => {
     const input = { userId: "u1", companyId: 1, fileId: 2, fileType: "image/png", fileData: "AAAA", thumbnail: false };
     const tag = retailMediaEtag(input);
