@@ -141,3 +141,12 @@ also emit company-scoped operational diagnostic events. The observer cannot
 stop the remaining companies from being checked. No additional scheduled
 job, accounting repair or database schema change is introduced; recent
 operational events remain process-local.
+
+## Shared party-balance policy
+
+All three generic ERP Net Position profiles now use one options builder for
+the ledger balance engine and use that same policy's supplier inclusion flag
+for account classification. Live and Excel retain payroll memo inclusion;
+the dated profile retains its existing omission. Supplier-partner customer
+exclusion and customer-ledger deduplication remain explicit. The canonical
+adoption audit requires the new policy edge from all three report callers.

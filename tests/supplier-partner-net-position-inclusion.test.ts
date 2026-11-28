@@ -41,7 +41,8 @@ describe("supplier partner net position inclusion", () => {
       // Wave 10: customers come from the balance engine and are excluded for
       // supplier partners (the old customer-like ledger clause never admitted
       // an account: its helper listed every customer-like ledger as excluded).
-      expect(source).toContain("customers: !isSupplierPartner");
+      expect(source).toContain("erpNetPositionPartyOptions(");
+      expect(source).toContain("loadNetPositionParties(companyId, partyOptions)");
       expect(source).toContain("equityContribution");
       expect(source).toContain("forUsTotal - onUsTotal + equityContribution");
     }

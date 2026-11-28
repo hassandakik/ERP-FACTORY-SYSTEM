@@ -1,5 +1,6 @@
 // Extracted from ./statsNetProfitRoutes.ts: a stage of statsNetProfitRoutes.
 import { selectErpNetPositionAccounts } from "../../services/accounting/erpNetPositionAccountPolicy";
+import { erpNetPositionPartyOptions } from "../../services/accounting/erpNetPositionPartyOptions";
 import { db } from "../../db";
 import { exchangeRates } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
@@ -67,7 +68,6 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
 
   // One supplier-inclusion rule (wave 13, owner decision 2): supplier payables
   // count in the posting company, parent link or not.
-  const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
   // Build excluded-from-expenses set (needed for the P&L expense pass below)
   const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
   const excludedFromExpenses = new Set<number>();
@@ -88,23 +88,14 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Other SP ledger accounts (OTW, prepaid, intercompany, clearing accounts, etc.) remain excluded unless explicitly part of the formula.
   // For non-SP: exclude sp_stock (inventory table is authoritative) and sp_cost_clearing (double-counts).
   const isSupplierPartner = companyRecord?.companyType === "supplier_partner";
+  const partyOptions = erpNetPositionPartyOptions("live", toDate, isSupplierPartner);
   const equityIncludedInNetPosition = isSupplierPartner;
   // Customers, suppliers and employees come from the one balance engine
   // (services/accounting/balances/netPositionParties.ts): effective-date
   // basis, master openings with their side, each line counted once.
   // Supplier-partner companies exclude customers by design. Amounts not in
   // the ledger are reported in `notInLedger`, never in the totals.
-  const parties = await loadNetPositionParties(companyId, {
-    asOf: toDate,
-    customers: !isSupplierPartner,
-    suppliers: shouldIncludeSuppliers,
-    factorySuppliers: false,
-    employees: "erp",
-    codes: "erp",
-    payrollCurrentBalanceMemo: true,
-    banks: true,
-    missingAccounts: false,
-  });
+  const parties = await loadNetPositionParties(companyId, partyOptions);
   const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
     report: "live",
     companyId,
@@ -124,7 +115,7 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
     retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
     accountBalances,
     {
-      includeSupplierTypeAccounts: shouldIncludeSuppliers,
+      includeSupplierTypeAccounts: partyOptions.suppliers,
       ledgerStockAccounts: ledgerStock,
     }
   );

@@ -26,6 +26,7 @@ export const canonicalEngines = [
   { key: "voucher-lifecycle", file: accounting + "voucherLifecycleService.ts" },
   { key: "account-classification", file: accounting + "accountClassification.ts" },
   { key: "net-position-account-policy", file: accounting + "erpNetPositionAccountPolicy.ts", required: genericReports },
+  { key: "net-position-party-options", file: accounting + "erpNetPositionPartyOptions.ts", required: genericReports },
   { key: "net-position-stock", file: accounting + "erpNetPositionStockSource.ts", required: stockReports },
   { key: "net-position-otw", file: accounting + "erpNetPositionOtw.ts", required: otwReports },
   { key: "fx-valuation", file: accounting + "monetaryFxValuationService.ts" },

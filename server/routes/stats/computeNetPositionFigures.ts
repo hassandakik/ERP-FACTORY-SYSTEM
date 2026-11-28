@@ -1,5 +1,6 @@
 // Extracted from ./buildNetPositionExcel.ts
 import { selectErpNetPositionAccounts } from "../../services/accounting/erpNetPositionAccountPolicy";
+import { erpNetPositionPartyOptions } from "../../services/accounting/erpNetPositionPartyOptions";
 import type { Request, Response } from "express";
 import { pool } from "../../db";
 import { storage } from "../../storage";
@@ -83,23 +84,13 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // ── 2. Classify accounts ──────────────────────────────────────────────
   // One supplier-inclusion rule (wave 13, owner decision 2): supplier payables
   // count in the posting company; the global parentCompanyId setting no longer gates them.
-  const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
   // SP formula: Cash + Customer A/R + Stock (inventory) → What We Have; sp_payable and Loan/Loans → What We Owe.
   const isSupplierPartner = company?.companyType === "supplier_partner";
+  const partyOptions = erpNetPositionPartyOptions("excel", toDate, isSupplierPartner);
   // Customers, suppliers and employees from the one balance engine (as the
   // live /api/stats/net-profit); supplier-partner companies exclude
   // customers by design. Amounts not in the ledger are listed separately.
-  const parties = await loadNetPositionParties(companyId, {
-    asOf: toDate,
-    customers: !isSupplierPartner,
-    suppliers: shouldIncludeSuppliers,
-    factorySuppliers: false,
-    employees: "erp",
-    codes: "erp",
-    payrollCurrentBalanceMemo: true,
-    banks: true,
-    missingAccounts: false,
-  });
+  const parties = await loadNetPositionParties(companyId, partyOptions);
   const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
     report: "excel",
     companyId,
@@ -119,7 +110,7 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
     retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
     accountBalances,
     {
-      includeSupplierTypeAccounts: shouldIncludeSuppliers,
+      includeSupplierTypeAccounts: partyOptions.suppliers,
       ledgerStockAccounts: ledgerStock,
     }
   );

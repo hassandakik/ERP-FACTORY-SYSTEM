@@ -7,6 +7,7 @@
  */
 
 import { selectErpNetPositionAccounts } from "../services/accounting/erpNetPositionAccountPolicy";
+import { erpNetPositionPartyOptions } from "../services/accounting/erpNetPositionPartyOptions";
 import { db, type RawQueryRow } from "../db";
 import { storage } from "../storage";
 import { sql } from "drizzle-orm";
@@ -67,6 +68,7 @@ export async function calculateNetPositionAsOf(
   const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
   const companyRow = await storage.getCompanyById(companyId);
   const isSupplierPartner = companyRow?.companyType === "supplier_partner";
+  const partyOptions = erpNetPositionPartyOptions("historical", toDate, isSupplierPartner);
 
   // Ledger accounts: this company's vouchers on its own accounts (engine rule
   // 4, wave 17 A). They were filtered by the ACCOUNT's company_id, so another
@@ -115,16 +117,7 @@ export async function calculateNetPositionAsOf(
     // Customers, suppliers and employees come from the one balance engine
     // (services/accounting/balances/netPositionParties.ts); supplier-partner
     // companies exclude customers by design.
-    loadNetPositionParties(companyId, {
-      asOf: toDate,
-      customers: !isSupplierPartner,
-      suppliers: true, // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
-      factorySuppliers: false,
-      employees: "erp",
-      codes: "erp",
-      banks: true,
-      missingAccounts: false,
-    }),
+    loadNetPositionParties(companyId, partyOptions),
   ]);
 
   const accountBalances = new Map<number, { debit: number; credit: number }>();
@@ -139,7 +132,6 @@ export async function calculateNetPositionAsOf(
 
   // One supplier-inclusion rule (wave 13, owner decision 2), as the live
   // dashboard: supplier payables count in the posting company.
-  const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
 
   const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
     report: "historical",
@@ -160,7 +152,7 @@ export async function calculateNetPositionAsOf(
     retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
     accountBalances,
     {
-      includeSupplierTypeAccounts: shouldIncludeSuppliers,
+      includeSupplierTypeAccounts: partyOptions.suppliers,
       ledgerStockAccounts: ledgerStock,
     }
   );

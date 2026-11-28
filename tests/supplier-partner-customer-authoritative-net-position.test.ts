@@ -19,11 +19,15 @@ describe("supplier partner customer Net Position", () => {
       "server/routes/stats/statsNetPositionRoutes.ts",
     ];
 
+    const partyPolicy = read("server/services/accounting/erpNetPositionPartyOptions.ts");
+    const accountPolicy = read("server/services/accounting/erpNetPositionAccountPolicy.ts");
+    expect(partyPolicy).toContain("customers: !isSupplierPartner");
+    expect(accountPolicy).toContain("context.customerLedgerIds.has(account.id)");
     for (const relativePath of paths) {
       const source = read(relativePath);
-      expect(source).toContain("loadNetPositionParties");
-      expect(source).toContain("customers: !isSupplierPartner");
-      expect(source).toContain("parties.customerLedgerIds.has(a.id)");
+      expect(source).toContain("loadNetPositionParties(companyId, partyOptions)");
+      expect(source).toContain("erpNetPositionPartyOptions(");
+      expect(source).toContain("customerLedgerIds: parties.customerLedgerIds");
       expect(source).not.toContain('startsWith("CUST-")');
       expect(source).toContain("isSupplierPartner");
     }
