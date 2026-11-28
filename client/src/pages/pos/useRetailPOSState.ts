@@ -137,6 +137,7 @@ export function useRetailPOSState() {
     cart.length &&
     preview &&
     !previewQuery.isFetching &&
+    !previewQuery.isError &&
     !saleMutation.isPending &&
     payment
   );
