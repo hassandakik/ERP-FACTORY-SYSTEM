@@ -64,7 +64,6 @@ export const ERP_DEVELOPER_ADDITIONAL_ROUTES: ReadonlySet<string> = new Set(["/a
 
 export const ERP_RETAIL_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
   "/tracking",
-  "/agents",
   "/transaction-journal",
   "/stock-transfer-order",
   "/optional-vouchers",
