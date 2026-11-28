@@ -47,7 +47,8 @@ export function registerRetailExchangeRoutes(app: Express) {
           .json({ message: "Manager approval is required to exchange damaged items without restocking" });
       }
       await ensureCompanyLocation(companyId, body.locationId);
-      const canSellNegativeStock = Boolean(req.user?.canSellNegativeStock);
+      // Retail checkout is stock-limited for every role, including administrators.
+      const canSellNegativeStock = false;
 
       const result = await db.transaction(async (tx) => {
         const [operation] = await tx
