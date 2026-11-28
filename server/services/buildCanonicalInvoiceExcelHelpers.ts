@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../db";
 import { buildSafeFilename } from "../lib/contentDisposition";
 import { FACTORY_DOCUMENT_LABELS, type FactoryDocumentLanguage } from "./factoryDocumentLanguage";
-import { type CanonicalInvoiceDocument, resultRows, safeString } from "./factoryInvoiceDocumentModel";
+import { type CanonicalInvoiceDocument, resultRows, safeNumber, safeString } from "./factoryInvoiceDocumentModel";
 import { buildLiveCanonicalInvoiceDocument } from "./factoryInvoiceDocumentSource";
 
 export function currencySymbol(currency: unknown): string {
@@ -48,15 +48,38 @@ function isCanonicalSnapshot(value: unknown): value is CanonicalInvoiceDocument 
 
 async function readUsableSnapshot(orderId: number, companyId: number): Promise<CanonicalInvoiceDocument | null> {
   const result = await db.execute(sql`
-    SELECT s.snapshot, co.status AS current_status
+    SELECT s.snapshot, co.status AS current_status,
+           co.subtotal_bales, co.freight_amount, co.other_charges_total, co.grand_total,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object(
+             'id', c.id, 'name', c.name, 'amount', c.amount, 'chargeType', c.charge_type
+           ) ORDER BY c.id) FROM customer_order_charges c WHERE c.order_id = co.id), '[]'::jsonb) AS current_charges
     FROM factory_invoice_document_snapshots s
     INNER JOIN customer_orders co ON co.id = s.order_id AND co.company_id = s.company_id
     WHERE s.order_id = ${orderId} AND s.company_id = ${companyId}
     LIMIT 1
   `);
-  const row = resultRows<{ snapshot: unknown; current_status: unknown }>(result)[0];
+  const row = resultRows<{
+    snapshot: unknown; current_status: unknown; subtotal_bales: unknown; freight_amount: unknown;
+    other_charges_total: unknown; grand_total: unknown; current_charges: CanonicalInvoiceDocument["charges"];
+  }>(result)[0];
   if (!row || String(row.current_status || "") !== "FINALIZED" || !isCanonicalSnapshot(row.snapshot)) return null;
-  return row.snapshot;
+  const snapshot = row.snapshot;
+  // Signed dispatch documents are immutable. Ordinary order charges remain editable
+  // after finalization; read their current committed values with the header in one query.
+  if (snapshot.dispatchTrips) return snapshot;
+  const charges = row.current_charges;
+  const previous = snapshot.charges ?? [];
+  const freightAmount = safeNumber(row.freight_amount);
+  const otherChargesTotal = safeNumber(row.other_charges_total);
+  const unchanged = charges.length === previous.length && charges.every((charge, i) =>
+    charge.id === previous[i].id && charge.name === previous[i].name &&
+    charge.amount === previous[i].amount && charge.chargeType === previous[i].chargeType
+  ) && freightAmount === snapshot.freightAmount && otherChargesTotal === snapshot.otherChargesTotal;
+  if (unchanged) return snapshot;
+  // Do not mix a frozen goods subtotal with different current invoice totals.
+  // If goods were also explicitly changed, rebuild from the current order.
+  if (safeNumber(row.subtotal_bales) !== snapshot.subtotalBales) return null;
+  return { ...snapshot, charges, freightAmount, otherChargesTotal, grandTotal: safeNumber(row.grand_total) };
 }
 
 async function persistSnapshot(document: CanonicalInvoiceDocument, force: boolean): Promise<CanonicalInvoiceDocument> {
