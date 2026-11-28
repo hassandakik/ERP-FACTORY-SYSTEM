@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { normalizeRetailImageUrl, normalizeRetailImageUrls } from "@/lib/retailImageUrl";
+import { retailImageDisplayUrl, normalizeRetailImageUrls } from "@/lib/retailImageUrl";
 import { cn } from "@/lib/utils";
 import type { RetailProduct } from "./retailInventoryTypes";
 
@@ -21,8 +21,8 @@ export function retailProductImageUrls(product: RetailProduct): string[] {
   ]);
 }
 
-export function RetailImage({ src, alt = "", className }: { src?: string | null; alt?: string; className?: string }) {
-  const normalized = normalizeRetailImageUrl(src);
+export function RetailImage({ src, alt = "", className, thumbnail = true }: { src?: string | null; alt?: string; className?: string; thumbnail?: boolean }) {
+  const normalized = retailImageDisplayUrl(src, thumbnail);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => setFailed(false), [normalized]);
@@ -63,7 +63,7 @@ export function ProductImage({ product, className }: { product: RetailProduct; c
 
   return (
     <img
-      src={src}
+      src={retailImageDisplayUrl(src, true)}
       alt={product.name}
       loading="lazy"
       decoding="async"
@@ -187,6 +187,7 @@ export function RetailPhotoGallery({
               <RetailImage
                 key={current}
                 src={current}
+                thumbnail={false}
                 alt={`${title} — photo ${selectedIndex + 1}`}
                 className={cn("mx-auto w-auto max-w-full rounded-lg object-contain shadow-md", !zoomed && "max-h-[min(55dvh,610px)]")}
               />
