@@ -47,6 +47,10 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
     if (!element) return;
     const measure = () => setViewport({ width: element.clientWidth, height: element.clientHeight });
     measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
@@ -80,7 +84,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (!ready || (event.pointerType === "mouse" && event.button !== 0) || pointers.current.size >= 2) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -146,14 +150,14 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
           </Button>
         </div>
       </div>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-border/70 bg-muted/20">
+      <div className="relative h-[min(62dvh,700px)] min-h-0 w-full flex-auto overflow-hidden rounded-xl border border-border/70 bg-muted/20">
         <div
           ref={viewportRef}
           role="group"
           tabIndex={0}
           aria-label="Photo viewer. Use plus and minus to zoom, zero to fit, and arrow keys to pan when zoomed."
           className={cn(
-            "flex h-[min(62dvh,700px)] max-h-full w-full touch-none select-none items-center justify-center overflow-hidden overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            "absolute inset-0 flex touch-none select-none items-center justify-center overflow-hidden overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             zoomed ? "cursor-grab active:cursor-grabbing" : ready && "cursor-zoom-in"
           )}
           onKeyDown={handleKeys}
