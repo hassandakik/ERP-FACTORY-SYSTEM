@@ -13,6 +13,7 @@ export function useRetailSupplierImportSave({
   exchangeRate,
   importKey,
   invoiceDate,
+  sackReference,
   invoiceFile,
   resolvedInvoiceReference,
   locationId,
@@ -23,6 +24,7 @@ export function useRetailSupplierImportSave({
   setFileError,
   setFileName,
   setImportKey,
+  setSackReference,
   setInvoiceFile,
   setInvoiceFileError,
   setPostingError,
@@ -45,6 +47,7 @@ export function useRetailSupplierImportSave({
   | "exchangeRate"
   | "importKey"
   | "invoiceDate"
+  | "sackReference"
   | "invoiceFile"
   | "resolvedInvoiceReference"
   | "locationId"
@@ -55,6 +58,7 @@ export function useRetailSupplierImportSave({
   | "setFileError"
   | "setFileName"
   | "setImportKey"
+  | "setSackReference"
   | "setInvoiceFile"
   | "setInvoiceFileError"
   | "setPostingError"
@@ -94,6 +98,8 @@ export function useRetailSupplierImportSave({
         setPurchaseResult({
           replayed: true,
           operationId: saved.operationId,
+          sackCode: saved.sackCode,
+          sackReference: saved.sackReference,
           voucherId: saved.voucherId,
           purchaseTotal: saved.purchaseTotal,
           baseTotal: saved.baseTotal,
@@ -107,6 +113,8 @@ export function useRetailSupplierImportSave({
       showSavedPurchase({
         replayed: true,
         operationId: saved.operationId,
+        sackCode: saved.sackCode,
+        sackReference: saved.sackReference,
         voucherId: saved.voucherId,
         purchaseTotal: saved.purchaseTotal,
         baseTotal: saved.baseTotal,
@@ -128,6 +136,7 @@ export function useRetailSupplierImportSave({
     setReceiptLabelsOpen(false);
     setRows([]);
     setFileName("");
+    setSackReference("");
     setInvoiceFile(null);
     setInvoiceFileError("");
     uploadedInvoiceCache.current = null;
@@ -199,6 +208,7 @@ export function useRetailSupplierImportSave({
         supplierId: Number(supplierId),
         locationId: Number(locationId),
         invoiceReference: resolvedInvoiceReference,
+        sackReference: sackReference.trim(),
         invoiceDate,
         currency,
         partialReceipt: false,

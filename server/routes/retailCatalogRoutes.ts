@@ -14,6 +14,7 @@ import {
 import { readRetailCatalogOverview } from "./retailCatalogOverview";
 import { readInventoryFilterFacets } from "./retailInventoryFilterFacets";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
+import { hasRetailReceiptFilters, retailReceiptVariantPredicate } from "../services/retail/retailReceiptFilters";
 import { retailMediaEtag, retailMediaNotModified, retailMediaThumbnail } from "../services/retail/retailMediaResponse";
 
 export function registerRetailCatalogRoutes(app: Express): void {
@@ -235,6 +236,14 @@ export function registerRetailCatalogRoutes(app: Express): void {
         return res.json({ items: [], total, page: safePage, pageSize: query.pageSize, totalPages });
       }
 
+      // Restrict returned exact variants too, not just the paginated products.
+      const detailParams: unknown[] = [companyId, productIds];
+      const receiptClause = hasRetailReceiptFilters(query)
+        ? "AND " + retailReceiptVariantPredicate(query, (value) => {
+            detailParams.push(value);
+            return "$" + detailParams.length;
+          }).replaceAll("match_variant.", "v.")
+        : "";
       const detailResult = await pool.query<CatalogProductRow>(
         `SELECT
            p.id AS product_id,
@@ -265,9 +274,9 @@ export function registerRetailCatalogRoutes(app: Express): void {
          LEFT JOIN retail_product_variants v ON v.product_id = p.id AND v.company_id = p.company_id
          LEFT JOIN retail_variant_inventory i ON i.variant_id = v.id AND i.company_id = p.company_id
          LEFT JOIN locations l ON l.id = i.location_id AND l.company_id = p.company_id
-         WHERE p.company_id = $1 AND p.id = ANY($2::int[])
+         WHERE p.company_id = $1 AND p.id = ANY($2::int[]) ${receiptClause}
          ORDER BY ARRAY_POSITION($2::int[], p.id), v.color, v.size, l.name`,
-        [companyId, productIds]
+        detailParams
       );
 
       res.json({

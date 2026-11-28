@@ -46,6 +46,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
   const [historyOpen, setHistoryOpen] = useState(false);
   const [postingError, setPostingError] = useState("");
   const [invoiceDate, setInvoiceDate] = useState(localISODate);
+  const [sackReference, setSackReference] = useState("");
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<RetailSupplierImportRow[]>([]);
   const [busy, setBusy] = useState(false);
@@ -56,6 +57,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     setSupplierId("");
     setLocationId("");
     setInvoiceDate(localISODate());
+    setSackReference("");
     setCurrency("USD");
     setExchangeRate("");
     setShowProblemsOnly(false);
@@ -121,6 +123,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     !locationId ||
     !invoiceDate.trim() ||
     !resolvedInvoiceReference ||
+    /^SACK-ID-/i.test(sackReference.trim()) ||
     !validRate ||
     Boolean(invoiceFileError);
   const readyForPosting =
@@ -174,6 +177,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     historyOpen,
     importKey,
     invoiceDate,
+    sackReference,
     invoiceFile,
     invoiceFileError,
     locationId,
@@ -199,6 +203,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     setHistoryOpen,
     setImportKey,
     setInvoiceDate,
+    setSackReference,
     setInvoiceFile,
     setInvoiceFileError,
     setLocationId,

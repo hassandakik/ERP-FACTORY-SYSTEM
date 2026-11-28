@@ -22,6 +22,8 @@ export function RetailSupplierImportDetailsFields({
   locationsFailed,
   invoiceDate,
   setInvoiceDate,
+  sackReference,
+  setSackReference,
   currency,
   setCurrency,
   setPostingError,
@@ -47,6 +49,8 @@ export function RetailSupplierImportDetailsFields({
   locationsFailed: boolean;
   invoiceDate: string;
   setInvoiceDate: Dispatch<SetStateAction<string>>;
+  sackReference: string;
+  setSackReference: Dispatch<SetStateAction<string>>;
   currency: string;
   setCurrency: Dispatch<SetStateAction<string>>;
   setPostingError: Dispatch<SetStateAction<string>>;
@@ -152,6 +156,19 @@ export function RetailSupplierImportDetailsFields({
             </SelectContent>
           </Select>
         </div>
+      </div>
+      <div className="space-y-1.5 md:col-span-2">
+        <Label htmlFor="retail-supplier-sack">Sack reference (optional)</Label>
+        <Input id="retail-supplier-sack" value={sackReference} maxLength={100}
+          placeholder="Physical sack number, e.g. SACK-001"
+          onChange={(event) => {
+            setSackReference(event.target.value);
+            setPurchaseResult(null);
+            setPostingError("");
+            setImportKey(`retail-supplier-${crypto.randomUUID()}`);
+          }} />
+        <p className="text-xs text-muted-foreground">One import per sack. A unique sack code is generated when stock is received.</p>
+        {/^SACK-ID-/i.test(sackReference.trim()) && <p role="alert" className="text-xs text-destructive">SACK-ID- is reserved for automatically generated codes.</p>}
       </div>
       <div className="space-y-1.5 md:col-span-2">
         <Label htmlFor="retail-supplier-invoice-file">Supplier invoice attachment (optional)</Label>

@@ -25,6 +25,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     historyOpen,
     importKey,
     invoiceDate,
+    sackReference,
     invoiceFile,
     invoiceFileError,
     knownLocation,
@@ -48,6 +49,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     setHistoryOpen,
     setImportKey,
     setInvoiceDate,
+    setSackReference,
     setInvoiceFile,
     setInvoiceFileError,
     setLocationId,
@@ -99,6 +101,8 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             locationsFailed={locationsFailed}
             invoiceDate={invoiceDate}
             setInvoiceDate={setInvoiceDate}
+            sackReference={sackReference}
+            setSackReference={setSackReference}
             currency={currency}
             setCurrency={setCurrency}
             setPostingError={setPostingError}
@@ -170,6 +174,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
           )}
           {purchaseResult && (
             <div className="rounded-md border p-3 text-sm">
+              {purchaseResult.sackCode && <p className="mb-1 font-semibold">{purchaseResult.sackCode}{purchaseResult.sackReference ? ` · ${purchaseResult.sackReference}` : ""}</p>}
               <strong>Purchase successfully recorded.</strong> Voucher #{purchaseResult.voucherId} ·{" "}
               {purchaseResult.items.length} variants · {purchaseResult.currency} {purchaseResult.purchaseTotal} credited
               to supplier.
@@ -187,7 +192,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             {purchaseResult && receiptLabelItems.length > 0 && (
               <Button type="button" variant="outline" onClick={() => setReceiptLabelsOpen(true)}>
                 <Printer className="mr-2 h-4 w-4" />
-                Print received labels
+                Print sack labels
               </Button>
             )}
             <Button
