@@ -22,7 +22,7 @@ export interface RetailSupplierImportRow {
 export const RETAIL_SUPPLIER_IMPORT_LIMIT = 5000;
 export const RETAIL_SUPPLIER_TEMPLATE_COLUMNS = [
   "Item Name", "Category", "Brand", "Size", "Color", "Quantity",
-  "Cost Price", "Selling Price", "Main Image", "Extra Images",
+  "Cost Price", "Selling Price",
   "SKU", "Barcode", "Description",
 ] as const;
 
