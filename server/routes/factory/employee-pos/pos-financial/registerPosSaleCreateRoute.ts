@@ -108,7 +108,7 @@ export function registerPosSaleCreateRoute(app: Express) {
             }),
           },
           async (tx) => {
-            const refSacs = refContext && refLocation ? await lockRefSacsForSaleTx(tx, refContext, refLocation, refs, items) : new Map();
+            const refSacs = refContext && refLocation ? await lockRefSacsForSaleTx(tx, refContext, refLocation, refs, items) : null;
             const soldBaleIds: number[] = [];
             // 1. Create sale record
             const [sale] = await tx
@@ -136,7 +136,7 @@ export function registerPosSaleCreateRoute(app: Express) {
             // 2. Create sale items
             for (const [index, item] of items.entries()) {
               const { qty, price } = lines[index];
-              const sack = item.refSacReference ? refSacs.get(item.refSacReference) : undefined;
+              const sack = item.refSacReference ? refSacs?.get(item.refSacReference) : undefined;
               if (item.refSacReference && !sack) throw new Error("REF SAC stock link missing.");
               await tx.insert(factoryPosSaleItems).values({
                 saleId: sale.id,

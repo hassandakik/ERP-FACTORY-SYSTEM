@@ -13,7 +13,7 @@ const s = factoryRefSacs;
 const p = factoryBaleProducts;
 
 export function assertRefSacOnline() {
-  if (process.env.OFFLINE_PC_LOCAL_MODE || process.env.FACTORY_EDGE_MODE === "lan" || pinnedDbClient()) {
+  if (["entry", "read-only"].includes(process.env.OFFLINE_PC_LOCAL_MODE || "") || process.env.FACTORY_EDGE_MODE === "lan" || pinnedDbClient()) {
     throw new HttpError(409, "REF SAC sales and reversals require the online factory database.");
   }
 }

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   text,
@@ -93,6 +94,7 @@ export const factoryPosSaleItems = pgTable(
   },
   (t) => ({
     companyIdx: index("factory_pos_sale_items_company_idx").on(t.companyId),
+    refSacUnique: uniqueIndex("factory_pos_sale_items_ref_sac_uidx").on(t.companyId, t.saleId, t.refSacReference).where(sql`${t.refSacReference} IS NOT NULL`),
   })
 );
 export const insertFactoryPosSaleItemSchema = createInsertSchema(factoryPosSaleItems).omit({ id: true });

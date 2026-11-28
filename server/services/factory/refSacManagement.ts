@@ -115,7 +115,7 @@ async function lockSack(tx: DbTransaction, ctx: ActiveCompanyPermissionContext, 
   await readMaster(tx, ctx, masterId, true);
   const [row] = await tx.select({
     id: s.id, referenceNumber: s.referenceNumber, weightKg: s.weightKg,
-    sellingPrice: s.sellingPrice, currencyCode: s.currencyCode, createdAt: s.createdAt, voidedAt: s.voidedAt,
+    sellingPrice: s.sellingPrice, currencyCode: s.currencyCode, createdAt: s.createdAt, voidedAt: s.voidedAt, soldSaleId: s.soldSaleId,
   }).from(s).where(and(childScope(ctx, masterId), eq(s.id, sackId))).for("update");
   if (!row) throw new HttpError(404, "REF SAC not found.");
   return row;

@@ -68,12 +68,12 @@ export function RefSacRows({ companyId, data, canManage, pending, selectedRefere
         <TableBody>
           {data.rows.map((row) => (
             <TableRow key={row.id}>
-              {canManage && <TableCell><Checkbox aria-label={"Select " + row.referenceNumber} disabled={pending || !!row.voidedAt} checked={!row.voidedAt && selectedReferences.includes(row.referenceNumber)} onCheckedChange={(checked) => onSelectReference(row.referenceNumber, checked === true)} /></TableCell>}
+              {canManage && <TableCell><Checkbox aria-label={"Select " + row.referenceNumber} disabled={pending || !!row.voidedAt || row.soldSaleId != null} checked={!row.voidedAt && row.soldSaleId == null && selectedReferences.includes(row.referenceNumber)} onCheckedChange={(checked) => onSelectReference(row.referenceNumber, checked === true)} /></TableCell>}
               <TableCell className="font-medium">{row.referenceNumber}</TableCell>
               <TableCell>{row.weightKg}</TableCell>
               <TableCell>{row.currencyCode === "USD" ? "$" + row.sellingPrice : row.sellingPrice + " " + row.currencyCode}</TableCell>
-              <TableCell>{row.voidedAt ? "Voided" : "Available"}</TableCell>
-              {canManage && <TableCell>{!row.voidedAt && <div className="flex flex-wrap gap-2">
+              <TableCell>{row.voidedAt ? "Voided" : row.soldSaleId != null ? "Sold (POS #" + row.soldSaleId + ")" : "Available"}</TableCell>
+              {canManage && <TableCell>{!row.voidedAt && row.soldSaleId == null && <div className="flex flex-wrap gap-2">
                 <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => onPrint(row.referenceNumber)}>Print label</Button>
                 <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "price")}>Edit price</Button>
                 <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "void")}>Void</Button>

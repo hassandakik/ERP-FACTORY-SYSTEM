@@ -77,7 +77,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const controlsPending = pending || query.isPlaceholderData;
   const data = query.data;
   const mayManage = canManage && data?.canManage === true;
-  const visibleRefs = data?.rows.filter((row) => !row.voidedAt).map((row) => row.referenceNumber) ?? [];
+  const visibleRefs = data?.rows.filter((row) => !row.voidedAt && row.soldSaleId == null).map((row) => row.referenceNumber) ?? [];
   const toggleRef = (reference: string, checked: boolean) => setSelectedRefs((old) =>
     checked ? [...new Set([...old, reference])] : old.filter((ref) => ref !== reference)
   );
@@ -104,6 +104,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
               ["Allocated weight", data.allocatedWeightKg + " kg"],
               ["Remaining weight", data.remainingWeightKg + " kg"],
               ["Available sacks", String(data.availableCount)],
+              ["Sold sacks", String(data.soldCount)],
               ["Available selling value", data.availableValue.length ? data.availableValue.map((v) => v.currencyCode === "USD" ? "$" + v.sellingValue : v.sellingValue + " " + v.currencyCode).join(" / ") : "$0.00"],
             ].map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border bg-card p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="break-words text-lg font-semibold">{value}</p></div>)}
           </div>

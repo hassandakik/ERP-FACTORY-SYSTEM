@@ -106,6 +106,31 @@ test("master bale and REF SAC weight, identity, tenant and concurrent allocation
     assert.notEqual(batchResult.rows[0].reference_number, batchResult.rows[1].reference_number);
     await reject(client, sackSql, [a[0],batch.id,"0.001","1"], "23514");
 
+    // Phase 5: actual POS identity and sale snapshot, immutable while sold.
+    const { rows: [posMaster] } = await client.query(masterSql, [...a,"100"]);
+    const { rows: [posSack] } = await client.query(sackSql, [a[0],posMaster.id,"25.125","80"]);
+    const saleSql = "INSERT INTO factory_pos_sales (company_id,sale_number,tx_date,location_id,total_amount,has_ref_sacs) VALUES ($1,$2,'2026-11-28',$3,80,true) RETURNING id";
+    const { rows: [sale] } = await client.query(saleSql, [a[0],"FPOS-REFSAC-TEST",a[2]]);
+    await reject(client, "UPDATE factory_ref_sacs SET sold_sale_id=$1 WHERE id=$2", [sale.id,posSack.id], "23514");
+    await client.query(
+      "INSERT INTO factory_pos_sale_items (company_id,sale_id,product_id,product_name,quantity,unit_price,total_amount,ref_sac_reference,ref_sac_weight_kg) VALUES ($1,$2,$3,'Synthetic',1,80,80,$4,25.125)",
+      [a[0],sale.id,a[1],posSack.reference_number]
+    );
+    await client.query("UPDATE factory_ref_sacs SET sold_sale_id=$1 WHERE id=$2", [sale.id,posSack.id]);
+    await reject(client, "UPDATE factory_ref_sacs SET selling_price=90 WHERE id=$1", [posSack.id], "23514");
+    await reject(client, "UPDATE factory_ref_sacs SET voided_at=now(),voided_by='test' WHERE id=$1", [posSack.id], "23514");
+    await reject(client, "UPDATE factory_ref_sacs SET sold_sale_id=NULL WHERE id=$1", [posSack.id], "23514");
+    await reject(client, "INSERT INTO pending_barcodes(company_id,barcode) VALUES ($1,$2)", [a[0],posSack.reference_number.toLowerCase().replace("-"," _ ")], "23514");
+    await client.query("UPDATE factory_pos_sales SET status='VOIDED' WHERE id=$1", [sale.id]);
+    await client.query("UPDATE factory_ref_sacs SET sold_sale_id=NULL WHERE id=$1", [posSack.id]);
+    const { rows: [restored] } = await client.query("SELECT sold_sale_id,weight_kg,voided_at FROM factory_ref_sacs WHERE id=$1", [posSack.id]);
+    assert.equal(restored.sold_sale_id, null);
+    assert.equal(restored.weight_kg, "25.125");
+    assert.equal(restored.voided_at, null);
+    const { rows: [history] } = await client.query("SELECT ref_sac_reference,ref_sac_weight_kg FROM factory_pos_sale_items WHERE sale_id=$1", [sale.id]);
+    assert.equal(history.ref_sac_reference, posSack.reference_number);
+    assert.equal(history.ref_sac_weight_kg, "25.125");
+
     const { rows: [race] } = await client.query(masterSql, [...a,"100"]);
     const other = await connect();
     await Promise.all([client.query("SET statement_timeout='10s'"), other.query("SET statement_timeout='10s'")]);
