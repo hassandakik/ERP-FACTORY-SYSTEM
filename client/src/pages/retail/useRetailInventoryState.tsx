@@ -12,6 +12,7 @@ import { visibleVariants, variantQuantity, type RetailCatalogFilters, type Retai
 import { RetailLabelPrintDialog, type RetailLabelRequestItem } from "./retailLabels";
 import { confirmAction } from "@/components/ConfirmHost";
 import {
+  DEFAULT_RETAIL_STOCK_STATUS,
   type Brand,
   getJson,
   type Location,
@@ -42,7 +43,7 @@ export function useRetailInventoryState() {
   const [locationId, setLocationId] = useState("");
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
   const [expandedBrandKey, setExpandedBrandKey] = useState<string | null>(null);
-  const [stockStatus, setStockStatus] = useState("all");
+  const [stockStatus, setStockStatus] = useState<string>(DEFAULT_RETAIL_STOCK_STATUS);
   const [page, setPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showArchived, setShowArchived] = useState(false);
@@ -74,7 +75,7 @@ export function useRetailInventoryState() {
     setDebouncedSearch("");
     setColor("");
     setSize("");
-    setStockStatus("all");
+    setStockStatus(DEFAULT_RETAIL_STOCK_STATUS);
     setShowArchived(false);
     setPage(1);
     setEditorOpen(false);
