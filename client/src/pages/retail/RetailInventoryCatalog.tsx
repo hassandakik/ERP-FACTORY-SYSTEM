@@ -1,13 +1,33 @@
-import { Archive, ArchiveRestore, ChevronRight, Pencil, Package, Tag } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, Pencil, Package, Printer, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { RetailPhotoGallery } from "./RetailProductImage";
 import { variantQuantity, visibleVariants } from "./RetailCatalogList";
-import { money, type RetailProduct } from "./retailInventoryTypes";
+import { compareRetailSizes, money, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 
 type State = ReturnType<typeof useRetailInventoryState>;
+
+function ProductIdentity({ product, variants, onOpen }: { product: RetailProduct; variants: RetailVariant[]; onOpen: () => void }) {
+  const colors = [...new Set(variants.map((row) => row.color).filter(Boolean))];
+  const sizes = [...new Set(variants.map((row) => row.size).filter(Boolean))].sort(compareRetailSizes);
+  return (
+    <div className="min-w-0 space-y-1">
+      <button type="button" onClick={onOpen} title={product.name}
+        className="block w-full break-words text-left font-semibold hover:text-primary" data-no-translate>
+        {product.brand.name}
+      </button>
+      <div className="flex flex-wrap gap-1 text-xs text-muted-foreground" data-no-translate>
+        {product.category && <span className="rounded bg-muted px-2 py-1">{product.category}</span>}
+        {colors.slice(0, 3).map((color) => <span key={color} className="rounded bg-muted px-2 py-1">{color}</span>)}
+        {colors.length > 3 && <span className="rounded bg-muted px-2 py-1">+{colors.length - 3} colors</span>}
+        {sizes.slice(0, 4).map((size) => <span key={size} className="rounded bg-muted px-2 py-1">{size}</span>)}
+        {sizes.length > 4 && <span className="rounded bg-muted px-2 py-1">+{sizes.length - 4} sizes</span>}
+      </div>
+    </div>
+  );
+}
 
 function CatalogItem({ product, state, view }: { product: RetailProduct; state: State; view: "grid" | "table" }) {
   const rows = visibleVariants(product, state.catalogFilters);
@@ -18,8 +38,6 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
   const max = prices.length ? Math.max(...prices) : 0;
   const price = prices.length ? "$" + money(min) + (max !== min ? " – $" + money(max) : "") : "—";
   const images = [...product.imageUrls, ...rows.flatMap((row) => row.imageUrls)];
-  const colors = [...new Set(rows.map((row) => row.color))];
-  const sizes = [...new Set(rows.map((row) => row.size))];
   const low = rows.some((row) => {
     const quantities = state.locationId ? [variantQuantity(row, state.locationId)] : row.stocks.map((s) => s.quantity);
     return quantities.some((n) => n > 0 && n <= row.lowStockThreshold);
@@ -41,20 +59,11 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
       <div className={cn("min-w-0 flex-1 space-y-2", view === "grid" && "p-3 sm:p-4")}>
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <button type="button" onClick={open} className="block w-full break-words text-left font-semibold hover:text-primary" data-no-translate>
-              {product.name}
-            </button>
-            <p className="break-words text-xs text-muted-foreground" data-no-translate>{product.brand.name} · {product.code}</p>
+            <ProductIdentity product={product} variants={rows} onOpen={open} />
           </div>
           <span className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-semibold", !product.active ? "bg-muted text-muted-foreground" : qty <= 0 ? "bg-red-500/10 text-red-600 dark:text-red-400" : low ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400")}>
             {!product.active ? "Archived" : qty <= 0 ? "Out of stock" : low ? "Low stock" : "In stock"}
           </span>
-        </div>
-        <div className="flex flex-wrap gap-1 text-xs text-muted-foreground" data-no-translate>
-          {product.category && <span className="rounded bg-muted px-2 py-1">{product.category}</span>}
-          {colors.slice(0, 3).map((color) => <span key={color} className="rounded bg-muted px-2 py-1">{color}</span>)}
-          {colors.length > 3 && <span className="rounded bg-muted px-2 py-1">+{colors.length - 3} colors</span>}
-          {sizes.length > 0 && <span className="rounded bg-muted px-2 py-1">{sizes.length} sizes</span>}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="font-semibold tabular-nums">{price}</span>
@@ -62,6 +71,10 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
           <span className="text-xs text-muted-foreground">{rows.length} variants</span>
         </div>
         {locations.length > 0 && <p className="break-words text-xs text-muted-foreground" data-no-translate>{locations.join(" · ")}</p>}
+        <Button variant="outline" className="h-10 w-full gap-2" disabled={!ids.length || state.catalogPending}
+          onClick={() => state.reprintProductLabels(product)}>
+          <Printer className="h-4 w-4 shrink-0" /> Reprint label
+        </Button>
         <div className="flex items-center gap-1 border-t pt-2">
           <Button variant="ghost" className="h-10 min-w-0 flex-1 justify-start gap-1 px-1 text-primary" onClick={open}>
             <Tag className="h-4 w-4 shrink-0" /> Details <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
@@ -123,9 +136,8 @@ function CatalogTable({ state }: { state: State }) {
                     <RetailPhotoGallery images={[...product.imageUrls, ...variants.flatMap((variant) => variant.imageUrls)]}
                       title={product.name} imageClassName="h-12 w-12 rounded-lg object-cover" />
                     <div className="min-w-0">
-                      <button type="button" className="text-left font-semibold hover:text-primary"
-                        onClick={() => state.navigate(`/retail/products/${product.id}`)}>{product.name}</button>
-                      <p className="text-xs text-muted-foreground">{product.brand.name} · {product.code}</p>
+                      <ProductIdentity product={product} variants={variants}
+                        onOpen={() => state.navigate(`/retail/products/${product.id}`)} />
                       {!product.active && <p className="text-xs text-muted-foreground">Archived</p>}
                     </div>
                   </div>
@@ -135,7 +147,9 @@ function CatalogTable({ state }: { state: State }) {
                 <td className={cn("p-3 font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")}>{qty.toLocaleString()}</td>
                 <td className="max-w-40 break-words p-3 text-xs text-muted-foreground">{locations.join(" · ") || "—"}</td>
                 <td className="p-3">
-                  <div className="flex justify-end gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
+                    <Button variant="outline" size="sm" className="gap-1" disabled={!ids.length || state.catalogPending}
+                      onClick={() => state.reprintProductLabels(product)}><Printer className="h-4 w-4" /> Reprint label</Button>
                     <Button variant="ghost" size="sm" onClick={() => state.navigate(`/retail/products/${product.id}`)}>Details</Button>
                     <Button variant="ghost" size="icon" aria-label="Edit product" title={state.recordChanges.reason ?? "Edit product"}
                       disabled={!state.recordChanges.allowed} onClick={() => state.openEditor(product)}><Pencil className="h-4 w-4" /></Button>
