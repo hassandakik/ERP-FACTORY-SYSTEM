@@ -9,6 +9,7 @@ import {
   boolean,
   timestamp,
   index,
+  uniqueIndex,
   jsonb,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -42,9 +43,11 @@ export const factoryPosSales = pgTable(
     createdBy: varchar("created_by"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     expensesJson: text("expenses_json"),
+    hasRefSacs: boolean("has_ref_sacs").notNull().default(false),
   },
   (t) => ({
     companyIdx: index("factory_pos_sales_company_idx").on(t.companyId),
+    refSacScopeUnique: uniqueIndex("factory_pos_sales_ref_sac_scope_uidx").on(t.companyId, t.id),
   })
 );
 
@@ -81,6 +84,8 @@ export const factoryPosSaleItems = pgTable(
     productId: integer("product_id"),
     productName: text("product_name").notNull(),
     articleCode: text("article_code"),
+    refSacReference: text("ref_sac_reference"),
+    refSacWeightKg: decimal("ref_sac_weight_kg", { precision: 15, scale: 3 }),
     quantity: integer("quantity").notNull().default(1),
     unitPrice: decimal("unit_price", { precision: 20, scale: 2 }).notNull().default("0"),
     totalAmount: decimal("total_amount", { precision: 20, scale: 2 }).notNull().default("0"),

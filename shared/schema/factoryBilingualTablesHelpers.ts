@@ -181,6 +181,8 @@ export const factoryPosSaleItems = pgTable(
     productName: text("product_name").notNull(),
     productNameAr: text("product_name_ar"),
     articleCode: text("article_code"),
+    refSacReference: text("ref_sac_reference"),
+    refSacWeightKg: decimal("ref_sac_weight_kg", { precision: 15, scale: 3 }),
     quantity: integer("quantity").notNull().default(1),
     unitPrice: decimal("unit_price", { precision: 20, scale: 2 }).notNull().default("0"),
     totalAmount: decimal("total_amount", { precision: 20, scale: 2 }).notNull().default("0"),

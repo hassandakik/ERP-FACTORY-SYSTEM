@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { companies, locations } from "../common";
 import { factoryBaleProducts } from "../factoryBilingualTablesHelpers";
+import { factoryPosSales } from "./pos-transport";
 
 // Independent physical stock; not a factory_bales row and no accounting cost.
 export const factoryMasterBales = pgTable(
@@ -53,8 +54,7 @@ export const factoryMasterBales = pgTable(
   ]
 );
 
-// Product and location are inherited by joining the scoped master. Phase 1
-// deliberately has no sale transition: Phase 5 must post through Factory POS.
+// Product and location are inherited from the master; the current sale link is cleared only by POS reversal.
 export const factoryRefSacs = pgTable(
   "factory_ref_sacs",
   {
@@ -72,6 +72,7 @@ export const factoryRefSacs = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     voidedAt: timestamp("voided_at", { withTimezone: true }),
     voidedBy: varchar("voided_by"),
+    soldSaleId: integer("sold_sale_id"),
   },
   (t) => [
     foreignKey({
@@ -80,6 +81,8 @@ export const factoryRefSacs = pgTable(
       foreignColumns: [factoryMasterBales.companyId, factoryMasterBales.id],
     }),
     index("factory_ref_sacs_parent_idx").on(t.companyId, t.masterBaleId),
+    foreignKey({ name: "factory_ref_sacs_sold_sale_fk", columns: [t.companyId, t.soldSaleId], foreignColumns: [factoryPosSales.companyId, factoryPosSales.id] }),
+    index("factory_ref_sacs_sold_sale_idx").on(t.companyId, t.soldSaleId),
   ]
 );
 

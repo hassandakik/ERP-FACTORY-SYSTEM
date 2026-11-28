@@ -35,6 +35,9 @@ import {
   usdAtRate,
 } from "./sale-write-amounts";
 import { parsePosSaleRequest } from "./parsePosSaleRequest";
+import { validateRefSacPosLines } from "@shared/factoryRefSacPos";
+import { getActiveCompanyPermissionContext } from "../../../../services/security/activeCompanyPermissionContext";
+import { assertRefSacPosScope, lockRefSacsForSaleTx, claimRefSacForSaleTx } from "../../../../services/factory/refSacPos";
 
 export function registerPosSaleCreateRoute(app: Express) {
   // POST /api/factory/pos/sale — create a factory POS sale
@@ -62,6 +65,10 @@ export function registerPosSaleCreateRoute(app: Express) {
           expenses,
         } = posSaleRequest;
 
+        const refs = validateRefSacPosLines(items, currencyCode);
+        const refContext = refs.length ? await getActiveCompanyPermissionContext(req) : null;
+        const refLocation = refContext ? assertRefSacPosScope(refContext, req.body.expectedCompanyId, locationId) : null;
+        if (refContext && refContext.companyId !== Number(companyId)) return res.status(409).json({ message: "Factory company changed." });
         const parsedCustomerId = customerId ? parseInt(customerId) : null;
         // Expense deductions (optional array of {accountId, description, amount})
         const amounts = saleAmounts({ paymentType, depositAmount, items, expenses });
@@ -101,6 +108,7 @@ export function registerPosSaleCreateRoute(app: Express) {
             }),
           },
           async (tx) => {
+            const refSacs = refContext && refLocation ? await lockRefSacsForSaleTx(tx, refContext, refLocation, refs, items) : new Map();
             const soldBaleIds: number[] = [];
             // 1. Create sale record
             const [sale] = await tx
@@ -119,6 +127,7 @@ export function registerPosSaleCreateRoute(app: Express) {
                 paymentType: isCredit ? "CREDIT" : "CASH",
                 depositAmount: isCredit ? depositAmt.toFixed(2) : "0",
                 status: "COMPLETED",
+                ...(refs.length ? { hasRefSacs: true } : {}),
                 createdBy: userId === null ? null : String(userId),
                 expensesJson: expenseRows.length > 0 ? JSON.stringify(expenseRows) : null,
               })
@@ -127,17 +136,25 @@ export function registerPosSaleCreateRoute(app: Express) {
             // 2. Create sale items
             for (const [index, item] of items.entries()) {
               const { qty, price } = lines[index];
+              const sack = item.refSacReference ? refSacs.get(item.refSacReference) : undefined;
+              if (item.refSacReference && !sack) throw new Error("REF SAC stock link missing.");
               await tx.insert(factoryPosSaleItems).values({
                 saleId: sale.id,
                 companyId,
-                productId: item.productId || null,
-                productName: item.productName,
-                articleCode: item.articleCode || null,
+                productId: sack ? sack.productId : item.productId || null,
+                productName: sack ? sack.productName : item.productName,
+                articleCode: sack ? (sack.articleCode || sack.productCode) : item.articleCode || null,
+                ...(sack ? { refSacReference: sack.referenceNumber, refSacWeightKg: sack.weightKg } : {}),
                 quantity: qty,
                 unitPrice: price.toFixed(2),
                 totalAmount: price.times(qty).toFixed(2),
                 currencyCode: currencyCode || "USD",
               });
+
+              if (sack) {
+                await claimRefSacForSaleTx(tx, companyId, sale.id, sack);
+                continue;
+              }
 
               // 3. Mark N bales as SOLD (pick oldest available by id).
               // FOR UPDATE serializes concurrent POS sales: a second sale that

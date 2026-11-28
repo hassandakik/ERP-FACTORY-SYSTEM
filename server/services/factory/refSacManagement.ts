@@ -33,21 +33,23 @@ async function readMaster(tx: DbTransaction, ctx: ActiveCompanyPermissionContext
 }
 
 async function balances(tx: DbTransaction, ctx: ActiveCompanyPermissionContext, master: Awaited<ReturnType<typeof readMaster>>) {
-  const groups = await tx.select({ currencyCode: s.currencyCode, weightKg: sum(s.weightKg),
+  const groups = await tx.select({ currencyCode: s.currencyCode, soldSaleId: s.soldSaleId, weightKg: sum(s.weightKg),
     sellingValue: sum(s.sellingPrice), availableCount: count(s.id) })
     .from(s).where(and(childScope(ctx, master.id), isNull(s.voidedAt)))
-    .groupBy(s.currencyCode).orderBy(asc(s.currencyCode));
+    .groupBy(s.currencyCode, s.soldSaleId).orderBy(asc(s.currencyCode));
   let allocated = 0n;
   let availableCount = 0;
+  let soldCount = 0;
   for (const group of groups) {
     allocated += decimalUnits(group.weightKg ?? "0", 3);
-    availableCount += group.availableCount;
+    if (group.soldSaleId == null) availableCount += group.availableCount;
+    else soldCount += group.availableCount;
   }
   return {
     allocatedWeightKg: formatDecimalUnits(allocated, 3),
     remainingWeightKg: formatDecimalUnits(decimalUnits(master.originalWeightKg, 3) - allocated, 3),
-    availableCount,
-    availableValue: groups.map((group) => ({
+    availableCount, soldCount,
+    availableValue: groups.filter((group) => group.soldSaleId == null).map((group) => ({
       currencyCode: group.currencyCode,
       sellingValue: formatDecimalUnits(decimalUnits(group.sellingValue ?? "0", 2), 2),
     })),
@@ -60,7 +62,7 @@ export async function listRefSacs(ctx: ActiveCompanyPermissionContext, masterId:
     const balance = await balances(tx, ctx, master);
     const rows = await tx.select({
       id: s.id, referenceNumber: s.referenceNumber, weightKg: s.weightKg,
-      sellingPrice: s.sellingPrice, currencyCode: s.currencyCode, createdAt: s.createdAt, voidedAt: s.voidedAt,
+      sellingPrice: s.sellingPrice, currencyCode: s.currencyCode, createdAt: s.createdAt, voidedAt: s.voidedAt, soldSaleId: s.soldSaleId,
     }).from(s).where(childScope(ctx, masterId)).orderBy(desc(s.id))
       .limit(PAGE_SIZE + 1).offset((page - 1) * PAGE_SIZE);
     return {
@@ -123,7 +125,7 @@ export async function updateRefSacPrice(ctx: ActiveCompanyPermissionContext, mas
   assertMasterBaleAccess(ctx, input.expectedCompanyId, true);
   return db.transaction(async (tx) => {
     const row = await lockSack(tx, ctx, masterId, sackId);
-    if (row.voidedAt) throw new HttpError(409, "A voided REF SAC cannot be edited.");
+    if (row.voidedAt || row.soldSaleId != null) throw new HttpError(409, "A sold or voided REF SAC cannot be edited.");
     const desired = decimalUnits(input.sellingPrice, 2);
     const current = decimalUnits(row.sellingPrice, 2);
     if (current === desired) return { referenceNumber: row.referenceNumber };
@@ -131,7 +133,7 @@ export async function updateRefSacPrice(ctx: ActiveCompanyPermissionContext, mas
       throw new HttpError(409, "The selling price has changed. Refresh before editing again.");
     }
     await tx.update(s).set({ sellingPrice: input.sellingPrice })
-      .where(and(childScope(ctx, masterId), eq(s.id, sackId), isNull(s.voidedAt)));
+      .where(and(childScope(ctx, masterId), eq(s.id, sackId), isNull(s.voidedAt), isNull(s.soldSaleId)));
     await writeAuditEvent({
       action: "update", userId: ctx.userId, username, companyId: ctx.companyId,
       tableName: "factory_ref_sacs", recordId: sackId, recordIdentifier: row.referenceNumber,
@@ -145,15 +147,14 @@ export async function voidRefSac(ctx: ActiveCompanyPermissionContext, masterId: 
   assertMasterBaleAccess(ctx, input.expectedCompanyId, true);
   return db.transaction(async (tx) => {
     const row = await lockSack(tx, ctx, masterId, sackId);
-    // Phase 3 has no sales state. Phase 5 must additionally refuse sold sacks
-    // under this same parent/sack lock before exposing POS integration.
+    if (row.soldSaleId != null) throw new HttpError(409, "Reverse the POS sale before voiding this REF SAC.");
     if (row.voidedAt) return { referenceNumber: row.referenceNumber };
     // Never date a void before the database-generated creation timestamp, even
     // if the application clock is slightly behind PostgreSQL.
     // The extra millisecond covers PostgreSQL's sub-millisecond precision.
     const voidedAt = new Date(Math.max(Date.now(), row.createdAt.getTime() + 1));
     const [updated] = await tx.update(s).set({ voidedAt, voidedBy: ctx.userId })
-      .where(and(childScope(ctx, masterId), eq(s.id, sackId), isNull(s.voidedAt)))
+      .where(and(childScope(ctx, masterId), eq(s.id, sackId), isNull(s.voidedAt), isNull(s.soldSaleId)))
       .returning({ voidedAt: s.voidedAt });
     if (!updated) throw new HttpError(409, "REF SAC status changed. Refresh and retry.");
     await writeAuditEvent({

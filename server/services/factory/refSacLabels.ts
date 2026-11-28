@@ -38,7 +38,7 @@ export async function prepareRefSacLabels(
       referenceNumber: s.referenceNumber, weightKg: s.weightKg,
       sellingPrice: s.sellingPrice, currencyCode: s.currencyCode,
     }).from(s).where(and(eq(s.companyId, ctx.companyId), eq(s.masterBaleId, masterId),
-      isNull(s.voidedAt), input.selection === "selected" ? inArray(s.referenceNumber, input.references) : undefined))
+      isNull(s.voidedAt), isNull(s.soldSaleId), input.selection === "selected" ? inArray(s.referenceNumber, input.references) : undefined))
       .orderBy(asc(s.id)).limit(MAX_REF_SAC_LABELS + 1);
 
     if (input.selection === "selected" && rows.length !== input.references.length) {

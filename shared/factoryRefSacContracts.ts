@@ -63,12 +63,14 @@ export type RefSacRow = {
   currencyCode: string;
   createdAt: string;
   voidedAt: string | null;
+  soldSaleId: number | null;
 };
 export type RefSacPage = {
   master: { id: number; referenceNumber: string; originalWeightKg: string };
   allocatedWeightKg: string;
   remainingWeightKg: string;
   availableCount: number;
+  soldCount: number;
   availableValue: { currencyCode: string; sellingValue: string }[];
   rows: RefSacRow[];
   page: number;
