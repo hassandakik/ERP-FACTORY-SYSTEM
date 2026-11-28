@@ -24,6 +24,7 @@ export function RetailQuickPhotoButton({ product, variants, disabledReason, clas
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [camera, setCamera] = useState(false);
+  const [cameraAttempt, setCameraAttempt] = useState(0);
   const [main, setMain] = useState(true);
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
@@ -56,6 +57,7 @@ export function RetailQuickPhotoButton({ product, variants, disabledReason, clas
   const takePhoto = () => {
     if (navigator.mediaDevices?.getUserMedia) {
       setFile(null);
+      setCameraAttempt((attempt) => attempt + 1);
       setCamera(true);
     } else nativeCamera.current?.click();
   };
@@ -133,7 +135,7 @@ export function RetailQuickPhotoButton({ product, variants, disabledReason, clas
                 <Upload className="mr-2 h-4 w-4 shrink-0" /> Upload photo
               </Button>
             </div>
-            {camera ? <RetailPhotoCamera onCapture={choose} onFallback={() => { setCamera(false); nativeCamera.current?.click(); }} /> :
+            {camera ? <RetailPhotoCamera key={cameraAttempt} onCapture={choose} onFallback={() => { setCamera(false); nativeCamera.current?.click(); }} /> :
               preview ? <img src={preview} alt="New product photo preview" className="aspect-[4/3] max-h-[40dvh] w-full rounded-lg bg-muted object-contain object-center" /> : null}
             <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={main} disabled={busy} onCheckedChange={(value) => setMain(value === true)} />
