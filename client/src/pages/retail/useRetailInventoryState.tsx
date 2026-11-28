@@ -220,10 +220,20 @@ export function useRetailInventoryState() {
   }
   const labelItemFor = (product: RetailProduct, variant: RetailVariant): RetailLabelRequestItem => ({
     variantId: variant.id,
-    title: `${product.brand.name} · ${product.name} · ${variant.color} · ${variant.size}`,
+    title: [product.brand.name, product.category, variant.color, variant.size].filter(Boolean).join(" · "),
     barcode: variant.barcode,
     stockQuantity: variantQuantity(variant, detailMatch ? "" : locationId),
   });
+  const reprintProductLabels = (product: RetailProduct) => {
+    if (catalogPending) return;
+    const matches = visibleVariants(product, catalogFilters);
+    if (!matches.length || matches.length > 500) {
+      toast({ title: matches.length ? "Narrow the filters to 500 variants or fewer" : "No matching barcode variants", variant: "destructive" });
+      return;
+    }
+    setLabelItems(matches.map((variant) => labelItemFor(product, variant)));
+    setLabelOpen(true);
+  };
   const cancelSelectionLoad = () => {
     selectionLoad.current?.abort();
     selectionLoad.current = null;
@@ -424,6 +434,7 @@ export function useRetailInventoryState() {
     overviewLoading,
     overviewFailed,
     refreshInventory,
+    reprintProductLabels,
     sort,
     setSort,
     categoryKey,
