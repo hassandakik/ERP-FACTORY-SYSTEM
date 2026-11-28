@@ -46,5 +46,21 @@ describe("Retail inventory workspace", () => {
       expect(response.body.overview.locations).toContainEqual({
         locationId: w.locationId, stockUnits: 6, inventoryValue: 53,
       });
+      const zero = await create("Empty Shirt", "EMPTY", [
+        { color: "Green", size: "M", sellingPrice: 20, cost: 5, quantity: 0 },
+      ]);
+      expect(zero.status, zero.text).toBe(201);
+      const inStock = await list({ stockStatus: "in", pageSize: 1 });
+      expect(inStock.status, inStock.text).toBe(200);
+      expect(inStock.body.total).toBe(2);
+      expect(inStock.body.totalPages).toBe(2);
+      const allStock = await list({ stockStatus: "all", pageSize: 1 });
+      expect(allStock.status, allStock.text).toBe(200);
+      expect(allStock.body.total).toBe(3);
+      expect(allStock.body.totalPages).toBe(3);
+      const emptyStock = await list({ stockStatus: "out" });
+      expect(emptyStock.status, emptyStock.text).toBe(200);
+      expect(emptyStock.body.total).toBe(1);
+      expect(emptyStock.body.items[0].id).toBe(zero.body.productId);
     }));
 });
