@@ -7,6 +7,8 @@
  * posted voucher, linking an account later, and delete retiring the voucher.
  */
 import { describe, expect, it } from "vitest";
+import ExcelJS from "exceljs";
+import { freezeCanonicalInvoiceDocument, getCanonicalInvoiceDocument, buildCanonicalInvoiceExcel } from "../server/services/factoryInvoiceDocumentService";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeBooks, ledger, loadingWithBales } from "./helpers/dispatchFlowFixture";
@@ -25,10 +27,15 @@ const liveVoucher = async (w: FactoryWorld, id: number) =>
 
 async function finalized(w: FactoryWorld) {
   const { orderId, customerId } = await loadingWithBales(w, ["10.00"]);
-  await w.q(`UPDATE customer_orders SET status = 'FINALIZED', invoice_number = $2 WHERE id = $1`, [
+  await w.q(`UPDATE customer_orders SET status = 'FINALIZED', invoice_number = $2, subtotal_bales = 10, grand_total = 10, total_qty_bales = 1 WHERE id = $1`, [
     orderId,
     `${w.tag}-INV`,
   ]);
+  await w.q(
+    `INSERT INTO customer_order_lines (order_id, article_code, bale_name, qty, weight_per_bale, total_weight, price_per_bale, total_price, pricing_mode)
+     VALUES ($1, 'ART-A', 'Mixed Rags', 1, 25, 25, 10, 10, 'per_bale')`,
+    [orderId]
+  );
   return { orderId, customerId };
 }
 
@@ -140,6 +147,55 @@ describe("order charges", () => {
       const removed = await w.agent.delete(`${charges(orderId)}/${handling.id}`);
       expect(removed.status, JSON.stringify(removed.body)).toBe(200);
       expect((await liveVoucher(w, Number(handling.voucher_id))).live).toBe(false);
+    }));
+
+  it("exports edited, added and deleted finalized charges without rebuilding the frozen bale lines", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId } = await finalized(w);
+      const account = await ledger(w, "EXPORT", "Income");
+      const add = async (name: string, amount: string, chargeType: string) => {
+        const res = await w.agent.post(charges(orderId)).send({ name, amount, chargeType, ledgerAccountId: account });
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        return (await chargeRows(w, orderId)).find((c) => c.name === name)!;
+      };
+      const freight = await add("Freight", "5", "FREIGHT");
+      const obsolete = await add("Old documentation", "4", "OTHER");
+      const frozen = await freezeCanonicalInvoiceDocument(orderId, w.companyId);
+      expect(frozen).toMatchObject({ subtotalBales: 10, grandTotal: 19 });
+      const goods = await w.q("SELECT * FROM customer_order_lines WHERE order_id = $1 ORDER BY id", [orderId]);
+
+      const edited = await w.agent.patch(`${charges(orderId)}/${freight.id}`).send({ amount: "7" });
+      expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+      const clearance = await add("New clearance", "3", "CLEARANCE");
+      const removed = await w.agent.delete(`${charges(orderId)}/${obsolete.id}`);
+      expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+      expect(removed.body).toMatchObject({ status: "FINALIZED", subtotalBales: "10.00", freightAmount: "7.00", otherChargesTotal: "3.00", grandTotal: "20.00" });
+      expect((await liveVoucher(w, Number(obsolete.voucher_id))).live).toBe(false);
+      expect((await liveVoucher(w, Number(freight.voucher_id))).total).toBe("7.00");
+      expect((await liveVoucher(w, Number(clearance.voucher_id))).live).toBe(true);
+      expect(await w.q("SELECT * FROM customer_order_lines WHERE order_id = $1 ORDER BY id", [orderId])).toEqual(goods);
+
+      const current = await getCanonicalInvoiceDocument(orderId, w.companyId);
+      expect(current).toMatchObject({
+        subtotalBales: 10, freightAmount: 7, otherChargesTotal: 3, grandTotal: 20,
+        lines: frozen!.lines,
+        charges: [
+          { id: freight.id, name: "Freight", amount: 7, chargeType: "FREIGHT" },
+          { id: clearance.id, name: "New clearance", amount: 3, chargeType: "CLEARANCE" },
+        ],
+      });
+      const excel = await buildCanonicalInvoiceExcel(current!);
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(excel.buffer as unknown as ArrayBuffer);
+      const cells: unknown[] = [];
+      workbook.worksheets[0].eachRow((row) => row.eachCell((cell) => cells.push(cell.value)));
+      expect(cells).toContain("New clearance");
+      expect(cells).not.toContain("Old documentation");
+      expect(cells).toContain(20);
+      expect((await w.q<{ snapshot: unknown }>("SELECT snapshot FROM factory_invoice_document_snapshots WHERE order_id = $1", [orderId]))[0].snapshot).toEqual(frozen);
+
+      // A repeated delete must not retire anything else.
+      expect((await w.agent.delete(`${charges(orderId)}/${obsolete.id}`)).status).toBe(404);
     }));
 
   it("finds a legacy charge voucher by number when the charge has no link", () =>
