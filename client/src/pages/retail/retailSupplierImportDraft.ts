@@ -123,7 +123,7 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
       else seenSkus.set(normalizeIdentity(sku), rowNumber);
     }
     if (!barcode) warnings.push("A barcode will be assigned when the supplier purchase is confirmed");
-    if (mainImage || extraImages.length) warnings.push("Image filenames will be verified against the ZIP before the purchase is posted");
+    if (mainImage || extraImages.length) warnings.push("Image columns are ignored by supplier stock import");
 
     return {
       rowNumber, name, category, brand, size, color,
