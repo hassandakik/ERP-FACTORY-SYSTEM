@@ -146,7 +146,7 @@ export function useRetailPOSCatalog({
         if (scanScope.current !== scope) return;
         if (result.kind === "unknown") outcome = { status: "unknown", barcode };
         else if (result.kind === "inactive") outcome = { status: "inactive", item: result.item };
-        else outcome = addCartItem(result.item);
+        else outcome = addCartItem(result.item, 1, true);
       } catch (error) {
         if (scanScope.current !== scope) return;
         outcome = { status: "error", barcode, message: error instanceof Error ? error.message : String(error) };
