@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { registerFactoryRefSacLabelRoutes } from "./refSacLabelRoutes";
 import { requireAuth } from "../../auth";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { refSacGenerateBody, refSacListQuery, refSacParams, refSacPriceBody, refSacVoidBody } from "@shared/factoryRefSacContracts";
@@ -11,6 +12,7 @@ const priceInput = { params: refSacParams, query: emptyQuery, body: refSacPriceB
 const voidInput = { params: refSacParams, query: emptyQuery, body: refSacVoidBody } satisfies RequestSchemas;
 
 export function registerFactoryRefSacRoutes(app: Express) {
+  registerFactoryRefSacLabelRoutes(app);
   app.get("/api/factory/master-bales/:id/ref-sacs", requireAuth, validateRequest(listInput), async (req, res) => {
     try {
       const { params, query } = validatedInput(req, listInput);

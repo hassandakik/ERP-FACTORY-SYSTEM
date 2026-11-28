@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,11 +11,14 @@ type Props = {
   data: RefSacPage;
   canManage: boolean;
   pending: boolean;
+  selectedReferences: string[];
+  onSelectReference: (reference: string, checked: boolean) => void;
+  onPrint: (reference: string) => void;
   onPrice: (id: number, body: RefSacPrice) => Promise<void>;
   onVoid: (id: number, body: RefSacVoid) => Promise<void>;
 };
 
-export function RefSacRows({ companyId, data, canManage, pending, onPrice, onVoid }: Props) {
+export function RefSacRows({ companyId, data, canManage, pending, selectedReferences, onSelectReference, onPrint, onPrice, onVoid }: Props) {
   const [action, setAction] = useState<{ row: RefSacRow; mode: "price" | "void" } | null>(null);
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
@@ -60,21 +64,23 @@ export function RefSacRows({ companyId, data, canManage, pending, onPrice, onVoi
         </form>
       )}
       <Table mobileLayout="cards" scrollLabel="REF SAC stock and history">
-        <TableHeader><TableRow>{["Reference", "KG", "Selling price", "Status", ...(canManage ? ["Actions"] : [])].map((title) => <TableHead key={title}>{title}</TableHead>)}</TableRow></TableHeader>
+        <TableHeader><TableRow>{[...(canManage ? ["Select"] : []), "Reference", "KG", "Selling price", "Status", ...(canManage ? ["Actions"] : [])].map((title) => <TableHead key={title}>{title}</TableHead>)}</TableRow></TableHeader>
         <TableBody>
           {data.rows.map((row) => (
             <TableRow key={row.id}>
+              {canManage && <TableCell><Checkbox aria-label={"Select " + row.referenceNumber} disabled={pending || !!row.voidedAt} checked={!row.voidedAt && selectedReferences.includes(row.referenceNumber)} onCheckedChange={(checked) => onSelectReference(row.referenceNumber, checked === true)} /></TableCell>}
               <TableCell className="font-medium">{row.referenceNumber}</TableCell>
               <TableCell>{row.weightKg}</TableCell>
               <TableCell>{row.currencyCode === "USD" ? "$" + row.sellingPrice : row.sellingPrice + " " + row.currencyCode}</TableCell>
               <TableCell>{row.voidedAt ? "Voided" : "Available"}</TableCell>
               {canManage && <TableCell>{!row.voidedAt && <div className="flex flex-wrap gap-2">
+                <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => onPrint(row.referenceNumber)}>Print label</Button>
                 <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "price")}>Edit price</Button>
                 <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "void")}>Void</Button>
               </div>}</TableCell>}
             </TableRow>
           ))}
-          {data.rows.length === 0 && <TableRow><TableCell colSpan={canManage ? 5 : 4} className="py-8 text-center text-muted-foreground">No REF SACs generated yet.</TableCell></TableRow>}
+          {data.rows.length === 0 && <TableRow><TableCell colSpan={canManage ? 6 : 4} className="py-8 text-center text-muted-foreground">No REF SACs generated yet.</TableCell></TableRow>}
         </TableBody>
       </Table>
     </section>

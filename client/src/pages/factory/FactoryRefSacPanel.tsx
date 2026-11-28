@@ -7,16 +7,21 @@ import type { MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 import type { RefSacGenerate, RefSacPage, RefSacPrice, RefSacReceipt, RefSacVoid } from "@shared/factoryRefSacContracts";
 import { RefSacGenerationForm } from "./RefSacGenerationForm";
 import { RefSacRows } from "./RefSacRows";
+import { RefSacLabelControls } from "./RefSacLabelControls";
+import { useRefSacLabelPrinting } from "./useRefSacLabelPrinting";
 
 const endpoint = "/api/factory/master-bales";
 type Props = { companyId: number; master: MasterBaleRow; onClose: () => void; canManage: boolean };
 
 export default function FactoryRefSacPanel({ companyId, master, onClose, canManage }: Props) {
   const [page, setPage] = useState(1);
+  const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
+  const [latestRefs, setLatestRefs] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [messageIsError, setMessageIsError] = useState(false);
   const queryClient = useQueryClient();
   const url = endpoint + "/" + master.id + "/ref-sacs";
+  const printing = useRefSacLabelPrinting(companyId, url);
   const queryKey = companyQueryKey(url, companyId, page);
   const query = useQuery<RefSacPage>({
     queryKey,
@@ -42,6 +47,8 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const generate = useMutation({
     mutationFn: async (body: RefSacGenerate) => (await apiRequest("POST", url, body)).json() as Promise<RefSacReceipt>,
     onSuccess: async (receipt) => {
+      printing.clear();
+      setLatestRefs(receipt.references);
       showSuccess((receipt.replayed ? "Previously generated: " : "Generated: ") + receipt.references.join(", "));
       setPage(1);
       await refresh();
@@ -50,18 +57,30 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   });
   const price = useMutation({
     mutationFn: async ({ id, body }: { id: number; body: RefSacPrice }) => apiRequest("PATCH", url + "/" + id, body),
-    onSuccess: async () => { showSuccess("Selling price updated."); await refresh(); },
+    onSuccess: async () => { printing.clear(); showSuccess("Selling price updated."); await refresh(); },
     onError: async (error) => { showError(error); await refresh(); },
   });
   const voidSack = useMutation({
     mutationFn: async ({ id, body }: { id: number; body: RefSacVoid }) => apiRequest("POST", url + "/" + id + "/void", body),
-    onSuccess: async () => { showSuccess("REF SAC voided; weight returned to the master bale."); await refresh(); },
+    onSuccess: async (_result, variables) => {
+      printing.clear();
+      const reference = query.data?.rows.find((row) => row.id === variables.id)?.referenceNumber;
+      if (reference) {
+        setSelectedRefs((old) => old.filter((ref) => ref !== reference));
+        setLatestRefs((old) => old.filter((ref) => ref !== reference));
+      }
+      showSuccess("REF SAC voided; weight returned to the master bale."); await refresh();
+    },
     onError: async (error) => { showError(error); await refresh(); },
   });
-  const pending = generate.isPending || price.isPending || voidSack.isPending;
+  const pending = generate.isPending || price.isPending || voidSack.isPending || printing.pending;
   const controlsPending = pending || query.isPlaceholderData;
   const data = query.data;
   const mayManage = canManage && data?.canManage === true;
+  const visibleRefs = data?.rows.filter((row) => !row.voidedAt).map((row) => row.referenceNumber) ?? [];
+  const toggleRef = (reference: string, checked: boolean) => setSelectedRefs((old) =>
+    checked ? [...new Set([...old, reference])] : old.filter((ref) => ref !== reference)
+  );
 
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-ref-sac-panel">
@@ -89,8 +108,14 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
             ].map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border bg-card p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="break-words text-lg font-semibold">{value}</p></div>)}
           </div>
           {mayManage && <RefSacGenerationForm companyId={companyId} remainingWeightKg={data.remainingWeightKg} pending={controlsPending} onGenerate={async (body) => { setMessage(""); await generate.mutateAsync(body); }} />}
+          {mayManage && <RefSacLabelControls printing={printing} selected={selectedRefs} latest={latestRefs} visible={visibleRefs}
+            availableCount={data.availableCount} disabled={controlsPending || query.isError}
+            onSelectVisible={() => setSelectedRefs((old) => [...new Set([...old, ...visibleRefs])])}
+            onClearSelection={() => setSelectedRefs([])} />}
           {query.isPlaceholderData && <p role="status" className="text-sm text-muted-foreground">Loading requested page…</p>}
-          <RefSacRows companyId={companyId} data={data} canManage={mayManage} pending={controlsPending}
+          <RefSacRows companyId={companyId} data={data} canManage={mayManage} pending={controlsPending || query.isError}
+            selectedReferences={selectedRefs} onSelectReference={toggleRef}
+            onPrint={(reference) => printing.prepare({ selection: "selected", references: [reference] })}
             onPrice={async (id, body) => { setMessage(""); await price.mutateAsync({ id, body }); }}
             onVoid={async (id, body) => { setMessage(""); await voidSack.mutateAsync({ id, body }); }} />
           <div className="flex items-center justify-between gap-2">
