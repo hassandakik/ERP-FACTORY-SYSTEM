@@ -28,6 +28,7 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
                 <span className="text-xs text-muted-foreground shrink-0">{idx + 1}.</span>
                 <span className="text-sm font-medium truncate">{row.productName}</span>
               </div>
+              {row.refSacReference && <p className="text-xs text-muted-foreground">{row.refSacReference} · {row.weightPerBale} kg</p>}
               <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
                 Qty: {row.quantity} · Price: {ccPrefix}
                 {formatNum(row.unitPrice)}

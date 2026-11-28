@@ -2,6 +2,8 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect } from "react";
 import type { CartRow, InventoryItem } from "./types";
 import { useFactoryPosFormState } from "./useFactoryPosFormState";
+import { isRefSacScan } from "@shared/factoryRefSacPos";
+import { useRefSacPosScan } from "./useRefSacPosScan";
 
 const normSearch = (s: string) => (s || "").toLowerCase().replace(/[\s.\-_]/g, "");
 
@@ -92,6 +94,7 @@ export function useFactoryPosProductEntry() {
     editSaleData,
   } = factoryPosFormState;
 
+  const scanRefSac = useRefSacPosScan(factoryPosFormState);
   const filteredInventory = (inventory || []).filter((item) => matchesSearch(item, search));
   const mobileFilteredInventory = (inventory || []).filter((item) => matchesSearch(item, mobileBrowseSearch));
 
@@ -106,7 +109,7 @@ export function useFactoryPosProductEntry() {
   // ---- Row helpers ----
   const addOrIncrementProduct = (item: InventoryItem) => {
     setRows((prev) => {
-      const existingIdx = prev.findIndex((r) => r.productId === item.productId);
+      const existingIdx = prev.findIndex((r) => !r.refSacReference && r.productId === item.productId);
       if (existingIdx !== -1) {
         const existing = prev[existingIdx];
         if (existing.quantity >= item.quantity) {
@@ -143,6 +146,7 @@ export function useFactoryPosProductEntry() {
   };
 
   const scanProductFromCamera = (barcode: string, mobile = false) => {
+    if (isRefSacScan(barcode)) { void scanRefSac(barcode, mobile); return; }
     const item = findExactCodeMatch(inventory || [], barcode.trim());
     if (!item) {
       toast({ title: "Barcode not found", description: barcode, variant: "destructive" });
@@ -162,6 +166,7 @@ export function useFactoryPosProductEntry() {
       setHighlightedIndex((prev) => Math.max(prev - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
+      if (isRefSacScan(search)) { void scanRefSac(search); return; }
       // Prefer an exact articleCode or reference-number match (barcode scanner sends full code + Enter)
       const exactMatch = findExactCodeMatch(filteredInventory, search);
       const item = exactMatch ?? filteredInventory[highlightedIndex] ?? filteredInventory[0];
@@ -173,6 +178,9 @@ export function useFactoryPosProductEntry() {
   };
 
   const handleMobileSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && isRefSacScan(mobileBrowseSearch)) {
+      e.preventDefault(); void scanRefSac(mobileBrowseSearch, true); return;
+    }
     if (e.key === "Enter" && mobileFilteredInventory.length > 0) {
       e.preventDefault();
       const exactMatch = findExactCodeMatch(mobileFilteredInventory, mobileBrowseSearch);
@@ -183,7 +191,7 @@ export function useFactoryPosProductEntry() {
   const addProductFromMobile = (item: InventoryItem) => {
     const targetIdx = mobileRowTarget ?? (rows.length > 0 ? rows.length - 1 : 0);
     setRows((prev) => {
-      const existingIdx = prev.findIndex((r) => r.productId === item.productId);
+      const existingIdx = prev.findIndex((r) => !r.refSacReference && r.productId === item.productId);
       if (existingIdx !== -1) {
         return prev.map((r, i) => (i === existingIdx ? { ...r, quantity: r.quantity + 1 } : r));
       }
@@ -204,8 +212,8 @@ export function useFactoryPosProductEntry() {
     setMobileBrowseOpen(false);
     setMobileBrowseSearch("");
     setMobileRowEditIdx(
-      rows.findIndex((r) => r.productId === item.productId) !== -1
-        ? rows.findIndex((r) => r.productId === item.productId)
+      rows.findIndex((r) => !r.refSacReference && r.productId === item.productId) !== -1
+        ? rows.findIndex((r) => !r.refSacReference && r.productId === item.productId)
         : targetIdx
     );
     setMobileRowEditOpen(true);

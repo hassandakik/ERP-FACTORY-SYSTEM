@@ -86,6 +86,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
                   type="number"
                   inputMode="decimal"
                   value={mobileRow.quantity}
+                  readOnly={!!mobileRow.refSacReference}
                   onChange={(e) => model.updateRow(mobileRowEditIdx, "quantity", e.target.value)}
                   className="text-right font-mono h-12 text-lg"
                   style={{ fontSize: "18px" }}
@@ -97,6 +98,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
                   type="number"
                   inputMode="decimal"
                   value={mobileRow.unitPrice}
+                  readOnly={!!mobileRow.refSacReference}
                   onChange={(e) => model.updateRow(mobileRowEditIdx, "unitPrice", e.target.value)}
                   className="text-right font-mono h-12 text-lg"
                   placeholder="0"
@@ -166,7 +168,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
         </div>
         <Button
           onClick={model.handleSubmit}
-          disabled={model.saleMutation.isPending || validRows.length === 0}
+          disabled={model.saleMutation.isPending || model.editMutation.isPending || !!model.editSaleData?.hasRefSacs || validRows.length === 0}
           className="shrink-0 h-10 px-5"
           data-testid="button-mobile-sticky-save"
         >

@@ -6,6 +6,9 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { ExpenseRow } from "./types";
 import { emptyRow, formatNum } from "./utils";
 import { useFactoryPosProductEntry } from "./useFactoryPosProductEntry";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
+import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
+import { MAX_REF_SACS_PER_SALE } from "@shared/factoryRefSacPos";
 
 export function useFactoryPosSaleActions({
   cashAccountId,
@@ -76,7 +79,7 @@ export function useFactoryPosSaleActions({
   const updateRow = (idx: number, field: "quantity" | "unitPrice", value: string) => {
     setRows((prev) =>
       prev.map((r, i) => {
-        if (i !== idx) return r;
+        if (i !== idx || r.refSacReference) return r;
         if (field === "quantity") {
           const qty = parseInt(value) || 1;
           if (r.availableQty > 0 && qty > r.availableQty) {
@@ -144,11 +147,16 @@ export function useFactoryPosSaleActions({
     onAfterPrint: () => setShowPrintDialog(false),
   });
 
+  const invalidateRefSacStock = () => void queryClient.invalidateQueries({
+    predicate: (query) => typeof query.queryKey[0] === "string" && query.queryKey[0].startsWith("/api/factory/master-bales"),
+  });
+
   // ---- Mutations ----
   const saleMutation = useMutation({
     mutationFn: (data: unknown) => apiRequest("POST", "/api/factory/pos/sale", data),
     onSuccess: async (res) => {
       const data = await res.json();
+      if (data.hasRefSacs) invalidateRefSacStock();
       queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
       const snapshotExpenses = expenseRows
@@ -208,6 +216,7 @@ export function useFactoryPosSaleActions({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
+      invalidateRefSacStock();
       setVoidId(null);
       toast({ title: "Sale voided" });
     },
@@ -217,14 +226,25 @@ export function useFactoryPosSaleActions({
   });
 
   const handleSubmit = () => {
+    if (editSaleData?.hasRefSacs) return toast({ title: "Reverse this REF SAC sale and create a new one instead of editing.", variant: "destructive" });
     if (!locationId) return toast({ title: "Select a location", variant: "destructive" });
     if (validRows.length === 0) return toast({ title: "No items in sale", variant: "destructive" });
+    const refRows = validRows.filter((row) => row.refSacReference);
+    if (refRows.length) {
+      if (editSaleId || currencyCode !== "USD" || isKnownOffline() || coldStartReadOnlyActive()) {
+        return toast({ title: "REF SACs require a new online USD sale.", variant: "destructive" });
+      }
+      if (refRows.length > MAX_REF_SACS_PER_SALE || refRows.some((row) => row.refSacCompanyId !== selectedCompany?.id || String(row.refSacLocationId) !== locationId)) {
+        return toast({ title: "Remove and rescan REF SACs for this location, or split the sale.", variant: "destructive" });
+      }
+    }
     const validExpenses = expenseRows.filter((e) => parseFloat(e.amount) > 0 && e.accountId);
     if (totalExpenseAmount > total) return toast({ title: "Deductions exceed sales total", variant: "destructive" });
     if (paymentType === "CREDIT" && !selectedCustomerId) {
       return toast({ title: "Select a customer for credit sale", variant: "destructive" });
     }
     const payload = {
+      ...(refRows.length ? { expectedCompanyId: selectedCompany?.id } : {}),
       locationId: parseInt(locationId),
       customerName: customerName || null,
       customerId: paymentType === "CREDIT" && selectedCustomerId ? parseInt(selectedCustomerId) : null,
@@ -240,6 +260,7 @@ export function useFactoryPosSaleActions({
         articleCode: r.articleCode,
         quantity: r.quantity,
         unitPrice: String(r.unitPrice),
+        ...(r.refSacReference ? { refSacReference: r.refSacReference } : {}),
       })),
       expenses: validExpenses.map((e) => ({
         accountId: e.accountId,
