@@ -4,6 +4,8 @@ import { AlertTriangle, FileText, Printer, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
+import { useDateFormat } from "@/contexts/DateFormatContext";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { getJson } from "./retailInventoryTypes";
 import { appendReceiptFilters, EMPTY_RECEIPT_FILTERS, RetailReceiptFilterFields } from "./RetailReceiptFilterFields";
 import {
@@ -27,6 +29,7 @@ export function RetailSupplierImportHistory({
   companyId: number;
   onReprint: (items: RetailSupplierReceiptLabelItem[]) => void;
 }) {
+  const { formatDisplayDate } = useDateFormat();
   const [query, setQuery] = useState("");
   const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
   const [offset, setOffset] = useState(0);
@@ -102,10 +105,10 @@ export function RetailSupplierImportHistory({
         {data && (
           <div className="space-y-2">
             <div className="max-h-64 overflow-auto rounded-md border">
-              <table className="w-full min-w-[800px] text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="sticky top-0 bg-muted">
                   <tr>
-                    {["Received", "Sack", "Supplier / Invoice", "Location", "Units", "Payable", "Voucher", "Details"].map(
+                    {["Received", "Sack", "Supplier", "Location", "Units", "Payable", "Details"].map(
                       (name) => (
                         <th key={name} className="whitespace-nowrap p-2">
                           {name}
@@ -117,21 +120,14 @@ export function RetailSupplierImportHistory({
                 <tbody>
                   {data.rows.map((entry) => (
                     <tr key={entry.operationId} className="border-t">
-                      <td className="whitespace-nowrap p-2">{entry.invoiceDate}</td>
+                      <td className="whitespace-nowrap p-2">{formatDisplayDate(entry.invoiceDate)}</td>
                       <td className="p-2"><div className="font-semibold">{entry.sackCode ?? "Not recorded"}</div>{entry.sackReference && <div>{entry.sackReference}</div>}</td>
-                      <td className="p-2">
-                        <div className="font-medium">{entry.supplierName}</div>
-                        <div>{entry.invoiceReference}</div>
-                        {entry.partialReceipt && (
-                          <div className="text-muted-foreground">Partial · {entry.deliveryReference}</div>
-                        )}
-                      </td>
+                      <td className="p-2 font-medium">{entry.supplierName}</td>
                       <td className="p-2">{entry.locationName}</td>
                       <td className="p-2 tabular-nums">{entry.unitsReceived.toLocaleString()}</td>
                       <td className="whitespace-nowrap p-2 tabular-nums">
-                        {entry.currency} {entry.purchaseTotal}
+                        {formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency })}
                       </td>
-                      <td className="p-2">#{entry.voucherId}</td>
                       <td className="p-2">
                         <Button
                           type="button"
@@ -146,7 +142,7 @@ export function RetailSupplierImportHistory({
                   ))}
                   {!data.rows.length && (
                     <tr>
-                      <td colSpan={8} className="p-5 text-center text-muted-foreground">
+                      <td colSpan={7} className="p-5 text-center text-muted-foreground">
                         No supplier imports match this search.
                       </td>
                     </tr>
@@ -203,8 +199,8 @@ export function RetailSupplierImportHistory({
                   {receipt.sackCode ?? `Receipt #${receipt.operationId}`}{receipt.sackReference ? ` · ${receipt.sackReference}` : ""}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {receipt.invoiceDate} · {receipt.supplierName} · {receipt.locationName} · Voucher #{receipt.voucherId} ·{receipt.currency}{" "}
-                  {receipt.purchaseTotal} (base {receipt.baseTotal})
+                  {formatDisplayDate(receipt.invoiceDate)} · {receipt.supplierName} · {receipt.locationName} ·{" "}
+                  {formatMoneyDisplay(receipt.purchaseTotal, { currency: receipt.currency })} (base {receipt.baseTotal})
                 </p>
                 {receipt.partialReceipt && (
                   <p className="text-xs">Partial delivery reference: {receipt.deliveryReference}</p>
