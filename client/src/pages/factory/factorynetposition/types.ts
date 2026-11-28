@@ -1,3 +1,4 @@
+import type { RefSacNetPositionDisclosure } from "@shared/factoryRefSacReports";
 /**
  * Types for the FactoryNetPosition page.
  *
@@ -36,6 +37,7 @@ export interface OrderItem {
 
 export interface NetPositionData {
   companyId?: number;
+  refSacStock?: RefSacNetPositionDisclosure;
   asOf?: string;
   businessToday?: string;
   timeZone?: string;
