@@ -37,7 +37,6 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     purchaseResult,
     readyForPosting,
     recheckCatalog,
-    resolvedInvoiceReference,
     receiptLabelItems,
     receiptLabelsOpen,
     rows,
