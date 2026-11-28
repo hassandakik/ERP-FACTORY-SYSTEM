@@ -6580,32 +6580,6 @@
       "reason": "INSERT DEFAULT VALUES into a table named by the test or by foreign-key catalog metadata; no values are interpolated. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "a0af4a2eb7157c9f62e8",
-      "path": "server/routes/retailCatalogRoutes.ts",
-      "kind": "query-text",
-      "context": "registerRetailCatalogRoutes",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "where.text",
-          "source": "where.text from buildCatalogWhere at retailCatalogRoutes.ts:469 (LIMIT/OFFSET are $n built at :483-484)",
-          "validation": "every request value goes through add() (:111-114) which pushes to params and returns only \"$n\"; other clauses are literals; stockStatus comparator is a literal ternary (:189)"
-        },
-        {
-          "expression": "limitParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:486)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        },
-        {
-          "expression": "offsetParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:486)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        }
-      ],
-      "reason": "where.text and limit/offset are placeholder text; pageSize and offset are bound in pageParams (:482)."
-    },
-    {
       "id": "a0e0a6e6bd71491263dc",
       "path": "server/routes/ticketReportingRoutes.ts",
       "kind": "query-text",
@@ -11145,6 +11119,48 @@
         }
       ],
       "reason": "The eligibility predicate is assembled from a typed table-alias literal and a frozen tuple of status constants; no request or database value is interpolated."
+    },
+    {
+      "id": "58e6c0e00684a11e9b47",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "where.text",
+          "source": "server/routes/retailCatalogRoutes.ts:171 where = buildCatalogWhere(companyId, query); built in server/routes/buildCatalogWhere.ts:112",
+          "validation": "every request value goes through add() (server/routes/buildCatalogWhere.ts:114-117), which pushes to params and returns only a $n placeholder; the remaining clauses are code-owned literals"
+        },
+        {
+          "expression": "limitParam",
+          "source": "server/routes/retailCatalogRoutes.ts:184 limitParam is '$' plus (where.params.length + 1)",
+          "validation": "text is '$' followed by an array length; query.pageSize is bound via pageParams (:183)"
+        },
+        {
+          "expression": "offsetParam",
+          "source": "server/routes/retailCatalogRoutes.ts:185 offsetParam is '$' plus (where.params.length + 2)",
+          "validation": "text is '$' followed by an array length; the computed offset is bound via pageParams (:183)"
+        }
+      ],
+      "reason": "The product id page query interpolates only $n placeholder text from buildCatalogWhere and the LIMIT/OFFSET placeholders, plus a literal ORDER BY chosen by a ternary on query.sort (:187); every request value is a bound parameter."
+    },
+    {
+      "id": "1646ec76625bc357b2c2",
+      "path": "tests/retail-inventory-redesign.test.ts",
+      "kind": "indirect-query-text",
+      "context": "list",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/retail-inventory-redesign.test.ts:27 list = (query) => w.agent.get('/api/retail/products-page').query(query)",
+          "validation": "object of literal test filter values supplied by the test cases that follow"
+        }
+      ],
+      "reason": "False positive: .query(query) is supertest's URL query-string builder for an HTTP GET to /api/retail/products-page, not a database query; the server binds every filter value."
     }
   ]
 }
