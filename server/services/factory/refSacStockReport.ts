@@ -2,7 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { HttpError } from "../../lib/httpError";
-import { summarizeRefSacStock, type RefSacReportFilters, type RefSacStockRow, type RefSacNetPositionDisclosure } from "@shared/factoryRefSacReports";
+import { describeCurrentRefSacValuation, summarizeRefSacStock, type RefSacReportFilters, type RefSacStockRow, type RefSacNetPositionDisclosure } from "@shared/factoryRefSacReports";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { netPositionKnownTransactionThrough } from "./netPositionAsOf";
 
@@ -87,11 +87,5 @@ export async function loadRefSacNetPosition(companyId: number, scope: FactoryNet
     WITH masters AS (${masterRows(companyId,{})})
     SELECT ${stockColumns} FROM masters
   `));
-  if (!row || !row.masterCount) return null;
-  const usd = row.availableSellingUsd ?? "0.00";
-  return {
-    basis: "current", remainingKg: row.remainingKg, availableKg: row.availableKg, physicalKg: row.physicalKg,
-    availableCount: row.availableCount, availableSellingUsd: usd, nonUsdAvailableCount: row.nonUsdAvailableCount,
-    includedSellingUsd: mode === "selling" ? usd : "0.00",
-  };
+  return row ? describeCurrentRefSacValuation(row, mode) : null;
 }

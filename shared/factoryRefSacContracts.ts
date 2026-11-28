@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { masterBaleWeight } from "./factoryMasterBaleContracts";
+import { decimalUnits, formatDecimalUnits } from "./factoryRefSacDecimal";
+export { decimalUnits, formatDecimalUnits } from "./factoryRefSacDecimal";
 
 const id = z.number().int().positive().max(2147483647);
 const paramId = z.string().regex(/^[1-9]\d{0,9}$/).transform(Number).pipe(id);
@@ -30,20 +32,6 @@ export type RefSacGenerate = z.infer<typeof refSacGenerateBody>;
 export type RefSacPrice = z.infer<typeof refSacPriceBody>;
 export type RefSacVoid = z.infer<typeof refSacVoidBody>;
 export type RefSacDraft = z.infer<typeof refSacDraft>;
-
-// Decimal strings stay exact in both browser previews and server guards.
-export function decimalUnits(value: string, scale: number): bigint {
-  if (!/^\d+(?:\.\d+)?$/.test(value)) throw new Error("Invalid decimal amount");
-  const [whole, fraction = ""] = value.split(".");
-  if (fraction.length > scale) throw new Error("Too many decimal places");
-  return BigInt(whole) * 10n ** BigInt(scale) + BigInt(fraction.padEnd(scale, "0") || "0");
-}
-
-export function formatDecimalUnits(units: bigint, scale: number): string {
-  const negative = units < 0n;
-  const digits = (negative ? -units : units).toString().padStart(scale + 1, "0");
-  return (negative ? "-" : "") + (scale ? digits.slice(0, -scale) + "." + digits.slice(-scale) : digits);
-}
 
 export function refSacBatchTotals(sacks: readonly RefSacDraft[]) {
   let weight = 0n;

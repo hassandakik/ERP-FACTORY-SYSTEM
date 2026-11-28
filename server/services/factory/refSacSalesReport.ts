@@ -2,26 +2,15 @@ import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { HttpError } from "../../lib/httpError";
-import { decimalUnits } from "@shared/factoryRefSacContracts";
-import { summarizeRefSacSales, type RefSacReportFilters, type RefSacSaleRow } from "@shared/factoryRefSacReports";
+import { classifyRefSacSaleEvidence, summarizeRefSacSales, type RefSacReportFilters, type RefSacSaleRow, type RefSacSaleEvidence } from "@shared/factoryRefSacReports";
 
 const MAX_SALES = 5000;
-type SaleEvidence = Omit<RefSacSaleRow,"reconciliation"> & {
-  lineMatches: boolean;
-  stockMatches: boolean;
-  daybookCount: number;
-  voucherCount: number;
-  voucherBalanced: boolean;
-  receiptCurrency: string | null;
-  saleCurrency: string;
-};
-
 /** This compares full sale-level evidence exactly once, even for mixed sales
  * or product-filtered REF SAC lines. Revenue attributed to REF SACs is the
  * sum of just the selected immutable sale snapshots, never the whole voucher. */
 export async function loadRefSacSales(executor: DatabaseOrTransaction, companyId: number, filters: RefSacReportFilters, priceVisible: boolean) {
   if (filters.container) return { sales: [], salesSummary: summarizeRefSacSales([],priceVisible), salesExcludedByContainer: true };
-  const rows = resultRows<SaleEvidence & Record<string, unknown>>(await executor.execute(sql`
+  const rows = resultRows<RefSacSaleEvidence & Record<string, unknown>>(await executor.execute(sql`
     WITH selected AS (
       SELECT ps.id AS sale_id, count(*)::int AS sack_count,
              sum(pi.ref_sac_weight_kg)::numeric(30,3)::text AS kg,
@@ -49,6 +38,10 @@ export async function loadRefSacSales(executor: DatabaseOrTransaction, companyId
       receipt.number AS "receiptNumber", day.n::int AS "daybookCount", receipt.n::int AS "voucherCount",
       COALESCE(receipt.balanced,false) AS "voucherBalanced", receipt.currency AS "receiptCurrency",
       ps.currency_code AS "saleCurrency",
+      (CASE WHEN ps.status='VOIDED' THEN cb.n=0 WHEN ps.payment_type='CREDIT' AND ps.customer_id IS NOT NULL THEN
+        cb.sale_n=1 AND cb.sale_amount=ps.total_amount AND cb.deposit_n=CASE WHEN COALESCE(ps.deposit_amount,0)>0 THEN 1 ELSE 0 END
+        AND cb.deposit_amount=COALESCE(ps.deposit_amount,0) AND cb.valid
+        ELSE cb.n=0 END) AS "customerBalancesMatch",
       (ps.has_ref_sacs AND lines.amount=ps.total_amount AND lines.valid) AS "lineMatches",
       (CASE WHEN ps.status='COMPLETED' THEN lines.refs=links.n AND lines.links_match
             WHEN ps.status='VOIDED' THEN links.n=0 ELSE false END) AS "stockMatches"
@@ -78,6 +71,16 @@ export async function loadRefSacSales(executor: DatabaseOrTransaction, companyId
         AND d.reference_id=ps.id AND d.tx_type='BALE_SALE'
     ) day
     CROSS JOIN LATERAL (
+      SELECT count(*) AS n,
+        count(*) FILTER (WHERE cb.reference_type='FACTORY_POS_SALE') AS sale_n,
+        COALESCE(sum(COALESCE(cb.debit_amount,0)-COALESCE(cb.credit_amount,0)) FILTER (WHERE cb.reference_type='FACTORY_POS_SALE'),0) AS sale_amount,
+        count(*) FILTER (WHERE cb.reference_type='FACTORY_POS_DEPOSIT') AS deposit_n,
+        COALESCE(sum(COALESCE(cb.credit_amount,0)-COALESCE(cb.debit_amount,0)) FILTER (WHERE cb.reference_type='FACTORY_POS_DEPOSIT'),0) AS deposit_amount,
+        COALESCE(bool_and(cb.customer_id=ps.customer_id AND cb.currency=ps.currency_code),false) AS valid
+      FROM customer_balances cb WHERE cb.company_id=ps.company_id AND cb.reference_id=ps.id
+        AND cb.reference_type IN ('FACTORY_POS_SALE','FACTORY_POS_DEPOSIT')
+    ) cb
+    CROSS JOIN LATERAL (
       SELECT count(*) AS n, max(v.voucher_number) AS number, max(v.currency) AS currency,
         sum(e.revenue) AS revenue, bool_and(e.balance=0 AND e.entries>0) AS balanced
       FROM vouchers v
@@ -97,20 +100,22 @@ export async function loadRefSacSales(executor: DatabaseOrTransaction, companyId
   `));
   if (rows.length > MAX_SALES) throw new HttpError(409, "Too many REF SAC sales for one report. Narrow the sales date range.");
   const sales: RefSacSaleRow[] = rows.map(row => {
-    const { lineMatches, stockMatches, daybookCount, voucherCount, voucherBalanced, receiptCurrency, saleCurrency, ...data } = row;
-    const exact = (value:string) => value.startsWith("-") ? -decimalUnits(value.slice(1),2) : decimalUnits(value,2);
-    const same = (a: string | null,b: string | null) => a !== null && b !== null && exact(a) === exact(b);
-    const zeroSale = same(data.wholeSaleUsd,"0");
-    const matched = saleCurrency==="USD" && lineMatches && stockMatches && daybookCount===1 &&
-      same(data.daybookUsd,data.wholeSaleUsd) && (zeroSale ? voucherCount===0 :
-        voucherCount===1 && receiptCurrency==="USD" && voucherBalanced && same(data.voucherRevenueUsd,data.wholeSaleUsd));
-    const reversed = saleCurrency==="USD" && lineMatches && stockMatches && daybookCount===0 && voucherCount===0;
+    const data: RefSacSaleRow = {
+      saleId: row.saleId, saleNumber: row.saleNumber, date: row.date,
+      locationName: row.locationName, customerName: row.customerName, paymentType: row.paymentType,
+      status: row.status, sackCount: row.sackCount, kg: row.kg,
+      refSacRevenueUsd: row.refSacRevenueUsd, wholeSaleUsd: row.wholeSaleUsd,
+      wholeLineTotalUsd: row.wholeLineTotalUsd, daybookUsd: row.daybookUsd,
+      voucherRevenueUsd: row.voucherRevenueUsd, receiptNumber: row.receiptNumber,
+      reconciliation: priceVisible ? classifyRefSacSaleEvidence(row) : "hidden",
+    };
+    const saleCurrency = row.saleCurrency;
     return { ...data,
       refSacRevenueUsd: priceVisible && saleCurrency==="USD" ? data.refSacRevenueUsd : null,
       wholeSaleUsd: priceVisible && saleCurrency==="USD" ? data.wholeSaleUsd : null, wholeLineTotalUsd: priceVisible && saleCurrency==="USD" ? data.wholeLineTotalUsd : null,
       daybookUsd: priceVisible ? data.daybookUsd : null, voucherRevenueUsd: priceVisible ? data.voucherRevenueUsd : null,
       receiptNumber: priceVisible ? data.receiptNumber : null,
-      reconciliation: !priceVisible ? "hidden" : data.status==="COMPLETED" && matched ? "matched" : data.status==="VOIDED" && reversed ? "reversed" : "review",
+      reconciliation: data.reconciliation,
     };
   });
   return { sales, salesSummary: summarizeRefSacSales(sales,priceVisible), salesExcludedByContainer: false };
