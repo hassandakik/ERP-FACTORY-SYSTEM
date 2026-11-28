@@ -2,7 +2,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
-import type { Dispatch } from "react";
+import { useEffect, useRef, type Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { SupplierPurchaseResult } from "@/pages/retail/retailSupplierImportTypes";
 import type { SupplierOption } from "@/pages/retail/retailSupplierImportTypes";
@@ -28,6 +28,7 @@ export function RetailSupplierImportDetailsFields({
   setInvoiceFile,
   setInvoiceFileError,
   uploadedInvoiceCache,
+  invoiceFile,
   invoiceFileError,
   needsRate,
   exchangeRate,
@@ -52,12 +53,17 @@ export function RetailSupplierImportDetailsFields({
   setInvoiceFile: Dispatch<SetStateAction<File | null>>;
   setInvoiceFileError: Dispatch<SetStateAction<string>>;
   uploadedInvoiceCache: RefObject<{ file: File; id: number } | null>;
+  invoiceFile: File | null;
   invoiceFileError: string;
   needsRate: boolean;
   exchangeRate: string;
   setExchangeRate: Dispatch<SetStateAction<string>>;
   validRate: boolean;
 }) {
+  const invoiceInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!invoiceFile && invoiceInput.current) invoiceInput.current.value = "";
+  }, [invoiceFile]);
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <div className="space-y-1.5">
@@ -151,6 +157,7 @@ export function RetailSupplierImportDetailsFields({
         <Label htmlFor="retail-supplier-invoice-file">Supplier invoice attachment (optional)</Label>
         <Input
           id="retail-supplier-invoice-file"
+          ref={invoiceInput}
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
           onChange={(event) => {
