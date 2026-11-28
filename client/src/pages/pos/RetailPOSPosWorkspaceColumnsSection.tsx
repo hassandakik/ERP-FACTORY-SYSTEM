@@ -191,6 +191,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
       </PosSalePanel>
       <RetailErpPosItemPicker
         items={itemsQuery.data ?? []}
+        cart={cart}
         loading={itemsQuery.isLoading}
         hasLocation={Boolean(selectedLocation?.id)}
         searchText={scanText}
