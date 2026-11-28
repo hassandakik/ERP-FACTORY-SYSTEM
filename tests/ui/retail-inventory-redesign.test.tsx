@@ -5,6 +5,10 @@ import { visibleVariants } from "@/pages/retail/RetailCatalogList";
 import { DEFAULT_RETAIL_STOCK_STATUS, type RetailProduct, type RetailVariant } from "@/pages/retail/retailInventoryTypes";
 import type { useRetailInventoryState } from "@/pages/retail/useRetailInventoryState";
 
+vi.mock("@/contexts/DateFormatContext", () => ({
+  useDateFormat: () => ({ dateFormat: "DD/MM/YYYY", formatDisplayDate: (date: string) => date }),
+}));
+
 describe("Retail inventory redesign", () => {
   it("exposes the mobile filters, keeps them independently usable and resets pagination", () => {
     const setPage = vi.fn();
