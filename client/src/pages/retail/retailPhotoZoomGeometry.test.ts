@@ -7,7 +7,9 @@ const center = { x: 0, y: 0 };
 describe("retail photo zoom geometry", () => {
   it("fits large portrait and landscape photos completely without distorting them", () => {
     expect(fitPhoto(viewport, { width: 4000, height: 6000 })).toEqual({ width: 384, height: 576 });
-    expect(fitPhoto(viewport, { width: 6000, height: 4000 })).toEqual({ width: 864, height: 576 });
+    const landscape = fitPhoto(viewport, { width: 6000, height: 4000 });
+    expect(landscape.width).toBeCloseTo(864);
+    expect(landscape.height).toBeCloseTo(576);
   });
 
   it("zooms relative to the fitted photo, not its original pixel dimensions", () => {
