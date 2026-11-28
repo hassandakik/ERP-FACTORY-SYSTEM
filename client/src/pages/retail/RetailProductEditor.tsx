@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { normalizeRetailImageUrl } from "@/lib/retailImageUrl";
+import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { MAX_PRODUCT_IMAGES, NO_BRAND, type Brand, type Location, type RetailProduct } from "./retailInventoryTypes";
 import { putPhotoFirst, useProductEditorState } from "./useProductEditorState";
 import { ProductEditorSection } from "./ProductEditorSection";
@@ -136,7 +136,7 @@ export function ProductEditor(props: {
                     className="group relative h-28 w-28 overflow-hidden rounded-lg border bg-muted"
                   >
                     <img
-                      src={normalizeRetailImageUrl(src)}
+                      src={retailImageDisplayUrl(src, true)}
                       alt={`Product photo ${index + 1}`}
                       className="h-full w-full object-cover"
                     />
