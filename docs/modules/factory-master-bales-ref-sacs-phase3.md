@@ -26,6 +26,9 @@ introduced. There is no sales state yet: Phase 5 must add sold-state validation
 to both price and void operations under the same lock before POS integration.
 Phase 4 will supply barcode labels/printing.
 
+Verification includes focused contracts, service-level transaction/replay tests,
+and disposable PostgreSQL multi-row allocation tests.
+
 No new migration is required for Phase 3: batch receipts reuse the existing
 audit log and the Phase 1 tables. The Phase 1 PostgreSQL 18 schema manifest,
 CI, typecheck, frontend build, and disposable database tests remain release

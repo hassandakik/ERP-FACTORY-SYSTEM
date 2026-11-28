@@ -14,6 +14,7 @@ type Props = { companyId: number; master: MasterBaleRow; onClose: () => void; ca
 export default function FactoryRefSacPanel({ companyId, master, onClose, canManage }: Props) {
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
   const queryClient = useQueryClient();
   const url = endpoint + "/" + master.id + "/ref-sacs";
   const queryKey = companyQueryKey(url, companyId, page);
@@ -21,6 +22,8 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
     queryKey,
     queryFn: async () => (await apiRequest("GET", url + "?expectedCompanyId=" + companyId + "&page=" + page)).json(),
     staleTime: 0,
+    // Keep the generation draft and retry identity mounted during pagination.
+    placeholderData: (previous) => previous,
   });
   const refresh = async () => {
     await Promise.all([
@@ -28,11 +31,18 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
       queryClient.invalidateQueries({ queryKey: companyQueryKey(url, companyId) }),
     ]);
   };
-  const showError = (error: unknown) => setMessage(error instanceof Error ? error.message : "Unable to complete REF SAC operation.");
+  const showError = (error: unknown) => {
+    setMessageIsError(true);
+    setMessage(error instanceof Error ? error.message : "Unable to complete REF SAC operation.");
+  };
+  const showSuccess = (value: string) => {
+    setMessageIsError(false);
+    setMessage(value);
+  };
   const generate = useMutation({
     mutationFn: async (body: RefSacGenerate) => (await apiRequest("POST", url, body)).json() as Promise<RefSacReceipt>,
     onSuccess: async (receipt) => {
-      setMessage((receipt.replayed ? "Previously generated: " : "Generated: ") + receipt.references.join(", "));
+      showSuccess((receipt.replayed ? "Previously generated: " : "Generated: ") + receipt.references.join(", "));
       setPage(1);
       await refresh();
     },
@@ -40,16 +50,16 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   });
   const price = useMutation({
     mutationFn: async ({ id, body }: { id: number; body: RefSacPrice }) => apiRequest("PATCH", url + "/" + id, body),
-    onSuccess: async () => { setMessage("Selling price updated."); await refresh(); },
+    onSuccess: async () => { showSuccess("Selling price updated."); await refresh(); },
     onError: async (error) => { showError(error); await refresh(); },
   });
   const voidSack = useMutation({
     mutationFn: async ({ id, body }: { id: number; body: RefSacVoid }) => apiRequest("POST", url + "/" + id + "/void", body),
-    onSuccess: async () => { setMessage("REF SAC voided; weight returned to the master bale."); await refresh(); },
+    onSuccess: async () => { showSuccess("REF SAC voided; weight returned to the master bale."); await refresh(); },
     onError: async (error) => { showError(error); await refresh(); },
   });
   const pending = generate.isPending || price.isPending || voidSack.isPending;
-  const error = generate.isError || price.isError || voidSack.isError;
+  const controlsPending = pending || query.isPlaceholderData;
   const data = query.data;
   const mayManage = canManage && data?.canManage === true;
 
@@ -64,7 +74,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
           <Button variant="outline" className="min-h-11" disabled={pending} onClick={onClose}>Back to master bales</Button>
         </div>
       </div>
-      {message && <p role={error ? "alert" : "status"} className="break-words rounded-md border p-3 text-sm">{message}</p>}
+      {message && <p role={messageIsError ? "alert" : "status"} className="break-words rounded-md border p-3 text-sm">{message}</p>}
       {query.isError && <p role="alert">Unable to load REF SACs. Use Refresh to try again.</p>}
       {!data && query.isPending && <p role="status">Loading REF SACs…</p>}
       {data && (
@@ -78,8 +88,9 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
               ["Available selling value", data.availableValue.length ? data.availableValue.map((v) => v.currencyCode === "USD" ? "$" + v.sellingValue : v.sellingValue + " " + v.currencyCode).join(" / ") : "$0.00"],
             ].map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border bg-card p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="break-words text-lg font-semibold">{value}</p></div>)}
           </div>
-          {mayManage && <RefSacGenerationForm companyId={companyId} remainingWeightKg={data.remainingWeightKg} pending={pending} onGenerate={async (body) => { setMessage(""); await generate.mutateAsync(body); }} />}
-          <RefSacRows companyId={companyId} data={data} canManage={mayManage} pending={pending}
+          {mayManage && <RefSacGenerationForm companyId={companyId} remainingWeightKg={data.remainingWeightKg} pending={controlsPending} onGenerate={async (body) => { setMessage(""); await generate.mutateAsync(body); }} />}
+          {query.isPlaceholderData && <p role="status" className="text-sm text-muted-foreground">Loading requested page…</p>}
+          <RefSacRows companyId={companyId} data={data} canManage={mayManage} pending={controlsPending}
             onPrice={async (id, body) => { setMessage(""); await price.mutateAsync({ id, body }); }}
             onVoid={async (id, body) => { setMessage(""); await voidSack.mutateAsync({ id, body }); }} />
           <div className="flex items-center justify-between gap-2">

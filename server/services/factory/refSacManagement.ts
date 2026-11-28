@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull, sql, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, sum } from "drizzle-orm";
 import { auditLog, factoryMasterBales, factoryRefSacs } from "@shared/schema";
 import {
   decimalUnits, formatDecimalUnits, refSacBatchTotals, REF_SAC_CURRENCY,
@@ -113,7 +113,7 @@ async function lockSack(tx: DbTransaction, ctx: ActiveCompanyPermissionContext, 
   await readMaster(tx, ctx, masterId, true);
   const [row] = await tx.select({
     id: s.id, referenceNumber: s.referenceNumber, weightKg: s.weightKg,
-    sellingPrice: s.sellingPrice, currencyCode: s.currencyCode, voidedAt: s.voidedAt,
+    sellingPrice: s.sellingPrice, currencyCode: s.currencyCode, createdAt: s.createdAt, voidedAt: s.voidedAt,
   }).from(s).where(and(childScope(ctx, masterId), eq(s.id, sackId))).for("update");
   if (!row) throw new HttpError(404, "REF SAC not found.");
   return row;
@@ -148,8 +148,10 @@ export async function voidRefSac(ctx: ActiveCompanyPermissionContext, masterId: 
     // Phase 3 has no sales state. Phase 5 must additionally refuse sold sacks
     // under this same parent/sack lock before exposing POS integration.
     if (row.voidedAt) return { referenceNumber: row.referenceNumber };
-    // Use the database clock, not the application clock, for the void timestamp.
-    const [updated] = await tx.update(s).set({ voidedAt: sql`clock_timestamp()`, voidedBy: ctx.userId })
+    // Never date a void before the database-generated creation timestamp, even
+    // if the application clock is slightly behind PostgreSQL.
+    const voidedAt = new Date(Math.max(Date.now(), row.createdAt.getTime()));
+    const [updated] = await tx.update(s).set({ voidedAt, voidedBy: ctx.userId })
       .where(and(childScope(ctx, masterId), eq(s.id, sackId), isNull(s.voidedAt)))
       .returning({ voidedAt: s.voidedAt });
     if (!updated) throw new HttpError(409, "REF SAC status changed. Refresh and retry.");
