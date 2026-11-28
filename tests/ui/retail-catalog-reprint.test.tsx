@@ -31,6 +31,10 @@ describe("compact retail inventory catalog", () => {
     const state = makeState();
     render(<RetailInventoryCatalog state={state} view="grid" />);
     const card = within(screen.getByTestId("retail-catalog-item"));
+    const camera = card.getByTestId("retail-photo-action");
+    expect(camera.getAttribute("data-placement")).toBe("overlay");
+    expect(camera.parentElement?.classList.contains("relative")).toBe(true);
+    expect(camera.classList.contains("absolute")).toBe(true);
     expect(card.getByRole("button", { name: "ZAVETTI CANADA" })).toBeTruthy();
     expect(card.getByText("MEN JACKET")).toBeTruthy();
     expect(card.getByText("BLACK")).toBeTruthy();
@@ -49,6 +53,11 @@ describe("compact retail inventory catalog", () => {
     const state = makeState();
     render(<RetailInventoryCatalog state={state} view="table" />);
     const table = within(screen.getByRole("table"));
+    const desktopCamera = table.getByTestId("retail-photo-action");
+    const mobileCamera = within(screen.getByTestId("retail-catalog-item")).getByTestId("retail-photo-action");
+    expect(desktopCamera.getAttribute("data-placement")).toBe("inline");
+    expect(mobileCamera.getAttribute("data-placement")).toBe("inline");
+    expect(desktopCamera.parentElement?.classList.contains("items-center")).toBe(true);
     expect(table.getByText("MEN JACKET")).toBeTruthy();
     expect(table.getByText("M")).toBeTruthy();
     expect(table.queryByText(product.name)).toBeNull();

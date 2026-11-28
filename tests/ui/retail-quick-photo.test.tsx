@@ -51,8 +51,12 @@ describe("Retail inventory quick photos", () => {
   it("opens a separate camera/upload dialog and saves the selected exact variant as cover", async () => {
     render(<RetailQuickPhotoButton product={product} variants={[red, blue]} disabledReason={null} />);
     const camera = screen.getByRole("button", { name: "Add photo" });
-    expect(camera.classList.contains("top-2")).toBe(true);
-    expect(camera.classList.contains("right-2")).toBe(true);
+    const anchor = screen.getByTestId("retail-photo-action");
+    expect(anchor.contains(camera)).toBe(true);
+    expect(anchor.classList.contains("absolute")).toBe(true);
+    expect(anchor.classList.contains("top-2")).toBe(true);
+    expect(anchor.classList.contains("right-2")).toBe(true);
+    expect(camera.classList.contains("absolute")).toBe(false);
     fireEvent.click(camera);
     expect(screen.getByRole("button", { name: "Take photo" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Upload photo" })).toBeTruthy();
@@ -68,6 +72,16 @@ describe("Retail inventory quick photos", () => {
     }));
     expect(mocks.upload).toHaveBeenCalledWith(file);
     await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ["retail-pos-items"] }));
+  });
+
+  it("uses a normal centered action for table and compact layouts", () => {
+    render(<RetailQuickPhotoButton product={product} variants={[red]} disabledReason={null} placement="inline" />);
+    const anchor = screen.getByTestId("retail-photo-action");
+    expect(anchor.getAttribute("data-placement")).toBe("inline");
+    expect(anchor.classList.contains("absolute")).toBe(false);
+    expect(anchor.classList.contains("self-center")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    expect(screen.getByRole("button", { name: "Take photo" })).toBeTruthy();
   });
 
   it("blocks users without permission and variants at the photo limit", () => {
