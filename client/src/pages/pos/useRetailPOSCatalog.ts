@@ -88,6 +88,7 @@ export function useRetailPOSCatalog({
       queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-pos-sales"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
+      queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-shift-summary"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-shift-ledger-balance"] }),
