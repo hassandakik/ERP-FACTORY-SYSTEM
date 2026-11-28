@@ -22,7 +22,8 @@ describe("Retail inventory redesign", () => {
       showArchived: false,
       sort: "newest",
       categories: ["Shirts"],
-      brands: [{ id: 1, name: "Test Brand", isNoBrand: false }],
+      brands: [{ id: 1, name: "Test Brand", isNoBrand: false }, { id: 2, name: "Other Brand", isNoBrand: false }],
+      filterFacets: { colors: ["Red", "Blue"], sizes: ["M", "L"], categories: ["Shirts"], brandKeys: ["1"], hasUncategorized: false },
       colors: ["Red", "Blue"],
       sizes: ["M", "L"],
       locations: [{ id: 12, name: "Main", code: "MAIN" }],
@@ -57,6 +58,14 @@ describe("Retail inventory redesign", () => {
     expect(mobileFilters.getAttribute("aria-expanded")).toBe("true");
     fireEvent.change(screen.getByLabelText("Location"), { target: { value: "12" } });
     expect(setLocationId).toHaveBeenCalledWith("12");
+    expect(screen.getByRole("option", { name: "Test Brand" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Other Brand" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Uncategorized" })).toBeNull();
+    rerender(<RetailInventoryFilters state={{ ...state, locationId: "12", filterFacets: {
+      colors: ["Red"], sizes: ["M"], categories: ["Shirts"], brandKeys: ["1"], hasUncategorized: false,
+    }, colors: ["Red"], sizes: ["M"], categories: ["Shirts"] }} view="grid" onView={onView} />);
+    expect(screen.queryByRole("option", { name: "Blue" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "L" })).toBeNull();
     fireEvent.change(screen.getByLabelText("Color"), { target: { value: "Red" } });
     expect(setColor).toHaveBeenCalledWith("Red");
     expect(setPage).toHaveBeenCalledWith(1);
