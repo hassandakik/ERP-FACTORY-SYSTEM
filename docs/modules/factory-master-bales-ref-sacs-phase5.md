@@ -40,5 +40,8 @@ phase does not assign costs or alter existing raw material/production balances.
 Release gates remain outstanding: regenerate the complete schema manifest on
 disposable PostgreSQL 18, run migration/CI/type/build checks, real POS cash and
 credit transaction and reversal tests, scanner tests, report regressions and
-permissions/offline certification. This is a draft branch, not a production
-deployment.
+permissions/offline certification. The ten new endpoints are declared in both central route manifests. REF SAC
+lookup and checkout/reversal additionally require the Factory POS page grant.
+The scanner and checkout share a gate to reject late responses after scope
+switches, prevent checkout during lookup, and refuse scans during checkout.
+This is a draft branch, not a production deployment.

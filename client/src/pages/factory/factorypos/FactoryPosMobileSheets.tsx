@@ -168,7 +168,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
         </div>
         <Button
           onClick={model.handleSubmit}
-          disabled={model.saleMutation.isPending || model.editMutation.isPending || !!model.editSaleData?.hasRefSacs || validRows.length === 0}
+          disabled={model.saleMutation.isPending || model.editMutation.isPending || model.refSacScanning || !!model.editSaleData?.hasRefSacs || validRows.length === 0}
           className="shrink-0 h-10 px-5"
           data-testid="button-mobile-sticky-save"
         >

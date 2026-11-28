@@ -72,7 +72,7 @@ function FactoryPOSScreen() {
               <Button
                 size="sm"
                 onClick={model.handleSubmit}
-                disabled={model.validRows.length === 0 || isSaving || !!model.editSaleData?.hasRefSacs}
+                disabled={model.validRows.length === 0 || isSaving || model.refSacScanning || !!model.editSaleData?.hasRefSacs}
                 className="gap-1 bg-orange-600 text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 sm:gap-2"
                 data-testid="button-complete-sale"
               >

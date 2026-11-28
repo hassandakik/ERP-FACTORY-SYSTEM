@@ -1,9 +1,10 @@
 // Extracted from ./useFactoryPosModel.ts to keep that module under the source-size cap.
-import { type KeyboardEvent as ReactKeyboardEvent, useEffect } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useState } from "react";
 import type { CartRow, InventoryItem } from "./types";
 import { useFactoryPosFormState } from "./useFactoryPosFormState";
 import { isRefSacScan } from "@shared/factoryRefSacPos";
 import { useRefSacPosScan } from "./useRefSacPosScan";
+import { RefSacCheckoutGate } from "./refSacCheckoutGate";
 
 const normSearch = (s: string) => (s || "").toLowerCase().replace(/[\s.\-_]/g, "");
 
@@ -94,7 +95,8 @@ export function useFactoryPosProductEntry() {
     editSaleData,
   } = factoryPosFormState;
 
-  const scanRefSac = useRefSacPosScan(factoryPosFormState);
+  const [refSacCheckoutGate] = useState(() => new RefSacCheckoutGate());
+  const { scan: scanRefSac, pending: refSacScanning } = useRefSacPosScan({ ...factoryPosFormState, checkoutGate: refSacCheckoutGate });
   const filteredInventory = (inventory || []).filter((item) => matchesSearch(item, search));
   const mobileFilteredInventory = (inventory || []).filter((item) => matchesSearch(item, mobileBrowseSearch));
 
@@ -219,6 +221,8 @@ export function useFactoryPosProductEntry() {
     setMobileRowEditOpen(true);
   };
   return {
+    refSacCheckoutGate,
+    refSacScanning,
     accountOptionsError,
     accountOptionsLoading,
     addProductFromMobile,

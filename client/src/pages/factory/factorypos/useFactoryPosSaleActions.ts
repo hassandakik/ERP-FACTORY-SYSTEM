@@ -25,6 +25,7 @@ export function useFactoryPosSaleActions({
   paymentType,
   printRef,
   rows,
+  refSacCheckoutGate,
   sales,
   selectedCompany,
   selectedCustomerId,
@@ -59,6 +60,7 @@ export function useFactoryPosSaleActions({
   | "paymentType"
   | "printRef"
   | "rows"
+  | "refSacCheckoutGate"
   | "sales"
   | "selectedCompany"
   | "selectedCustomerId"
@@ -155,6 +157,7 @@ export function useFactoryPosSaleActions({
 
   // ---- Mutations ----
   const saleMutation = useMutation({
+    onSettled: () => refSacCheckoutGate.finishCheckout(),
     mutationFn: (data: unknown) => apiRequest("POST", "/api/factory/pos/sale", data),
     onSuccess: async (res) => {
       const data = await res.json();
@@ -198,6 +201,7 @@ export function useFactoryPosSaleActions({
   });
 
   const editMutation = useMutation({
+    onSettled: () => refSacCheckoutGate.finishCheckout(),
     mutationFn: (data: unknown) => apiRequest("PUT", `/api/factory/pos/sales/${editSaleId}`, data),
     onSuccess: async (res) => {
       const data = await res.json();
@@ -233,6 +237,8 @@ export function useFactoryPosSaleActions({
   });
 
   const handleSubmit = () => {
+    if (refSacCheckoutGate.pending) return toast({ title: "Wait for the REF SAC barcode lookup to finish.", variant: "destructive" });
+    if (refSacCheckoutGate.checkoutLocked || saleMutation.isPending || editMutation.isPending) return;
     if (editSaleData?.hasRefSacs) return toast({ title: "Reverse this REF SAC sale and create a new one instead of editing.", variant: "destructive" });
     if (!locationId) return toast({ title: "Select a location", variant: "destructive" });
     if (validRows.length === 0) return toast({ title: "No items in sale", variant: "destructive" });
@@ -275,6 +281,7 @@ export function useFactoryPosSaleActions({
         amount: e.amount,
       })),
     };
+    if (!refSacCheckoutGate.beginCheckout()) return;
     if (editSaleId) {
       editMutation.mutate(payload);
     } else {
