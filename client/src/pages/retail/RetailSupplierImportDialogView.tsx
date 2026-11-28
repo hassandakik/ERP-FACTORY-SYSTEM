@@ -18,21 +18,13 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     checkPurchaseStatus,
     companyId,
     currency,
-    deliveryReference,
     exchangeRate,
     fileError,
-    fileName,
-    handlePhotoArchive,
     handleSpreadsheet,
     historyOpen,
-    imageIssueCount,
-    imageMatchedCount,
-    imageMatches,
     importKey,
     invoiceDate,
-    invoiceFile,
     invoiceFileError,
-    invoiceReference,
     knownLocation,
     knownSupplier,
     locationId,
@@ -41,12 +33,6 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     needsRate,
     onOpenChange,
     open,
-    partialReceipt,
-    photoArchive,
-    photoArchiveName,
-    photoBusy,
-    photoError,
-    photoPreviewUrls,
     postingError,
     purchaseResult,
     readyForPosting,
@@ -57,16 +43,13 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     rows,
     saveMutation,
     setCurrency,
-    setDeliveryReference,
     setExchangeRate,
     setHistoryOpen,
     setImportKey,
     setInvoiceDate,
     setInvoiceFile,
     setInvoiceFileError,
-    setInvoiceReference,
     setLocationId,
-    setPartialReceipt,
     setPostingError,
     setPurchaseResult,
     setReceiptLabelItems,
@@ -101,12 +84,6 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
               </Button>
             </div>
           </DialogHeader>
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">
-            <strong>Supplier stock import.</strong> Confirming receives additional units, posts the inventory debit and
-            supplier payable credit together, then opens the barcode label dialog with one label per unit received (in
-            printable batches). An unused Retail company can automatically initialize a zero inventory opening on its
-            first purchase today. Companies with existing stock or accounting history must apply a reviewed opening first.
-          </div>
 
           <RetailSupplierImportDetailsFields
             supplierId={supplierId}
@@ -119,21 +96,14 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             setLocationId={setLocationId}
             locations={locations}
             locationsFailed={locationsFailed}
-            invoiceReference={invoiceReference}
-            setInvoiceReference={setInvoiceReference}
             invoiceDate={invoiceDate}
             setInvoiceDate={setInvoiceDate}
             currency={currency}
             setCurrency={setCurrency}
-            partialReceipt={partialReceipt}
-            setPartialReceipt={setPartialReceipt}
-            setDeliveryReference={setDeliveryReference}
             setPostingError={setPostingError}
-            deliveryReference={deliveryReference}
             setInvoiceFile={setInvoiceFile}
             setInvoiceFileError={setInvoiceFileError}
             uploadedInvoiceCache={uploadedInvoiceCache}
-            invoiceFile={invoiceFile}
             invoiceFileError={invoiceFileError}
             needsRate={needsRate}
             exchangeRate={exchangeRate}
@@ -146,12 +116,6 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             importKey={importKey}
             handleSpreadsheet={handleSpreadsheet}
             busy={busy}
-            fileName={fileName}
-            photoBusy={photoBusy}
-            handlePhotoArchive={handlePhotoArchive}
-            photoArchiveName={photoArchiveName}
-            photoArchive={photoArchive}
-            photoError={photoError}
             fileError={fileError}
           />
 
@@ -160,22 +124,16 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
               rows={rows}
               summary={summary}
               currency={currency}
-              imageMatches={imageMatches}
-              imageMatchedCount={imageMatchedCount}
-              imageIssueCount={imageIssueCount}
               catalogPreview={catalogPreview}
               catalogChecking={catalogChecking}
               catalogFailed={catalogFailed}
               onRecheckCatalog={() => void recheckCatalog()}
               knownSupplier={knownSupplier}
               knownLocation={knownLocation}
-              invoiceReference={resolvedInvoiceReference}
               invoiceDate={invoiceDate}
               purchaseRecorded={Boolean(purchaseResult)}
               showProblemsOnly={showProblemsOnly}
               onToggleProblemsOnly={() => setShowProblemsOnly((value) => !value)}
-              photoPreviewUrls={photoPreviewUrls}
-              readyForPosting={readyForPosting}
             />
           )}
           {uploadProgress && <p className="text-xs text-muted-foreground">{uploadProgress}</p>}
@@ -196,7 +154,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
               ) : (
                 <>
                   <p className="text-xs text-muted-foreground">
-                    Your Excel and uploaded pictures are retained for retry. Check whether the previous request posted
+                    Your Excel is retained for retry. Check whether the previous request posted
                     before retrying with the same invoice and request ID.
                   </p>
                   <Button type="button" size="sm" variant="outline" onClick={() => void checkPurchaseStatus()}>
@@ -212,10 +170,6 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
               <strong>Purchase successfully recorded.</strong> Voucher #{purchaseResult.voucherId} ·{" "}
               {purchaseResult.items.length} variants · {purchaseResult.currency} {purchaseResult.purchaseTotal} credited
               to supplier.
-              <p className="text-xs text-muted-foreground">
-                Barcodes are saved. You can print or skip received-unit labels without affecting the posted stock or
-                supplier balance.
-              </p>
             </div>
           )}
           <div className="flex justify-end gap-2">
@@ -224,7 +178,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             </Button>
             {purchaseResult && (
               <Button type="button" variant="outline" onClick={startNextDelivery}>
-                {partialReceipt ? "Start next delivery" : "New supplier import"}
+                New supplier import
               </Button>
             )}
             {purchaseResult && receiptLabelItems.length > 0 && (
