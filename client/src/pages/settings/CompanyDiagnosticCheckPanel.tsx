@@ -133,7 +133,7 @@ export function CompanyDiagnosticCheckPanel<T>({
         </p>
       )}
       {!query.isFetching && !query.isError && query.data && (
-        <CheckResult report={query.data.report} evidence={project(query.data)} copy={copy} testId={testId} />
+        <CheckResult report={query.data} evidence={project(query.data)} copy={copy} testId={testId} />
       )}
     </section>
   );
