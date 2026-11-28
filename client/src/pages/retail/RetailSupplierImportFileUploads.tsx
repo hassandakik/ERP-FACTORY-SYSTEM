@@ -17,6 +17,9 @@ export function RetailSupplierImportFileUploads({
 }) {
   return (
     <div className="space-y-3 rounded-lg border p-3">
+      <p className="text-xs text-muted-foreground">
+        Enter category, brand, size, color, quantity, cost and selling price. Item names and new barcodes are generated automatically.
+      </p>
       <Button type="button" variant="outline" size="sm"
         onClick={() => downloadSupplierTemplate().catch((error) => toast({
           title: "Template download failed",
