@@ -40,8 +40,6 @@ export async function downloadSupplierTemplate() {
       Quantity: 10,
       "Cost Price": 35,
       "Selling Price": 65,
-      "Main Image": "runner-black.jpg",
-      "Extra Images": "runner-black-side.jpg; runner-black-back.jpg",
       SKU: "",
       Barcode: "",
       Description: "Demo example - replace before uploading",
@@ -55,8 +53,6 @@ export async function downloadSupplierTemplate() {
       Quantity: 20,
       "Cost Price": 12,
       "Selling Price": 24.99,
-      "Main Image": "tee-white.jpg",
-      "Extra Images": "",
       SKU: "",
       Barcode: "",
       Description: "Demo example - replace before uploading",
@@ -73,10 +69,10 @@ export async function downloadSupplierTemplate() {
   worksheet.views = [{ state: "frozen", ySplit: 1 }];
   // Preserve leading zeros in supplier barcodes and SKUs; never use Excel's
   // numeric/scientific display for scanner identities.
-  worksheet.getColumn(11).numFmt = "@";
-  worksheet.getColumn(12).numFmt = "@";
+  worksheet.getColumn(RETAIL_SUPPLIER_TEMPLATE_COLUMNS.indexOf("SKU") + 1).numFmt = "@";
+  worksheet.getColumn(RETAIL_SUPPLIER_TEMPLATE_COLUMNS.indexOf("Barcode") + 1).numFmt = "@";
   worksheet.columns.forEach((column, index) => {
-    column.width = index === 0 || index === 8 || index === 9 ? 29 : 17;
+    column.width = index === 0 || index === RETAIL_SUPPLIER_TEMPLATE_COLUMNS.indexOf("Description") ? 29 : 17;
   });
   await writeFile(workbook, "retail_supplier_stock_template.xlsx");
 }
