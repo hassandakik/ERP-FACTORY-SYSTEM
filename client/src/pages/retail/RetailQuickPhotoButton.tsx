@@ -10,10 +10,11 @@ import { uploadRetailPhoto } from "./retailPhotoUpload";
 import { RetailPhotoCamera } from "./RetailPhotoCamera";
 import { MAX_VARIANT_IMAGES, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 
-export function RetailQuickPhotoButton({ product, variants, disabledReason, className }: {
+export function RetailQuickPhotoButton({ product, variants, disabledReason, placement = "overlay", className }: {
   product: RetailProduct;
   variants: RetailVariant[];
   disabledReason: string | null;
+  placement?: "overlay" | "inline";
   className?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -94,8 +95,21 @@ export function RetailQuickPhotoButton({ product, variants, disabledReason, clas
 
   return (
     <>
-      <Button type="button" size="icon" variant="outline"
-        className={cn("absolute right-2 top-2 z-10 h-10 w-10 rounded-lg bg-background/95 shadow-sm", className)}
+      {/* The shared Button elevation utility sets position: relative. Keep the
+          absolute placement on an independent wrapper, outside that utility. */}
+      <span
+        data-testid="retail-photo-action"
+        data-placement={placement}
+        className={cn("inline-flex shrink-0 items-center justify-center",
+          placement === "overlay" ? "absolute right-2 top-2 z-20" : "self-center")}
+        title={unavailable ?? undefined}
+      >
+      <Button type="button" size="icon" variant={placement === "overlay" ? "outline" : "ghost"}
+        className={cn("no-default-hover-elevate h-10 w-10 shrink-0 rounded-lg p-0",
+          placement === "overlay"
+            ? "border-border/70 bg-background/95 text-foreground shadow-sm hover:bg-background"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9 sm:w-9",
+          className)}
         disabled={busy || Boolean(unavailable)}
         aria-label="Add photo" title={unavailable ?? "Take or upload photo"}
         onClick={() => {
@@ -105,6 +119,7 @@ export function RetailQuickPhotoButton({ product, variants, disabledReason, clas
         }}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-5 w-5" />}
       </Button>
+      </span>
       <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
         <DialogContent className="flex min-w-0 flex-col gap-3 overflow-hidden sm:max-w-lg" data-testid="retail-quick-photo-dialog">
           <DialogHeader className="shrink-0">
