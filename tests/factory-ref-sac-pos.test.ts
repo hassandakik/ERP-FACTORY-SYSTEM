@@ -29,6 +29,6 @@ describe("REF SAC Factory POS contracts", () => {
     const path = "/pos/ref-sacs/lookup";
     const req = { method: "GET", path, originalUrl: "/api/factory" + path, query: {}, body: {}, session: {} } as Request;
     const rule = resolveFactoryBackendAccessRequirement(req);
-    expect(rule?.pageKey === "factory/pos" || rule?.alternatives?.some((r) => r.pageKey === "factory/pos")).toBe(true);
+    expect(rule).toEqual({ pageKey: "factory/pos" });
   });
 });

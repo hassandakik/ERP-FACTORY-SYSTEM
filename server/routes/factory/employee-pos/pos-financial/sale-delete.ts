@@ -18,6 +18,7 @@ import { releasePosSaleBalesTx } from "../../../../services/factory/factoryPosSa
 import { reverseFactoryPosSaleFinancialsTx } from "./sale-financials";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import { getActiveCompanyPermissionContext } from "../../../../services/security/activeCompanyPermissionContext";
+import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../../lib/factoryAccessControl";
 import { assertRefSacPosScope, lockRefSacSaleReversalTx, releaseRefSacSaleTx } from "../../../../services/factory/refSacPos";
 import { HttpError } from "../../../../lib/httpError";
 
@@ -39,6 +40,10 @@ export function registerPosSaleDeleteRoutes(app: Express) {
         if (!sale) return res.status(404).json({ message: "Sale not found" });
         if (sale.status === "VOIDED") return res.status(400).json({ message: "Sale already voided" });
 
+        if (sale.hasRefSacs) {
+          const access = await authorizeFactoryPageAccess(req, "factory/pos");
+          if (!access.allowed) return sendFactoryAccessDenied(res, access);
+        }
         const refContext = sale.hasRefSacs ? await getActiveCompanyPermissionContext(req) : null;
         if (refContext) assertRefSacPosScope(refContext, companyId, sale.locationId);
         await db.transaction(async (tx) => {

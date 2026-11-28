@@ -38,6 +38,7 @@ import { parsePosSaleRequest } from "./parsePosSaleRequest";
 import { validateRefSacPosLines } from "@shared/factoryRefSacPos";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import { getActiveCompanyPermissionContext } from "../../../../services/security/activeCompanyPermissionContext";
+import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../../lib/factoryAccessControl";
 import { assertRefSacPosScope, lockRefSacsForSaleTx, claimRefSacForSaleTx } from "../../../../services/factory/refSacPos";
 
 export function registerPosSaleCreateRoute(app: Express) {
@@ -67,6 +68,10 @@ export function registerPosSaleCreateRoute(app: Express) {
         } = posSaleRequest;
 
         const refs = validateRefSacPosLines(items, currencyCode);
+        if (refs.length) {
+          const access = await authorizeFactoryPageAccess(req, "factory/pos");
+          if (!access.allowed) return sendFactoryAccessDenied(res, access);
+        }
         const refContext = refs.length ? await getActiveCompanyPermissionContext(req) : null;
         const refLocation = refContext ? assertRefSacPosScope(refContext, req.body.expectedCompanyId, locationId) : null;
         if (refContext && refContext.companyId !== Number(companyId)) return res.status(409).json({ message: "Factory company changed." });
