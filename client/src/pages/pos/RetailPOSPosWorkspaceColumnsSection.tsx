@@ -4,7 +4,6 @@ import { PosWorkspaceColumns } from "./pos-components/PosWorkspaceColumns";
 import { PosSaleSubmitButton } from "./pos-components/PosSaleHeader";
 import { PosSaleGridWrap, PosSaleNotes, PosSalePanel } from "./pos-components/PosSaleLayout";
 import { RetailErpPosItemPicker, RetailErpPosSaleGrid } from "./RetailErpPosWorkspace";
-import { RetailPaymentPanel } from "./RetailPaymentPanel";
 import { RetailLastSaleSummary } from "./RetailPOSPanels";
 import { money, scanBeep, type CartLine } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
@@ -13,7 +12,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   addItem,
   canCompleteSale,
   cart,
-  customer,
   focusScan,
   itemsQuery,
   ladder,
@@ -21,8 +19,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   lastScan,
   notes,
   onRateAdjust,
-  paymentAccounts,
-  payments,
   printReceipt,
   receiptPaperWidth,
   requiresApproval,
@@ -35,7 +31,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   setCart,
   setLastScan,
   setNotes,
-  setPayments,
   setReceiptPaperWidth,
   setScanText,
   settings,
@@ -46,15 +41,12 @@ export function RetailPOSPosWorkspaceColumnsSection({
   | "addItem"
   | "canCompleteSale"
   | "cart"
-  | "customer"
   | "focusScan"
   | "itemsQuery"
   | "ladder"
   | "lastSale"
   | "lastScan"
   | "notes"
-  | "paymentAccounts"
-  | "payments"
   | "printReceipt"
   | "receiptPaperWidth"
   | "requiresApproval"
@@ -67,7 +59,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   | "setCart"
   | "setLastScan"
   | "setNotes"
-  | "setPayments"
   | "setReceiptPaperWidth"
   | "setScanText"
   | "settings"
@@ -159,16 +150,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
             )}
           </div>
 
-          {cart.length > 0 && (
-            <RetailPaymentPanel
-              total={total}
-              value={payments}
-              onChange={setPayments}
-              canUseCredit={Boolean(customer?.id)}
-              accounts={paymentAccounts}
-              customerName={customer?.legalName}
-            />
-          )}
           <PosSaleSubmitButton
             type="button"
             size="lg"
