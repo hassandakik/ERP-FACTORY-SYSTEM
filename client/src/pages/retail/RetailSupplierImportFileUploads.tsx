@@ -6,13 +6,14 @@ import { downloadSupplierTemplate } from "./retailSupplierImportSpreadsheet";
 import type { useRetailSupplierImportDialogState } from "./useRetailSupplierImportDialogState";
 
 export function RetailSupplierImportFileUploads({
-  toast, importKey, handleSpreadsheet, busy, fileError,
+  toast, importKey, handleSpreadsheet, busy, fileError, fileName,
 }: {
   toast: ReturnType<typeof useRetailSupplierImportDialogState>["toast"];
   importKey: string;
   handleSpreadsheet: (file?: File) => Promise<void>;
   busy: boolean;
   fileError: string;
+  fileName: string;
 }) {
   return (
     <div className="space-y-3 rounded-lg border p-3">
@@ -28,6 +29,7 @@ export function RetailSupplierImportFileUploads({
         <Label htmlFor="retail-supplier-excel">Upload Excel / CSV *</Label>
         <Input key={importKey} id="retail-supplier-excel" type="file" accept=".xlsx,.csv"
           onChange={(event) => void handleSpreadsheet(event.target.files?.[0])} disabled={busy} />
+        {fileName && <p className="text-xs text-muted-foreground" role="status">{fileName}</p>}
       </div>
       {fileError && <p role="alert" className="text-sm text-destructive">{fileError}</p>}
     </div>
