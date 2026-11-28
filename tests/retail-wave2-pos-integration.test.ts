@@ -115,6 +115,7 @@ describeWithDatabase("Retail POS Wave 2 HTTP + PostgreSQL transaction flow", () 
         companyId,
         code: "RWP2-TEE",
         name: "Retail Wave 2 Tee",
+        category: "Tops",
         brandId: brand.id,
         imageUrls: ["https://example.com/retail-wave2-tee.jpg"],
       })
@@ -168,6 +169,7 @@ describeWithDatabase("Retail POS Wave 2 HTTP + PostgreSQL transaction flow", () 
       variantId,
       code: "RWP2-TEE",
       name: "Retail Wave 2 Tee",
+      category: "Tops",
       brand: "North Star",
       color: "Black",
       size: "M",
@@ -422,7 +424,10 @@ describeWithDatabase("Retail POS Wave 2 HTTP + PostgreSQL transaction flow", () 
     ]);
     const available = await agent.get(url + "&limit=1&inStockOnly=true");
     expect(available.status).toBe(200);
-    expect(available.body).toEqual([expect.objectContaining({ variantId, quantity: 5 })]);
+    expect(available.body).toEqual([expect.objectContaining({ variantId, quantity: 5, category: "Tops" })]);
+    const categorySearch = await agent.get(`/api/pos/retail/items?locationId=${locationId}&search=Tops&inStockOnly=true`);
+    expect(categorySearch.status).toBe(200);
+    expect(categorySearch.body).toEqual([expect.objectContaining({ variantId, category: "Tops" })]);
     const emptySearch = await agent.get(
       `/api/pos/retail/items?locationId=${locationId}&search=RWP2-BARCODE-EMPTY&inStockOnly=true`
     );
@@ -459,6 +464,29 @@ describeWithDatabase("Retail POS Wave 2 HTTP + PostgreSQL transaction flow", () 
     });
     expect(returned.status, returned.text).toBe(201);
     expect(await retailQuantity()).toBe(5);
+  }, 30_000);
+
+  it("refuses sales above available stock even for administrators", async () => {
+    const roleScope = and(eq(schema.userCompanyRoles.userId, userId), eq(schema.userCompanyRoles.companyId, companyId));
+    await db.update(schema.userCompanyRoles).set({ role: "Admin" }).where(roleScope);
+    try {
+      const switched = await agent.post("/api/auth/set-company").send({ companyId });
+      expect(switched.status).toBe(200);
+      const before = await retailQuantity();
+      expect(before).toBe(5);
+      const refused = await agent.post("/api/pos/retail/sales").send({
+        locationId,
+        idempotencyKey: "retail-admin-oversell-regression",
+        items: [{ variantId, quantity: 6 }],
+        payments: [{ method: "cash", amount: 60, tenderedAmount: 60 }],
+      });
+      expect(refused.status, refused.text).toBe(409);
+      expect(refused.body.message).toMatch(/insufficient stock/i);
+      expect(await retailQuantity()).toBe(before);
+    } finally {
+      await db.update(schema.userCompanyRoles).set({ role: "POS" }).where(roleScope);
+      await agent.post("/api/auth/set-company").send({ companyId });
+    }
   }, 30_000);
 
 });
