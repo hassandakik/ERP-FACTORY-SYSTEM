@@ -10,7 +10,7 @@
  * - installForcedApiRefresh: a click on a refresh control makes the next API
  *   GETs bypass every cache.
  */
-import { normalizeRetailImageUrl, normalizeRetailImageUrls } from "@/lib/retailImageUrl";
+import { normalizeRetailImageUrl, normalizeRetailImageUrls, retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { formatMoneyDisplay, formatMoneyNumber, formatNativeMoney, formatUsd } from "@/lib/moneyDisplay";
 import { findScopedTestId, focusScopedTestId } from "@/lib/scopedFocus";
 import { installForcedApiRefresh } from "@/lib/forcedApiRefresh";
@@ -42,6 +42,16 @@ describe("normalizeRetailImageUrl", () => {
       ])
     ).toEqual(["/api/retail/media/1", "/api/retail/media/2"]);
     expect(normalizeRetailImageUrls(undefined)).toEqual([]);
+  });
+});
+
+describe("retail image display URLs", () => {
+  it("separates thumbnail and full-size representations without rewriting saved identities", () => {
+    expect(retailImageDisplayUrl("/api/files/42/preview", true)).toBe("/api/retail/media/42?v=2&size=thumb");
+    expect(retailImageDisplayUrl("/api/retail/media/42?v=2&size=thumb")).toBe("/api/retail/media/42?v=2");
+    expect(normalizeRetailImageUrl("/api/retail/media/42?v=2&size=thumb")).toBe("/api/retail/media/42");
+    expect(retailImageDisplayUrl("https://example.com/image.png", true)).toBe("https://example.com/image.png");
+    expect(retailImageDisplayUrl(undefined, true)).toBe("");
   });
 });
 

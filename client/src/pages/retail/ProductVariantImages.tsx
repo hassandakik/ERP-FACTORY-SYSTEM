@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { normalizeRetailImageUrl } from "@/lib/retailImageUrl";
+import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { MAX_VARIANT_IMAGES } from "./retailInventoryTypes";
 import { putPhotoFirst } from "./useProductEditorState";
 import type { EditorState, VariantProps } from "./ProductVariantCard";
@@ -18,7 +18,7 @@ function VariantImageThumb({
   return (
     <div className="relative h-24 w-24 overflow-hidden rounded-md border bg-muted">
       <img
-        src={normalizeRetailImageUrl(src)}
+        src={retailImageDisplayUrl(src, true)}
         alt={`Variant photo ${imageIndex + 1}`}
         className="h-full w-full object-cover"
       />
