@@ -16,7 +16,6 @@ interface RetailSupplierImportPreviewProps {
   onRecheckCatalog: () => void;
   knownSupplier: SupplierOption | undefined;
   knownLocation: Location | undefined;
-  invoiceReference: string;
   invoiceDate: string;
   purchaseRecorded: boolean;
   showProblemsOnly: boolean;
@@ -39,7 +38,6 @@ export function RetailSupplierImportPreview({
   onRecheckCatalog,
   knownSupplier,
   knownLocation,
-  invoiceReference,
   invoiceDate,
   purchaseRecorded,
   showProblemsOnly,
@@ -142,7 +140,7 @@ export function RetailSupplierImportPreview({
       )}
       <p className="text-xs text-muted-foreground">
         Supplier: {knownSupplier?.legalName || knownSupplier?.name || "not selected"} · Location:{" "}
-        {knownLocation?.name || "not selected"} · Reference: {invoiceReference || "not provided"} · Date:{" "}
+        {knownLocation?.name || "not selected"} · Date:{" "}
         {invoiceDate || "not selected"}.
         {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
       </p>
