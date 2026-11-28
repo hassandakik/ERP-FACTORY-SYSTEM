@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import FactoryRefSacPanel from "./FactoryRefSacPanel";
+import { invalidateRefSacReports } from "./invalidateRefSacReports";
 import { masterBaleCreateBody, masterBaleEditBody, type MasterBaleOptions, type MasterBalePage, type MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 
 const endpoint = "/api/factory/master-bales";
@@ -61,7 +62,7 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       setEditing(null);
       setFormOpen(false);
       setPage(1);
-      await queryClient.invalidateQueries({ queryKey: companyQueryKey(endpoint, companyId) });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: companyQueryKey(endpoint, companyId) }),invalidateRefSacReports()]);
     },
     onError: (error) => setMessage(error instanceof Error ? error.message : "Master bale could not be saved."),
   });

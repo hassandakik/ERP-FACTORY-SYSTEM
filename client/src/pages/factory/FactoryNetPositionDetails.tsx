@@ -8,6 +8,7 @@ import { FxHistoryDialog } from "@/components/netposition/FxHistoryDialog";
 import { CollapsibleSection } from "./FactoryNetPositionDetailsCollapsibleSection";
 import { useFactoryNetPositionDetailsState } from "./useFactoryNetPositionDetailsState";
 import { FactoryNetPositionDetailsContent } from "./FactoryNetPositionDetailsContent";
+import { RefSacNetPositionDisclosureCard } from "./RefSacNetPositionDisclosureCard";
 
 export default function FactoryNetPositionDetails() {
   const {
@@ -127,6 +128,8 @@ export default function FactoryNetPositionDetails() {
       <div className="text-xs text-muted-foreground -mt-2" data-testid="text-inventory-valuation-mode">
         Stock in Hand valued at {valuationMode === "selling" ? "Selling" : "Cost"} · Balance on Table stays at Cost
       </div>
+
+      <RefSacNetPositionDisclosureCard stock={data?.refSacStock}/>
 
       <Card data-testid="card-formula">
         <CardContent className="pt-5">

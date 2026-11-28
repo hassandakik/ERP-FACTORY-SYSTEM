@@ -9,6 +9,7 @@ import { useFactoryPosProductEntry } from "./useFactoryPosProductEntry";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
 import { MAX_REF_SACS_PER_SALE } from "@shared/factoryRefSacPos";
+import { invalidateRefSacReports } from "../invalidateRefSacReports";
 
 export function useFactoryPosSaleActions({
   cashAccountId,
@@ -161,7 +162,7 @@ export function useFactoryPosSaleActions({
     mutationFn: (data: unknown) => apiRequest("POST", "/api/factory/pos/sale", data),
     onSuccess: async (res) => {
       const data = await res.json();
-      if (data.hasRefSacs) invalidateRefSacStock();
+      if (data.hasRefSacs) { invalidateRefSacStock(); void invalidateRefSacReports(); }
       queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
       const snapshotExpenses = expenseRows
@@ -228,6 +229,7 @@ export function useFactoryPosSaleActions({
       queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
       invalidateRefSacStock();
+      void invalidateRefSacReports();
       setVoidId(null);
       toast({ title: "Sale voided" });
     },

@@ -9,6 +9,7 @@ import { RefSacGenerationForm } from "./RefSacGenerationForm";
 import { RefSacRows } from "./RefSacRows";
 import { RefSacLabelControls } from "./RefSacLabelControls";
 import { useRefSacLabelPrinting } from "./useRefSacLabelPrinting";
+import { invalidateRefSacReports } from "./invalidateRefSacReports";
 
 const endpoint = "/api/factory/master-bales";
 type Props = { companyId: number; master: MasterBaleRow; onClose: () => void; canManage: boolean };
@@ -32,6 +33,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   });
   const refresh = async () => {
     await Promise.all([
+      invalidateRefSacReports(),
       queryClient.invalidateQueries({ queryKey: companyQueryKey(endpoint, companyId) }),
       queryClient.invalidateQueries({ queryKey: companyQueryKey(url, companyId) }),
     ]);
