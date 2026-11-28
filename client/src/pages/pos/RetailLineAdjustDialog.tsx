@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { money, type CartLine, type RetailLineDiscountType } from "./retailPosTypes";
+import { money, retailItemBrandCategory, type CartLine, type RetailLineDiscountType } from "./retailPosTypes";
 
 export interface LineAdjustment {
   priceOverride: number | null;
@@ -75,7 +75,7 @@ export function RetailLineAdjustDialog({
         <DialogHeader>
           <DialogTitle>Line discount / price override</DialogTitle>
           <DialogDescription data-no-translate>
-            {line.name} · {line.color} · {line.size} — list {money(line.price)}
+            {retailItemBrandCategory(line)} · {line.color} · {line.size} — list {money(line.price)}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
