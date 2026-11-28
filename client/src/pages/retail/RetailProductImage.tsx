@@ -22,7 +22,17 @@ export function retailProductImageUrls(product: RetailProduct): string[] {
   ]);
 }
 
-export function RetailImage({ src, alt = "", className, thumbnail = true }: { src?: string | null; alt?: string; className?: string; thumbnail?: boolean }) {
+export function RetailImage({
+  src,
+  alt = "",
+  className,
+  thumbnail = true,
+}: {
+  src?: string | null;
+  alt?: string;
+  className?: string;
+  thumbnail?: boolean;
+}) {
   const normalized = retailImageDisplayUrl(src, thumbnail);
   const [failed, setFailed] = useState(false);
 
@@ -158,7 +168,9 @@ export function RetailPhotoGallery({
         data-testid="retail-photo-gallery"
       >
         <DialogHeader className="border-b border-border/60 pb-3 pr-8">
-          <DialogTitle className="text-xl font-bold tracking-tight" data-no-translate>{title}</DialogTitle>
+          <DialogTitle className="text-xl font-bold tracking-tight" data-no-translate>
+            {title}
+          </DialogTitle>
           <DialogDescription>
             Photo {selectedIndex + 1} of {sources.length}.{hasMultiple && " Use left and right arrow keys to browse."}
           </DialogDescription>
@@ -195,7 +207,11 @@ export function RetailPhotoGallery({
           )}
         </RetailPhotoZoom>
         {hasMultiple && (
-          <div className="flex w-full shrink-0 justify-center gap-2 overflow-x-auto px-2 py-1" role="group" aria-label="Choose product photo">
+          <div
+            className="flex w-full shrink-0 justify-center gap-2 overflow-x-auto px-2 py-1"
+            role="group"
+            aria-label="Choose product photo"
+          >
             {sources.map((src, photoIndex) => (
               <button
                 key={src}
