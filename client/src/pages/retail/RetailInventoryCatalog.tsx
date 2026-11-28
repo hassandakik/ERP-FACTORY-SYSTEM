@@ -60,10 +60,10 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
   const open = () => state.navigate(`/retail/products/${product.id}`);
   return (
     <article className={cn("min-w-0 overflow-hidden rounded-xl border bg-card", view === "table" && "flex flex-row items-start gap-2 p-3 sm:items-center")} data-testid="retail-catalog-item">
-      <div className={cn("relative min-w-0", view === "grid" ? "aspect-[16/10]" : "w-16 shrink-0 self-start sm:w-24")}>
+      <div className={cn("relative min-w-0", view === "grid" ? "aspect-[16/10] isolate overflow-hidden" : "w-16 shrink-0 self-start sm:w-24")}>
         <RetailPhotoGallery images={images} title={product.name} className="h-full w-full rounded-none"
           imageClassName={cn("h-full w-full object-contain object-center", view === "grid" ? "aspect-[16/10]" : "aspect-square rounded-lg")} />
-        <div className="absolute left-2 top-2 rounded-md bg-background/95 p-1.5">
+        <div className="absolute left-2 top-2 z-20 rounded-md bg-background/95 p-1.5">
           <Checkbox aria-label={`Select variants of ${product.name}`} checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
             disabled={!ids.length || state.catalogPending}
             onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)} />
@@ -97,7 +97,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
           </Button>
           {view === "table" && (
             <RetailQuickPhotoButton product={product} variants={rows} disabledReason={photoDisabledReason(state)}
-              className="static h-10 w-10 shrink-0 shadow-none" />
+              placement="inline" className="h-10 w-10" />
           )}
           <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0" disabled={!state.recordChanges.allowed}
             aria-label="Edit product" title={state.recordChanges.reason ?? "Edit product"} onClick={() => state.openEditor(product)}>
@@ -167,12 +167,12 @@ function CatalogTable({ state }: { state: State }) {
                 <td className={cn("p-3 font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")}>{qty.toLocaleString()}</td>
                 <td className="max-w-40 break-words p-3 text-xs text-muted-foreground">{locations.join(" · ") || "—"}</td>
                 <td className="p-3">
-                  <div className="flex flex-wrap justify-end gap-1">
+                  <div className="flex flex-wrap items-center justify-end gap-1">
                     <Button variant="outline" size="sm" className="gap-1" disabled={!ids.length || state.catalogPending}
                       onClick={() => state.reprintProductLabels(product)}><Printer className="h-4 w-4" /> Reprint label</Button>
                     <Button variant="ghost" size="sm" onClick={() => state.navigate(`/retail/products/${product.id}`)}>Details</Button>
                     <RetailQuickPhotoButton product={product} variants={variants} disabledReason={photoDisabledReason(state)}
-                      className="static h-9 w-9 shrink-0 shadow-none" />
+                      placement="inline" />
                     <Button variant="ghost" size="icon" aria-label="Edit product" title={state.recordChanges.reason ?? "Edit product"}
                       disabled={!state.recordChanges.allowed} onClick={() => state.openEditor(product)}><Pencil className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" aria-label={product.active ? "Archive product" : "Restore product"}
