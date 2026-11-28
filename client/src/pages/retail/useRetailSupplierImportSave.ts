@@ -24,6 +24,7 @@ export function useRetailSupplierImportSave({
   setFileName,
   setImportKey,
   setInvoiceFile,
+  setInvoiceFileError,
   setPostingError,
   setPurchaseResult,
   setReceiptLabelItems,
@@ -55,6 +56,7 @@ export function useRetailSupplierImportSave({
   | "setFileName"
   | "setImportKey"
   | "setInvoiceFile"
+  | "setInvoiceFileError"
   | "setPostingError"
   | "setPurchaseResult"
   | "setReceiptLabelItems"
@@ -127,6 +129,7 @@ export function useRetailSupplierImportSave({
     setRows([]);
     setFileName("");
     setInvoiceFile(null);
+    setInvoiceFileError("");
     uploadedInvoiceCache.current = null;
     setFileError("");
     setShowProblemsOnly(false);
@@ -198,6 +201,8 @@ export function useRetailSupplierImportSave({
         invoiceReference: resolvedInvoiceReference,
         invoiceDate,
         currency,
+        partialReceipt: false,
+        deliveryReference: "",
         invoiceFileId,
         exchangeRate: needsRate ? (1 / Number(exchangeRate)).toFixed(10) : "1",
         lines,
