@@ -34,7 +34,7 @@ export default function RetailPOS() {
     locations,
     notes,
     paymentAccounts,
-    payments,
+    settlementAccount,
     printReceipt,
     receiptPaperWidth,
     receiptPortal,
@@ -55,7 +55,7 @@ export default function RetailPOS() {
     setLastSale,
     setLastScan,
     setNotes,
-    setPayments,
+    setSettlementAccount,
     setReceiptPaperWidth,
     setReturnDialogOpen,
     setScanText,
@@ -107,10 +107,10 @@ export default function RetailPOS() {
         isPosRole={isPosRole}
         locations={locations}
         paymentAccounts={paymentAccounts}
-        payments={payments}
+        settlementAccount={settlementAccount}
         selectCustomer={selectCustomer}
         selectedLocation={selectedLocation}
-        setPayments={setPayments}
+        setSettlementAccount={setSettlementAccount}
         setSelectedLocation={setSelectedLocation}
         t={t}
       />
@@ -119,14 +119,12 @@ export default function RetailPOS() {
         addItem={addItem}
         canCompleteSale={canCompleteSale}
         cart={cart}
-        customer={customer}
         focusScan={focusScan}
         itemsQuery={itemsQuery}
         ladder={ladder}
         lastSale={lastSale}
         lastScan={lastScan}
         notes={notes}
-        paymentAccounts={paymentAccounts}
         payments={payments}
         printReceipt={printReceipt}
         receiptPaperWidth={receiptPaperWidth}
