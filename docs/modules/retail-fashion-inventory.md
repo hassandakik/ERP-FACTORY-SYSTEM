@@ -51,8 +51,8 @@ API behind them and the guarantees the system keeps.
   `409 ITEM_INACTIVE` (archived; item details included) or the variant with its stock at
   the selling location and `otherLocations` holding stock. An exact match is tried first,
   then a case-insensitive match.
-- The POS refuses to add more units than the location holds for users who cannot sell
-  into negative stock for any role, including Admin/Owner/Manager/Developer. The
+- The POS refuses to add more units than the location holds for every role,
+  including Admin/Owner/Manager/Developer. The
   cart blocks excess scans and selections; checkout rechecks stock under lock.
 - Checkout (`POST /api/pos/retail/sales`) locks each variant/location stock row,
   deducts atomically, snapshots `unit_cost` for profit reporting and is idempotent on its
