@@ -3,11 +3,24 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { RetailPhotoGallery } from "./RetailProductImage";
+import { RetailQuickPhotoButton } from "./RetailQuickPhotoButton";
 import { variantQuantity, visibleVariants } from "./RetailCatalogList";
 import { compareRetailSizes, money, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 
 type State = ReturnType<typeof useRetailInventoryState>;
+
+function photoDisabledReason(state: State): string | null {
+  if (!state.recordChanges.allowed) return state.recordChanges.reason ?? "Editing is not permitted";
+  return state.catalogPending ? "Inventory is updating" : null;
+}
+
+function catalogPhotos(product: RetailProduct, variants: RetailVariant[]): string[] {
+  // A single visible exact variant uses its own cover; generic product photos
+  // remain available in the gallery, as do all matching variant photos.
+  const exact = variants.flatMap((variant) => variant.imageUrls);
+  return variants.length === 1 ? [...exact, ...product.imageUrls] : [...product.imageUrls, ...exact];
+}
 
 function ProductIdentity({ product, variants, onOpen }: { product: RetailProduct; variants: RetailVariant[]; onOpen: () => void }) {
   const colors = [...new Set(variants.map((row) => row.color).filter(Boolean))];
@@ -37,7 +50,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
   const min = prices.length ? Math.min(...prices) : 0;
   const max = prices.length ? Math.max(...prices) : 0;
   const price = prices.length ? "$" + money(min) + (max !== min ? " – $" + money(max) : "") : "—";
-  const images = [...product.imageUrls, ...rows.flatMap((row) => row.imageUrls)];
+  const images = catalogPhotos(product, rows);
   const low = rows.some((row) => {
     const quantities = state.locationId ? [variantQuantity(row, state.locationId)] : row.stocks.map((s) => s.quantity);
     return quantities.some((n) => n > 0 && n <= row.lowStockThreshold);
@@ -49,12 +62,15 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
     <article className={cn("min-w-0 overflow-hidden rounded-xl border bg-card", view === "table" && "flex flex-row items-start gap-2 p-3 sm:items-center")} data-testid="retail-catalog-item">
       <div className={cn("relative min-w-0", view === "grid" ? "aspect-[16/10]" : "w-16 shrink-0 self-start sm:w-24")}>
         <RetailPhotoGallery images={images} title={product.name} className="h-full w-full rounded-none"
-          imageClassName={cn("w-full object-cover", view === "grid" ? "aspect-[16/10]" : "aspect-square rounded-lg")} />
+          imageClassName={cn("h-full w-full object-contain object-center", view === "grid" ? "aspect-[16/10]" : "aspect-square rounded-lg")} />
         <div className="absolute left-2 top-2 rounded-md bg-background/95 p-1.5">
           <Checkbox aria-label={`Select variants of ${product.name}`} checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
             disabled={!ids.length || state.catalogPending}
             onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)} />
         </div>
+        {view === "grid" && (
+          <RetailQuickPhotoButton product={product} variants={rows} disabledReason={photoDisabledReason(state)} />
+        )}
       </div>
       <div className={cn("min-w-0 flex-1 space-y-2", view === "grid" && "p-3 sm:p-4")}>
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
@@ -75,10 +91,14 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
           onClick={() => state.reprintProductLabels(product)}>
           <Printer className="h-4 w-4 shrink-0" /> Reprint label
         </Button>
-        <div className="flex items-center gap-1 border-t pt-2">
+        <div className="flex flex-wrap items-center gap-1 border-t pt-2">
           <Button variant="ghost" className="h-10 min-w-0 flex-1 justify-start gap-1 px-1 text-primary" onClick={open}>
             <Tag className="h-4 w-4 shrink-0" /> Details <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
           </Button>
+          {view === "table" && (
+            <RetailQuickPhotoButton product={product} variants={rows} disabledReason={photoDisabledReason(state)}
+              className="static h-10 w-10 shrink-0 shadow-none" />
+          )}
           <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0" disabled={!state.recordChanges.allowed}
             aria-label="Edit product" title={state.recordChanges.reason ?? "Edit product"} onClick={() => state.openEditor(product)}>
             <Pencil className="h-4 w-4" />
@@ -133,8 +153,8 @@ function CatalogTable({ state }: { state: State }) {
                 </td>
                 <td className="p-3">
                   <div className="flex items-center gap-3">
-                    <RetailPhotoGallery images={[...product.imageUrls, ...variants.flatMap((variant) => variant.imageUrls)]}
-                      title={product.name} imageClassName="h-12 w-12 rounded-lg object-cover" />
+                    <RetailPhotoGallery images={catalogPhotos(product, variants)}
+                      title={product.name} imageClassName="h-12 w-12 rounded-lg object-contain object-center" />
                     <div className="min-w-0">
                       <ProductIdentity product={product} variants={variants}
                         onOpen={() => state.navigate(`/retail/products/${product.id}`)} />
@@ -151,6 +171,8 @@ function CatalogTable({ state }: { state: State }) {
                     <Button variant="outline" size="sm" className="gap-1" disabled={!ids.length || state.catalogPending}
                       onClick={() => state.reprintProductLabels(product)}><Printer className="h-4 w-4" /> Reprint label</Button>
                     <Button variant="ghost" size="sm" onClick={() => state.navigate(`/retail/products/${product.id}`)}>Details</Button>
+                    <RetailQuickPhotoButton product={product} variants={variants} disabledReason={photoDisabledReason(state)}
+                      className="static h-9 w-9 shrink-0 shadow-none" />
                     <Button variant="ghost" size="icon" aria-label="Edit product" title={state.recordChanges.reason ?? "Edit product"}
                       disabled={!state.recordChanges.allowed} onClick={() => state.openEditor(product)}><Pencil className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" aria-label={product.active ? "Archive product" : "Restore product"}
