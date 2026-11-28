@@ -17,6 +17,7 @@ import {
   getJson,
   type Location,
   type RetailCatalogFacets,
+  type RetailInventoryFilterFacets,
   type RetailCatalogNavigation,
   type RetailCatalogPage,
   type RetailCatalogSort,
@@ -114,6 +115,38 @@ export function useRetailInventoryState() {
     staleTime: 60_000,
   });
 
+  // The overview stays company-wide. Dropdown choices use the complete matching
+  // inventory at the selected location, independently of the current catalog page.
+  const facetParams = new URLSearchParams({ scope: "inventory", stockStatus, archived: showArchived ? "include" : "exclude" });
+  if (locationId) facetParams.set("locationId", locationId);
+  const { data: filterFacets, refetch: refetchFilters } = useQuery<RetailInventoryFilterFacets>({
+    queryKey: ["retail-catalog-facets", companyKey, facetParams.toString()],
+    queryFn: ({ signal }) => getJson(`/api/retail/catalog-facets?${facetParams}`, signal),
+    enabled: retailEnabled && !detailMatch,
+    staleTime: 15_000,
+  });
+
+  // Changing location drops old item attributes; changing stock/archive modes
+  // clears any choices that no longer exist in the newly scoped inventory.
+  const changeLocation = (id: string) => {
+    if (id === locationId) return;
+    setLocationId(id);
+    setExpandedBrandKey(null);
+    setCategoryKey(null);
+    setColor("");
+    setSize("");
+    setPage(1);
+  };
+  useEffect(() => {
+    if (!filterFacets) return;
+    if (expandedBrandKey && !filterFacets.brandKeys.includes(expandedBrandKey)) setExpandedBrandKey(null);
+    if (categoryKey && !(categoryKey === "__uncategorized__"
+      ? filterFacets.hasUncategorized
+      : filterFacets.categories.some((category) => category.trim().toLowerCase() === categoryKey))) setCategoryKey(null);
+    if (color && !filterFacets.colors.includes(color)) setColor("");
+    if (size && !filterFacets.sizes.includes(size)) setSize("");
+  }, [filterFacets, expandedBrandKey, categoryKey, color, size]);
+
   // Legacy grouped browsing remains available to existing consumers; the new
   // inventory workspace always queries the flat, filtered catalog.
   const navigationParams = useMemo(() => {
@@ -166,11 +199,12 @@ export function useRetailInventoryState() {
   const refreshInventory = () => {
     void refetchCatalog();
     void refetchOverview();
+    void refetchFilters();
   };
   const products = catalogPage?.items ?? [];
-  const categories = catalogFacets?.categories ?? [];
-  const colors = catalogFacets?.colors ?? [];
-  const sizes = catalogFacets?.sizes ?? [];
+  const categories = filterFacets?.categories ?? [];
+  const colors = filterFacets?.colors ?? [];
+  const sizes = filterFacets?.sizes ?? [];
 
   const productId = detailMatch ? Number(detailParams?.id) : 0;
   const { data: detailProduct, isError: detailFailed } = useQuery<RetailProduct>({
@@ -385,6 +419,7 @@ export function useRetailInventoryState() {
     catalogPage,
     catalogPending,
     categories,
+    filterFacets,
     overview: catalogFacets?.overview,
     overviewLoading,
     overviewFailed,
@@ -425,7 +460,7 @@ export function useRetailInventoryState() {
     setEditingProduct,
     setEditorOpen,
     setExpandedBrandKey,
-    setLocationId,
+    setLocationId: changeLocation,
     setPage,
     setPhotoStatus,
     setProductActive,

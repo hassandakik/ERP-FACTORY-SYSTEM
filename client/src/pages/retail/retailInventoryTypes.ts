@@ -84,6 +84,14 @@ export interface RetailCatalogFacets {
   overview?: RetailCatalogOverview;
 }
 
+export interface RetailInventoryFilterFacets {
+  colors: string[];
+  sizes: string[];
+  categories: string[];
+  brandKeys: string[];
+  hasUncategorized: boolean;
+}
+
 export interface RetailCatalogNavigation {
   categories: Array<{
     key: string;

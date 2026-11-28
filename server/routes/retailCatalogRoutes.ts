@@ -12,6 +12,7 @@ import {
   type CatalogProductRow,
 } from "./buildCatalogWhere";
 import { readRetailCatalogOverview } from "./retailCatalogOverview";
+import { readInventoryFilterFacets } from "./retailInventoryFilterFacets";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
 import { retailMediaEtag, retailMediaNotModified, retailMediaThumbnail } from "../services/retail/retailMediaResponse";
 
@@ -154,6 +155,10 @@ export function registerRetailCatalogRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
+
+      if (req.query.scope === "inventory") {
+        return res.json(await readInventoryFilterFacets(companyId, parseCatalogQuery(req)));
+      }
 
       const includeArchived = req.query.overview === "1" && req.query.archived === "include";
       const activeClause = includeArchived ? "" : "AND active = true";

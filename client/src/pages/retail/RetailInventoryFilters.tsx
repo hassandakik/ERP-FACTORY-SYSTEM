@@ -75,9 +75,13 @@ export function RetailInventoryFilters({
     state.setShowArchived(false);
     state.setSort("newest");
   });
-  const brands = [{ value: "", label: "All brands" }, { value: "none", label: "Other / No Brand" },
-    ...state.brands.filter((brand) => !brand.isNoBrand).map((brand) => ({ value: String(brand.id), label: brand.name }))];
-  const categories = [{ value: "", label: "All categories" }, { value: "__uncategorized__", label: "Uncategorized" },
+  const brandKeys = new Set(state.filterFacets?.brandKeys ?? []);
+  const brands = [{ value: "", label: "All brands" },
+    ...(brandKeys.has("none") ? [{ value: "none", label: "Other / No Brand" }] : []),
+    ...state.brands.filter((brand) => !brand.isNoBrand && brandKeys.has(String(brand.id)))
+      .map((brand) => ({ value: String(brand.id), label: brand.name }))];
+  const categories = [{ value: "", label: "All categories" },
+    ...(state.filterFacets?.hasUncategorized ? [{ value: "__uncategorized__", label: "Uncategorized" }] : []),
     ...Array.from(new Map(state.categories.map((category) => [category.trim().toLowerCase(), category])).entries())
       .map(([value, label]) => ({ value, label }))];
   const locationOptions = [{ value: "", label: "All locations" },

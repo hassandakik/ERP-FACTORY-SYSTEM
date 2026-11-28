@@ -63,4 +63,67 @@ describe("Retail inventory workspace", () => {
       expect(emptyStock.body.total).toBe(1);
       expect(emptyStock.body.items[0].id).toBe(zero.body.productId);
     }));
+  it("scopes every inventory attribute to matching variants at the selected location", () =>
+    withFactoryWorld(async (w) => {
+      await w.q("UPDATE companies SET company_type = 'retail' WHERE id = $1", [w.companyId]);
+      const secondLocation = await w.one(
+        "INSERT INTO locations (company_id, code, name) VALUES ($1, $2, 'Other Shop') RETURNING id",
+        [w.companyId, w.tag + "L2"]
+      );
+      const create = (key: string, locationId: number, category: string, brandName: string, variants: Array<Record<string, unknown>>) =>
+        w.agent.post("/api/retail/quick-add").send({
+          idempotencyKey: w.tag + "-" + key, name: key, locationId, category, brandName, variants,
+        });
+      const first = await create("Main Shirt", w.locationId, "Shirts", "Main Brand", [
+        { color: "Red", size: "S", sellingPrice: 20, cost: 5, quantity: 3 },
+        { color: "Green", size: "XL", sellingPrice: 20, cost: 5, quantity: 0 },
+      ]);
+      const second = await create("Other Coat", secondLocation, "Coats", "Other Brand", [
+        { color: "Black", size: "L", sellingPrice: 30, cost: 10, quantity: 2 },
+      ]);
+      expect(first.status, first.text).toBe(201);
+      expect(second.status, second.text).toBe(201);
+      const brands = await w.q<{ id: number; name: string }>(
+        "SELECT id, name FROM retail_brands WHERE company_id = $1", [w.companyId]
+      );
+      const mainBrand = String(brands.find((b) => b.name === "Main Brand")?.id);
+      const otherBrand = String(brands.find((b) => b.name === "Other Brand")?.id);
+      expect(mainBrand).not.toBe("undefined");
+      expect(otherBrand).not.toBe("undefined");
+
+      const facets = (query: Record<string, unknown>) =>
+        w.agent.get("/api/retail/catalog-facets").query({ scope: "inventory", stockStatus: "in", ...query });
+      const main = await facets({ locationId: w.locationId, pageSize: 1 });
+      expect(main.status, main.text).toBe(200);
+      expect(main.body).toEqual({
+        colors: ["Red"], sizes: ["S"], categories: ["Shirts"], brandKeys: [mainBrand], hasUncategorized: false,
+      });
+      const other = await facets({ locationId: secondLocation });
+      expect(other.status, other.text).toBe(200);
+      expect(other.body).toEqual({
+        colors: ["Black"], sizes: ["L"], categories: ["Coats"], brandKeys: [otherBrand], hasUncategorized: false,
+      });
+      const all = await facets({});
+      expect(all.body.colors).toEqual(["Black", "Red"]);
+      expect(all.body.categories).toEqual(["Coats", "Shirts"]);
+      expect(all.body.brandKeys).toEqual([mainBrand, otherBrand].sort());
+      // A location without positive stock must not inherit the company's filters.
+      const emptyLocation = await w.one(
+        "INSERT INTO locations (company_id, code, name) VALUES ($1, $2, 'Empty Shop') RETURNING id",
+        [w.companyId, w.tag + "L3"]
+      );
+      expect((await facets({ locationId: emptyLocation })).body).toEqual({
+        colors: [], sizes: [], categories: [], brandKeys: [], hasUncategorized: false,
+      });
+      // Make the zero quantity row explicit: out-of-stock mode includes only variants assigned here.
+      await w.q(`INSERT INTO retail_variant_inventory (company_id, variant_id, location_id, quantity, average_cost)
+        SELECT $1, v.id, $2, 0, 5 FROM retail_product_variants v
+        WHERE v.company_id = $1 AND v.product_id = $3 AND v.color = 'Green'
+        ON CONFLICT (company_id, variant_id, location_id) DO NOTHING`, [w.companyId, w.locationId, first.body.productId]);
+      const zero = await facets({ locationId: w.locationId, stockStatus: "out" });
+      expect(zero.body.colors).toEqual(["Green"]);
+      expect(zero.body.sizes).toEqual(["XL"]);
+      expect(zero.body.brandKeys).toEqual([mainBrand]);
+    }));
+
 });
