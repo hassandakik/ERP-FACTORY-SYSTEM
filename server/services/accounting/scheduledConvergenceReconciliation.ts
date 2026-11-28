@@ -11,6 +11,10 @@ import { createDatabaseConvergenceAdapter } from "./databaseConvergenceAdapter";
 import { loadDatabasePhase3AccountingAudit } from "./databasePhase3AccountingAudit";
 import { auditPhase3Accounting } from "./phase3AccountingAudit";
 import { loadPhase3InventoryValuationSnapshot } from "./phase3InventoryValuation";
+import {
+  recordConvergenceDiagnosticOutcome,
+  type ConvergenceDiagnosticOutcome,
+} from "./convergenceDiagnosticEvents";
 
 const convergenceAdapter = createDatabaseConvergenceAdapter(loadDatabaseStockConvergenceSnapshots);
 
@@ -30,6 +34,7 @@ interface ScheduledConvergenceDependencies {
   warn(message: string, context: Record<string, unknown>): void;
   error(message: string, context: Record<string, unknown>): void;
   notifyReconciliation?(companyId: number, discrepancyCount: number): Promise<void>;
+  recordDiagnosticOutcome?(companyId: number, outcome: ConvergenceDiagnosticOutcome): void;
 }
 
 const defaultDependencies: ScheduledConvergenceDependencies = {
@@ -78,6 +83,7 @@ const defaultDependencies: ScheduledConvergenceDependencies = {
   error(message, context) {
     logger.error(message, context);
   },
+  recordDiagnosticOutcome: recordConvergenceDiagnosticOutcome,
   notifyReconciliation(companyId, discrepancyCount) {
     return dispatchNotification({
       eventType: "ERP_RECONCILIATION_ISSUE",
@@ -91,6 +97,18 @@ const defaultDependencies: ScheduledConvergenceDependencies = {
     });
   },
 };
+
+function reportDiagnosticOutcome(
+  dependencies: ScheduledConvergenceDependencies,
+  companyId: number,
+  outcome: ConvergenceDiagnosticOutcome
+): void {
+  try {
+    dependencies.recordDiagnosticOutcome?.(companyId, outcome);
+  } catch {
+    dependencies.warn("Scheduled reconciliation diagnostic recording failed", { companyId, outcome });
+  }
+}
 
 function discrepancyCodes(result: ConvergenceReconciliationResult): string[] {
   return [...new Set(result.discrepancies.map(({ code }) => code))].sort();
@@ -127,6 +145,7 @@ export async function runScheduledConvergenceReconciliation(
 
       summary.withDiscrepancies += 1;
       summary.discrepancies += result.discrepancies.length;
+      reportDiagnosticOutcome(dependencies, companyId, "discrepancies");
       dependencies.warn("Scheduled convergence reconciliation found discrepancies", {
         module: "convergence",
         action: "scheduledReconcile",
@@ -147,6 +166,7 @@ export async function runScheduledConvergenceReconciliation(
     } catch (error: unknown) {
       if (error instanceof ConvergenceReconciliationError) {
         summary.rejected += 1;
+        reportDiagnosticOutcome(dependencies, companyId, "rejected");
         dependencies.warn("Scheduled convergence reconciliation rejected untrustworthy evidence", {
           module: "convergence",
           action: "scheduledReconcile",
@@ -158,6 +178,7 @@ export async function runScheduledConvergenceReconciliation(
       }
 
       summary.failed += 1;
+      reportDiagnosticOutcome(dependencies, companyId, "failed");
       dependencies.error("Scheduled convergence reconciliation failed for company", {
         module: "convergence",
         action: "scheduledReconcile",

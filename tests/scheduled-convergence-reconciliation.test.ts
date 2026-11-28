@@ -127,6 +127,28 @@ describe("scheduled convergence reconciliation", () => {
     );
   });
 
+  it("records scoped scheduled diagnostic outcomes without stopping checks if recording fails", async () => {
+    const outcomes = vi.fn((companyId: number) => {
+      if (companyId === 1) throw new Error("diagnostics unavailable");
+    });
+    const reconcileCompany = vi.fn(async (companyId: number) => {
+      if (companyId === 1) throw new ConvergenceReconciliationError("CONVERGENCE_DUPLICATE_SNAPSHOT", "fixture");
+      if (companyId === 2) throw new Error("database unavailable");
+      return cleanResult(companyId);
+    });
+    const summary = await runScheduledConvergenceReconciliation({
+      listCompanyIds: async () => [1, 2, 3],
+      reconcileCompany,
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+      recordDiagnosticOutcome: outcomes,
+    });
+    expect(outcomes.mock.calls).toEqual([[1, "rejected"], [2, "failed"]]);
+    expect(summary).toMatchObject({ clean: 1, rejected: 1, failed: 1 });
+    expect(reconcileCompany).toHaveBeenCalledTimes(3);
+  });
+
   it("reports an empty company set as a successful no-op", async () => {
     const info = vi.fn();
     const warn = vi.fn();

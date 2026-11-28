@@ -8,6 +8,7 @@ import {
   reconcileConvergenceTx,
 } from "../../services/accounting/convergenceReconciliation";
 import { createDatabaseConvergenceAdapter } from "../../services/accounting/databaseConvergenceAdapter";
+import { buildConvergenceDiagnosticSummary } from "../../services/accounting/convergenceDiagnosticSummary";
 import { loadDatabaseStockConvergenceSnapshots } from "../../services/inventory/databaseStockConvergenceSnapshots";
 
 const convergenceAdapter = createDatabaseConvergenceAdapter(loadDatabaseStockConvergenceSnapshots);
@@ -43,6 +44,10 @@ export function registerConvergenceReconciliationRoutes(app: Express): void {
 
       try {
         const result = await db.transaction(async (tx) => reconcileConvergenceTx(tx, companyId, convergenceAdapter));
+        if (req.query?.format === "diagnostic") {
+          res.setHeader("Cache-Control", "private, no-store");
+          return res.status(200).json({ convergenceSummary: buildConvergenceDiagnosticSummary(result) });
+        }
         return res.status(200).json(result);
       } catch (error: unknown) {
         if (error instanceof ConvergenceReconciliationError) {

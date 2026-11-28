@@ -9,6 +9,7 @@ import { downloadDiagnosticJson, fetchCompanyDiagnostic } from "@/lib/companyDia
 import { getSystemDiagnosticsCopy, type SystemDiagnosticsCopy } from "@/i18n/systemDiagnosticsTranslations";
 import type { OperationalDiagnosticReport } from "@shared/operationalDiagnosticReport";
 import { AccountingIntegrityPanel } from "./AccountingIntegrityPanel";
+import { ConvergenceIntegrityPanel } from "./ConvergenceIntegrityPanel";
 
 const endpoint = "/api/admin/operational-monitoring";
 
@@ -143,6 +144,7 @@ function DiagnosticsContent({ companyId, copy }: { companyId: number; copy: Syst
       )}
       {!query.isFetching && !query.isError && query.data && <DiagnosticEvidence report={query.data} copy={copy} />}
       <AccountingIntegrityPanel companyId={companyId} copy={copy} />
+      <ConvergenceIntegrityPanel companyId={companyId} copy={copy} />
     </div>
   );
 }

@@ -129,3 +129,15 @@ Both Settings diagnostics now use the same company-scoped, no-store,
 abortable frontend reader and existing download helper. The calculation
 evidence panel treats unavailable/non-finite amounts as unknown instead of
 failing the underlying report or manufacturing a zero.
+
+## Scheduled and on-demand reconciliation integration
+
+System Diagnostics includes a separate on-demand convergence check using the
+existing company-scoped accounting/inventory reconciler. Its compact format
+reports checked snapshot counts and grouped discrepancy codes, not ledger
+amounts or record identities. Existing consumers retain their full response.
+Scheduled reconciliation discrepancies, rejected evidence and failed runs now
+also emit company-scoped operational diagnostic events. The observer cannot
+stop the remaining companies from being checked. No additional scheduled
+job, accounting repair or database schema change is introduced; recent
+operational events remain process-local.
