@@ -150,7 +150,8 @@ export async function voidRefSac(ctx: ActiveCompanyPermissionContext, masterId: 
     if (row.voidedAt) return { referenceNumber: row.referenceNumber };
     // Never date a void before the database-generated creation timestamp, even
     // if the application clock is slightly behind PostgreSQL.
-    const voidedAt = new Date(Math.max(Date.now(), row.createdAt.getTime()));
+    // The extra millisecond covers PostgreSQL's sub-millisecond precision.
+    const voidedAt = new Date(Math.max(Date.now(), row.createdAt.getTime() + 1));
     const [updated] = await tx.update(s).set({ voidedAt, voidedBy: ctx.userId })
       .where(and(childScope(ctx, masterId), eq(s.id, sackId), isNull(s.voidedAt)))
       .returning({ voidedAt: s.voidedAt });
