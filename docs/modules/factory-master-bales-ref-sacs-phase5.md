@@ -17,7 +17,9 @@ on each REF SAC line, and claims the sack using its sale ID. No ordinary
 bale is selected for a REF SAC line and no independent stock cost is
 fabricated. On reversal, the original sale is locked, its exact linked
 sacks are verified and the existing financial reversal runs before their
-sale links are cleared. Parent allocated weight includes both available and
+sale links are cleared. A mixed-sale reversal also verifies the exact count
+of restored ordinary bales and rolls back rather than guessing. Parent
+allocated weight includes both available and
 sold sacks; a sold sack does not return weight to the parent. Only voiding
 an unsold sack restores the original weight allocation.
 

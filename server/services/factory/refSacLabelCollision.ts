@@ -7,8 +7,8 @@ import { HttpError } from "../../lib/httpError";
  * A dedicated REF SAC reference must not also denote an existing ordinary
  * bale, production barcode, pending barcode or preprinted bale label in the
  * same company. Refuse to print on ambiguity, including historical rows.
- * Phase 5 must repeat this check at POS lookup and reserve the prefix on
- * ordinary barcode creation before enabling REF SAC scans.
+ * Phase 5 uses this check for print, lookup and checkout; migration 0026
+ * reserves the normalized numeric namespace for new ordinary identifiers.
  */
 export async function assertRefSacLabelReferencesUnambiguous(
   tx: DbTransaction,

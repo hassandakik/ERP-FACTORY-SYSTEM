@@ -176,7 +176,7 @@ export function useFactoryPosFormState() {
       }
     }
     setEditLoaded(true);
-  }, [editSaleData, editLoaded]);
+  }, [editSaleData, editLoaded, selectedCompany?.id]);
   return {
     selectedCompany,
     toast,

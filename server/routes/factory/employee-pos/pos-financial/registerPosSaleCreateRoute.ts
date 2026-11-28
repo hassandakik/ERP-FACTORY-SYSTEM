@@ -36,6 +36,7 @@ import {
 } from "./sale-write-amounts";
 import { parsePosSaleRequest } from "./parsePosSaleRequest";
 import { validateRefSacPosLines } from "@shared/factoryRefSacPos";
+import { writeAuditEvent } from "../../../../services/audit/auditService";
 import { getActiveCompanyPermissionContext } from "../../../../services/security/activeCompanyPermissionContext";
 import { assertRefSacPosScope, lockRefSacsForSaleTx, claimRefSacForSaleTx } from "../../../../services/factory/refSacPos";
 
@@ -128,7 +129,7 @@ export function registerPosSaleCreateRoute(app: Express) {
                 depositAmount: isCredit ? depositAmt.toFixed(2) : "0",
                 status: "COMPLETED",
                 ...(refs.length ? { hasRefSacs: true } : {}),
-                createdBy: userId === null ? null : String(userId),
+                createdBy: refContext?.userId ?? (userId === null ? null : String(userId)),
                 expensesJson: expenseRows.length > 0 ? JSON.stringify(expenseRows) : null,
               })
               .returning();
@@ -297,6 +298,19 @@ export function registerPosSaleCreateRoute(app: Express) {
               cost: await posSaleBalesCostTx(tx, companyId, sale.id),
             });
 
+            if (refContext && refSacs) {
+              await writeAuditEvent({
+                action: "create", userId: refContext.userId, username: req.session.username || refContext.userId,
+                companyId, tableName: "factory_pos_sales", recordId: sale.id, recordIdentifier: saleNumber,
+                changes: {
+                  hasRefSacs: { new: true },
+                  items: { new: [...refSacs.values()].map((sack) => ({
+                    reference: sack.referenceNumber, weightKg: sack.weightKg,
+                    sellingPrice: sack.sellingPrice, productId: sack.productId,
+                  })) },
+                },
+              }, tx);
+            }
             return { value: sale, resultReference: sale.id };
           }
         );

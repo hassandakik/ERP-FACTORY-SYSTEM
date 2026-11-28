@@ -4,6 +4,7 @@ import { exactRefSacPosPrice, refSacPosLookupResponse, type RefSacPosLookup } fr
 import { db, type DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { pinnedDbClient } from "../../lib/pinnedDbClient";
+import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import type { ActiveCompanyPermissionContext } from "../security/activeCompanyPermissionContext";
 import { writeAuditEvent } from "../audit/auditService";
 import { assertRefSacLabelReferencesUnambiguous } from "./refSacLabelCollision";
@@ -13,7 +14,7 @@ const s = factoryRefSacs;
 const p = factoryBaleProducts;
 
 export function assertRefSacOnline() {
-  if (["entry", "read-only"].includes(process.env.OFFLINE_PC_LOCAL_MODE || "") || process.env.FACTORY_EDGE_MODE === "lan" || pinnedDbClient()) {
+  if (pcLocalMode() || process.env.FACTORY_EDGE_MODE === "lan" || pinnedDbClient()) {
     throw new HttpError(409, "REF SAC sales and reversals require the online factory database.");
   }
 }
@@ -110,7 +111,7 @@ export async function claimRefSacForSaleTx(tx: DbTransaction, companyId: number,
 }
 
 export async function lockRefSacSaleReversalTx(tx: DbTransaction, companyId: number, saleId: number) {
-  const items = await tx.select({ reference: factoryPosSaleItems.refSacReference }).from(factoryPosSaleItems)
+  const items = await tx.select({ reference: factoryPosSaleItems.refSacReference, productId: factoryPosSaleItems.productId, quantity: factoryPosSaleItems.quantity }).from(factoryPosSaleItems)
     .where(and(eq(factoryPosSaleItems.companyId, companyId), eq(factoryPosSaleItems.saleId, saleId)));
   const expected = items.flatMap((row) => row.reference ? [row.reference] : []);
   if (!expected.length || new Set(expected).size !== expected.length) {
@@ -124,12 +125,13 @@ export async function lockRefSacSaleReversalTx(tx: DbTransaction, companyId: num
   if (actual.length !== expected.length || actual.some((row) => !expected.includes(row.reference))) {
     throw new HttpError(409, "REF SAC sale links do not match the recorded stock. No sale was reversed.");
   }
-  return actual;
+  const ordinaryBaleCount = items.filter((item) => !item.reference && item.productId != null).reduce((total, item) => total + item.quantity, 0);
+  return { sacks: actual, ordinaryBaleCount };
 }
 
 export async function releaseRefSacSaleTx(
   tx: DbTransaction, ctx: ActiveCompanyPermissionContext, saleId: number,
-  rows: Awaited<ReturnType<typeof lockRefSacSaleReversalTx>>, username: string
+  rows: Awaited<ReturnType<typeof lockRefSacSaleReversalTx>>["sacks"], username: string
 ) {
   const changed = await tx.update(s).set({ soldSaleId: null })
     .where(and(eq(s.companyId, ctx.companyId), eq(s.soldSaleId, saleId), inArray(s.id, rows.map((row) => row.id))))
@@ -138,6 +140,6 @@ export async function releaseRefSacSaleTx(
   await writeAuditEvent({
     action: "reverse", userId: ctx.userId, username, companyId: ctx.companyId,
     tableName: "factory_pos_sales", recordId: saleId, recordIdentifier: "REF SAC reversal " + saleId,
-    changes: { items: { old: rows.map((row) => row.reference), new: changed.map((row) => row.reference) } },
+    changes: { releasedReferences: { new: changed.map((row) => row.reference) }, saleId: { old: saleId, new: null } },
   }, tx);
 }

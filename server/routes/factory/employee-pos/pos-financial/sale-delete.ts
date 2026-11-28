@@ -42,7 +42,7 @@ export function registerPosSaleDeleteRoutes(app: Express) {
         const refContext = sale.hasRefSacs ? await getActiveCompanyPermissionContext(req) : null;
         if (refContext) assertRefSacPosScope(refContext, companyId, sale.locationId);
         await db.transaction(async (tx) => {
-          let refRows: Awaited<ReturnType<typeof lockRefSacSaleReversalTx>> = [];
+          let refRows: Awaited<ReturnType<typeof lockRefSacSaleReversalTx>> | null = null;
           if (refContext) {
             const [lockedSale] = await tx.select({ status: factoryPosSales.status, hasRefSacs: factoryPosSales.hasRefSacs })
               .from(factoryPosSales).where(and(eq(factoryPosSales.companyId, companyId), eq(factoryPosSales.id, saleId))).for("update");
@@ -55,6 +55,9 @@ export function registerPosSaleDeleteRoutes(app: Express) {
           // before that record falls back to re-opening the most recent SOLD bales
           // of each product at its location.
           const released = await releasePosSaleBalesTx(tx, companyId, saleId);
+          if (refRows && released.restored.length !== refRows.ordinaryBaleCount) {
+            throw new HttpError(409, "Ordinary bale links do not match this mixed REF SAC sale. No stock or accounting changes were committed.");
+          }
           const items = released.legacy && !sale.hasRefSacs
             ? await tx.select().from(factoryPosSaleItems).where(eq(factoryPosSaleItems.saleId, saleId))
             : [];
@@ -90,7 +93,7 @@ export function registerPosSaleDeleteRoutes(app: Express) {
           await reverseFactoryPosSaleFinancialsTx(tx, companyId, saleId);
           // Mark sale as voided
           await tx.update(factoryPosSales).set({ status: "VOIDED" }).where(and(eq(factoryPosSales.id, saleId), eq(factoryPosSales.companyId, companyId)));
-          if (refContext) await releaseRefSacSaleTx(tx, refContext, saleId, refRows, req.session.username || refContext.userId);
+          if (refContext && refRows) await releaseRefSacSaleTx(tx, refContext, saleId, refRows.sacks, req.session.username || refContext.userId);
           // Phase 21 (B): the void was unaudited; its audit row (the sale and its
           // lines as they were) commits with it.
           const saleItems = await tx.select().from(factoryPosSaleItems).where(eq(factoryPosSaleItems.saleId, saleId));

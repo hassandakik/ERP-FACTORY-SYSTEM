@@ -25,6 +25,7 @@ export function useFactoryPosSaleActions({
   paymentType,
   printRef,
   rows,
+  sales,
   selectedCompany,
   selectedCustomerId,
   setCustomerName,
@@ -58,6 +59,7 @@ export function useFactoryPosSaleActions({
   | "paymentType"
   | "printRef"
   | "rows"
+  | "sales"
   | "selectedCompany"
   | "selectedCustomerId"
   | "setCustomerName"
@@ -212,7 +214,12 @@ export function useFactoryPosSaleActions({
   });
 
   const voidMutation = useMutation({
-    mutationFn: (id: number) => apiRequest("DELETE", `/api/factory/pos/sales/${id}`),
+    mutationFn: (id: number) => {
+      if (sales?.find((sale) => sale.id === id)?.hasRefSacs && (isKnownOffline() || coldStartReadOnlyActive())) {
+        throw new Error("REF SAC sale reversals require the online factory database.");
+      }
+      return apiRequest("DELETE", `/api/factory/pos/sales/${id}`);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });

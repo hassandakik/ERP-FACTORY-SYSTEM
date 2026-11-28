@@ -109,6 +109,7 @@ export function useFactoryPosModel() {
     paymentType,
     printRef,
     rows,
+    sales,
     selectedCompany,
     selectedCustomerId,
     setCustomerName,
