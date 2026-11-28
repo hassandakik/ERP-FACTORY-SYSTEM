@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RetailInventoryFilters } from "@/pages/retail/RetailInventoryFilters";
 import { visibleVariants } from "@/pages/retail/RetailCatalogList";
-import type { RetailProduct, RetailVariant } from "@/pages/retail/retailInventoryTypes";
+import { DEFAULT_RETAIL_STOCK_STATUS, type RetailProduct, type RetailVariant } from "@/pages/retail/retailInventoryTypes";
 import type { useRetailInventoryState } from "@/pages/retail/useRetailInventoryState";
 
 describe("Retail inventory redesign", () => {
@@ -17,7 +17,7 @@ describe("Retail inventory redesign", () => {
       locationId: "",
       categoryKey: null,
       expandedBrandKey: null,
-      stockStatus: "all",
+      stockStatus: DEFAULT_RETAIL_STOCK_STATUS,
       photoStatus: "all",
       showArchived: false,
       sort: "newest",
@@ -40,7 +40,17 @@ describe("Retail inventory redesign", () => {
       setSort: vi.fn(),
     } as unknown as ReturnType<typeof useRetailInventoryState>;
     const onView = vi.fn();
-    render(<RetailInventoryFilters state={state} view="grid" onView={onView} />);
+    const { rerender } = render(<RetailInventoryFilters state={state} view="grid" onView={onView} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show zero-stock items" }));
+    expect(state.setStockStatus).toHaveBeenLastCalledWith("all");
+    expect(setPage).toHaveBeenLastCalledWith(1);
+    rerender(<RetailInventoryFilters state={{ ...state, stockStatus: "all" }} view="grid" onView={onView} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hide zero-stock items" }));
+    expect(state.setStockStatus).toHaveBeenLastCalledWith("in");
+    rerender(<RetailInventoryFilters state={{ ...state, stockStatus: "out" }} view="grid" onView={onView} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hide zero-stock items" }));
+    expect(state.setStockStatus).toHaveBeenLastCalledWith("in");
+    rerender(<RetailInventoryFilters state={state} view="grid" onView={onView} />);
     const mobileFilters = screen.getByRole("button", { name: "Filters" });
     expect(mobileFilters.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(mobileFilters);
@@ -55,6 +65,7 @@ describe("Retail inventory redesign", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(setLocationId).toHaveBeenLastCalledWith("");
     expect(setColor).toHaveBeenLastCalledWith("");
+    expect(state.setStockStatus).toHaveBeenLastCalledWith("in");
   });
 
   it("matches the same barcode variant and finds low stock at any location", () => {
@@ -84,14 +95,19 @@ describe("Retail inventory redesign", () => {
       imageUrls: [],
       active: true,
       brand: { id: 1, name: "Brand" },
-      variants: [variant(1, "Red", "RED-123", [1, 20]), variant(2, "Blue", "BLUE-456", [0, 9])],
-      availableColors: ["Red", "Blue"],
+      variants: [variant(1, "Red", "RED-123", [1, 20]), variant(2, "Blue", "BLUE-456", [0, 9]), variant(3, "Green", "GREEN-789", [0, 0])],
+      availableColors: ["Red", "Blue", "Green"],
       availableSizes: ["M"],
       totalQuantity: 30,
       minSellingPrice: 20,
       maxSellingPrice: 20,
     };
     const filters = { color: "", size: "", locationId: "", stockStatus: "all", showArchived: false };
+    expect(visibleVariants(product, { ...filters, stockStatus: DEFAULT_RETAIL_STOCK_STATUS }).map((v) => v.id)).toEqual([2, 1]);
+    expect(visibleVariants(product, { ...filters, stockStatus: "all" }).map((v) => v.id)).toEqual([2, 3, 1]);
+    expect(visibleVariants(product, { ...filters, stockStatus: "out" }).map((v) => v.id)).toEqual([3]);
+    expect(visibleVariants(product, { ...filters, stockStatus: DEFAULT_RETAIL_STOCK_STATUS, locationId: "1" }).map((v) => v.id)).toEqual([1]);
+    expect(visibleVariants(product, { ...filters, stockStatus: "out", locationId: "1" }).map((v) => v.id)).toEqual([2, 3]);
     expect(visibleVariants(product, { ...filters, search: "RED123" }).map((v) => v.id)).toEqual([1]);
     expect(visibleVariants(product, { ...filters, search: "RED123", color: "Blue" })).toEqual([]);
     expect(visibleVariants(product, { ...filters, stockStatus: "low" }).map((v) => v.id)).toEqual([1]);

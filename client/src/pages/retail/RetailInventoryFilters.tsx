@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { compareRetailSizes, type RetailPhotoStatus, type RetailCatalogSort } from "./retailInventoryTypes";
+import { DEFAULT_RETAIL_STOCK_STATUS, compareRetailSizes, type RetailPhotoStatus, type RetailCatalogSort } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 
 type State = ReturnType<typeof useRetailInventoryState>;
@@ -70,7 +70,7 @@ export function RetailInventoryFilters({
     state.setExpandedBrandKey(null);
     state.setColor("");
     state.setSize("");
-    state.setStockStatus("all");
+    state.setStockStatus(DEFAULT_RETAIL_STOCK_STATUS);
     state.setPhotoStatus("all");
     state.setShowArchived(false);
     state.setSort("newest");
@@ -90,9 +90,10 @@ export function RetailInventoryFilters({
     { label: "Category", value: state.categoryKey ?? "", options: categories, change: (v: string) => state.setCategoryKey(v || null), defaultValue: "" },
     { label: "Color", value: state.color, options: values("All colors", state.colors), change: state.setColor, defaultValue: "" },
     { label: "Size", value: state.size, options: values("All sizes", [...state.sizes].sort(compareRetailSizes)), change: state.setSize, defaultValue: "" },
-    { label: "Stock status", value: state.stockStatus, options: stockOptions, change: state.setStockStatus, defaultValue: "all" },
+    { label: "Stock status", value: state.stockStatus, options: stockOptions, change: state.setStockStatus, defaultValue: DEFAULT_RETAIL_STOCK_STATUS },
     { label: "Photos", value: state.photoStatus, options: photoOptions, change: (v: string) => state.setPhotoStatus(v as RetailPhotoStatus), defaultValue: "all" },
   ];
+  const includesZeroStock = state.stockStatus === "all" || state.stockStatus === "out";
   const active = filters.filter((filter) => filter.value !== filter.defaultValue);
   const count = active.length + Number(Boolean(state.search.trim())) + Number(state.showArchived);
   return (
@@ -137,6 +138,10 @@ export function RetailInventoryFilters({
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+        <Button size="sm" variant={includesZeroStock ? "secondary" : "outline"}
+          onClick={() => apply(() => state.setStockStatus(includesZeroStock ? DEFAULT_RETAIL_STOCK_STATUS : "all"))}>
+          {includesZeroStock ? "Hide zero-stock items" : "Show zero-stock items"}
+        </Button>
         {state.search.trim() && <Button variant="outline" size="sm" className="max-w-full gap-1" onClick={() => apply(() => state.setSearch(""))}>
           <span className="truncate">Search: {state.search}</span><X className="h-3 w-3 shrink-0" />
         </Button>}
