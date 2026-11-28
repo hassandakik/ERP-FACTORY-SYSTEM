@@ -251,14 +251,23 @@ describe("retail inventory view all and quick photos", () => {
       const fileId = await photo(w.companyId, "image/png");
       const foreignId = await photo(await otherCompany(w), "image/png");
       const pdfId = await photo(w.companyId, "application/pdf");
-      const append = (variantId: number, id: number) =>
-        w.agent.patch(`/api/retail/products/${productId}`).send({ appendPhoto: { variantId, fileId: id } });
+      const append = (variantId: number, id: number, makeMain?: boolean) =>
+        w.agent.patch(`/api/retail/products/${productId}`).send({ appendPhoto: { variantId, fileId: id, makeMain } });
       expect((await append(red, foreignId)).status).toBe(400);
       expect((await append(red, pdfId)).status).toBe(400);
       const added = await append(red, fileId);
       expect(added.status, added.text).toBe(200);
       expect(added.body.imageUrls).toEqual([`/api/retail/media/${fileId}`]);
       expect((await append(red, fileId)).body.imageUrls).toEqual(added.body.imageUrls);
+      const secondPhoto = await photo(w.companyId, "image/jpeg");
+      const cover = await append(red, secondPhoto, true);
+      expect(cover.status, cover.text).toBe(200);
+      expect(cover.body.imageUrls).toEqual([`/api/retail/media/${secondPhoto}`, `/api/retail/media/${fileId}`]);
+      expect((await append(red, secondPhoto, true)).body.imageUrls).toEqual(cover.body.imageUrls);
+      const original = await append(red, fileId, true);
+      expect(original.status, original.text).toBe(200);
+      expect(original.body.imageUrls).toEqual([`/api/retail/media/${fileId}`, `/api/retail/media/${secondPhoto}`]);
+      expect((await append(red, foreignId, true)).status).toBe(400);
       expect(await snapshot()).toEqual(before);
       const [untouched] = await w.q(`SELECT image_urls FROM retail_product_variants WHERE id = $1`, [blue]);
       expect(untouched.image_urls).toEqual([]);
