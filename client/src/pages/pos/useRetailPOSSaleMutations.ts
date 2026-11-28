@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { retailCartWithinStock } from "./useRetailCartState";
 import { apiRequest } from "@/lib/queryClient";
 import { requestRetailDiscountApproval } from "./retailWave2Api";
-import { makeKey, type RetailSale } from "./retailPosTypes";
+import { makeKey, type RetailPaymentDraft, type RetailSale } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import type { useRetailPOSCatalog } from "./useRetailPOSCatalog";
@@ -13,14 +13,15 @@ export function useRetailPOSSaleMutations({
   cart,
   customer,
   notes,
-  payments,
+  payment,
+  settlementAccount,
   approvalToken,
   setCart,
   setNotes,
   setLastScan,
   setLastSale,
   setCustomer,
-  setPayments,
+  setSettlementAccount,
   setApprovalToken,
   setApprovalRequest,
   toast,
@@ -37,18 +38,19 @@ export function useRetailPOSSaleMutations({
   | "cart"
   | "customer"
   | "notes"
-  | "payments"
+  | "settlementAccount"
   | "approvalToken"
   | "setCart"
   | "setNotes"
   | "setLastScan"
   | "setLastSale"
   | "setCustomer"
-  | "setPayments"
+  | "setSettlementAccount"
   | "setApprovalToken"
   | "setApprovalRequest"
   | "toast"
 > &
+  { payment: RetailPaymentDraft | null } &
   Pick<ReturnType<typeof useRetailPOSSetup>, "saleAttemptRef" | "focusScan"> &
   Pick<
     ReturnType<typeof useRetailPOSCatalog>,
@@ -60,7 +62,10 @@ export function useRetailPOSSaleMutations({
     mutationFn: async (options?: { approvalToken?: string | null }) => {
       if (!selectedLocation?.id || !cart.length) throw new Error("Select a location and add at least one item");
       if (!retailCartWithinStock(cart)) throw new Error("Insufficient stock. Reduce the quantity in the cart.");
-      if (!preview) throw previewQuery.error ?? new Error();
+      if (!preview || previewQuery.isFetching || previewQuery.isError) throw previewQuery.error ?? new Error("Wait for the sale total to be calculated");
+      if (!payment) throw new Error("Select a valid cash, bank or customer account");
+      if (payment.method === "credit" && !customer?.id) throw new Error("Select a customer for this credit sale");
+      const payments = [payment];
       const fingerprint = JSON.stringify({
         locationId: selectedLocation.id,
         previewSignature,
@@ -104,8 +109,9 @@ export function useRetailPOSSaleMutations({
       setLastScan(null);
       setLastSale(data.sale);
       setCustomer(null);
-      // A credit or split tender belongs to the completed sale only.
-      setPayments([{ method: "cash", amount: 0, tenderedAmount: null }]);
+      // Retain the selected money account for the next checkout, but never
+      // carry the previous customer’s credit choice forward.
+      if (settlementAccount === "credit") setSettlementAccount("");
       setApprovalToken(null);
       setApprovalRequest({ open: false, reasons: [], pending: false, error: null });
       focusScan();
