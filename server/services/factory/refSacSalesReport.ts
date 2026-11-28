@@ -98,15 +98,16 @@ export async function loadRefSacSales(executor: DatabaseOrTransaction, companyId
   if (rows.length > MAX_SALES) throw new HttpError(409, "Too many REF SAC sales for one report. Narrow the sales date range.");
   const sales: RefSacSaleRow[] = rows.map(row => {
     const { lineMatches, stockMatches, daybookCount, voucherCount, voucherBalanced, receiptCurrency, saleCurrency, ...data } = row;
-    const same = (a: string | null,b: string | null) => a !== null && b !== null && decimalUnits(a,2) === decimalUnits(b,2);
+    const exact = (value:string) => value.startsWith("-") ? -decimalUnits(value.slice(1),2) : decimalUnits(value,2);
+    const same = (a: string | null,b: string | null) => a !== null && b !== null && exact(a) === exact(b);
     const zeroSale = same(data.wholeSaleUsd,"0");
     const matched = saleCurrency==="USD" && lineMatches && stockMatches && daybookCount===1 &&
       same(data.daybookUsd,data.wholeSaleUsd) && (zeroSale ? voucherCount===0 :
         voucherCount===1 && receiptCurrency==="USD" && voucherBalanced && same(data.voucherRevenueUsd,data.wholeSaleUsd));
     const reversed = saleCurrency==="USD" && lineMatches && stockMatches && daybookCount===0 && voucherCount===0;
     return { ...data,
-      refSacRevenueUsd: priceVisible ? data.refSacRevenueUsd : null,
-      wholeSaleUsd: priceVisible ? data.wholeSaleUsd : null, wholeLineTotalUsd: priceVisible ? data.wholeLineTotalUsd : null,
+      refSacRevenueUsd: priceVisible && saleCurrency==="USD" ? data.refSacRevenueUsd : null,
+      wholeSaleUsd: priceVisible && saleCurrency==="USD" ? data.wholeSaleUsd : null, wholeLineTotalUsd: priceVisible && saleCurrency==="USD" ? data.wholeLineTotalUsd : null,
       daybookUsd: priceVisible ? data.daybookUsd : null, voucherRevenueUsd: priceVisible ? data.voucherRevenueUsd : null,
       receiptNumber: priceVisible ? data.receiptNumber : null,
       reconciliation: !priceVisible ? "hidden" : data.status==="COMPLETED" && matched ? "matched" : data.status==="VOIDED" && reversed ? "reversed" : "review",

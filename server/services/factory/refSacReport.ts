@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Request } from "express";
-import { factorySettings } from "@shared/schema";
+import { factorySettings, factoryUserProfiles } from "@shared/schema";
 import type { RefSacReportFilters, RefSacStockReport } from "@shared/factoryRefSacReports";
 import { db } from "../../db";
 import { HttpError } from "../../lib/httpError";
@@ -21,11 +21,13 @@ export async function loadRefSacReport(req: Request, filters: RefSacReportFilter
   return db.transaction(async tx => {
     const [settings] = await tx.select({ hideSellingPrice:factorySettings.hideSellingPrice })
       .from(factorySettings).where(eq(factorySettings.companyId,context.companyId)).limit(1);
+    const [profile] = await tx.select({hideAllCosts:factoryUserProfiles.hideAllCosts})
+      .from(factoryUserProfiles).where(and(eq(factoryUserProfiles.companyId,context.companyId),eq(factoryUserProfiles.userId,context.userId))).limit(1);
     // Explicitly enforce price visibility on the server, not just CSS. Use
     // canonical scoped hidden fields and fail closed on unavailable access.
     const hidden = ["inventory_sell_price","inventory_sell_value","hide_export_selling_price","hide_all_costs"];
     const priceVisible = filters.includeSellPrice!=="0" && !settings?.hideSellingPrice &&
-      !hidden.some(key=>access.hiddenTabs.includes(key)) && !context.posViewOnly;
+      !hidden.some(key=>access.hiddenTabs.includes(key)) && !profile?.hideAllCosts && !context.posViewOnly;
     const stock = await loadRefSacStockRows(tx,context.companyId,scope,priceVisible);
     const sales = includeSales ? await loadRefSacSales(tx,context.companyId,scope,priceVisible) :
       { sales:[],salesSummary:null,salesExcludedByContainer:false };
