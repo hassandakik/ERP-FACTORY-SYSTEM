@@ -60,7 +60,7 @@ export function useRetailPOSSaleMutations({
     // approves uses the fresh token instead of the state value from this render.
     mutationFn: async (options?: { approvalToken?: string | null }) => {
       if (!selectedLocation?.id || !cart.length) throw new Error("Select a location and add at least one item");
-      if (!preview || previewQuery.isFetching) throw previewQuery.error ?? new Error("Wait for the sale total to be calculated");
+      if (!preview || previewQuery.isFetching || previewQuery.isError) throw previewQuery.error ?? new Error("Wait for the sale total to be calculated");
       if (!payment) throw new Error("Select a valid cash, bank or customer account");
       if (payment.method === "credit" && !customer?.id) throw new Error("Select a customer for this credit sale");
       const payments = [payment];
