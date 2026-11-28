@@ -35,7 +35,7 @@ import {
 } from "@shared/schema";
 
 import type { DbTransaction } from "../../../db";
-import { moneyString, toMoney, type MoneyInput } from "../../../lib/money";
+import { moneyString, sumMoney, toMoney, type MoneyInput } from "../../../lib/money";
 import { syncFactoryInvoiceTx } from "../../../services/accounting/perpetualInventory/factoryInvoice";
 import {
   editPostedFactoryVoucherTx,
@@ -43,6 +43,21 @@ import {
 } from "../../../services/factory/factoryVoucherCorrection";
 import { normFactoryEntry } from "../../../services/factory/factoryVoucherEntryAmounts";
 import { postFactoryVoucherTx } from "../../../services/factory/factoryVoucherPosting";
+
+/** Charge-only changes must never rebuild finalized goods lines using today's proforma rates.
+ * The caller holds the order lock; the journal and charge voucher sync remain in the same transaction.
+ */
+export async function recalculateFinalizedOrderChargesTx(tx: DbTransaction, order: typeof customerOrders.$inferSelect) {
+  const charges = await tx.select().from(customerOrderCharges).where(eq(customerOrderCharges.orderId, order.id));
+  const freight = sumMoney(charges.filter((c) => c.chargeType === "FREIGHT").map((c) => c.amount));
+  const other = sumMoney(charges.filter((c) => c.chargeType !== "FREIGHT").map((c) => c.amount));
+  await tx.update(customerOrders).set({
+    freightAmount: moneyString(freight),
+    otherChargesTotal: moneyString(other),
+    grandTotal: moneyString(toMoney(order.subtotalBales).plus(freight).plus(other)),
+    updatedAt: new Date(),
+  }).where(and(eq(customerOrders.id, order.id), eq(customerOrders.companyId, order.companyId)));
+}
 
 export const ORDER_CHARGE_SOURCE = "factory-order-charge";
 
