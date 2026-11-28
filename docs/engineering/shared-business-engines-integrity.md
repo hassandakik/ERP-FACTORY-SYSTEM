@@ -150,3 +150,8 @@ for account classification. Live and Excel retain payroll memo inclusion;
 the dated profile retains its existing omission. Supplier-partner customer
 exclusion and customer-ledger deduplication remain explicit. The canonical
 adoption audit requires the new policy edge from all three report callers.
+
+The manual accounting and convergence panels also reuse a common scoped
+read-only check component for request state, result metrics, discrepancy rows
+and downloads. Their individual labels and evidence projections remain
+separate; a language switch does not rerun the reconciliation.
