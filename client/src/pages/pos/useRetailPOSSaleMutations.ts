@@ -1,5 +1,6 @@
 // Extracted from ./useRetailPOSState.ts
 import { useMutation } from "@tanstack/react-query";
+import { retailCartWithinStock } from "./useRetailCartState";
 import { apiRequest } from "@/lib/queryClient";
 import { requestRetailDiscountApproval } from "./retailWave2Api";
 import { makeKey, type RetailSale } from "./retailPosTypes";
@@ -58,6 +59,7 @@ export function useRetailPOSSaleMutations({
     // approves uses the fresh token instead of the state value from this render.
     mutationFn: async (options?: { approvalToken?: string | null }) => {
       if (!selectedLocation?.id || !cart.length) throw new Error("Select a location and add at least one item");
+      if (!retailCartWithinStock(cart)) throw new Error("Insufficient stock. Reduce the quantity in the cart.");
       if (!preview) throw previewQuery.error ?? new Error();
       const fingerprint = JSON.stringify({
         locationId: selectedLocation.id,
@@ -126,6 +128,7 @@ export function useRetailPOSSaleMutations({
         toast({ title: "Manager approval required", description: error.message });
         return;
       }
+      if (status === 409 && error.message.includes("Insufficient stock")) void refreshRetailPos();
       toast({ title: "Sale failed", description: error.message, variant: "destructive" });
       focusScan();
     },
