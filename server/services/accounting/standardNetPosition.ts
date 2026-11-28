@@ -60,18 +60,14 @@ function selectStandardNetPositionAccounts({
   customerLedgerIds,
   report,
 }: Pick<StandardNetPositionInput, "companyId" | "companyAccounts" | "customerLedgerIds" | "report">): AccountLike[] {
-  return companyAccounts
-    .filter(
-      (a) =>
-        a.subType !== "sp_stock" &&
-        a.subType !== "sp_cost_clearing" &&
-        (report !== "excel" || !(a.accountType === "Liability" && a.name?.startsWith("Insurance")))
-    )
-    .filter(
-      (a) =>
-        !customerLedgerIds.has(a.id) &&
-        (report === "excel" || !isExcludedFromCompany12ManagementReports(companyId, a))
-    );
+  const selected = companyAccounts.filter((a) => {
+    if (a.subType === "sp_stock" || a.subType === "sp_cost_clearing") return false;
+    return report !== "excel" || !(a.accountType === "Liability" && a.name?.startsWith("Insurance"));
+  });
+  return selected.filter((a) => {
+    if (customerLedgerIds.has(a.id)) return false;
+    return report === "excel" || !isExcludedFromCompany12ManagementReports(companyId, a);
+  });
 }
 
 /**
