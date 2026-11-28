@@ -11014,6 +11014,38 @@
         }
       ],
       "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."
+    },
+    {
+      "id": "930c349ffa97ea630a75",
+      "path": "migrations/0024_offline_factory_replay_row_lock.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "format('SELECT to_jsonb(t) FROM public.%I t WHERE %s FOR UPDATE', p_table, cond) INTO result",
+          "source": "p_table: table names from a validated factory.request.v1 envelope (^[a-z][a-z0-9_]{0,62}$), resolved with to_regclass first; cond: string_agg(format('t.%I::text = %L', k, p_key ->> k), ' AND ') over the key object.",
+          "validation": "The table is quoted with %I; in cond every column is quoted with %I and every value with %L, so the %s only carries that quoted condition. Reads (and row-locks) one row; SECURITY INVOKER."
+        }
+      ],
+      "reason": "Reads and locks one row for the offline factory replay's changed-row check (migration 0024); identifiers %I-quoted, values %L-quoted.",
+      "userControlled": "no"
+    },
+    {
+      "id": "2fbeb68223f27c9b53c6",
+      "path": "tests/helpers/pcFactoryHarness.ts",
+      "kind": "indirect-query-text",
+      "context": "createPcFactoryHarness.query",
+      "classification": "test-fixture",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "The PC local read-only guard (server/offline/pcLocal/localReadOnlyGuard.ts) passes its own static statements to this connection adapter.",
+          "validation": "Pass-through adapter to the disposable PC database; every statement and value comes from the guard's static SQL."
+        }
+      ],
+      "reason": "Test-only adapter handing the PC guard a connection to the disposable PC database (Phase E test harness).",
+      "userControlled": "no"
     }
   ]
 }
