@@ -11,7 +11,7 @@ export function useRetailPOSSetup({
   selectedLocation,
   setSelectedLocation,
   setCart,
-  setPayments,
+  setSettlementAccount,
   setNotes,
   setScanText,
   setSearch,
@@ -28,7 +28,7 @@ export function useRetailPOSSetup({
   | "selectedLocation"
   | "setSelectedLocation"
   | "setCart"
-  | "setPayments"
+  | "setSettlementAccount"
   | "setNotes"
   | "setScanText"
   | "setSearch"
@@ -81,7 +81,7 @@ export function useRetailPOSSetup({
 
   useEffect(() => {
     setCart([]);
-    setPayments([{ method: "cash", amount: 0, tenderedAmount: null }]);
+    setSettlementAccount("");
     setNotes("");
     setScanText("");
     setSearch("");
@@ -101,7 +101,7 @@ export function useRetailPOSSetup({
     setLastScan,
     setLastSale,
     setReturnDialogOpen,
-    setPayments,
+    setSettlementAccount,
     setCustomer,
     setAdjustLine,
     setApprovalToken,
