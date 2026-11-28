@@ -7,11 +7,11 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, desc, gte, lte, inArray } from "drizzle-orm";
-import { factoryWorkers, factoryPayrolls, factoryWorkerAdvances, factoryAttendance } from "@shared/schema";
+import { factoryWorkers, factoryPayrolls, factoryWorkerAdvances, factoryWorkerDeductions, factoryAttendance } from "@shared/schema";
 import type Decimal from "decimal.js";
-import { MoneyDecimal, toMoney, type MoneyInput } from "../../../lib/money";
+import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getFactoryCompanyId } from "./_helpers";
-import { exactMonthlyPay } from "./workerPayAmounts";
+import { computeWorkerPayAmounts } from "./workerPayAmounts";
 
 export function registerWorkerAmountDueRoutes(app: Express) {
   // GET /api/factory/workers/amount-due
@@ -23,10 +23,6 @@ export function registerWorkerAmountDueRoutes(app: Express) {
       const todayStr = getClientDate(req);
       const today = new Date(todayStr + "T00:00:00");
       const pad = (n: number) => String(n).padStart(2, "0");
-      const getDIM = (dateStr: string) => {
-        const date = new Date(dateStr + "T00:00:00");
-        return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-      };
 
       const workers = await db
         .select({
@@ -34,6 +30,9 @@ export function registerWorkerAmountDueRoutes(app: Express) {
           baseSalary: factoryWorkers.baseSalary,
           transportAllowance: factoryWorkers.transportAllowance,
           salaryType: factoryWorkers.salaryType,
+          payFrequency: factoryWorkers.payFrequency,
+          weeklySalary: factoryWorkers.weeklySalary,
+          biWeeklySalary: factoryWorkers.biWeeklySalary,
         })
         .from(factoryWorkers)
         .where(and(eq(factoryWorkers.companyId, companyId), eq(factoryWorkers.active, true)));
@@ -87,8 +86,24 @@ export function registerWorkerAmountDueRoutes(app: Express) {
           (advanceTotals.get(advance.workerId) ?? new MoneyDecimal(0)).plus(toMoney(advance.remaining))
         );
       }
-      const advanceMap: Record<number, number> = {};
-      for (const [workerId, total] of advanceTotals) advanceMap[workerId] = total.toNumber();
+      // Match Run Payroll: all unapplied one-time deductions, not just deductions dated in this period.
+      const deductionRows = await db
+        .select({ workerId: factoryWorkerDeductions.workerId, amount: factoryWorkerDeductions.amount })
+        .from(factoryWorkerDeductions)
+        .where(
+          and(
+            eq(factoryWorkerDeductions.companyId, companyId),
+            inArray(factoryWorkerDeductions.workerId, workerIds),
+            eq(factoryWorkerDeductions.applied, false)
+          )
+        );
+      const deductionTotals = new Map<number, Decimal>();
+      for (const deduction of deductionRows) {
+        deductionTotals.set(
+          deduction.workerId,
+          (deductionTotals.get(deduction.workerId) ?? new MoneyDecimal(0)).plus(toMoney(deduction.amount))
+        );
+      }
 
       const attendanceRows = await db
         .select({
@@ -105,16 +120,15 @@ export function registerWorkerAmountDueRoutes(app: Express) {
             lte(factoryAttendance.attendanceDate, todayStr)
           )
         );
-      const attendanceByWorker: Record<number, Array<{ date: string; status: string }>> = {};
+      const attendanceByWorker: Record<number, Array<{ date: string; status: string | null }>> = {};
       for (const attendance of attendanceRows) {
         if (!attendanceByWorker[attendance.workerId]) attendanceByWorker[attendance.workerId] = [];
         attendanceByWorker[attendance.workerId].push({
           date: attendance.attendanceDate,
-          status: attendance.status ?? "Present",
+          status: attendance.status,
         });
       }
 
-      const round2 = (n: MoneyInput) => toMoney(n).toDecimalPlaces(2).toNumber();
       const result: Record<
         number,
         {
@@ -123,7 +137,9 @@ export function registerWorkerAmountDueRoutes(app: Express) {
           base: number;
           transport: number;
           absenceDays: number;
-          absenceDeducted: number;
+          presentDays: number;
+          attendanceRecorded: boolean;
+          pendingDeductions: number;
           advanceDeducted: number;
           net: number;
           lastPaidThrough: string | null;
@@ -131,8 +147,6 @@ export function registerWorkerAmountDueRoutes(app: Express) {
       > = {};
 
       for (const worker of workers) {
-        const baseSal = toMoney(worker.baseSalary);
-        const transport = toMoney(worker.transportAllowance);
         const periodStart = periodStarts[worker.id];
         if (periodStart > todayStr) {
           result[worker.id] = {
@@ -141,7 +155,9 @@ export function registerWorkerAmountDueRoutes(app: Express) {
             base: 0,
             transport: 0,
             absenceDays: 0,
-            absenceDeducted: 0,
+            presentDays: 0,
+            attendanceRecorded: false,
+            pendingDeductions: 0,
             advanceDeducted: 0,
             net: 0,
             lastPaidThrough: lastPaidEnd[worker.id] || null,
@@ -149,41 +165,40 @@ export function registerWorkerAmountDueRoutes(app: Express) {
           continue;
         }
 
-        const grossBase = exactMonthlyPay(baseSal, periodStart, todayStr);
-        const grossTransport = exactMonthlyPay(transport, periodStart, todayStr);
-        let absenceDays = 0;
-        let absDeductBase: Decimal = new MoneyDecimal(0);
-        let absDeductTransport: Decimal = new MoneyDecimal(0);
-        for (const attendance of attendanceByWorker[worker.id] ?? []) {
-          if (attendance.date < periodStart || attendance.date > todayStr) continue;
-          const dim = getDIM(attendance.date);
-          if (attendance.status === "Absent") {
-            absenceDays += 1;
-            absDeductBase = absDeductBase.plus(baseSal.div(dim));
-            absDeductTransport = absDeductTransport.plus(transport.div(dim));
-          } else if (attendance.status === "Half Day") {
-            absenceDays += 0.5;
-            absDeductBase = absDeductBase.plus(baseSal.div(dim).times(0.5));
-            absDeductTransport = absDeductTransport.plus(transport.div(dim).times(0.5));
-          }
-        }
-
+        // Use the exact same inputs and cent rounding as the default payroll
+        // preview, for this worker's unpaid period through today.
+        const attendance = (attendanceByWorker[worker.id] ?? []).filter(
+          (row) => row.date >= periodStart && row.date <= todayStr
+        );
+        const days = Math.floor((new Date(todayStr).getTime() - new Date(periodStart).getTime()) / 86_400_000) + 1;
         const zero = new MoneyDecimal(0);
-        const base = MoneyDecimal.max(zero, grossBase.minus(absDeductBase));
-        const transportDue = MoneyDecimal.max(zero, grossTransport.minus(absDeductTransport));
-        const absenceDeducted = absDeductBase.plus(absDeductTransport);
-        const advanceBalance = toMoney(advanceMap[worker.id]);
-        const advanceDeducted = MoneyDecimal.min(advanceBalance, base.plus(transportDue));
-        const net = MoneyDecimal.max(zero, base.plus(transportDue).minus(advanceDeducted));
+        const pay = computeWorkerPayAmounts({
+          worker,
+          days,
+          periodStart,
+          periodEnd: todayStr,
+          attendance,
+          bonus: zero,
+          transportOverride: null,
+          advanceBalance: advanceTotals.get(worker.id) ?? zero,
+          advanceOverride: null,
+          pendingDeductions: deductionTotals.get(worker.id) ?? zero,
+        });
+        const absenceDays = attendance.reduce(
+          (sum, row) => sum + (row.status === "Absent" ? 1 : row.status === "Half Day" ? 0.5 : 0),
+          0
+        );
         result[worker.id] = {
           periodStart,
           periodEnd: todayStr,
-          base: round2(base),
-          transport: round2(transportDue),
+          base: pay.base.toNumber(),
+          transport: pay.transport.toNumber(),
           absenceDays,
-          absenceDeducted: round2(absenceDeducted),
-          advanceDeducted: round2(advanceDeducted),
-          net: round2(net),
+          presentDays: pay.presentDays,
+          attendanceRecorded: attendance.length > 0,
+          pendingDeductions: pay.pendingDeductions.toNumber(),
+          advanceDeducted: pay.advanceDeduction.toNumber(),
+          net: pay.net.toNumber(),
           lastPaidThrough: lastPaidEnd[worker.id] || null,
         };
       }
