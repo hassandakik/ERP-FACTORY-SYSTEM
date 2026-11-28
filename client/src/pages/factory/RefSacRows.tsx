@@ -1,0 +1,82 @@
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { refSacPriceBody, refSacVoidBody, type RefSacPage, type RefSacPrice, type RefSacRow, type RefSacVoid } from "@shared/factoryRefSacContracts";
+
+type Props = {
+  companyId: number;
+  data: RefSacPage;
+  canManage: boolean;
+  pending: boolean;
+  onPrice: (id: number, body: RefSacPrice) => Promise<void>;
+  onVoid: (id: number, body: RefSacVoid) => Promise<void>;
+};
+
+export function RefSacRows({ companyId, data, canManage, pending, onPrice, onVoid }: Props) {
+  const [action, setAction] = useState<{ row: RefSacRow; mode: "price" | "void" } | null>(null);
+  const [value, setValue] = useState("");
+  const [error, setError] = useState("");
+  const start = (row: RefSacRow, mode: "price" | "void") => {
+    setAction({ row, mode });
+    setValue(mode === "price" ? row.sellingPrice : "");
+    setError("");
+  };
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!action || pending || !canManage) return;
+    setError("");
+    try {
+      if (action.mode === "price") {
+        const body = refSacPriceBody.parse({ expectedCompanyId: companyId, sellingPrice: value, expectedSellingPrice: action.row.sellingPrice });
+        await onPrice(action.row.id, body);
+      } else {
+        const body = refSacVoidBody.parse({ expectedCompanyId: companyId, reason: value });
+        await onVoid(action.row.id, body);
+      }
+      setAction(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update REF SAC.");
+    }
+  }
+
+  return (
+    <section className="space-y-3" aria-label="Generated REF SACs">
+      <h3 className="font-semibold">Generated sacks</h3>
+      {canManage && action && (
+        <form onSubmit={(event) => void submit(event)} className="space-y-3 rounded-lg border p-3">
+          <h4 className="font-medium">{action.mode === "price" ? "Edit selling price" : "Void sack"} — {action.row.referenceNumber}</h4>
+          {action.mode === "void" && <p className="text-sm text-muted-foreground">This returns {action.row.weightKg} kg to the master bale. The reference stays in history and cannot be reused.</p>}
+          <div className="space-y-1">
+            <Label htmlFor="ref-sac-action-value">{action.mode === "price" ? "New selling price (" + action.row.currencyCode + ")" : "Reason for voiding"}</Label>
+            <Input id="ref-sac-action-value" className="h-11 text-base" required disabled={pending} maxLength={action.mode === "void" ? 500 : 21} inputMode={action.mode === "price" ? "decimal" : "text"} value={value} onChange={(event) => setValue(event.target.value)} />
+          </div>
+          {error && <p role="alert" className="break-words text-sm text-destructive">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" className="min-h-11" variant={action.mode === "void" ? "destructive" : "default"} disabled={pending}>{action.mode === "price" ? "Save price" : "Confirm void and restore kg"}</Button>
+            <Button type="button" className="min-h-11" variant="outline" disabled={pending} onClick={() => setAction(null)}>Cancel</Button>
+          </div>
+        </form>
+      )}
+      <Table mobileLayout="cards" scrollLabel="REF SAC stock and history">
+        <TableHeader><TableRow>{["Reference", "KG", "Selling price", "Status", ...(canManage ? ["Actions"] : [])].map((title) => <TableHead key={title}>{title}</TableHead>)}</TableRow></TableHeader>
+        <TableBody>
+          {data.rows.map((row) => (
+            <TableRow key={row.id}>
+              <TableCell className="font-medium">{row.referenceNumber}</TableCell>
+              <TableCell>{row.weightKg}</TableCell>
+              <TableCell>{row.currencyCode === "USD" ? "$" + row.sellingPrice : row.sellingPrice + " " + row.currencyCode}</TableCell>
+              <TableCell>{row.voidedAt ? "Voided" : "Available"}</TableCell>
+              {canManage && <TableCell>{!row.voidedAt && <div className="flex flex-wrap gap-2">
+                <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "price")}>Edit price</Button>
+                <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "void")}>Void</Button>
+              </div>}</TableCell>}
+            </TableRow>
+          ))}
+          {data.rows.length === 0 && <TableRow><TableCell colSpan={canManage ? 5 : 4} className="py-8 text-center text-muted-foreground">No REF SACs generated yet.</TableCell></TableRow>}
+        </TableBody>
+      </Table>
+    </section>
+  );
+}

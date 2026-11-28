@@ -96,6 +96,16 @@ test("master bale and REF SAC weight, identity, tenant and concurrent allocation
     );
     assert.equal(balance.remaining, "0.000");
 
+    // A multi-row insert is an all-or-nothing allocation, not one commit per sack.
+    const { rows: [batch] } = await client.query(masterSql, [...a,"100"]);
+    const batchSql = "INSERT INTO factory_ref_sacs (company_id,master_bale_id,weight_kg,selling_price,created_by) VALUES ($1,$2,$3,$4,'test'),($1,$2,$5,$6,'test') RETURNING reference_number";
+    await reject(client, batchSql, [a[0],batch.id,"60","10","41","20"], "23514");
+    assert.equal((await client.query("SELECT id FROM factory_ref_sacs WHERE master_bale_id=$1", [batch.id])).rowCount, 0);
+    const batchResult = await client.query(batchSql, [a[0],batch.id,"60.125","10","39.875","20"]);
+    assert.equal(batchResult.rowCount, 2);
+    assert.notEqual(batchResult.rows[0].reference_number, batchResult.rows[1].reference_number);
+    await reject(client, sackSql, [a[0],batch.id,"0.001","1"], "23514");
+
     const { rows: [race] } = await client.query(masterSql, [...a,"100"]);
     const other = await connect();
     await Promise.all([client.query("SET statement_timeout='10s'"), other.query("SET statement_timeout='10s'")]);

@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import FactoryRefSacPanel from "./FactoryRefSacPanel";
 import { masterBaleCreateBody, masterBaleEditBody, type MasterBaleOptions, type MasterBalePage, type MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 
 const endpoint = "/api/factory/master-bales";
@@ -16,6 +17,7 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
   const queryClient = useQueryClient();
   const [form, setForm] = useState(initialForm);
   const [editing, setEditing] = useState<MasterBaleRow | null>(null);
+  const [selectedMaster, setSelectedMaster] = useState<MasterBaleRow | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
@@ -85,6 +87,9 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
     event.preventDefault();
     if (canManage && !mutation.isPending) mutation.mutate();
   };
+  if (selectedMaster) {
+    return <FactoryRefSacPanel key={selectedMaster.id} companyId={companyId} master={selectedMaster} canManage={canManage} onClose={() => { setSelectedMaster(null); void list.refetch(); }} />;
+  }
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-master-bales">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -152,7 +157,7 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       ) : (
         <>
           <Table mobileLayout="cards" scrollLabel="Master bale inventory">
-            <TableHeader><TableRow>{["Reference", "Product", "Location", "Date", "Original kg", "Allocated kg", "Remaining kg", "Sacks", "Status", "Notes", ...(canManage ? ["Actions"] : [])].map((header) => <TableHead key={header}>{header}</TableHead>)}</TableRow></TableHeader>
+            <TableHeader><TableRow>{["Reference", "Product", "Location", "Date", "Original kg", "Allocated kg", "Remaining kg", "Sacks", "Status", "Notes", "Actions"].map((header) => <TableHead key={header}>{header}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
               {list.data.rows.map((row) => <TableRow key={row.id}>
                 <TableCell className="font-medium">{row.referenceNumber}</TableCell>
@@ -162,9 +167,9 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
                 <TableCell className="font-semibold">{row.remainingWeightKg}</TableCell><TableCell>{row.sackCount}</TableCell>
                 <TableCell>{Number(row.remainingWeightKg) === 0 ? "Fully allocated" : Number(row.allocatedWeightKg) > 0 ? "In progress" : "Available"}</TableCell>
                 <TableCell className="max-w-56 whitespace-normal break-words">{row.notes || "—"}</TableCell>
-                {canManage && <TableCell><Button variant="outline" className="min-h-11" disabled={mutation.isPending} onClick={() => startEdit(row)}>Edit details</Button></TableCell>}
+                <TableCell><div className="flex flex-wrap gap-2"><Button className="min-h-11" disabled={mutation.isPending} onClick={() => setSelectedMaster(row)}>REF SACs</Button>{canManage && <Button variant="outline" className="min-h-11" disabled={mutation.isPending} onClick={() => startEdit(row)}>Edit details</Button>}</div></TableCell>
               </TableRow>)}
-              {list.data.rows.length === 0 && <TableRow><TableCell colSpan={canManage ? 11 : 10} className="py-8 text-center text-muted-foreground">No master bales found.</TableCell></TableRow>}
+              {list.data.rows.length === 0 && <TableRow><TableCell colSpan={11} className="py-8 text-center text-muted-foreground">No master bales found.</TableCell></TableRow>}
             </TableBody>
           </Table>
           <div className="flex items-center justify-between gap-2">
