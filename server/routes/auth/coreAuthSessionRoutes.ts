@@ -33,6 +33,9 @@ export function registerCoreAuthSessionRoutes(app: Express) {
   app.post("/api/auth/logout", validateRequest(logoutInput), (req, res) => {
     const sessionId = req.sessionID;
     res.setHeader("Cache-Control", "no-store");
+    // Purge this origin’s browser HTTP cache on explicit logout. Media still
+    // requires server authorization on reuse even if the browser ignores this.
+    res.setHeader("Clear-Site-Data", '"cache"');
 
     req.session.destroy((error) => {
       if (error) {
