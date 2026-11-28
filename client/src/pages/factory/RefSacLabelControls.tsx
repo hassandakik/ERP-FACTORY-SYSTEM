@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MAX_REF_SAC_LABELS, type RefSacLabelLayout } from "@shared/factoryRefSacLabels";
@@ -19,6 +20,10 @@ type Props = {
 export function RefSacLabelControls({ printing, selected, latest, visible, availableCount, disabled, onSelectVisible, onClearSelection }: Props) {
   const busy = disabled || printing.pending;
   const job = printing.job;
+  const previewRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (job) previewRef.current?.scrollIntoView({ block: "nearest" });
+  }, [job]);
   return (
     <section className="space-y-3 rounded-lg border bg-card p-4" aria-label="REF SAC label printing">
       <div>
@@ -54,7 +59,7 @@ export function RefSacLabelControls({ printing, selected, latest, visible, avail
       {printing.pending && <p role="status">Preparing label job…</p>}
       {printing.message && <p role={printing.error ? "alert" : "status"} className="break-words text-sm">{printing.message}</p>}
       {job && (
-        <div className="space-y-3 rounded-md border p-3">
+        <div ref={previewRef} className="space-y-3 rounded-md border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-medium">Preview — {job.labels.length} label(s)</h4>
             <Button variant="ghost" className="min-h-11" disabled={busy} onClick={printing.clear}>Close preview</Button>
@@ -75,7 +80,7 @@ export function RefSacLabelControls({ printing, selected, latest, visible, avail
           {job.labels.length > 3 && <p className="text-xs text-muted-foreground">Previewing 3 of {job.labels.length} labels. All prepared labels will print.</p>}
           <p className="text-xs text-muted-foreground">Use actual size (100% scale) and turn off print headers and footers. Labels reflect the prepared stock snapshot.</p>
           <div className="flex flex-wrap gap-2">
-            <Button className="min-h-11" disabled={busy} onClick={printing.browserPrint}>Print / Save PDF</Button>
+            <Button className="min-h-11" disabled={busy} onClick={() => void printing.browserPrint()}>Print / Save PDF</Button>
             {job.layout === "sticker" && isZebraMode() && <Button variant="outline" className="min-h-11" disabled={busy} onClick={printing.zebraPrint}>Send to Zebra</Button>}
           </div>
         </div>

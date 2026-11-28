@@ -12,8 +12,9 @@ parent master reference. Selling price is opt-in and is hidden by default.
 Sticker paper uses the existing Factory 3 × 1.97-inch size (203 dpi Zebra:
 609 × 400 dots); A4 arranges ten identical labels per sheet. The preview
 contains up to three examples while printing the whole prepared job. Browser
-printing uses the existing print dialog helper, with embedded server-generated
-SVG images; the existing configured Zebra/QZ Tray connection can send a
+printing uses the existing popup helper with its automatic printing disabled,
+then verifies that every embedded server-generated SVG has decoded before
+opening the print dialog (a missing/failed/timed-out barcode blocks the job); the existing configured Zebra/QZ Tray connection can send a
 dedicated ZPL sticker batch. Browser print is recommended for non-Latin
 catalog names because the Zebra resident font may not support them.
 

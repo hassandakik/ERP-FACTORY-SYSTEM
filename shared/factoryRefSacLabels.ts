@@ -35,7 +35,7 @@ const labelRow = z.strictObject({
     sellingPrice: z.string().regex(/^\d{1,18}(?:\.\d{1,2})?$/),
     currencyCode: z.string().regex(/^[A-Z]{3}$/),
   }).nullable(),
-  barcodeSvg: z.string().min(1).max(50000).refine((svg) => svg.trimStart().startsWith("<svg"), "Invalid barcode artwork"),
+  barcodeSvg: z.string().min(1).max(50000).refine((svg) => svg.trimStart().startsWith("<svg") && svg.trimEnd().endsWith("</svg>"), "Invalid barcode artwork"),
 });
 export const refSacLabelResponse = z.strictObject({
   masterReference: z.string().regex(/^MB-[1-9]\d{0,9}$/),

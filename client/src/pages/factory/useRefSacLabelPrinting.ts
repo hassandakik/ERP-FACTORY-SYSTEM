@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { assertRefSacPrintImagesReady } from "./refSacPrintReadiness";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { refSacLabelRequest, refSacLabelResponse, type RefSacLabelJob, type RefSacLabelLayout, type RefSacLabelSelection } from "@shared/factoryRefSacLabels";
@@ -13,6 +14,8 @@ export function useRefSacLabelPrinting(companyId: number, url: string) {
   const [job, setJob] = useState<RefSacLabelJob | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
+  const [browserPending, setBrowserPending] = useState(false);
+  const browserBusy = useRef(false);
   const prepare = useMutation({
     mutationFn: async (selection: RefSacLabelSelection) => {
       const body = refSacLabelRequest.parse({ ...selection, expectedCompanyId: companyId, layout, includePrice });
@@ -38,13 +41,35 @@ export function useRefSacLabelPrinting(companyId: number, url: string) {
     onSuccess: () => { setError(false); setMessage("Label job sent to the configured Zebra printer."); },
     onError: (err) => { setError(true); setMessage((err instanceof Error ? err.message : "Zebra printing failed.") + " Check the printer before retrying; it may have received the job."); },
   });
-  function browserPrint() {
-    if (!job) return;
-    const opened = printDocument(buildRefSacLabelHtml(job), {
-      features: "width=800,height=720",
-      onBlocked: () => { setError(true); setMessage("Allow pop-ups, then click Print again."); },
-    });
-    if (opened) { setError(false); setMessage("Print dialog opened. Confirm the print job on your device."); }
+  async function browserPrint() {
+    if (!job || browserBusy.current) return;
+    browserBusy.current = true;
+    setBrowserPending(true);
+    let opened: Window | null = null;
+    try {
+      // Reserve the popup synchronously on the actual button click, but do
+      // not use the shared helper's automatic print timeout.
+      opened = printDocument(buildRefSacLabelHtml(job), {
+        print: false,
+        features: "width=800,height=720",
+        onBlocked: () => undefined,
+      });
+      if (!opened) throw new Error("Allow pop-ups, then click Print again.");
+      opened.opener = null;
+      await assertRefSacPrintImagesReady(opened.document, job.labels.length);
+      if (opened.closed) throw new Error("The print window was closed.");
+      opened.focus();
+      opened.print();
+      setError(false);
+      setMessage("Print dialog opened. Confirm the print job on your device.");
+    } catch (err) {
+      if (opened && !opened.closed) opened.close();
+      setError(true);
+      setMessage(err instanceof Error ? err.message : "Unable to print the complete barcode batch.");
+    } finally {
+      browserBusy.current = false;
+      setBrowserPending(false);
+    }
   }
   function clear() {
     setJob(null);
@@ -52,7 +77,7 @@ export function useRefSacLabelPrinting(companyId: number, url: string) {
     setError(false);
   }
   return {
-    layout, includePrice, job, message, error, pending: prepare.isPending || zebra.isPending,
+    layout, includePrice, job, message, error, pending: prepare.isPending || zebra.isPending || browserPending,
     setLayout: (value: RefSacLabelLayout) => { clear(); setLayout(value); },
     setIncludePrice: (value: boolean) => { clear(); setIncludePrice(value); },
     prepare: (selection: RefSacLabelSelection) => prepare.mutate(selection),

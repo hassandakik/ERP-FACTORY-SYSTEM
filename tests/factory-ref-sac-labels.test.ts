@@ -3,6 +3,7 @@ import type { Request } from "express";
 import { MAX_REF_SAC_LABELS, refSacLabelRequest, refSacLabelResponse, type RefSacLabelJob } from "../shared/factoryRefSacLabels";
 import { buildRefSacLabelHtml, barcodeDataUrl, formatRefSacWeight } from "../client/src/pages/factory/refSacLabelHtml";
 import { buildRefSacZpl, refSacZplField } from "../client/src/pages/factory/refSacLabelZpl";
+import { assertRefSacPrintImagesReady } from "../client/src/pages/factory/refSacPrintReadiness";
 import { resolveFactoryBackendAccessRequirement } from "../server/middleware/factoryBackendAccessBoundary";
 
 const base = { expectedCompanyId: 1, layout: "sticker", includePrice: false } as const;
@@ -58,6 +59,14 @@ describe("Dedicated REF SAC labels", () => {
     expect(zpl.match(/\^XZ/g)).toHaveLength(1);
     expect(zpl).not.toContain("~JA");
     expect(() => buildRefSacZpl({ ...job, layout: "a4" })).toThrow(/sticker/);
+  });
+  it("waits for every barcode and refuses incomplete or empty print documents", async () => {
+    const ready = { decode: async () => undefined, naturalWidth: 200, naturalHeight: 80 };
+    const doc = (images: unknown[]) => ({ querySelectorAll: () => images }) as unknown as Pick<Document, "querySelectorAll">;
+    await expect(assertRefSacPrintImagesReady(doc([ready, ready]), 2)).resolves.toBeUndefined();
+    await expect(assertRefSacPrintImagesReady(doc([ready]), 2)).rejects.toThrow(/all prepared/);
+    await expect(assertRefSacPrintImagesReady(doc([{ ...ready, naturalWidth: 0 }]), 1)).rejects.toThrow(/empty/);
+    await expect(assertRefSacPrintImagesReady(doc([{ ...ready, decode: async () => { throw new Error("bad image"); } }]), 1)).rejects.toThrow("bad image");
   });
   it("uses the existing factory Bale Explorer permission boundary", () => {
     const path = "/master-bales/7/ref-sacs/labels";
