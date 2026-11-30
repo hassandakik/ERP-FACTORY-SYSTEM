@@ -9,6 +9,7 @@ import Decimal from "decimal.js";
 import { sumMoney, toMoney } from "../../lib/money";
 import { maybeRunAutoTransfer, type RentalModule } from "../../routes/rental/shared";
 import { approvedLegacyNonCashBillingAdjustment } from "./rentalPaymentAllocationService";
+import { approvedDetachedHadiSourcePayment, inheritedRentalStatementPayment } from "./hadiRentalUnlinkPolicy";
 import { shouldRunRentalAutoTransfer } from "./rentalCashboxPolicy";
 import { appendRentalTenantName } from "./rentalVoucherTenantDescription";
 import { isValidRentalBusinessDate } from "./rentalPaymentClassification";
@@ -140,10 +141,10 @@ export async function postScheduledGroup(
       FROM property_payments p
       LEFT JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
         AND v.deleted_at IS NULL AND v.optional=FALSE
-      WHERE p.company_id=${companyId} AND p.module=${module}
+      WHERE p.company_id=${companyId} AND (p.module=${module} OR (${module}='PROPERTIES' AND (${approvedDetachedHadiSourcePayment})))
         AND p.contract_id=${contract.id}
-        AND p.posting_status='POSTED'
-        AND (v.id IS NOT NULL OR (${approvedLegacyNonCashBillingAdjustment}))
+        AND ((p.posting_status='POSTED' AND (v.id IS NOT NULL OR (${approvedLegacyNonCashBillingAdjustment}) OR (${approvedDetachedHadiSourcePayment})))
+          OR (${inheritedRentalStatementPayment}))
         AND p.ledger_row_id IN (${sql.join(
           monthIds.map((id) => sql`${id}`),
           sql`, `
