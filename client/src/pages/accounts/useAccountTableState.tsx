@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import type { Account } from "./accountTypes";
+import { sumAccountGroupDisplayUsd } from "./accountGroupDisplayUsd";
 import type { AccountDisplayLayout } from "./DisplayAccountGroups";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 
@@ -105,12 +106,7 @@ export function useAccountTableState(
           .map((n) => accountByKey.get(n.key))
           .filter((a): a is Account => !!a);
         for (const member of members) groupedLedger.add(`ledger:${member.accountId}`);
-        const signedTotal = members.reduce(
-          (sum, a) =>
-            sum +
-            (a.balanceSide === "Cr" ? -Math.abs(a.balance) : a.balanceSide === "Dr" ? Math.abs(a.balance) : a.balance),
-          0
-        );
+        const signedTotal = sumAccountGroupDisplayUsd(members);
         result.push({
           id: `display:${node.key}`,
           accountId: virtualId,
