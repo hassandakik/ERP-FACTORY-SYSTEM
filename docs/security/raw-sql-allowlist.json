@@ -11085,7 +11085,7 @@
       "reason": "Own-only visibility for non-elevated roles interpolates only the `$n` placeholder for the session user id; the id is a bound parameter, never SQL text."
     },
     {
-      "id": "12e83ccb8b9cccfc8159",
+      "id": "a81cee92b4dd0a3e228b",
       "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
@@ -11096,6 +11096,11 @@
           "expression": "date",
           "source": "server/routes/factory/factoryProductionDaybookProjection.ts:35 productionBaleDateSql(\"b\") from server/services/factory/productionBaleScope.ts:11-13",
           "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+        },
+        {
+          "expression": "productionBalePriceSql(\"b\", \"p\")",
+          "source": "server/services/factory/productionBaleScope.ts productionBalePriceSql(bale, product)",
+          "validation": "both aliases are literal-typed (BaleAlias \"b\" | \"fb\", ProductAlias \"p\" | \"fbp\") and called only with string literals; returns fixed COALESCE/subquery text with no request data"
         },
         {
           "expression": "conditions.join(\" AND \")",
@@ -11113,7 +11118,7 @@
           "validation": "userParam is a bind() `$n` placeholder for the session user id; no request text is interpolated"
         }
       ],
-      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind(). The article-code price fallback is a fixed LATERAL subquery over the same bale alias; it adds no interpolation."
+      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind()."
     },
     {
       "id": "fbfec936b76918957e29",
@@ -11417,6 +11422,27 @@
         }
       ],
       "reason": "Fixture helper executing drizzle sql`` objects; the tag parameterises values, no string SQL is assembled."
+    },
+    {
+      "id": "025a810304db1aa88a94",
+      "path": "server/services/factory/productionBaleScope.ts",
+      "kind": "assembled-sql-text",
+      "context": "productionBalePriceSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "product",
+          "source": "productionBalePriceSql parameter typed ProductAlias = \"p\" | \"fbp\"",
+          "validation": "TypeScript literal union; callers pass string literals only"
+        },
+        {
+          "expression": "bale",
+          "source": "productionBalePriceSql parameter typed BaleAlias = \"b\" | \"fb\"",
+          "validation": "TypeScript literal union; callers pass string literals only"
+        }
+      ],
+      "reason": "Builds a fixed price expression from two code-owned table aliases; no request value is interpolated."
     }
   ]
 }

@@ -1,4 +1,8 @@
-import { productionBaleDateSql, productionBaleEligibleSql } from "../../services/factory/productionBaleScope";
+import {
+  productionBaleDateSql,
+  productionBaleEligibleSql,
+  productionBalePriceSql,
+} from "../../services/factory/productionBaleScope";
 
 interface ProductionDaybookScope {
   companyParam: string;
@@ -55,16 +59,9 @@ export function buildProductionDaybookCtes({
         COALESCE(p.article_code, b.article_code) AS article_code,
         b.weight_kg, b.status, b.finalized_by,
         COALESCE(w.full_name, b.worker_name) AS worker_name,
-        b.created_at, b.erp_location_id,
-        COALESCE(NULLIF(p.production_price, 0), ap.production_price, 0) AS price
+        b.created_at, b.erp_location_id, ${productionBalePriceSql("b", "p")} AS price
       FROM factory_bales b
       LEFT JOIN factory_bale_products p ON p.id = b.product_id AND p.company_id = b.company_id
-      -- Bales without a priced product take the price of the product with their article code.
-      LEFT JOIN LATERAL (
-        SELECT a.production_price FROM factory_bale_products a
-        WHERE a.company_id = b.company_id AND a.article_code = b.article_code
-        ORDER BY a.id DESC LIMIT 1
-      ) ap ON COALESCE(p.production_price, 0) = 0 AND b.article_code IS NOT NULL
       LEFT JOIN factory_workers w ON w.id = b.finalized_by AND w.company_id = b.company_id
       WHERE ${conditions.join(" AND ")}
     ),
