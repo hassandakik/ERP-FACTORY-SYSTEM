@@ -1,6 +1,7 @@
 // Extracted from ./useRetailPOSState.ts
 import { useState } from "react";
 import { useRetailCartState } from "./useRetailCartState";
+import { EMPTY_RETAIL_ORDER_DISCOUNT, type RetailOrderDiscountDraft } from "./retailOrderDiscount";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLocation as useLocationContext } from "@/contexts/LocationContext";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +22,8 @@ export function useRetailPOSLocalState() {
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
   const [settlementAccount, setSettlementAccount] = useState("");
   const [customer, setCustomer] = useState<RetailCustomerSummary | null>(null);
+  const [orderDiscount, setOrderDiscount] = useState<RetailOrderDiscountDraft>(EMPTY_RETAIL_ORDER_DISCOUNT);
+  const [orderDiscountOpen, setOrderDiscountOpen] = useState(false);
   const [adjustLine, setAdjustLine] = useState<CartLine | null>(null);
   const [approvalToken, setApprovalToken] = useState<string | null>(null);
   const [approvalRequest, setApprovalRequest] = useState<{
@@ -55,6 +58,10 @@ export function useRetailPOSLocalState() {
     setSettlementAccount,
     customer,
     setCustomer,
+    orderDiscount,
+    setOrderDiscount,
+    orderDiscountOpen,
+    setOrderDiscountOpen,
     adjustLine,
     setAdjustLine,
     approvalToken,
