@@ -76,7 +76,9 @@ export function auditRealtimeWave3(root = repoRoot) {
     /GROUP BY ve\.ledger_account_id/,
     /const accountBalances = new Map<number, \{ debit: number; credit: number \}>\(\)/,
     /loadNetPositionParties\(companyId, \{/,
-    /classifyNetPositionAccounts\(accountsForClassify, accountBalances/,
+    // Retail companies (#3494) classify the same SQL-aggregated balances, minus the
+    // stock accounts valued at cost by readRetailNetPositionStock.
+    /classifyNetPositionAccounts\(\s*(?:retailStock \? accountsForClassify\.filter\(\(a\) => !retailStock\.accountIds\.has\(a\.id\)\) : )?accountsForClassify,\s*accountBalances/,
     /classifyEquityAccounts\(companyAccounts, accountBalances\)/,
   ];
 

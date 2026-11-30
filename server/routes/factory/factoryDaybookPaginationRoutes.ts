@@ -162,19 +162,19 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
               f.meta_json AS "metaJson",
               f.currency_code AS "currencyCode",
               CASE
-                WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL THEN live_voucher.total_amount::text
+                WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL THEN trim_scale(live_voucher.total_amount)::text
                 ELSE f.amount_currency::text
               END AS "amountCurrency",
               CASE
                 WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL
-                  THEN COALESCE(NULLIF(live_voucher.exchange_rate, 0), 1)::text
+                  THEN trim_scale(COALESCE(NULLIF(live_voucher.exchange_rate, 0), 1))::text
                 ELSE f.fx_rate_to_usd::text
               END AS "fxRateToUsd",
               CASE
                 WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL THEN
                   CASE
-                    WHEN live_voucher.currency = 'USD' THEN live_voucher.total_amount::text
-                    ELSE (live_voucher.total_amount * COALESCE(NULLIF(live_voucher.exchange_rate, 0), 1))::text
+                    WHEN COALESCE(live_voucher.currency, 'USD') = 'USD' THEN trim_scale(live_voucher.total_amount)::text
+                    ELSE trim_scale(ROUND(live_voucher.total_amount * COALESCE(NULLIF(live_voucher.exchange_rate, 0), 1), 2))::text
                   END
                 ELSE f.amount_usd::text
               END AS "amountUsd",
