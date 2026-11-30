@@ -82,6 +82,8 @@ export default function FactoryNetPosition() {
         Stock in Hand valued at {valuationMode === "selling" ? "Selling" : "Cost"} · Balance on Table stays at Cost
       </div>
 
+      {data && <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>FX Gain & Loss</Button></div>}
+
       {/* Historical mode banner */}
       {!isToday && (
         <div className="flex items-center gap-2 px-4 py-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-sm">
@@ -158,17 +160,9 @@ export default function FactoryNetPosition() {
           onOpenChange={(open) => {
             if (!open) setFxHistorySide(null);
           }}
-          side={fxHistorySide}
-          amount={
-            (fxHistorySide === "gain" ? data.forUs.accounts : data.onUs.accounts).find(
-              (a) => a.code === (fxHistorySide === "gain" ? "FX_UNREALIZED_GAIN" : "FX_UNREALIZED_LOSS")
-            )?.value ?? 0
-          }
-          sources={
-            (fxHistorySide === "gain" ? data.forUs.accounts : data.onUs.accounts).find(
-              (a) => a.code === (fxHistorySide === "gain" ? "FX_UNREALIZED_GAIN" : "FX_UNREALIZED_LOSS")
-            )?.breakdown
-          }
+          gain={data.forUs.accounts.find((a) => a.code === "FX_UNREALIZED_GAIN")}
+          loss={data.onUs.accounts.find((a) => a.code === "FX_UNREALIZED_LOSS")}
+          historical={displayAsOf !== companyToday}
           scope="factory"
           companyId={data.companyId}
           asOf={displayAsOf}

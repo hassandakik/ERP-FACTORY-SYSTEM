@@ -97,6 +97,8 @@ export default function NetProfitDetails() {
         toDate={toDate}
       />
 
+      {data && <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>FX Gain & Loss</Button></div>}
+
       {/* Only provisional totals need the warning; resolved historical rates are not news. */}
       {data?.currency?.totalsProvisional && (
         <Card className="border-amber-500/40 bg-amber-500/5" data-testid="net-position-currency-context">
@@ -190,17 +192,10 @@ export default function NetProfitDetails() {
           onOpenChange={(open) => {
             if (!open) setFxHistorySide(null);
           }}
-          side={fxHistorySide}
-          amount={
-            (fxHistorySide === "gain" ? data.forUs.accounts : data.onUs.accounts).find(
-              (a) => a.code === (fxHistorySide === "gain" ? "FX_UNREALIZED_GAIN" : "FX_UNREALIZED_LOSS")
-            )?.value ?? 0
-          }
-          sources={
-            (fxHistorySide === "gain" ? data.forUs.accounts : data.onUs.accounts).find(
-              (a) => a.code === (fxHistorySide === "gain" ? "FX_UNREALIZED_GAIN" : "FX_UNREALIZED_LOSS")
-            )?.breakdown
-          }
+          gain={isFiltered ? undefined : data.forUs.accounts.find((a) => a.code === "FX_UNREALIZED_GAIN")}
+          loss={isFiltered ? undefined : data.onUs.accounts.find((a) => a.code === "FX_UNREALIZED_LOSS")}
+          historical={isFiltered}
+          asOf={toDate || undefined}
           scope="erp"
           companyId={selectedCompany?.id}
         />
