@@ -119,7 +119,7 @@ export async function previewRetailSupplierItemDeletion(companyId: number, varia
   return db.transaction(tx => loadDeletionPlan(tx, companyId, variantId));
 }
 
-/** Atomically debit the original supplier, credit the original inventory account,
+/** Atomically reduce the original invoice\'s supplier and inventory lines,
  * remove stock, retain historical evidence, and hide the item from active catalogue/POS. */
 export async function deleteRetailSupplierItem(
   companyId: number, variantId: number, confirmationHash: string,
@@ -145,7 +145,7 @@ export async function deleteRetailSupplierItem(
     });
     await tx.update(retailProductVariants).set({ active: false, updatedAt: new Date() })
       .where(and(eq(retailProductVariants.companyId, companyId), eq(retailProductVariants.id, variantId)));
-    await tx.update(retailStockOperations).set({ metadata: { ...plan, voucherId: revised.voucherId } })
+    await tx.update(retailStockOperations).set({ metadata: { ...plan, voucherId: revised.voucherId, consolidatedIntoOriginal: true } })
       .where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, operation.id)));
     return { ...plan, ...revised };
   });
