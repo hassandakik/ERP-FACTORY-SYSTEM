@@ -851,8 +851,8 @@ describe("Retail transfer Daybook documents", () => {
       voucherType: "Stock Transfer", search: opened.body.voucherNumber, limit: 50,
     });
     expect(daybook.status, daybook.text).toBe(200);
-    expect(daybook.body.items ?? daybook.body.rows ?? daybook.body.data).toEqual(expect.arrayContaining([
-      expect.objectContaining({ retailTransferId: id, voucherType: "Stock Transfer" }),
+    expect(daybook.body.items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ _type: "voucher", data: expect.objectContaining({ retailTransferId: id, voucherType: "Stock Transfer" }) }),
     ]));
     const edited = await agent.patch(url).send({
       expectedRevision: 0, items: [{ variantId: shirtId, quantity: 2 }], notes: "Corrected",
