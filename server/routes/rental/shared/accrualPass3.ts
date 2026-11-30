@@ -8,6 +8,7 @@ import { findOrCreateLedgerAccount } from "./ledger";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { isRentRecognitionHeld } from "../../../services/rental/rentRecognitionHold";
 import { postAccrualPassTx } from "./accrual-posting";
+import { factoryRentPostingPeriods } from "./factoryRentPostingPeriods";
 import type { RentAccrualPostingOptions } from "./accrual-posting";
 import type { loadRentAccrualContext } from "./accrualContext";
 
@@ -148,40 +149,42 @@ export async function rentAccrualPass3({
             "ACCR-RENT-PAY"
           );
 
-          const months = [...new Set(duePrepaid.map((r) => `${String(r.month).padStart(2, "0")}/${r.year}`))].sort();
-          const periodLabel = months.length === 1 ? months[0] : `${months[0]}–${months[months.length - 1]}`;
+          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(duePrepaid, moduleParam, effectiveAsOf)) {
+            const months = [...new Set(periodRows.map((r) => `${String(r.month).padStart(2, "0")}/${r.year}`))].sort();
+            const periodLabel = months.length === 1 ? months[0] : `${months[0]}–${months[months.length - 1]}`;
 
-          // Expense = full expected rent; Cr Prepaid Rent for the part paid in
-          // advance, Cr Accrued Rent Payable for the remainder (partial prepay).
-          const expectedOf = (r: (typeof duePrepaid)[number]) => toMoney(r.expectedAmount).toDecimalPlaces(2);
-          const totalExpected = duePrepaid.reduce((s, r) => s.plus(expectedOf(r)), new MoneyDecimal(0));
-          const totalPaid = duePrepaid.reduce(
-            (s, r) =>
-              s.plus(MoneyDecimal.min(postedPrepaidMap.get(Number(r.id)) ?? new MoneyDecimal(0), expectedOf(r))),
-            new MoneyDecimal(0)
-          );
-          const totalUnpaid = MoneyDecimal.max(0, totalExpected.minus(totalPaid));
+            // Expense = full expected rent; Cr Prepaid Rent for the part paid in
+            // advance, Cr Accrued Rent Payable for the remainder (partial prepay).
+            const expectedOf = (r: (typeof duePrepaid)[number]) => toMoney(r.expectedAmount).toDecimalPlaces(2);
+            const totalExpected = periodRows.reduce((s, r) => s.plus(expectedOf(r)), new MoneyDecimal(0));
+            const totalPaid = periodRows.reduce(
+              (s, r) =>
+                s.plus(MoneyDecimal.min(postedPrepaidMap.get(Number(r.id)) ?? new MoneyDecimal(0), expectedOf(r))),
+              new MoneyDecimal(0)
+            );
+            const totalUnpaid = MoneyDecimal.max(0, totalExpected.minus(totalPaid));
 
-          const vDesc = `Prepaid rent recognized - ${companyId} - ${periodLabel}`;
-          await postAccrualPassTx(tx, {
-            companyId,
-            module: moduleParam,
-            pass: "prepaid-recognition",
-            voucherDate: effectiveAsOf,
-            description: vDesc,
-            currency: batchCurrency,
-            lines: [
-              ...duePrepaid.map((r) => ({
-                ledgerAccountId: expenseId,
-                debit: expectedOf(r),
-                narration: `Prepaid rent recognized - ${unitNameById.get(r.unitId) ?? `unit${r.unitId}`} - ${String(r.month).padStart(2, "0")}/${r.year}`,
-              })),
-              { ledgerAccountId: prepaidId, credit: totalPaid, narration: vDesc },
-              { ledgerAccountId: liabilityId, credit: totalUnpaid, narration: vDesc },
-            ],
-            ledgerRowIds: duePrepaid.map((r) => r.id),
-            options,
-          });
+            const vDesc = `Prepaid rent recognized - ${companyId} - ${periodLabel}`;
+            await postAccrualPassTx(tx, {
+              companyId,
+              module: moduleParam,
+              pass: "prepaid-recognition",
+              voucherDate,
+              description: vDesc,
+              currency: batchCurrency,
+              lines: [
+                ...periodRows.map((r) => ({
+                  ledgerAccountId: expenseId,
+                  debit: expectedOf(r),
+                  narration: `Prepaid rent recognized - ${unitNameById.get(r.unitId) ?? `unit${r.unitId}`} - ${String(r.month).padStart(2, "0")}/${r.year}`,
+                })),
+                { ledgerAccountId: prepaidId, credit: totalPaid, narration: vDesc },
+                { ledgerAccountId: liabilityId, credit: totalUnpaid, narration: vDesc },
+              ],
+              ledgerRowIds: periodRows.map((r) => r.id),
+              options,
+            });
+          }
           totals.accrued += duePrepaid.length;
         });
       }
