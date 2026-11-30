@@ -10,10 +10,10 @@ import { retireVouchersTx } from "../accounting/voucherRetirement";
 import { writeAuditEvent } from "../audit";
 import { savedRetailSupplierPurchaseItems } from "./retailSupplierPurchaseHistory";
 
-export function assertRetailPurchaseRemoval(condition: unknown, message: string): asserts condition {
+export function checkRetailPurchaseRemoval(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error("Original Retail invoice correction refused: " + message);
 }
-const check = assertRetailPurchaseRemoval;
+const check: typeof checkRetailPurchaseRemoval = checkRetailPurchaseRemoval;
 const money = (value: unknown) => new Decimal(String(value ?? 0));
 const cents = (value: Decimal) => value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 
