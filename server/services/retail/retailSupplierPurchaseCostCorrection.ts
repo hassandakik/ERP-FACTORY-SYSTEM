@@ -11,6 +11,7 @@ import { retireVouchersTx } from "../accounting/voucherRetirement";
 import { writeAuditEvent } from "../audit";
 import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
 import { savedRetailSupplierPurchaseItems } from "./retailSupplierPurchaseHistory";
+import { verifyReversedRetailSaleMovementsTx } from "./verifyReversedRetailSaleMovements";
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error("Original Retail purchase correction refused: " + message);
@@ -36,7 +37,9 @@ type Movement = typeof retailStockMovements.$inferSelect;
 type Stock = typeof retailVariantInventory.$inferSelect;
 
 /** Prove that one receipt still owns every unit, even after internal transfers. */
-export function verifyRetailPurchaseStockProvenance(movements: Movement[], stocks: Stock[]) {
+export function verifyRetailPurchaseStockProvenance(
+  movements: Movement[], stocks: Stock[], verifiedSaleMovements: ReadonlySet<number> = new Set()
+) {
   const receipts = movements.filter(row => row.referenceType === "supplier_purchase" && row.movementType === "receive");
   check(receipts.length === 1, "the item must come from exactly one supplier receipt");
   const receipt = receipts[0];
@@ -44,7 +47,7 @@ export function verifyRetailPurchaseStockProvenance(movements: Movement[], stock
   const quantityByLocation = new Map<number, Decimal>();
   const transfers = new Map<string, Movement[]>();
   for (const row of movements) {
-    if (row.id !== receipt.id) {
+    if (row.id !== receipt.id && !verifiedSaleMovements.has(row.id)) {
       check(row.referenceType === "retail_transfer" && ["transfer_in", "transfer_out"].includes(row.movementType)
         && !!row.referenceId, "sold, returned, received again or adjusted items need a dedicated correction");
       const group = transfers.get(row.referenceId) ?? [];
@@ -101,7 +104,8 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
   if (!legacy.length && stocks.every(row => money(row.quantity).isZero())) return false;
   check(input.mayEditPurchase, "an administrator or owner must correct a supplier purchase");
   check(input.quantitiesUnchanged, "change purchase cost separately from stock quantities");
-  const { receipt: movement, quantity } = verifyRetailPurchaseStockProvenance(movements, stocks);
+  const verifiedSaleMovements = await verifyReversedRetailSaleMovementsTx(tx, companyId, variantId, movements);
+  const { receipt: movement, quantity } = verifyRetailPurchaseStockProvenance(movements, stocks, verifiedSaleMovements);
 
   const operationId = id(movement.referenceId);
   check(Number.isSafeInteger(operationId) && operationId > 0, "receipt identity is invalid");

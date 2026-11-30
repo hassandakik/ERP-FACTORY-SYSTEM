@@ -9,6 +9,8 @@ import { writeVariantInventoryWithMovement } from "../server/services/retail/ret
 import { trackRetailStockValueTx, retailInventoryReconciliationTx } from "../server/services/retail/retailInventoryJournal";
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "../server/services/retail/retailStockLedger";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { createRetailSaleInTx } from "../server/services/retail/createRetailSaleInTx";
+import { deleteRetailSystemVoucherTx } from "../server/services/retail/retailVoucherDeletion";
 
 let seq = 0;
 async function seed(client: PoolClient) {
@@ -83,6 +85,95 @@ async function purchaseState(client: PoolClient, w: World) {
 }
 
 describe("Retail supplier original voucher correction", () => {
+
+  it("allows correcting the original purchase after a fully deleted POS sale restores transferred stock", async () => {
+    await withRolledBackPool(async client => {
+      const w = await seed(client);
+      await db.transaction(async tx => {
+        await lockInventoryRow(tx, w.companyId, w.variantId, w.locationId);
+        await lockInventoryRow(tx, w.companyId, w.variantId, w.destinationId);
+        await setInventoryQuantity(tx, w.companyId, w.variantId, w.locationId, 2, 1);
+        await setInventoryQuantity(tx, w.companyId, w.variantId, w.destinationId, 1, 1);
+        for (const movement of [
+          { locationId: w.locationId, movementType: "transfer_out", before: 3, after: 2, quantityDelta: -1 },
+          { locationId: w.destinationId, movementType: "transfer_in", before: 0, after: 1, quantityDelta: 1 },
+        ]) {
+          await addMovement(tx, {
+            ...movement, companyId: w.companyId, variantId: w.variantId,
+            referenceType: "retail_transfer", referenceId: w.tag + "-transfer",
+            eventKey: w.tag + "-" + movement.movementType, createdBy: w.actor.userId,
+          });
+        }
+      });
+      const { saleId } = await db.transaction(tx => createRetailSaleInTx(tx, {
+        companyId: w.companyId, locationId: w.destinationId,
+        idempotencyKey: w.tag + "-sale", userId: w.actor.userId, username: w.actor.username,
+        canSellNegativeStock: false, items: [{ variantId: w.variantId, quantity: 1 }],
+      }));
+      const sale = (await client.query(
+        "SELECT accounting_voucher_id FROM retail_pos_sales WHERE company_id=$1 AND id=$2",
+        [w.companyId, saleId]
+      )).rows[0];
+      const voucherId = Number(sale.accounting_voucher_id);
+      expect(voucherId).toBeGreaterThan(0);
+      const sold = await purchaseState(client, w);
+      await expect(editCost(client, w, 0, 1)).rejects.toThrow(/not been fully canceled/);
+      expect(await purchaseState(client, w)).toEqual(sold);
+
+      await db.transaction(tx => deleteRetailSystemVoucherTx(tx, w.companyId, voucherId, w.actor));
+      const restored = await purchaseState(client, w);
+      expect(restored.stock.map(row => [row.quantity, row.cost])).toEqual([[2, 1], [1, 1]]);
+      await editCost(client, w, 0, 1);
+      const after = await purchaseState(client, w);
+      expect(after.source).toMatchObject({ id: w.receipt.voucherId, amount: 8, debit: 8, credit: 8 });
+      expect(after.meta.items[0].unitCost).toBe("0.0000");
+      expect(after.stock.map(row => [row.quantity, row.cost])).toEqual([[2, 0], [1, 0]]);
+      expect(after.journals).toHaveLength(0);
+      const canceled = (await client.query(
+        "SELECT status FROM retail_pos_sales WHERE company_id=$1 AND id=$2", [w.companyId, saleId]
+      )).rows[0];
+      expect(canceled.status).toBe("canceled");
+      const oldVoucher = (await client.query(
+        "SELECT voucher_number, deleted_at FROM vouchers WHERE id=$1 AND company_id=$2", [voucherId, w.companyId]
+      )).rows[0];
+      expect(oldVoucher.deleted_at).toBeTruthy();
+      expect(oldVoucher.voucher_number).toBe("RETAIL-SALE-" + saleId + "~DEL" + voucherId);
+      expect(await retailInventoryReconciliationTx(db, w.companyId)).toMatchObject({ difference: "0.00" });
+      await editCost(client, w, 2, 0);
+      const repeated = await purchaseState(client, w);
+      expect(repeated.source).toMatchObject({ id: w.receipt.voucherId, amount: 14, debit: 14, credit: 14 });
+      expect(repeated.stock.map(row => [row.quantity, row.cost])).toEqual([[2, 2], [1, 2]]);
+      expect(repeated.journals).toHaveLength(0);
+      expect(await retailInventoryReconciliationTx(db, w.companyId)).toMatchObject({ difference: "0.00" });
+    });
+  });
+
+  it("does not accept restored quantities alone when POS accounting retirement evidence is inconsistent", async () => {
+    await withRolledBackPool(async client => {
+      const w = await seed(client);
+      const { saleId } = await db.transaction(tx => createRetailSaleInTx(tx, {
+        companyId: w.companyId, locationId: w.locationId,
+        idempotencyKey: w.tag + "-unreversed-sale", userId: w.actor.userId,
+        canSellNegativeStock: false, items: [{ variantId: w.variantId, quantity: 1 }],
+      }));
+      const sale = (await client.query(
+        "SELECT accounting_voucher_id FROM retail_pos_sales WHERE company_id=$1 AND id=$2",
+        [w.companyId, saleId]
+      )).rows[0];
+      await db.transaction(tx => deleteRetailSystemVoucherTx(tx, w.companyId, Number(sale.accounting_voucher_id), w.actor));
+      // Model incomplete or corrupted accounting evidence in a rolled-back test:
+      // a canceled sale and restored stock must not authorize a receipt rewrite
+      // if the original posting was not correctly retired.
+      await client.query(
+        "UPDATE accounting_posting_requests SET idempotency_key=$1 WHERE company_id=$2 AND voucher_id=$3",
+        ["retail-pos-sale:" + saleId, w.companyId, sale.accounting_voucher_id]
+      );
+      const before = await purchaseState(client, w);
+      await expect(editCost(client, w, 0, 1)).rejects.toThrow(/not retired through its full stock reversal/);
+      expect(await purchaseState(client, w)).toEqual(before);
+    });
+  });
+
   it("edits the original voucher and receipt without a new journal or quantity change, even after a transfer", async () => {
     await withRolledBackPool(async client => {
       const w = await seed(client);
