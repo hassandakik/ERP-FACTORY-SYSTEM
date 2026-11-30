@@ -213,17 +213,29 @@ describe("Retail Wave 2 — client UI", () => {
     }
   });
 
-  it("keeps retail checkout independent of cashier shifts and whole-sale discounts", () => {
+  it("restores whole-sale discounts without bringing back cashier shifts or split payments", () => {
     const pos = read("client/src/pages/pos/RetailPOS.tsx");
     const state = read("client/src/pages/pos/useRetailPOSState.ts");
     const sale = read("client/src/pages/pos/useRetailPOSSaleMutations.ts");
+    const catalog = read("client/src/pages/pos/useRetailPOSCatalog.ts");
+    const setup = read("client/src/pages/pos/useRetailPOSSetup.ts");
+    const control = read("client/src/pages/pos/RetailOrderDiscountControl.tsx");
+    const workspace = read("client/src/pages/pos/RetailPOSPosWorkspaceColumnsSection.tsx");
     expect(pos).not.toContain("<RetailShiftPanel");
-    expect(pos).not.toContain("retail-order-discount-toggle");
     expect(pos).toContain("shiftId={null}");
     expect(state).not.toContain("currentShift");
     expect(sale).not.toContain("currentShift");
-    expect(sale).toContain("orderDiscount: null");
-    expect(read("client/src/pages/pos/useRetailPOSCatalog.ts")).toContain("inStockOnly=true");
+    expect(catalog).toContain("inStockOnly=true");
+    expect(workspace).toContain("<RetailOrderDiscountControl");
+    expect(control).toContain("retail-order-discount-toggle");
+    expect(catalog).toContain("order: orderDiscountPayload");
+    expect(catalog).toContain("fetchRetailCartPreview(checkoutItems, orderDiscountPayload, selectedLocation?.id)");
+    expect(sale).toContain("orderDiscount: orderDiscountPayload ?? undefined");
+    expect(sale).toContain("orderDiscount: orderDiscountPayload,");
+    expect(sale).toContain("const payments = [payment]");
+    expect(state).toContain("orderDiscountReady &&");
+    expect(sale).toContain("setOrderDiscount(EMPTY_RETAIL_ORDER_DISCOUNT)");
+    expect(setup).toContain("setOrderDiscount(EMPTY_RETAIL_ORDER_DISCOUNT)");
   });
 
   it("keeps manager credentials out of the offline queue", () => {
