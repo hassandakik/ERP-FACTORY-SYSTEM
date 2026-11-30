@@ -2642,6 +2642,16 @@
           "expression": "conditions.join(\" AND \")",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:92-147 conditions: literals and literal wrappers around bind()-generated $n lists",
           "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146)"
+        },
+        {
+          "expression": "productionDate",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionDate = productionBaleDateSql(\"fb\")",
+          "validation": "productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+        },
+        {
+          "expression": "balesProjection",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:177-190 balesProjection: literal '[]'::jsonb or a literal JSONB_AGG projection selected by the boolean lite flag",
+          "validation": "both branches are code-owned SQL literals; the only interpolation inside is productionDate, itself fixed text"
         }
       ],
       "reason": "Each condition is code-owned literal SQL around $n placeholders; all query-string filters (including free-text search and statuses) are bound values."
@@ -3589,6 +3599,11 @@
           "expression": "voucherConditions.join(\" AND \")",
           "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:206-257 voucherConditions: literals, operationalHistoricalSupplierExclusionSql(companyId,\"v\"), bind() fragments",
           "validation": "Exclusion helper alias typed \"v\"|\"vouchers\", companyId (session) only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80); request filters bound"
+        },
+        {
+          "expression": "productionCtes",
+          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:132-134 productionCtes = buildProductionDaybookCtes({ companyParam, bind, ... }) or \"\"",
+          "validation": "buildProductionDaybookCtes (server/routes/factory/factoryProductionDaybookProjection.ts) emits code-owned CTE text whose only dynamic parts are `$n` placeholders from the same bind() helper (reviewed entries 63410a8950128f87b1fe, f2915a677fba21566303, 0f4ed6490535d2911073, 8756e75a7edbffb97e36)"
         }
       ],
       "reason": "Both condition arrays contain only literals, code-owned helper output and $n placeholders; every query-string filter is pushed into values via bind()."
@@ -6615,32 +6630,6 @@
         }
       ],
       "reason": "INSERT DEFAULT VALUES into a table named by the test or by foreign-key catalog metadata; no values are interpolated. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
-    },
-    {
-      "id": "a0af4a2eb7157c9f62e8",
-      "path": "server/routes/retailCatalogRoutes.ts",
-      "kind": "query-text",
-      "context": "registerRetailCatalogRoutes",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "where.text",
-          "source": "where.text from buildCatalogWhere at retailCatalogRoutes.ts:469 (LIMIT/OFFSET are $n built at :483-484)",
-          "validation": "every request value goes through add() (:111-114) which pushes to params and returns only \"$n\"; other clauses are literals; stockStatus comparator is a literal ternary (:189)"
-        },
-        {
-          "expression": "limitParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:486)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        },
-        {
-          "expression": "offsetParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:486)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        }
-      ],
-      "reason": "where.text and limit/offset are placeholder text; pageSize and offset are bound in pageParams (:482)."
     },
     {
       "id": "a0e0a6e6bd71491263dc",
@@ -11046,6 +11035,260 @@
       ],
       "reason": "Test-only adapter handing the PC guard a connection to the disposable PC database (Phase E test harness).",
       "userControlled": "no"
+    },
+    {
+      "id": "63410a8950128f87b1fe",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "`$n` placeholder passed in by the only caller server/routes/factory/factoryDaybookPaginationRoutes.ts:35 (companyParam = bind(companyId), bind defined at server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
+          "validation": "text is `$` followed by the values array length; companyId comes from the authenticated session and travels as a bound parameter"
+        }
+      ],
+      "reason": "The company predicate interpolates only the `$n` placeholder produced by the caller's bind(); the company id value itself is sent to node-postgres as a bound parameter."
+    },
+    {
+      "id": "f2915a677fba21566303",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "userParam",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:44 userParam = bind(currentUserId) using the caller's bind() helper (server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
+          "validation": "text is `$` followed by the values array length; currentUserId comes from the authenticated session and is a bound parameter"
+        }
+      ],
+      "reason": "Own-only visibility for elevated roles interpolates only the `$n` placeholder for the session user id; the id is a bound parameter, never SQL text."
+    },
+    {
+      "id": "0f4ed6490535d2911073",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "userParam",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:44 userParam = bind(currentUserId) using the caller's bind() helper (server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
+          "validation": "text is `$` followed by the values array length; currentUserId comes from the authenticated session and is a bound parameter"
+        }
+      ],
+      "reason": "Own-only visibility for non-elevated roles interpolates only the `$n` placeholder for the session user id; the id is a bound parameter, never SQL text."
+    },
+    {
+      "id": "8756e75a7edbffb97e36",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "date",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:35 productionBaleDateSql(\"b\") from server/services/factory/productionBaleScope.ts:11-13",
+          "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+        },
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:36-38 conditions: company `$n` predicate, productionBaleEligibleSql(\"b\") (server/services/factory/productionBaleScope.ts:15-18) and start/end date predicates wrapping bind() placeholders",
+          "validation": "startDate/endDate are pushed through bind() so only `$n::date` text is appended; eligibility clause is built from the PRODUCTION_EXCLUDED_STATUSES const tuple"
+        },
+        {
+          "expression": "companyParam",
+          "source": "`$n` placeholder passed in by the only caller server/routes/factory/factoryDaybookPaginationRoutes.ts:35 (companyParam = bind(companyId), bind defined at server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
+          "validation": "text is `$` followed by the values array length; companyId comes from the authenticated session and travels as a bound parameter"
+        },
+        {
+          "expression": "visibility",
+          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:40-48 visibility is the literal TRUE/FALSE or one of two literal predicates around userParam",
+          "validation": "userParam is a bind() `$n` placeholder for the session user id; no request text is interpolated"
+        }
+      ],
+      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind()."
+    },
+    {
+      "id": "fbfec936b76918957e29",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "kind": "assembled-sql-text",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "productionDate",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionBaleDateSql(\"fb\") from server/services/factory/productionBaleScope.ts:11-13",
+          "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+        }
+      ],
+      "reason": "The bale JSON projection only interpolates the fixed production date expression for alias fb returned by productionBaleDateSql; no request data reaches the text."
+    },
+    {
+      "id": "ebd04f4e1ee817aa4c84",
+      "path": "server/services/factory/productionBaleScope.ts",
+      "kind": "assembled-sql-text",
+      "context": "productionBaleEligibleSql",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "alias",
+          "source": "server/services/factory/productionBaleScope.ts:9,15 alias parameter typed BaleAlias = \"b\" | \"fb\"",
+          "validation": "all callers pass string literals: server/routes/factory/factoryProductionDaybookProjection.ts:36 (\"b\") and server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:104 (\"fb\")"
+        },
+        {
+          "expression": "excluded",
+          "source": "server/services/factory/productionBaleScope.ts:16 excluded built from the PRODUCTION_EXCLUDED_STATUSES as-const tuple (server/services/factory/productionBaleScope.ts:7)",
+          "validation": "four fixed uppercase status literals quoted by code; nothing external enters"
+        }
+      ],
+      "reason": "The eligibility predicate is assembled from a typed table-alias literal and a frozen tuple of status constants; no request or database value is interpolated."
+    },
+    {
+      "id": "58e6c0e00684a11e9b47",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "where.text",
+          "source": "server/routes/retailCatalogRoutes.ts:171 where = buildCatalogWhere(companyId, query); built in server/routes/buildCatalogWhere.ts:112",
+          "validation": "every request value goes through add() (server/routes/buildCatalogWhere.ts:114-117), which pushes to params and returns only a $n placeholder; the remaining clauses are code-owned literals"
+        },
+        {
+          "expression": "limitParam",
+          "source": "server/routes/retailCatalogRoutes.ts:184 limitParam is '$' plus (where.params.length + 1)",
+          "validation": "text is '$' followed by an array length; query.pageSize is bound via pageParams (:183)"
+        },
+        {
+          "expression": "offsetParam",
+          "source": "server/routes/retailCatalogRoutes.ts:185 offsetParam is '$' plus (where.params.length + 2)",
+          "validation": "text is '$' followed by an array length; the computed offset is bound via pageParams (:183)"
+        }
+      ],
+      "reason": "The product id page query interpolates only $n placeholder text from buildCatalogWhere and the LIMIT/OFFSET placeholders, plus a literal ORDER BY chosen by a ternary on query.sort (:187); every request value is a bound parameter."
+    },
+    {
+      "id": "1646ec76625bc357b2c2",
+      "path": "tests/retail-inventory-redesign.test.ts",
+      "kind": "indirect-query-text",
+      "context": "list",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/retail-inventory-redesign.test.ts:27 list = (query) => w.agent.get('/api/retail/products-page').query(query)",
+          "validation": "object of literal test filter values supplied by the test cases that follow"
+        }
+      ],
+      "reason": "False positive: .query(query) is supertest's URL query-string builder for an HTTP GET to /api/retail/products-page, not a database query; the server binds every filter value."
+    },
+    {
+      "id": "b5f9247ad5805b0e15ab",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogWhere",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "variantClauses.join(\" AND \")",
+          "source": "server/routes/buildCatalogWhere.ts:146-200 variantClauses: literal predicates, retailReceiptVariantPredicate(query, add), match()/hasPhoto literal templates, and stock/location clauses",
+          "validation": "every request value (search, color, size, locationId, receipt filters) goes through add() (:117-120), which pushes to params and returns only `$n`; the stock comparator is a literal ternary"
+        }
+      ],
+      "reason": "The EXISTS subquery joins code-owned predicate fragments whose only dynamic text is `$n` placeholders produced by add(); request values are bound parameters."
+    },
+    {
+      "id": "df6e68f0319224e41034",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "receiptClause",
+          "source": "server/routes/retailCatalogRoutes.ts:261-266 receiptClause = \"AND \" + retailReceiptVariantPredicate(query, push-to-detailParams) with match_variant. rewritten to the literal alias v.",
+          "validation": "retailReceiptVariantPredicate (server/services/retail/retailReceiptFilters.ts:37-60) emits fixed SQL terms; receivedFrom/receivedTo are YYYY-MM-DD-validated by parseRetailReceiptFilters and sack is length-capped, and all three reach SQL only through the caller's add() as `$n` placeholders"
+        }
+      ],
+      "reason": "receiptClause is empty or the code-owned receipt EXISTS predicate; its filter values are pushed into detailParams and appear only as `$n` placeholders."
+    },
+    {
+      "id": "ea0ce132bafc351b9006",
+      "path": "server/routes/retailInventoryFilterFacets.ts",
+      "kind": "query-text",
+      "context": "readInventoryFilterFacets",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "where.text",
+          "source": "server/routes/retailInventoryFilterFacets.ts:7-10 where = buildCatalogWhere(companyId, query with search/color/size/category/brand cleared, true)",
+          "validation": "buildCatalogWhere binds every request value through add() (server/routes/buildCatalogWhere.ts:117-120) and returns literal predicates around `$n`; where.params is passed as the bound values"
+        }
+      ],
+      "reason": "Facet query interpolates only buildCatalogWhere's placeholder text; all filter values are bound via where.params."
+    },
+    {
+      "id": "a811a46f2a49288ec09c",
+      "path": "server/services/retail/retailReceiptFilters.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReceiptVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "ref",
+          "source": "server/services/retail/retailReceiptFilters.ts:50 ref = add(filters.sack.toLowerCase())",
+          "validation": "add() is supplied by the caller and returns only a `$n` placeholder after pushing the value to the bound-parameter array; sack is a string capped at 100 chars by parseRetailReceiptFilters"
+        }
+      ],
+      "reason": "The sack-reference comparison interpolates only the `$n` placeholder; the sack text itself is a bound parameter."
+    },
+    {
+      "id": "6820db62fc2eeee0b8af",
+      "path": "server/services/retail/retailReceiptFilters.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReceiptVariantPredicate",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "terms.join(\" AND \")",
+          "source": "server/services/retail/retailReceiptFilters.ts:40-52 terms: six literal predicates plus date/sack comparisons wrapping add() placeholders",
+          "validation": "retailReceiptVariantPredicate (server/services/retail/retailReceiptFilters.ts:37-60) emits fixed SQL terms; receivedFrom/receivedTo are YYYY-MM-DD-validated by parseRetailReceiptFilters and sack is length-capped, and all three reach SQL only through the caller's add() as `$n` placeholders"
+        }
+      ],
+      "reason": "terms holds only literal SQL and `$n` placeholders returned by add(); no request text is concatenated."
+    },
+    {
+      "id": "7a3817078e4ec16fb3e6",
+      "path": "tests/retail-sack-receipts.test.ts",
+      "kind": "indirect-query-text",
+      "context": "list",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/retail-sack-receipts.test.ts:67 list = (query) => w.agent.get('/api/retail/products-page').query(query)",
+          "validation": "object of literal test filter values supplied by the test cases that follow"
+        }
+      ],
+      "reason": "False positive: .query(query) is supertest's URL query-string builder for an HTTP GET to /api/retail/products-page, not a database query; the server binds every filter value."
     }
   ]
 }

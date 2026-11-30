@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -195,8 +196,13 @@ export function RentalUnitDocuments({ apiBase, unitId, companyId }: {
                   }}><RefreshCw className="mr-1 h-4 w-4" /> Replace</Button>
                 )}
                 {data.canDelete && (
-                  <Button variant="outline" size="sm" disabled={mutation.isPending} onClick={() => {
-                    if (window.confirm(`Delete "${doc.displayName}"? This cannot be undone.`)) mutation.mutate({ deleteId: doc.id });
+                  <Button variant="outline" size="sm" disabled={mutation.isPending} onClick={async () => {
+                    const confirmed = await confirmAction({
+                      title: `Delete "${doc.displayName}"? This cannot be undone.`,
+                      confirmText: "Delete",
+                      tone: "destructive",
+                    });
+                    if (confirmed) mutation.mutate({ deleteId: doc.id });
                   }}><Trash2 className="mr-1 h-4 w-4" /> Delete</Button>
                 )}
               </div>
