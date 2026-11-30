@@ -90,7 +90,7 @@ export async function loadRentalOpenItemsTx(
     SELECT id,for_year,for_month,amount::text,payment_date::text,currency
     FROM property_payments
     WHERE company_id=${input.companyId} AND module=${input.module}
-      AND contract_id=${input.contractId} AND posting_status='POSTED'
+      AND contract_id=${input.contractId} AND posting_status IN ('POSTED','HISTORICAL')
       AND payment_date<=${input.asOfDate}::date
     ORDER BY payment_date,id
   `)
