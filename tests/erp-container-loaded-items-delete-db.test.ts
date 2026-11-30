@@ -28,10 +28,12 @@ async function fixture(client: PoolClient, loadedRows: number) {
       )
     ).rows[0].id
   );
-  await client.query(
-    "INSERT INTO purchase_orders(company_id,po_number,container_id,supplier_id) VALUES($1,$2,$3,$4)",
-    [companyId, tag, id, supplierId]
-  );
+  await client.query("INSERT INTO purchase_orders(company_id,po_number,container_id,supplier_id) VALUES($1,$2,$3,$4)", [
+    companyId,
+    tag,
+    id,
+    supplierId,
+  ]);
   await client.query("INSERT INTO container_charges(container_id,charge_type,amount) VALUES($1,'Freight',100)", [id]);
   await client.query(
     "INSERT INTO import_logs(file_name,file_hash,row_count,container_id,status) VALUES($1,$1,$2,$3,'Success')",

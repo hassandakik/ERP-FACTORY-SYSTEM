@@ -17,7 +17,8 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
     const filterOptionsOnly = req.query.filterOptions === "true";
     const paginated = wantsPagination(req);
     // Preserve the legacy array response while using the identical live projection.
-    if (!paginated && !filterOptionsOnly && !req.session.factoryCompanyId && !req.session.currentCompanyId) return next();
+    if (!paginated && !filterOptionsOnly && !req.session.factoryCompanyId && !req.session.currentCompanyId)
+      return next();
 
     try {
       const step1 = await factoryDaybookRequestStep1(req, res);
@@ -224,11 +225,12 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
               COALESCE(v.description, v.voucher_type || ' voucher #' || v.voucher_number) AS description,
               NULL::text AS "metaJson",
               v.currency AS "currencyCode",
-              v.total_amount::text AS "amountCurrency",
-              COALESCE(NULLIF(v.exchange_rate, 0), 1)::text AS "fxRateToUsd",
+              -- Same values and text as liveVoucherAmounts(): USD rounded to cents, no trailing zeros.
+              trim_scale(v.total_amount)::text AS "amountCurrency",
+              trim_scale(COALESCE(NULLIF(v.exchange_rate, 0), 1))::text AS "fxRateToUsd",
               CASE
-                WHEN v.currency = 'USD' THEN v.total_amount::text
-                ELSE (v.total_amount * COALESCE(NULLIF(v.exchange_rate, 0), 1))::text
+                WHEN COALESCE(v.currency, 'USD') = 'USD' THEN trim_scale(v.total_amount)::text
+                ELSE trim_scale(ROUND(v.total_amount * COALESCE(NULLIF(v.exchange_rate, 0), 1), 2))::text
               END AS "amountUsd",
               v.effective_date::text AS "effectiveDate",
               v.created_at AS "createdAt",
