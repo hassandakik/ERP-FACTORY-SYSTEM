@@ -6,6 +6,8 @@ import { type ExchangeRate, exchangeRates, type FactoryFxRate, factoryFxRates } 
 import { db } from "../../db";
 import { type AuditActor, writeAuditEvent } from "../audit";
 import { storedFactoryFxRateOnOrBefore } from "../factory/factoryFxRateOnDate";
+import { refreshFactoryWalletRevaluationsTx } from "../factory/factoryFxWalletRevaluationPosting";
+import { companyBusinessDate } from "./companyBusinessDate";
 
 export interface RateActor extends AuditActor {
   userId: string | number;
@@ -104,6 +106,11 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtext(${`factory_fx_rates:${actor.companyId}:${input.currencyCode}`}))`
     );
+    const revalue = async () => {
+      if (input.currencyCode === "EUR" && input.effectiveDate <= await companyBusinessDate(actor.companyId, tx)) {
+        await refreshFactoryWalletRevaluationsTx(tx, { companyId: actor.companyId, actor });
+      }
+    };
     const previous = await storedFactoryFxRateOnOrBefore(
       tx,
       actor.companyId,
@@ -129,7 +136,8 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
       .for("update");
     const latest = sameDay[sameDay.length - 1];
     if (sameDay.length === 1 && latest && String(latest.rateToUsd) === Number(input.rateToUsd).toFixed(8)) {
-      return latest; // Repeated save of an identical rate is idempotent.
+      await revalue(); // Also allows the first explicit save to initialize the wallet journal.
+      return latest;
     }
     if (sameDay.length > 0) {
       await tx
@@ -166,6 +174,7 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
       },
       tx
     );
+    await revalue();
     return saved;
   });
 }
