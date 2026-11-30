@@ -225,7 +225,6 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
               COALESCE(v.description, v.voucher_type || ' voucher #' || v.voucher_number) AS description,
               NULL::text AS "metaJson",
               v.currency AS "currencyCode",
-              -- Same values and text as liveVoucherAmounts(): USD rounded to cents, no trailing zeros.
               trim_scale(v.total_amount)::text AS "amountCurrency",
               trim_scale(COALESCE(NULLIF(v.exchange_rate, 0), 1))::text AS "fxRateToUsd",
               CASE
