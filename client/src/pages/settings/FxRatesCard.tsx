@@ -41,6 +41,10 @@ export function FxRatesCard() {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+      queryClient.invalidateQueries({ predicate: ({ queryKey }) => {
+        const path = queryKey[0];
+        return typeof path === "string" && (path.startsWith("/api/accounts") || path.startsWith("/api/factory/accounts") || path.startsWith("/api/vouchers") || path.startsWith("/api/factory/vouchers") || path.startsWith("/api/daybook") || path.startsWith("/api/factory/daybook"));
+      } });
       setNewCurrency("");
       setNewRate("");
     },
@@ -79,6 +83,10 @@ export function FxRatesCard() {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+      queryClient.invalidateQueries({ predicate: ({ queryKey }) => {
+        const path = queryKey[0];
+        return typeof path === "string" && (path.startsWith("/api/accounts") || path.startsWith("/api/factory/accounts") || path.startsWith("/api/vouchers") || path.startsWith("/api/factory/vouchers") || path.startsWith("/api/daybook") || path.startsWith("/api/factory/daybook"));
+      } });
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Failed to remove rate", description: err.message, variant: "destructive" }),
