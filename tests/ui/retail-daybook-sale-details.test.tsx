@@ -50,7 +50,9 @@ function renderPanel(voucherId = 42) {
   );
 }
 
-beforeEach(() => search.mockReset());
+beforeEach(() => {
+  search.mockReset();
+});
 afterEach(cleanup);
 
 describe("Retail Daybook sale details", () => {
@@ -91,9 +93,7 @@ describe("Retail Daybook sale details", () => {
   });
 
   it("renders a missing-photo placeholder and preserves an explicit zero line total", () => {
-    render(
-      <SaleBreakdown sale={{ ...sale, items: [{ ...sale.items[0], imageUrls: [], lineTotal: 0 }] }} />
-    );
+    render(<SaleBreakdown sale={{ ...sale, items: [{ ...sale.items[0], imageUrls: [], lineTotal: 0 }] }} />);
     const row = screen.getByTestId("retail-sold-item");
     expect(within(row).getByText("Example brand · Example shirt (photo unavailable)")).toBeTruthy();
     expect(within(row).getByText("0.00")).toBeTruthy();
