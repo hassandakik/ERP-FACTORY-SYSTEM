@@ -1,3 +1,4 @@
+import { refreshFactoryWalletRevaluationsTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -182,6 +183,11 @@ export function registerFactoryFxAgentWalletRoutes(app: Express) {
             'EUR',${conversion.eur},${conversion.rate},${conversion.usd},${key},
             ${String(req.body?.narration || "").slice(0, 500)},${req.session.username || "unknown"})
           RETURNING id`);
+          await refreshFactoryWalletRevaluationsTx(tx, {
+            companyId: cid,
+            walletId,
+            actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
+          });
           return { id: Number(inserted.rows[0].id), conversion, replayed: false };
         });
         res.status(201).json(saved);
