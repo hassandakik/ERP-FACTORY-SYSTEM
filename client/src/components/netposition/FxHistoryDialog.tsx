@@ -42,6 +42,7 @@ export interface FxHistoryDialogProps {
   scope: "erp" | "factory";
   companyId?: number;
   asOf?: string;
+  historical?: boolean;
 }
 const usd = (value: number) => new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", maximumFractionDigits: 2,
@@ -110,6 +111,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
   const visible = accounts.filter((a) => `${a.label} ${a.currencies.join(" ")}`.toLowerCase().includes(search.trim().toLowerCase()));
   const totalGain = gain?.value ?? 0;
   const totalLoss = loss?.value ?? 0;
+  const hasSnapshotFx = !props.historical || Boolean(gain || loss);
   const net = Math.round((totalGain - totalLoss) * 100) / 100;
   const active = tab === "accounts" ? catalog : activity;
   const entries = activity.data?.entries ?? [];
@@ -123,12 +125,12 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {[
             { label: "Total gains", value: totalGain, tint: color(totalGain) },
-            { label: "Total losses", value: -totalLoss, tint: color(-totalLoss) },
+            { label: "Total losses", value: totalLoss === 0 ? 0 : -totalLoss, tint: color(-totalLoss) },
             { label: "Net FX result", value: net, tint: color(net) },
           ].map((item) => (
             <div key={item.label} className="min-w-0 rounded-lg border p-2 sm:p-4">
               <div className="text-xs text-muted-foreground">{item.label}</div>
-              <div className={`font-semibold tabular-nums text-sm sm:text-xl break-words ${item.tint}`}>{usd(item.value)}</div>
+              <div className={`font-semibold tabular-nums text-sm sm:text-xl break-words ${item.tint}`}>{hasSnapshotFx ? usd(item.value) : "—"}</div>
             </div>
           ))}
         </div>
@@ -137,7 +139,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
             <Button key={value} type="button" size="sm" variant={tab === value ? "secondary" : "ghost"}
               aria-pressed={tab === value} onClick={() => setTab(value)}>{label}</Button>
           ))}
-          <Button type="button" size="icon" variant="ghost" className="ml-auto" title="Refresh displayed evidence"
+          <Button type="button" size="icon" variant="ghost" className="ml-auto" title="Refresh recorded evidence"
             onClick={() => { void catalog.refetch(); if (tab !== "accounts") void activity.refetch(); }}
             disabled={active.isFetching || props.companyId == null}><RefreshCw className="h-4 w-4" /><span className="sr-only">Refresh</span></Button>
         </div>
@@ -180,7 +182,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                 })}
                 {!visible.length && !catalog.isLoading && <p className="text-center text-sm text-muted-foreground p-5">No matching foreign-currency accounts.</p>}
               </div>
-              <p className="text-xs text-muted-foreground">Totals reconcile to the selected Net Position. Accounts without a separately verified amount are not assumed to have zero FX.</p>
+              <p className="text-xs text-muted-foreground">{hasSnapshotFx ? "Totals reconcile to the selected Net Position." : "This historical report does not provide a separate unrealized FX valuation."} Accounts without a separately verified amount are not assumed to have zero FX. Negative USD balances represent amounts owed.</p>
             </>
           ) : (
             <>
@@ -213,7 +215,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                           {tab === "rates" && <span className="block text-xs text-muted-foreground">{entry.description}</span>}
                         </td>
                         {tab === "transactions" && <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{num(entry.nativeAmount)} {entry.currency}
-                          {entry.usdAmount !== null && <span className="block text-xs text-muted-foreground">{usd(Number(entry.usdAmount))} booked</span>}</td>}
+                          {entry.usdAmount !== null && <span className="block text-xs text-muted-foreground">{usd(Number(entry.usdAmount))} recorded USD</span>}</td>}
                         <td className="px-3 py-2 text-right tabular-nums">{num(entry.rate)}</td>
                       </tr>;
                     })}
@@ -221,7 +223,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                 </table>
                 {!entries.length && !activity.isLoading && <p className="p-5 text-center text-sm text-muted-foreground">No recorded entries in this date range.</p>}
               </div>
-              {activity.data?.truncated && <p className="text-xs text-amber-700 dark:text-amber-400">More records exist. Narrow the date range or select an account to see older entries.</p>}
+              {activity.data?.truncated && <p className="text-xs text-amber-700 dark:text-amber-400">More records exist. Narrow the date range to see older entries.</p>}
             </>
           )}
         </div>

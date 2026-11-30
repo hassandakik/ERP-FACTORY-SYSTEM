@@ -104,6 +104,8 @@ export default function FactoryNetPositionDetails() {
         valuationMode={valuationMode}
       />
 
+      {data && <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>FX Gain & Loss</Button></div>}
+
       {data?.historyCompleteness === "partial" && (
         <div role="status" className="text-sm text-amber-700 dark:text-amber-300" data-testid="historical-data-warning">
           <p>
@@ -227,6 +229,7 @@ export default function FactoryNetPositionDetails() {
           }}
           gain={data.forUs.accounts.find((a) => a.code === "FX_UNREALIZED_GAIN")}
           loss={data.onUs.accounts.find((a) => a.code === "FX_UNREALIZED_LOSS")}
+          historical={displayAsOf !== companyToday}
           scope="factory"
           companyId={data.companyId}
           asOf={displayAsOf}

@@ -74,11 +74,11 @@ export function applyVerifiedMonetaryFxOverlay(
   const fxAccountRows = {
     gain: {
       total: new Decimal(0),
-      breakdown: [] as Array<{ label: string; native: string; usd: number; sourceKey?: string }>,
+      breakdown: [] as Array<{ label: string; native: string; usd: number; sourceKey?: string; bookUsd?: number; currentUsd?: number }>,
     },
     loss: {
       total: new Decimal(0),
-      breakdown: [] as Array<{ label: string; native: string; usd: number; sourceKey?: string }>,
+      breakdown: [] as Array<{ label: string; native: string; usd: number; sourceKey?: string; bookUsd?: number; currentUsd?: number }>,
     },
   };
   const breakdownDeltas = { forUs: new Map<string, Decimal>(), onUs: new Map<string, Decimal>() };
@@ -167,6 +167,8 @@ export function applyVerifiedMonetaryFxOverlay(
           label: `${val.accountKind === "customer" ? "Customer" : val.category === "loan" ? "Loan" : "Account"}: ${oldRow.name}`,
           native,
           usd: Math.abs(visibleDifference),
+          bookUsd: money(displayedBook),
+          currentUsd: money(translated),
           sourceKey: val.accountKey,
         });
       }

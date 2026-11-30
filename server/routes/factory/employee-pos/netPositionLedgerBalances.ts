@@ -215,7 +215,7 @@ export async function loadNetPositionLedgerBalances({
   // Keep verified wallet native-rate movement outside the posted ledger
   // row, so it appears in the same net-position FX gain/loss accounts as
   // supplier and other monetary currency movements.
-  const walletFxDifferences = new Map<number, { name: string; delta: number }>();
+  const walletFxDifferences = new Map<number, { name: string; delta: number; bookUsd?: number; currentUsd?: number; native?: string }>();
   if (await fxAgentTablesExist()) {
     if (historyCoverage && asOfContext.isHistorical) {
       historyCoverage.gaps.push(...(await loadFxWalletHistoryGaps(companyId, asOfContext)));
@@ -267,7 +267,12 @@ export async function loadNetPositionLedgerBalances({
           credit: before.credit + (change.lt(0) ? change.negated().toNumber() : 0),
         });
       } else if (!change.isZero()) {
-        walletFxDifferences.set(account.id, { name: account.name, delta: round2(change.toNumber()) });
+        walletFxDifferences.set(account.id, {
+          name: account.name, delta: round2(change.toNumber()),
+          bookUsd: round2(basis.postedUsd.toNumber()),
+          currentUsd: round2(basis.postedUsd.plus(change).toNumber()),
+          native: `${snapshot.state.eur} EUR`,
+        });
       }
     }
   }

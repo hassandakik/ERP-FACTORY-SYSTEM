@@ -33,7 +33,7 @@ export function buildFxReportAccounts(
     (total?.breakdown ?? []).forEach((detail, index) => {
       // Missing IDs must never collapse unrelated accounts with the same name.
       const key = detail.sourceKey || `unlinked:${side}:${index}`;
-      const row = rows.get(key) ?? {
+      const row: FxReportAccount = rows.get(key) ?? {
         sourceKey: key, label: detail.label, currencies: [], gain: null, loss: null, details: [],
       };
       row.label = detail.label;
