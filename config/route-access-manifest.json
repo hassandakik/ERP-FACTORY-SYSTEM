@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2544,
+  "routeCount": 2547,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /api/admin/operational-monitoring#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":"none"},
@@ -1698,6 +1698,9 @@
     {"id":"GET /api/factory/cost-centers/:id/balance#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"pinned-company","roles":"any","permission":["mod_factory"],"policies":["factory-company-pin","factory-page-access"]},
     {"id":"GET /api/factory/cost-centers/:id/history#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"pinned-company","roles":"any","permission":["mod_factory"],"policies":["factory-company-pin","factory-page-access"]},
     {"id":"GET /api/daybook#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none","policies":["shared-factory-access"]},
+    {"id":"GET /api/daybook/retail-transfers/:id#1","guards":"requireAuth > requireNonPOS > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_pos"],"policies":["shared-factory-access"]},
+    {"id":"PATCH /api/daybook/retail-transfers/:id#1","guards":"requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":["mod_pos"],"policies":["permissions-v2","shared-factory-access"]},
+    {"id":"DELETE /api/daybook/retail-transfers/:id#1","guards":"requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":["mod_pos"],"policies":["permissions-v2","shared-factory-access"]},
     {"id":"GET /api/suppliers/:supplierId/purchase-orders#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_erp"]},
     {"id":"GET /api/vouchers#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_accounting"],"policies":["shared-factory-access"]},
     {"id":"PATCH /api/vouchers/:id/adjustment#1","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_accounting"],"policies":["permissions-v2","shared-factory-access","company-resource"]},
