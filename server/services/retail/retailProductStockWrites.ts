@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { retailVariantInventory, type RetailProductWrite } from "@shared/schema";
 import { retailStockMovements } from "@shared/schema/retailPos";
 import { db } from "../../db";
+import { toMoney } from "../../lib/money";
 import { trackRetailStockValueTx } from "./retailInventoryJournal";
 
 type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -31,12 +32,14 @@ export async function writeVariantInventoryWithMovement(
     sql`select id from retail_variant_inventory where company_id = ${input.companyId} and variant_id = ${input.variantId} order by location_id for update`
   );
   const existingRows = await tx
-    .select({ locationId: retailVariantInventory.locationId, quantity: retailVariantInventory.quantity })
+    .select({ locationId: retailVariantInventory.locationId, quantity: retailVariantInventory.quantity,
+      averageCost: retailVariantInventory.averageCost })
     .from(retailVariantInventory)
     .where(
       and(eq(retailVariantInventory.companyId, input.companyId), eq(retailVariantInventory.variantId, input.variantId))
     );
   const existing = new Map(existingRows.map((row) => [row.locationId, asNumber(row.quantity)]));
+  const existingCosts = new Map(existingRows.map((row) => [row.locationId, row.averageCost]));
   const desired = new Map(input.stocks.map((stock) => [stock.locationId, Number(stock.quantity)]));
   for (const stock of input.stocks) {
     if (stock.expectedQuantity === undefined) continue;
@@ -75,7 +78,10 @@ export async function writeVariantInventoryWithMovement(
       });
 
     const delta = after - before;
-    if (Math.abs(delta) <= 0.000001) continue;
+    const costBefore = toMoney(existingCosts.get(locationId) ?? "0").toFixed(6);
+    const costAfter = toMoney(input.cost).toFixed(6);
+    // Keep cost-only changes as zero-quantity movements for exact future reversal.
+    if (toMoney(delta).toDecimalPlaces(6).isZero() && costBefore === costAfter) continue;
 
     await tx.insert(retailStockMovements).values({
       companyId: input.companyId,
@@ -89,7 +95,7 @@ export async function writeVariantInventoryWithMovement(
       referenceType: input.referenceType,
       referenceId: input.referenceId,
       createdBy: input.createdBy,
-      metadata: { source: input.referenceType },
+      metadata: { source: input.referenceType, averageCostBefore: costBefore, averageCostAfter: costAfter },
     });
   }
   await stockValue.post({
