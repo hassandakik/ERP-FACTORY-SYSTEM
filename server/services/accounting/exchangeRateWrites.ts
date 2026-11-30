@@ -25,6 +25,7 @@ import { db } from "../../db";
 import { writeAuditEvent } from "../audit";
 import { fetchExternalFactoryFxRate } from "../factory/factoryFxRateReadOnly";
 import type { RateActor } from "./saveCompanyExchangeRate";
+import { refreshFactoryWalletRevaluationsTx } from "../factory/factoryFxWalletRevaluationPosting";
 import {
   documentDatesForCurrency,
   type KeptFactoryFxRate,
@@ -127,6 +128,7 @@ export async function deleteFactoryFxRates(
         tx
       );
     }
+    if (currencyCode === "EUR") await refreshFactoryWalletRevaluationsTx(tx, { companyId: actor.companyId, actor });
     return { removed: removedRows.length, removedRows, kept };
   });
 }
@@ -220,6 +222,7 @@ export async function removeFactoryFxRateById(
       },
       tx
     );
+    if (row.currencyCode === "EUR") await refreshFactoryWalletRevaluationsTx(tx, { companyId: actor.companyId, actor });
     return { id: row.id, currencyCode: row.currencyCode, effectiveDate: date, archived: used };
   });
 }
