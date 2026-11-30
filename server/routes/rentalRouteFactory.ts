@@ -8,6 +8,7 @@ import { registerRentalPaymentsAccrualRoutes } from "./rental/rentalPaymentsAccr
 import { registerRentalAccrualConfigRoutes } from "./rental/rentalAccrualConfigRoutes";
 import { runRentalReconciliation } from "../services/rental/rentalReconciliationService";
 import { getHadiLinkedRentControl, HADI_LINKED_RENT } from "../services/rental/hadiLinkedRentProtection";
+import { getHadiRentalUnlinkPreview } from "../services/rental/hadiRentalUnlinkPreview";
 import { RentalAutoTransferScopeError } from "../services/rental/autoTransferScope";
 import { registerDeferredRentReclassificationRoutes } from "./rental/deferredRentReclassificationRoutes";
 import { registerDueRentalPostingRoutes } from "./rental/dueRentalPostingRoutes";
@@ -59,6 +60,10 @@ export function registerRentalRoutes(
         if (companyId !== HADI_LINKED_RENT.payerCompanyId) return res.status(404).json({ message: "Not found" });
         const asOf = (req.query.asOf as string | undefined) || getClientDate(req);
         const result = await getHadiLinkedRentControl(companyId, asOf);
+        if (req.query.includeUnlinkPreview === "1") {
+          const unlinkPreview = await getHadiRentalUnlinkPreview(companyId, asOf);
+          return res.json({ ...result, unlinkPreview });
+        }
         return res.json(result);
       } catch (e: unknown) {
         if (e instanceof RentalAutoTransferScopeError) {
