@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { readJson, type RetailPosItem } from "@/pages/pos/retailPosTypes";
 import { useToast } from "@/hooks/use-toast";
 
@@ -80,9 +81,13 @@ export function RetailTransferVoucherDialog({ companyId, transferId, initiallyEd
       setRevision(updated.revision);
       setEditing(false);
       toast({ title: "Stock transfer updated" });
-      await Promise.all(["/api/daybook", "/api/vouchers", "/api/net-position", "retail-pos-items", "retail-products",
+      await Promise.all([
+        invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId),
+        invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId),
+        ...["/api/net-position", "retail-pos-items", "retail-products",
         "retail-catalog-facets", "retail-voucher-transfer-items", "retail-transfer-options", "retail-variant-movements",
-        "retail-transfer-edit-items"].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+        "retail-transfer-edit-items"].map(key => queryClient.invalidateQueries({ queryKey: [key] })),
+      ]);
     },
     onError: (err: Error) => toast({ title: "Transfer update refused", description: err.message, variant: "destructive" }),
   });
