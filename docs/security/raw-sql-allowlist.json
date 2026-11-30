@@ -11450,7 +11450,7 @@
       "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
     },
     {
-      "id": "4f42db8a5c1b09470744",
+      "id": "eef9c638a8d17ca465e4",
       "path": "server/routes/retailTransferDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "retailTransferDaybookCte",
@@ -11459,11 +11459,11 @@
       "dynamicInputs": [
         {
           "expression": "locationCondition",
-          "source": "only caller daybookPaginationRoutes.ts:153-156 passes the literal \"TRUE\" or a fixed EXISTS over user_locations with bind(current.userId)",
+          "source": "only caller retailTransferDaybookCteForUser (same file) passes the literal \"TRUE\" or a fixed EXISTS over user_locations with bind(user.userId)",
           "validation": "literal SQL; the user id is a bound parameter"
         },
         {
-          "expression": "conditions.filter(condition => condition !== \"v.deleted_at IS NULL\").join(\" AND \")",
+          "expression": "conditions.filter((condition) => condition !== \"v.deleted_at IS NULL\").join(\" AND \")",
           "source": "voucherConditions from daybookPaginationRoutes.ts (literals, code-owned helpers and bind() placeholders; see the daybookBaseCtes review), minus the literal soft-delete condition",
           "validation": "request filters are bound values"
         }
@@ -11709,6 +11709,22 @@
         }
       ],
       "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "4ad8859c9df3db583a6c",
+      "path": "server/routes/retailTransferDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailTransferDaybookCteForUser",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(user.userId)",
+          "source": "bind is the Daybook route bind() (daybookPaginationRoutes.ts), passed through by the only caller",
+          "validation": "pushes the session user id into values[] and returns only a `$n` placeholder"
+        }
+      ],
+      "reason": "The location restriction interpolates only the `$n` placeholder for the session user id; the id is a bound parameter."
     }
   ]
 }
