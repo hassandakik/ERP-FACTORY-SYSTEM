@@ -16,10 +16,10 @@ let seq = 0;
 async function seed(client: PoolClient, singleItem = false) {
   const tag = "RSCC" + process.pid + "-" + ++seq;
   const companyId = Number((await client.query(
-    "INSERT INTO companies(code,name,company_type) VALUES($1,$1,'retail') RETURNING id", [tag]
+    "INSERT INTO companies(code,name,company_type) VALUES($1,$2,'retail') RETURNING id", [tag, tag]
   )).rows[0].id);
   const location = async (suffix: string) => Number((await client.query(
-    "INSERT INTO locations(company_id,code,name,active) VALUES($1,$2,$2,true) RETURNING id", [companyId, tag + suffix]
+    "INSERT INTO locations(company_id,code,name,active) VALUES($1,$2,$3,true) RETURNING id", [companyId, tag + suffix, tag + suffix]
   )).rows[0].id);
   const locationId = await location("-MAIN");
   const destinationId = await location("-SHOP");
