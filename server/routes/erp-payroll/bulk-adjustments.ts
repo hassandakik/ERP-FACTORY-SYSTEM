@@ -1,3 +1,4 @@
+import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
 /**
  * payrollRoutes: PayrollBulkAdjustment endpoints.
  *
@@ -18,7 +19,7 @@ import {
   sessionPostingActor,
   type ErpVoucherLine,
 } from "../../services/accounting/erpVoucherPosting";
-import { bankAccounts, employeeGroupMembers, employeeGroups, employees, type LedgerAccount } from "@shared/schema";
+import { bankAccounts, employeeGroupMembers, employeeGroups, type LedgerAccount } from "@shared/schema";
 import { sumMoney, toMoney } from "../../lib/money";
 import { postableAdjustments } from "./postableAdjustments";
 
@@ -132,14 +133,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         });
 
         // Get updated balances for all employees
-        const updatedBonusResults = [];
-        for (const result of results) {
-          const [updatedEmp] = await db.select().from(employees).where(eq(employees.id, result.employeeId));
-          updatedBonusResults.push({
-            ...result,
-            newBalance: updatedEmp ? toMoney(updatedEmp.currentBalance).toNumber() : 0,
-          });
-        }
+        const updatedBonusResults = await attachUpdatedEmployeeBalances(req.session.currentCompanyId!, results);
 
         res.json({
           voucher,
@@ -263,14 +257,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         });
 
         // Get updated balances for all employees
-        const updatedWithdrawResults = [];
-        for (const result of results) {
-          const [updatedEmp] = await db.select().from(employees).where(eq(employees.id, result.employeeId));
-          updatedWithdrawResults.push({
-            ...result,
-            newBalance: updatedEmp ? toMoney(updatedEmp.currentBalance).toNumber() : 0,
-          });
-        }
+        const updatedWithdrawResults = await attachUpdatedEmployeeBalances(req.session.currentCompanyId!, results);
 
         res.json({
           voucher,

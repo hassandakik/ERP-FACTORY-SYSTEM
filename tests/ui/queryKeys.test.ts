@@ -124,3 +124,46 @@ describe("analyticsKeys", () => {
     expect(analyticsKeys.userCompanies()).toEqual(["/api/user/companies"]);
   });
 });
+
+describe("Phase 4 — filtered company query-key characterization", () => {
+  it("keeps the identical three-slot key shape across factory and inventory reads", () => {
+    expect(factoryKeys.bales(7, { page: 2, empty: "" })).toEqual(["/api/factory/bales", 7, { page: 2 }]);
+    expect(factoryKeys.stockAllocation(7, { includeZero: false })).toEqual([
+      "/api/factory/v5/stock-allocation",
+      7,
+      { includeZero: false },
+    ]);
+    expect(factoryKeys.daybook(7, { fromDate: "2026-11-01", toDate: undefined })).toEqual([
+      "/api/factory/daybook",
+      7,
+      { fromDate: "2026-11-01" },
+    ]);
+    expect(factoryKeys.stockEntryHistory(7, { page: 0 })).toEqual([
+      "/api/factory/bales/stock-entry-history",
+      7,
+      { page: 0 },
+    ]);
+    expect(inventoryKeys.list(7, { negativeOnly: true })).toEqual(["/api/inventory", 7, { negativeOnly: true }]);
+  });
+
+  it("never mixes the same filtered endpoint across companies", () => {
+    for (const factory of [
+      factoryKeys.bales,
+      factoryKeys.stockAllocation,
+      factoryKeys.daybook,
+      factoryKeys.stockEntryHistory,
+      inventoryKeys.list,
+    ]) {
+      expect(factory(1, { page: 3 })).not.toEqual(factory(2, { page: 3 }));
+      expect(factory(1, { page: 3 })).toEqual(factory(1, { page: 3 }));
+      expect(factory(1, {})).toHaveLength(3);
+      expect(factory(1, {})[2]).toBeUndefined();
+    }
+  });
+
+  it("does not mutate the input filters or accidentally discard false and zero", () => {
+    const input = Object.freeze({ page: 0, includeZero: false, search: "" });
+    expect(factoryKeys.bales(4, input)).toEqual(["/api/factory/bales", 4, { includeZero: false, page: 0 }]);
+    expect(input).toEqual({ page: 0, includeZero: false, search: "" });
+  });
+});

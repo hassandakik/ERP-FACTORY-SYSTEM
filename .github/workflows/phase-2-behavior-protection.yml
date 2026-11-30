@@ -1,0 +1,36 @@
+name: Phase 2 Behavior Protection
+
+on:
+  push:
+    branches:
+      - audit/phase-1-engineering-baseline-20261123
+    paths:
+      - tests/central-posting-engine.test.ts
+      - .github/workflows/phase-2-behavior-protection.yml
+  pull_request:
+    paths:
+      - tests/central-posting-engine.test.ts
+      - .github/workflows/phase-2-behavior-protection.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  central-posting-unit:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Execute central posting safety contract
+        run: npx --no-install vitest run tests/central-posting-engine.test.ts
