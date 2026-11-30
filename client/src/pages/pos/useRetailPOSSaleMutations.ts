@@ -1,6 +1,7 @@
 // Extracted from ./useRetailPOSState.ts
 import { useMutation } from "@tanstack/react-query";
 import { retailCartWithinStock } from "./useRetailCartState";
+import { EMPTY_RETAIL_ORDER_DISCOUNT } from "./retailOrderDiscount";
 import { apiRequest } from "@/lib/queryClient";
 import { requestRetailDiscountApproval } from "./retailWave2Api";
 import { makeKey, type RetailPaymentDraft, type RetailSale } from "./retailPosTypes";
@@ -21,6 +22,8 @@ export function useRetailPOSSaleMutations({
   setLastScan,
   setLastSale,
   setCustomer,
+  setOrderDiscount,
+  setOrderDiscountOpen,
   setSettlementAccount,
   setApprovalToken,
   setApprovalRequest,
@@ -31,6 +34,8 @@ export function useRetailPOSSaleMutations({
   previewQuery,
   previewSignature,
   checkoutItems,
+  orderDiscountPayload,
+  orderDiscountReady,
   refreshRetailPos,
 }: Pick<
   ReturnType<typeof useRetailPOSLocalState>,
@@ -45,6 +50,8 @@ export function useRetailPOSSaleMutations({
   | "setLastScan"
   | "setLastSale"
   | "setCustomer"
+  | "setOrderDiscount"
+  | "setOrderDiscountOpen"
   | "setSettlementAccount"
   | "setApprovalToken"
   | "setApprovalRequest"
@@ -54,7 +61,13 @@ export function useRetailPOSSaleMutations({
   Pick<ReturnType<typeof useRetailPOSSetup>, "saleAttemptRef" | "focusScan"> &
   Pick<
     ReturnType<typeof useRetailPOSCatalog>,
-    "preview" | "previewQuery" | "previewSignature" | "checkoutItems" | "refreshRetailPos"
+    | "preview"
+    | "previewQuery"
+    | "previewSignature"
+    | "checkoutItems"
+    | "orderDiscountPayload"
+    | "orderDiscountReady"
+    | "refreshRetailPos"
   >) {
   const saleMutation = useMutation({
     // The approval token can be passed explicitly so the retry right after a manager
@@ -62,6 +75,7 @@ export function useRetailPOSSaleMutations({
     mutationFn: async (options?: { approvalToken?: string | null }) => {
       if (!selectedLocation?.id || !cart.length) throw new Error("Select a location and add at least one item");
       if (!retailCartWithinStock(cart)) throw new Error("Insufficient stock. Reduce the quantity in the cart.");
+      if (!orderDiscountReady) throw new Error("Enter a valid whole-sale discount and reason");
       if (!preview || previewQuery.isFetching || previewQuery.isError) throw previewQuery.error ?? new Error("Wait for the sale total to be calculated");
       if (!payment) throw new Error("Select a valid cash, bank or customer account");
       if (payment.method === "credit" && !customer?.id) throw new Error("Select a customer for this credit sale");
@@ -98,6 +112,7 @@ export function useRetailPOSSaleMutations({
         customerName: customer?.legalName ?? null,
         payments,
         items: checkoutItems,
+        orderDiscount: orderDiscountPayload ?? undefined,
         approvalToken: options?.approvalToken ?? approvalToken ?? undefined,
       });
       return (await response.json()) as { replayed: boolean; sale: RetailSale };
@@ -109,6 +124,8 @@ export function useRetailPOSSaleMutations({
       setLastScan(null);
       setLastSale(data.sale);
       setCustomer(null);
+      setOrderDiscount(EMPTY_RETAIL_ORDER_DISCOUNT);
+      setOrderDiscountOpen(false);
       // Retain the selected money account for the next checkout, but never
       // carry the previous customer’s credit choice forward.
       if (settlementAccount === "credit") setSettlementAccount("");
@@ -145,8 +162,9 @@ export function useRetailPOSSaleMutations({
       requestRetailDiscountApproval({
         managerUsername: credentials.username,
         managerPassword: credentials.password,
+        reason: orderDiscountPayload?.reason ?? undefined,
         items: checkoutItems,
-        orderDiscount: null,
+        orderDiscount: orderDiscountPayload,
       }),
     onSuccess: (data) => {
       if (!data.approvalToken) {
