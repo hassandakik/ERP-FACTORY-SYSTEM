@@ -2,6 +2,7 @@ import {
   isFxAgentSettlementVoucherTx,
   FX_AGENT_VOUCHER_LOCKED_MESSAGE,
 } from "../../services/accounting/fxAgentVoucherLock";
+import { factoryWalletRevaluationSourceIdTx } from "../../services/accounting/automaticFxVoucherGuard";
 /**
  * voucherEntryRoutes: VoucherBulkDelete endpoints.
  *
@@ -96,6 +97,9 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
 
             // Use the same transaction-wrapped deletion logic as the single delete endpoint
             await db.transaction(async (tx) => {
+              if (await factoryWalletRevaluationSourceIdTx(tx, currentCompanyId, id)) {
+                throw new Error("Factory wallet revaluation journals are managed by FX Settings");
+              }
               if (await isFxAgentSettlementVoucherTx(tx, currentCompanyId, [id])) {
                 throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
               }
