@@ -14,6 +14,7 @@ import { requireAuth } from "../../../auth";
 import { MoneyDecimal, sumMoney, toMoney } from "../../../lib/money";
 import { loadLocationInventoryExportBales } from "./loadLocationInventoryExportBales";
 import { buildLocationInventoryExportWorkbook, cents } from "./buildLocationInventoryExportWorkbook";
+import { appendIndependentInventoryExport } from "./appendIndependentInventoryExport";
 
 /** A stored amount as a number for a worksheet cell. */
 const cell = (value: unknown) => toMoney(value as string).toNumber();
@@ -186,7 +187,9 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
 
       const dateStr = getClientDate(req);
       // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
+      const independentSheets = await appendIndependentInventoryExport(workbook, req, companyId, undefined, req.query.includeSellPrice !== "0");
       styleFactoryOperationalWorkbook(workbook, [
+        ...independentSheets,
         { name: "Stock Summary", headerRow: 1 },
         { name: "Wipers & Garbage", headerRow: 1 },
         { name: "Bale Details", headerRow: 1 },

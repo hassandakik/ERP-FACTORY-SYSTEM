@@ -14,6 +14,7 @@ import {
   useFactoryNetPositionState,
 } from "./FactoryNetPositionSection";
 import { FactoryNetPositionCard } from "./FactoryNetPositionCard";
+import { RefSacNetPositionDisclosureCard } from "./RefSacNetPositionDisclosureCard";
 
 export default function FactoryNetPosition() {
   const {
@@ -115,6 +116,8 @@ export default function FactoryNetPosition() {
           ))}
         </div>
       )}
+
+      <RefSacNetPositionDisclosureCard stock={data?.refSacStock}/>
 
       {/* Net Position Banner */}
       {isLoading ? (

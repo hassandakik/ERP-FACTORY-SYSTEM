@@ -164,7 +164,7 @@ export async function streamCompanyWorkbookDirect(
   );
   await fetch1(
     "Factory POS Sales Detail",
-    `SELECT fps.sale_number, fps.tx_date AS sale_date, fps.customer_name, fps.notes AS sale_notes, fps.total_amount AS sale_total, fps.currency_code, fps.payment_type, fps.status, fpsi.product_name, fpsi.article_code, fpsi.quantity, fpsi.unit_price, fpsi.total_amount AS item_total FROM factory_pos_sales fps LEFT JOIN factory_pos_sale_items fpsi ON fpsi.sale_id = fps.id WHERE fps.company_id = ${cid} ${df("fps.tx_date")} ORDER BY fps.tx_date DESC, fps.id, fpsi.id`
+    `SELECT fps.sale_number, fps.tx_date AS sale_date, fps.customer_name, fps.notes AS sale_notes, fps.total_amount AS sale_total, fps.currency_code, fps.payment_type, fps.status, fpsi.product_name, fpsi.article_code, fpsi.quantity, fpsi.unit_price, fpsi.total_amount AS item_total, CASE WHEN fpsi.ref_sac_reference IS NOT NULL THEN 'REF SAC' ELSE 'Ordinary POS item' END AS stock_type, fpsi.ref_sac_reference, fpsi.ref_sac_weight_kg FROM factory_pos_sales fps LEFT JOIN factory_pos_sale_items fpsi ON fpsi.sale_id = fps.id AND fpsi.company_id = fps.company_id WHERE fps.company_id = ${cid} ${df("fps.tx_date")} ORDER BY fps.tx_date DESC, fps.id, fpsi.id`
   );
 
   // ── ERP Enriched Detail Views ──────────────────────────────────────────────

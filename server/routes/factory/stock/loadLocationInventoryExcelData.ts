@@ -83,5 +83,5 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
   const productCategoryNameMap = new Map(products.map((p) => [p.id, categoryMap.get(p.categoryId!) || ""]));
-  return { done: false as const, locationId, includeCost, includeSellPrice, bales, products, productCategoryNameMap };
+  return { done: false as const, companyId, locationId, includeCost, includeSellPrice, bales, products, productCategoryNameMap };
 }

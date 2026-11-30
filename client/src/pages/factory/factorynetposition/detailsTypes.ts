@@ -1,3 +1,4 @@
+import type { RefSacNetPositionDisclosure } from "@shared/factoryRefSacReports";
 /** Response shape of GET /api/factory/net-position as the Details page reads it. */
 export interface AccountItem {
   id?: number;
@@ -16,6 +17,7 @@ export interface BreakdownItem {
 
 export interface FactoryNetPositionData {
   companyId?: number;
+  refSacStock?: RefSacNetPositionDisclosure;
   asOf?: string;
   businessToday?: string;
   historyCompleteness?: "current" | "partial" | "complete";
