@@ -253,7 +253,7 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
       variantId: { new: variantId }, voucherId: { new: originalId }, legacyVoucherIds: { new: legacyIds } },
   }, tx);
   if (legacyIds.length) {
-    const retired = await retireVouchersTx(tx, { companyId, voucherIds: legacyIds, actor: input.actor,
+    const retired = await retireVouchersTx(tx, { companyId, voucherIds: legacyIds, actor: { userId: input.actor.userId, username: input.actor.username ?? input.actor.userId },
       reason: "Superseded by audited correction of the original Retail supplier purchase",
       metadata: { originalVoucherId: originalId, variantId },
     });
