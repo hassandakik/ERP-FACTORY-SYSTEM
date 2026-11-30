@@ -163,8 +163,15 @@ async function moveTransferDeltas(
     } catch {
       throw new HttpError(409, "Insufficient stock to correct transfer. Variant " + line.variantId + " has " + source.quantity + " available.");
     }
+    if (!forward) check(source.quantity >= qty && destination.quantity >= 0,
+      "The receiving stock is no longer available for a complete reversal");
     await setInventoryQuantity(tx, companyId, line.variantId, giver, after.sourceAfter);
-    const destinationCost = nextAverageCost(destination.quantity, destination.averageCost, qty, source.averageCost);
+    // Zero-cost units are still real inventory. Blending them at a nonzero
+    // transfer cost must not silently increase the value of existing units.
+    const destinationCost = destination.quantity >= 0 && after.destinationAfter > 0
+      ? toMoney(destination.quantity).times(destination.averageCost)
+        .plus(toMoney(qty).times(source.averageCost)).div(after.destinationAfter).toDecimalPlaces(6).toNumber()
+      : nextAverageCost(destination.quantity, destination.averageCost, qty, source.averageCost);
     await setInventoryQuantity(tx, companyId, line.variantId, receiver, after.destinationAfter, destinationCost);
     const key = "retail-transfer:" + opId + ":" + revision + ":" + line.variantId;
     await addMovement(tx, {
