@@ -16,8 +16,23 @@ export async function isAutomaticFxRevaluationVoucherTx(
     SELECT id FROM accounting_posting_requests
      WHERE company_id = ${companyId}
        AND voucher_id = ${voucherId}
-       AND source_type = 'fx-unrealized-revaluation'
+       AND source_type IN ('fx-unrealized-revaluation', 'factory-fx-wallet-revaluation')
      LIMIT 1
   `));
   return rows.length > 0;
+}
+
+/** Factory wallet revaluations are owned only by their rate/settlement workflow. */
+export async function factoryWalletRevaluationSourceIdTx(
+  tx: Pick<DbTransaction, "execute">,
+  companyId: number,
+  voucherId: number
+): Promise<string | null> {
+  const rows = resultRows<{ source_id: string }>(await tx.execute(sql`
+    SELECT source_id FROM accounting_posting_requests
+    WHERE company_id = ${companyId} AND voucher_id = ${voucherId}
+      AND source_type = 'factory-fx-wallet-revaluation'
+    LIMIT 1
+  `));
+  return rows[0]?.source_id ?? null;
 }
