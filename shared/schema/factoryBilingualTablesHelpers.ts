@@ -40,6 +40,7 @@ export const factoryBaleProducts = pgTable(
   },
   (t) => ({
     uniqueCompanyCode: uniqueIndex("factory_bale_products_company_code_unique").on(t.companyId, t.code),
+    masterBaleScopeUnique: uniqueIndex("factory_bale_products_master_scope_uidx").on(t.companyId, t.id),
     uniqueCompanyArticleCode: uniqueIndex("factory_bale_products_company_article_code_unique").on(
       t.companyId,
       t.articleCode
@@ -180,6 +181,8 @@ export const factoryPosSaleItems = pgTable(
     productName: text("product_name").notNull(),
     productNameAr: text("product_name_ar"),
     articleCode: text("article_code"),
+    refSacReference: text("ref_sac_reference"),
+    refSacWeightKg: decimal("ref_sac_weight_kg", { precision: 15, scale: 3 }),
     quantity: integer("quantity").notNull().default(1),
     unitPrice: decimal("unit_price", { precision: 20, scale: 2 }).notNull().default("0"),
     totalAmount: decimal("total_amount", { precision: 20, scale: 2 }).notNull().default("0"),
@@ -187,6 +190,7 @@ export const factoryPosSaleItems = pgTable(
   },
   (t) => ({
     companyIdx: index("factory_pos_sale_items_company_idx").on(t.companyId),
+    refSacUnique: uniqueIndex("factory_pos_sale_items_ref_sac_uidx").on(t.companyId, t.saleId, t.refSacReference).where(sql`${t.refSacReference} IS NOT NULL`),
   })
 );
 

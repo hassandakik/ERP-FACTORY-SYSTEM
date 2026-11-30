@@ -7,6 +7,7 @@
  */
 import type { Express } from "express";
 import { registerPosSalesReadRoutes } from "./sales-read";
+import { registerRefSacPosLookupRoute } from "./refSacPosLookupRoute";
 import { registerPosSaleWriteRoutes } from "./sale-write";
 import { registerPosSaleDeleteRoutes } from "./sale-delete";
 import { registerWorkerCategoryRoutes } from "./worker-categories";
@@ -14,6 +15,7 @@ import { registerProductionPositionRoutes } from "./production-positions";
 import { registerFactoryFinancialSnapshotRoutes } from "./financial-snapshot";
 
 export function registerEmployeePosFinancialRoutes(app: Express) {
+  registerRefSacPosLookupRoute(app);
   registerPosSalesReadRoutes(app);
   registerPosSaleWriteRoutes(app);
   registerPosSaleDeleteRoutes(app);
