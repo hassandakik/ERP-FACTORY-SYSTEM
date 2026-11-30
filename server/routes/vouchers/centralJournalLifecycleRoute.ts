@@ -19,6 +19,9 @@ import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
 import { writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { updateActiveJournal } from "./updateActiveJournal";
+import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
+import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
+import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
 
 // Phase 22 (B), D8: the counterpart rescale lives in intercompanyCounterpartRescale.ts.
 export {
@@ -74,6 +77,10 @@ async function deleteActiveJournal(req: Request, res: Response, next: NextFuncti
       if (!lockedVoucher) throw new Error("Voucher not found");
       if (lockedVoucher.deletedAt) {
         return { replayed: true, voucher: lockedVoucher, entries: [] };
+      }
+      if (isRetailReversibleVoucher(lockedVoucher)) {
+        await deleteRetailSystemVoucherTx(tx, companyId, voucherId, sessionRetirementActor(req));
+        return { replayed: false, voucher: lockedVoucher, entries: [] };
       }
       // Phase 22 A: not in a closed period (reverse instead); not an original with a live reversal.
       await assertVoucherEditableTx(tx, voucherId, { companyId, purpose: "delete" });
