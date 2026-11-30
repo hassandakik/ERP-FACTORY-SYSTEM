@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import type { AccountDisplayLayout } from "../accounts/DisplayAccountGroups";
 import { inlineDrag, type InlineOrderActions, InlineOrderButtons } from "@/components/accounts/InlineOrderButtons";
 import type { AccountItem } from "./factorynetposition/detailsTypes";
+import { FactoryFxDisplayAmount } from "./factorynetposition/components/FactoryFxDisplayAmount";
 
 function InsuranceSubGroup({
   accounts,
@@ -119,7 +120,12 @@ function CategoryGroup({
               {displayCount}
             </Badge>
           </div>
-          <span className={`shrink-0 whitespace-nowrap font-mono font-bold ${accentColor}`}>{formatAmount(total)}</span>
+          <FactoryFxDisplayAmount
+            rows={accounts}
+            book={total}
+            formatAmount={formatAmount}
+            className={`shrink-0 whitespace-nowrap font-mono font-bold ${accentColor}`}
+          />
         </button>
         <InlineOrderButtons label={category} nodeKey={groupKey || null} siblingKeys={groupSiblings} actions={actions} />
       </div>
@@ -160,9 +166,12 @@ function CategoryGroup({
                   siblingKeys={accountKeys}
                   actions={actions}
                 />
-                <span className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${amountColor}`}>
-                  {formatAmount(acc.value)}
-                </span>
+                <FactoryFxDisplayAmount
+                  rows={[acc]}
+                  book={acc.value}
+                  formatAmount={formatAmount}
+                  className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${amountColor}`}
+                />
               </div>
             </div>
           ))}
