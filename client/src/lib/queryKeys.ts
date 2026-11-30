@@ -99,20 +99,33 @@ export const referenceKeys = {
   userCompanies: () => ["/api/user/companies"] as const,
 };
 
+/**
+ * One canonical shape for filtered, company-scoped list query keys.
+ * The URL stays first for getQueryFn; the company remains a separate cache
+ * identity, never a query-string argument sent to the API.
+ */
+function filteredCompanyListKey(
+  url: string,
+  companyId: number | string | undefined,
+  filters?: Record<string, unknown>
+) {
+  return [url, companyId, normalizeFilters(filters)] as const;
+}
+
 export const factoryKeys = {
   bales: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
-    ["/api/factory/bales", companyId, normalizeFilters(filters)] as const,
+    filteredCompanyListKey("/api/factory/bales", companyId, filters),
   stockAllocation: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
-    ["/api/factory/v5/stock-allocation", companyId, normalizeFilters(filters)] as const,
+    filteredCompanyListKey("/api/factory/v5/stock-allocation", companyId, filters),
   daybook: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
-    ["/api/factory/daybook", companyId, normalizeFilters(filters)] as const,
+    filteredCompanyListKey("/api/factory/daybook", companyId, filters),
   stockEntryHistory: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
-    ["/api/factory/bales/stock-entry-history", companyId, normalizeFilters(filters)] as const,
+    filteredCompanyListKey("/api/factory/bales/stock-entry-history", companyId, filters),
 };
 
 export const inventoryKeys = {
   list: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
-    ["/api/inventory", companyId, normalizeFilters(filters)] as const,
+    filteredCompanyListKey("/api/inventory", companyId, filters),
 };
 
 export const stockItemKeys = {

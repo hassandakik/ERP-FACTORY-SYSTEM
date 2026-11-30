@@ -1,7 +1,8 @@
+import { loadChatDraftStockQuantities } from "./draftBalanceBatchReads";
 // Extracted from ./stockTransferDrafts.ts to keep that module under the source-size cap.
 import { db } from "../db";
 import * as schema from "@shared/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { type AIProvider, callAIWithFallback } from "./aiProviders";
 import {
   RE_MULTI_SOURCE_LOCATIONS,
@@ -13,7 +14,6 @@ import {
 } from "./intent";
 import { buildStockTransferDraftsAnalysis } from "./buildStockTransferDraftsAnalysis";
 import { buildStockTransferDraftsMultiSource } from "./buildStockTransferDraftsMultiSource";
-import { toMoney } from "../lib/money";
 import type { StockTransferChatDraft } from "./stockTransferDraftsTypes";
 
 export async function buildStockTransferDrafts(params: {
@@ -117,17 +117,16 @@ If intent is unclear or this is not a stock transfer request, respond with exact
             Array.isArray(parsedTf.items) &&
             parsedTf.items.length > 0
           ) {
-            // Enrich with currentStock
-            for (const item of parsedTf.items ?? []) {
-              if (item.stockItemId && parsedTf.sourceLocationId) {
-                const invResult = await db.execute(sql`
-                  SELECT COALESCE(SUM(CAST(quantity AS numeric)), 0) AS qty
-                  FROM inventory
-                  WHERE stock_item_id = ${item.stockItemId}
-                    AND location_id = ${parsedTf.sourceLocationId}
-                    AND company_id = ${companyId}
-                `);
-                item.currentStock = toMoney((invResult.rows[0] as { qty: string })?.qty).toNumber();
+            // Preserve each item's zero-stock default while removing one read
+            // per draft line. All rows are scoped to this company and location.
+            const stockByItem = await loadChatDraftStockQuantities(
+              companyId,
+              parsedTf.sourceLocationId,
+              parsedTf.items.map((item) => item.stockItemId)
+            );
+            for (const item of parsedTf.items) {
+              if (item.stockItemId) {
+                item.currentStock = stockByItem.get(Number(item.stockItemId)) ?? 0;
               }
             }
             stockTransferDraft = parsedTf;
