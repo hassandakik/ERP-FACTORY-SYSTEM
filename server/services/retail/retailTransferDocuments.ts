@@ -45,7 +45,7 @@ function canonicalRequest(input: TransferRequest) {
 async function readOperation(tx: DbTransaction, companyId: number, id: number, lock: boolean) {
   const query = tx.select().from(retailStockOperations)
     .where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, id)));
-  const [op] = await (lock ? query.for("update") : query);
+  const [op] = await query.for(lock ? "update" : "share");
   check(op && ["transfer", "transfer_dispatch"].includes(op.operationType), "Retail stock transfer not found");
   return op;
 }
@@ -236,7 +236,7 @@ export async function editRetailTransferDocumentTx(
   const revision = before.revision + 1;
   await moveTransferDeltas(tx, companyId, id, before.fromLocationId, before.toLocationId, deltas, revision, actor, false);
   const [updated] = await tx.update(retailStockOperations)
-    .set({ metadata: { ...op.metadata, items, notes, revision, editedAt: new Date().toISOString(), editedBy: actor.userId } })
+    .set({ metadata: { ...op.metadata, originalRequest: op.metadata.originalRequest ?? canonicalRequest({ fromLocationId: before.fromLocationId, toLocationId: before.toLocationId, items: before.items, notes: before.notes }), items, notes, revision, editedAt: new Date().toISOString(), editedBy: actor.userId } })
     .where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, id))).returning();
   const after = await document(tx, updated);
   await writeAuditEvent({
