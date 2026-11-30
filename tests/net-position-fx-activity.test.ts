@@ -5,7 +5,7 @@ const harness = vi.hoisted(() => ({
 }));
 vi.mock("../server/db", () => ({ db: { execute: harness.execute } }));
 import { loadNetPositionFxActivity } from "../server/services/accounting/netPositionFxActivity";
-import { buildFxReportAccounts } from "../client/src/components/netposition/fxReportAccounts";
+import { buildFxReportAccounts, hasVisibleFxResult } from "../client/src/components/netposition/fxReportAccounts";
 
 const event = (fields: Record<string, unknown> = {}) => ({
   id: 1,
@@ -119,6 +119,28 @@ describe("Net Position FX activity history (read-only evidence)", () => {
     expect(accounts.find((a) => a.sourceKey === "supplier:22")).toMatchObject({ gain: 100, loss: null });
     expect(accounts.find((a) => a.sourceKey === "ledger:22")).toMatchObject({ gain: null, loss: 30 });
     expect(accounts.find((a) => a.sourceKey === "supplier:23")).toMatchObject({ gain: null, loss: null });
+  });
+
+  it("displays only accounts with a non-zero net FX amount without dropping history evidence", () => {
+    const accounts = buildFxReportAccounts(
+      { value: 120, breakdown: [
+        { label: "Gain", usd: 100, sourceKey: "supplier:1" },
+        { label: "Offset", usd: 20, sourceKey: "ledger:3" },
+        { label: "Zero", usd: 0, sourceKey: "ledger:4" },
+      ] },
+      { value: 50, breakdown: [
+        { label: "Loss", usd: 30, sourceKey: "ledger:2" },
+        { label: "Offset", usd: 20, sourceKey: "ledger:3" },
+      ] },
+      [{ sourceKey: "ledger:5", label: "Evidence only", currencies: ["EUR"] }],
+    );
+    expect(accounts).toHaveLength(5);
+    expect(accounts.filter(hasVisibleFxResult).map((a) => a.sourceKey)).toEqual(["supplier:1", "ledger:2"]);
+    const gain = accounts.find((a) => a.sourceKey === "supplier:1")!;
+    expect(hasVisibleFxResult({ ...gain, gain: 0.004 })).toBe(false);
+    expect(hasVisibleFxResult({ ...gain, gain: 0.01 })).toBe(true);
+    expect(hasVisibleFxResult({ ...gain, gain: null, loss: 0.01 })).toBe(true);
+    expect(accounts.find((a) => a.sourceKey === "ledger:5")).toMatchObject({ gain: null, loss: null });
   });
 
   it("marks an excessive history read as truncated rather than hiding omitted rows", async () => {
