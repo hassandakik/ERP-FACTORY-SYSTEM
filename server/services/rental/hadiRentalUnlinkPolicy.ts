@@ -55,3 +55,17 @@ export const inheritedRentalStatementPayment = sql`
   AND p.voucher_id IS NULL AND p.cash_account_id IS NULL
   AND p.payment_group_id LIKE 'UNLINK-HISTORY:%'
 `;
+
+/** Fixed SQL for the parameterized pool.query reconciliation report. All values
+ * come from the reviewed numeric tuples above, never a request or database row. */
+export const approvedDetachedHadiSourcePaymentText = `
+  p.company_id=13 AND p.module='ERP' AND p.posting_status='POSTED'
+  AND p.cash_account_id=439 AND p.payment_date=DATE '2026-06-02'
+  AND p.for_year=2026 AND p.currency='USD' AND p.exchange_rate=1 AND p.payment_group_id IS NULL
+  AND (p.id,p.contract_id,p.ledger_row_id,p.voucher_id,p.amount::numeric,p.for_month) IN (
+    ${legacy.map(row => "(" + row.join(",") + ")").join(", ")}
+  )
+  AND EXISTS (SELECT 1 FROM property_contracts detached_source
+    WHERE detached_source.id=p.contract_id AND detached_source.company_id=13
+      AND detached_source.module='PROPERTIES' AND detached_source.linked_company_id IS NULL)
+`;
