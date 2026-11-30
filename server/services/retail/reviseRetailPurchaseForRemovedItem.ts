@@ -10,10 +10,9 @@ import { retireVouchersTx } from "../accounting/voucherRetirement";
 import { writeAuditEvent } from "../audit";
 import { savedRetailSupplierPurchaseItems } from "./retailSupplierPurchaseHistory";
 
-export function checkRetailPurchaseRemoval(condition: unknown, message: string): asserts condition {
+function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error("Original Retail invoice correction refused: " + message);
 }
-const check: typeof checkRetailPurchaseRemoval = checkRetailPurchaseRemoval;
 const money = (value: unknown) => new Decimal(String(value ?? 0));
 const cents = (value: Decimal) => value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 
@@ -47,7 +46,8 @@ function matchesSide(entry: Entry, side: "debit" | "credit", native: Decimal, ba
     && money(dr ? entry.baseCreditAmount : entry.baseDebitAmount).isZero()
     && money(dr ? entry.debitAmount : entry.creditAmount).eq(cents(base))
     && money(dr ? entry.creditAmount : entry.debitAmount).isZero()
-    && entry.bankAccountId == null && entry.customerId == null && entry.employeeId == null;
+    && entry.bankAccountId == null && entry.customerId == null && entry.employeeId == null
+    && entry.fixedAssetId == null && entry.factorySupplierId == null;
 }
 
 /**
@@ -139,7 +139,7 @@ export async function reviseRetailPurchaseForRemovedItemTx(
       && money(legacy.exchangeRate).eq(rate) && money(legacy.totalAmount).eq(cents(base)),
       "legacy supplier credit voucher changed");
     // Do not fold a later-period credit into a prior-period invoice automatically.
-    check(legacy.voucherDate === original.voucherDate, "legacy credit and original invoice have different accounting dates");
+    check(String(legacy.voucherDate) === String(original.voucherDate), "legacy credit and original invoice have different accounting dates");
     const [marker] = await tx.select().from(accountingPostingRequests).where(and(
       eq(accountingPostingRequests.companyId, companyId), eq(accountingPostingRequests.voucherId, legacyVoucherId),
       eq(accountingPostingRequests.sourceType, "retail-supplier-item-delete"),
