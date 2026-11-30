@@ -7,14 +7,11 @@ import {
 } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db, type DbTransaction } from "../../db";
-import { normalizeVoucherEntryAmounts } from "../accounting/currencyAmounts";
-import { postBalancedVoucherTx } from "../accounting/centralPostingEngine";
-import { companyBusinessDate } from "../accounting/companyBusinessDate";
-import { createDatabasePostingDependencies } from "../accounting/databasePostingDependencies";
+import { assertVoucherEditableTx } from "../accounting/voucherCorrection";
+import { reviseRetailPurchaseForRemovedItemTx } from "./reviseRetailPurchaseForRemovedItem";
 import { addMovement, setInventoryQuantity } from "./retailStockLedger";
 import { savedRetailSupplierPurchaseItems } from "./retailSupplierPurchaseHistory";
 
-const dependencies = createDatabasePostingDependencies();
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -96,9 +93,11 @@ async function loadDeletionPlan(tx: DbTransaction, companyId: number, variantId:
   const unitCost = new Decimal(String(movement.metadata.invoiceUnitCost));
   const native = unitCost.times(quantity);
   const base = native.div(rate);
-  check(unitCost.isFinite() && native.gt(0) && native.lte(fullNative) && base.lte(fullBase) &&
+  check(unitCost.isFinite() && native.gte(0) && native.lte(fullNative) && base.lte(fullBase) &&
     new Decimal(stock.averageCost).times(quantity).toDecimalPlaces(2).eq(base.toDecimalPlaces(2)),
     "Original purchase cost no longer reconciles to the inventory");
+  check(fullNative.minus(native).gt(0), "The remaining invoice must stay positive; a zero-total invoice requires a dedicated void");
+  await assertVoucherEditableTx(tx, originalVoucherId, { companyId });
   // Refuse fractional-cent credits rather than accumulating rounding differences across invoice lines.
   check(native.eq(native.toDecimalPlaces(2)) && base.eq(base.toDecimalPlaces(2)),
     "This purchase requires a manual fractional-cent supplier credit");
@@ -111,6 +110,7 @@ async function loadDeletionPlan(tx: DbTransaction, companyId: number, variantId:
     originalVoucherId, movementId: movement.id, supplierId, supplierName: supplier.name,
     inventoryAccountId, invoiceReference: String(data.invoiceReference), currency,
     exchangeRate: rate.toFixed(6), amount: native.toFixed(2), baseAmount: base.toFixed(2),
+    invoiceTotalBefore: fullNative.toFixed(6), invoiceTotalAfter: fullNative.minus(native).toFixed(6),
   };
   return { ...plan, confirmationHash: createHash("sha256").update(JSON.stringify(plan)).digest("hex") };
 }
@@ -135,38 +135,18 @@ export async function deleteRetailSupplierItem(
       referenceId: String(plan.operationId), createdBy: actor.userId, metadata: plan,
     }).onConflictDoNothing().returning({ id: retailStockOperations.id });
     check(operation, "This supplier item has already been credited");
-    const amounts = {
-      transactionCurrency: plan.currency, baseCurrency: "USD", historicalRate: plan.exchangeRate,
-    };
-    const debit = normalizeVoucherEntryAmounts({ ...amounts, transactionDebitAmount: plan.amount, transactionCreditAmount: "0" });
-    const credit = normalizeVoucherEntryAmounts({ ...amounts, transactionDebitAmount: "0", transactionCreditAmount: plan.amount });
-    const narration = "Retail item deletion / supplier credit " + plan.invoiceReference + " / " + plan.barcode;
-    const posting = await postBalancedVoucherTx(tx, {
-      voucher: {
-        companyId, locationId: plan.locationId, voucherNumber: "RETAIL-SUP-DEL-" + operation.id,
-        voucherType: "Journal", voucherDate: await companyBusinessDate(companyId, tx),
-        totalAmount: debit.debitAmount, optional: false, currency: plan.currency, exchangeRate: plan.exchangeRate,
-        sourceModule: "Retail", description: narration,
-      },
-      entries: [
-        { supplierId: plan.supplierId, ...debit, narration },
-        { ledgerAccountId: plan.inventoryAccountId, ...credit, narration },
-      ],
-      source: { sourceType: "retail-supplier-item-delete", sourceId, idempotencyKey },
-      actor: { userId: actor.userId, username: actor.username ?? null, reason: narration },
-    }, dependencies);
-    check(!posting.replayed, "This supplier item has already been credited");
+    const revised = await reviseRetailPurchaseForRemovedItemTx(tx, plan, operation.id, actor);
     await setInventoryQuantity(tx, companyId, variantId, plan.locationId, 0, 0);
     await addMovement(tx, {
       companyId, variantId, locationId: plan.locationId, movementType: "supplier_item_delete",
       quantityDelta: -plan.quantity, before: plan.quantity, after: 0, eventKey: idempotencyKey,
       referenceType: "supplier_item_delete", referenceId: operation.id, createdBy: actor.userId,
-      metadata: { ...plan, voucherId: posting.voucher.id },
+      metadata: { ...plan, voucherId: revised.voucherId, consolidatedIntoOriginal: true },
     });
     await tx.update(retailProductVariants).set({ active: false, updatedAt: new Date() })
       .where(and(eq(retailProductVariants.companyId, companyId), eq(retailProductVariants.id, variantId)));
-    await tx.update(retailStockOperations).set({ metadata: { ...plan, voucherId: posting.voucher.id } })
+    await tx.update(retailStockOperations).set({ metadata: { ...plan, voucherId: revised.voucherId } })
       .where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, operation.id)));
-    return { ...plan, voucherId: posting.voucher.id };
+    return { ...plan, ...revised };
   });
 }
