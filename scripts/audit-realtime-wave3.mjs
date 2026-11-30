@@ -62,6 +62,8 @@ export function auditRealtimeWave3(root = repoRoot) {
 
   const netPositionPath = "server/helpers/calculateNetPositionAsOf.ts";
   const netPosition = readAtRoot(netPositionPath);
+  const standardNetPositionPath = "server/services/accounting/standardNetPosition.ts";
+  const standardNetPosition = readAtRoot(standardNetPositionPath);
   // Wave 10 (one balance engine): customers, suppliers and employees come from
   // the engine, whose grouped SQL aggregate is checked below; the ledger-account
   // aggregate stays in the snapshot, on the effective-date basis.
@@ -75,16 +77,31 @@ export function auditRealtimeWave3(root = repoRoot) {
     /COALESCE\(v\.effective_date, v\.voucher_date\)\s+<=\s+\$\{toDate\}/,
     /GROUP BY ve\.ledger_account_id/,
     /const accountBalances = new Map<number, \{ debit: number; credit: number \}>\(\)/,
-    /loadNetPositionParties\(companyId, \{/,
-    // Retail companies (#3494) classify the same SQL-aggregated balances, minus the
-    // stock accounts valued at cost by readRetailNetPositionStock.
-    /classifyNetPositionAccounts\(\s*(?:retailStock \? accountsForClassify\.filter\(\(a\) => !retailStock\.accountIds\.has\(a\.id\)\) : )?accountsForClassify,\s*accountBalances/,
+    /loadNetPositionParties\(\s*companyId,\s*useSharedNetPosition/,
+    /standardNetPositionPartyOptions\(toDate, "historical"\)/,
+    /classifyStandardErpNetPosition\(\{[\s\S]*?report: "historical"/,
+    /classifyLegacyHistoricalNetPosition\(/,
+    /classifyNetPositionAccounts\(\s*retailStock \? accountsForClassify\.filter/,
     /classifyEquityAccounts\(companyAccounts, accountBalances\)/,
   ];
 
   for (const required of requiredSqlContracts) {
     if (!required.test(netPosition)) {
       errors.push(`${netPositionPath}: SQL aggregation contract is missing (${required})`);
+    }
+  }
+
+  // Verify the actual opted-in service as well as the retained historical fallback.
+  for (const required of [
+    /customers: true/,
+    /suppliers: true/,
+    /ledgerCarriesStock\(companyId, toDate\)/,
+    /readRetailNetPositionStock\(/,
+    /classifyNetPositionAccounts\(\s*retailStock \? accountsForClassify\.filter/,
+    /classifyEquityAccounts\(companyAccounts, accountBalances\)/,
+  ]) {
+    if (!required.test(standardNetPosition)) {
+      errors.push(standardNetPositionPath + ": shared Net Position contract is missing (" + required + ")");
     }
   }
 
@@ -102,8 +119,10 @@ export function auditRealtimeWave3(root = repoRoot) {
     /const\s+allEntries\s*=.*voucher/i,
   ];
   for (const forbidden of forbiddenLegacyPatterns) {
-    if (forbidden.test(netPosition)) {
-      errors.push(`${netPositionPath}: legacy full-entry Node aggregation returned (${forbidden})`);
+    for (const [file, source] of [[netPositionPath, netPosition], [standardNetPositionPath, standardNetPosition]]) {
+      if (forbidden.test(source)) {
+        errors.push(`${file}: legacy full-entry Node aggregation returned (${forbidden})`);
+      }
     }
   }
 
