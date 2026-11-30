@@ -68,8 +68,8 @@ export function compareDaybookRows(a: DaybookRow, b: DaybookRow, voucherType: st
   const typeA = rowTypeOrder(a);
   const typeB = rowTypeOrder(b);
   if (typeA !== typeB) return typeA - typeB;
-  const idA = a._type === "voucher" ? (a.data.retailTransferId ?? a.data.id) : a.data.id,
-    idB = b._type === "voucher" ? (b.data.retailTransferId ?? b.data.id) : b.data.id;
+  const idA = a._type === "voucher" ? (a.data.retailTransferId ? -a.data.id : a.data.id) : a.data.id,
+    idB = b._type === "voucher" ? (b.data.retailTransferId ? -b.data.id : b.data.id) : b.data.id;
   return sortOrder === "asc" ? idA - idB : idB - idA;
 }
 
