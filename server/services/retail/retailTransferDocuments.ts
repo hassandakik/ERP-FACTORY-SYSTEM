@@ -139,6 +139,7 @@ async function moveTransferDeltas(
   deltas: RetailTransferLine[], revision: number, actor: Actor, canSellNegativeStock: boolean
 ) {
   const changed = deltas.filter(line => line.quantity !== 0).sort((a, b) => a.variantId - b.variantId);
+  for (const line of changed) if (line.quantity > 0) await ensureRetailVariant(tx, companyId, line.variantId);
   const keys = changed.flatMap(line => [from, to].sort((a, b) => a - b).map(locationId => ({
     variantId: line.variantId, locationId,
   })));
@@ -151,7 +152,6 @@ async function moveTransferDeltas(
     const giver = forward ? from : to;
     const receiver = forward ? to : from;
     const qty = Math.abs(line.quantity);
-    if (forward) await ensureRetailVariant(tx, companyId, line.variantId);
     const source = await lockInventoryRow(tx, companyId, line.variantId, giver);
     const destination = await lockInventoryRow(tx, companyId, line.variantId, receiver);
     let after: ReturnType<typeof nextRetailTransferQuantities>;
