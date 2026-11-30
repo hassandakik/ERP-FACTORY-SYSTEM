@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "baselineCommit": "ce9ec6aaf382a70a878fd35583b9537f997fdf7e",
+  "baselineCommit": "2f8d009078f952202ff7cc4370213da547dd8d50",
   "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline includes the independently merged notification routes and preserves both frozen characterization snapshots byte-for-byte.",
   "protectedArtifacts": [
     "config/route-manifest.json",

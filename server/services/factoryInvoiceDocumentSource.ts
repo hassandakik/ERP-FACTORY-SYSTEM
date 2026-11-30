@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { db } from "../db";
+import { db, type DatabaseOrTransaction } from "../db";
 import { MoneyDecimal, sumMoney } from "../lib/money";
 import {
   normalizePricingMode,
@@ -15,9 +15,10 @@ import type { HeaderRow, LineRow, ChargeRow } from "./factoryInvoiceDocumentSour
 // prettier-ignore
 export async function buildLiveCanonicalInvoiceDocument(
   orderId: number,
-  companyId: number
+  companyId: number,
+  executor: DatabaseOrTransaction = db
 ): Promise<CanonicalInvoiceDocument | null> {
-  const headerResult = await db.execute(sql`
+  const headerResult = await executor.execute(sql`
     SELECT
       co.id,
       co.company_id,
@@ -44,7 +45,7 @@ export async function buildLiveCanonicalInvoiceDocument(
   const header = resultRows<HeaderRow>(headerResult)[0];
   if (!header) return null;
 
-  const lineResult = await db.execute(sql`
+  const lineResult = await executor.execute(sql`
     SELECT
       col.id,
       col.article_code,
@@ -146,7 +147,7 @@ export async function buildLiveCanonicalInvoiceDocument(
     } satisfies CanonicalInvoiceLine;
   });
 
-  const chargeResult = await db.execute(sql`
+  const chargeResult = await executor.execute(sql`
     SELECT id, name, amount, charge_type
     FROM customer_order_charges
     WHERE order_id = ${orderId}
@@ -169,13 +170,13 @@ export async function buildLiveCanonicalInvoiceDocument(
   let dispatchTrips: CanonicalInvoiceDocument["dispatchTrips"] = undefined;
   let signedGoods: number | null = null;
   if (safeString(header.status)==="FINALIZED") {
-    const [tableExists] = resultRows<{ present: boolean }>(await db.execute(sql`
+    const [tableExists] = resultRows<{ present: boolean }>(await executor.execute(sql`
       SELECT to_regclass('public.factory_dispatch_order_consolidations') IS NOT NULL AS present
     `));
     if (tableExists?.present) {
       const [consolidated] = resultRows<{
         status: string; goods_subtotal: string;
-      }>(await db.execute(sql`
+      }>(await executor.execute(sql`
         SELECT status,goods_subtotal::text
         FROM factory_dispatch_order_consolidations
         WHERE company_id=${companyId} AND order_id=${orderId} LIMIT 1
@@ -183,7 +184,7 @@ export async function buildLiveCanonicalInvoiceDocument(
       if (consolidated?.status==="FINALIZED") {
         // The signed Phase 7 field is accessed only for actual consolidated
         // orders; legacy invoice exports do not depend on deferred migrations.
-        const [signed]=resultRows<{reconciliation_snapshot:unknown}>(await db.execute(sql`
+        const [signed]=resultRows<{reconciliation_snapshot:unknown}>(await executor.execute(sql`
           SELECT reconciliation_snapshot FROM factory_dispatch_order_consolidations
           WHERE company_id=${companyId} AND order_id=${orderId}
         `));
@@ -198,7 +199,7 @@ export async function buildLiveCanonicalInvoiceDocument(
             }))
           : [];
         signedGoods=safeNumber(consolidated.goods_subtotal);
-        const tripChargeResult=await db.execute(sql`
+        const tripChargeResult=await executor.execute(sql`
           SELECT c.id,c.name,c.kind,c.amount::text AS amount,
                  d.dispatch_number AS "dispatchNumber"
             FROM factory_dispatch_trip_charges c

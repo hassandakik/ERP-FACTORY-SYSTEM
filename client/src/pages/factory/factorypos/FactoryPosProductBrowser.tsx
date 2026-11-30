@@ -72,7 +72,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
           ) : (
             <div className="space-y-1" ref={model.itemListRef}>
               {filteredInventory.map((item, idx) => {
-                const inCart = model.rows.find((r) => r.productId === item.productId);
+                const inCart = model.rows.find((r) => !r.refSacReference && r.productId === item.productId);
                 const price = parseFloat(item.sellingPrice || "0");
                 const isHighlighted = idx === model.highlightedIndex;
                 return (

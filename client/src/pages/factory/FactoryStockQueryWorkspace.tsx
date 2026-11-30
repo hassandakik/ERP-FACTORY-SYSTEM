@@ -8,6 +8,7 @@ import { FilterX } from "lucide-react";
 import { exportCsv, label, useFactoryStockQueryWorkspaceState } from "./useFactoryStockQueryWorkspaceState";
 import { SelectContent, SelectTrigger, SelectValue, Select, SelectItem } from "@/components/ui/select";
 import { FactoryStockQuerySalesPanel } from "./FactoryStockQuerySalesPanel";
+import { FactoryRefSacReportPanel } from "./FactoryRefSacReportPanel";
 
 export default function FactoryStockQueryWorkspace() {
   const {
@@ -59,7 +60,7 @@ export default function FactoryStockQueryWorkspace() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageHeader
           title="Stock Query – Factory"
-          subtitle="Live inventory in hand and finalized sales by product, customer and date"
+          subtitle="Ordinary bale inventory and finalized orders, plus separate independent REF SAC stock and POS sales"
         />
         <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
           Read-only · Factory
@@ -185,6 +186,8 @@ export default function FactoryStockQueryWorkspace() {
           </span>
         </div>
       </section>
+
+      <FactoryRefSacReportPanel source="stock-query" locationId={location} categoryId={category} customerId={customer} from={from} to={to} search={search} container={container}/>
 
       {error ? (
         <Card>

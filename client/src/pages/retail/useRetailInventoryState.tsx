@@ -32,6 +32,7 @@ import {
   type RetailCatalogPage,
   type RetailCatalogSort,
   type RetailPhotoStatus,
+  type RetailPriceStatus,
   type RetailProduct,
   type RetailVariant,
 } from "./retailInventoryTypes";
@@ -48,6 +49,7 @@ export function useRetailInventoryState() {
   const [viewAll, setViewAll] = useState(true);
   const [sort, setSort] = useState<RetailCatalogSort>("newest");
   const [photoStatus, setPhotoStatus] = useState<RetailPhotoStatus>("all");
+  const [priceStatus, setPriceStatus] = useState<RetailPriceStatus>("all");
   const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
   const [search, setSearch] = useState("");
   const [color, setColor] = useState("");
@@ -84,6 +86,7 @@ export function useRetailInventoryState() {
     showArchived,
     viewAll,
     photoStatus,
+    priceStatus,
     sort,
     receiptFilters,
   ]);
@@ -108,6 +111,7 @@ export function useRetailInventoryState() {
     setEditingProduct(null);
     setSupplierImportOpen(false);
     setPhotoStatus("all");
+    setPriceStatus("all");
     setReceiptFilters(EMPTY_RECEIPT_FILTERS);
     setLabelOpen(false);
     setLabelItems([]);
@@ -182,7 +186,7 @@ export function useRetailInventoryState() {
   const selectedLocation = locations.find((entry) => String(entry.id) === locationId);
   const selectedCategory = navigationData?.categories.find((entry) => entry.key === categoryKey);
 
-  const catalogPageValues = { ...filterValues, page, sort, categoryKey, expandedBrandKey, photoStatus };
+  const catalogPageValues = { ...filterValues, page, sort, categoryKey, expandedBrandKey, photoStatus, priceStatus };
   const catalogParams = appendReceiptFilters(
     new URLSearchParams(catalogQueryString(catalogPageValues)),
     receiptFilters
@@ -223,6 +227,7 @@ export function useRetailInventoryState() {
     stockStatus,
     showArchived,
     photoStatus,
+    priceStatus,
     search: debouncedSearch,
   };
   const knownVariants = new Map<number, { product: RetailProduct; variant: RetailVariant }>();
@@ -356,7 +361,7 @@ export function useRetailInventoryState() {
         await queryClient.invalidateQueries();
         toast({
           title: "Item deleted",
-          description: "Supplier balance reduced by " + deleted.credit + " · Voucher #" + deleted.voucherId,
+          description: "Supplier balance reduced by " + deleted.credit + " · Original invoice #" + deleted.voucherId,
         });
       } catch (error) {
         toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
@@ -468,6 +473,8 @@ export function useRetailInventoryState() {
     setLocationId: changeLocation,
     setPage,
     setPhotoStatus,
+    priceStatus,
+    setPriceStatus,
     setProductActive,
     setSearch,
     setSelected,

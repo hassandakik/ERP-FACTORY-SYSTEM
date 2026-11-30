@@ -135,7 +135,7 @@ describe("factory daybook list", () => {
     });
   });
 
-  it("derives bale stock entries from production prices and keeps only the latest singleton event", async () => {
+  it("hides stored bale stock snapshots and keeps only the latest singleton event", async () => {
     await withFactoryWorld(async (w) => {
       const byId = await w.one(
         `INSERT INTO factory_bale_products (company_id, code, name, article_code, production_price)
@@ -168,11 +168,42 @@ describe("factory daybook list", () => {
       const res = await w.agent.get("/api/factory/daybook").query(range);
       expect(res.status).toBe(200);
       const ids = res.body.map((r: any) => r.id);
-      expect(res.body.find((r: any) => r.id === stock)).toMatchObject({ amountCurrency: "20.00", amountUsd: "20.00" });
-      expect(res.body.find((r: any) => r.id === broken).amountCurrency).toBe("5.00");
+      // Production is a live bale projection (#3477): stored BALE_STOCK_ENTRY snapshots are never listed.
+      expect(ids).not.toContain(stock);
+      expect(ids).not.toContain(broken);
       expect(ids).toContain(newer);
       expect(ids).not.toContain(older);
       expect(res.body.filter((r: any) => r.txType === "INVOICE")).toHaveLength(1);
+    });
+  });
+
+  it("values live production bales by product, falling back to the article code's product price", async () => {
+    await withFactoryWorld(async (w) => {
+      const shirts = await w.one(
+        `INSERT INTO factory_bale_products (company_id, code, name, article_code, production_price)
+         VALUES ($1, $2, 'Shirts', 'ART-S', '12.25') RETURNING id`,
+        [w.companyId, `${w.tag}P1`]
+      );
+      await w.q(
+        `INSERT INTO factory_bale_products (company_id, code, name, article_code, production_price)
+         VALUES ($1, $2, 'Pants', 'ART-P', '7.75')`,
+        [w.companyId, `${w.tag}P2`]
+      );
+      const bale = (ref: string, productId: number | null, article: string) =>
+        w.q(
+          `INSERT INTO factory_bales (company_id, bale_code, reference_number, product_id, article_code, weight_kg,
+             status, stock_entry_date)
+           VALUES ($1, $2, $2, $3, $4, 20, 'IN_STOCK', $5)`,
+          [w.companyId, `${w.tag}${ref}`, productId, article, DAY]
+        );
+      await bale("B1", shirts, "ART-S");
+      await bale("B2", null, "ART-P");
+
+      const res = await w.agent.get("/api/factory/daybook").query({ ...range, txType: "BALE_STOCK_ENTRY" });
+      expect(res.status).toBe(200);
+      const production = res.body.filter((r: { txType: string }) => r.txType === "BALE_STOCK_ENTRY");
+      expect(production).toHaveLength(1);
+      expect(production[0]).toMatchObject({ amountCurrency: "20.00", amountUsd: "20.00" });
     });
   });
 
@@ -233,8 +264,10 @@ describe("factory daybook list", () => {
         txDate: DAY,
         effectiveDate: DAY,
       });
-      expect(all.body.find((r: any) => r.id === zeroStock).amountCurrency).toBe("3.00");
-      expect(all.body.find((r: any) => r.id === noBales).amountCurrency).toBe("2.00");
+      // Stored BALE_STOCK_ENTRY snapshots are replaced by the live bale projection (#3477).
+      const listed = all.body.map((r: any) => r.id);
+      expect(listed).not.toContain(zeroStock);
+      expect(listed).not.toContain(noBales);
     });
   });
 

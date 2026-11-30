@@ -152,8 +152,8 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                             <TableHeader className="sticky top-0 z-30 bg-background">
                               <TableRow>
                                 <TableHead>Date</TableHead>
-                                {selectedLocationForDetails === -1 && <TableHead>Customer</TableHead>}
-                                <TableHead>Cash Account</TableHead>
+                                <TableHead>Customer</TableHead>
+                                <TableHead>Payment Account</TableHead>
                                 <TableHead className="text-right">Items</TableHead>
                                 <TableHead className="text-right">Quantity</TableHead>
                                 <TableHead className="text-right">Amount</TableHead>
@@ -181,13 +181,11 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                       {formatDisplayDate(transaction.voucherDate)}
                                     </button>
                                   </TableCell>
-                                  {selectedLocationForDetails === -1 && (
-                                    <TableCell className="text-muted-foreground">
-                                      {transaction.customerName || "—"}
-                                    </TableCell>
-                                  )}
+                                  <TableCell className="text-muted-foreground">
+                                    {transaction.customerName || "—"}
+                                  </TableCell>
                                   <TableCell className="text-muted-foreground text-sm">
-                                    {transaction.cashAccountName || "—"}
+                                    {transaction.paymentAccountName || transaction.cashAccountName || "—"}
                                   </TableCell>
                                   <TableCell className="text-right">{transaction.itemCount}</TableCell>
                                   <TableCell className="text-right">{transaction.totalQuantity}</TableCell>
@@ -224,12 +222,12 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                   </span>
                                   <span className="font-mono font-medium">{formatAmount(transaction.totalAmount)}</span>
                                 </div>
-                                {selectedLocationForDetails === -1 && transaction.customerName && (
-                                  <div className="text-sm text-muted-foreground">{transaction.customerName}</div>
-                                )}
-                                {transaction.cashAccountName && (
-                                  <div className="text-sm text-muted-foreground">{transaction.cashAccountName}</div>
-                                )}
+                                <div className="text-sm text-muted-foreground">
+                                  Customer: {transaction.customerName || "—"}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  Payment Account: {transaction.paymentAccountName || transaction.cashAccountName || "—"}
+                                </div>
                                 <div className="flex items-center justify-between text-sm">
                                   <span className="text-muted-foreground">
                                     Items: {transaction.itemCount} | Qty: {transaction.totalQuantity}

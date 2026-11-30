@@ -8,6 +8,13 @@ import { registerRentalPaymentsAccrualRoutes } from "./rental/rentalPaymentsAccr
 import { registerRentalAccrualConfigRoutes } from "./rental/rentalAccrualConfigRoutes";
 import { runRentalReconciliation } from "../services/rental/rentalReconciliationService";
 import { getHadiLinkedRentControl, HADI_LINKED_RENT } from "../services/rental/hadiLinkedRentProtection";
+import { getHadiRentalUnlinkPreview } from "../services/rental/hadiRentalUnlinkPreview";
+import { applyHadiRentalUnlink, previewHadiRentalUnlink, RentalUnlinkConflict } from "../services/rental/hadiRentalUnlinkService";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
+import { storage } from "../storage";
+import { isPrivilegedRole } from "../security/companyAccessBoundary";
+import { validateRequest } from "../lib/validateRequest";
+import { hadiRentalUnlinkInput } from "./rental/rentalWriteRouteSchemas";
 import { RentalAutoTransferScopeError } from "../services/rental/autoTransferScope";
 import { registerDeferredRentReclassificationRoutes } from "./rental/deferredRentReclassificationRoutes";
 import { registerDueRentalPostingRoutes } from "./rental/dueRentalPostingRoutes";
@@ -59,6 +66,13 @@ export function registerRentalRoutes(
         if (companyId !== HADI_LINKED_RENT.payerCompanyId) return res.status(404).json({ message: "Not found" });
         const asOf = (req.query.asOf as string | undefined) || getClientDate(req);
         const result = await getHadiLinkedRentControl(companyId, asOf);
+        if (req.query.includeUnlinkPreview === "1") {
+          const unlinkPreview = await previewHadiRentalUnlink(companyId);
+          return res.json({ ...result, unlinkPreview });
+        }
+        if (req.query.includeUnlinkEvidence === "1") {
+          return res.json({ ...result, unlinkEvidence: await getHadiRentalUnlinkPreview(companyId, asOf) });
+        }
         return res.json(result);
       } catch (e: unknown) {
         if (e instanceof RentalAutoTransferScopeError) {
@@ -72,6 +86,35 @@ export function registerRentalRoutes(
         return res.status(500).json({ message: "Linked rent accounting check failed without changing any vouchers." });
       }
     });
+    app.post(
+      `${urlPrefix}/linked-rent-control/unlink`,
+      requireAuth,
+      requireRentalReconciliationPermission,
+      validateRequest(hadiRentalUnlinkInput),
+      async (req: Request, res: Response) => {
+        try {
+          const context = await getActiveCompanyPermissionContext(req);
+          if (context.companyId !== HADI_LINKED_RENT.payerCompanyId) {
+            return res.status(404).json({ message: "Not found" });
+          }
+          const roles = await storage.getUserCompaniesWithRoles(context.userId);
+          if (!context.developerBypass && !roles.some(row => Number(row.companyId) === 13 && isPrivilegedRole(row.role))) {
+            return res.status(403).json({ message: "Administrator, Owner or Developer access to the source Properties company is required." });
+          }
+          const result = await applyHadiRentalUnlink(context.companyId, req.body.planHash, {
+            userId: context.userId,
+            username: req.session.username || context.userId,
+          });
+          return res.json(result);
+        } catch (error: unknown) {
+          if (error instanceof RentalUnlinkConflict || error instanceof RentalAutoTransferScopeError) {
+            return res.status(error.status).json({ message: error.message });
+          }
+          logger.error("[ERP/rental] HADI rental unlink failed", { error });
+          return res.status(500).json({ message: "Unable to unlink rentals. The transaction was not committed." });
+        }
+      }
+    );
   }
 
   // ── Reconciliation endpoint (Admin / Developer only) ──

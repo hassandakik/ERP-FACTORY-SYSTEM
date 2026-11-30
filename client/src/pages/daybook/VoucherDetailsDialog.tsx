@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { FxRevaluationCorrectionDialog } from "./FxRevaluationCorrectionDialog";
 import { useAppMode } from "@/contexts/AppModeContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { VoucherCostCenters } from "@/components/financial/VoucherCostCenters";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -21,6 +22,7 @@ import type { VoucherDetailsDialogProps } from "./voucherdetailsdialog/types";
 import { createEntryNameResolver } from "./voucherdetailsdialog/utils";
 import { PurchaseVoucherEntries } from "./voucherdetailsdialog/PurchaseVoucherEntries";
 import { SalesVoucherEntries } from "./voucherdetailsdialog/SalesVoucherEntries";
+import { RetailSaleVoucherDetails, retailSaleIdFromVoucher } from "./voucherdetailsdialog/RetailSaleVoucherDetails";
 import { LedgerVoucherEntries } from "./voucherdetailsdialog/LedgerVoucherEntries";
 import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHistory";
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
@@ -105,6 +107,7 @@ export function VoucherDetailsDialog({
   bankAccounts = [],
 }: VoucherDetailsDialogProps) {
   const appMode = useAppMode();
+  const company = useOptionalCompany()?.selectedCompany;
   const [correctFxOpen, setCorrectFxOpen] = useState(false);
   const isStockTransferType =
     selectedVoucher?.voucherType === "Stock Transfer" ||
@@ -126,6 +129,8 @@ export function VoucherDetailsDialog({
 
   if (!selectedVoucher) return null;
 
+  const retailSaleId = company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
+  const isRetailSale = retailSaleId !== null && !!company;
   const isPOSUser = !user || user?.role === "POS";
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
@@ -179,10 +184,21 @@ export function VoucherDetailsDialog({
               </div>
             )}
 
+            {open && company && retailSaleId !== null && (
+              <RetailSaleVoucherDetails
+                key={`${company.id}:${selectedVoucher.id}`}
+                companyId={company.id}
+                voucherId={selectedVoucher.id}
+                saleId={retailSaleId}
+                currency={viewVoucherEntries.find((entry) => entry.transactionCurrency)?.transactionCurrency}
+                locationName={selectedVoucher.locationName}
+              />
+            )}
+
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-lg flex items-center gap-2">
-                  Entries
+                  {isRetailSale ? "Accounting entries" : "Entries"}
                   {viewEntriesLoading && <Skeleton className="h-4 w-4 rounded-full" />}
                 </h3>
                 {isSalesLike && !isPOSUser && (

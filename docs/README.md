@@ -56,6 +56,12 @@ How each business module and feature behaves today.
 | [containers-flow.md](modules/containers-flow.md) | Import shipments, PO to warehouse receipt |
 | [factory-container-planner.md](modules/factory-container-planner.md) | Stock Allocation V5 container planning, saved drafts, and live reconciliation |
 | [factory-flow.md](modules/factory-flow.md) | Bales, production, payroll, raw materials |
+| [factory-master-bales-ref-sacs-phase1.md](modules/factory-master-bales-ref-sacs-phase1.md) | Factory master bales and REF SACs, phase 1: stock foundation: masters, REF SACs, remaining weight and voids |
+| [factory-master-bales-ref-sacs-phase2.md](modules/factory-master-bales-ref-sacs-phase2.md) | Factory master bales and REF SACs, phase 2: management tab in Bale Explorer |
+| [factory-master-bales-ref-sacs-phase3.md](modules/factory-master-bales-ref-sacs-phase3.md) | Factory master bales and REF SACs, phase 3: atomic REF SAC generation and audited voids |
+| [factory-master-bales-ref-sacs-phase4.md](modules/factory-master-bales-ref-sacs-phase4.md) | Factory master bales and REF SACs, phase 4: barcode labels and printing |
+| [factory-master-bales-ref-sacs-phase5.md](modules/factory-master-bales-ref-sacs-phase5.md) | Factory master bales and REF SACs, phase 5: Factory POS sale and reversal |
+| [factory-master-bales-ref-sacs-phase6.md](modules/factory-master-bales-ref-sacs-phase6.md) | Factory master bales and REF SACs, phase 6: stock, reconciliation reports and valuation |
 | [inventory-flow.md](modules/inventory-flow.md) | Stock data model and cost calculation |
 | [pos-flow.md](modules/pos-flow.md) | Point of sale, including offline |
 | [pressing-scan-simple-mode.md](modules/pressing-scan-simple-mode.md) | Pressing Scan simplified Ground Scan mode: the current user-based worker scan workflow |
@@ -81,6 +87,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [hadi-lshi-shop-rent-phase1-audit-2026-11-10.md](accounting/hadi-lshi-shop-rent-phase1-audit-2026-11-10.md) | HADI L'SHI rent source audit |
 | [hadi-lshi-shop-rent-phase2-prepared-2026-11-10.md](accounting/hadi-lshi-shop-rent-phase2-prepared-2026-11-10.md) | HADI L'SHI rent prepared correction |
 | [hadi-lshi-shop-rent-phase3-permanent-prevention-2026-11-10.md](accounting/hadi-lshi-shop-rent-phase3-permanent-prevention-2026-11-10.md) | HADI L'SHI rent permanent safeguards |
+| [hadi-rental-unlink-preserve-history.md](accounting/hadi-rental-unlink-preserve-history.md) | HADI L'SHI: unlink shared rentals while keeping each company's existing statement unchanged |
 | [historical-sales-cogs-partial-apply-runbook.md](accounting/historical-sales-cogs-partial-apply-runbook.md) | Historical sales COGS: proven-rows-only partial apply and rollback |
 | [hmd-kinshasa-shop-rent-phase1-audit-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase1-audit-2026-11-10.md) | HMD Kinshasa rent source audit |
 | [hmd-kinshasa-shop-rent-phase2-execution-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase2-execution-2026-11-10.md) | HMD Kinshasa rent execution controls |

@@ -38,7 +38,7 @@ export async function findRentalReconciliationMismatches(companyId: number, modu
        ml.paid_amount AS cached,
        COALESCE(SUM(pp.amount::numeric), 0) AS actual
      FROM property_monthly_ledger ml
-     LEFT JOIN property_payments pp ON pp.ledger_row_id = ml.id AND pp.posting_status = 'POSTED'
+     LEFT JOIN property_payments pp ON pp.ledger_row_id = ml.id AND pp.posting_status IN ('POSTED','HISTORICAL')
      WHERE ml.company_id = $1 AND ml.module = $2
      GROUP BY ml.id, ml.contract_id, ml.year, ml.month, ml.paid_amount
      HAVING ABS(ml.paid_amount::numeric - COALESCE(SUM(pp.amount::numeric), 0)) > 0.01`,

@@ -114,6 +114,9 @@ export function resolveSecondaryRequirement(req: Request, path: string): Factory
     );
   }
 
+  // Dedicated stock lookup belongs to POS, not the legacy Overview alias.
+  if (hasPrefix(path, "/pos/ref-sacs")) return requirement("factory/pos");
+
   if (hasPrefix(path, "/pos")) {
     // Factory POS owns its API. Overview keeps the access it had while POS was its alias.
     return anyOf(requirement("factory/pos"), requirement("factory/production-report"));

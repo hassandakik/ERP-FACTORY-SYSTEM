@@ -81,6 +81,8 @@ vi.mock("@tanstack/react-query", () => ({
       };
     }
     if (root === "/api/factory/customers") return { data: [{ id: 1, legalName: "Customer A" }] };
+    // The independent REF SAC panel (#3516) is covered by its own tests; render it empty here.
+    if (root === "/api/factory/location-inventory/ref-sacs/report") return { data: undefined, isLoading: false };
     return { data: [], isLoading: false };
   },
   useMutation: (config: any) => ({

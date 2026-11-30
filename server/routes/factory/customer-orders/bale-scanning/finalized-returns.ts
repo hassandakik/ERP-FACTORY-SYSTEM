@@ -34,6 +34,8 @@ import {
   returnMessage,
 } from "./registerFinalizedReturnReadRoutes";
 import { applyInput, ReturnBlocked, fail } from "./finalized-returns-helpers";
+import { applyFinalizedReferenceCorrection } from "./finalized-reference-correction";
+import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 
 export function registerFinalizedLoadingReturnRoutes(app: Express): void {
   registerFinalizedReturnReadRoutes(app);
@@ -44,6 +46,7 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
     validateRequest(applyInput),
     async (req: Request, res: Response) => {
       try {
+        if (req.body.referenceCorrection) return res.json(await applyFinalizedReferenceCorrection(req));
         const cid = company(req),
           oid = id(req.body?.orderId);
         const raw: unknown = req.body?.baleIds;
@@ -271,6 +274,7 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
             : "Return posted to stock and accounting, but invoice print snapshot needs repair.",
         });
       } catch (error) {
+        if (error instanceof FactoryInvoiceRateRefusalError) return res.status(409).json(error.body);
         if (error instanceof ReturnBlocked) return res.status(409).json({ message: error.message });
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);

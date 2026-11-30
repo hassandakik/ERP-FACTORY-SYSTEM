@@ -41,7 +41,8 @@ export async function deleteVariantWithSupplierCredit(
   const credit = preview.currency === "USD" ? "$" + preview.amount : preview.currency + " " + preview.amount;
   const confirmed = await confirmAction({
     title: "Delete item and reduce supplier balance?",
-    description: "The original invoice and audit history will be retained.",
+    description:
+      "The item and its cost are removed from the original supplier invoice. No separate credit voucher is created; the audit history is retained.",
     tone: "destructive",
     confirmText: "Delete item",
     details: [

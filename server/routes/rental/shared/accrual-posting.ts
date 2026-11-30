@@ -70,7 +70,8 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     FROM property_monthly_ledger ml
     JOIN property_units u ON u.id=ml.unit_id
     JOIN property_contracts c ON c.id=ml.contract_id
-    WHERE ml.id IN (${sql.join(
+    WHERE NOT EXISTS (SELECT 1 FROM property_payments hp WHERE hp.ledger_row_id=ml.id AND hp.posting_status='HISTORICAL')
+      AND ml.id IN (${sql.join(
       rowIds.map((id) => sql`${id}`),
       sql`, `
     )})

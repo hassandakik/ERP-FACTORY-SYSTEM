@@ -1,4 +1,4 @@
-import type { RetailCatalogSort, RetailPhotoStatus } from "./retailInventoryTypes";
+import type { RetailCatalogSort, RetailPhotoStatus, RetailPriceStatus } from "./retailInventoryTypes";
 
 interface CatalogFilterValues {
   locationId: string;
@@ -26,6 +26,7 @@ interface CatalogPageValues extends CatalogFilterValues {
   categoryKey: string | null;
   expandedBrandKey: string | null;
   photoStatus: RetailPhotoStatus;
+  priceStatus: RetailPriceStatus;
 }
 
 /** Query string for one page of the flat, filtered catalog. */
@@ -38,6 +39,7 @@ export function catalogQueryString(filters: CatalogPageValues): string {
   if (filters.categoryKey) params.set("category", filters.categoryKey);
   if (filters.expandedBrandKey) params.set("brandId", filters.expandedBrandKey);
   if (filters.photoStatus !== "all") params.set("photoStatus", filters.photoStatus);
+  if (filters.priceStatus !== "all") params.set("priceStatus", filters.priceStatus);
   if (filters.locationId) params.set("locationId", filters.locationId);
   if (filters.showArchived) params.set("archived", "include");
   return params.toString();

@@ -12,7 +12,7 @@ export async function loadRentalPaymentTotals(contractIds: number[], asOf: strin
   }>(
     `SELECT contract_id,
             COALESCE(SUM(amount::numeric) FILTER (
-              WHERE posting_status = 'POSTED' AND payment_date <= $2
+              WHERE posting_status IN ('POSTED','HISTORICAL') AND payment_date <= $2
                 AND ledger_row_id IS NOT NULL
             ), 0) AS paid,
             COALESCE(SUM(amount::numeric) FILTER (

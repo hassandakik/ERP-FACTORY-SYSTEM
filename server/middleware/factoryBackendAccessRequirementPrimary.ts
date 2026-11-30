@@ -51,6 +51,10 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     return requirement("factory/raw-materials");
   }
 
+  if (hasPrefix(path, "/master-bales")) {
+    return requirement("factory/bales-hub");
+  }
+
   // Agent Ledger reads and pins accounts in the pinned Factory company.
   if (hasPrefix(path, "/agents")) {
     return requirement("factory/agents");

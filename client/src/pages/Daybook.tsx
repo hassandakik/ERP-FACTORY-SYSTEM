@@ -28,6 +28,7 @@ import { DaybookTable } from "./daybook/DaybookTable";
 import { VoucherDetailsDialog } from "./daybook/VoucherDetailsDialog";
 import { VoucherEditDialog } from "./daybook/VoucherEditDialog";
 import { useDaybookModel } from "./DaybookModel";
+import { RetailTransferVoucherDialog } from "./daybook/RetailTransferVoucherDialog";
 
 export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
   const m = useDaybookModel({ user });
@@ -177,6 +178,10 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           />
         </DaybookResults>
 
+        {m.retailTransfer && <RetailTransferVoucherDialog key={m.retailTransfer.companyId + ":" + m.retailTransfer.id}
+          companyId={m.retailTransfer.companyId} transferId={m.retailTransfer.id}
+          initiallyEditing={m.retailTransfer.editing} canEdit={m.retailTransfer.canEdit} onClose={m.closeRetailTransfer} />}
+
         <VoucherDetailsDialog
           open={m.viewDialogOpen}
           onOpenChange={m.setViewDialogOpen}
@@ -234,7 +239,9 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              {m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
+              {m.voucherToDelete?.retailTransferId
+                ? "Delete this stock transfer and return all of its items to the original source? Linked accounting entries will be reversed. This cannot be undone."
+                : m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
                 ? "This is an intercompany import voucher. Deleting it removes every original PO and import voucher in BOTH companies and their linked container. No reversal voucher is created. Received stock, payments, revised charges or other dependencies will block deletion."
                 : "This action cannot be undone."}
             </AlertDialogDescription>

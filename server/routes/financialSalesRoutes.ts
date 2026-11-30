@@ -7,12 +7,13 @@
  */
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
-import { eq, and, inArray, isNull, sql } from "drizzle-orm";
+import { eq, and, or, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
+import { loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
 import { storage } from "../storage";
 import { FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
 import { requireAuth, checkPOSLocation } from "../auth";
-import { ledgerAccounts, salesItems, stockItems, voucherEntries, vouchers } from "@shared/schema";
+import { bankAccounts, customers, ledgerAccounts, salesItems, stockItems, voucherEntries, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
 import { registerFiscalReopenAndSalesRoutes } from "./registerFiscalReopenAndSalesRoutes";
 import { z } from "zod";
@@ -166,9 +167,9 @@ export function registerFinancialSalesRoutes(app: Express) {
           .where(and(...conditions))
           .orderBy(sql`${vouchers.voucherDate} DESC, ${vouchers.createdAt} DESC`);
 
-        // Batch-fetch all sales items and cash account names in parallel
+        // Batch-fetch sales items and posted payment/customer entries in parallel
         const voucherIds = salesVouchers.map((v) => v.id);
-        const [allSalesItems, cashEntries] = await Promise.all([
+        const [allSalesItems, paymentEntries] = await Promise.all([
           voucherIds.length > 0
             ? db
                 .select({
@@ -184,22 +185,51 @@ export function registerFinancialSalesRoutes(app: Express) {
                 .leftJoin(stockItems, eq(salesItems.stockItemId, stockItems.id))
                 .where(inArray(salesItems.voucherId, voucherIds))
             : Promise.resolve([]),
-          // Find the Cash-type debit entry for each voucher (that's the cash account used)
+          // Credit sales debit a customer/receivable ledger, not a cash ledger.
+          // Historical imports may only have the linked ledger, without customer_id.
           voucherIds.length > 0
             ? db
                 .select({
                   voucherId: voucherEntries.voucherId,
-                  cashAccountName: ledgerAccounts.name,
+                  debitAmount: voucherEntries.debitAmount,
+                  creditAmount: voucherEntries.creditAmount,
+                  accountName: ledgerAccounts.name,
+                  accountType: ledgerAccounts.accountType,
+                  bankName: bankAccounts.name,
+                  customerName: customers.legalName,
                 })
                 .from(voucherEntries)
-                .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
-                .where(
+                .leftJoin(
+                  ledgerAccounts,
                   and(
-                    inArray(voucherEntries.voucherId, voucherIds),
-                    eq(ledgerAccounts.accountType, "Cash"),
-                    sql`${voucherEntries.debitAmount}::numeric > 0`
+                    eq(voucherEntries.ledgerAccountId, ledgerAccounts.id),
+                    eq(ledgerAccounts.companyId, req.session.currentCompanyId)
                   )
                 )
+                .leftJoin(
+                  bankAccounts,
+                  and(
+                    eq(voucherEntries.bankAccountId, bankAccounts.id),
+                    eq(bankAccounts.companyId, req.session.currentCompanyId)
+                  )
+                )
+                .leftJoin(
+                  customers,
+                  and(
+                    eq(customers.companyId, req.session.currentCompanyId),
+                    or(
+                      eq(customers.id, voucherEntries.customerId),
+                      and(isNull(voucherEntries.customerId), eq(customers.ledgerAccountId, ledgerAccounts.id))
+                    )
+                  )
+                )
+                .where(
+                  and(
+                    eq(voucherEntries.companyId, req.session.currentCompanyId),
+                    inArray(voucherEntries.voucherId, voucherIds)
+                  )
+                )
+                .orderBy(voucherEntries.id, customers.id)
             : Promise.resolve([]),
         ]);
 
@@ -210,11 +240,36 @@ export function registerFinancialSalesRoutes(app: Express) {
           itemsByVoucher.set(item.voucherId!, arr);
         }
 
-        // Use first Cash debit entry per voucher (there's only one in normal POS sales)
+        // Keep account lookup separate from sales items so extra ledger/customer
+        // matches never multiply transactions, quantities or amounts.
+        const voucherById = new Map(salesVouchers.map((voucher) => [voucher.id, voucher]));
         const cashAccountByVoucher = new Map<number, string>();
-        for (const entry of cashEntries) {
-          if (entry.voucherId && !cashAccountByVoucher.has(entry.voucherId)) {
-            cashAccountByVoucher.set(entry.voucherId, entry.cashAccountName);
+        const bankAccountByVoucher = new Map<number, string>();
+        const customerByVoucher = new Map<number, string>();
+        const creditAccountByVoucher = new Map<number, { name: string; linked: boolean }>();
+        for (const entry of paymentEntries) {
+          const voucher = voucherById.get(entry.voucherId);
+          if (!voucher) continue;
+          // A negative sale reverses the payment side.
+          const paymentAmount = toMoney(voucher.totalAmount).lt(0) ? entry.creditAmount : entry.debitAmount;
+          if (!toMoney(paymentAmount).gt(0)) continue;
+
+          const id = voucher.id;
+          if (entry.customerName && !customerByVoucher.has(id)) {
+            customerByVoucher.set(id, entry.customerName);
+          }
+          if (entry.accountType === "Cash" && entry.accountName && !cashAccountByVoucher.has(id)) {
+            cashAccountByVoucher.set(id, entry.accountName);
+          }
+          const bankName = entry.bankName || (entry.accountType === "Bank" ? entry.accountName : null);
+          if (bankName && !bankAccountByVoucher.has(id)) {
+            bankAccountByVoucher.set(id, bankName);
+          }
+          if (voucher.isCreditSale && entry.accountType === "Asset" && entry.accountName) {
+            const previous = creditAccountByVoucher.get(id);
+            if (!previous || (!previous.linked && entry.customerName)) {
+              creditAccountByVoucher.set(id, { name: entry.accountName, linked: !!entry.customerName });
+            }
           }
         }
 
@@ -222,6 +277,8 @@ export function registerFinancialSalesRoutes(app: Express) {
           const items = itemsByVoucher.get(voucher.id) || [];
           const totalQty = sumMoney(items.map((item) => item.quantity)).toNumber();
           const totalAmt = toMoney(voucher.totalAmount).toNumber();
+          const cashAccountName = cashAccountByVoucher.get(voucher.id) ?? null;
+          const creditAccountName = creditAccountByVoucher.get(voucher.id)?.name ?? null;
 
           return {
             id: voucher.id,
@@ -229,9 +286,13 @@ export function registerFinancialSalesRoutes(app: Express) {
             voucherDate: voucher.voucherDate,
             createdAt: voucher.createdAt,
             description: voucher.description,
-            // The voucher schema has no persisted customer-name field in this query.
-            customerName: null,
-            cashAccountName: cashAccountByVoucher.get(voucher.id) ?? null,
+            customerName: customerByVoucher.get(voucher.id) ?? creditAccountName,
+            cashAccountName,
+            paymentAccountName:
+              cashAccountName ??
+              bankAccountByVoucher.get(voucher.id) ??
+              creditAccountName ??
+              (voucher.isCreditSale ? "Customer Credit Account" : null),
             totalAmount: totalAmt,
             totalQuantity: totalQty,
             itemCount: items.length,
@@ -239,7 +300,12 @@ export function registerFinancialSalesRoutes(app: Express) {
           };
         });
 
-        res.json(transactions);
+        const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, {
+          startDate, endDate, locationId, isCreditSale: locationId === -1,
+        });
+        res.json([...transactions, ...retailTransactions].sort((a, b) =>
+          String(b.voucherDate).localeCompare(String(a.voucherDate))
+        ));
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
       }

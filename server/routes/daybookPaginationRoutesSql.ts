@@ -8,7 +8,8 @@
 export function daybookBaseCtes(
   voucherConditions: string[],
   offloadConditions: string[],
-  hideStockTransferAmountsParam: string
+  hideStockTransferAmountsParam: string,
+  retailTransferCte?: string
 ): string {
   return `
         voucher_rows AS (
@@ -123,9 +124,11 @@ export function daybookBaseCtes(
           LEFT JOIN locations l ON l.id = co.location_id
           WHERE ${offloadConditions.join(" AND ")}
         ),
+        ${retailTransferCte ? `${retailTransferCte},` : ""}
         combined AS (
           SELECT * FROM voucher_rows
           UNION ALL
           SELECT * FROM offload_rows
+          ${retailTransferCte ? "UNION ALL SELECT * FROM retail_transfer_rows" : ""}
         )`;
 }

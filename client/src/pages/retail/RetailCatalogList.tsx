@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { RetailVariantRow } from "./RetailCatalogVariantRow";
-import { sortRetailVariants, type RetailPhotoStatus, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
+import { sortRetailVariants, type RetailPhotoStatus, type RetailPriceStatus, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 
 export type RetailVariantAction = "print" | "archive" | "restore" | "delete";
 
@@ -16,6 +16,7 @@ export interface RetailCatalogFilters {
   stockStatus: string;
   showArchived: boolean;
   photoStatus?: RetailPhotoStatus;
+  priceStatus?: RetailPriceStatus;
   search?: string;
 }
 
@@ -49,6 +50,8 @@ export function visibleVariants(product: RetailProduct, filters: RetailCatalogFi
       }
       if (filters.color && norm(variant.color) !== norm(filters.color)) return false;
       if (filters.size && norm(variant.size) !== norm(filters.size)) return false;
+      if (filters.priceStatus === "priced" && !(variant.sellingPrice > 0)) return false;
+      if (filters.priceStatus === "unpriced" && variant.sellingPrice > 0) return false;
       // The row gallery uses exact-variant photos and shared style photos, never sibling photos.
       const hasPhoto = [...(product.imageUrls ?? []), ...(variant.imageUrls ?? [])].some((url) => Boolean(url.trim()));
       if (filters.photoStatus === "with" && !hasPhoto) return false;

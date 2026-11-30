@@ -4,6 +4,7 @@ import { db } from "../../../db";
 import { customerOrders, customers } from "@shared/schema";
 import { eq, and, desc, inArray, lte } from "drizzle-orm";
 import { computeNetPositionInventory } from "./netPositionInventory";
+import { loadRefSacNetPosition } from "../../../services/factory/refSacStockReport";
 import { toMoney } from "../../../lib/money";
 import type { Request } from "express";
 import type { computeNetPositionSupplierBalances } from "./netPositionSupplierBalances";
@@ -41,7 +42,7 @@ export async function loadFactoryNetPositionPipeline({
   const valuationMode: "selling" | "cost" = req.query.valuationMode === "selling" ? "selling" : "cost";
   const {
     inventorySellValue: computedInventorySellValue,
-    inventorySellingValue,
+    inventorySellingValue: ordinaryInventorySellingValue,
     rawMaterialStockValue: computedRawMaterialStockValue,
     stockOtwValue: computedStockOtwValue,
     balanceOnTableValue: computedBalanceOnTableValue,
@@ -53,6 +54,11 @@ export async function loadFactoryNetPositionPipeline({
     supplierLockedRateMapNp,
     allContainersF,
   });
+
+  const refSacStock = await loadRefSacNetPosition(companyId, asOfContext, valuationMode);
+  const inventorySellingValue = refSacStock?.basis === "current"
+    ? toMoney(ordinaryInventorySellingValue).plus(refSacStock.includedSellingUsd).toNumber()
+    : ordinaryInventorySellingValue;
 
   // Only the historical report reconstructs OTW and scan/verification
   // lifecycle from dated events. The live/current Net Position keeps its
@@ -125,6 +131,7 @@ export async function loadFactoryNetPositionPipeline({
   return {
     valuationMode,
     inventorySellingValue,
+    refSacStock,
     historicalPipeline,
     stockOtwValue,
     inventorySellValue,
