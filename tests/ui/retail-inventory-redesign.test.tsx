@@ -23,6 +23,8 @@ describe("Retail inventory redesign", () => {
       expandedBrandKey: null,
       stockStatus: DEFAULT_RETAIL_STOCK_STATUS,
       photoStatus: "all",
+      priceStatus: "all",
+      setPriceStatus: vi.fn(),
       showArchived: false,
       sort: "newest",
       categories: ["Shirts"],
@@ -70,6 +72,8 @@ describe("Retail inventory redesign", () => {
     }, colors: ["Red"], sizes: ["M"], categories: ["Shirts"] }} view="grid" onView={onView} />);
     expect(screen.queryByRole("option", { name: "Blue" })).toBeNull();
     expect(screen.queryByRole("option", { name: "L" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Selling price"), { target: { value: "unpriced" } });
+    expect(state.setPriceStatus).toHaveBeenCalledWith("unpriced");
     fireEvent.change(screen.getByLabelText("Color"), { target: { value: "Red" } });
     expect(setColor).toHaveBeenCalledWith("Red");
     expect(setPage).toHaveBeenCalledWith(1);
@@ -79,6 +83,7 @@ describe("Retail inventory redesign", () => {
     expect(setLocationId).toHaveBeenLastCalledWith("");
     expect(setColor).toHaveBeenLastCalledWith("");
     expect(state.setStockStatus).toHaveBeenLastCalledWith("in");
+    expect(state.setPriceStatus).toHaveBeenLastCalledWith("all");
   });
 
   it("matches the same barcode variant and finds low stock at any location", () => {
@@ -116,6 +121,10 @@ describe("Retail inventory redesign", () => {
       maxSellingPrice: 20,
     };
     const filters = { color: "", size: "", locationId: "", stockStatus: "all", showArchived: false };
+    product.variants[1].sellingPrice = 0;
+    expect(visibleVariants(product, { ...filters, priceStatus: "priced" }).map((v) => v.id)).toEqual([3, 1]);
+    expect(visibleVariants(product, { ...filters, priceStatus: "unpriced" }).map((v) => v.id)).toEqual([2]);
+    expect(visibleVariants(product, { ...filters, priceStatus: "unpriced", locationId: "1", stockStatus: "in" })).toEqual([]);
     expect(visibleVariants(product, { ...filters, stockStatus: DEFAULT_RETAIL_STOCK_STATUS }).map((v) => v.id)).toEqual([2, 1]);
     expect(visibleVariants(product, { ...filters, stockStatus: "all" }).map((v) => v.id)).toEqual([2, 3, 1]);
     expect(visibleVariants(product, { ...filters, stockStatus: "out" }).map((v) => v.id)).toEqual([3]);

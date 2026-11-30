@@ -59,6 +59,22 @@ export function registerRetailProductEditRoutes(app: Express) {
           return res.json({ imageUrls });
         }
 
+        // Price-only updates share existing edit permissions and never write stock.
+        if ("updateSellingPrice" in body) {
+          const { variantId, sellingPrice, expectedSellingPrice } = body.updateSellingPrice;
+          const [updated] = await db.update(retailProductVariants)
+            .set({ sellingPrice: String(sellingPrice), updatedAt: new Date() })
+            .where(and(
+              eq(retailProductVariants.id, variantId),
+              eq(retailProductVariants.productId, productId),
+              eq(retailProductVariants.companyId, companyId),
+              eq(retailProductVariants.sellingPrice, String(expectedSellingPrice)),
+            ))
+            .returning({ sellingPrice: retailProductVariants.sellingPrice });
+          if (!updated) return res.status(409).json({ message: "Variant is unavailable or its price has changed. Refresh inventory and try again." });
+          return res.json({ sellingPrice: Number(updated.sellingPrice) });
+        }
+
         const input = retailProductWriteSchema.parse(req.body);
         validateRetailVariantPayload(input);
 
