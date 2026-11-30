@@ -340,7 +340,7 @@ export function useRetailInventoryState() {
         const credit = preview.currency === "USD" ? "$" + preview.amount : preview.currency + " " + preview.amount;
         if (!(await confirmAction({
           title: "Delete item and reduce supplier balance?",
-          description: "The original invoice and audit history will be retained.",
+          description: "The item and its cost are removed from the original supplier invoice. No separate credit voucher is created; the audit history is retained.",
           tone: "destructive",
           confirmText: "Delete item",
           details: [
@@ -357,7 +357,7 @@ export function useRetailInventoryState() {
         setSelected(previous => { const next = new Set(previous); next.delete(variant.id); return next; });
         await refreshCatalog();
         await queryClient.invalidateQueries();
-        toast({ title: "Item deleted", description: "Supplier balance reduced by " + credit + " · Voucher #" + result.voucherId });
+        toast({ title: "Item deleted", description: "Supplier balance reduced by " + credit + " · Original invoice #" + result.voucherId });
       } catch (error) {
         toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
       } finally {

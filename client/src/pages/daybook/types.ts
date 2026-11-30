@@ -76,6 +76,8 @@ export interface Voucher {
   id: number;
   /** Source-backed operational transfer; display ID is never a ledger voucher ID. */
   retailTransferId?: number;
+  retailTransferRevision?: number;
+  retailTransferStatus?: string;
   voucherNumber: string;
   voucherType: string;
   voucherDate: string;

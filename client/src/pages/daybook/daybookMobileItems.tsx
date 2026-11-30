@@ -243,7 +243,7 @@ export function buildDaybookMobileItems({
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
                 ) : null}
-                {!voucher.retailTransferId && canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id)) && (
+                {(voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
                   <Button
                     variant="ghost"
                     size="icon"

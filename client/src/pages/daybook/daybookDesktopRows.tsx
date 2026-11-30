@@ -252,7 +252,7 @@ export function buildDaybookDesktopRows({
                     <EyeOff className="w-4 h-4 text-muted-foreground" />
                   )}
                 </Button>
-                {!voucher.retailTransferId && canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id)) && (
+                {(voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
                   <Button
                     variant="ghost"
                     size="icon"

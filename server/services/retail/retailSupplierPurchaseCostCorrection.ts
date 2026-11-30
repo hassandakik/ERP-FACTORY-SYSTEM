@@ -11,6 +11,8 @@ import { retireVouchersTx } from "../accounting/voucherRetirement";
 import { writeAuditEvent } from "../audit";
 import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
 import { savedRetailSupplierPurchaseItems } from "./retailSupplierPurchaseHistory";
+import { verifyReversedRetailSaleMovementsTx } from "./verifyReversedRetailSaleMovements";
+import { readZeroValuePurchasePosting, loadZeroValuePurchaseVoucherTx, retireZeroValuePurchaseVoucherTx, repostZeroValuePurchaseTx } from "./retailZeroValuePurchasePosting";
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error("Original Retail purchase correction refused: " + message);
@@ -36,7 +38,9 @@ type Movement = typeof retailStockMovements.$inferSelect;
 type Stock = typeof retailVariantInventory.$inferSelect;
 
 /** Prove that one receipt still owns every unit, even after internal transfers. */
-export function verifyRetailPurchaseStockProvenance(movements: Movement[], stocks: Stock[]) {
+export function verifyRetailPurchaseStockProvenance(
+  movements: Movement[], stocks: Stock[], verifiedSaleMovements: ReadonlySet<number> = new Set()
+) {
   const receipts = movements.filter(row => row.referenceType === "supplier_purchase" && row.movementType === "receive");
   check(receipts.length === 1, "the item must come from exactly one supplier receipt");
   const receipt = receipts[0];
@@ -44,12 +48,16 @@ export function verifyRetailPurchaseStockProvenance(movements: Movement[], stock
   const quantityByLocation = new Map<number, Decimal>();
   const transfers = new Map<string, Movement[]>();
   for (const row of movements) {
-    if (row.id !== receipt.id) {
+    if (row.id !== receipt.id && !verifiedSaleMovements.has(row.id)) {
       check(row.referenceType === "retail_transfer" && ["transfer_in", "transfer_out"].includes(row.movementType)
         && !!row.referenceId, "sold, returned, received again or adjusted items need a dedicated correction");
-      const group = transfers.get(row.referenceId) ?? [];
+      const revision = row.metadata.phase === "dispatch" || row.metadata.phase === "receive"
+        ? 0 : Number(row.metadata.revision ?? 0);
+      check(Number.isSafeInteger(revision) && revision >= 0, "invalid transfer correction revision");
+      const key = row.referenceId + ":" + revision;
+      const group = transfers.get(key) ?? [];
       group.push(row);
-      transfers.set(row.referenceId, group);
+      transfers.set(key, group);
     }
     const before = quantityByLocation.get(row.locationId) ?? money(0);
     const after = before.plus(money(row.quantityDelta));
@@ -101,7 +109,8 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
   if (!legacy.length && stocks.every(row => money(row.quantity).isZero())) return false;
   check(input.mayEditPurchase, "an administrator or owner must correct a supplier purchase");
   check(input.quantitiesUnchanged, "change purchase cost separately from stock quantities");
-  const { receipt: movement, quantity } = verifyRetailPurchaseStockProvenance(movements, stocks);
+  const verifiedSaleMovements = await verifyReversedRetailSaleMovementsTx(tx, companyId, variantId, movements);
+  const { receipt: movement, quantity } = verifyRetailPurchaseStockProvenance(movements, stocks, verifiedSaleMovements);
 
   const operationId = id(movement.referenceId);
   check(Number.isSafeInteger(operationId) && operationId > 0, "receipt identity is invalid");
@@ -133,10 +142,13 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
     && oldNativeTotal.div(rate).toDecimalPlaces(6).eq(oldBaseTotal), "historical receipt costs or exchange rate do not reconcile");
 
   const originalId = id(data.voucherId);
-  const context = await assertVoucherEditableTx(tx, originalId, { companyId });
-  const original = context.voucher;
+  const zeroPosting = readZeroValuePurchasePosting(data);
+  const context = zeroPosting ? null : await assertVoucherEditableTx(tx, originalId, { companyId });
+  const original = context?.voucher ?? await loadZeroValuePurchaseVoucherTx(tx, companyId, operationId, zeroPosting!);
+  const postedNativeTotal = zeroPosting ? money(zeroPosting.previousNativeTotal) : oldNativeTotal;
+  const postedBaseTotal = zeroPosting ? money(zeroPosting.previousBaseTotal) : oldBaseTotal;
   check(original.postedByEngine && !original.optional && original.sourceModule === "Retail"
-    && original.voucherNumber === `RETAIL-SUP-${operationId}`
+    && original.voucherNumber === `RETAIL-SUP-${operationId}${zeroPosting ? "~DEL" + originalId : ""}`
     && original.locationId === movement.locationId && original.currency === currency
     && money(original.exchangeRate).eq(rate), "original voucher identity changed");
   const entries = await tx.select().from(voucherEntries).where(and(
@@ -146,14 +158,17 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
   const supplier = entries.find(row => row.supplierId === id(data.supplierId) && row.ledgerAccountId == null);
   check(entries.length === 2 && inventory && supplier && inventory.ledgerAccountId != null
     && inventory.transactionCurrency === currency && supplier.transactionCurrency === currency
-    && money(inventory.transactionDebitAmount).eq(oldNativeTotal)
-    && money(supplier.transactionCreditAmount).eq(oldNativeTotal)
-    && money(inventory.baseDebitAmount).eq(oldBaseTotal)
-    && money(supplier.baseCreditAmount).eq(oldBaseTotal)
+    && money(inventory.transactionDebitAmount).eq(postedNativeTotal)
+    && money(supplier.transactionCreditAmount).eq(postedNativeTotal)
+    && money(inventory.baseDebitAmount).eq(postedBaseTotal)
+    && money(supplier.baseCreditAmount).eq(postedBaseTotal)
+    && money(inventory.transactionCreditAmount).isZero() && money(supplier.transactionDebitAmount).isZero()
+    && money(inventory.baseCreditAmount).isZero() && money(supplier.baseDebitAmount).isZero()
+    && entries.every(line => !line.bankAccountId && !line.customerId && !line.employeeId && !line.fixedAssetId && !line.factorySupplierId)
     && money(inventory.creditAmount).isZero() && money(supplier.debitAmount).isZero()
-    && money(inventory.debitAmount).eq(cents(oldBaseTotal))
-    && money(supplier.creditAmount).eq(cents(oldBaseTotal))
-    && money(original.totalAmount).eq(cents(oldBaseTotal)), "original inventory and supplier entries do not reconcile");
+    && money(inventory.debitAmount).eq(cents(postedBaseTotal))
+    && money(supplier.creditAmount).eq(cents(postedBaseTotal))
+    && money(original.totalAmount).eq(cents(postedBaseTotal)), "original inventory and supplier entries do not reconcile");
   const [source] = await tx.select().from(accountingPostingRequests).where(and(
     eq(accountingPostingRequests.companyId, companyId), eq(accountingPostingRequests.voucherId, originalId),
     eq(accountingPostingRequests.sourceType, "retail-supplier-purchase"),
@@ -209,25 +224,40 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
   check(newCost.isFinite() && newCost.gte(0) && newNativeUnit.eq(newNativeUnit.toDecimalPlaces(4)),
     "new purchase cost exceeds the original receipt's supported precision");
   const newNativeTotal = oldNativeTotal.plus(newNativeUnit.minus(oldUnit).times(quantity));
-  check(newNativeTotal.gt(0), "a zero-total supplier receipt requires a dedicated void");
-  const normalized = {
-    transactionCurrency: currency, baseCurrency: "USD", historicalRate: rate.toFixed(6),
-  };
-  const debit = normalizeVoucherEntryAmounts({
+  check(newNativeTotal.isFinite() && newNativeTotal.gte(0) && newNativeTotal.lt("100000000000000"),
+    "corrected supplier receipt amount is outside the supported ledger precision");
+  const normalized = { transactionCurrency: currency, baseCurrency: "USD", historicalRate: rate.toFixed(6) };
+  const debit = newNativeTotal.isZero() ? null : normalizeVoucherEntryAmounts({
     ...normalized, transactionDebitAmount: newNativeTotal.toFixed(6), transactionCreditAmount: "0",
   });
-  const credit = normalizeVoucherEntryAmounts({
+  const credit = newNativeTotal.isZero() ? null : normalizeVoucherEntryAmounts({
     ...normalized, transactionDebitAmount: "0", transactionCreditAmount: newNativeTotal.toFixed(6),
   });
-  const baseDelta = cents(money(debit.baseDebitAmount)).minus(cents(oldBaseTotal));
+  const newBaseTotal = debit?.baseDebitAmount ?? "0.000000";
+  const baseDelta = cents(money(newBaseTotal)).minus(cents(oldBaseTotal));
   check(baseDelta.minus(legacyDelta).eq(cents(newCost.times(quantity)).minus(cents(currentValue))),
     "revised voucher would not reconcile to the stock valuation");
 
-  await tx.update(voucherEntries).set(debit).where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.id, inventory.id)));
-  await tx.update(voucherEntries).set(credit).where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.id, supplier.id)));
-  await tx.update(vouchers).set({ totalAmount: debit.debitAmount }).where(and(
-    eq(vouchers.companyId, companyId), eq(vouchers.id, originalId),
-  ));
+  let voucherId = originalId;
+  let zeroValuePosting = zeroPosting;
+  if (debit && credit) {
+    if (zeroPosting) {
+      voucherId = await repostZeroValuePurchaseTx(tx, {
+        companyId, operationId, original, inventory, supplier, nativeTotal: newNativeTotal, actor: input.actor,
+      });
+      zeroValuePosting = null;
+    } else {
+      await tx.update(voucherEntries).set(debit).where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.id, inventory.id)));
+      await tx.update(voucherEntries).set(credit).where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.id, supplier.id)));
+      await tx.update(vouchers).set({ totalAmount: debit.debitAmount }).where(and(
+        eq(vouchers.companyId, companyId), eq(vouchers.id, originalId),
+      ));
+    }
+  } else if (!zeroPosting) {
+    zeroValuePosting = await retireZeroValuePurchaseVoucherTx(
+      tx, companyId, operationId, originalId, oldNativeTotal, oldBaseTotal, input.actor
+    );
+  }
   check(Array.isArray(data.items), "supplier receipt items missing");
   const nextItems = data.items.map((line: unknown) => {
     check(!!line && typeof line === "object", "invalid receipt line");
@@ -235,13 +265,13 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
     return id(row.variantId) === variantId ? { ...row, unitCost: newNativeUnit.toFixed(4) } : row;
   });
   await tx.update(retailStockOperations).set({ metadata: {
-    ...data, items: nextItems, purchaseTotal: newNativeTotal.toFixed(6), baseTotal: debit.baseDebitAmount,
+    ...data, items: nextItems, voucherId, zeroValuePosting, purchaseTotal: newNativeTotal.toFixed(6), baseTotal: newBaseTotal,
   } }).where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, operationId)));
   await tx.update(retailStockMovements).set({ metadata: {
     ...movement.metadata, invoiceUnitCost: newNativeUnit.toFixed(4), unitCostBase: newCost.toFixed(6),
     originalInvoiceUnitCost: movement.metadata.originalInvoiceUnitCost ?? movement.metadata.invoiceUnitCost,
   } }).where(and(eq(retailStockMovements.companyId, companyId), eq(retailStockMovements.id, movement.id)));
-  await recordVoucherEditAuditTx(tx, {
+  if (context && debit && credit) await recordVoucherEditAuditTx(tx, {
     voucherId: originalId, before: context.before, actor: { userId: input.actor.userId, username: input.actor.username ?? undefined, companyId },
     reason: "Correct original Retail supplier purchase unit cost",
     extra: { retailPurchaseItem: { old: item, new: { ...item, unitCost: newNativeUnit.toFixed(4) } } },
@@ -250,7 +280,8 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
     userId: input.actor.userId, username: input.actor.username ?? undefined, companyId, action: "update", tableName: "retail_stock_operations", recordId: operationId,
     recordIdentifier: String(data.invoiceReference), reason: "Original purchase cost correction",
     changes: { unitCost: { old: oldUnit.toFixed(4), new: newNativeUnit.toFixed(4) },
-      variantId: { new: variantId }, voucherId: { new: originalId }, legacyVoucherIds: { new: legacyIds } },
+      variantId: { new: variantId }, voucherId: { old: originalId, new: voucherId },
+      zeroValuePosting: { old: zeroPosting, new: zeroValuePosting }, legacyVoucherIds: { new: legacyIds } },
   }, tx);
   if (legacyIds.length) {
     const retired = await retireVouchersTx(tx, { companyId, voucherIds: legacyIds, actor: { userId: input.actor.userId, username: input.actor.username ?? input.actor.userId },

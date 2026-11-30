@@ -30,7 +30,6 @@ import {
 } from "./daybookPaginationRoutesHelpers";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
-import { registerRetailTransferDaybookRoutes } from "./retailTransferDaybookRoutes";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { hasCostCenterErpPageAccess } from "../middleware/costCenterErpPageAccess";
 
@@ -311,5 +310,4 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });
-  registerRetailTransferDaybookRoutes(app);
 }

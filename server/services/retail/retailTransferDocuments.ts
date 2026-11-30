@@ -7,12 +7,13 @@ import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { companyClosedThroughTx } from "../accounting/voucherCorrection";
 import { writeAuditEvent } from "../audit";
 import { trackRetailStockValueTx } from "./retailInventoryJournal";
+import { retireFullyOffsetTransferJournalsTx } from "./retailTransferJournalRetirement";
 import { addMovement, lockInventoryRow, nextAverageCost, setInventoryQuantity } from "./retailStockLedger";
 import { ensureRetailVariant } from "./retailSaleService";
 import { nextRetailTransferQuantities } from "./retailStockMath";
 
 export type RetailTransferLine = { variantId: number; quantity: number };
-type Actor = { userId: string; username?: string | null };
+export type RetailTransferActor = { userId: string; username?: string | null };
 type TransferRequest = {
   fromLocationId: number; toLocationId: number; items: RetailTransferLine[]; notes?: string;
 };
@@ -120,15 +121,17 @@ async function document(tx: DbTransaction, op: Operation) {
     fromLocationName: names.find(row => row.id === fromLocationId)?.name ?? String(fromLocationId),
     toLocationName: names.find(row => row.id === toLocationId)?.name ?? String(toLocationId),
     notes: typeof op.metadata.notes === "string" ? op.metadata.notes : "",
-    status: op.operationType === "transfer_dispatch" ? String(op.metadata.status ?? "unknown") : "received",
+    status: op.metadata.status === "deleted" ? "deleted" : op.operationType === "transfer_dispatch" ? String(op.metadata.status ?? "unknown") : "received",
     revision: number(op.metadata.revision),
-    canEditItems: op.operationType === "transfer",
+    canEditItems: op.operationType === "transfer" && op.metadata.status !== "deleted",
     items,
   };
 }
 
 export async function readRetailTransferDocumentTx(tx: DbTransaction, companyId: number, id: number) {
-  return document(tx, await readOperation(tx, companyId, id, false));
+  const op = await readOperation(tx, companyId, id, false);
+  if (op.metadata.status === "deleted") throw new HttpError(404, "Stock transfer has been deleted");
+  return document(tx, op);
 }
 
 /** Apply only the net quantity change. For a reduction the original destination
@@ -136,7 +139,7 @@ export async function readRetailTransferDocumentTx(tx: DbTransaction, companyId:
  * supplies more units at its carrying cost. No unrelated inventory is reset. */
 async function moveTransferDeltas(
   tx: DbTransaction, companyId: number, opId: number, from: number, to: number,
-  deltas: RetailTransferLine[], revision: number, actor: Actor, canSellNegativeStock: boolean
+  deltas: RetailTransferLine[], revision: number, actor: RetailTransferActor, canSellNegativeStock: boolean
 ) {
   const changed = deltas.filter(line => line.quantity !== 0).sort((a, b) => a.variantId - b.variantId);
   for (const line of changed) if (line.quantity > 0) await ensureRetailVariant(tx, companyId, line.variantId);
@@ -160,8 +163,15 @@ async function moveTransferDeltas(
     } catch {
       throw new HttpError(409, "Insufficient stock to correct transfer. Variant " + line.variantId + " has " + source.quantity + " available.");
     }
+    if (!forward) check(source.quantity >= qty && destination.quantity >= 0,
+      "The receiving stock is no longer available for a complete reversal");
     await setInventoryQuantity(tx, companyId, line.variantId, giver, after.sourceAfter);
-    const destinationCost = nextAverageCost(destination.quantity, destination.averageCost, qty, source.averageCost);
+    // Zero-cost units are still real inventory. Blending them at a nonzero
+    // transfer cost must not silently increase the value of existing units.
+    const destinationCost = destination.quantity >= 0 && after.destinationAfter > 0
+      ? toMoney(destination.quantity).times(destination.averageCost)
+        .plus(toMoney(qty).times(source.averageCost)).div(after.destinationAfter).toDecimalPlaces(6).toNumber()
+      : nextAverageCost(destination.quantity, destination.averageCost, qty, source.averageCost);
     await setInventoryQuantity(tx, companyId, line.variantId, receiver, after.destinationAfter, destinationCost);
     const key = "retail-transfer:" + opId + ":" + revision + ":" + line.variantId;
     await addMovement(tx, {
@@ -179,17 +189,17 @@ async function moveTransferDeltas(
     sourceQuantity = forward ? after.sourceAfter : after.destinationAfter;
     destinationQuantity = forward ? after.destinationAfter : after.sourceAfter;
   }
-  if (changed.length) await tracker.post({
+  const voucherId = changed.length ? await tracker.post({
     kind: "transfer", sourceId: revision ? opId + "-revision-" + revision : opId,
     description: "Retail stock transfer #" + opId + (revision ? " correction " + revision : ""),
     actor,
-  });
-  return { sourceQuantity, destinationQuantity };
+  }) : null;
+  return { sourceQuantity, destinationQuantity, voucherId };
 }
 
 export async function createRetailTransferDocumentTx(
   tx: DbTransaction, companyId: number, input: TransferRequest & { idempotencyKey: string },
-  actor: Actor, canSellNegativeStock: boolean
+  actor: RetailTransferActor, canSellNegativeStock: boolean
 ) {
   const request = canonicalRequest(input);
   check(request.fromLocationId !== request.toLocationId, "Choose different locations");
@@ -202,6 +212,7 @@ export async function createRetailTransferDocumentTx(
     const [existing] = await tx.select().from(retailStockOperations).where(and(
       eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.idempotencyKey, input.idempotencyKey)));
     check(existing?.operationType === "transfer", "Transfer operation key belongs to another transaction");
+    check(existing.metadata.status !== "deleted", "This transfer was deleted; create a new transfer instead");
     const original = existing.metadata.originalRequest;
     const prior = original && typeof original === "object" ? canonicalRequest(original as TransferRequest) :
       canonicalRequest({ ...transferLocations(existing), notes: String(existing.metadata.notes ?? ""),
@@ -216,9 +227,10 @@ export async function createRetailTransferDocumentTx(
 
 export async function editRetailTransferDocumentTx(
   tx: DbTransaction, companyId: number, id: number, input: { expectedRevision: number; items: RetailTransferLine[]; notes: string },
-  actor: Actor, authorize: (locations: number[]) => void
+  actor: RetailTransferActor, authorize: (locations: number[]) => void
 ) {
   const op = await readOperation(tx, companyId, id, true);
+  check(op.metadata.status !== "deleted", "Deleted stock transfers cannot be edited");
   const before = await document(tx, op);
   authorize([before.fromLocationId, before.toLocationId]);
   check(before.revision === input.expectedRevision, "Transfer changed; reopen the voucher before editing");
@@ -245,4 +257,44 @@ export async function editRetailTransferDocumentTx(
     recordIdentifier: before.voucherNumber, changes: { transfer: { old: before, new: after } },
   }, tx);
   return after;
+}
+
+/** Void the original transfer, not a synthetic Daybook voucher ID.
+ * Reverse the remaining net units, then retire only journals whose complete
+ * accounting effect is demonstrably offset. Every write is in one transaction.
+ */
+export async function deleteRetailTransferDocumentTx(
+  tx: DbTransaction, companyId: number, id: number, expectedRevision: number,
+  actor: RetailTransferActor, authorize: (locations: number[]) => void
+): Promise<{ deleted: true; replayed: boolean; operationId: number }> {
+  const op = await readOperation(tx, companyId, id, true);
+  const { fromLocationId, toLocationId } = transferLocations(op);
+  authorize([fromLocationId, toLocationId]);
+  if (op.metadata.status === "deleted") return { deleted: true, replayed: true, operationId: id };
+  const before = await document(tx, op);
+  check(before.revision === expectedRevision, "Transfer changed; reopen the voucher before deleting");
+  check(before.status === "received", "A shipment still in transit must be resolved through its dispatch workflow");
+  check(before.items.length > 0, "The original transfer items cannot be verified");
+  const closedThrough = await companyClosedThroughTx(tx, companyId);
+  check(!closedThrough || before.voucherDate > closedThrough, "Transfer belongs to a closed accounting period");
+  const revision = before.revision + 1;
+  const reversal = await moveTransferDeltas(tx, companyId, id, fromLocationId, toLocationId,
+    before.items.map(item => ({ variantId: item.variantId, quantity: -item.quantity })), revision, actor, false);
+  await retireFullyOffsetTransferJournalsTx(tx, {
+    companyId, operationId: id, revision, reversalVoucherId: reversal.voucherId, actor,
+  });
+  const [updated] = await tx.update(retailStockOperations).set({
+    metadata: { ...op.metadata, originalRequest: op.metadata.originalRequest ?? canonicalRequest({
+      fromLocationId, toLocationId, items: before.items, notes: before.notes,
+    }), status: "deleted", revision, items: [], deletedAt: new Date().toISOString(), deletedBy: actor.userId },
+  }).where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, id))).returning();
+  const after = await document(tx, updated);
+  check(after.items.length === 0, "Transfer reversal did not return every unit");
+  await writeAuditEvent({
+    companyId, userId: actor.userId, username: actor.username ?? actor.userId, action: "delete",
+    tableName: "retail_stock_operations", recordId: id, recordIdentifier: before.voucherNumber,
+    reason: "Reverse and delete Retail stock transfer",
+    changes: { transfer: { old: before, new: after } },
+  }, tx);
+  return { deleted: true, replayed: false, operationId: id };
 }
