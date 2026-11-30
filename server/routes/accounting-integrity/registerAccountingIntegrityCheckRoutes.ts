@@ -65,7 +65,9 @@ async function accountingIntegrityHandler(req: Request, res: Response) {
 }
 
 export function registerAccountingIntegrityCheckRoutes(app: Express) {
-  app.get("/api/accounting/integrity", requireAuth, requireRole("Admin", "Owner"), accountingIntegrityHandler);
+  app.get("/api/accounting/integrity", requireAuth, requireRole("Admin", "Owner"), (req, res) =>
+    accountingIntegrityHandler(req, res)
+  );
 
   app.get("/api/accounting/trial-balance", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
     try {
