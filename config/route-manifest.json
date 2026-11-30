@@ -1700,7 +1700,7 @@
     "GET /api/factory/cost-centers/:id/history [requireAuth > <anonymous>]",
     "GET /api/daybook [requireAuth > <anonymous>]",
     "GET /api/daybook/retail-transfers/:id [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
-    "PATCH /api/daybook/retail-transfers/:id [requireAuth > requireRole(Admin) > validateRequest > <anonymous>]",
+    "PATCH /api/daybook/retail-transfers/:id [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "GET /api/suppliers/:supplierId/purchase-orders [requireAuth > <anonymous>]",
     "GET /api/vouchers [requireAuth > <anonymous>]",
     "PATCH /api/vouchers/:id/adjustment [requireAuth > requireNonPOS > <anonymous>]",
