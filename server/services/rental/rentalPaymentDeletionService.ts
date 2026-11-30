@@ -87,6 +87,9 @@ export async function deleteRentalPaymentGroup(input: DeleteRentalPaymentInput):
               .for("update")
           : [seed];
 
+        if (groupRows.some(row => row.postingStatus === "HISTORICAL")) {
+          throw Object.assign(new Error("Inherited rental history is read-only."), { status: 409 });
+        }
         const paymentIds = groupRows.map((row) => row.id);
         const ledgerRowIds = [...new Set(groupRows.map((row) => row.ledgerRowId).filter((id): id is number => !!id))];
         const voucherIds = [...new Set(groupRows.map((row) => row.voucherId).filter((id): id is number => !!id))];
@@ -269,7 +272,7 @@ export async function deleteRentalPaymentGroup(input: DeleteRentalPaymentInput):
           SELECT COALESCE(SUM(pp.amount::numeric), 0) AS posted_total
           FROM property_payments pp
           WHERE pp.ledger_row_id = ${ledgerRowId}
-            AND pp.posting_status = 'POSTED'
+            AND pp.posting_status IN ('POSTED','HISTORICAL')
         )
         UPDATE property_monthly_ledger ml
         SET paid_amount = remaining.posted_total,

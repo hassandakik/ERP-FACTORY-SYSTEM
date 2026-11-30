@@ -1,6 +1,7 @@
 // Extracted from ./unifiedRentalAccountingService.ts
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import { approvedDetachedHadiSourcePayment } from "./hadiRentalUnlinkPolicy";
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
@@ -169,13 +170,15 @@ export async function paymentsTx(
   return resultRows<PaymentRecord>(
     await tx.execute(sql`
   SELECT p.id,p.for_year,p.for_month,p.amount::text,p.currency,
-    p.exchange_rate::text,p.payment_date::text,p.posting_status,p.payment_group_id,
+    p.exchange_rate::text,p.payment_date::text,
+    CASE WHEN (${module}='PROPERTIES' AND (${approvedDetachedHadiSourcePayment})) THEN 'HISTORICAL' ELSE p.posting_status END AS posting_status,
+    p.payment_group_id,
     p.voucher_id,v.id AS actual_voucher_id,v.voucher_number,
     p.notes AS note,p.ledger_row_id
   FROM property_payments p
   LEFT JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
     AND v.deleted_at IS NULL AND v.optional=false
-  WHERE p.company_id=${companyId} AND p.module=${module}
+  WHERE p.company_id=${companyId} AND (p.module=${module} OR (${module}='PROPERTIES' AND (${approvedDetachedHadiSourcePayment})))
     AND p.contract_id=${contractId} AND (p.payment_date<=${asOf}::date OR p.posting_status='SCHEDULED')
   ORDER BY p.payment_date,p.id LIMIT 3000
  `)

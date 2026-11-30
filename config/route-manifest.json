@@ -1004,6 +1004,7 @@
     "POST /api/erp/rental/auto-transfer-config [requireAuth > validateRequest > <anonymous>]",
     "DELETE /api/erp/rental/auto-transfer-config/:id [requireAuth > validateRequest > <anonymous>]",
     "GET /api/erp/rental/linked-rent-control [requireAuth > requireRentalReconciliationPermission > <anonymous>]",
+    "POST /api/erp/rental/linked-rent-control/unlink [requireAuth > requireRentalReconciliationPermission > validateRequest > <anonymous>]",
     "GET /api/erp/rental/reconciliation [requireAuth > requireRentalReconciliationPermission > <anonymous>]",
     "GET /api/factory/rental/admin/legacy-prepaid-recognition/plan [requireAuth > <anonymous> > <anonymous>]",
     "POST /api/factory/rental/admin/legacy-prepaid-recognition/apply [requireAuth > <anonymous> > validateRequest > <anonymous>]",
