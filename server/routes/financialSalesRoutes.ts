@@ -9,6 +9,7 @@ import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
 import { eq, and, or, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
+import { loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
 import { storage } from "../storage";
 import { FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
 import { requireAuth, checkPOSLocation } from "../auth";
@@ -299,7 +300,12 @@ export function registerFinancialSalesRoutes(app: Express) {
           };
         });
 
-        res.json(transactions);
+        const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, {
+          startDate, endDate, locationId, isCreditSale: locationId === -1,
+        });
+        res.json([...transactions, ...retailTransactions].sort((a, b) =>
+          String(b.voucherDate).localeCompare(String(a.voucherDate))
+        ));
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
       }
