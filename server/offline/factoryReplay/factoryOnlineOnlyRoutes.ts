@@ -22,6 +22,7 @@ const WHY = Object.freeze({
   R6: "Product merge: online-only by owner decision (like stock item merge).",
   R7: "Sends a message (WhatsApp): needs the internet.",
   R8: "Setup, display or messaging setting: online-only by owner decision 2026-11-23.",
+  R9: "Master bale and REF SAC stock: weight is reserved atomically online; offline creation is unsupported (REF SAC docs, phases 2 and 5).",
 });
 
 const online = (method: FactoryOfflineMethod, path: string, why: string): FactoryOnlineOnlyRoute => ({
@@ -91,6 +92,12 @@ export const FACTORY_ONLINE_ONLY_ROUTES: readonly FactoryOnlineOnlyRoute[] = Obj
   online("POST", "/api/factory/label-design-colors", WHY.R8),
   online("DELETE", "/api/factory/label-design-colors/:slug", WHY.R8),
   online("PATCH", "/api/factory/label-design-colors/:slug", WHY.R8),
+  online("POST", "/api/factory/master-bales", WHY.R9),
+  online("PATCH", "/api/factory/master-bales/:id", WHY.R9),
+  online("POST", "/api/factory/master-bales/:id/ref-sacs", WHY.R9),
+  online("POST", "/api/factory/master-bales/:id/ref-sacs/labels", WHY.R9),
+  online("PATCH", "/api/factory/master-bales/:id/ref-sacs/:sackId", WHY.R9),
+  online("POST", "/api/factory/master-bales/:id/ref-sacs/:sackId/void", WHY.R9),
   online("PUT", "/api/factory/mhd-view", WHY.R8),
   online("PUT", "/api/factory/monthly-production-matrix/order", WHY.R8),
   online("PUT", "/api/factory/pressing-machines/report/hourly-targets", WHY.R5),
