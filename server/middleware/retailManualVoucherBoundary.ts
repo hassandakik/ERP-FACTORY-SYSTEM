@@ -2,6 +2,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { companies, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../db";
+import { isRetailReversibleVoucher } from "../services/retail/retailVoucherDeletionPolicy";
 
 /**
  * Retail-only HTTP boundary for manually constructed voucher types.
@@ -141,7 +142,23 @@ export async function retailManualVoucherBoundary(req: Request, res: Response, n
       });
     }
 
-    // Generic edit/update/delete routes must not change an existing Retail
+    // Only exact delete endpoints may reach the source-owned reversal handler.
+    // The normal authorization and transaction guards still run downstream.
+    const singleDelete = method === "DELETE" ? path.match(/^\/api\/vouchers\/(\d+)\/?$/i) : null;
+    const bulkDelete = method === "POST" && /^\/api\/vouchers\/bulk-delete\/?$/i.test(path);
+    if (singleDelete || bulkDelete) {
+      const raw: unknown[] = singleDelete ? [singleDelete[1]] :
+        Array.isArray(req.body?.voucherIds) ? req.body.voucherIds : [];
+      const ids = raw.map(positiveId).filter((id): id is number => id !== null);
+      if (ids.length) {
+        const rows = await db.select().from(vouchers)
+          .where(and(inArray(vouchers.id, ids), eq(vouchers.companyId, companyId)));
+        if (rows.length && rows.every(row => !isRetailManualVoucherTypeBlocked(row.voucherType) ||
+          isRetailReversibleVoucher(row))) return next();
+      }
+    }
+
+    // Generic edit/update and unsupported delete routes must not change an existing Retail
     // system journal, even when the caller supplies a different voucherType.
     const targeted = await targetedVoucherTypes(req, path, companyId);
     if (

@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { retailVariantInventory, type RetailProductWrite } from "@shared/schema";
 import { retailStockMovements } from "@shared/schema/retailPos";
 import { db } from "../../db";
+import { toMoney } from "../../lib/money";
 import { trackRetailStockValueTx } from "./retailInventoryJournal";
 import { correctRetailSupplierPurchaseCostTx } from "./retailSupplierPurchaseCostCorrection";
 
@@ -46,6 +47,7 @@ export async function writeVariantInventoryWithMovement(
     );
   const existing = new Map(existingRows.map((row) => [row.locationId, asNumber(row.quantity)]));
   const averageCosts = new Map(existingRows.map(row => [row.locationId, asNumber(row.averageCost)]));
+  const existingCosts = new Map(existingRows.map((row) => [row.locationId, row.averageCost]));
   const desired = new Map(input.stocks.map((stock) => [stock.locationId, Number(stock.quantity)]));
   for (const stock of input.stocks) {
     if (stock.expectedQuantity === undefined) continue;
@@ -98,7 +100,11 @@ export async function writeVariantInventoryWithMovement(
       });
 
     const delta = after - before;
-    if (Math.abs(delta) <= 0.000001) continue;
+    const costBefore = toMoney(existingCosts.get(locationId) ?? "0").toFixed(6);
+    const costAfter = toMoney(averageCost).toFixed(6);
+    // Supplier-cost corrections already update their source purchase voucher.
+    // Other product edits need a cost snapshot even when quantity is unchanged.
+    if (correctedPurchase || (toMoney(delta).toDecimalPlaces(6).isZero() && costBefore === costAfter)) continue;
 
     await tx.insert(retailStockMovements).values({
       companyId: input.companyId,
@@ -112,7 +118,7 @@ export async function writeVariantInventoryWithMovement(
       referenceType: input.referenceType,
       referenceId: input.referenceId,
       createdBy: input.createdBy,
-      metadata: { source: input.referenceType },
+      metadata: { source: input.referenceType, averageCostBefore: costBefore, averageCostAfter: costAfter },
     });
   }
   if (correctedPurchase) return;
