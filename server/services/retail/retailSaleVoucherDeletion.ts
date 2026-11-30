@@ -62,9 +62,9 @@ export async function reverseRetailSaleForDeletionTx(
   const costLines = entries.filter(entry => entry.narration === "Retail sale #" + saleId + " · COGS");
   const expectedCost = opening ? cents(totalCost) : new MoneyDecimal(0);
   const originalCost = inventoryLines.reduce((sum, entry) =>
-    sum.plus(toMoney(entry.creditAmount).minus(entry.debitAmount)), new MoneyDecimal(0));
+    sum.plus(toMoney(entry.creditAmount).minus(toMoney(entry.debitAmount))), new MoneyDecimal(0));
   const originalCogs = costLines.reduce((sum, entry) =>
-    sum.plus(toMoney(entry.debitAmount).minus(entry.creditAmount)), new MoneyDecimal(0));
+    sum.plus(toMoney(entry.debitAmount).minus(toMoney(entry.creditAmount))), new MoneyDecimal(0));
   check(originalCost.eq(expectedCost) && originalCogs.eq(expectedCost) &&
     inventoryLines.every(entry => entry.ledgerAccountId === settings.inventoryAssetLedgerAccountId) &&
     costLines.every(entry => entry.ledgerAccountId === settings.cogsLedgerAccountId),

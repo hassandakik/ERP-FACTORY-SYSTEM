@@ -9165,32 +9165,6 @@
       "reason": "from/group are code-owned text with only $n placeholders; request values are bound."
     },
     {
-      "id": "e4e6821766b4cb2f49c1",
-      "path": "server/routes/daybookPaginationRoutesSql.ts",
-      "kind": "assembled-sql-text",
-      "context": "daybookBaseCtes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "hideStockTransferAmountsParam",
-          "source": "Parameter; the only caller passes hideStockTransferAmountsParam = bind(isPos) (server/routes/daybookPaginationRoutes.ts:122)",
-          "validation": "bind() (server/routes/daybookPaginationRoutes.ts:50-53) pushes the value into values[] and returns a $n placeholder, so only $n reaches the text"
-        },
-        {
-          "expression": "voucherConditions.join(\" AND \")",
-          "source": "Parameter; the only caller passes voucherConditions built at server/routes/daybookPaginationRoutes.ts:54-118: literals, `v.id <> ${ROUTINE_CORRECTION_VOUCHER_ID}` (const 16303), operationalHistoricalSupplierExclusionSql(companyId,\"v\") and bind()-generated $n fragments",
-          "validation": "voucherType, search, min/maxAmount, locationIds go through bind() (server/routes/daybookPaginationRoutes.ts:77, 86-87, 103-106, 118) into values[]; exclusion helper takes alias typed \"v\"|\"vouchers\" and companyId only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80)"
-        },
-        {
-          "expression": "offloadConditions.join(\" AND \")",
-          "source": "Parameter; the only caller passes offloadConditions, three string literals (server/routes/daybookPaginationRoutes.ts:69-73)",
-          "validation": "Literal SQL with the fixed $1-$3 placeholders only; nothing is pushed into offloadConditions"
-        }
-      ],
-      "reason": "Each condition is either a literal, a code-owned helper output, or a literal wrapping a bind()-generated $n placeholder; request filters are only ever pushed into the values array. daybookBaseCtes receives the condition lists and the bind() placeholder from its only caller, registerDaybookPaginationRoutes."
-    },
-    {
       "id": "e6b0d9b7253d36f38726",
       "path": "server/routes/ticketReportingRoutes.ts",
       "kind": "query-text",
@@ -11443,6 +11417,298 @@
         }
       ],
       "reason": "Builds a fixed price expression from two code-owned table aliases; no request value is interpolated."
+    },
+    {
+      "id": "f6187f43968ddafc4141",
+      "path": "server/routes/daybookPaginationRoutesSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "daybookBaseCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "hideStockTransferAmountsParam",
+          "source": "only caller passes bind(isPos) (daybookPaginationRoutes.ts:147)",
+          "validation": "a `$n` placeholder"
+        },
+        {
+          "expression": "voucherConditions.join(\" AND \")",
+          "source": "voucherConditions built in daybookPaginationRoutes.ts: literals, a numeric constant, operationalHistoricalSupplierExclusionSql and bind() placeholders",
+          "validation": "search, amounts, types and locations are bound values"
+        },
+        {
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "three string literals in daybookPaginationRoutes.ts",
+          "validation": "fixed SQL with fixed placeholders"
+        },
+        {
+          "expression": "retailTransferCte",
+          "source": "only caller passes retailTransferDaybookCte(...) (daybookPaginationRoutes.ts:152-157) or undefined",
+          "validation": "code-owned CTE text reviewed in its own entry; values are bound"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "4f42db8a5c1b09470744",
+      "path": "server/routes/retailTransferDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailTransferDaybookCte",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "locationCondition",
+          "source": "only caller daybookPaginationRoutes.ts:153-156 passes the literal \"TRUE\" or a fixed EXISTS over user_locations with bind(current.userId)",
+          "validation": "literal SQL; the user id is a bound parameter"
+        },
+        {
+          "expression": "conditions.filter(condition => condition !== \"v.deleted_at IS NULL\").join(\" AND \")",
+          "source": "voucherConditions from daybookPaginationRoutes.ts (literals, code-owned helpers and bind() placeholders; see the daybookBaseCtes review), minus the literal soft-delete condition",
+          "validation": "request filters are bound values"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "f932a504eb2569a45e22",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportLinesSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "companyIdsParameter",
+          "source": "only callers pass the literal \"$1\" (retailReportQuery) or bind(companyIds) (salesReportBandwidthRoutesHelpers.ts:59)",
+          "validation": "a `$n` placeholder; the company ids are a bound int[] parameter"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "9f6e5bb94a73f81a9281",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(filters.startDate)",
+          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "0dacc213f255cde3a05d",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(filters.endDate)",
+          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "7764ada7b66f18f59c93",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(filters.locationId)",
+          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "82ef45d3ab3a24b4528c",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(filters.isCreditSale)",
+          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "99f8bc59019c67b90b9e",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(filters.stockItemId)",
+          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "23ffb20019a1d31ac5e5",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(filters.stockGroupId)",
+          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "42281699642ee1f70bb0",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(filters.stockGroupName)",
+          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "d3283e442fa4a8d0ba09",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "conditions (retailSalesReportSource.ts:79-90): the literal is_credit_sale flag and literal comparisons around bind() placeholders",
+          "validation": "request filters are bound values; no request text is concatenated"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "e14ff42b64f9e03df0a5",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailReportQuery",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "conditions (retailSalesReportSource.ts:79-90): the literal is_credit_sale flag and literal comparisons around bind() placeholders",
+          "validation": "request filters are bound values; no request text is concatenated"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "1e35f56082c5b1daad65",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "query-text",
+      "context": "loadRetailSalesReportRows",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "cte from retailReportQuery: retailReportLinesSql(\"$1\") plus the bound conditions above",
+          "validation": "fixed SQL and `$n` placeholders only"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "0dff1913cd5e4dca3d38",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "query-text",
+      "context": "loadRetailLocationSales",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "cte from retailReportQuery: retailReportLinesSql(\"$1\") plus the bound conditions above",
+          "validation": "fixed SQL and `$n` placeholders only"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "ddd26847994b84298aad",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "query-text",
+      "context": "loadRetailSalesTransactions",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "cte from retailReportQuery: retailReportLinesSql(\"$1\") plus the bound conditions above",
+          "validation": "fixed SQL and `$n` placeholders only"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "00e85bde23b6702b4f2a",
+      "path": "server/routes/stats/salesReportBandwidthRoutesHelpers.ts",
+      "kind": "indirect-query-text",
+      "context": "buildSalesSummary",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "retailReportLinesSql(companyIdsParam)",
+          "source": "retailReportLinesSql(companyIdsParam) with companyIdsParam = bind(companyIds) (salesReportBandwidthRoutesHelpers.ts:54-59)",
+          "validation": "fixed retail report SQL whose only interpolation is a `$n` placeholder"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+    },
+    {
+      "id": "53f2645711164d4e94a2",
+      "path": "server/services/rental/hadiRentalUnlinkPolicy.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "validated-numeric",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "legacy.map(row => \"(\" + row.join(\",\") + \")\").join(\", \")",
+          "source": "module-level `legacy` as-const tuple array of numeric literals (hadiRentalUnlinkPolicy.ts:9-19)",
+          "validation": "every element is a source-code integer literal; no request or database value reaches the text"
+        }
+      ],
+      "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
     }
   ]
 }
