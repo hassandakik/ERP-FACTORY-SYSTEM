@@ -72,7 +72,7 @@ function FactoryPOSScreen() {
               <Button
                 size="sm"
                 onClick={model.handleSubmit}
-                disabled={model.validRows.length === 0 || isSaving}
+                disabled={model.validRows.length === 0 || isSaving || model.refSacScanning || !!model.editSaleData?.hasRefSacs}
                 className="gap-1 bg-orange-600 text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 sm:gap-2"
                 data-testid="button-complete-sale"
               >
@@ -95,6 +95,7 @@ function FactoryPOSScreen() {
         </div>
       </section>
 
+      {model.editSaleData?.hasRefSacs && <p role="alert" className="rounded-lg border p-3 text-sm">This sale contains REF SACs. Reverse it from Sales History and create a new sale instead of editing.</p>}
       {/* Display-only KPIs reuse the existing cart totals, without recalculating them. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Current sale overview">
         <div className="flex items-center justify-between rounded-2xl border border-blue-500/25 bg-gradient-to-r from-blue-600/15 to-blue-500/5 p-4 shadow-sm" data-testid="pos-kpi-items">

@@ -11,6 +11,7 @@ import { Equal, EyeOff, Eye, RotateCcw } from "lucide-react";
 
 import type { CustomViewAccount, NetPositionData } from "../types";
 import { fmt, loadCustomViewHidden, saveCustomViewHidden } from "../utils";
+import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
 
 export function CustomNetPositionView({ data, onFxClick }: {
   data: NetPositionData;
@@ -37,6 +38,7 @@ export function CustomNetPositionView({ data, onFxClick }: {
       code: a.code,
       category: a.category,
       value: a.value,
+      fxWalletCurrentUsd: a.fxWalletCurrentUsd,
       side: "forUs" as const,
     }));
     const onUs = onUsRows.map((a, index) => ({
@@ -45,6 +47,7 @@ export function CustomNetPositionView({ data, onFxClick }: {
       code: a.code,
       category: a.category,
       value: a.value,
+      fxWalletCurrentUsd: a.fxWalletCurrentUsd,
       side: "onUs" as const,
     }));
     return [...forUs, ...onUs];
@@ -175,13 +178,14 @@ export function CustomNetPositionView({ data, onFxClick }: {
                     </div>
                     <p className="text-xs text-muted-foreground">{acc.category}</p>
                   </div>
-                  <span
+                  <FactoryFxDisplayAmount
+                    rows={[acc]}
+                    book={acc.value}
+                    formatAmount={fmt}
                     className={`font-mono text-sm font-semibold shrink-0 ${
                       acc.side === "forUs" ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
                     }`}
-                  >
-                    {fmt(acc.value)}
-                  </span>
+                  />
                   <Button
                     variant="ghost"
                     size="icon"

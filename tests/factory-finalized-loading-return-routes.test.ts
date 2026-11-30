@@ -68,7 +68,9 @@ vi.mock("../server/auth", () => ({
 }));
 vi.mock("../server/db", () => ({ db: h.db }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/httpHandlers", () => ({
+// Keep the real exports (factory invoice posting extends HttpError) and pin only the message helper.
+vi.mock("../server/lib/httpHandlers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/lib/httpHandlers")>()),
   getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : String(e)),
 }));
 vi.mock("../server/routes/factory/_helpers", () => ({ recalculateOrderTotals: h.recalc }));

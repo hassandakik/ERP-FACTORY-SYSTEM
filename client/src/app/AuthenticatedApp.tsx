@@ -38,16 +38,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
   const isPOS = user.role === "POS";
 
-  const {
-    chatUnread,
-    posImportEnabled,
-    myAccess,
-    myAccessLoading,
-    myAccessError,
-    myAccessDenied,
-    retryFactoryAccess,
-    factorySettings,
-  } = useAuthenticatedAppData({
+  const { chatUnread, posImportEnabled, retryFactoryAccess, ...access } = useAuthenticatedAppData({
     selectedCompanyId: selectedCompany?.id,
     companyType: selectedCompany?.companyType,
     userPresent: true,
@@ -63,11 +54,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
     companyType: selectedCompany.companyType,
     isAdminOwner,
     userRole: user.role,
-    myAccess,
-    myAccessLoading,
-    myAccessError,
-    myAccessDenied,
-    factorySettings,
+    ...access,
   });
 
   if (routeState.decision.kind === "access-denied") {
@@ -135,7 +122,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
           <FactoryShell
             key={companySessionKey}
             user={user}
-            myAccess={myAccess}
+            myAccess={access.myAccess}
             factoryDefaultPage={routeState.factoryDefaultPage}
             handleLogout={handleLogout}
             leaveConfirmDialog={leaveConfirmDialog}

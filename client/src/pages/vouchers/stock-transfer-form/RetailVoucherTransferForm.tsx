@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { lookupRetailBarcode, makeKey, readJson, scanBeep, type RetailPosItem } from "@/pages/pos/retailPosTypes";
 import { useRetailBarcodeScanner } from "@/pages/pos/useRetailBarcodeScanner";
 import { RetailTransferLocationSelects, type TransferLine, type Location } from "./RetailTransferLocationSelects";
@@ -26,6 +27,7 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const transferKey = useRef(makeKey("retail-voucher-transfer"));
   const scanInput = useRef<HTMLInputElement>(null);
   const scanInFlight = useRef(false);
   const pendingBarcodes = useRef<string[]>([]);
@@ -168,37 +170,33 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
       return;
     }
     setSaving(true);
-    let transferred = 0;
     try {
-      // The established retail endpoint commits and journals one variant per
-      // operation. Process sequentially with stable per-line idempotency keys.
-      // On partial failure, keep only outstanding lines so Retry NEVER reposts
-      // successfully transferred items.
-      for (const line of lines) {
-        await apiRequest("POST", "/api/pos/retail/transfers", {
-          idempotencyKey: line.requestKey,
-          variantId: line.item.variantId,
-          fromLocationId: sourceId,
-          toLocationId: destinationId,
-          quantity: line.quantity,
-          notes: notes.trim() || undefined,
-        });
-        transferred += 1;
-        setLines((current) => current.filter((entry) => entry.item.variantId !== line.item.variantId));
-      }
+      const response = await apiRequest("POST", "/api/pos/retail/transfers", {
+        idempotencyKey: transferKey.current,
+        fromLocationId: sourceId,
+        toLocationId: destinationId,
+        notes: notes.trim() || undefined,
+        items: lines.map(line => ({ variantId: line.item.variantId, quantity: line.quantity })),
+      });
+      const result = await response.json() as { operationId: number };
+      transferKey.current = makeKey("retail-voucher-transfer");
+      setLines([]);
       setNotes("");
-      toast({ title: "Transfer saved", description: `${transferred} variant(s) transferred.` });
+      toast({ title: "Transfer saved", description: "RETAIL-TRANSFER-" + result.operationId + " · " + lines.length + " items" });
     } catch (error) {
       toast({
-        title: transferred ? "Partially saved — remaining items kept" : "Transfer not saved",
-        description: error instanceof Error ? error.message : "Please review the remaining lines and retry.",
+        title: "Transfer not saved",
+        description: error instanceof Error ? error.message : "Please review the transfer and retry.",
         variant: "destructive",
       });
     } finally {
       await Promise.all([
+        invalidateCompanyApiFamily(queryClient, "/api/daybook", selectedCompany?.id),
+        invalidateCompanyApiFamily(queryClient, "/api/vouchers", selectedCompany?.id),
         queryClient.invalidateQueries({ queryKey: ["retail-voucher-transfer-items"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
+        queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-transfer-options"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-variant-movements"] }),
       ]);

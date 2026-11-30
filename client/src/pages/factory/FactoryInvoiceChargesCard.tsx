@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
+import { confirmAction } from "@/components/ConfirmHost";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 
@@ -123,6 +124,28 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                               data-testid={`button-edit-charge-amount-${charge.id}`}
                             >
                               <Pencil className="h-3 w-3" />
+                            </Button>
+                          )}
+                          {v.isFinalized && m.canChange && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-6 w-6 print:hidden text-destructive"
+                              aria-label={`Delete charge: ${charge.name}`}
+                              title="Delete charge"
+                              disabled={m.deleteChargeMutation.isPending}
+                              onClick={async () => {
+                                if (await confirmAction({
+                                  title: "Delete charge?",
+                                  description: "This removes the charge and adjusts the linked accounting entries. The invoice stays finalized.",
+                                  confirmText: "Delete charge",
+                                  tone: "destructive",
+                                  details: [{ label: "Charge", value: charge.name }, { label: "Amount", value: charge.amount }],
+                                })) m.deleteChargeMutation.mutate(charge.id);
+                              }}
+                              data-testid={`button-delete-charge-${charge.id}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           )}
                         </div>

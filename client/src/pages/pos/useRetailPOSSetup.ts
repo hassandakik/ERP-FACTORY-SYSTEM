@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import { useRetailReceiptPrinter } from "./retailReceipt";
-import { canSellIntoNegative, type Location, readJson } from "./retailPosTypes";
+import { type Location, readJson } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 
 export function useRetailPOSSetup({
@@ -11,7 +11,7 @@ export function useRetailPOSSetup({
   selectedLocation,
   setSelectedLocation,
   setCart,
-  setPayments,
+  setSettlementAccount,
   setNotes,
   setScanText,
   setSearch,
@@ -19,8 +19,6 @@ export function useRetailPOSSetup({
   setLastSale,
   setReturnDialogOpen,
   setCustomer,
-  setOrderDiscount,
-  setOrderDiscountOpen,
   setAdjustLine,
   setApprovalToken,
   scanText,
@@ -30,7 +28,7 @@ export function useRetailPOSSetup({
   | "selectedLocation"
   | "setSelectedLocation"
   | "setCart"
-  | "setPayments"
+  | "setSettlementAccount"
   | "setNotes"
   | "setScanText"
   | "setSearch"
@@ -38,15 +36,12 @@ export function useRetailPOSSetup({
   | "setLastSale"
   | "setReturnDialogOpen"
   | "setCustomer"
-  | "setOrderDiscount"
-  | "setOrderDiscountOpen"
   | "setAdjustLine"
   | "setApprovalToken"
   | "scanText"
 >) {
   const scanInputRef = useRef<HTMLInputElement | null>(null);
   const saleAttemptRef = useRef<{ fingerprint: string; key: string } | null>(null);
-  const allowNegative = canSellIntoNegative(selectedCompany);
 
   const locationsQuery = useQuery({
     queryKey: ["retail-pos-locations", selectedCompany?.id],
@@ -86,7 +81,7 @@ export function useRetailPOSSetup({
 
   useEffect(() => {
     setCart([]);
-    setPayments([{ method: "cash", amount: 0, tenderedAmount: null }]);
+    setSettlementAccount("");
     setNotes("");
     setScanText("");
     setSearch("");
@@ -94,8 +89,6 @@ export function useRetailPOSSetup({
     setLastSale(null);
     setReturnDialogOpen(false);
     setCustomer(null);
-    setOrderDiscount({ type: "none", value: 0, reason: "" });
-    setOrderDiscountOpen(false);
     setAdjustLine(null);
     setApprovalToken(null);
   }, [
@@ -108,10 +101,8 @@ export function useRetailPOSSetup({
     setLastScan,
     setLastSale,
     setReturnDialogOpen,
-    setPayments,
+    setSettlementAccount,
     setCustomer,
-    setOrderDiscount,
-    setOrderDiscountOpen,
     setAdjustLine,
     setApprovalToken,
   ]);
@@ -130,7 +121,6 @@ export function useRetailPOSSetup({
   return {
     scanInputRef,
     saleAttemptRef,
-    allowNegative,
     paymentAccounts,
     isPosRole,
     locations,

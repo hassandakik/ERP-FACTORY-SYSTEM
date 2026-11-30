@@ -12,6 +12,8 @@ import { requireAuth } from "../../../auth";
 import { customers, insertCustomerSchema, ledgerAccounts } from "@shared/schema";
 import { eq, and, asc, desc, sql } from "drizzle-orm";
 import { getCustomerLedgerAndMemo, splitBalanceFields } from "./customerLedgerSplit";
+import { customerService } from "../../customers/customerService";
+import { getCustomerAuditActor } from "../../customers/customerRequestContext";
 import { registerFactoryDaybookRoutes } from "../factoryDaybookRoutes";
 import { getMonetaryFxValuation } from "../../../services/accounting/monetaryFxValuationService";
 import { applyCurrentCustomerFxOverlay } from "../../../services/accounting/monetaryFxReportOverlay";
@@ -104,52 +106,7 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const dataWithCompany = { ...req.body, companyId };
-        const parsed = insertCustomerSchema.parse(dataWithCompany);
-        if (parsed.ledgerAccountId !== undefined) {
-          const [linkedLedger] = await db
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.id, parsed.ledgerAccountId), eq(ledgerAccounts.companyId, companyId)))
-            .limit(1);
-          if (!linkedLedger) {
-            return res.status(400).json({ message: "Linked ledger account must belong to the customer company" });
-          }
-        }
-
-        let suffix = 1;
-        const allExisting = await db.select().from(customers).where(eq(customers.companyId, companyId));
-
-        const existingCodes = allExisting
-          .map((c) => c.code)
-          .filter((c) => c.startsWith("CUST"))
-          .map((c) => parseInt(c.replace("CUST", "")))
-          .filter((n) => !isNaN(n));
-
-        if (existingCodes.length > 0) {
-          suffix = Math.max(...existingCodes) + 1;
-        }
-        let code = `CUST${suffix.toString().padStart(3, "0")}`;
-
-        let codeExists = true;
-        while (codeExists) {
-          const [dup] = await db
-            .select()
-            .from(customers)
-            .where(and(eq(customers.code, code), eq(customers.companyId, companyId)));
-          if (dup) {
-            suffix++;
-            code = `CUST${suffix.toString().padStart(3, "0")}`;
-          } else {
-            codeExists = false;
-          }
-        }
-
-        const [customer] = await db
-          .insert(customers)
-          .values({ ...parsed, code })
-          .returning();
-
+        const customer = await customerService.create(companyId, req.body, getCustomerAuditActor(req));
         res.status(201).json(customer);
       } catch (error: unknown) {
         logger.error("Error creating factory customer:", { error: error });

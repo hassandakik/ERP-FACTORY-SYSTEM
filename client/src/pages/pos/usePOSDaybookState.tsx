@@ -30,9 +30,6 @@ export function usePOSDaybookState() {
     optionalVoucher,
     pagination,
     periodFilter,
-    printDetails,
-    printRef,
-    printVoucherId,
     recordChanges,
     refetch,
     resetFilters,
@@ -42,7 +39,6 @@ export function usePOSDaybookState() {
     setFilter,
     setHiddenRowIds,
     setOptionalVoucher,
-    setPrintVoucherId,
     setSelectedVoucher,
     setTransactionKind,
     setTransactionSearch,
@@ -56,7 +52,6 @@ export function usePOSDaybookState() {
   } = usePOSDaybookViewState();
   const {
     clearAllFilters,
-    fmtPrint,
     kindLabels,
     kpiValue,
     optionalMutation,
@@ -93,7 +88,6 @@ export function usePOSDaybookState() {
     currentUser,
     detailsLoading,
     error,
-    fmtPrint,
     formatCashAmount,
     hasActiveFilters,
     hiddenRowIds,
@@ -109,9 +103,6 @@ export function usePOSDaybookState() {
     optionalVoucher,
     pagination,
     periodFilter,
-    printDetails,
-    printRef,
-    printVoucherId,
     recordChanges,
     refetch,
     salesOnly,
@@ -122,7 +113,6 @@ export function usePOSDaybookState() {
     setFilter,
     setHiddenRowIds,
     setOptionalVoucher,
-    setPrintVoucherId,
     setSelectedVoucher,
     setTransactionKind,
     setTransactionSearch,
@@ -225,11 +215,6 @@ function usePOSDaybookOptionalSale({
       ? `Sales transactions - ${formatDisplayDate(new Date(`${periodFilter.fromDate}T00:00:00`))}`
       : `Sales transactions - ${formatDisplayDate(new Date(`${periodFilter.fromDate}T00:00:00`))} to ${formatDisplayDate(new Date(`${periodFilter.toDate}T00:00:00`))}`;
 
-  const fmtPrint = (value: number) => {
-    const fixed = Math.abs(value).toFixed(2);
-    return fixed.endsWith(".00") ? fixed.slice(0, -3) : fixed;
-  };
-
   const kindLabels = { all: "All Types", sales: "Sales", transfers: "Transfers" } as const;
   const searchTerm = transactionSearch.trim();
   const clearAllFilters = () => {
@@ -241,7 +226,6 @@ function usePOSDaybookOptionalSale({
   const showState = isLoadingUser || isLoading || isError || searchedVouchers.length === 0;
   return {
     clearAllFilters,
-    fmtPrint,
     kindLabels,
     kpiValue,
     optionalMutation,

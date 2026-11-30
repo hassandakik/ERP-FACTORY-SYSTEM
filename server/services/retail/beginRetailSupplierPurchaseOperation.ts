@@ -20,6 +20,8 @@ export function responseOf(meta: Record<string, unknown>) {
     supplierId: Number(meta.supplierId),
     locationId: Number(meta.locationId),
     invoiceReference: String(meta.invoiceReference),
+    sackCode: typeof meta.sackCode === "string" ? meta.sackCode : null,
+    sackReference: typeof meta.sackReference === "string" ? meta.sackReference : null,
     currency: String(meta.currency),
     purchaseTotal: String(meta.purchaseTotal),
     baseTotal: String(meta.baseTotal),
@@ -56,6 +58,15 @@ export async function beginRetailSupplierPurchaseOperation(
       throw new Error("Request ID was already used for a different stock operation");
     }
     return { done: true as const, value: { replayed: true, ...responseOf(previous.metadata) } };
+  }
+  if (input.sackReference) {
+    const [existingSack] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations)
+      .where(and(
+        eq(retailStockOperations.companyId, companyId),
+        eq(retailStockOperations.operationType, "supplier_purchase"),
+        sql`lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${input.sackReference.toLowerCase()}`
+      )).limit(1);
+    if (existingSack) throw new Error("Sack reference already received; open the existing sack to reprint labels");
   }
   const [supplier] = await tx
     .select({ id: companyScopedSuppliers.id })

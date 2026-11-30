@@ -102,7 +102,7 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
       type: "money",
       value: (worker) => {
         const net = amountDue[worker.id]?.net;
-        return typeof net === "number" && Number.isFinite(net) ? Math.max(0, net) : null;
+        return typeof net === "number" && Number.isFinite(net) ? net : null;
       },
     },
   ];
@@ -112,7 +112,7 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
       const salaryTotal = filteredWorkers.reduce((sum, worker) => sum + (Number(worker.baseSalary || 0) || 0), 0);
       const dueTotal = filteredWorkers.reduce((sum, worker) => {
         const net = amountDue[worker.id]?.net;
-        return sum + (typeof net === "number" && net > 0 ? net : 0);
+        return sum + (typeof net === "number" && Number.isFinite(net) ? net : 0);
       }, 0);
       await exportPeopleTablePdf({
         title: "Factory Workers — Salaries",

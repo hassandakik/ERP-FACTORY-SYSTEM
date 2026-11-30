@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { enforceOfflineOperationScope } from "../middleware/offlineOperationScope";
 import { isValidIsoDate } from "../lib/requestValidation";
 import { registerDaybookPaginationRoutes } from "./daybookPaginationRoutes";
+import { registerRetailTransferDaybookRoutes } from "./retailTransferDaybookRoutes";
 import { registerSupplierPurchaseOrderPaginationRoutes } from "./vouchers/supplierPurchaseOrderPaginationRoutes";
 import { registerVoucherPaginationRoutes } from "./vouchers/voucherPaginationRoutes";
 import { registerVoucherQueryRoutes } from "./vouchers/voucherQueryRoutes";
@@ -75,6 +76,7 @@ export function registerVoucherRoutes(app: Express) {
 
   // The ERP Daybook uses one SQL-paged chronological union of vouchers and offloads.
   registerDaybookPaginationRoutes(app);
+  registerRetailTransferDaybookRoutes(app);
 
   // Supplier purchase-order reads follow the company-owned supplier model. This
   // is the only handler for the path (the shadowed cross-company copy in

@@ -1,5 +1,6 @@
 // Request schemas for the factory POS sale write routes (create, edit, void).
 import { z } from "zod";
+import { refSacReference } from "@shared/factoryRefSacLabels";
 import { emptyQuery, stringParam, type RequestSchemas } from "../../../../lib/validateRequest";
 
 // Ids and amounts arrive as numbers from the POS page and as numeric strings
@@ -13,6 +14,7 @@ const saleItem = z.strictObject({
   articleCode: z.string().nullable().optional(),
   quantity: amountLike.nullable().optional(),
   unitPrice: amountLike.nullable().optional(),
+  refSacReference: refSacReference.optional(),
 });
 
 const saleExpense = z.strictObject({
@@ -24,6 +26,7 @@ const saleExpense = z.strictObject({
 // The handlers keep their own "At least one item is required" / "Each item
 // needs a product" / "Quantity must be positive" / "Invalid amount" checks.
 const saleFields = {
+  expectedCompanyId: z.number().int().positive().optional(),
   locationId: idLike.nullable().optional(),
   customerName: z.string().nullable().optional(),
   customerId: idLike.nullable().optional(),

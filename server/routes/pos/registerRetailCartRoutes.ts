@@ -99,14 +99,17 @@ export const returnSchema = z.strictObject({
     .max(250),
 });
 
-export const transferSchema = z.strictObject({
+const transferHeader = {
   idempotencyKey: idempotencyKeySchema,
-  variantId: z.coerce.number().int().positive(),
   fromLocationId: z.coerce.number().int().positive(),
   toLocationId: z.coerce.number().int().positive(),
-  quantity: positiveQuantitySchema,
   notes: z.string().trim().max(2000).optional(),
-});
+};
+const transferLine = { variantId: z.coerce.number().int().positive(), quantity: positiveQuantitySchema };
+export const transferSchema = z.union([
+  z.strictObject({ ...transferHeader, ...transferLine }),
+  z.strictObject({ ...transferHeader, items: z.array(z.strictObject(transferLine)).min(1).max(250) }),
+]);
 
 export const adjustmentSchema = z.strictObject({
   idempotencyKey: idempotencyKeySchema,
@@ -211,6 +214,7 @@ export function registerRetailCartRoutes(app: Express) {
             productId: retailProducts.id,
             code: retailProducts.code,
             name: retailProducts.name,
+            category: retailProducts.category,
             brand: retailBrands.name,
             color: retailProductVariants.color,
             variantImageUrls: retailProductVariants.imageUrls,

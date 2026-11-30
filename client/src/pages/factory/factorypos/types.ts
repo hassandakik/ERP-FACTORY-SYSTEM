@@ -13,6 +13,9 @@ export interface CartRow {
   quantity: number;
   unitPrice: number;
   weightPerBale: number;
+  refSacReference?: string;
+  refSacCompanyId?: number;
+  refSacLocationId?: number;
 }
 
 export interface InventoryItem {
@@ -60,6 +63,7 @@ export interface PosSale {
   totalAmount: string;
   status: string;
   currencyCode: string;
+  hasRefSacs?: boolean;
 }
 
 export interface SavedSaleExpense extends ExpenseRow {
@@ -89,6 +93,8 @@ export interface EditSaleItem {
   articleCode?: string | null;
   quantity: string | number;
   unitPrice: string | number;
+  refSacReference?: string | null;
+  refSacWeightKg?: string | null;
 }
 
 export interface ParsedExpense {

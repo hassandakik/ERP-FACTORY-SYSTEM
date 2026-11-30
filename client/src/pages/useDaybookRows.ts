@@ -26,6 +26,7 @@ function useDaybookPageReset(f: FiltersModel) {
     filters.minAmount,
     filters.maxAmount,
     filters.statusFilter,
+    filters.costCenterId,
     setVoucherPage,
     setDaybookRowLimit,
     DAYBOOK_PAGE_SIZE,
@@ -48,7 +49,7 @@ function useDaybookOffloads(f: FiltersModel) {
       if (!response.ok) throw new Error("Failed to load offloads");
       return response.json();
     },
-    enabled: !!f.selectedCompany,
+    enabled: !!f.selectedCompany && f.selectedCompany.companyType !== "retail",
     ...frontendQueryPolicies.operational,
   });
   return offloads;
@@ -103,6 +104,7 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     loadAllVouchers,
   } = usePaginatedDaybookVouchers({
     companyId: f.selectedCompany?.id,
+    retail: f.selectedCompany?.companyType === "retail" && user?.role !== "POS",
     fromDate: f.periodFilter.fromDate,
     toDate: f.periodFilter.toDate,
     filters: f.filters,
@@ -130,13 +132,13 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     // Offloads are shown when: (a) no type filter ("all"), or (b) "Offload" is
     // explicitly selected. Filtering by any other voucher type hides offloads so
     // they don't bleed through and confuse a filtered view.
-    const includeOffloads = f.filters.voucherType === "all" || f.filters.voucherType === "Offload";
+    const includeOffloads = f.selectedCompany?.companyType !== "retail" && (f.filters.voucherType === "all" || f.filters.voucherType === "Offload");
     const rows: DaybookRow[] = [
       ...filteredVouchers.map((v) => ({ _type: "voucher" as const, data: v })),
       ...(f.voucherPage === 1 && includeOffloads ? offloads.map((o) => ({ _type: "offload" as const, data: o })) : []),
     ];
     return rows.sort((a, b) => compareDaybookRows(a, b, f.filters.voucherType, f.filters.sortOrder));
-  }, [f.filters.voucherType, f.filters.sortOrder, filteredVouchers, f.voucherPage, offloads]);
+  }, [f.filters.voucherType, f.filters.sortOrder, filteredVouchers, f.voucherPage, offloads, f.selectedCompany?.companyType]);
 
   const overviewStats = useDaybookOverviewStats(filteredVouchers, voucherPageResponse, voucherSummary);
 

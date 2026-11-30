@@ -9,6 +9,8 @@
     "report_": "Universal Excel Report Builder: cloud-only templates, encrypted private artifacts, worker claim tokens, manual inputs and WhatsApp recipients; never held by an offline PC."
   },
   "excluded": {
+    "factory_master_bales": "Phase 1 independent stock; offline replication not enabled.",
+    "factory_ref_sacs": "Phase 1 independent stock; offline replication not enabled.",
     "daily_export_runs": "Email export runs, cloud only.",
     "direct_messages": "Private messages between users.",
     "notification_push_subscriptions": "Web Push endpoint and authentication secrets; never replicate to offline PCs.",

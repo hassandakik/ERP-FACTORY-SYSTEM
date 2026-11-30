@@ -14,7 +14,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatNumber } from "@/lib/formatNumber";
 import { usePOSDaybookState } from "./usePOSDaybookState";
+import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
 import { formatPosVoucherAmount, formatPosZmwUnitPrice, formatPosZmwLineTotal } from "./posdaybook/zmwDisplay";
+
+/** A POS user may resend only their own sales. */
+function isOwnVoucher(voucher: { userId?: unknown } | null | undefined, user: { id?: unknown } | null | undefined) {
+  return voucher?.userId != null && String(voucher.userId) === String(user?.id);
+}
 
 export function POSDaybookDialogSection({
   canEditDaybook,
@@ -27,7 +33,6 @@ export function POSDaybookDialogSection({
   recordChanges,
   selectedVoucher,
   setOptionalVoucher,
-  setPrintVoucherId,
   setSelectedVoucher,
   voucherDetails,
   whatsappMutation,
@@ -43,11 +48,11 @@ export function POSDaybookDialogSection({
   | "recordChanges"
   | "selectedVoucher"
   | "setOptionalVoucher"
-  | "setPrintVoucherId"
   | "setSelectedVoucher"
   | "voucherDetails"
   | "whatsappMutation"
 >) {
+  const printReceipt = usePrintPosReceipt();
   const [, navigate] = useLocation();
   const isTransfer = Boolean(selectedVoucher && selectedVoucher.voucherType !== "Sales");
   const { selectedCompany } = useCompany();
@@ -92,8 +97,7 @@ export function POSDaybookDialogSection({
       <DialogContent className="flex max-h-[85vh] w-[95vw] max-w-4xl flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>
-            {isTransfer ? posDaybookTransferText.heading : "POS Sale Details"} -{" "}
-            {selectedVoucher?.voucherNumber}
+            {isTransfer ? posDaybookTransferText.heading : "POS Sale Details"} - {selectedVoucher?.voucherNumber}
           </DialogTitle>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto">
@@ -186,13 +190,15 @@ export function POSDaybookDialogSection({
             <X className="mr-2 h-4 w-4" />
             Close
           </Button>
-          {!isTransfer && <ExportButton
-            kind="print"
-            variant="outline"
-            disabled={!voucherDetails}
-            onClick={() => voucherDetails && setPrintVoucherId(voucherDetails.id)}
-          />}
-          {!isTransfer && recordChanges.allowed && (!posUser || (selectedVoucher?.userId != null && String(selectedVoucher.userId) === String(currentUser?.id))) && (
+          {!isTransfer && (
+            <ExportButton
+              kind="print"
+              variant="outline"
+              disabled={!voucherDetails}
+              onClick={() => voucherDetails && printReceipt(voucherDetails.id)}
+            />
+          )}
+          {!isTransfer && recordChanges.allowed && (!posUser || isOwnVoucher(selectedVoucher, currentUser)) && (
             <Button
               variant="outline"
               disabled={!voucherDetails || whatsappMutation.isPending}

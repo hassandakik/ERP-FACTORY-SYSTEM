@@ -46,6 +46,12 @@ import {
   type Queryable,
   type Phase9FactoryRequestEvent,
 } from "./phase9FactoryRequestApplyHelpers";
+
+/** Answers the next sync run retries: a server failure, a timeout, too early, or the request rate spent. */
+const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([408, 425, 429]);
+const retryable = (status: number) => status >= 500 || RETRYABLE_STATUSES.has(status);
+// The changed-row check reads each row with factory_edge_lock_row_json (migration 0024): it stays locked
+// until the receipt transaction ends, so no online change lands between the check and the replay.
 export type { Phase9FactoryRequestEvent } from "./phase9FactoryRequestApplyHelpers";
 
 type Context = {
@@ -125,7 +131,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
     if (Object.values(write.key).some((value) => localIdOf(value) !== null && !map.has(localIdOf(value)!))) {
       throw new Phase9PcRecordNotYetSynced([`row:${write.table}`]);
     }
-    const found = await client.query("SELECT factory_edge_row_json($1, $2::jsonb) AS row", [
+    const found = await client.query("SELECT factory_edge_lock_row_json($1, $2::jsonb) AS row", [
       write.table,
       JSON.stringify(key),
     ]);
@@ -167,7 +173,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
       session,
     })
   );
-  if (response.status >= 500) throw new Error(PHASE9_FACTORY_REPLAY_FAILED);
+  if (retryable(response.status)) throw new Error(PHASE9_FACTORY_REPLAY_FAILED);
   if (response.status < 200 || response.status >= 300) {
     throw new Phase9EventConflict("PHASE9_FACTORY_REQUEST_REFUSED", {
       status: response.status,

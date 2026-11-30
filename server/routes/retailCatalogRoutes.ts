@@ -11,7 +11,11 @@ import {
   requireRetailCompany,
   type CatalogProductRow,
 } from "./buildCatalogWhere";
+import { readRetailCatalogOverview } from "./retailCatalogOverview";
+import { readInventoryFilterFacets } from "./retailInventoryFilterFacets";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
+import { hasRetailReceiptFilters, retailReceiptVariantPredicate } from "../services/retail/retailReceiptFilters";
+import { retailMediaEtag, retailMediaNotModified, retailMediaThumbnail } from "../services/retail/retailMediaResponse";
 
 export function registerRetailCatalogRoutes(app: Express): void {
   // Product photos use the company file store, but retail users should not need
@@ -19,6 +23,8 @@ export function registerRetailCatalogRoutes(app: Express): void {
   // This endpoint is intentionally limited to image/* files in the selected
   // retail company and keeps legacy product-photo records working.
   app.get("/api/retail/media/:id", requireAuth, async (req, res) => {
+    // Do not cache errors, including when this route is mounted outside the full app.
+    res.setHeader("Cache-Control", "no-store");
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
@@ -42,16 +48,43 @@ export function registerRetailCatalogRoutes(app: Express): void {
         return res.status(404).json({ message: "Image not found" });
       }
 
-      const buffer = Buffer.from(file.fileData, "base64");
-      res.setHeader("Content-Type", file.fileType);
+      const thumbnail = req.query.size === "thumb";
+      const etag = retailMediaEtag({
+        userId: req.session.userId!,
+        companyId,
+        fileId,
+        fileType: file.fileType,
+        fileData: file.fileData,
+        thumbnail,
+      });
+      // Authorization and the scoped file lookup MUST precede every 304.
+      // Cache the bytes privately, but require authorization on each reuse.
+      const markCacheable = () => {
+        res.setHeader("Cache-Control", "private, no-cache, must-revalidate");
+        res.removeHeader("Pragma");
+        res.removeHeader("Expires");
+        res.vary("Cookie");
+        res.vary("Authorization");
+        res.setHeader("ETag", etag);
+      };
+      if (retailMediaNotModified(req.get("If-None-Match"), etag)) {
+        markCacheable();
+        return res.status(304).end();
+      }
+
+      const original = Buffer.from(file.fileData, "base64");
+      const media = thumbnail
+        ? await retailMediaThumbnail(original, file.fileType)
+        : { bytes: original, type: file.fileType, cacheable: true };
+      if (media.cacheable) markCacheable();
+      res.setHeader("Content-Type", media.type);
       res.setHeader(
         "Content-Disposition",
         `inline; filename="${encodeURIComponent(file.displayName || file.fileName)}"`
       );
-      res.setHeader("Content-Length", String(buffer.length));
-      res.setHeader("Cache-Control", "private, max-age=86400");
+      res.setHeader("Content-Length", String(media.bytes.length));
       res.setHeader("X-Content-Type-Options", "nosniff");
-      res.end(buffer);
+      res.end(media.bytes);
       return;
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
@@ -124,31 +157,39 @@ export function registerRetailCatalogRoutes(app: Express): void {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
 
-      const [colors, sizes, categories] = await Promise.all([
+      if (req.query.scope === "inventory") {
+        return res.json(await readInventoryFilterFacets(companyId, parseCatalogQuery(req)));
+      }
+
+      const includeArchived = req.query.overview === "1" && req.query.archived === "include";
+      const activeClause = includeArchived ? "" : "AND active = true";
+      const [colors, sizes, categories, overview] = await Promise.all([
         pool.query<{ color: string }>(
           `SELECT DISTINCT color
            FROM retail_product_variants
-           WHERE company_id = $1 AND active = true AND NULLIF(BTRIM(color), '') IS NOT NULL
+           WHERE company_id = $1 ${activeClause} AND NULLIF(BTRIM(color), '') IS NOT NULL
            ORDER BY color`,
           [companyId]
         ),
         pool.query<{ size: string }>(
           `SELECT DISTINCT size
            FROM retail_product_variants
-           WHERE company_id = $1 AND active = true AND NULLIF(BTRIM(size), '') IS NOT NULL
+           WHERE company_id = $1 ${activeClause} AND NULLIF(BTRIM(size), '') IS NOT NULL
            ORDER BY size`,
           [companyId]
         ),
         pool.query<{ category: string }>(
           `SELECT DISTINCT category
            FROM retail_products
-           WHERE company_id = $1 AND active = true AND NULLIF(BTRIM(category), '') IS NOT NULL
+           WHERE company_id = $1 ${activeClause} AND NULLIF(BTRIM(category), '') IS NOT NULL
            ORDER BY category`,
           [companyId]
         ),
+        req.query.overview === "1" ? readRetailCatalogOverview(companyId) : Promise.resolve(undefined),
       ]);
 
       res.json({
+        ...(overview ? { overview } : {}),
         colors: colors.rows.map((row) => row.color),
         sizes: sizes.rows.map((row) => row.size),
         categories: categories.rows.map((row) => row.category),
@@ -180,12 +221,13 @@ export function registerRetailCatalogRoutes(app: Express): void {
       const limitParam = `$${where.params.length + 1}`;
       const offsetParam = `$${where.params.length + 2}`;
 
+      const orderBy = query.sort === "newest" ? "p.id DESC" : query.sort === "name" ? "LOWER(p.name), p.id" : "LOWER(COALESCE(b.name, '')), LOWER(p.name), p.id";
       const idResult = await pool.query<{ id: number }>(
         `SELECT p.id
          FROM retail_products p
          LEFT JOIN retail_brands b ON b.id = p.brand_id AND b.company_id = p.company_id
          WHERE ${where.text}
-         ORDER BY LOWER(COALESCE(b.name, '')), LOWER(p.name), p.id
+         ORDER BY ${orderBy}
          LIMIT ${limitParam} OFFSET ${offsetParam}`,
         pageParams
       );
@@ -194,6 +236,14 @@ export function registerRetailCatalogRoutes(app: Express): void {
         return res.json({ items: [], total, page: safePage, pageSize: query.pageSize, totalPages });
       }
 
+      // Restrict returned exact variants too, not just the paginated products.
+      const detailParams: unknown[] = [companyId, productIds];
+      const receiptClause = hasRetailReceiptFilters(query)
+        ? "AND " + retailReceiptVariantPredicate(query, (value) => {
+            detailParams.push(value);
+            return "$" + detailParams.length;
+          }).replaceAll("match_variant.", "v.")
+        : "";
       const detailResult = await pool.query<CatalogProductRow>(
         `SELECT
            p.id AS product_id,
@@ -224,9 +274,9 @@ export function registerRetailCatalogRoutes(app: Express): void {
          LEFT JOIN retail_product_variants v ON v.product_id = p.id AND v.company_id = p.company_id
          LEFT JOIN retail_variant_inventory i ON i.variant_id = v.id AND i.company_id = p.company_id
          LEFT JOIN locations l ON l.id = i.location_id AND l.company_id = p.company_id
-         WHERE p.company_id = $1 AND p.id = ANY($2::int[])
+         WHERE p.company_id = $1 AND p.id = ANY($2::int[]) ${receiptClause}
          ORDER BY ARRAY_POSITION($2::int[], p.id), v.color, v.size, l.name`,
-        [companyId, productIds]
+        detailParams
       );
 
       res.json({

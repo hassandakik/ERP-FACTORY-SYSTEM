@@ -7,6 +7,7 @@
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
+import { HADI_UNLINK_CONTRACT_IDS } from "../../../services/rental/hadiRentalUnlinkPolicy";
 import { logger } from "../../../lib/logger";
 import { getCompanyId, ensureMonthlyLedgerRows } from "../shared";
 import { db } from "../../../db";
@@ -210,6 +211,11 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
             )
           );
         if (!contract) return res.status(404).json({ message: "Contract not found" });
+        if (companyId === 13 && module === "PROPERTIES" && HADI_UNLINK_CONTRACT_IDS.some(reviewed => reviewed === id) &&
+          linkedCompanyId !== undefined && linkedCompanyId !== contract.linkedCompanyId &&
+          (linkedCompanyId === 1 || contract.linkedCompanyId === 1)) {
+          return res.status(409).json({ message: "Use Unlink & Keep History from HADI L'SHI Rentals to preserve the independent statements." });
+        }
         // Re-sending the link already on the contract changes nothing to check.
         if (linkedCompanyId !== contract.linkedCompanyId) await assertLinkableCompany(req, companyId, linkedCompanyId);
         const contractUpdates: Partial<typeof propertyContracts.$inferInsert> = { tenantName, startDate };

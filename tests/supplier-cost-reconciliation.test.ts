@@ -10,11 +10,15 @@ const read = (relative: string) => readModuleFamily(path.join(root, relative));
 describe("Sales Report historical-profit consistency", () => {
   it("calculates the compact summary and all-company comparison from recorded sales minus COGS", () => {
     const compact = read("server/routes/stats/salesReportBandwidthRoutes.ts");
+    const comparison = read("server/routes/stats/salesReportBandwidthRoutesHelpers.ts");
     // The grouped summary and comparison both use the amount recorded on each line.
-    expect(
-      compact.match(/COALESCE\(sales.total_sales, 0\)::numeric - COALESCE\(sales.total_cost, 0\)::numeric/g)?.length
-    ).toBe(2);
+    expect(compact).toContain("COALESCE(sales.total_sales, 0)::numeric - COALESCE(sales.total_cost, 0)::numeric");
+    // Since #3533 the comparison sums ERP and native Retail lines; ERP lines keep the recorded amounts.
+    expect(comparison).toContain("COALESCE(sales.total_sales, 0)::numeric AS total_sales");
+    expect(comparison).toContain("COALESCE(sales.total_cost, 0)::numeric AS total_cost");
+    expect(comparison).toContain('COALESCE(SUM(r.total_sales - r.total_cost), 0)::float8 AS "costProfit"');
     expect(compact).not.toContain("SUM(COALESCE(sales.profit, 0)::numeric)");
+    expect(comparison).not.toContain("sales.profit");
   });
 
   it("uses consistent arithmetic on raw/export and legacy report endpoints", () => {

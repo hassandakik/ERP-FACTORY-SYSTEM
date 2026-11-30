@@ -271,4 +271,59 @@ describe("PC offline factory requests", () => {
     expect(notOffline.status).toBe(409);
     expect(notOffline.body).toMatchObject({ code: "PHASE9_FACTORY_ROUTE_NOT_OFFLINE", overridable: false });
   });
+
+  it("retries a replay the person's request rate refused instead of holding it", async () => {
+    await pc.local.query("DELETE FROM pc_local.outbox");
+    const res = await pcAgent.post("/api/factory/pos/sale").set("x-client-date", today()).send(sale(1));
+    expect(res.status).toBe(200);
+    const [entry] = await outbox();
+    const limited = express();
+    limited.use((_req, response) => response.status(429).json({ message: "Too many requests" }));
+    setReplayApp(limited as unknown as typeof ctx.app);
+    try {
+      const retried = await deliver(entry.envelope);
+      expect(retried.status).toBeGreaterThanOrEqual(500);
+      expect(retried.body.code).not.toBe("PHASE9_FACTORY_REQUEST_REFUSED");
+    } finally {
+      setReplayApp(ctx.app);
+    }
+    const receipt = await pool.query(
+      "SELECT 1 FROM factory_edge_applied_events WHERE site_id = $1::uuid AND operation_id = $2::uuid",
+      [DEVICE, entry.envelope.requestId]
+    );
+    expect(receipt.rows).toHaveLength(0);
+    const applied = await deliver(entry.envelope);
+    expect(applied.status, JSON.stringify(applied.body)).toBe(200);
+  });
+
+  it("locks each compared row until the replay's transaction ends", async () => {
+    const lockedId = Number(
+      (
+        await pool.query(
+          `INSERT INTO factory_daybook_entries (company_id, tx_date, tx_type, description, amount_currency, amount_usd)
+           VALUES ($1, $2, 'EXPENSE', $3, '1.00', '1.00') RETURNING id`,
+          [ctx.companyId, today(), `${PREFIX} lock`]
+        )
+      ).rows[0].id
+    );
+    const holder = await pool.connect();
+    const other = await pool.connect();
+    try {
+      await holder.query("BEGIN");
+      const row = await holder.query("SELECT factory_edge_lock_row_json('factory_daybook_entries', $1::jsonb) AS r", [
+        JSON.stringify({ id: lockedId }),
+      ]);
+      expect(row.rows[0].r).toBeTruthy();
+      await other.query("BEGIN");
+      await other.query("SET LOCAL lock_timeout = '300ms'");
+      await expect(
+        other.query("UPDATE factory_daybook_entries SET description = description WHERE id = $1", [lockedId])
+      ).rejects.toThrow(/lock timeout/);
+      await other.query("ROLLBACK");
+    } finally {
+      await holder.query("ROLLBACK").catch(() => undefined);
+      holder.release();
+      other.release();
+    }
+  });
 });

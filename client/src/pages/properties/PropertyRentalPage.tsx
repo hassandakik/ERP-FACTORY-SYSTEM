@@ -7,6 +7,7 @@ import "./property-rental/propertiesRentalsPremium.css";
 
 import type { Props } from "./property-rental/types";
 import { ApiBaseCtx } from "./property-rental/shared";
+import { HadiRentalUnlinkButton } from "./property-rental/components/HadiRentalUnlinkButton";
 import { CreateUnitDialog } from "./property-rental/components/CreateUnitDialog";
 import { UnitActionDialog } from "./property-rental/components/UnitActionDialog";
 import { BulkPaymentDialog } from "./property-rental/components/BulkPaymentDialog";
@@ -110,6 +111,11 @@ export default function PropertyRentalPage(props: Props) {
           icon={<SectionIcon className="h-6 w-6 text-primary" aria-hidden="true" />}
         >
           {headerActionsForWidth}
+          {apiBase === "/api/erp/rental" && selectedCompany?.id === 1 && unitType === "SHOP" &&
+            (currentRole === "Admin" || currentRole === "Developer") &&
+            units.some(unit => unit.isShared && [2, 7, 8, 29, 30].includes(unit.contract?.id ?? 0)) && (
+              <HadiRentalUnlinkButton onComplete={() => { setSelectedContractIds(new Set()); setOpenUnitId(null); }} />
+            )}
         </PageHeader>
 
         {isPropertiesRental && units.some((unit) => unit.isInternalLeaseProjection) && (

@@ -28,11 +28,20 @@ export const createRetailBrandInput = {
 export const createRetailProductInput = { query: emptyQuery, body: retailProductBody } satisfies RequestSchemas;
 
 export const appendRetailPhotoBody = z.strictObject({
-  appendPhoto: z.strictObject({ variantId: z.number().int().positive(), fileId: z.number().int().positive() }),
+  appendPhoto: z.strictObject({ variantId: z.number().int().positive(), fileId: z.number().int().positive(), makeMain: z.boolean().optional() }),
+});
+
+const sellingPriceValue = z.number().finite().nonnegative().lt(1e14);
+export const updateRetailSellingPriceBody = z.strictObject({
+  updateSellingPrice: z.strictObject({
+    variantId: z.number().int().positive(),
+    sellingPrice: sellingPriceValue,
+    expectedSellingPrice: z.number().finite().nonnegative(),
+  }),
 });
 
 export const updateRetailProductInput = {
   params: idParams,
   query: emptyQuery,
-  body: z.union([retailProductBody, appendRetailPhotoBody]),
+  body: z.union([retailProductBody, appendRetailPhotoBody, updateRetailSellingPriceBody]),
 } satisfies RequestSchemas;

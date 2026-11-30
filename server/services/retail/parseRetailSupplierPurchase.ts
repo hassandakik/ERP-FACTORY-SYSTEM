@@ -16,6 +16,8 @@ export const retailSupplierPurchaseSchema = z
     supplierId: z.coerce.number().int().positive(),
     locationId: z.coerce.number().int().positive(),
     invoiceReference: z.string().trim().min(1).max(100),
+    // Omitted by legacy clients; an empty string requests an automatic sack code.
+    sackReference: z.string().trim().max(100).refine((value) => !/^SACK-ID-/i.test(value), "SACK-ID- is reserved for automatic sack codes").optional(),
     // A supplier invoice can be received in multiple batches only when every
     // batch declares partial receipt and has its own delivery reference.
     partialReceipt: z.boolean().default(false),

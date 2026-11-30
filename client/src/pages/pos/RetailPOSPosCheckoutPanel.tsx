@@ -2,9 +2,9 @@
 import { CalendarDays, MapPin, Wallet } from "lucide-react";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { PosCheckoutField, PosCheckoutPanel } from "./pos-components/PosCheckoutPanel";
-import { paymentAccountValue, paymentFromAccount, RetailPaymentAccountPicker } from "./RetailPaymentAccountSelect";
+import { RetailPaymentAccountPicker } from "./RetailPaymentAccountSelect";
 import { RetailCustomerPicker } from "./RetailCustomerPicker";
-import { money, type RetailPaymentDraft } from "./retailPosTypes";
+import { money } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 
@@ -15,10 +15,10 @@ export function RetailPOSPosCheckoutPanel({
   isPosRole,
   locations,
   paymentAccounts,
-  payments,
+  settlementAccount,
   selectCustomer,
   selectedLocation,
-  setPayments,
+  setSettlementAccount,
   setSelectedLocation,
   t,
 }: Pick<
@@ -29,10 +29,10 @@ export function RetailPOSPosCheckoutPanel({
   | "isPosRole"
   | "locations"
   | "paymentAccounts"
-  | "payments"
+  | "settlementAccount"
   | "selectCustomer"
   | "selectedLocation"
-  | "setPayments"
+  | "setSettlementAccount"
   | "setSelectedLocation"
 > &
   Pick<ReturnType<typeof useApplicationLanguage>, "t">) {
@@ -77,21 +77,10 @@ export function RetailPOSPosCheckoutPanel({
           testId="retail-pos-account"
           className="block h-9 w-full rounded-md border bg-background px-3 text-sm"
           accounts={paymentAccounts}
-          allowCredit={Boolean(customer?.id)}
+          allowCredit
           customerName={customer?.legalName}
-          value={paymentAccountValue(payments[0] ?? { method: "cash", amount: 0 })}
-          onValueChange={(selection) => {
-            if (!paymentAccounts) return;
-            setPayments((current) =>
-              current.map((payment, index) =>
-                index !== 0
-                  ? payment
-                  : selection
-                    ? paymentFromAccount(selection, payment.amount, paymentAccounts)
-                    : ({ method: "cash", amount: payment.amount, tenderedAmount: null } as RetailPaymentDraft)
-              )
-            );
-          }}
+          value={settlementAccount}
+          onValueChange={setSettlementAccount}
         />
       </PosCheckoutField>
       <div className="min-w-[190px] flex-1 xl:max-w-[350px]">

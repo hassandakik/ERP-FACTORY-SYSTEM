@@ -318,8 +318,12 @@ plan are in the plan document and the
   transaction (`factory.request.v1`, migration 0015, pinned database scope),
   held when a row changed in the cloud, with the PC's new rows filed.
 - Phase E1: factory POS and daybook routes.
-- Next: E2-E3 production floor, E4-E5 sales orders and dispatch, E6-E8
-  workers/payroll/purchasing, E9 online-only setup screens.
+- Phase E2-E8: production floor, sales orders and dispatch, workers, payroll and
+  factory purchasing taken offline; E9: the rest online-only with reasons, every
+  factory write proven to be on exactly one list. Replays are retried on 408/425/429
+  and compared rows are locked through the replay (migration 0024).
+- Phase E is complete. What remains is rollout: real Windows/Mac PC tests, the
+  staging drills, an independent review, owner sign-off and a staged rollout.
 
 ## Resume checklist (next session)
 

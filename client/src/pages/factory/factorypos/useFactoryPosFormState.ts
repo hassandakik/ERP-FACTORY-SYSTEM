@@ -151,11 +151,12 @@ export function useFactoryPosFormState() {
           id: String(it.id),
           productId: it.productId || null,
           productName: it.productName,
-          articleCode: it.articleCode || "",
-          availableQty: 9999,
+          articleCode: it.refSacReference ? (it.articleCode || "") + " · " + it.refSacReference : it.articleCode || "",
+          ...(it.refSacReference ? { refSacReference: it.refSacReference, refSacCompanyId: selectedCompany?.id, refSacLocationId: Number(editSaleData.locationId) } : {}),
+          availableQty: it.refSacReference ? 1 : 9999,
           quantity: parseInt(String(it.quantity), 10) || 1,
           unitPrice: parseFloat(String(it.unitPrice)) || 0,
-          weightPerBale: 0,
+          weightPerBale: Number(it.refSacWeightKg || 0),
         }))
       );
     }
@@ -175,7 +176,7 @@ export function useFactoryPosFormState() {
       }
     }
     setEditLoaded(true);
-  }, [editSaleData, editLoaded]);
+  }, [editSaleData, editLoaded, selectedCompany?.id]);
   return {
     selectedCompany,
     toast,

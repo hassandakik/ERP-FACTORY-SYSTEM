@@ -10,6 +10,7 @@ import {
   toInventoryDecimal,
 } from "../../lib/inventoryMath";
 import { db } from "../../db";
+import { loadRetailSalesReportRows } from "./retailSalesReportSource";
 import { requireAuth, requireNonPOS } from "../../auth";
 import {
   stockItems,
@@ -183,7 +184,10 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
         .where(and(...conditions))
         .orderBy(vouchers.voucherDate);
 
-      res.json(salesData.map(enhanceSalesReportItem));
+      const retailRows = await loadRetailSalesReportRows(companyId, {
+        startDate, endDate, locationId, stockItemId, stockGroupId,
+      });
+      res.json([...salesData.map(enhanceSalesReportItem), ...retailRows]);
     } catch (error: unknown) {
       logger.error("Sales report error:", { error });
       res.status(500).json({ message: getErrorMessage(error), details: String(error) });

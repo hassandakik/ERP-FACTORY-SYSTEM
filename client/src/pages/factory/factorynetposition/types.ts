@@ -1,3 +1,4 @@
+import type { RefSacNetPositionDisclosure } from "@shared/factoryRefSacReports";
 /**
  * Types for the FactoryNetPosition page.
  *
@@ -17,6 +18,7 @@ export interface AccountItem {
   name: string;
   code: string;
   value: number;
+  fxWalletCurrentUsd?: number;
   category: string;
   breakdown?: BrokerBreakdownLine[];
 }
@@ -36,6 +38,7 @@ export interface OrderItem {
 
 export interface NetPositionData {
   companyId?: number;
+  refSacStock?: RefSacNetPositionDisclosure;
   asOf?: string;
   businessToday?: string;
   timeZone?: string;
@@ -70,5 +73,6 @@ export interface CustomViewAccount {
   code: string;
   category: string;
   value: number;
+  fxWalletCurrentUsd?: number;
   side: "forUs" | "onUs";
 }

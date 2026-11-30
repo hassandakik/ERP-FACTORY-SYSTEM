@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { money, type CartLine, type RetailLineDiscountType } from "./retailPosTypes";
+import { money, retailItemBrandCategory, type CartLine, type RetailLineDiscountType } from "./retailPosTypes";
 
 export interface LineAdjustment {
   priceOverride: number | null;
@@ -35,10 +35,12 @@ function modeOf(line: CartLine): Mode {
  */
 export function RetailLineAdjustDialog({
   line,
+  initialMode,
   onClose,
   onApply,
 }: {
   line: CartLine | null;
+  initialMode?: Mode;
   onClose: () => void;
   onApply: (line: CartLine, adjustment: LineAdjustment) => void;
 }) {
@@ -48,12 +50,13 @@ export function RetailLineAdjustDialog({
 
   useEffect(() => {
     if (!line) return;
-    setMode(modeOf(line));
-    if (modeOf(line) === "override") setValue(String(line.priceOverride ?? ""));
-    else if (line.discountType && line.discountType !== "none") setValue(String(line.discountValue ?? ""));
+    const nextMode = initialMode ?? modeOf(line);
+    setMode(nextMode);
+    if (nextMode === "override") setValue(String(line.priceOverride ?? line.promotion?.promotionPrice ?? line.price));
+    else if (nextMode === "percent" || nextMode === "fixed") setValue(String(line.discountValue ?? ""));
     else setValue("");
     setReason(line.discountReason ?? "");
-  }, [line]);
+  }, [line, initialMode]);
 
   if (!line) return null;
 
@@ -72,7 +75,7 @@ export function RetailLineAdjustDialog({
         <DialogHeader>
           <DialogTitle>Line discount / price override</DialogTitle>
           <DialogDescription data-no-translate>
-            {line.name} · {line.color} · {line.size} — list {money(line.price)}
+            {retailItemBrandCategory(line)} · {line.color} · {line.size} — list {money(line.price)}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">

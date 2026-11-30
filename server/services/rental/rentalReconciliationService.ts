@@ -173,9 +173,10 @@ export async function runRentalReconciliation(
      ), effective_payments AS (
        SELECT p.ledger_row_id, SUM(p.amount::numeric) AS amount
        FROM property_payments p
-       JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
+       LEFT JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
          AND v.deleted_at IS NULL AND v.optional=FALSE
-       WHERE p.company_id=$1 AND p.module=$2 AND p.posting_status='POSTED'
+       WHERE p.company_id=$1 AND p.module=$2 AND ((p.posting_status='POSTED' AND v.id IS NOT NULL)
+         OR (p.posting_status='HISTORICAL' AND p.company_id=1 AND p.module='ERP' AND p.voucher_id IS NULL AND p.cash_account_id IS NULL))
          AND p.payment_date<=$3::date AND p.ledger_row_id IS NOT NULL
        GROUP BY p.ledger_row_id
      ), valued AS (

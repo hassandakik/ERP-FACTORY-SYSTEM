@@ -107,10 +107,11 @@ export function phase9FactoryRequestEnvelope(evidence) {
     !validDay(e.businessDate) ||
     !METHODS.includes(e.method) ||
     typeof e.route !== "string" ||
-    !e.route.startsWith("/api/factory/") ||
+    // The offline route list (server/offline/factoryReplay/factoryOfflineRoutes.ts) is checked by the apply.
+    !e.route.startsWith("/api/") ||
     e.route.length > 300 ||
     typeof e.path !== "string" ||
-    !e.path.startsWith("/api/factory/") ||
+    !e.path.startsWith("/api/") ||
     e.path.length > 500 ||
     /[?#\s]/.test(e.path) ||
     typeof e.query !== "string" ||

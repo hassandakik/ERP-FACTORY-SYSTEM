@@ -138,9 +138,20 @@ export interface ValidatedStockMovement {
   rows: Array<{ locationId: number; quantityDelta: string; unitCost: string }>;
 }
 
+/**
+ * Runtime callers may supply untyped payloads. Unknown operations must never
+ * fall through to the reversal branch and create a movement with an invalid kind.
+ */
+function assertKnownKind(kind: string): void {
+  if (!["receipt", "issue", "transfer", "adjustment", "reversal"].includes(kind)) {
+    throw new StockMovementValidationError("STOCK_MOVEMENT_KIND_INVALID", "Unknown stock movement kind");
+  }
+}
+
 export function validateStockMovementRequest(request: StockMovementRequest): ValidatedStockMovement {
   positiveId(request.companyId, "companyId");
   positiveId(request.stockItemId, "stockItemId");
+  assertKnownKind(request.kind);
   requiredText(request.occurredAt, "occurredAt");
   requiredText(request.source.sourceType, "sourceType");
   requiredText(request.source.sourceId, "sourceId");

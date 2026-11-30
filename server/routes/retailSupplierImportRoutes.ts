@@ -16,6 +16,7 @@ import {
   findRetailSupplierPurchaseByRequest,
 } from "../services/retail/retailSupplierPurchaseHistory";
 import { requireRetailCompany } from "./retailCompanyGuard";
+import { parseRetailReceiptFilters } from "../services/retail/retailReceiptFilters";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -60,8 +61,11 @@ export function registerRetailSupplierImportRoutes(app: Express) {
         return res.status(400).json({ message: "Invalid history pagination" });
       }
       const query = typeof req.query.query === "string" ? req.query.query : "";
+      const locationId = req.query.locationId ? Number(req.query.locationId) : undefined;
+      if (locationId !== undefined && (!Number.isSafeInteger(locationId) || locationId < 1)) return res.status(400).json({ message: "Invalid receiving location filter" });
+      const receiptFilters = parseRetailReceiptFilters(req.query);
       res.set("Cache-Control", "no-store");
-      return res.json(await listRetailSupplierPurchases(companyId, { supplierId, query, limit, offset }));
+      return res.json(await listRetailSupplierPurchases(companyId, { supplierId, query, locationId, limit, offset, ...receiptFilters }));
     } catch (error) {
       return res.status(400).json({ message: getErrorMessage(error) });
     }

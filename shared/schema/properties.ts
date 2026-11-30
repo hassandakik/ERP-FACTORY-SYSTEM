@@ -169,6 +169,7 @@ export const propertyPayments = pgTable(
      * SCHEDULED — created for a future paymentDate; no voucher/ledger impact yet.
      * POSTED     — voucher created, cash credited, monthly ledger paid_amount updated.
      * VOID       — reversed/deleted; no accounting effect.
+     * HISTORICAL — immutable carried-forward rental statement evidence; no cash or voucher.
      */
     postingStatus: text("posting_status").notNull().default("POSTED"),
     /** Groups all split rows that belong to the same payment transaction. */

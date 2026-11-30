@@ -159,6 +159,8 @@ export async function postRetailSupplierPurchase(
       supplierId: input.supplierId,
       locationId: input.locationId,
       invoiceReference: input.invoiceReference,
+      sackCode: input.sackReference === undefined ? null : `SACK-ID-${operation.id}`,
+      sackReference: input.sackReference || null,
       invoiceDate: input.invoiceDate,
       partialReceipt: input.partialReceipt,
       deliveryReference: input.partialReceipt ? input.deliveryReference.trim() : "",
