@@ -21,13 +21,13 @@ import {
 } from "./retailInventoryActions";
 import { confirmAction } from "@/components/ConfirmHost";
 import { appendReceiptFilters, EMPTY_RECEIPT_FILTERS } from "./RetailReceiptFilterFields";
+import { useRetailInventoryFacets } from "./useRetailInventoryFacets";
 import {
   DEFAULT_RETAIL_STOCK_STATUS,
   type Brand,
   getJson,
   type Location,
   type RetailCatalogFacets,
-  type RetailInventoryFilterFacets,
   type RetailCatalogNavigation,
   type RetailCatalogPage,
   type RetailCatalogSort,
@@ -146,17 +146,11 @@ export function useRetailInventoryState() {
     enabled: retailEnabled,
     staleTime: 60_000,
   });
-  // The overview stays company-wide. Dropdown choices use the complete matching
-  // inventory at the selected location, independently of the current catalog page.
-  const facetParams = new URLSearchParams({ scope: "inventory", stockStatus, archived: showArchived ? "include" : "exclude" });
-  if (locationId) facetParams.set("locationId", locationId);
-  appendReceiptFilters(facetParams, receiptFilters);
-  const { data: filterFacets, refetch: refetchFilters } = useQuery<RetailInventoryFilterFacets>({
-    queryKey: ["retail-catalog-facets", companyKey, facetParams.toString()],
-    queryFn: ({ signal }) => getJson(`/api/retail/catalog-facets?${facetParams}`, signal),
-    enabled: retailEnabled && !detailMatch,
-    staleTime: 15_000,
-  });
+  // The overview stays company-wide; dropdown choices follow the selected location.
+  const { filterFacets, refetchFilters } = useRetailInventoryFacets(
+    { companyKey, enabled: retailEnabled && !detailMatch, locationId, stockStatus, showArchived, receiptFilters },
+    { expandedBrandKey, categoryKey, color, size, setExpandedBrandKey, setCategoryKey, setColor, setSize }
+  );
   // Changing location drops old item attributes; changing stock/archive modes
   // clears any choices that no longer exist in the newly scoped inventory.
   const changeLocation = (id: string) => {
@@ -168,19 +162,13 @@ export function useRetailInventoryState() {
     setSize("");
     setPage(1);
   };
-  useEffect(() => {
-    if (!filterFacets) return;
-    if (expandedBrandKey && !filterFacets.brandKeys.includes(expandedBrandKey)) setExpandedBrandKey(null);
-    if (categoryKey && !(categoryKey === "__uncategorized__"
-      ? filterFacets.hasUncategorized
-      : filterFacets.categories.some((category) => category.trim().toLowerCase() === categoryKey))) setCategoryKey(null);
-    if (color && !filterFacets.colors.includes(color)) setColor("");
-    if (size && !filterFacets.sizes.includes(size)) setSize("");
-  }, [filterFacets, expandedBrandKey, categoryKey, color, size]);
   // Legacy grouped browsing remains available to existing consumers; the new
   // inventory workspace always queries the flat, filtered catalog.
   const filterValues = { locationId, debouncedSearch, color, size, stockStatus, showArchived };
-  const navigationParams = appendReceiptFilters(new URLSearchParams(navigationQueryString(filterValues)), receiptFilters).toString();
+  const navigationParams = appendReceiptFilters(
+    new URLSearchParams(navigationQueryString(filterValues)),
+    receiptFilters
+  ).toString();
 
   const {
     data: navigationData,
@@ -195,7 +183,10 @@ export function useRetailInventoryState() {
   const selectedCategory = navigationData?.categories.find((entry) => entry.key === categoryKey);
 
   const catalogPageValues = { ...filterValues, page, sort, categoryKey, expandedBrandKey, photoStatus };
-  const catalogParams = appendReceiptFilters(new URLSearchParams(catalogQueryString(catalogPageValues)), receiptFilters).toString();
+  const catalogParams = appendReceiptFilters(
+    new URLSearchParams(catalogQueryString(catalogPageValues)),
+    receiptFilters
+  ).toString();
 
   const {
     data: catalogPage,
@@ -248,7 +239,10 @@ export function useRetailInventoryState() {
     if (catalogPending) return;
     const matches = visibleVariants(product, catalogFilters);
     if (!matches.length || matches.length > 500) {
-      toast({ title: matches.length ? "Narrow the filters to 500 variants or fewer" : "No matching barcode variants", variant: "destructive" });
+      toast({
+        title: matches.length ? "Narrow the filters to 500 variants or fewer" : "No matching barcode variants",
+        variant: "destructive",
+      });
       return;
     }
     setLabelItems(matches.map((variant) => labelItemFor(product, variant)));
