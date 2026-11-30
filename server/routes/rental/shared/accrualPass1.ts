@@ -55,7 +55,8 @@ export async function rentAccrualPass1({
           isNull(propertyMonthlyLedger.accrualVoucherId),
           eq(propertyMonthlyLedger.usedPrepaidAccount, false),
           eq(propertyMonthlyLedger.usedAdvanceAccount, false),
-          sql`${propertyMonthlyLedger.expectedAmount}::numeric > 0`
+          sql`${propertyMonthlyLedger.expectedAmount}::numeric > 0`,
+          sql`NOT EXISTS (SELECT 1 FROM property_payments hp WHERE hp.ledger_row_id=${propertyMonthlyLedger.id} AND hp.posting_status='HISTORICAL')`
         )
       );
 
