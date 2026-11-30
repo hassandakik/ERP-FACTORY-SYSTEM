@@ -702,13 +702,11 @@ describe("Retail manual voucher boundary", () => {
     }
   });
 
-  it("keeps automatic Retail journals readable but not editable or deletable", async () => {
+  it("keeps automatic Retail journals readable but not manually editable", async () => {
     expect((await agent.get(`/api/vouchers/${saleVoucherId}`)).status).toBe(200);
     for (const response of [
       await agent.patch(`/api/vouchers/${saleVoucherId}`).send({ description: "edited" }),
       await agent.patch(`/api/vouchers/${saleVoucherId}/journal`).send({}),
-      await agent.delete(`/api/vouchers/${saleVoucherId}`),
-      await agent.post("/api/vouchers/bulk-delete").send({ voucherIds: [saleVoucherId] }),
       await agent.post("/api/voucher-entries").send({ voucherId: saleVoucherId }),
     ]) {
       expect(response.status).toBe(403);
@@ -740,6 +738,80 @@ describe("Retail manual voucher boundary", () => {
     } finally {
       await pool.query(`UPDATE companies SET company_type = 'retail' WHERE id = $1`, [ctx.companyId]);
     }
+  });
+});
+
+
+describe("Source-aware Retail voucher deletion", () => {
+  it("refuses deleting a sale with existing returns without changing the original voucher", async () => {
+    const { rows } = await pool.query(
+      "SELECT id FROM vouchers WHERE company_id = $1 AND voucher_number LIKE 'RETAIL-SALE-%' ORDER BY id LIMIT 1",
+      [ctx.companyId],
+    );
+    const voucherId = Number(rows[0].id);
+    const deleted = await agent.delete("/api/vouchers/" + voucherId);
+    expect(deleted.status, deleted.text).toBe(409);
+    const intact = await pool.query("SELECT deleted_at FROM vouchers WHERE id = $1", [voucherId]);
+    expect(intact.rows[0].deleted_at).toBeNull();
+  });
+
+  it("cancels the source sale and restores inventory, receivable, cash, revenue and COGS only once", async () => {
+    const originalStock = await stock(capId, ctx.locationId);
+    const accounts = ["RETAIL-CASH", "RETAIL-SALES", "RETAIL-COGS", "RETAIL-INVENTORY"];
+    const originalBalances = await Promise.all(accounts.map(ledgerBalance));
+    const originalReceivable = await customerLedger();
+    const sale = await sell("rpiw-voucher-delete-sale", [{ variantId: capId, quantity: 1 }], [
+      { method: "cash", amount: 10, tenderedAmount: 10 },
+      { method: "credit", amount: 20 },
+    ]);
+    expect(sale.status, sale.text).toBe(201);
+    const saleId = Number(sale.body.sale.id);
+    const { rows } = await pool.query(
+      "SELECT id FROM vouchers WHERE company_id = $1 AND voucher_number = $2",
+      [ctx.companyId, "RETAIL-SALE-" + saleId],
+    );
+    const voucherId = Number(rows[0].id);
+    const deleted = await agent.delete("/api/vouchers/" + voucherId);
+    expect(deleted.status, deleted.text).toBe(200);
+    expect(await stock(capId, ctx.locationId)).toEqual(originalStock);
+    expect(await Promise.all(accounts.map(ledgerBalance))).toEqual(originalBalances);
+    expect(await customerLedger()).toBe(originalReceivable);
+    expect(await voucherLines("RETAIL-SALE-" + saleId)).toEqual([]);
+    const canceled = await pool.query("SELECT status FROM retail_pos_sales WHERE id = $1", [saleId]);
+    expect(canceled.rows[0].status).toBe("canceled");
+    const refunds = await refundsOf(saleId);
+    expect(refunds).toHaveLength(2);
+    expect(refunds).toEqual(expect.arrayContaining([
+      { method: "credit", amount: "20.00" },
+      { method: "cash", amount: "10.00" },
+    ]));
+    await agent.delete("/api/vouchers/" + voucherId);
+    expect(await refundsOf(saleId)).toEqual(refunds);
+    expect(await stock(capId, ctx.locationId)).toEqual(originalStock);
+    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
+  });
+
+  it("reverses product stock and the inventory journal from bulk deletion", async () => {
+    const before = await ledgerBalance("RETAIL-INVENTORY");
+    const created = await agent.post("/api/retail/products").send({
+      code: "RPIW-VOUCHER-DELETE", name: "Delete voucher fixture",
+      variants: [{ color: "Red", size: "M", cost: 1, sellingPrice: 5,
+        stocks: [{ locationId: ctx.locationId, quantity: 1 }] }],
+    });
+    expect(created.status, created.text).toBe(201);
+    const productId = Number(created.body.id);
+    const variantId = Number(created.body.variants[0].id);
+    const { rows } = await pool.query(
+      "SELECT id FROM vouchers WHERE company_id = $1 AND description = $2 AND deleted_at IS NULL",
+      [ctx.companyId, "Retail product stock · product " + productId + " · variant " + variantId],
+    );
+    expect(rows).toHaveLength(1);
+    const voucherId = Number(rows[0].id);
+    const deleted = await agent.post("/api/vouchers/bulk-delete").send({ voucherIds: [voucherId] });
+    expect(deleted.status, deleted.text).toBe(200);
+    expect(await stock(variantId, ctx.locationId)).toMatchObject({ q: 0 });
+    expect(await ledgerBalance("RETAIL-INVENTORY")).toBe(before);
+    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
   });
 });
 
