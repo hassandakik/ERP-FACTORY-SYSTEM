@@ -163,7 +163,7 @@ export function registerRentalUnitDetailRoutes(
 
         // Separate posted (effective) and scheduled
         postedPayments = rentPaymentsAll.filter(
-          (p) => p.postingStatus === "POSTED" && String(p.paymentDate) <= asOfDate
+          (p) => (p.postingStatus === "POSTED" || p.postingStatus === "HISTORICAL") && String(p.paymentDate) <= asOfDate
         );
         scheduledPayments = rentPaymentsAll.filter((p) => p.postingStatus === "SCHEDULED");
 
@@ -171,7 +171,7 @@ export function registerRentalUnitDetailRoutes(
         const { rows: paymentSums } = await pool.query<{ ledger_row_id: string; total_paid: string }>(
           `SELECT ledger_row_id, COALESCE(SUM(amount::numeric), 0) AS total_paid
            FROM property_payments
-           WHERE contract_id = $1 AND posting_status = 'POSTED' AND payment_date <= $2
+           WHERE contract_id = $1 AND posting_status IN ('POSTED','HISTORICAL') AND payment_date <= $2
            GROUP BY ledger_row_id`,
           [contract.id, asOfDate]
         );
@@ -184,7 +184,7 @@ export function registerRentalUnitDetailRoutes(
         const { rows: allPostedSums } = await pool.query<{ ledger_row_id: string; total_paid: string }>(
           `SELECT ledger_row_id, COALESCE(SUM(amount::numeric), 0) AS total_paid
            FROM property_payments
-           WHERE contract_id = $1 AND posting_status = 'POSTED'
+           WHERE contract_id = $1 AND posting_status IN ('POSTED','HISTORICAL')
            GROUP BY ledger_row_id`,
           [contract.id]
         );

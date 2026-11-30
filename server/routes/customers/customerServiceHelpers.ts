@@ -7,6 +7,8 @@ import { CustomerRouteError } from "./customerErrors";
 import type { CustomerAuditActor } from "./customerRequestContext";
 
 async function nextCustomerCode(tx: DbTransaction, companyId: number): Promise<string> {
+  // Live and replay creation allocate codes from the same company sequence.
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('phase9-customer-create'), ${companyId})`);
   const [maxRow] = await tx
     .select({
       maxSuffix: sql<string>`MAX(CAST(NULLIF(REGEXP_REPLACE(code, '[^0-9]', '', 'g'), '') AS integer))`,
@@ -16,15 +18,17 @@ async function nextCustomerCode(tx: DbTransaction, companyId: number): Promise<s
 
   let suffix = maxRow?.maxSuffix ? Number.parseInt(maxRow.maxSuffix, 10) + 1 : 1;
   let code = `CUST${suffix.toString().padStart(3, "0")}`;
-  const taken = async (candidate: string) =>
+  // Historical ledgers may remain after their original customer was removed.
+  // Reserve their codes so new customers never inherit old ledger activity.
+  while (
     (
       await tx
-        .select({ id: customers.id })
-        .from(customers)
-        .where(and(eq(customers.companyId, companyId), eq(customers.code, candidate)))
+        .select({ id: ledgerAccounts.id })
+        .from(ledgerAccounts)
+        .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.code, `CUST-${code}`)))
         .limit(1)
-    ).length > 0;
-  while (await taken(code)) {
+    ).length
+  ) {
     suffix += 1;
     code = `CUST${suffix.toString().padStart(3, "0")}`;
   }
@@ -59,11 +63,6 @@ export async function createCustomerTx(
   }
   const code = await nextCustomerCode(tx, companyId);
   const ledgerCode = `CUST-${code}`;
-  const [existingLedger] = await tx
-    .select({ id: ledgerAccounts.id })
-    .from(ledgerAccounts)
-    .where(and(eq(ledgerAccounts.code, ledgerCode), eq(ledgerAccounts.companyId, companyId)))
-    .limit(1);
   const { role: _role, ...auditActor } = actor;
   // Wave 16 (B): the customer, its ledger account and the audit row are
   // written in one transaction (the audit was best-effort after the insert).
@@ -90,7 +89,6 @@ export async function createCustomerTx(
     tx
   );
 
-  if (existingLedger) return created;
   const [ledgerAccount] = await tx
     .insert(ledgerAccounts)
     .values({

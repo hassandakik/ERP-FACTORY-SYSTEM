@@ -213,6 +213,19 @@ describe("Retail Wave 2 — client UI", () => {
     }
   });
 
+  it("keeps retail checkout independent of cashier shifts and whole-sale discounts", () => {
+    const pos = read("client/src/pages/pos/RetailPOS.tsx");
+    const state = read("client/src/pages/pos/useRetailPOSState.ts");
+    const sale = read("client/src/pages/pos/useRetailPOSSaleMutations.ts");
+    expect(pos).not.toContain("<RetailShiftPanel");
+    expect(pos).not.toContain("retail-order-discount-toggle");
+    expect(pos).toContain("shiftId={null}");
+    expect(state).not.toContain("currentShift");
+    expect(sale).not.toContain("currentShift");
+    expect(sale).toContain("orderDiscount: null");
+    expect(read("client/src/pages/pos/useRetailPOSCatalog.ts")).toContain("inStockOnly=true");
+  });
+
   it("keeps manager credentials out of the offline queue", () => {
     const api = read("client/src/pages/pos/retailWave2Api.ts");
     expect(api).toContain("apiRequestPrivileged");

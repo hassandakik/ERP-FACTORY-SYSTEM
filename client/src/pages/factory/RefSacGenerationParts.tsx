@@ -1,0 +1,212 @@
+// Extracted from ./RefSacGenerationForm.tsx to keep each function within the architecture size targets.
+import { useRef, useState, type FormEvent } from "react";
+import { confirmAction } from "@/components/ConfirmHost";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  decimalUnits,
+  formatDecimalUnits,
+  refSacBatchTotals,
+  refSacDraft,
+  refSacGenerateBody,
+  type RefSacDraft,
+  type RefSacGenerate,
+} from "@shared/factoryRefSacContracts";
+
+export type Draft = RefSacDraft & { key: number };
+
+function requestId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function useRefSacGenerationForm(
+  companyId: number,
+  remainingWeightKg: string,
+  pending: boolean,
+  onGenerate: (body: RefSacGenerate) => Promise<void>
+) {
+  const nextKey = useRef(1);
+  const blank = (): Draft => ({ key: nextKey.current++, weightKg: "", sellingPrice: "" });
+  const [drafts, setDrafts] = useState<Draft[]>(() => [{ key: 0, weightKg: "", sellingPrice: "" }]);
+  const [attempt, setAttempt] = useState<RefSacGenerate | null>(null);
+  const [localError, setLocalError] = useState("");
+  const inFlight = useRef(false);
+  const parsed = drafts.map(({ weightKg, sellingPrice }) => refSacDraft.safeParse({ weightKg, sellingPrice }));
+  const allValid = parsed.every((item) => item.success);
+  const valid = parsed.flatMap((item) => (item.success ? [item.data] : []));
+  const totals = refSacBatchTotals(valid);
+  const remaining = decimalUnits(remainingWeightKg, 3) - decimalUnits(totals.weightKg, 3);
+  const exceeds = remaining < 0n;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (inFlight.current || pending || (!attempt && (!allValid || exceeds))) return;
+    inFlight.current = true;
+    setLocalError("");
+    try {
+      const body =
+        attempt ?? refSacGenerateBody.parse({ expectedCompanyId: companyId, requestId: requestId(), sacks: valid });
+      setAttempt(body);
+      await onGenerate(body);
+      setAttempt(null);
+      setDrafts([blank()]);
+    } catch {
+      setLocalError(
+        "The batch was not confirmed. Retry unchanged, or check the sack list before starting a different batch."
+      );
+    } finally {
+      inFlight.current = false;
+    }
+  }
+
+  function startNew() {
+    setAttempt(null);
+    setLocalError("");
+    setDrafts([blank()]);
+  }
+
+  return { drafts, setDrafts, blank, attempt, localError, allValid, totals, remaining, exceeds, submit, startNew };
+}
+
+type SackRowProps = {
+  draft: Draft;
+  index: number;
+  only: boolean;
+  onChange: (key: number, field: keyof RefSacDraft, value: string) => void;
+  onRemove: (key: number) => void;
+};
+
+export function RefSacSackRow({ draft, index, only, onChange, onRemove }: SackRowProps) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 rounded-md border p-2">
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor={"ref-sac-weight-" + draft.key}>Sack {index + 1} kg</Label>
+        <Input
+          id={"ref-sac-weight-" + draft.key}
+          className="h-11 text-base"
+          inputMode="decimal"
+          required
+          value={draft.weightKg}
+          onChange={(event) => onChange(draft.key, "weightKg", event.target.value)}
+        />
+      </div>
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor={"ref-sac-price-" + draft.key}>Price ($)</Label>
+        <Input
+          id={"ref-sac-price-" + draft.key}
+          className="h-11 text-base"
+          inputMode="decimal"
+          required
+          value={draft.sellingPrice}
+          onChange={(event) => onChange(draft.key, "sellingPrice", event.target.value)}
+        />
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11"
+        aria-label={"Remove sack " + (index + 1)}
+        disabled={only}
+        onClick={() => onRemove(draft.key)}
+      >
+        Remove
+      </Button>
+    </div>
+  );
+}
+
+export function RefSacBatchTotals({
+  weightKg,
+  sellingValue,
+  remaining,
+  exceeds,
+}: {
+  weightKg: string;
+  sellingValue: string;
+  remaining: bigint;
+  exceeds: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-3" aria-live="polite">
+      <div>
+        <p className="text-xs text-muted-foreground">Draft weight</p>
+        <strong>{weightKg} kg</strong>
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">Selling value</p>
+        <strong>${sellingValue}</strong>
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">Remaining after batch</p>
+        <strong className={exceeds ? "text-destructive" : ""}>{formatDecimalUnits(remaining, 3)} kg</strong>
+      </div>
+    </div>
+  );
+}
+
+export function RefSacBatchMessages({
+  showExceeds,
+  showInvalid,
+  localError,
+}: {
+  showExceeds: boolean;
+  showInvalid: boolean;
+  localError: string;
+}) {
+  return (
+    <>
+      {showExceeds && (
+        <p role="alert" className="text-sm text-destructive">
+          This batch exceeds the remaining master bale weight.
+        </p>
+      )}
+      {showInvalid && (
+        <p className="text-sm text-muted-foreground">
+          Each sack needs positive kg (up to 3 decimals) and a nonnegative price (up to 2 decimals).
+        </p>
+      )}
+      {localError && (
+        <p role="alert" className="text-sm text-destructive">
+          {localError}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function RefSacBatchActions({
+  pending,
+  retrying,
+  submitDisabled,
+  count,
+  onStartNew,
+}: {
+  pending: boolean;
+  retrying: boolean;
+  submitDisabled: boolean;
+  count: number;
+  onStartNew: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button type="submit" className="min-h-11" disabled={submitDisabled}>
+        {pending ? "Saving…" : retrying ? "Retry same batch" : "Generate " + count + " REF SACs"}
+      </Button>
+      {retrying && !pending && (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          onClick={async () => {
+            const title =
+              "Check the current sack list first. Starting a new batch will not undo any previous successful generation. Continue?";
+            if (await confirmAction({ title })) onStartNew();
+          }}
+        >
+          Discard draft / start new
+        </Button>
+      )}
+    </div>
+  );
+}

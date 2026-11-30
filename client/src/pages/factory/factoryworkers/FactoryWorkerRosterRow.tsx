@@ -51,7 +51,6 @@ const fmtDate = (s: string) =>
   new Date(s + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 function DueTodayBreakdown({ due }: { due: WorkerDue }) {
-  const absenceDays = (due as typeof due & { absenceDays?: number }).absenceDays ?? 0;
   return (
     <PopoverContent className="w-64 p-3 text-sm" align="end" side="left">
       <p className="font-semibold text-foreground mb-1">Due Today</p>
@@ -70,12 +69,16 @@ function DueTodayBreakdown({ due }: { due: WorkerDue }) {
             <span className="font-mono">+{fmt(due.transport)}</span>
           </div>
         )}
-        {(due.absenceDeducted ?? 0) > 0 && (
+        {due.attendanceRecorded && (
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Paid days / absent days</span>
+            <span className="font-mono">{due.presentDays} / {due.absenceDays}</span>
+          </div>
+        )}
+        {due.pendingDeductions > 0 && (
           <div className="flex justify-between text-rose-600 dark:text-rose-400">
-            <span>
-              Absences deducted ({absenceDays} {absenceDays === 1 ? "day" : "days"})
-            </span>
-            <span className="font-mono">−{fmt(due.absenceDeducted)}</span>
+            <span>Other deductions</span>
+            <span className="font-mono">−{fmt(due.pendingDeductions)}</span>
           </div>
         )}
         {due.advanceDeducted > 0 && (
@@ -94,7 +97,7 @@ function DueTodayBreakdown({ due }: { due: WorkerDue }) {
         </div>
       </div>
       <p className="text-[11px] text-muted-foreground/50 mt-2 leading-relaxed">
-        Calendar-day proration · Absences &amp; advances deducted
+        {due.attendanceRecorded ? "Payroll attendance and deductions" : "Payroll default calculation (no attendance records)"}
       </p>
     </PopoverContent>
   );
@@ -112,7 +115,7 @@ function WorkerDueTodayValue({ due }: { due: PanelState["amountDue"][number] }) 
             due.net > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground/50",
           ].join(" ")}
         >
-          {due.net > 0 ? fmt(due.net) : "Paid up"}
+          {due.net !== 0 ? fmt(due.net) : "Paid up"}
           <Info className="h-3 w-3 opacity-50 shrink-0" />
         </button>
       </PopoverTrigger>

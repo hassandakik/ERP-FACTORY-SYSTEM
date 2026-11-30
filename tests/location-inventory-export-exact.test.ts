@@ -8,6 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ d: null as any }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/helpers/exportVisibility", () => ({ getExportPriceVisibility: async () => ({ hideCost: false }) }));
+// REF SAC sheets (#3516) have their own tests; this one pins ordinary bale rounding only.
+vi.mock("../server/routes/factory/stock/appendIndependentInventoryExport", () => ({
+  appendIndependentInventoryExport: async () => [],
+}));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: () => unknown) => {

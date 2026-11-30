@@ -1,4 +1,4 @@
-import { Boxes, Coins, Layers, MapPin, Package } from "lucide-react";
+import { Boxes, Coins, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { money, type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
 
@@ -20,8 +20,6 @@ export function RetailInventoryOverview({
   failed: boolean;
 }) {
   const metrics = [
-    { label: "Active products", value: overview && units(overview.productCount), icon: Package, tone: "text-blue-500 bg-blue-500/10" },
-    { label: "Active variants", value: overview && units(overview.variantCount), icon: Layers, tone: "text-violet-500 bg-violet-500/10" },
     { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-amber-500 bg-amber-500/10" },
     { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-emerald-500 bg-emerald-500/10" },
   ];
@@ -32,7 +30,7 @@ export function RetailInventoryOverview({
         <span className="text-xs text-muted-foreground">All locations · stock includes archived items</span>
       </div>
       {failed && <p role="alert" className="text-sm text-destructive">Inventory summary unavailable. Use Refresh to retry.</p>}
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {metrics.map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="min-w-0 rounded-xl border bg-gradient-to-br from-card to-muted/30 p-3 sm:p-4">
             <span className={cn("mb-2 inline-flex rounded-lg p-2", tone)}>

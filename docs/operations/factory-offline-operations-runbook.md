@@ -671,9 +671,36 @@ Phase E1: factory POS sales (create, edit, cancel) and the daybook (edit, cost
 edit, delete, void). `tests/pc-sync-offline-factory-requests.test.ts` exercises a
 sale's create, edit, clash and cancel and a daybook entry's edit and delete.
 
-Still to come: the production floor (E2, E3), sales orders and dispatch (E4,
-E5), workers, payroll and factory purchasing (E6 to E8), and the online-only
-list for the setup screens (E9).
+Phase E2 to E8: the production floor (raw stock, stock entry, mix batches,
+pressing and finalizing, bales, sheets and sacks, ground scans, positions, the
+planner, the product list, and the Consumption / Production / Mixed vouchers
+through `/api/stock-adjustments` and `PATCH /api/vouchers/:id/adjustment`),
+customer orders and proformas, dispatch, loads and container plans, workers,
+advances, attendance and bonuses, payroll, and factory purchasing (containers,
+shipping rows, suppliers and their payments, FX transfers, transporters,
+agents). Tested end to end: `tests/pc-sync-offline-factory-floor.test.ts`
+(stock entry, raw stock adjustment and its removal, pressing and finalizing, a
+Production voucher and its edit) and `tests/pc-sync-offline-factory-business.test.ts`
+(a customer and its order, a dispatch batch, an advance and the payroll that
+deducts it, a supplier and a transporter).
+
+Phase E9: the factory writes that stay online-only, each with its reason, are
+listed in `server/offline/factoryReplay/factoryOnlineOnlyRoutes.ts`: file
+imports and uploads, WhatsApp sending, outside tracking services, company-wide
+recalculations and repairs, product merges, the pressing report settings and the
+setup and display screens (owner decision 2026-11-23). Deleting a Consumption /
+Production / Mixed voucher also stays online (reverse it instead).
+`tests/pc-sync-offline-factory-coverage.test.ts` proves every factory write the
+server declares is on exactly one list, and that the PC resolves each to the
+right one (the most specific pattern wins; an online-only route is refused).
+
+Review fixes: a replay answered 408, 425 or 429 (for example the person's
+request rate being spent while a backlog drains) is retried by the next sync run
+instead of being recorded as a refusal; and the changed-row check reads each row
+with a row lock held by the replay's transaction (migration 0024), so no online
+change lands between the check and the replay's write.
+
+Phase E is complete.
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
 sync process and the staged server were exercised on Linux only; the Electron

@@ -86,11 +86,12 @@ describe("realtime invalidation contract", () => {
   });
 
   it("distinguishes Factory reference writes from routine workflow writes", () => {
+    // Catalogue names and prices feed the live production projections, so they also refresh Factory views.
     expect(classifyRealtimeWrite("/api/factory/categories/7", {})).toEqual({
-      topics: ["reference"],
+      topics: ["factory", "reference"],
     });
     expect(classifyRealtimeWrite("/api/factory/bale-products/12", {})).toEqual({
-      topics: ["reference"],
+      topics: ["factory", "reference"],
     });
     expect(classifyRealtimeWrite("/api/factory/customers/31", {})).toEqual({
       topics: ["factory", "accounting", "reference"],

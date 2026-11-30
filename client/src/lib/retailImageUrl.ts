@@ -37,3 +37,11 @@ export function normalizeRetailImageUrls(values?: Array<string | null | undefine
   }
   return normalized;
 }
+
+/** Only for rendering; persisted photo identities remain unchanged. */
+export function retailImageDisplayUrl(value?: string | null, thumbnail = false): string {
+  const normalized = normalizeRetailImageUrl(value);
+  if (!/^\/api\/retail\/media\/\d+$/.test(normalized)) return normalized;
+  // New URL namespace avoids previously cached unconditionally fresh responses.
+  return normalized + (thumbnail ? "?v=2&size=thumb" : "?v=2");
+}

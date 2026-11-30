@@ -17,6 +17,7 @@ import {
   finalizedChargeVoucherNumber,
   lockCustomerOrderTx,
   postOrderChargeVoucherTx,
+  recalculateFinalizedOrderChargesTx,
   syncOrderTotalsTx,
 } from "./orderChargeLedger";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
@@ -107,7 +108,8 @@ export function registerOrderChargeCreateRoutes(app: Express) {
             })
             .returning();
 
-          await recalculateOrderTotals(tx, orderId);
+          if (order.status === "FINALIZED") await recalculateFinalizedOrderChargesTx(tx, order);
+          else await recalculateOrderTotals(tx, orderId);
           const status = order.status;
 
           let chargeWarning: string | undefined;

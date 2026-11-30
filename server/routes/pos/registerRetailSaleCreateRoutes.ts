@@ -38,7 +38,8 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       const userId = currentUserId(req);
       const body = validatedInput(req, saleInput).body;
       await ensureCompanyLocation(companyId, body.locationId);
-      const canSellNegativeStock = Boolean(req.user?.canSellNegativeStock);
+      // Retail checkout is stock-limited for every role, including administrators.
+      const canSellNegativeStock = false;
 
       // One line per variant keeps line discounts unambiguous; plain Wave 1 carts may still
       // contain duplicate variants and keep working through the legacy aggregation.

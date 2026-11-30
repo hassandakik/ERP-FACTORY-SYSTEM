@@ -4,7 +4,10 @@ import { AlertTriangle, FileText, Printer, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
+import { useDateFormat } from "@/contexts/DateFormatContext";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { getJson } from "./retailInventoryTypes";
+import { appendReceiptFilters, EMPTY_RECEIPT_FILTERS, RetailReceiptFilterFields } from "./RetailReceiptFilterFields";
 import {
   buildRetailSupplierReceiptLabelItems,
   type RetailSupplierReceiptLabelItem,
@@ -26,15 +29,17 @@ export function RetailSupplierImportHistory({
   companyId: number;
   onReprint: (items: RetailSupplierReceiptLabelItem[]) => void;
 }) {
+  const { formatDisplayDate } = useDateFormat();
   const [query, setQuery] = useState("");
+  const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
   const [offset, setOffset] = useState(0);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const limit = 25;
   const { data, isLoading, isError, refetch, isFetching } = useQuery<RetailSupplierHistoryPage>({
-    queryKey: ["retail-supplier-import-history", companyId, query, offset],
+    queryKey: ["retail-supplier-import-history", companyId, query, offset, receiptFilters],
     queryFn: () =>
       getJson(
-        `/api/retail/supplier-import/history?limit=${limit}&offset=${offset}&query=${encodeURIComponent(query.trim())}`
+        `/api/retail/supplier-import/history?${appendReceiptFilters(new URLSearchParams({ limit: String(limit), offset: String(offset), query: query.trim() }), receiptFilters)}`
       ),
     enabled: open && companyId > 0,
     retry: false,
@@ -48,9 +53,11 @@ export function RetailSupplierImportHistory({
     queryFn: () => getJson(`/api/retail/supplier-import/history/${selectedId}`),
     enabled: open && companyId > 0 && selectedId !== null,
     retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const handleReprint = () => {
-    if (!receipt || !receipt.reprintAllowed) return;
+    if (!receipt || receipt.operationId !== selectedId || !receipt.reprintAllowed) return;
     const lines = buildRetailSupplierReceiptLabelItems(
       receipt.items,
       receipt.items.map((item) => ({
@@ -68,13 +75,13 @@ export function RetailSupplierImportHistory({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Supplier stock import history</DialogTitle>
+          <DialogTitle>Sacks & supplier stock receipts</DialogTitle>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2">
           <SearchField
             wrapperClassName="min-w-[240px] flex-1"
             value={query}
-            placeholder="Find supplier invoice / reference"
+            placeholder="Find sack code, sack reference or invoice"
             onValueChange={(value) => {
               setQuery(value);
               setOffset(0);
@@ -86,6 +93,9 @@ export function RetailSupplierImportHistory({
             Refresh
           </Button>
         </div>
+        <RetailReceiptFilterFields value={receiptFilters} onChange={(value) => {
+          setReceiptFilters(value); setOffset(0); setSelectedId(null);
+        }} />
         {isLoading && <p className="text-sm text-muted-foreground">Loading supplier purchases…</p>}
         {isError && (
           <p role="alert" className="text-sm text-destructive">
@@ -95,10 +105,10 @@ export function RetailSupplierImportHistory({
         {data && (
           <div className="space-y-2">
             <div className="max-h-64 overflow-auto rounded-md border">
-              <table className="w-full min-w-[800px] text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="sticky top-0 bg-muted">
                   <tr>
-                    {["Received", "Supplier / Invoice", "Location", "Units", "Payable", "Voucher", "Details"].map(
+                    {["Received", "Sack", "Supplier", "Location", "Units", "Payable", "Details"].map(
                       (name) => (
                         <th key={name} className="whitespace-nowrap p-2">
                           {name}
@@ -110,20 +120,14 @@ export function RetailSupplierImportHistory({
                 <tbody>
                   {data.rows.map((entry) => (
                     <tr key={entry.operationId} className="border-t">
-                      <td className="whitespace-nowrap p-2">{entry.invoiceDate}</td>
-                      <td className="p-2">
-                        <div className="font-medium">{entry.supplierName}</div>
-                        <div>{entry.invoiceReference}</div>
-                        {entry.partialReceipt && (
-                          <div className="text-muted-foreground">Partial · {entry.deliveryReference}</div>
-                        )}
-                      </td>
+                      <td className="whitespace-nowrap p-2">{formatDisplayDate(entry.invoiceDate)}</td>
+                      <td className="p-2"><div className="font-semibold">{entry.sackCode ?? "Not recorded"}</div>{entry.sackReference && <div>{entry.sackReference}</div>}</td>
+                      <td className="p-2 font-medium">{entry.supplierName}</td>
                       <td className="p-2">{entry.locationName}</td>
                       <td className="p-2 tabular-nums">{entry.unitsReceived.toLocaleString()}</td>
                       <td className="whitespace-nowrap p-2 tabular-nums">
-                        {entry.currency} {entry.purchaseTotal}
+                        {formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency })}
                       </td>
-                      <td className="p-2">#{entry.voucherId}</td>
                       <td className="p-2">
                         <Button
                           type="button"
@@ -192,11 +196,11 @@ export function RetailSupplierImportHistory({
             <div className="flex flex-wrap justify-between gap-2">
               <div>
                 <h3 className="font-medium">
-                  Receipt #{receipt.operationId} — {receipt.invoiceReference}
+                  {receipt.sackCode ?? `Receipt #${receipt.operationId}`}{receipt.sackReference ? ` · ${receipt.sackReference}` : ""}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {receipt.supplierName} · {receipt.locationName} · Voucher #{receipt.voucherId} ·{receipt.currency}{" "}
-                  {receipt.purchaseTotal} (base {receipt.baseTotal})
+                  {formatDisplayDate(receipt.invoiceDate)} · {receipt.supplierName} · {receipt.locationName} ·{" "}
+                  {formatMoneyDisplay(receipt.purchaseTotal, { currency: receipt.currency })} (base {receipt.baseTotal})
                 </p>
                 {receipt.partialReceipt && (
                   <p className="text-xs">Partial delivery reference: {receipt.deliveryReference}</p>
@@ -216,7 +220,7 @@ export function RetailSupplierImportHistory({
                 )}
                 <Button type="button" variant="outline" disabled={!receipt.reprintAllowed} onClick={handleReprint}>
                   <Printer className="mr-2 h-4 w-4" />
-                  Reprint received labels
+                  {receipt.sackCode ? "Print sack labels" : "Reprint received labels"}
                 </Button>
               </div>
             </div>
@@ -237,7 +241,7 @@ export function RetailSupplierImportHistory({
               <table className="w-full min-w-[790px] text-left text-xs">
                 <thead className="bg-muted">
                   <tr>
-                    {["Excel row", "Product / Variant", "Barcode", "Received", "Unit cost", "Selling price"].map(
+                    {["Excel row", "Product / Variant", "Barcode", "Received", "Current variant stock", "Unit cost", "Selling price"].map(
                       (title) => (
                         <th key={title} className="p-2">
                           {title}
@@ -260,6 +264,7 @@ export function RetailSupplierImportHistory({
                       </td>
                       <td className="p-2 font-mono">{item.barcode}</td>
                       <td className="p-2 tabular-nums">{item.quantity}</td>
+                      <td className="p-2 tabular-nums">{item.currentStockUnits ?? "—"}</td>
                       <td className="p-2 tabular-nums">
                         {receipt.currency} {item.unitCost ?? "—"}
                       </td>
@@ -270,9 +275,7 @@ export function RetailSupplierImportHistory({
               </table>
             </div>
             <p className="text-xs text-muted-foreground">
-              These quantities and prices are saved receipt snapshots; they are not recalculated from today's warehouse
-              stock. Reprints require the currently stored barcode to match the barcode originally saved on this
-              receipt.
+              Received quantities are original sack quantities. Current variant stock includes all locations and other receipts of the same variant; it is not the number remaining from this sack. Reprints use the original received quantities and require matching barcodes.
             </p>
           </div>
         )}

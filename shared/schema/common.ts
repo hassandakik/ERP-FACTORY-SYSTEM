@@ -108,6 +108,7 @@ export const locations = pgTable(
   },
   (t) => ({
     companyIdx: index("locations_company_idx").on(t.companyId),
+    masterBaleScopeUnique: uniqueIndex("locations_master_bale_scope_uidx").on(t.companyId, t.id),
   })
 );
 

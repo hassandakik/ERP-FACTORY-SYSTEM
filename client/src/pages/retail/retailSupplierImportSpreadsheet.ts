@@ -30,40 +30,9 @@ function spreadsheetText(value: unknown): unknown {
 }
 
 export async function downloadSupplierTemplate() {
-  const sample = [
-    {
-      "Item Name": "Runner 270",
-      Category: "Shoes",
-      Brand: "Acme",
-      Size: "42",
-      Color: "Black",
-      Quantity: 10,
-      "Cost Price": 35,
-      "Selling Price": 65,
-      "Main Image": "runner-black.jpg",
-      "Extra Images": "runner-black-side.jpg; runner-black-back.jpg",
-      SKU: "",
-      Barcode: "",
-      Description: "Demo example - replace before uploading",
-    },
-    {
-      "Item Name": "Cotton T-Shirt",
-      Category: "Clothing",
-      Brand: "Acme",
-      Size: "M",
-      Color: "White",
-      Quantity: 20,
-      "Cost Price": 12,
-      "Selling Price": 24.99,
-      "Main Image": "tee-white.jpg",
-      "Extra Images": "",
-      SKU: "",
-      Barcode: "",
-      Description: "Demo example - replace before uploading",
-    },
-  ];
   const workbook = utils.book_new();
-  const sheet = utils.json_to_sheet(sample, { header: [...RETAIL_SUPPLIER_TEMPLATE_COLUMNS] });
+  // A blank, ready-to-fill template avoids accidentally importing example stock.
+  const sheet = utils.json_to_sheet([], { header: [...RETAIL_SUPPLIER_TEMPLATE_COLUMNS] });
   const worksheet = utils.book_append_sheet(workbook, sheet, "Supplier Stock");
   worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   worksheet.getRow(1).height = 24;
@@ -71,12 +40,10 @@ export async function downloadSupplierTemplate() {
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B365D" } };
   });
   worksheet.views = [{ state: "frozen", ySplit: 1 }];
-  // Preserve leading zeros in supplier barcodes and SKUs; never use Excel's
-  // numeric/scientific display for scanner identities.
-  worksheet.getColumn(11).numFmt = "@";
-  worksheet.getColumn(12).numFmt = "@";
+  // Sizes can be alphanumeric or have leading zeroes.
+  worksheet.getColumn(RETAIL_SUPPLIER_TEMPLATE_COLUMNS.indexOf("Size") + 1).numFmt = "@";
   worksheet.columns.forEach((column, index) => {
-    column.width = index === 0 || index === 8 || index === 9 ? 29 : 17;
+    column.width = index === 0 || index === 1 ? 24 : 17;
   });
   await writeFile(workbook, "retail_supplier_stock_template.xlsx");
 }
@@ -105,11 +72,17 @@ export async function parseRetailSupplierSpreadsheetFile(file: File): Promise<Re
     }
   });
   const normalizedHeaders = headers.map((header) => header.toLowerCase().replace(/[ _-]+/g, ""));
-  if (!normalizedHeaders.some((header) => header === "itemname" || header === "name")) {
-    throw new Error("Missing Item Name column. Download the supplier template and keep its header row.");
+  if (!normalizedHeaders.includes("category")) {
+    throw new Error("Missing Category column. Download the supplier template and keep its header row.");
   }
   if (!normalizedHeaders.includes("quantity") && !normalizedHeaders.includes("qty")) {
     throw new Error("Missing Quantity column");
+  }
+  if (!normalizedHeaders.some((header) => header === "costprice" || header === "cost")) {
+    throw new Error("Missing Cost Price column");
+  }
+  if (!normalizedHeaders.some((header) => header === "sellingprice" || header === "price")) {
+    throw new Error("Missing Selling Price column");
   }
   if (!sourceRows.length) throw new Error("No stock rows found in the spreadsheet");
   if (sourceRows.length > RETAIL_SUPPLIER_IMPORT_LIMIT) {

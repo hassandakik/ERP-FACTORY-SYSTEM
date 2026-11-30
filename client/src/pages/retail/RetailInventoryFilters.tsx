@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { compareRetailSizes, type RetailPhotoStatus, type RetailCatalogSort } from "./retailInventoryTypes";
+import { DEFAULT_RETAIL_STOCK_STATUS, compareRetailSizes, type RetailPhotoStatus, type RetailPriceStatus, type RetailCatalogSort } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
+import { EMPTY_RECEIPT_FILTERS, RetailReceiptFilterFields } from "./RetailReceiptFilterFields";
 
 type State = ReturnType<typeof useRetailInventoryState>;
 type Option = { value: string; label: string };
@@ -19,6 +20,11 @@ const photoOptions = [
   { value: "all", label: "All photos" },
   { value: "with", label: "With photo" },
   { value: "without", label: "No photo" },
+];
+const priceOptions = [
+  { value: "all", label: "All prices" },
+  { value: "priced", label: "Priced" },
+  { value: "unpriced", label: "Unpriced" },
 ];
 const sortOptions = [
   { value: "newest", label: "Newest first" },
@@ -70,14 +76,20 @@ export function RetailInventoryFilters({
     state.setExpandedBrandKey(null);
     state.setColor("");
     state.setSize("");
-    state.setStockStatus("all");
+    state.setStockStatus(DEFAULT_RETAIL_STOCK_STATUS);
     state.setPhotoStatus("all");
+    state.setPriceStatus("all");
     state.setShowArchived(false);
     state.setSort("newest");
+    state.setReceiptFilters?.(EMPTY_RECEIPT_FILTERS);
   });
-  const brands = [{ value: "", label: "All brands" }, { value: "none", label: "Other / No Brand" },
-    ...state.brands.filter((brand) => !brand.isNoBrand).map((brand) => ({ value: String(brand.id), label: brand.name }))];
-  const categories = [{ value: "", label: "All categories" }, { value: "__uncategorized__", label: "Uncategorized" },
+  const brandKeys = new Set(state.filterFacets?.brandKeys ?? []);
+  const brands = [{ value: "", label: "All brands" },
+    ...(brandKeys.has("none") ? [{ value: "none", label: "Other / No Brand" }] : []),
+    ...state.brands.filter((brand) => !brand.isNoBrand && brandKeys.has(String(brand.id)))
+      .map((brand) => ({ value: String(brand.id), label: brand.name }))];
+  const categories = [{ value: "", label: "All categories" },
+    ...(state.filterFacets?.hasUncategorized ? [{ value: "__uncategorized__", label: "Uncategorized" }] : []),
     ...Array.from(new Map(state.categories.map((category) => [category.trim().toLowerCase(), category])).entries())
       .map(([value, label]) => ({ value, label }))];
   const locationOptions = [{ value: "", label: "All locations" },
@@ -90,11 +102,15 @@ export function RetailInventoryFilters({
     { label: "Category", value: state.categoryKey ?? "", options: categories, change: (v: string) => state.setCategoryKey(v || null), defaultValue: "" },
     { label: "Color", value: state.color, options: values("All colors", state.colors), change: state.setColor, defaultValue: "" },
     { label: "Size", value: state.size, options: values("All sizes", [...state.sizes].sort(compareRetailSizes)), change: state.setSize, defaultValue: "" },
-    { label: "Stock status", value: state.stockStatus, options: stockOptions, change: state.setStockStatus, defaultValue: "all" },
+    { label: "Stock status", value: state.stockStatus, options: stockOptions, change: state.setStockStatus, defaultValue: DEFAULT_RETAIL_STOCK_STATUS },
     { label: "Photos", value: state.photoStatus, options: photoOptions, change: (v: string) => state.setPhotoStatus(v as RetailPhotoStatus), defaultValue: "all" },
+    { label: "Selling price", value: state.priceStatus, options: priceOptions, change: (v: string) => state.setPriceStatus(v as RetailPriceStatus), defaultValue: "all" },
   ];
+  const includesZeroStock = state.stockStatus === "all" || state.stockStatus === "out";
   const active = filters.filter((filter) => filter.value !== filter.defaultValue);
-  const count = active.length + Number(Boolean(state.search.trim())) + Number(state.showArchived);
+  const receiptFilters = state.receiptFilters ?? EMPTY_RECEIPT_FILTERS;
+  const hasReceiptFilters = Object.values(receiptFilters).some(Boolean);
+  const count = active.length + Number(Boolean(state.search.trim())) + Number(state.showArchived) + Number(hasReceiptFilters);
   return (
     <section className="space-y-3 rounded-xl border bg-card p-3 sm:p-4" aria-label="Inventory filters">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -136,7 +152,13 @@ export function RetailInventoryFilters({
           Show archived items
         </label>
       </div>
+      <RetailReceiptFilterFields value={receiptFilters} onChange={(value) => apply(() => state.setReceiptFilters?.(value))} />
+      {hasReceiptFilters && <p className="text-xs text-muted-foreground">Showing current stock of variants received in matching supplier receipts, not historical or sack-specific remaining quantities.</p>}
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+        <Button size="sm" variant={includesZeroStock ? "secondary" : "outline"}
+          onClick={() => apply(() => state.setStockStatus(includesZeroStock ? DEFAULT_RETAIL_STOCK_STATUS : "all"))}>
+          {includesZeroStock ? "Hide zero-stock items" : "Show zero-stock items"}
+        </Button>
         {state.search.trim() && <Button variant="outline" size="sm" className="max-w-full gap-1" onClick={() => apply(() => state.setSearch(""))}>
           <span className="truncate">Search: {state.search}</span><X className="h-3 w-3 shrink-0" />
         </Button>}

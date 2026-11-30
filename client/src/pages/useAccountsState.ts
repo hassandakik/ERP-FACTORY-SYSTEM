@@ -50,7 +50,7 @@ export function useAccountsState() {
   }, [activeAccountTab, requestedAccountTab]);
 
   // Native FX funds are a presentation layer on top of historical USD vouchers.
-  // Never replace the book balance used by account groups or statement maths.
+  // Group display totals can use currentUsd; statement maths retains the book balance.
   const { data: fxAgentData } = useQuery<{
     wallets: Array<{ wallet: { ledgerAccountId: number } } & FxAgentAccountBalance>;
   }>({

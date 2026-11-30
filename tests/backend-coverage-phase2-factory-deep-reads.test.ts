@@ -226,11 +226,29 @@ beforeAll(async () => {
 
   const customer = await agent.post("/api/factory/customers").send({
     legalName: `${TEST_PREFIX} Customer`,
+    openingBalance: "17.50",
+    openingBalanceSide: "Dr",
     active: true,
   });
   if (customer.status !== 201 || !customer.body?.id) {
     throw new Error(`Customer seed failed: ${customer.status} ${customer.text}`);
   }
+
+  const linked = await pool.query(
+    `SELECT l.company_id, l.sub_type, l.opening_balance::float AS ledger_opening,
+            c.opening_balance::float AS customer_opening
+       FROM customers c JOIN ledger_accounts l ON l.id = c.ledger_account_id
+      WHERE c.id = $1 AND c.company_id = $2 AND l.id = $3`,
+    [customer.body.id, factoryCompanyId, customer.body.ledgerAccountId]
+  );
+  expect(linked.rows).toEqual([
+    {
+      company_id: factoryCompanyId,
+      sub_type: "Accounts Receivable",
+      ledger_opening: 0,
+      customer_opening: 17.5,
+    },
+  ]);
 
   const product = await agent.post("/api/factory/bale-products").send({
     name: `${TEST_PREFIX} Product`,

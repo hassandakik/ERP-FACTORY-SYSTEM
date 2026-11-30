@@ -241,3 +241,8 @@ export const applyReviewedPlanInput = {
     clientRequestId,
   }),
 } satisfies RequestSchemas;
+
+export const hadiRentalUnlinkInput = {
+  query: emptyQuery,
+  body: z.strictObject({ confirm: z.literal(true), planHash: z.string().regex(/^[a-f0-9]{64}$/), clientRequestId }),
+} satisfies RequestSchemas;

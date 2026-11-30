@@ -14,6 +14,9 @@ export async function loadEditablePosSale(req: Request, res: Response) {
     .from(factoryPosSales)
     .where(and(eq(factoryPosSales.id, saleId), eq(factoryPosSales.companyId, companyId)));
   if (!existingSale) return { done: true as const, value: res.status(404).json({ message: "Sale not found" }) };
+  if (existingSale.hasRefSacs || (Array.isArray(req.body?.items) && req.body.items.some((item: { refSacReference?: unknown }) => item.refSacReference !== undefined))) {
+    return { done: true as const, value: res.status(409).json({ message: "REF SAC sales cannot be edited. Reverse the sale and create a new one." }) };
+  }
   if (existingSale.status === "VOIDED")
     return { done: true as const, value: res.status(400).json({ message: "Cannot edit a voided sale" }) };
 

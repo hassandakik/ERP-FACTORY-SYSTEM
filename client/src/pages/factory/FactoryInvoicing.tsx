@@ -60,35 +60,38 @@ export default function FactoryInvoicing() {
   const allTabs: TabDef[] = [
     { key: "proformas", label: "Proformas" },
     { key: "invoices", label: "Invoices" },
-    { key: "loadings", label: "Container Loadings" },
-    { key: "pending", label: "Pending Loadings" },
+    { key: "loadings", label: "Loading" },
     { key: "priority", label: priorityScanLabel },
   ];
   const tabs = allTabs.filter((tab) => {
     if (tab.key === "proformas") return showProformas;
     if (tab.key === "invoices") return showInvoices;
     if (tab.key === "loadings") return showLoadings;
-    if (tab.key === "pending") return showPending;
     return showPriority;
   });
 
   const visibleTabKeys = tabs.map((tab) => tab.key);
+  // The former pending tab remains an accepted deep link, not a second pill.
+  const allowedTabKeys: InvoicingTab[] = showPending ? [...visibleTabKeys, "pending"] : visibleTabKeys;
   const accessReady = myAccess?.companyId === selectedCompany?.id;
   const [activeTab, setActiveTab] = useHubQueryState<InvoicingTab>({
     key: "tab",
     // Until access loads, keep a deep-linked tab instead of stripping it.
-    allowedValues: accessReady ? visibleTabKeys : ALL_INVOICING_TABS,
+    allowedValues: accessReady ? allowedTabKeys : ALL_INVOICING_TABS,
     knownValues: ALL_INVOICING_TABS,
     defaultValue: visibleTabKeys[0] ?? "invoices",
   });
 
   if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
 
+  const loadingSelected = activeTab === "loadings" || activeTab === "pending";
+  const pendingSelected = loadingSelected && showPending;
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div
         className={
-          activeTab === "pending"
+          pendingSelected
             ? "shrink-0 border-b border-sky-200/60 bg-gradient-to-r from-slate-50 via-blue-50/80 to-violet-50/70 dark:border-sky-800/50 dark:from-[hsl(var(--factory-hue)_63%_12%)] dark:via-[hsl(var(--factory-hue)_67%_15%)] dark:to-[hsl(var(--factory-hue)_44%_20%)]"
             : "shrink-0 border-b border-border/70 bg-background"
         }
@@ -99,7 +102,7 @@ export default function FactoryInvoicing() {
               ? "mx-3 mt-2 rounded-2xl border border-blue-500/20 bg-gradient-to-r from-emerald-500/[0.08] via-blue-500/[0.07] to-violet-500/[0.08] px-3 pt-3 dark:from-[hsl(var(--factory-hue)_64%_12%)] dark:via-[hsl(var(--factory-hue)_62%_14%)] dark:to-[hsl(var(--factory-hue)_36%_16%)] sm:mx-4 sm:px-4"
               : activeTab === "proformas"
                 ? "mx-3 mt-2 rounded-2xl border border-violet-500/20 bg-gradient-to-r from-violet-500/[0.09] via-indigo-500/[0.06] to-fuchsia-500/[0.08] px-3 pt-3 dark:from-[hsl(var(--factory-hue)_43%_15%)] dark:via-[hsl(var(--factory-hue)_54%_14%)] dark:to-[hsl(var(--factory-hue)_51%_16%)] sm:mx-4 sm:px-4"
-                : activeTab === "pending"
+                : pendingSelected
                   ? "mx-3 mt-2 rounded-2xl border border-blue-500/20 bg-gradient-to-r from-sky-500/[0.08] via-blue-500/[0.08] to-violet-500/[0.08] px-3 pt-3 dark:from-[hsl(var(--factory-hue)_76%_18%)] dark:via-[hsl(var(--factory-hue)_69%_15%)] dark:to-[hsl(var(--factory-hue)_41%_21%)] sm:mx-4 sm:px-4"
                   : "px-4 pt-3"
           }
@@ -117,7 +120,7 @@ export default function FactoryInvoicing() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-lg shadow-violet-500/20">
                     <FileText className="h-6 w-6" />
                   </span>
-                ) : activeTab === "pending" ? (
+                ) : pendingSelected ? (
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-lg shadow-blue-500/20">
                     <Truck className="h-6 w-6" />
                   </span>
@@ -132,13 +135,13 @@ export default function FactoryInvoicing() {
         <div className="erp-mobile-scroll-tabs px-4 pb-2">
           <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory sections">
             {tabs.map((tab) => {
-              const isActive = activeTab === tab.key;
+              const isActive = tab.key === "loadings" ? loadingSelected : activeTab === tab.key;
               return (
                 <PillTabButton
                   key={tab.key}
                   selected={isActive}
                   className={
-                    isActive && activeTab === "pending"
+                    isActive && pendingSelected
                       ? "bg-blue-600 font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 hover:text-white dark:bg-blue-600 dark:text-white"
                       : undefined
                   }
@@ -157,8 +160,8 @@ export default function FactoryInvoicing() {
         {tabs.length === 0 && <RestrictedTabsState />}
         {activeTab === "proformas" && showProformas && <FactoryProformas />}
         {activeTab === "invoices" && showInvoices && <FactoryInvoices />}
-        {activeTab === "loadings" && showLoadings && <FactoryContainerLoadingScan embedded />}
-        {activeTab === "pending" && showPending && <FactoryPendingLoadings />}
+        {pendingSelected && <FactoryPendingLoadings />}
+        {activeTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
         {activeTab === "priority" && showPriority && <FactoryPriorityScan />}
       </div>
     </div>

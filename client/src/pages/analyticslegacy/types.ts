@@ -126,6 +126,7 @@ export interface POSTransaction {
   description: string | null;
   customerName: string | null;
   cashAccountName: string | null;
+  paymentAccountName?: string | null;
   totalAmount: number;
   totalQuantity: number;
   itemCount: number;

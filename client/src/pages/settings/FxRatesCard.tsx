@@ -40,6 +40,7 @@ export function FxRatesCard() {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
       setNewCurrency("");
       setNewRate("");
     },
@@ -77,6 +78,7 @@ export function FxRatesCard() {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Failed to remove rate", description: err.message, variant: "destructive" }),

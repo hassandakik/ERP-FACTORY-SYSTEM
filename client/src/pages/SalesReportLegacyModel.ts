@@ -79,6 +79,7 @@ export function useSalesReportLegacyModel() {
   );
 
   const isAllTimeReconciliationView =
+    selectedCompany?.companyType !== "retail" &&
     !isMultiCompanyMode &&
     !periodFilter.fromDate &&
     !periodFilter.toDate &&

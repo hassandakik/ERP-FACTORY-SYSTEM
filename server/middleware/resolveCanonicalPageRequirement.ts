@@ -55,6 +55,7 @@ export function resolveCanonicalPageRequirement(
   if (hasPrefix(path, "/stock-query-report")) {
     return requirement("factory/stock-query");
   }
+  if (hasPrefix(path, "/location-inventory/ref-sacs")) return requirement("factory/location-inventory");
   if (hasPrefix(path, "/location-inventory")) {
     if (isWrite(req)) return requirement("factory/location-inventory");
     // Factory POS reads the selling location's stock to build its product picker.

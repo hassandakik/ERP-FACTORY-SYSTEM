@@ -8,7 +8,7 @@ let seq = 0;
 async function fixture(client: PoolClient, loadedRows: number) {
   const tag = `CD${process.pid}${Date.now().toString(36)}${++seq}`;
   const companyId = Number(
-    (await client.query("INSERT INTO companies(code,name) VALUES($1,$1) RETURNING id", [tag])).rows[0].id
+    (await client.query("INSERT INTO companies(code,name) VALUES($1,$2) RETURNING id", [tag, tag])).rows[0].id
   );
   // The routed pool bypasses the normal request connection scope.
   await client.query("SELECT set_config('app.current_company_id',$1,true)", [String(companyId)]);
@@ -28,10 +28,12 @@ async function fixture(client: PoolClient, loadedRows: number) {
       )
     ).rows[0].id
   );
-  await client.query(
-    "INSERT INTO purchase_orders(company_id,po_number,container_id,supplier_id) VALUES($1,$2,$3,$4)",
-    [companyId, tag, id, supplierId]
-  );
+  await client.query("INSERT INTO purchase_orders(company_id,po_number,container_id,supplier_id) VALUES($1,$2,$3,$4)", [
+    companyId,
+    tag,
+    id,
+    supplierId,
+  ]);
   await client.query("INSERT INTO container_charges(container_id,charge_type,amount) VALUES($1,'Freight',100)", [id]);
   await client.query(
     "INSERT INTO import_logs(file_name,file_hash,row_count,container_id,status) VALUES($1,$1,$2,$3,'Success')",

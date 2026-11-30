@@ -48,20 +48,23 @@ export default function FactoryLoadingsHub() {
   const showPriority = showLoadings && showPending;
 
   const visibleTabs: LoadingsTab[] = [
-    ...(showLoadings ? (["loadings"] as const) : []),
-    ...(showPending ? (["pending"] as const) : []),
+    ...(showLoadings || showPending ? (["loadings"] as const) : []),
     ...(showPriority ? (["priority"] as const) : []),
   ];
+  // Keep bookmarked ?tab=pending links working without a separate tab.
+  const allowedTabs: LoadingsTab[] = showPending ? [...visibleTabs, "pending"] : visibleTabs;
   const accessReady = myAccess?.companyId === selectedCompany?.id;
   const [effectiveActiveTab, setActiveTab] = useHubQueryState<LoadingsTab>({
     key: "tab",
     // Until access loads, keep a deep-linked tab instead of stripping it.
-    allowedValues: accessReady ? visibleTabs : ALL_LOADING_TABS,
+    allowedValues: accessReady ? allowedTabs : ALL_LOADING_TABS,
     knownValues: ALL_LOADING_TABS,
     defaultValue: visibleTabs[0] ?? "loadings",
   });
 
   if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
+
+  const loadingSelected = effectiveActiveTab === "loadings" || effectiveActiveTab === "pending";
 
   function handleTabChange(value: LoadingsTab) {
     setActiveTab(value);
@@ -82,22 +85,13 @@ export default function FactoryLoadingsHub() {
         {/* Tab row */}
         <div className="erp-mobile-scroll-tabs px-4 pb-1">
           <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory sections">
-            {showLoadings && (
+            {(showLoadings || showPending) && (
               <PillTabButton
-                selected={effectiveActiveTab === "loadings"}
+                selected={loadingSelected}
                 data-testid="tab-container-loadings"
                 onClick={() => handleTabChange("loadings")}
               >
-                Container Loadings
-              </PillTabButton>
-            )}
-            {showPending && (
-              <PillTabButton
-                selected={effectiveActiveTab === "pending"}
-                data-testid="tab-pending-loadings"
-                onClick={() => handleTabChange("pending")}
-              >
-                Pending Loadings
+                Loading
               </PillTabButton>
             )}
             {showPriority && (
@@ -114,9 +108,9 @@ export default function FactoryLoadingsHub() {
       </div>
 
       <div className="flex-1 overflow-auto min-h-0">
-        {!effectiveActiveTab && <RestrictedTabsState />}
-        {effectiveActiveTab === "loadings" && showLoadings && <FactoryContainerLoadingScan embedded />}
-        {effectiveActiveTab === "pending" && showPending && <FactoryPendingLoadings />}
+        {visibleTabs.length === 0 && <RestrictedTabsState />}
+        {loadingSelected && showPending && <FactoryPendingLoadings allowNewLoading={showLoadings} />}
+        {effectiveActiveTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
         {effectiveActiveTab === "priority" && showPriority && <FactoryPriorityScan />}
       </div>
     </div>

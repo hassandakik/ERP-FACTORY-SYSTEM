@@ -1,19 +1,42 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import { toast as showToast, useToast } from "@/hooks/use-toast";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { queryClient } from "@/lib/queryClient";
-import { RentalDocumentPreview } from "./RentalDocumentPreview";
-import { RentalDocumentRow } from "./RentalDocumentRow";
-import { RentalDocumentUploadPanel, useRentalDocumentDraft, type DocumentUpload } from "./RentalDocumentUploadPanel";
 import {
-  checkedFetch,
+  DocumentPreview,
+  DocumentRow,
+  DocumentUploadPanel,
   previewTypes,
-  type DocumentList,
-  type DocumentPreview,
   type RentalDocument,
-} from "./rentalDocumentShared";
+} from "./RentalUnitDocumentParts";
+
+type DocumentList = { documents: RentalDocument[]; canEdit: boolean; canDelete: boolean };
+
+async function checkedFetch(url: string, init?: RequestInit) {
+  const response = await fetch(url, { ...init, credentials: "include" });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.message || `Document request failed (${response.status})`);
+  }
+  return response;
+}
+
+async function downloadDocument(endpoint: string, doc: RentalDocument) {
+  try {
+    await downloadFromUrl(`${endpoint}/${doc.id}/file?download=1`, {
+      fileName: doc.originalName,
+      preferLocalFileName: true,
+    });
+  } catch (error) {
+    showToast({
+      title: "Download failed",
+      description: error instanceof Error ? error.message : "Could not download file",
+      variant: "destructive",
+    });
+  }
+}
 
 export function RentalUnitDocuments({
   apiBase,
@@ -27,8 +50,12 @@ export function RentalUnitDocuments({
   const endpoint = `${apiBase}/units/${unitId}/documents`;
   const key = [endpoint, companyId];
   const { toast } = useToast();
-  const draft = useRentalDocumentDraft();
-  const [preview, setPreview] = useState<DocumentPreview | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const pickerReplacement = useRef<RentalDocument | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [name, setName] = useState("");
+  const [replacement, setReplacement] = useState<RentalDocument | null>(null);
+  const [preview, setPreview] = useState<{ url: string; doc: RentalDocument } | null>(null);
   const [viewing, setViewing] = useState(false);
   useEffect(
     () => () => {
@@ -43,7 +70,7 @@ export function RentalUnitDocuments({
     staleTime: 0,
   });
   const mutation = useMutation({
-    mutationFn: async (operation: DocumentUpload | { deleteId: number }) => {
+    mutationFn: async (operation: { file: File; name: string; replacementId?: number } | { deleteId: number }) => {
       if ("deleteId" in operation) {
         await checkedFetch(`${endpoint}/${operation.deleteId}`, { method: "DELETE" });
       } else {
@@ -55,7 +82,7 @@ export function RentalUnitDocuments({
       }
     },
     onSuccess: async (_, operation) => {
-      draft.reset();
+      clearSelection();
       setPreview(null);
       await queryClient.invalidateQueries({ queryKey: key, exact: true });
       toast({
@@ -70,6 +97,25 @@ export function RentalUnitDocuments({
     onError: (error: Error) =>
       toast({ title: "Document operation failed", description: error.message, variant: "destructive" }),
   });
+  function clearSelection() {
+    setReplacement(null);
+    setFile(null);
+    setName("");
+  }
+  /** Open the file picker for a new document (null) or to replace an existing one. */
+  function choose(target: RentalDocument | null) {
+    pickerReplacement.current = target;
+    setReplacement(target);
+    setName(target?.displayName ?? "");
+    setFile(null);
+    input.current?.click();
+  }
+  function picked(selected: File) {
+    const target = pickerReplacement.current;
+    setReplacement(target);
+    setFile(selected);
+    setName(target?.displayName ?? selected.name.replace(/\.[^.]+$/, "").slice(0, 200));
+  }
   async function view(doc: RentalDocument) {
     setViewing(true);
     try {
@@ -89,21 +135,6 @@ export function RentalUnitDocuments({
       setViewing(false);
     }
   }
-  async function download(doc: RentalDocument) {
-    try {
-      await downloadFromUrl(`${endpoint}/${doc.id}/file?download=1`, {
-        fileName: doc.originalName,
-        preferLocalFileName: true,
-      });
-    } catch (error) {
-      toast({
-        title: "Download failed",
-        description: error instanceof Error ? error.message : "Could not download file",
-        variant: "destructive",
-      });
-    }
-  }
-
   if (isLoading)
     return (
       <p role="status" className="py-4 text-sm text-muted-foreground">
@@ -128,12 +159,22 @@ export function RentalUnitDocuments({
         <h3 className="font-semibold">Documents</h3>
         <p className="text-sm text-muted-foreground">Rental agreements, photos, and other files for this unit.</p>
       </div>
-      {preview && <RentalDocumentPreview preview={preview} onClose={() => setPreview(null)} />}
+      {preview && <DocumentPreview url={preview.url} doc={preview.doc} onClose={() => setPreview(null)} />}
       {data.canEdit && (
-        <RentalDocumentUploadPanel
-          draft={draft}
+        <DocumentUploadPanel
+          inputRef={input}
+          file={file}
+          name={name}
+          replacement={replacement}
           busy={mutation.isPending}
-          onSave={(upload) => mutation.mutate(upload)}
+          onPicked={picked}
+          onChooseNew={() => choose(null)}
+          onNameChange={setName}
+          onSave={() =>
+            file &&
+            mutation.mutate({ file, name: name.trim() || file.name.slice(0, 200), replacementId: replacement?.id })
+          }
+          onCancel={clearSelection}
         />
       )}
       {data.documents.length === 0 ? (
@@ -143,7 +184,7 @@ export function RentalUnitDocuments({
       ) : (
         <div className="space-y-2">
           {data.documents.map((doc) => (
-            <RentalDocumentRow
+            <DocumentRow
               key={doc.id}
               doc={doc}
               canEdit={data.canEdit}
@@ -151,8 +192,8 @@ export function RentalUnitDocuments({
               viewing={viewing}
               busy={mutation.isPending}
               onView={(target) => void view(target)}
-              onDownload={(target) => void download(target)}
-              onReplace={draft.open}
+              onDownload={(target) => void downloadDocument(endpoint, target)}
+              onReplace={choose}
               onDelete={(target) => mutation.mutate({ deleteId: target.id })}
             />
           ))}

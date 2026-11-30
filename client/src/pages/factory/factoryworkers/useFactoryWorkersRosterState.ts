@@ -118,7 +118,7 @@ export function useFactoryWorkersRosterState() {
     staleTime: 30000,
   });
 
-  // ── Amount due till today (calendar proration minus recorded absences) ─────
+  // ── Amount due till today (shared payroll calculation) ─────
   const { data: amountDue = {} } = useQuery<
     Record<
       number,
@@ -127,7 +127,10 @@ export function useFactoryWorkersRosterState() {
         periodEnd: string;
         base: number;
         transport: number;
-        absenceDeducted: number;
+        absenceDays: number;
+        presentDays: number;
+        attendanceRecorded: boolean;
+        pendingDeductions: number;
         advanceDeducted: number;
         net: number;
         lastPaidThrough: string | null;
@@ -141,8 +144,8 @@ export function useFactoryWorkersRosterState() {
       if (!res.ok) return {};
       return res.json();
     },
-    staleTime: 2 * 60 * 1000, // 2 min — fresh enough, won't flicker while typing
-    refetchOnWindowFocus: false,
+    staleTime: 15000,
+    refetchOnWindowFocus: true,
   });
 
   // ── Categories ─────────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
 import type Decimal from "decimal.js";
+import { approvedDetachedHadiSourcePayment, inheritedRentalStatementPayment } from "./hadiRentalUnlinkPolicy";
 import { eq, sql } from "drizzle-orm";
 import { propertyContracts, propertyMonthlyLedger } from "@shared/schema";
 
@@ -44,9 +45,10 @@ async function postedTotalsByMonth(contractId: number, tx?: DbTransaction): Prom
       FROM property_payments p
       LEFT JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
         AND v.deleted_at IS NULL AND v.optional=FALSE
-      WHERE p.contract_id = ${contractId} AND p.posting_status = 'POSTED'
+      WHERE p.contract_id = ${contractId}
         AND p.ledger_row_id IS NOT NULL
-        AND (v.id IS NOT NULL OR (${approvedLegacyNonCashBillingAdjustment}))
+        AND ((p.posting_status = 'POSTED' AND (v.id IS NOT NULL OR (${approvedLegacyNonCashBillingAdjustment}) OR (${approvedDetachedHadiSourcePayment})))
+          OR (${inheritedRentalStatementPayment}))
       GROUP BY p.for_year, p.for_month
     `)
   );
