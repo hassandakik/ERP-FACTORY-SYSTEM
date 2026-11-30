@@ -152,7 +152,7 @@ export function buildDaybookMobileItems({
       );
     } else {
       const voucher = row.data as Voucher;
-      const isDvPendingSync = voucher.id < 0;
+      const isDvPendingSync = voucher.id < 0 && !voucher.retailTransferId;
       const dvid = `voucher-${voucher.id}`;
       const isDvHidden = hiddenRowIds.has(dvid);
       const isLockedType = voucher.voucherType === "Sales" || voucher.voucherType === "Purchase";
@@ -206,7 +206,7 @@ export function buildDaybookMobileItems({
 
           {/* Right: amount + actions */}
           <div className="flex flex-col items-end gap-1 shrink-0">
-            {!hideAmounts && <span className="font-mono text-sm font-medium">{formatAmount(voucher.totalAmount)}</span>}
+            {!hideAmounts && <span className="font-mono text-sm font-medium">{voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}</span>}
             {!isDvPendingSync && (
               <div className="flex gap-0.5">
                 <Button
@@ -243,7 +243,7 @@ export function buildDaybookMobileItems({
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
                 ) : null}
-                {canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id)) && (
+                {!voucher.retailTransferId && canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id)) && (
                   <Button
                     variant="ghost"
                     size="icon"

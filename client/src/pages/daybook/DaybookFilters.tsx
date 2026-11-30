@@ -157,6 +157,7 @@ export function DaybookFilters({
           <SelectItem value="Receipt">Receipt</SelectItem>
           <SelectItem value="Journal">Journal</SelectItem>
           <SelectItem value="Contra">Contra</SelectItem>
+          <SelectItem value="Stock Transfer">Stock Transfer</SelectItem>
           <SelectItem value="Offload">Offload</SelectItem>
         </SelectContent>
       </Select>

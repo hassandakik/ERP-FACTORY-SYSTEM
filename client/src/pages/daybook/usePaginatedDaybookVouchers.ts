@@ -9,7 +9,7 @@ import {
   unwrapPage,
   type QueryParams,
 } from "@/lib/frontendDataArchitecture";
-import type { Voucher } from "./types";
+import type { Voucher, DaybookRow } from "./types";
 
 interface DaybookFilterState {
   voucherType: string;
@@ -23,6 +23,7 @@ interface DaybookFilterState {
 
 interface UsePaginatedDaybookVouchersOptions {
   companyId?: number;
+  retail?: boolean;
   fromDate: string;
   toDate: string;
   filters: DaybookFilterState;
@@ -50,6 +51,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
   const queryParams = useMemo<QueryParams>(
     () => ({
       profile: "page",
+      retailTransfers: options.retail ? "1" : undefined,
       page: options.page,
       pageSize: options.pageSize,
       startDate: options.fromDate,
@@ -66,6 +68,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       costCenterId: options.filters.costCenterId !== "all" ? options.filters.costCenterId : undefined,
     }),
     [
+      options.retail,
       options.page,
       options.pageSize,
       options.fromDate,
@@ -79,7 +82,8 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       debouncedSearch,
     ]
   );
-  const queryUrl = useMemo(() => canonicalApiUrl("/api/vouchers", queryParams), [queryParams]);
+  const endpoint = options.retail ? "/api/daybook" : "/api/vouchers";
+  const queryUrl = useMemo(() => canonicalApiUrl(endpoint, queryParams), [endpoint, queryParams]);
 
   const query = useQuery<PaginatedVoucherResponse | Voucher[]>({
     queryKey: paginatedCompanyDataKey(queryUrl, options.companyId, options.page, options.pageSize, "daybook-vouchers"),
@@ -89,7 +93,13 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
         const body = await response.json().catch(() => ({ message: "Failed to load vouchers" }));
         throw new Error(body.message || "Failed to load vouchers");
       }
-      return response.json();
+      const payload = await response.json();
+      if (options.retail) {
+        if (!Array.isArray(payload.items)) throw new Error("Invalid Retail Daybook response");
+        return { ...payload, data: (payload.items as DaybookRow[]).flatMap(row => row._type === "voucher" ? [row.data] : []),
+          pageSize: payload.limit, hasMore: payload.hasNextPage };
+      }
+      return payload;
     },
     enabled: !!options.companyId,
     ...frontendQueryPolicies.operational,
@@ -107,10 +117,10 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
   const loadAllVouchers = async (): Promise<Voucher[]> => {
     // A filtered export must be drawn from the same SQL predicate as Daybook's
     // paged list. The legacy unpaged endpoint does not implement cost-center filtering.
-    if (options.filters.costCenterId && options.filters.costCenterId !== "all") {
+    if (options.retail || (options.filters.costCenterId && options.filters.costCenterId !== "all")) {
       const items: Voucher[] = [];
       for (let pageNumber = 1; pageNumber <= 1000; pageNumber++) {
-        const url = canonicalApiUrl("/api/vouchers", {
+        const url = canonicalApiUrl(endpoint, {
           ...queryParams,
           profile: "page",
           page: pageNumber,
@@ -118,9 +128,9 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
         });
         const response = await fetch(url, { credentials: "include" });
         if (!response.ok) throw new Error("Failed to export cost-center vouchers");
-        const batch = (await response.json()) as { items: Voucher[]; totalPages: number };
+        const batch = (await response.json()) as { items: (Voucher | DaybookRow)[]; totalPages: number };
         if (!Array.isArray(batch.items)) throw new Error("Invalid voucher export result");
-        items.push(...batch.items);
+        items.push(...(options.retail ? (batch.items as DaybookRow[]).flatMap(row => row._type === "voucher" ? [row.data] : []) : batch.items as Voucher[]));
         if (pageNumber >= batch.totalPages) return items;
       }
       throw new Error("Too many matching vouchers to export at once; narrow the date range");
