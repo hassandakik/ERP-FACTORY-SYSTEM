@@ -937,28 +937,40 @@ describe("Retail transfer Daybook documents", () => {
     const removed = await agent.delete(url).send({ expectedRevision: 1 });
     expect(removed.status, removed.text).toBe(200);
     expect(removed.body).toMatchObject({ deleted: true, replayed: false, operationId: id });
-    const quantities = async () => Promise.all([
-      stock(shirtId, fromLocationId), stock(shirtId, toLocationId),
-      stock(capId, fromLocationId), stock(capId, toLocationId),
-    ]).then(rows => rows.map(row => row.q));
-    expect(await quantities()).toEqual(original.map(row => row.q));
+    const quantities = async () =>
+      Promise.all([
+        stock(shirtId, fromLocationId),
+        stock(shirtId, toLocationId),
+        stock(capId, fromLocationId),
+        stock(capId, toLocationId),
+      ]).then((rows) => rows.map((row) => row.q));
+    expect(await quantities()).toEqual(original.map((row) => row.q));
     expect((await agent.get(url)).status).toBe(404);
-    expect((await agent.patch(url).send({
-      expectedRevision: 2, items: [{ variantId: shirtId, quantity: 1 }], notes: "Deleted",
-    })).status).toBe(409);
+    expect(
+      (
+        await agent.patch(url).send({
+          expectedRevision: 2,
+          items: [{ variantId: shirtId, quantity: 1 }],
+          notes: "Deleted",
+        })
+      ).status
+    ).toBe(409);
     const deletedAgain = await agent.delete(url).send({ expectedRevision: 1 });
     expect(deletedAgain.status, deletedAgain.text).toBe(200);
     expect(deletedAgain.body).toMatchObject({ deleted: true, replayed: true });
-    expect(await quantities()).toEqual(original.map(row => row.q));
+    expect(await quantities()).toEqual(original.map((row) => row.q));
     expect((await agent.post("/api/pos/retail/transfers").send(body)).status).toBe(409);
     const listedAgain = await agent.get("/api/daybook").query({
-      retailTransfers: "1", startDate: opened.body.voucherDate, endDate: opened.body.voucherDate,
-      voucherType: "Stock Transfer", search: opened.body.voucherNumber, limit: 50,
+      retailTransfers: "1",
+      startDate: opened.body.voucherDate,
+      endDate: opened.body.voucherDate,
+      voucherType: "Stock Transfer",
+      search: opened.body.voucherNumber,
+      limit: 50,
     });
     expect(listedAgain.status, listedAgain.text).toBe(200);
     expect(listedAgain.body.items).toEqual([]);
     expect(await reconciliation()).toMatchObject({ difference: "0.00" });
-
   });
 });
 
