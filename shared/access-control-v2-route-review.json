@@ -566,6 +566,11 @@
       "resource": "retail.transfers",
       "action": "edit",
       "status": "candidate"
+    },
+    "DELETE /api/daybook/retail-transfers/:id": {
+      "resource": "retail.transfers",
+      "action": "delete",
+      "status": "candidate"
     }
   }
 }

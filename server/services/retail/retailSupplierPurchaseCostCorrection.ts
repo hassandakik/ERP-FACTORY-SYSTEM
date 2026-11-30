@@ -50,9 +50,13 @@ export function verifyRetailPurchaseStockProvenance(
     if (row.id !== receipt.id && !verifiedSaleMovements.has(row.id)) {
       check(row.referenceType === "retail_transfer" && ["transfer_in", "transfer_out"].includes(row.movementType)
         && !!row.referenceId, "sold, returned, received again or adjusted items need a dedicated correction");
-      const group = transfers.get(row.referenceId) ?? [];
+      const revision = row.metadata.phase === "dispatch" || row.metadata.phase === "receive"
+        ? 0 : Number(row.metadata.revision ?? 0);
+      check(Number.isSafeInteger(revision) && revision >= 0, "invalid transfer correction revision");
+      const key = row.referenceId + ":" + revision;
+      const group = transfers.get(key) ?? [];
       group.push(row);
-      transfers.set(row.referenceId, group);
+      transfers.set(key, group);
     }
     const before = quantityByLocation.get(row.locationId) ?? money(0);
     const after = before.plus(money(row.quantityDelta));

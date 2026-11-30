@@ -162,7 +162,6 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
             handleView={m.handleView}
             handleEdit={m.handleEdit}
             handleDelete={(v) => {
-              if (v.retailTransferId) return;
               m.setVoucherToDelete(v);
               m.setDeleteDialogOpen(true);
             }}
@@ -240,7 +239,9 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              {m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
+              {m.voucherToDelete?.retailTransferId
+                ? "Delete this stock transfer and return all of its items to the original source? Linked accounting entries will be reversed. This cannot be undone."
+                : m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
                 ? "This is an intercompany import voucher. Deleting it removes every original PO and import voucher in BOTH companies and their linked container. No reversal voucher is created. Received stock, payments, revised charges or other dependencies will block deletion."
                 : "This action cannot be undone."}
             </AlertDialogDescription>
