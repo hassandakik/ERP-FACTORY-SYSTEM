@@ -46,9 +46,7 @@ describe("shared ERP net-position pre-classification policy", () => {
   });
 
   it("explains exclusions without mutating inputs or applying company 12 rules elsewhere", () => {
-    expect(erpNetPositionAccountDecision(accounts[5], context("live"))).toBe(
-      "customer_ledger_counted_by_party_engine"
-    );
+    expect(erpNetPositionAccountDecision(accounts[5], context("live"))).toBe("customer_ledger_counted_by_party_engine");
     expect(erpNetPositionAccountDecision(accounts[6], context("live"))).toBe("supplier_partner_internal_stock");
     expect(erpNetPositionAccountDecision(accounts[8], context("excel"))).toBe("excel_insurance_liability");
     expect(erpNetPositionAccountDecision(accounts[9], context("live"))).toBe("management_payroll_overpayment");

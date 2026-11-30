@@ -42,7 +42,7 @@ describe("supplier partner net position inclusion", () => {
       // supplier partners (the old customer-like ledger clause never admitted
       // an account: its helper listed every customer-like ledger as excluded).
       expect(source).toContain("erpNetPositionPartyOptions(");
-      expect(source).toContain("loadNetPositionParties(companyId, partyOptions)");
+      expect(source).toContain("loadNetPositionParties(");
       expect(source).toContain("equityContribution");
       expect(source).toContain("forUsTotal - onUsTotal + equityContribution");
     }

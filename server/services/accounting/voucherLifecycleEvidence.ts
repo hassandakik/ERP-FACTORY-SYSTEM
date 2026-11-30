@@ -1,7 +1,10 @@
 import type { LifecycleResult, LifecycleVoucherSnapshot } from "./voucherLifecycleService";
 
 export class VoucherLifecycleError extends Error {
-  constructor(readonly code: string, message: string) {
+  constructor(
+    readonly code: string,
+    message: string
+  ) {
     super(message);
     this.name = "VoucherLifecycleError";
   }
@@ -61,4 +64,3 @@ export function assertPosted(snapshot: LifecycleVoucherSnapshot): void {
     throw new VoucherLifecycleError("VOUCHER_ALREADY_REVERSED", "Voucher has already been reversed or replaced");
   }
 }
-

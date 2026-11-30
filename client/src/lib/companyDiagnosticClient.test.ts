@@ -30,7 +30,13 @@ describe("shared company diagnostic transport", () => {
   });
 
   it("rejects old schemas, missing and foreign company IDs, and malformed responses", async () => {
-    for (const report of [null, [], {}, { schemaVersion: 2, eventScopeCompanyId: 7 }, { schemaVersion: 1, eventScopeCompanyId: 8 }]) {
+    for (const report of [
+      null,
+      [],
+      {},
+      { schemaVersion: 2, eventScopeCompanyId: 7 },
+      { schemaVersion: 1, eventScopeCompanyId: 8 },
+    ]) {
       mockResponse({ diagnosticReport: report });
       await expect(fetchCompanyDiagnostic(request)).rejects.toThrow("DIAGNOSTIC_SCOPE_MISMATCH");
     }
@@ -38,6 +44,9 @@ describe("shared company diagnostic transport", () => {
 
   it("does not parse a denied response", async () => {
     mockResponse({}, false);
-    await expect(fetchCompanyDiagnostic(request)).rejects.toThrow("HTTP 403");
+    await expect(fetchCompanyDiagnostic(request)).rejects.toMatchObject({
+      message: "DIAGNOSTIC_REQUEST_FAILED",
+      status: 403,
+    });
   });
 });

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { recordedExchangeRateFilter, recordedExchangeRateOrder } from "../server/services/accounting/recordedExchangeRateQuery";
+import {
+  recordedExchangeRateFilter,
+  recordedExchangeRateOrder,
+} from "../server/services/accounting/recordedExchangeRateQuery";
 
 vi.mock("@shared/schema", () => ({
   exchangeRates: { companyId: "company", fromCurrency: "from", toCurrency: "to", effectiveDate: "effective" },
@@ -12,7 +15,9 @@ vi.mock("drizzle-orm", () => ({
 
 describe("recorded exchange rate query", () => {
   it("requires the exact company and currency pair with an inclusive effective-date cutoff", () => {
-    expect(recordedExchangeRateFilter({ companyId: 12, fromCurrency: "USD", toCurrency: "EUR", asOf: "2026-11-20" })).toEqual([
+    expect(
+      recordedExchangeRateFilter({ companyId: 12, fromCurrency: "USD", toCurrency: "EUR", asOf: "2026-11-20" })
+    ).toEqual([
       { column: "company", value: 12 },
       { column: "from", value: "USD" },
       { column: "to", value: "EUR" },

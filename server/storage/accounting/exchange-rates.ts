@@ -2,7 +2,10 @@ import { eq, and, sql } from "drizzle-orm";
 import { db } from "../../db";
 import * as schema from "@shared/schema";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
-import { recordedExchangeRateFilter, recordedExchangeRateOrder } from "../../services/accounting/recordedExchangeRateQuery";
+import {
+  recordedExchangeRateFilter,
+  recordedExchangeRateOrder,
+} from "../../services/accounting/recordedExchangeRateQuery";
 
 export async function getExchangeRates(companyId: number): Promise<schema.ExchangeRate[]> {
   return await db

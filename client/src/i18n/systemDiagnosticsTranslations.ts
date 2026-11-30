@@ -38,7 +38,8 @@ const copy = {
     integrityFailures: "Failed checks",
     integrityCheckCount: "Affected records",
     convergenceTitle: "Accounting and inventory reconciliation",
-    convergenceDescription: "Compare posted vouchers, daybook entries and inventory movement evidence without changing records.",
+    convergenceDescription:
+      "Compare posted vouchers, daybook entries and inventory movement evidence without changing records.",
     convergenceRun: "Run reconciliation checks",
     convergenceRunning: "Checking accounting and inventory…",
     convergenceFailed: "Reconciliation could not complete. No result is available.",
@@ -73,7 +74,8 @@ const copy = {
     heap: "Mémoire utilisée (Mo)",
     critical: "Incidents critiques récents",
     integrityTitle: "Intégrité comptable",
-    integrityDescription: "Exécutez les contrôles en lecture seule des comptes, pièces, stocks et journaux d’audit de cette société.",
+    integrityDescription:
+      "Exécutez les contrôles en lecture seule des comptes, pièces, stocks et journaux d’audit de cette société.",
     integrityRun: "Lancer les contrôles comptables",
     integrityRunning: "Vérification de l’intégrité comptable…",
     integrityFailed: "Impossible d’exécuter les contrôles comptables. Aucun résultat disponible.",
@@ -86,7 +88,8 @@ const copy = {
     integrityFailures: "Contrôles échoués",
     integrityCheckCount: "Enregistrements concernés",
     convergenceTitle: "Rapprochement comptable et des stocks",
-    convergenceDescription: "Comparez les pièces comptabilisées, les écritures du journal et les mouvements de stock sans modifier les données.",
+    convergenceDescription:
+      "Comparez les pièces comptabilisées, les écritures du journal et les mouvements de stock sans modifier les données.",
     convergenceRun: "Lancer le rapprochement",
     convergenceRunning: "Vérification de la comptabilité et des stocks…",
     convergenceFailed: "Le rapprochement n’a pas abouti. Aucun résultat disponible.",

@@ -1,6 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import type { SystemDiagnosticsCopy } from "@/i18n/systemDiagnosticsTranslations";
 import type { AccountingIntegritySummary } from "@shared/accountingIntegritySummary";
+import { companyDiagnosticFilename } from "@/lib/companyDiagnosticClient";
 import { CompanyDiagnosticCheckPanel, type DiagnosticCheckEvidence } from "./CompanyDiagnosticCheckPanel";
 
 type Props = { companyId: number; copy: SystemDiagnosticsCopy };
@@ -12,7 +13,7 @@ function projectAccountingEvidence(
   return {
     outcome: `${copy.integrityTrialBalance}: ${report.trialBalanceBalanced ? copy.integrityBalanced : copy.integrityUnbalanced}`,
     caption: `${report.status.toUpperCase()} · ${report.generatedAt}`,
-    filename: `accounting-integrity-company-${report.companyId}.json`,
+    filename: companyDiagnosticFilename("accounting-integrity", report.companyId),
     metrics: [
       { label: copy.integrityPassed, value: report.counts.pass },
       { label: copy.integrityWarnings, value: report.counts.warn },

@@ -11,10 +11,7 @@ import { createDatabaseConvergenceAdapter } from "./databaseConvergenceAdapter";
 import { loadDatabasePhase3AccountingAudit } from "./databasePhase3AccountingAudit";
 import { auditPhase3Accounting } from "./phase3AccountingAudit";
 import { loadPhase3InventoryValuationSnapshot } from "./phase3InventoryValuation";
-import {
-  recordConvergenceDiagnosticOutcome,
-  type ConvergenceDiagnosticOutcome,
-} from "./convergenceDiagnosticEvents";
+import { recordConvergenceDiagnosticOutcome, type ConvergenceDiagnosticOutcome } from "./convergenceDiagnosticEvents";
 
 const convergenceAdapter = createDatabaseConvergenceAdapter(loadDatabaseStockConvergenceSnapshots);
 

@@ -12,7 +12,10 @@ test("canonical engine audit distinguishes direct runtime, type-only and missing
     makeRecord(engine),
     makeRecord(required, [{ target: engine, type: "static" }]),
     makeRecord("server/routes/read.ts", [{ target: engine, type: "type" }]),
-    makeRecord("server/routes/both.ts", [{ target: engine, type: "static" }, { target: engine, type: "type" }]),
+    makeRecord("server/routes/both.ts", [
+      { target: engine, type: "static" },
+      { target: engine, type: "type" },
+    ]),
     makeRecord("tests/report.test.ts", [{ target: engine, type: "static" }], "test"),
   ];
   const report = buildSharedEngineAdoption(records, catalog);
@@ -23,10 +26,7 @@ test("canonical engine audit distinguishes direct runtime, type-only and missing
 });
 
 test("missing canonical engines and type-only replacements cannot pass required runtime edge checks", () => {
-  const report = buildSharedEngineAdoption(
-    [makeRecord(required, [{ target: engine, type: "type" }])],
-    catalog
-  );
+  const report = buildSharedEngineAdoption([makeRecord(required, [{ target: engine, type: "type" }])], catalog);
   assert.deepEqual(report.missingEngines, [engine]);
   assert.deepEqual(report.missingRequiredEdges, [{ engine, consumer: required }]);
 });

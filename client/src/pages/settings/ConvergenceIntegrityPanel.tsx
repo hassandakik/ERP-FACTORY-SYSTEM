@@ -1,6 +1,7 @@
 import { Scale } from "lucide-react";
 import type { SystemDiagnosticsCopy } from "@/i18n/systemDiagnosticsTranslations";
 import type { ConvergenceDiagnosticSummary } from "@shared/convergenceDiagnosticSummary";
+import { companyDiagnosticFilename } from "@/lib/companyDiagnosticClient";
 import { CompanyDiagnosticCheckPanel, type DiagnosticCheckEvidence } from "./CompanyDiagnosticCheckPanel";
 
 type Props = { companyId: number; copy: SystemDiagnosticsCopy };
@@ -12,7 +13,7 @@ function projectConvergenceEvidence(
   return {
     outcome: report.clean ? copy.convergenceClean : copy.convergenceReview,
     caption: report.generatedAt,
-    filename: `reconciliation-company-${report.companyId}.json`,
+    filename: companyDiagnosticFilename("reconciliation", report.companyId),
     metrics: [
       { label: copy.convergenceAccounting, value: report.accountingSnapshots },
       { label: copy.convergenceStock, value: report.stockSnapshots },

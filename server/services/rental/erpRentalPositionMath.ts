@@ -32,7 +32,9 @@ export function expectedTenantRentByContract(
   rows: readonly MonthlyAmount[],
   asOf: string
 ) {
-  const billingDayByContract = new Map(contracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate)]));
+  const billingDayByContract = new Map(
+    contracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate)])
+  );
   const expected = new Map<number, ReturnType<typeof toInventoryDecimal>>();
   for (const row of rows) {
     const billingDay = billingDayByContract.get(row.contractId);

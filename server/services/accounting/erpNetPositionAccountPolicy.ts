@@ -45,7 +45,10 @@ function ordinaryAccountDecision(account: PolicyAccount, report: ErpNetPositionR
   return "included";
 }
 
-function accountTypeDecision(account: PolicyAccount, context: ErpNetPositionPolicyContext): ErpNetPositionAccountDecision {
+function accountTypeDecision(
+  account: PolicyAccount,
+  context: ErpNetPositionPolicyContext
+): ErpNetPositionAccountDecision {
   if (!context.isSupplierPartner) return ordinaryAccountDecision(account, context.report);
   return supplierPartnerAccountAllowed(account, context.report) ? "included" : "supplier_partner_account_excluded";
 }

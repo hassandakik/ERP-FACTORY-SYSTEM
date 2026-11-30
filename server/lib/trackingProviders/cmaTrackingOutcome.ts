@@ -34,7 +34,7 @@ export async function recordCmaTrackingAttempt(
     provider,
     cmaTrackingCheckStatus(provider, result),
     result.error ?? null,
-    provider === "17track" ? result.raw : result.raw ?? null
+    provider === "17track" ? result.raw : (result.raw ?? null)
   );
 }
 

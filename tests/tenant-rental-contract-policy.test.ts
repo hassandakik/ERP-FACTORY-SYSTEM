@@ -34,8 +34,14 @@ describe("shared tenant rental contract selection", () => {
   });
 
   it("deduplicates without changing existing first/last projection precedence", () => {
-    const owned = [{ id: 1, source: "owned" }, { id: 2, source: "owned" }];
-    const linked = [{ id: 2, source: "linked" }, { id: 3, source: "linked" }];
+    const owned = [
+      { id: 1, source: "owned" },
+      { id: 2, source: "owned" },
+    ];
+    const linked = [
+      { id: 2, source: "linked" },
+      { id: 3, source: "linked" },
+    ];
     expect(mergeTenantRentalContracts(owned, linked, "first")).toEqual([owned[0], owned[1], linked[1]]);
     expect(mergeTenantRentalContracts(owned, linked, "last")).toEqual([owned[0], linked[0], linked[1]]);
     expect(owned).toHaveLength(2);

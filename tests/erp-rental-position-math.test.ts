@@ -26,7 +26,10 @@ describe("ERP rental position projection", () => {
   });
 
   it("keeps prepaid and payable positions gross and uses the supplied report CFA rate", () => {
-    const due = new Map([[1, "100.00"], [2, "60000"]]);
+    const due = new Map([
+      [1, "100.00"],
+      [2, "60000"],
+    ]);
     expect(calculateErpRentalPositions(contracts, due, [{ contractId: 1, paid: "125.01" }], 600)).toEqual({
       prepaidRent: 25.01,
       rentPayable: 100,

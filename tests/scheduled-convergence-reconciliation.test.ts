@@ -144,7 +144,10 @@ describe("scheduled convergence reconciliation", () => {
       error: vi.fn(),
       recordDiagnosticOutcome: outcomes,
     });
-    expect(outcomes.mock.calls).toEqual([[1, "rejected"], [2, "failed"]]);
+    expect(outcomes.mock.calls).toEqual([
+      [1, "rejected"],
+      [2, "failed"],
+    ]);
     expect(summary).toMatchObject({ clean: 1, rejected: 1, failed: 1 });
     expect(reconcileCompany).toHaveBeenCalledTimes(3);
   });

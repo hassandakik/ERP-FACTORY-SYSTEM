@@ -5,7 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
-import { downloadDiagnosticJson, fetchCompanyDiagnostic } from "@/lib/companyDiagnosticClient";
+import {
+  DIAGNOSTIC_SCOPE_MISMATCH,
+  downloadDiagnosticJson,
+  fetchCompanyDiagnostic,
+} from "@/lib/companyDiagnosticClient";
 import { getSystemDiagnosticsCopy, type SystemDiagnosticsCopy } from "@/i18n/systemDiagnosticsTranslations";
 import type { OperationalDiagnosticReport } from "@shared/operationalDiagnosticReport";
 import { AccountingIntegrityPanel } from "./AccountingIntegrityPanel";
@@ -21,7 +25,7 @@ async function fetchDiagnostics(companyId: number, signal: AbortSignal): Promise
     responseField: "diagnosticReport",
     companyField: "eventScopeCompanyId",
   });
-  if (report.scope !== "current-process") throw new Error("DIAGNOSTIC_SCOPE_MISMATCH");
+  if (report.scope !== "current-process") throw new Error(DIAGNOSTIC_SCOPE_MISMATCH);
   return report;
 }
 
@@ -38,8 +42,7 @@ function DiagnosticActions({ report, copy }: EvidenceProps) {
       toast({ title: copy.copyFailed, variant: "destructive" });
     }
   };
-  const downloadReport = () =>
-    downloadDiagnosticJson(report, `diagnostics-company-${report.eventScopeCompanyId}.json`);
+  const downloadReport = () => downloadDiagnosticJson(report, `diagnostics-company-${report.eventScopeCompanyId}.json`);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="text-xs text-muted-foreground">

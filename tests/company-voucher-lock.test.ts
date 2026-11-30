@@ -42,7 +42,10 @@ describe("shared company voucher lock", () => {
   });
 
   it("refuses a row with a different company or voucher identity", async () => {
-    for (const row of [{ id: 10, companyId: 8 }, { id: 11, companyId: 3 }]) {
+    for (const row of [
+      { id: 10, companyId: 8 },
+      { id: 11, companyId: 3 },
+    ]) {
       const harness = transaction([{ id: 10 }], [row]);
       expect(await readCompanyVoucherForUpdate(harness.tx, 3, 10)).toBeNull();
     }

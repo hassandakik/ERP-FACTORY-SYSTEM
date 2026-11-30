@@ -26,15 +26,15 @@ function formalOffloadPredicate(companyId: number, asOf: string | null) {
   return and(
     eq(containers.companyId, companyId),
     lte(containers.importDate, asOf),
-    or(
-      eq(containers.status, "OTW"),
-      and(eq(containers.status, "OFFLOADED"), sql`${containers.offloadDate} > ${asOf}`)
-    )
+    or(eq(containers.status, "OTW"), and(eq(containers.status, "OFFLOADED"), sql`${containers.offloadDate} > ${asOf}`))
   );
 }
 
+/** Error code: historical OTW valuation was asked for without an as-of date. */
+export const ERP_NET_POSITION_OTW_AS_OF_REQUIRED = "ERP_NET_POSITION_OTW_AS_OF_REQUIRED" as const;
+
 function legacyOffloadPredicate(companyId: number, asOf: string | null) {
-  if (!asOf) throw new Error("Historical OTW valuation requires an as-of date");
+  if (!asOf) throw new Error(ERP_NET_POSITION_OTW_AS_OF_REQUIRED);
   return and(
     eq(containers.companyId, companyId),
     lte(containers.importDate, asOf),

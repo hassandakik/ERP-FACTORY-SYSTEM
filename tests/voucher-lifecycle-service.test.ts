@@ -200,7 +200,13 @@ describe("reverseVoucherTx", () => {
       const error = await lifecycleError(reverseVoucherTx(adapter, request(over)));
       expect(error).toMatchObject({ code: "VOUCHER_LIFECYCLE_INPUT_REQUIRED", message });
     }
-    for (const over of [{ companyId: 0 }, { companyId: 1.5 }, { voucherId: 2.5 }, { voucherId: 0 }, { voucherId: -1 }]) {
+    for (const over of [
+      { companyId: 0 },
+      { companyId: 1.5 },
+      { voucherId: 2.5 },
+      { voucherId: 0 },
+      { voucherId: -1 },
+    ]) {
       expect((await lifecycleError(reverseVoucherTx(adapter, request(over)))).code).toBe(
         "VOUCHER_LIFECYCLE_TARGET_INVALID"
       );
