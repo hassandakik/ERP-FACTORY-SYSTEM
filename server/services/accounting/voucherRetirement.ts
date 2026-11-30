@@ -29,6 +29,7 @@ import type { DatabaseOrTransaction } from "../../db";
 import { writeAuditEvent } from "../audit";
 import { isDispatchFinancialVoucherTx } from "../factory/dispatchTripFinancialGuards";
 import { isFxAgentSettlementVoucherTx, FX_AGENT_VOUCHER_LOCKED_MESSAGE } from "./fxAgentVoucherLock";
+import { factoryWalletRevaluationSourceIdTx } from "./automaticFxVoucherGuard";
 import {
   RETIRED_NUMBER_PATTERN,
   isRetiredVoucherNumber,
@@ -88,6 +89,10 @@ export async function retireVouchersTx(
   // Financially finalized dispatch vouchers are source-owned. Retiring one
   // here would remove customer debt without updating its signed trip posting.
   for (const voucher of found) {
+    const fxSource = await factoryWalletRevaluationSourceIdTx(tx, companyId, voucher.id);
+    if ((fxSource || options.factoryWalletRevaluationSourceId) && fxSource !== options.factoryWalletRevaluationSourceId) {
+      throw new Error("Factory wallet revaluation journals can only be replaced by their rate workflow");
+    }
     if (await isDispatchFinancialVoucherTx(tx, companyId, voucher.id)) {
       throw new Error("DISPATCH_TRIP_VOUCHER_LOCKED: Reverse the financial trip from Dispatch Management instead");
     }
@@ -244,6 +249,12 @@ export async function retireVouchersWithClient(
     );
     if (walletSettlement.rows.length) throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
   }
+  const fxOwned = await client.query<{ id: number }>(
+    `SELECT id FROM accounting_posting_requests
+      WHERE voucher_id = ANY($1::int[]) AND source_type = 'factory-fx-wallet-revaluation' LIMIT 1`,
+    [ids]
+  );
+  if (fxOwned.rows.length) throw new Error("Factory wallet revaluation journals can only be replaced by their rate workflow");
   const retired: number[] = [];
   for (const voucher of found.rows) {
     if (voucher.deleted_at && isRetiredVoucherNumber(voucher.voucher_number)) continue;
