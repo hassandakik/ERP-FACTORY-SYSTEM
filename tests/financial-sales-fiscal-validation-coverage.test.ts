@@ -175,6 +175,7 @@ describe("financial sales", () => {
         expect.objectContaining({
           id: withCash,
           cashAccountName: "Till One",
+          paymentAccountName: "Till One",
           totalAmount: 30,
           totalQuantity: 2,
           itemCount: 1,
@@ -191,6 +192,85 @@ describe("financial sales", () => {
         .get(`/api/financial/sales/${w.locationId}/transactions`)
         .query({ startDate: "2030-01-01" });
       expect(none.body).toEqual([]);
+    }));
+
+  it("resolves posted cash, bank and customer credit accounts without changing sales totals", () =>
+    withFactoryWorld(async (w) => {
+      const product = await item(w, "Credit shirts");
+      const ledger = (name: string, type: string) =>
+        w.one(
+          `INSERT INTO ledger_accounts (company_id, code, name, account_type) VALUES ($1, $2, $3, $4) RETURNING id`,
+          [w.companyId, `${w.tag}A${nextSeq()}`, name, type]
+        );
+      const receivable = await ledger("Acme Receivable", "Asset");
+      const legacy = await ledger("Legacy Customer Ledger", "Asset");
+      const cash = await ledger("Main Till", "Cash");
+      const income = await ledger("Sales Revenue", "Income");
+      const customer = await w.one(
+        `INSERT INTO customers (company_id, code, legal_name, ledger_account_id)
+         VALUES ($1, $2, 'Acme Trading', $3) RETURNING id`,
+        [w.companyId, `${w.tag}C`, receivable]
+      );
+      const bank = await w.one(
+        `INSERT INTO bank_accounts (company_id, code, name, bank_name, account_number)
+         VALUES ($1, $2, 'Main Bank', 'Test Bank', '123') RETURNING id`,
+        [w.companyId, `${w.tag}BANK`]
+      );
+      const tagged = await sale(w, product, { credit: true, total: "40", cashAccount: receivable });
+      await w.q(`UPDATE voucher_entries SET customer_id = $1 WHERE voucher_id = $2`, [customer, tagged]);
+      const imported = await sale(w, product, { credit: true, total: "60", cashAccount: receivable });
+      const old = await sale(w, product, { credit: true, total: "25", cashAccount: legacy });
+      const missing = await sale(w, product, { credit: true, total: "10" });
+      const paid = await sale(w, product, { locationId: w.locationId, total: "20", cashAccount: cash });
+      const bankPaid = await sale(w, product, { locationId: w.locationId, total: "30" });
+      await w.q(
+        `INSERT INTO voucher_entries (voucher_id, bank_account_id, debit_amount, credit_amount) VALUES ($1, $2, 30, 0)`,
+        [bankPaid, bank]
+      );
+      await w.q(
+        `INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount) VALUES ($1, $2, 0, 60)`,
+        [imported, income]
+      );
+
+      const creditGroup = await w.agent.get("/api/financial/sales/-1/transactions");
+      expect(creditGroup.status).toBe(200);
+      expect(creditGroup.body).toHaveLength(4);
+      expect(creditGroup.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: tagged,
+            customerName: "Acme Trading",
+            cashAccountName: null,
+            paymentAccountName: "Acme Receivable",
+            totalAmount: 40,
+            totalQuantity: 2,
+            itemCount: 1,
+          }),
+          expect.objectContaining({
+            id: imported,
+            customerName: "Acme Trading",
+            paymentAccountName: "Acme Receivable",
+            totalAmount: 60,
+            totalQuantity: 2,
+            itemCount: 1,
+          }),
+          expect.objectContaining({
+            id: old,
+            customerName: "Legacy Customer Ledger",
+            paymentAccountName: "Legacy Customer Ledger",
+          }),
+          expect.objectContaining({ id: missing, customerName: null, paymentAccountName: "Customer Credit Account" }),
+        ])
+      );
+      const location = await w.agent.get(`/api/financial/sales/${w.locationId}/transactions`);
+      expect(location.status).toBe(200);
+      expect(location.body).toHaveLength(2);
+      expect(location.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: paid, cashAccountName: "Main Till", paymentAccountName: "Main Till" }),
+          expect.objectContaining({ id: bankPaid, cashAccountName: null, paymentAccountName: "Main Bank" }),
+        ])
+      );
     }));
 
   it("returns nothing for another company's location id", () =>
