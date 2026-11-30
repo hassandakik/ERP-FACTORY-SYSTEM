@@ -1,4 +1,13 @@
 import type { PoolClient } from "pg";
+import { and, eq } from "drizzle-orm";
+import { db } from "../server/db";
+import { retailProductVariants, retailStockOperations } from "../shared/schema";
+import { postBalancedVoucherTx } from "../server/services/accounting/centralPostingEngine";
+import { createDatabasePostingDependencies } from "../server/services/accounting/databasePostingDependencies";
+import { normalizeVoucherEntryAmounts } from "../server/services/accounting/currencyAmounts";
+import { reviseRetailPurchaseForRemovedItemTx } from "../server/services/retail/reviseRetailPurchaseForRemovedItem";
+import { addMovement, setInventoryQuantity } from "../server/services/retail/retailStockLedger";
+import { retailInventoryReconciliationTx } from "../server/services/retail/retailInventoryJournal";
 import { describe, expect, it } from "vitest";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
 import { postRetailSupplierPurchase } from "../server/services/retail/retailSupplierPurchaseService";
@@ -6,6 +15,7 @@ import {
   deleteRetailSupplierItem, previewRetailSupplierItemDeletion,
 } from "../server/services/retail/retailSupplierItemDeletion";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { getRetailSupplierPurchaseDetail } from "../server/services/retail/retailSupplierPurchaseHistory";
 
 let seq = 0;
 async function seed(client: PoolClient) {
@@ -69,14 +79,71 @@ describe("Retail supplier credit deletion", () => {
       const result = await deleteRetailSupplierItem(w.companyId, first.variantId, preview.confirmationHash, w.actor);
       const after = await state(client, w);
       expect(after.balance).toBe(8);
-      expect(after.vouchers).toBe(baseline.vouchers + 1);
+      expect(after.vouchers).toBe(baseline.vouchers);
       expect(after.stock).toEqual(expect.arrayContaining([
         { id: first.variantId, active: false, quantity: 0 },
         { id: second.variantId, active: true, quantity: 2 },
       ]));
-      expect(result.voucherId).not.toBe(w.receipt.voucherId);
+      expect(result.voucherId).toBe(w.receipt.voucherId);
+      const revised = await getRetailSupplierPurchaseDetail(w.companyId, w.receipt.operationId);
+      expect(revised).toMatchObject({ voucherId: w.receipt.voucherId, purchaseTotal: "8.000000",
+        baseTotal: "8.000000", totalUnits: 2, movementsMatch: true, reprintAllowed: true });
+      expect(revised?.items.map(row => row.variantId)).toEqual([second.variantId]);
+      const voucher = (await client.query("SELECT total_amount::float8 AS total FROM vouchers WHERE id=$1",
+        [w.receipt.voucherId])).rows[0];
+      expect(voucher.total).toBe(8);
       await expect(deleteRetailSupplierItem(w.companyId, first.variantId, preview.confirmationHash, w.actor)).rejects.toThrow(/already deleted/);
       expect(await state(client, w)).toEqual(after);
+    });
+  });
+
+  it("folds a legacy supplier credit into its invoice without changing stock or payable twice", async () => {
+    await withRolledBackPool(async client => {
+      const w = await seed(client);
+      const plan = await previewRetailSupplierItemDeletion(w.companyId, w.receipt.items[0].variantId);
+      // Recreate the old workflow: separate credit, zero stock, and a deletion operation.
+      const legacy = await db.transaction(async tx => {
+        const key = "supplier-item-delete:" + plan.movementId;
+        const [operation] = await tx.insert(retailStockOperations).values({
+          companyId: w.companyId, operationType: "supplier_item_delete", idempotencyKey: key,
+          referenceId: String(plan.operationId), createdBy: w.actor.userId, metadata: plan,
+        }).returning({ id: retailStockOperations.id });
+        const amounts = { transactionCurrency: plan.currency, baseCurrency: "USD", historicalRate: plan.exchangeRate };
+        const dr = normalizeVoucherEntryAmounts({ ...amounts, transactionDebitAmount: plan.amount, transactionCreditAmount: "0" });
+        const cr = normalizeVoucherEntryAmounts({ ...amounts, transactionDebitAmount: "0", transactionCreditAmount: plan.amount });
+        const posted = await postBalancedVoucherTx(tx, {
+          voucher: { companyId: w.companyId, locationId: plan.locationId, voucherNumber: "RETAIL-SUP-DEL-" + operation.id,
+            voucherType: "Journal", voucherDate: await companyBusinessDate(w.companyId, tx),
+            totalAmount: dr.debitAmount, currency: plan.currency, exchangeRate: plan.exchangeRate,
+            optional: false, sourceModule: "Retail", description: "Legacy item deletion" },
+          entries: [{ supplierId: plan.supplierId, ...dr }, { ledgerAccountId: plan.inventoryAccountId, ...cr }],
+          source: { sourceType: "retail-supplier-item-delete", sourceId: String(plan.movementId), idempotencyKey: key },
+          actor: w.actor,
+        }, createDatabasePostingDependencies());
+        await setInventoryQuantity(tx, w.companyId, plan.variantId, plan.locationId, 0, 0);
+        await addMovement(tx, { companyId: w.companyId, variantId: plan.variantId, locationId: plan.locationId,
+          movementType: "supplier_item_delete", before: plan.quantity, after: 0, quantityDelta: -plan.quantity,
+          eventKey: key, referenceType: "supplier_item_delete", referenceId: operation.id,
+          createdBy: w.actor.userId, metadata: { ...plan, voucherId: posted.voucher.id } });
+        await tx.update(retailProductVariants).set({ active: false }).where(and(
+          eq(retailProductVariants.companyId, w.companyId), eq(retailProductVariants.id, plan.variantId),
+        ));
+        await tx.update(retailStockOperations).set({ metadata: { ...plan, voucherId: posted.voucher.id } })
+          .where(eq(retailStockOperations.id, operation.id));
+        return { id: posted.voucher.id, operationId: operation.id };
+      });
+      const before = await state(client, w);
+      const inventoryBefore = await retailInventoryReconciliationTx(db, w.companyId);
+      expect(before.balance).toBe(8);
+      expect(inventoryBefore.difference).toBe("0.00");
+      await db.transaction(tx => reviseRetailPurchaseForRemovedItemTx(tx, plan, legacy.operationId, w.actor, legacy.id));
+      expect(await state(client, w)).toEqual(before);
+      expect(await retailInventoryReconciliationTx(db, w.companyId)).toEqual(inventoryBefore);
+      const retired = (await client.query("SELECT deleted_at, voucher_number FROM vouchers WHERE id=$1", [legacy.id])).rows[0];
+      expect(retired.deleted_at).toBeTruthy();
+      expect(retired.voucher_number).toContain("~DEL");
+      const detail = await getRetailSupplierPurchaseDetail(w.companyId, w.receipt.operationId);
+      expect(detail).toMatchObject({ purchaseTotal: "8.000000", totalUnits: 2, reprintAllowed: true });
     });
   });
 
