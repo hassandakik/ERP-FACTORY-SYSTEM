@@ -11085,7 +11085,7 @@
       "reason": "Own-only visibility for non-elevated roles interpolates only the `$n` placeholder for the session user id; the id is a bound parameter, never SQL text."
     },
     {
-      "id": "8756e75a7edbffb97e36",
+      "id": "12e83ccb8b9cccfc8159",
       "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
@@ -11113,7 +11113,7 @@
           "validation": "userParam is a bind() `$n` placeholder for the session user id; no request text is interpolated"
         }
       ],
-      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind()."
+      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind(). The article-code price fallback is a fixed LATERAL subquery over the same bale alias; it adds no interpolation."
     },
     {
       "id": "fbfec936b76918957e29",

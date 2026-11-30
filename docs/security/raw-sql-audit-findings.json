@@ -6381,7 +6381,7 @@
     },
     {
       "findingId": "RSQL-0276",
-      "id": "8756e75a7edbffb97e36",
+      "id": "12e83ccb8b9cccfc8159",
       "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
       "line": 51,
       "category": "assembled-sql-text",
@@ -6416,7 +6416,7 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind()."
+      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind(). The article-code price fallback is a fixed LATERAL subquery over the same bale alias; it adds no interpolation."
     },
     {
       "findingId": "RSQL-0277",
