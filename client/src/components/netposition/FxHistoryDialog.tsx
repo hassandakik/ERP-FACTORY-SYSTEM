@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeftRight, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { buildFxReportAccounts, type FxAccountEvidence, type FxTotalRow } from "./fxReportAccounts";
+import { buildFxReportAccounts, hasVisibleFxResult, type FxAccountEvidence, type FxTotalRow } from "./fxReportAccounts";
 export type { FxHistoryBreakdown } from "./fxReportAccounts";
 
 interface FxActivityEntry {
@@ -109,7 +109,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
     from, to, tab === "transactions" ? source : "", tab !== "accounts");
   const accounts = useMemo(() => buildFxReportAccounts(gain, loss, catalog.data?.accounts), [gain, loss, catalog.data]);
   const names = useMemo(() => new Map(accounts.map((a) => [a.sourceKey, a.label])), [accounts]);
-  const visible = accounts.filter((a) => `${a.label} ${a.currencies.join(" ")}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const visible = accounts.filter((a) => hasVisibleFxResult(a) && `${a.label} ${a.currencies.join(" ")}`.toLowerCase().includes(search.trim().toLowerCase()));
   const totalGain = gain?.value ?? 0;
   const totalLoss = loss?.value ?? 0;
   const hasSnapshotFx = !props.historical || Boolean(gain || loss);
@@ -153,7 +153,6 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
               <div className="rounded-md border divide-y">
                 <div className="flex items-center justify-between px-3 py-2 text-xs text-muted-foreground"><span>Account</span><span>Unrealized gain / loss</span></div>
                 {visible.map((account) => {
-                  const hasFx = account.gain !== null || account.loss !== null;
                   const result = (account.gain ?? 0) - (account.loss ?? 0);
                   const href = sourceLink(account.sourceKey, factory);
                   const expanded = selected === account.sourceKey;
@@ -162,18 +161,18 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                       onClick={() => setSelected(expanded ? "" : account.sourceKey)}>
                       <span className="flex-1 min-w-0"><span className="block text-sm font-medium break-words">{account.label}</span>
                         <span className="block text-xs text-muted-foreground">{account.currencies.join(", ") || "Foreign currency"}</span></span>
-                      <span className={`text-sm font-medium tabular-nums text-right shrink-0 ${hasFx ? color(result) : "text-muted-foreground"}`}>
-                        {hasFx ? usd(result) : "Not itemized"}</span>
+                      <span className={`text-sm font-medium tabular-nums text-right shrink-0 ${color(result)}`}>
+                        {usd(result)}</span>
                       <ChevronRight className={`w-4 h-4 shrink-0 text-muted-foreground ${expanded ? "rotate-90" : ""}`} />
                     </button>
                     {expanded && <div className="px-4 pb-3 pt-1 bg-muted/20 space-y-2 text-sm">
-                      {hasFx ? account.details.map((detail, index) => (
+                      {account.details.map((detail, index) => (
                         <div key={index} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           <span><span className="block text-xs text-muted-foreground">Book USD value</span>{detail.bookUsd == null ? "—" : usd(detail.bookUsd)}</span>
                           <span><span className="block text-xs text-muted-foreground">Revalued USD value</span>{detail.currentUsd == null ? "—" : usd(detail.currentUsd)}</span>
                           {detail.native && <span><span className="block text-xs text-muted-foreground">Native balance</span>{detail.native}</span>}
                         </div>
-                      )) : <p className="text-muted-foreground">Foreign-currency evidence exists, but no separate verified unrealized FX amount appears in this Net Position. It may be settled, unchanged, excluded or awaiting reliable book evidence.</p>}
+                      ))}
                       <div className="flex flex-wrap gap-2 items-center">
                         {!account.sourceKey.startsWith("unlinked:") && <Button size="sm" variant="outline" onClick={() => { setSource(account.sourceKey); setFrom(""); setTo(""); setTab("transactions"); }}>View transactions</Button>}
                         {href && <a className="inline-flex gap-1 items-center text-primary hover:underline" href={href} target="_blank" rel="noopener noreferrer">Open account <ExternalLink className="w-3 h-3" /></a>}
@@ -181,9 +180,9 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                     </div>}
                   </div>;
                 })}
-                {!visible.length && !catalog.isLoading && <p className="text-center text-sm text-muted-foreground p-5">No matching recorded foreign-currency accounts.</p>}
+                {!visible.length && !catalog.isLoading && <p className="text-center text-sm text-muted-foreground p-5">{search.trim() ? "No matching accounts with an FX gain or loss." : "No accounts with a non-zero net FX gain or loss."}</p>}
               </div>
-              <p className="text-xs text-muted-foreground">{hasSnapshotFx ? "Totals reconcile to the selected Net Position." : "This historical report does not provide a separate unrealized FX valuation."} Accounts without a separately verified amount are not assumed to have zero FX. Negative USD balances represent amounts owed.</p>
+              <p className="text-xs text-muted-foreground">{hasSnapshotFx ? "Totals reconcile to the selected Net Position." : "This historical report does not provide a separate unrealized FX valuation."} Only accounts with a non-zero net unrealized FX amount are shown. Transaction history remains available for all recorded foreign-currency accounts.</p>
             </>
           ) : (
             <>
