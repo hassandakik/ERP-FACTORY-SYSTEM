@@ -5,6 +5,7 @@ import { PosSaleSubmitButton } from "./pos-components/PosSaleHeader";
 import { PosSaleGridWrap, PosSaleNotes, PosSalePanel } from "./pos-components/PosSaleLayout";
 import { RetailErpPosItemPicker, RetailErpPosSaleGrid } from "./RetailErpPosWorkspace";
 import { RetailLastSaleSummary } from "./RetailPOSPanels";
+import { RetailOrderDiscountControl } from "./RetailOrderDiscountControl";
 import { money, scanBeep, type CartLine } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
 
@@ -18,6 +19,8 @@ export function RetailPOSPosWorkspaceColumnsSection({
   lastSale,
   lastScan,
   notes,
+  orderDiscount,
+  orderDiscountOpen,
   onRateAdjust,
   printReceipt,
   receiptPaperWidth,
@@ -31,6 +34,8 @@ export function RetailPOSPosWorkspaceColumnsSection({
   setCart,
   setLastScan,
   setNotes,
+  setOrderDiscount,
+  setOrderDiscountOpen,
   setReceiptPaperWidth,
   setScanText,
   settings,
@@ -47,6 +52,8 @@ export function RetailPOSPosWorkspaceColumnsSection({
   | "lastSale"
   | "lastScan"
   | "notes"
+  | "orderDiscount"
+  | "orderDiscountOpen"
   | "printReceipt"
   | "receiptPaperWidth"
   | "requiresApproval"
@@ -59,6 +66,8 @@ export function RetailPOSPosWorkspaceColumnsSection({
   | "setCart"
   | "setLastScan"
   | "setNotes"
+  | "setOrderDiscount"
+  | "setOrderDiscountOpen"
   | "setReceiptPaperWidth"
   | "setScanText"
   | "settings"
@@ -105,6 +114,13 @@ export function RetailPOSPosWorkspaceColumnsSection({
         />
         <div className="mx-3 mb-3 rounded-lg border bg-background p-3" aria-label="Retail checkout">
           <div className="space-y-2 border-t pt-3">
+            <RetailOrderDiscountControl
+              value={orderDiscount}
+              open={orderDiscountOpen}
+              onChange={setOrderDiscount}
+              onOpenChange={setOrderDiscountOpen}
+              disabled={saleMutation.isPending}
+            />
             <div className="space-y-1 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
