@@ -3466,22 +3466,6 @@
       "reason": "Savepoint name at :113 inside the rejects helper is a literal prefix plus a local integer counter (:110, :112); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "5306ca01cf71feb8b52b",
-      "path": "tests/wave10-net-position-engine.test.ts",
-      "kind": "indirect-query-text",
-      "context": "insertId",
-      "classification": "test-fixture",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-net-position-engine.test.ts:120; 8 call sites (:125-:269).",
-          "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
-        }
-      ],
-      "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
-    },
-    {
       "id": "532b5e2bedfb4679405f",
       "path": "server/services/scheduler/maintenancePurgeOldSoftDeletes.ts",
       "kind": "query-text",

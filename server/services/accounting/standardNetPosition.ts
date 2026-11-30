@@ -76,10 +76,13 @@ function selectStandardNetPositionAccounts({
  * adjustments, OTW, FX, accumulation, rounding and output stay with their
  * existing callers; no posted accounting data is changed.
  */
+/** Error code for a company type outside the shared standard Net Position. */
+export const STANDARD_NET_POSITION_UNSUPPORTED_COMPANY_TYPE = "STANDARD_NET_POSITION_UNSUPPORTED_COMPANY_TYPE" as const;
+
 export async function classifyStandardErpNetPosition(input: StandardNetPositionInput) {
   const { companyId, companyType, toDate, companyAccounts, accountBalances } = input;
   if (!usesStandardErpNetPosition(companyType)) {
-    throw new Error("STANDARD_NET_POSITION_UNSUPPORTED_COMPANY_TYPE");
+    throw new Error(STANDARD_NET_POSITION_UNSUPPORTED_COMPANY_TYPE);
   }
   const accountsForClassify = selectStandardNetPositionAccounts(input);
   const ledgerStock = await ledgerCarriesStock(companyId, toDate);
