@@ -24,10 +24,13 @@ export function draftAmountFor(amounts: ReadonlyMap<number, number>, id: unknown
   return validId === undefined ? undefined : (amounts.get(validId) ?? 0);
 }
 
+/** Error code for a draft line whose id is not a positive integer. */
+export const CHAT_DRAFT_INVALID_ID = "CHAT_DRAFT_INVALID_ID" as const;
+
 /** Like draftAmountFor, but rejects an invalid id so the caller's enrichment guard skips the draft numbers. */
 export function requireDraftAmount(amounts: ReadonlyMap<number, number>, id: unknown): number {
   const amount = draftAmountFor(amounts, id);
-  if (amount === undefined) throw new Error(`Invalid draft id: ${String(id)}`);
+  if (amount === undefined) throw new Error(CHAT_DRAFT_INVALID_ID);
   return amount;
 }
 
