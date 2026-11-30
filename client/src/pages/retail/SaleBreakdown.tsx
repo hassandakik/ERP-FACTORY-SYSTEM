@@ -36,7 +36,9 @@ export function SaleBreakdown({
               />
               <div className="min-w-0 space-y-0.5" data-no-translate>
                 <div className="break-words font-medium">{title}</div>
-                <div className="text-xs text-muted-foreground">{[item.color, item.size].filter(Boolean).join(" · ")}</div>
+                <div className="text-xs text-muted-foreground">
+                  {[item.color, item.size].filter(Boolean).join(" · ")}
+                </div>
                 <div className="break-all text-xs text-muted-foreground">
                   {[item.code, item.barcode, item.sku].filter(Boolean).join(" · ")}
                 </div>
@@ -50,7 +52,9 @@ export function SaleBreakdown({
               {item.quantity}
             </div>
             <div className="text-right tabular-nums">
-              <span className="block text-xs text-muted-foreground sm:hidden">Rate{sale.taxEnabled ? " (incl. tax)" : ""}</span>
+              <span className="block text-xs text-muted-foreground sm:hidden">
+                Rate{sale.taxEnabled ? " (incl. tax)" : ""}
+              </span>
               {formatAmount(paidUnit)}
               {Number(item.lineDiscountAmount ?? 0) > 0 && (
                 <div className="text-xs text-destructive">-{formatAmount(item.lineDiscountAmount ?? 0)} discount</div>
