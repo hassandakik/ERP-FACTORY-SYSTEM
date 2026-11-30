@@ -1,3 +1,4 @@
+import { refreshFactoryWalletRevaluationsTx } from "./factoryFxWalletRevaluationPosting";
 /**
  * Atomically cancel an FX agent EUR payout together with its posted EUR or USD voucher.
  * Only this path may detach the linked wallet operation; generic voucher
@@ -134,5 +135,6 @@ export async function cancelFxAgentSettlementVoucherTx({
   if (!snapshot.synchronized) {
     throw new Error("FX cancellation would leave native EUR and historical USD ledger out of sync");
   }
+  await refreshFactoryWalletRevaluationsTx(tx, { companyId, walletId, actor });
   return true;
 }
