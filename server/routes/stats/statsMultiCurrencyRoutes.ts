@@ -35,10 +35,12 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
           factory: false,
           from: req.query.from,
           to: req.query.to,
+          view: req.query.view,
+          sourceKey: req.query.sourceKey,
         })
       );
     } catch (error) {
-      if (error instanceof Error && /Invalid history date|History start date/.test(error.message)) {
+      if (error instanceof Error && /Invalid history date|History start date|Invalid FX history/.test(error.message)) {
         return res.status(400).json({ message: error.message });
       }
       logger.error("FX history evidence failed", { companyId, error });

@@ -8,6 +8,7 @@ import { registerFactoryFrenchTranslationRoutes } from "./factory/factoryFrenchT
 import { registerFactoryProductsRoutes } from "./factory/products";
 import { registerFactoryContainersRoutes } from "./factory/containers";
 import { registerFactoryBalesRoutes } from "./factory/bales";
+import { registerFactoryMasterBaleRoutes } from "./factory/masterBaleRoutes";
 import { registerFactoryCustomersRoutes } from "./factory/customers-core";
 import { registerFactoryLoadingDispatchRoutes } from "./factory/customer-orders/loadingDispatchRoutes";
 import { registerFactoryLoadingDispatchScanRoutes } from "./factory/customer-orders/loadingDispatchScanRoutes";
@@ -187,6 +188,7 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
   registerFactoryContainerTrackingRoutes(app);
   registerFactoryContainersRoutes(app);
   registerFactoryBalesRoutes(app);
+  registerFactoryMasterBaleRoutes(app);
   registerFactoryCustomersRoutes(app);
   registerFactoryContainerReadAccessRoutes(app);
   registerFactoryDocsUsersRoutes(app);

@@ -1,5 +1,6 @@
 /**
- * Full offline mode (Phase E): the factory screens a PC may use offline. Each
+ * Full offline mode (Phase E): the factory screens a PC may use offline (and
+ * the ERP stock adjustment routes those screens' production vouchers use). Each
  * request to one of these routes is recorded on the PC with the rows it changed
  * (server/offline/pcLocal/factoryRequestCapture.ts) and replayed in the cloud
  * through the same route (server/edge/phase9FactoryRequestApply.ts). A factory
@@ -9,31 +10,17 @@
  * sales orders and dispatch, workers/payroll/purchasing work offline; setup and
  * messaging screens stay online-only.
  */
-export type FactoryOfflineMethod = "POST" | "PUT" | "PATCH" | "DELETE";
-
-export interface FactoryOfflineRoute {
-  method: FactoryOfflineMethod;
-  /** The route as the server declares it, e.g. "/api/factory/pos/sales/:id". */
-  path: string;
-  /** The slice that took it offline. */
-  slice: string;
-}
-
-const route = (slice: string, method: FactoryOfflineMethod, path: string): FactoryOfflineRoute => ({
-  slice,
-  method,
-  path,
-});
+export type { FactoryOfflineMethod, FactoryOfflineRoute } from "./factoryOfflineRoute";
+import type { FactoryOfflineRoute } from "./factoryOfflineRoute";
+import { FACTORY_OFFLINE_FLOOR_ROUTES } from "./factoryOfflineRoutesFloor";
+import { FACTORY_OFFLINE_SALES_ROUTES } from "./factoryOfflineRoutesSales";
+import { FACTORY_OFFLINE_STAFF_ROUTES } from "./factoryOfflineRoutesStaff";
+import { FACTORY_ONLINE_ONLY_ROUTES } from "./factoryOnlineOnlyRoutes";
 
 export const FACTORY_OFFLINE_ROUTES: readonly FactoryOfflineRoute[] = Object.freeze([
-  // E1: factory POS and the daybook.
-  route("E1", "POST", "/api/factory/pos/sale"),
-  route("E1", "PUT", "/api/factory/pos/sales/:id"),
-  route("E1", "DELETE", "/api/factory/pos/sales/:id"),
-  route("E1", "PUT", "/api/factory/daybook/:entryId"),
-  route("E1", "PATCH", "/api/factory/daybook/:entryId/cost-edit"),
-  route("E1", "DELETE", "/api/factory/daybook/entry/:id"),
-  route("E1", "DELETE", "/api/factory/daybook/entry/:id/void"),
+  ...FACTORY_OFFLINE_FLOOR_ROUTES,
+  ...FACTORY_OFFLINE_SALES_ROUTES,
+  ...FACTORY_OFFLINE_STAFF_ROUTES,
 ]);
 
 export interface FactoryOfflineMatch {
@@ -41,33 +28,43 @@ export interface FactoryOfflineMatch {
   params: Record<string, string>;
 }
 
-const COMPILED = FACTORY_OFFLINE_ROUTES.map((entry) => ({
-  entry,
+const compile = (entry: { method: string; path: string }) => ({
+  method: entry.method,
   segments: entry.path.split("/"),
-}));
+  statics: entry.path.split("/").filter((segment) => !segment.startsWith(":")).length,
+});
+const COMPILED = FACTORY_OFFLINE_ROUTES.map((entry) => ({ entry, ...compile(entry), online: false }));
+const ONLINE = FACTORY_ONLINE_ONLY_ROUTES.map((entry) => ({ entry: null, ...compile(entry), online: true }));
 
-/** The offline factory route this request is, or null. */
+function paramsOf(segments: readonly string[], parts: readonly string[]): Record<string, string> | null {
+  if (segments.length !== parts.length) return null;
+  const params: Record<string, string> = {};
+  for (let i = 0; i < segments.length; i += 1) {
+    const segment = segments[i];
+    if (segment.startsWith(":")) {
+      if (!parts[i]) return null;
+      params[segment.slice(1)] = decodeURIComponent(parts[i]);
+    } else if (segment !== parts[i]) {
+      return null;
+    }
+  }
+  return params;
+}
+
+/**
+ * The offline factory route this request is, or null. The most specific
+ * pattern wins (most fixed segments); when that is an online-only route the
+ * request is not offline.
+ */
 export function matchFactoryOfflineRoute(method: string, path: string): FactoryOfflineMatch | null {
   const verb = method.toUpperCase();
   const parts = path.split("/");
-  for (const { entry, segments } of COMPILED) {
-    if (entry.method !== verb || segments.length !== parts.length) continue;
-    const params: Record<string, string> = {};
-    let matched = true;
-    for (let i = 0; i < segments.length; i += 1) {
-      const segment = segments[i];
-      if (segment.startsWith(":")) {
-        if (!parts[i]) {
-          matched = false;
-          break;
-        }
-        params[segment.slice(1)] = decodeURIComponent(parts[i]);
-      } else if (segment !== parts[i]) {
-        matched = false;
-        break;
-      }
-    }
-    if (matched) return { route: entry, params };
+  let best: { entry: FactoryOfflineRoute | null; params: Record<string, string>; statics: number } | null = null;
+  for (const candidate of [...COMPILED, ...ONLINE]) {
+    if (candidate.method !== verb) continue;
+    const params = paramsOf(candidate.segments, parts);
+    if (!params || (best && best.statics >= candidate.statics)) continue;
+    best = { entry: candidate.entry, params, statics: candidate.statics };
   }
-  return null;
+  return best?.entry ? { route: best.entry, params: best.params } : null;
 }

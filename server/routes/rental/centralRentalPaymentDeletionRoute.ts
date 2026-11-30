@@ -42,6 +42,7 @@ export function registerCentralRentalPaymentDeletionRoute(app: Express, module: 
         if (error instanceof RentalAutoTransferScopeError) {
           return res.status(error.status).json({ message: error.message });
         }
+        if ((error as { status?: number }).status === 409) return res.status(409).json({ message: getErrorMessage(error) });
         logger.error(`[${module}/rental] atomic delete-payment failed`, { error });
         return res.status(500).json({ message: getErrorMessage(error) });
       }

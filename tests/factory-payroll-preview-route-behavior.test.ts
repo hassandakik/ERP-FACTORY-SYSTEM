@@ -23,6 +23,10 @@ vi.mock("../server/auth", () => ({
   requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
+vi.mock("../server/lib/dateUtils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/lib/dateUtils")>()),
+  getClientDate: () => "2026-11-28",
+}));
 vi.mock("../server/db", () => ({
   db: {
     select: harness.dbSelect,
@@ -36,6 +40,7 @@ vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
   gte: (column: unknown, value: unknown) => ({ type: "gte", column, value }),
   lte: (column: unknown, value: unknown) => ({ type: "lte", column, value }),
+  desc: (column: unknown) => ({ type: "desc", column }),
   inArray: (column: unknown, values: unknown[]) => ({ type: "inArray", column, values }),
 }));
 vi.mock("@shared/schema", () => ({
@@ -44,6 +49,12 @@ vi.mock("@shared/schema", () => ({
     id: "factoryWorkers.id",
     companyId: "factoryWorkers.companyId",
     active: "factoryWorkers.active",
+  },
+  factoryPayrolls: {
+    workerId: "factoryPayrolls.workerId",
+    companyId: "factoryPayrolls.companyId",
+    periodEnd: "factoryPayrolls.periodEnd",
+    status: "factoryPayrolls.status",
   },
   factoryWorkerAdvances: {
     companyId: "factoryWorkerAdvances.companyId",
@@ -61,6 +72,7 @@ vi.mock("@shared/schema", () => ({
   },
 }));
 
+import { registerWorkerAmountDueRoutes } from "../server/routes/payroll/core/registerWorkerAmountDueRoutes";
 import { registerPayrollPreviewRoutes } from "../server/routes/payroll/core/preview";
 
 describe("factory payroll preview route behavior", () => {
@@ -76,6 +88,61 @@ describe("factory payroll preview route behavior", () => {
         harness.handlers.set(path, callbacks.at(-1)!);
       },
     } as never);
+  });
+
+  it("matches Due Today to the default preview for the unpaid period, including missing days, leave and deductions", async () => {
+    registerWorkerAmountDueRoutes({
+      get: (path: string, ...callbacks: Array<(...args: any[]) => unknown>) => {
+        harness.handlers.set(path, callbacks.at(-1)!);
+      },
+    } as never);
+    const workers = [
+      { id: 91, baseSalary: "500", transportAllowance: "80", payFrequency: "Monthly" },
+      { id: 92, baseSalary: "900", transportAllowance: "120", payFrequency: "Monthly" },
+      { id: 93, baseSalary: "100", transportAllowance: "0", payFrequency: "Monthly" },
+    ];
+    const attendance = [
+      ...Array.from({ length: 24 }, (_, i) => ({
+        workerId: 91, attendanceDate: `2026-11-${String(i + 1).padStart(2, "0")}`, status: "Present",
+      })),
+      { workerId: 91, attendanceDate: "2026-11-25", status: "Leave" },
+      { workerId: 91, attendanceDate: "2026-11-26", status: "Absent" },
+      { workerId: 93, attendanceDate: "2026-11-01", status: "Half Day" },
+    ];
+    const deductions = [{ workerId: 93, amount: "10" }];
+    const paid = workers.map((w) => ({ workerId: w.id, periodEnd: "2026-10-31" }));
+    harness.selectResults.push(workers, paid, [{ workerId: 91, remaining: "200" }], deductions, attendance);
+    const dueRes = { status: vi.fn(), json: vi.fn() };
+    dueRes.status.mockReturnValue(dueRes);
+    await harness.handlers.get("/api/factory/workers/amount-due")!({ query: {} }, dueRes);
+    expect(dueRes.status).not.toHaveBeenCalled();
+    const [due] = dueRes.json.mock.calls[0];
+    harness.selectResults.push(
+      workers,
+      attendance,
+      [{ workerId: 91, remainingBalance: "200", repaymentType: "salary_deduction" }],
+      deductions
+    );
+    const previewRes = { status: vi.fn(), json: vi.fn() };
+    previewRes.status.mockReturnValue(previewRes);
+    await harness.handlers.get("/api/factory/payrolls/preview")!(
+      { body: { periodStart: "2026-11-01", periodEnd: "2026-11-28" } },
+      previewRes
+    );
+    const [preview] = previewRes.json.mock.calls[0];
+    expect(due[91]).toMatchObject({
+      periodStart: "2026-11-01", periodEnd: "2026-11-28", presentDays: 25,
+      absenceDays: 1, base: 416.67, transport: 66.67, advanceDeducted: 200, net: 283.34,
+    });
+    expect(due[92]).toMatchObject({ attendanceRecorded: false, base: 840, transport: 120, net: 960 });
+    expect(due[93]).toMatchObject({ presentDays: 0.5, pendingDeductions: 10, net: -8.33 });
+    for (const row of preview) {
+      expect(due[row.id]).toMatchObject({
+        base: row.base, transport: row.transport, presentDays: row.presentDays,
+        absenceDays: row.absentDays, advanceDeducted: row.advanceDeduction,
+        pendingDeductions: row.pendingDeductions, net: row.net,
+      });
+    }
   });
 
   it("calculates attendance-prorated monthly pay, transport, salary advances, loans, deductions, and other frequencies", async () => {

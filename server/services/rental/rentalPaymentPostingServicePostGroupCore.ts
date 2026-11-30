@@ -8,6 +8,7 @@ import { getRentalBillingDay, getRentalPeriodDueDate, isRentalPeriodDue } from "
 import { shouldSettleAccruedRentPayable } from "./rentalPaymentClassification";
 import { isRentRecognitionHeld } from "./rentRecognitionHold";
 import { postAccrualPassTx } from "../../routes/rental/shared/accrual-posting";
+import { factoryRentPostingPeriods } from "../../routes/rental/shared/factoryRentPostingPeriods";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 import { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
 import { postShopRentPaymentGroup } from "./shopRentPaymentGroupPosting";
@@ -195,7 +196,7 @@ export async function postGroupCore(
               companyId,
               module: mod,
               pass: "prepaid-recognition",
-              voucherDate: paymentDate,
+              voucherDate: factoryRentPostingPeriods([{ year: alloc.forYear, month: alloc.forMonth }], mod, paymentDate)[0].voucherDate,
               description: desc,
               currency,
               lines: [

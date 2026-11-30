@@ -1,8 +1,7 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { useReactToPrint } from "react-to-print";
 import { format, isValid, parseISO } from "date-fns";
 import { useChristmasMode } from "@/hooks/useChristmasMode";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
@@ -29,13 +28,10 @@ export function usePOSDaybookViewState() {
 
   const [selectedVoucher, setSelectedVoucher] = useState<Voucher | null>(null);
   const [optionalVoucher, setOptionalVoucher] = useState<Voucher | null>(null);
-  const [printVoucherId, setPrintVoucherId] = useState<number | null>(null);
   const [hiddenRowIds, setHiddenRowIds] = useState<Set<number>>(new Set());
   const [transactionSearch, setTransactionSearch] = useState("");
   const [transactionKind, setTransactionKind] = useState<"all" | "sales" | "transfers">("all");
   const { settingQuery: christmasSetting } = useChristmasMode();
-  const printRef = useRef<HTMLDivElement>(null);
-  const printStartedRef = useRef(false);
 
   const urlParams = new URLSearchParams(window.location.search);
   const dateParam = urlParams.get("date");
@@ -150,52 +146,6 @@ export function usePOSDaybookViewState() {
     enabled: Boolean(selectedVoucher),
   });
 
-  const {
-    data: printDetails,
-    isLoading: printLoading,
-    isError: printError,
-  } = useQuery<VoucherWithItems>({
-    queryKey: printVoucherId ? [`/api/vouchers/${printVoucherId}`] : ["pos-daybook-no-print"],
-    enabled: Boolean(printVoucherId),
-    retry: false,
-  });
-
-  const handlePrint = useReactToPrint({
-    contentRef: printRef,
-    documentTitle: printDetails?.voucherNumber ? `POS-${printDetails.voucherNumber}` : "POS-Invoice",
-    onAfterPrint: () => {
-      printStartedRef.current = false;
-      setPrintVoucherId(null);
-    },
-    onPrintError: (_location, error) => {
-      printStartedRef.current = false;
-      setPrintVoucherId(null);
-      toast({
-        title: "Print failed",
-        description: error?.message || "The browser could not open the print dialog.",
-        variant: "destructive",
-      });
-    },
-  });
-
-  useEffect(() => {
-    if (!printDetails || printLoading || printStartedRef.current) return;
-    printStartedRef.current = true;
-    const timer = window.setTimeout(() => handlePrint(), 150);
-    return () => window.clearTimeout(timer);
-  }, [handlePrint, printDetails, printLoading]);
-
-  useEffect(() => {
-    if (!printError || !printVoucherId) return;
-    printStartedRef.current = false;
-    setPrintVoucherId(null);
-    toast({
-      title: "Unable to print",
-      description: "The sale details could not be loaded.",
-      variant: "destructive",
-    });
-  }, [printError, printVoucherId, toast]);
-
   useEffect(() => {
     if (!voucherIdParam || vouchers.length === 0 || selectedVoucher) return;
     const id = Number(voucherIdParam);
@@ -250,9 +200,6 @@ export function usePOSDaybookViewState() {
     optionalVoucher,
     pagination,
     periodFilter,
-    printDetails,
-    printRef,
-    printVoucherId,
     recordChanges,
     refetch,
     resetFilters,
@@ -262,7 +209,6 @@ export function usePOSDaybookViewState() {
     setFilter,
     setHiddenRowIds,
     setOptionalVoucher,
-    setPrintVoucherId,
     setSelectedVoucher,
     setTransactionKind,
     setTransactionSearch,

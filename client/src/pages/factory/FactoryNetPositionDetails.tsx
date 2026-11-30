@@ -8,6 +8,7 @@ import { FxHistoryDialog } from "@/components/netposition/FxHistoryDialog";
 import { CollapsibleSection } from "./FactoryNetPositionDetailsCollapsibleSection";
 import { useFactoryNetPositionDetailsState } from "./useFactoryNetPositionDetailsState";
 import { FactoryNetPositionDetailsContent } from "./FactoryNetPositionDetailsContent";
+import { RefSacNetPositionDisclosureCard } from "./RefSacNetPositionDisclosureCard";
 
 export default function FactoryNetPositionDetails() {
   const {
@@ -104,6 +105,8 @@ export default function FactoryNetPositionDetails() {
         valuationMode={valuationMode}
       />
 
+      {data && <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>FX Gain & Loss</Button></div>}
+
       {data?.historyCompleteness === "partial" && (
         <div role="status" className="text-sm text-amber-700 dark:text-amber-300" data-testid="historical-data-warning">
           <p>
@@ -127,6 +130,8 @@ export default function FactoryNetPositionDetails() {
       <div className="text-xs text-muted-foreground -mt-2" data-testid="text-inventory-valuation-mode">
         Stock in Hand valued at {valuationMode === "selling" ? "Selling" : "Cost"} · Balance on Table stays at Cost
       </div>
+
+      <RefSacNetPositionDisclosureCard stock={data?.refSacStock}/>
 
       <Card data-testid="card-formula">
         <CardContent className="pt-5">
@@ -225,17 +230,9 @@ export default function FactoryNetPositionDetails() {
           onOpenChange={(open) => {
             if (!open) setFxHistorySide(null);
           }}
-          side={fxHistorySide}
-          amount={
-            (fxHistorySide === "gain" ? data.forUs.accounts : data.onUs.accounts).find(
-              (a) => a.code === (fxHistorySide === "gain" ? "FX_UNREALIZED_GAIN" : "FX_UNREALIZED_LOSS")
-            )?.value ?? 0
-          }
-          sources={
-            (fxHistorySide === "gain" ? data.forUs.accounts : data.onUs.accounts).find(
-              (a) => a.code === (fxHistorySide === "gain" ? "FX_UNREALIZED_GAIN" : "FX_UNREALIZED_LOSS")
-            )?.breakdown
-          }
+          gain={data.forUs.accounts.find((a) => a.code === "FX_UNREALIZED_GAIN")}
+          loss={data.onUs.accounts.find((a) => a.code === "FX_UNREALIZED_LOSS")}
+          historical={displayAsOf !== companyToday}
           scope="factory"
           companyId={data.companyId}
           asOf={displayAsOf}

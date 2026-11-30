@@ -1,3 +1,10 @@
+import { classifyLegacyHistoricalNetPosition } from "./classifyLegacyHistoricalNetPosition";
+import { erpNetPositionPartyOptions } from "../services/accounting/erpNetPositionPartyOptions";
+import {
+  classifyStandardErpNetPosition,
+  standardNetPositionPartyOptions,
+  usesStandardErpNetPosition,
+} from "../services/accounting/standardNetPosition";
 /**
  * Shared helper: calculate the ERP net position as of a specific date.
  *
@@ -6,18 +13,14 @@
  * per-month sheets.
  */
 
-import { selectErpNetPositionAccounts } from "../services/accounting/erpNetPositionAccountPolicy";
-import { erpNetPositionPartyOptions } from "../services/accounting/erpNetPositionPartyOptions";
 import { db, type RawQueryRow } from "../db";
 import { storage } from "../storage";
 import { sql } from "drizzle-orm";
-import { classifyEquityAccounts, classifyNetPositionAccounts, round2 } from "../netPositionHelper";
-import { readRetailNetPositionStock } from "../services/retail/retailNetPositionStock";
+import { round2 } from "../netPositionHelper";
 import { resolveErpNetPositionStock } from "../services/accounting/erpNetPositionStockSource";
 import { readErpNetPositionOtw } from "../services/accounting/erpNetPositionOtw";
 import { loadNetPositionParties, type NotInLedgerSection } from "../services/accounting/balances/netPositionParties";
 import { toFiniteNumber, toPositiveInteger } from "@shared/typeGuards";
-import { ledgerCarriesStock } from "../services/accounting/perpetualInventory/reportBasis";
 
 /**
  * The two grouped balance projections read below.
@@ -68,7 +71,7 @@ export async function calculateNetPositionAsOf(
   const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
   const companyRow = await storage.getCompanyById(companyId);
   const isSupplierPartner = companyRow?.companyType === "supplier_partner";
-  const partyOptions = erpNetPositionPartyOptions("historical", toDate, isSupplierPartner);
+  const useSharedNetPosition = usesStandardErpNetPosition(companyRow?.companyType);
 
   // Ledger accounts: this company's vouchers on its own accounts (engine rule
   // 4, wave 17 A). They were filtered by the ACCOUNT's company_id, so another
@@ -117,7 +120,12 @@ export async function calculateNetPositionAsOf(
     // Customers, suppliers and employees come from the one balance engine
     // (services/accounting/balances/netPositionParties.ts); supplier-partner
     // companies exclude customers by design.
-    loadNetPositionParties(companyId, partyOptions),
+    loadNetPositionParties(
+      companyId,
+      useSharedNetPosition
+        ? standardNetPositionPartyOptions(toDate, "historical")
+        : erpNetPositionPartyOptions("historical", toDate, isSupplierPartner)
+    ),
   ]);
 
   const accountBalances = new Map<number, { debit: number; credit: number }>();
@@ -130,33 +138,25 @@ export async function calculateNetPositionAsOf(
     }
   }
 
-  // One supplier-inclusion rule (wave 13, owner decision 2), as the live
-  // dashboard: supplier payables count in the posting company.
-
-  const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
-    report: "historical",
-    companyId,
-    isSupplierPartner,
-    customerLedgerIds: parties.customerLedgerIds,
-  });
-  // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
-  const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const retailStock = await readRetailNetPositionStock(
-    companyId,
-    companyRow?.companyType,
-    toDate,
-    accountsForClassify,
-    accountBalances
-  );
-  const classified = classifyNetPositionAccounts(
-    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
-    accountBalances,
-    {
-      includeSupplierTypeAccounts: partyOptions.suppliers,
-      ledgerStockAccounts: ledgerStock,
-    }
-  );
-  const equity = classifyEquityAccounts(companyAccounts, accountBalances);
+  // Legacy SP keeps cash, loans, payable and the HADI transfer receivable; linked customer ledgers stay excluded.
+  const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
+    ? await classifyStandardErpNetPosition({
+        companyId,
+        companyType: companyRow?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        customerLedgerIds: parties.customerLedgerIds,
+        report: "historical",
+      })
+    : await classifyLegacyHistoricalNetPosition({
+        companyId,
+        companyType: companyRow?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        parties,
+      });
 
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;

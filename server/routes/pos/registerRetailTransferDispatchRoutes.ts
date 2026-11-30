@@ -8,6 +8,7 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { MoneyDecimal } from "../../lib/money";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
 import { ensureRetailVariant } from "../../services/retail/retailSaleService";
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "../../services/retail/retailStockLedger";
@@ -29,7 +30,7 @@ const dispatchSchema = z.strictObject({
 const dispatchInput = { query: emptyQuery, body: dispatchSchema } satisfies RequestSchemas;
 
 type TransferMeta = {
-  status?: "otw" | "received";
+  status?: "otw" | "received" | "deleted";
   variantId?: number;
   productName?: string;
   barcode?: string;
@@ -42,6 +43,8 @@ type TransferMeta = {
   sourceUnitCost?: string;
   inTransitValue?: string;
   dispatchedAt?: string;
+  voucherDate?: string;
+  revision?: number;
   receivedAt?: string;
   receivedBy?: string;
   receiveIdempotencyKey?: string;
@@ -74,6 +77,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
           and(
             eq(retailStockOperations.companyId, companyId),
             eq(retailStockOperations.operationType, "transfer_dispatch"),
+            sql`COALESCE(${retailStockOperations.metadata}->>'status', 'otw') <> 'deleted'`,
             requested === "all" ? undefined : sql`(${retailStockOperations.metadata}->>'status') = ${requested}`,
             allowedIds === null
               ? undefined
@@ -157,6 +161,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             if (existing?.operationType !== "transfer_dispatch")
               throw new Error("This operation key belongs to another stock transaction");
             const prior = metadata(existing.metadata ?? {});
+            if (prior.status === "deleted") throw new Error("This transfer was deleted; create a new transfer instead");
             // An idempotent replay may not change the stock move while silently
             // reporting success for the old request.
             if (
@@ -199,6 +204,8 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             sourceUnitCost: String(source.averageCost),
             inTransitValue: inTransitValue.toFixed(2),
             dispatchedAt: new Date().toISOString(),
+            voucherDate: await companyBusinessDate(companyId, tx),
+            revision: 0,
             notes: body.notes ?? null,
           };
           await tx

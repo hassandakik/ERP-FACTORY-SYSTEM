@@ -20,8 +20,10 @@ export type AmountDueRecord = Record<
     periodEnd: string;
     base: number;
     transport: number;
-    absenceDays?: number;
-    absenceDeducted: number;
+    absenceDays: number;
+    presentDays: number;
+    attendanceRecorded: boolean;
+    pendingDeductions: number;
     advanceDeducted: number;
     net: number;
     lastPaidThrough: string | null;
@@ -103,7 +105,6 @@ export function BulkAdvanceWorkerAmountsTable({
               (workers || []).map((w) => {
                 const selected = bulkSelected.has(w.id);
                 const due = amountDue[w.id];
-                const absenceDays = due?.absenceDays ?? 0;
                 return (
                   <TableRow
                     key={w.id}
@@ -147,7 +148,7 @@ export function BulkAdvanceWorkerAmountsTable({
                               ].join(" ")}
                               data-testid={`button-bulk-net-due-${w.id}`}
                             >
-                              {due.net > 0 ? fmtDue(due.net) : "Paid up"}
+                              {due.net !== 0 ? fmtDue(due.net) : "Paid up"}
                               <Info className="h-3 w-3 opacity-50 shrink-0" />
                             </button>
                           </PopoverTrigger>
@@ -170,12 +171,16 @@ export function BulkAdvanceWorkerAmountsTable({
                                   <span className="font-mono">+{fmtDue(due.transport)}</span>
                                 </div>
                               )}
-                              {(due.absenceDeducted ?? 0) > 0 && (
+                              {due.attendanceRecorded && (
+                                <div className="flex justify-between text-xs text-muted-foreground">
+                                  <span>Paid days / absent days</span>
+                                  <span className="font-mono">{due.presentDays} / {due.absenceDays}</span>
+                                </div>
+                              )}
+                              {due.pendingDeductions > 0 && (
                                 <div className="flex justify-between text-rose-600 dark:text-rose-400">
-                                  <span>
-                                    Absences deducted ({absenceDays} {absenceDays === 1 ? "day" : "days"})
-                                  </span>
-                                  <span className="font-mono">−{fmtDue(due.absenceDeducted)}</span>
+                                  <span>Other deductions</span>
+                                  <span className="font-mono">−{fmtDue(due.pendingDeductions)}</span>
                                 </div>
                               )}
                               {due.advanceDeducted > 0 && (
@@ -196,7 +201,7 @@ export function BulkAdvanceWorkerAmountsTable({
                               </div>
                             </div>
                             <p className="text-[11px] text-muted-foreground/50 mt-2 leading-relaxed">
-                              Calendar-day proration · Absences &amp; advances deducted
+                              {due.attendanceRecorded ? "Payroll attendance and deductions" : "Payroll default calculation (no attendance records)"}
                             </p>
                           </PopoverContent>
                         </Popover>

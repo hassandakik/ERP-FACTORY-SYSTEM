@@ -8,8 +8,10 @@ Baseline: `1ad772b2c8169aaf46a9f2878b9e839dedbc8b7c` (27 November 2026).
   cross-file exact or identifier-normalized function clones, their locations,
   domains and risk categories. Identical location sets are listed once; exact
   matches take precedence. Matches are review leads, not confirmed bugs.
-- Generic ERP live, historical and Excel net-position pre-classification calls
-  use `erpNetPositionAccountPolicy.ts`. Account-selection decisions have
+- Live, historical and Excel net-position pre-classification for company types
+  outside the standard path (`standardNetPosition.ts`: ERP, Properties, Retail),
+  such as Supplier Partner, uses `erpNetPositionAccountPolicy.ts` and
+  `erpNetPositionPartyOptions.ts`. Account-selection decisions have
   stable reason codes. This extraction preserves prior selection behavior,
   order, customer-ledger exclusions and company-specific policy differences.
 - The existing authenticated Admin/Owner operational-monitoring GET exposes

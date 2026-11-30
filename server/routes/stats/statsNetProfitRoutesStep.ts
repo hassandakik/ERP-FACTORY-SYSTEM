@@ -1,18 +1,20 @@
 // Extracted from ./statsNetProfitRoutes.ts: a stage of statsNetProfitRoutes.
-import { selectErpNetPositionAccounts } from "../../services/accounting/erpNetPositionAccountPolicy";
+import { classifyLegacyLiveNetPosition } from "./classifyLegacyLiveNetPosition";
 import { erpNetPositionPartyOptions } from "../../services/accounting/erpNetPositionPartyOptions";
+import {
+  classifyStandardErpNetPosition,
+  standardNetPositionPartyOptions,
+  usesStandardErpNetPosition,
+} from "../../services/accounting/standardNetPosition";
 import { db } from "../../db";
 import { exchangeRates } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
-import { classifyEquityAccounts, classifyNetPositionAccounts } from "../../netPositionHelper";
 import { _getCached } from "../../services/shared/ttlCache";
 import { loadNetProfitData } from "./netProfitDataLoad";
 import { getNetPositionCurrencySummary } from "../../services/accounting/netPositionCurrency";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { storage } from "../../storage";
 import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts";
-import { readRetailNetPositionStock } from "../../services/retail/retailNetPositionStock";
-import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
 import { minusMoney, roundCents, toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
 
@@ -88,38 +90,39 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Other SP ledger accounts (OTW, prepaid, intercompany, clearing accounts, etc.) remain excluded unless explicitly part of the formula.
   // For non-SP: exclude sp_stock (inventory table is authoritative) and sp_cost_clearing (double-counts).
   const isSupplierPartner = companyRecord?.companyType === "supplier_partner";
-  const partyOptions = erpNetPositionPartyOptions("live", toDate, isSupplierPartner);
+  const useSharedNetPosition = usesStandardErpNetPosition(companyRecord?.companyType);
   const equityIncludedInNetPosition = isSupplierPartner;
   // Customers, suppliers and employees come from the one balance engine
   // (services/accounting/balances/netPositionParties.ts): effective-date
   // basis, master openings with their side, each line counted once.
   // Supplier-partner companies exclude customers by design. Amounts not in
   // the ledger are reported in `notInLedger`, never in the totals.
-  const parties = await loadNetPositionParties(companyId, partyOptions);
-  const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
-    report: "live",
+  const parties = await loadNetPositionParties(
     companyId,
-    isSupplierPartner,
-    customerLedgerIds: parties.customerLedgerIds,
-  });
-  // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
-  const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const retailStock = await readRetailNetPositionStock(
-    companyId,
-    companyRecord?.companyType,
-    toDate,
-    accountsForClassify,
-    accountBalances
+    useSharedNetPosition
+      ? standardNetPositionPartyOptions(toDate, "live")
+      : erpNetPositionPartyOptions("live", toDate, isSupplierPartner)
   );
-  const classified = classifyNetPositionAccounts(
-    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
-    accountBalances,
-    {
-      includeSupplierTypeAccounts: partyOptions.suppliers,
-      ledgerStockAccounts: ledgerStock,
-    }
-  );
-  const equity = classifyEquityAccounts(companyAccounts, accountBalances);
+  // Ledger accounts a customer owns are left out: the engine rolls them
+  // into the customer line added below.
+  const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
+    ? await classifyStandardErpNetPosition({
+        companyId,
+        companyType: companyRecord?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        customerLedgerIds: parties.customerLedgerIds,
+        report: "live",
+      })
+    : await classifyLegacyLiveNetPosition({
+        companyId,
+        companyType: companyRecord?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        parties,
+      });
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
   const forUsAccounts = classified.forUsAccounts;

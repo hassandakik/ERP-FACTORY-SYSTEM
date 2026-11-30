@@ -342,6 +342,16 @@ describe("Retail customer credit, split tenders and credit-first returns", () =>
   });
 });
 
+/** The session caches its role at company selection, so re-select the company after changing it. */
+async function actAs(role: "Admin" | "Owner") {
+  await pool.query(`UPDATE user_company_roles SET role = $3 WHERE user_id = $1 AND company_id = $2`, [
+    ctx.userId,
+    ctx.companyId,
+    role,
+  ]);
+  expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
+}
+
 describe("Damaged returns and customer-account credit refunds", () => {
   it("refunds a damaged item without restoring stock or reversing COGS", async () => {
     const before = await stock(shirtId, ctx.locationId);
@@ -702,13 +712,11 @@ describe("Retail manual voucher boundary", () => {
     }
   });
 
-  it("keeps automatic Retail journals readable but not editable or deletable", async () => {
+  it("keeps automatic Retail journals readable but not manually editable", async () => {
     expect((await agent.get(`/api/vouchers/${saleVoucherId}`)).status).toBe(200);
     for (const response of [
       await agent.patch(`/api/vouchers/${saleVoucherId}`).send({ description: "edited" }),
       await agent.patch(`/api/vouchers/${saleVoucherId}/journal`).send({}),
-      await agent.delete(`/api/vouchers/${saleVoucherId}`),
-      await agent.post("/api/vouchers/bulk-delete").send({ voucherIds: [saleVoucherId] }),
       await agent.post("/api/voucher-entries").send({ voucherId: saleVoucherId }),
     ]) {
       expect(response.status).toBe(403);
@@ -740,6 +748,229 @@ describe("Retail manual voucher boundary", () => {
     } finally {
       await pool.query(`UPDATE companies SET company_type = 'retail' WHERE id = $1`, [ctx.companyId]);
     }
+  });
+});
+
+describe("Source-aware Retail voucher deletion", () => {
+  // Owners may not delete vouchers or edit Daybook documents (#1754); these are Admin actions.
+  beforeAll(() => actAs("Admin"));
+  afterAll(() => actAs("Owner"));
+
+  it("refuses deleting a sale with existing returns without changing the original voucher", async () => {
+    const { rows } = await pool.query(
+      "SELECT id FROM vouchers WHERE company_id = $1 AND voucher_number LIKE 'RETAIL-SALE-%' ORDER BY id LIMIT 1",
+      [ctx.companyId]
+    );
+    const voucherId = Number(rows[0].id);
+    const deleted = await agent.delete("/api/vouchers/" + voucherId);
+    expect(deleted.status, deleted.text).toBe(409);
+    const intact = await pool.query("SELECT deleted_at FROM vouchers WHERE id = $1", [voucherId]);
+    expect(intact.rows[0].deleted_at).toBeNull();
+  });
+
+  it("cancels the source sale and restores inventory, receivable, cash, revenue and COGS only once", async () => {
+    const originalStock = await stock(capId, ctx.locationId);
+    const accounts = ["RETAIL-CASH", "RETAIL-SALES", "RETAIL-COGS", "RETAIL-INVENTORY"];
+    const originalBalances = await Promise.all(accounts.map(ledgerBalance));
+    const originalReceivable = await customerLedger();
+    const sale = await sell(
+      "rpiw-voucher-delete-sale",
+      [{ variantId: capId, quantity: 1 }],
+      [
+        { method: "cash", amount: 10, tenderedAmount: 10 },
+        { method: "credit", amount: 20 },
+      ]
+    );
+    expect(sale.status, sale.text).toBe(201);
+    const saleId = Number(sale.body.sale.id);
+    const { rows } = await pool.query("SELECT id FROM vouchers WHERE company_id = $1 AND voucher_number = $2", [
+      ctx.companyId,
+      "RETAIL-SALE-" + saleId,
+    ]);
+    const voucherId = Number(rows[0].id);
+    const deleted = await agent.delete("/api/vouchers/" + voucherId);
+    expect(deleted.status, deleted.text).toBe(200);
+    expect(await stock(capId, ctx.locationId)).toEqual(originalStock);
+    expect(await Promise.all(accounts.map(ledgerBalance))).toEqual(originalBalances);
+    expect(await customerLedger()).toBe(originalReceivable);
+    expect(await voucherLines("RETAIL-SALE-" + saleId)).toEqual([]);
+    const canceled = await pool.query("SELECT status FROM retail_pos_sales WHERE id = $1", [saleId]);
+    expect(canceled.rows[0].status).toBe("canceled");
+    const refunds = await refundsOf(saleId);
+    expect(refunds).toHaveLength(2);
+    expect(refunds).toEqual(
+      expect.arrayContaining([
+        { method: "credit", amount: "20.00" },
+        { method: "cash", amount: "10.00" },
+      ])
+    );
+    await agent.delete("/api/vouchers/" + voucherId);
+    expect(await refundsOf(saleId)).toEqual(refunds);
+    expect(await stock(capId, ctx.locationId)).toEqual(originalStock);
+    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
+  });
+
+  it("reverses product stock and the inventory journal from bulk deletion", async () => {
+    const before = await ledgerBalance("RETAIL-INVENTORY");
+    const created = await agent.post("/api/retail/products").send({
+      code: "RPIW-VOUCHER-DELETE",
+      name: "Delete voucher fixture",
+      variants: [
+        { color: "Red", size: "M", cost: 1, sellingPrice: 5, stocks: [{ locationId: ctx.locationId, quantity: 1 }] },
+      ],
+    });
+    expect(created.status, created.text).toBe(201);
+    const productId = Number(created.body.id);
+    const variantId = Number(created.body.variants[0].id);
+    const { rows } = await pool.query(
+      "SELECT id FROM vouchers WHERE company_id = $1 AND description = $2 AND deleted_at IS NULL",
+      [ctx.companyId, "Retail product stock · product " + productId + " · variant " + variantId]
+    );
+    expect(rows).toHaveLength(1);
+    const voucherId = Number(rows[0].id);
+    const deleted = await agent.post("/api/vouchers/bulk-delete").send({ voucherIds: [voucherId] });
+    expect(deleted.status, deleted.text).toBe(200);
+    expect(await stock(variantId, ctx.locationId)).toMatchObject({ q: 0 });
+    expect(await ledgerBalance("RETAIL-INVENTORY")).toBe(before);
+    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
+  });
+});
+
+describe("Retail transfer Daybook documents", () => {
+  // Owners may not delete vouchers or edit Daybook documents (#1754); these are Admin actions.
+  beforeAll(() => actAs("Admin"));
+  afterAll(() => actAs("Owner"));
+
+  it("groups items, opens the transfer, safely edits the stock delta, and refuses stale or excessive edits", async () => {
+    const fromLocationId = ctx.locationId;
+    const toLocationId = ctx.location2Id;
+    const original = await Promise.all([
+      stock(shirtId, fromLocationId),
+      stock(shirtId, toLocationId),
+      stock(capId, fromLocationId),
+      stock(capId, toLocationId),
+    ]);
+    const body = {
+      idempotencyKey: "rpiw-grouped-daybook-transfer",
+      fromLocationId,
+      toLocationId,
+      items: [
+        { variantId: shirtId, quantity: 1 },
+        { variantId: capId, quantity: 1 },
+      ],
+      notes: "Grouped transfer",
+    };
+    const created = await agent.post("/api/pos/retail/transfers").send(body);
+    expect(created.status, created.text).toBe(201);
+    const id = Number(created.body.operationId);
+    expect(id).toBeGreaterThan(0);
+    const url = "/api/daybook/retail-transfers/" + id;
+    const opened = await agent.get(url);
+    expect(opened.status, opened.text).toBe(200);
+    expect(opened.body).toMatchObject({
+      id,
+      voucherNumber: "RETAIL-TRANSFER-" + id,
+      fromLocationId,
+      toLocationId,
+      revision: 0,
+      canEditItems: true,
+      items: expect.arrayContaining([
+        expect.objectContaining({ variantId: shirtId, quantity: 1 }),
+        expect.objectContaining({ variantId: capId, quantity: 1 }),
+      ]),
+    });
+    expect(opened.body.items).toHaveLength(2);
+    const daybook = await agent.get("/api/daybook").query({
+      retailTransfers: "1",
+      startDate: opened.body.voucherDate,
+      endDate: opened.body.voucherDate,
+      voucherType: "Stock Transfer",
+      search: opened.body.voucherNumber,
+      limit: 50,
+    });
+    expect(daybook.status, daybook.text).toBe(200);
+    expect(daybook.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          _type: "voucher",
+          data: expect.objectContaining({ retailTransferId: id, voucherType: "Stock Transfer" }),
+        }),
+      ])
+    );
+    const edited = await agent.patch(url).send({
+      expectedRevision: 0,
+      items: [{ variantId: shirtId, quantity: 2 }],
+      notes: "Corrected",
+    });
+    expect(edited.status, edited.text).toBe(200);
+    expect(edited.body).toMatchObject({
+      revision: 1,
+      notes: "Corrected",
+      items: [expect.objectContaining({ variantId: shirtId, quantity: 2 })],
+    });
+    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
+    expect((await stock(shirtId, toLocationId)).q).toBe(original[1].q + 2);
+    expect((await stock(capId, fromLocationId)).q).toBe(original[2].q);
+    expect((await stock(capId, toLocationId)).q).toBe(original[3].q);
+    const stale = await agent.patch(url).send({
+      expectedRevision: 0,
+      items: [{ variantId: shirtId, quantity: 1 }],
+      notes: "Stale",
+    });
+    expect(stale.status).toBe(409);
+    const impossible = await agent.patch(url).send({
+      expectedRevision: 1,
+      items: [{ variantId: shirtId, quantity: 100000 }],
+      notes: "Insufficient",
+    });
+    expect(impossible.status).toBe(409);
+    const replay = await agent.post("/api/pos/retail/transfers").send(body);
+    expect(replay.status, replay.text).toBe(200);
+    expect(replay.body).toMatchObject({ replayed: true, operationId: id });
+    expect((await agent.get(url)).body).toMatchObject({ revision: 1, notes: "Corrected" });
+    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
+    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
+
+    const staleDelete = await agent.delete(url).send({ expectedRevision: 0 });
+    expect(staleDelete.status).toBe(409);
+    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
+    const removed = await agent.delete(url).send({ expectedRevision: 1 });
+    expect(removed.status, removed.text).toBe(200);
+    expect(removed.body).toMatchObject({ deleted: true, replayed: false, operationId: id });
+    const quantities = async () =>
+      Promise.all([
+        stock(shirtId, fromLocationId),
+        stock(shirtId, toLocationId),
+        stock(capId, fromLocationId),
+        stock(capId, toLocationId),
+      ]).then((rows) => rows.map((row) => row.q));
+    expect(await quantities()).toEqual(original.map((row) => row.q));
+    expect((await agent.get(url)).status).toBe(404);
+    expect(
+      (
+        await agent.patch(url).send({
+          expectedRevision: 2,
+          items: [{ variantId: shirtId, quantity: 1 }],
+          notes: "Deleted",
+        })
+      ).status
+    ).toBe(409);
+    const deletedAgain = await agent.delete(url).send({ expectedRevision: 1 });
+    expect(deletedAgain.status, deletedAgain.text).toBe(200);
+    expect(deletedAgain.body).toMatchObject({ deleted: true, replayed: true });
+    expect(await quantities()).toEqual(original.map((row) => row.q));
+    expect((await agent.post("/api/pos/retail/transfers").send(body)).status).toBe(409);
+    const listedAgain = await agent.get("/api/daybook").query({
+      retailTransfers: "1",
+      startDate: opened.body.voucherDate,
+      endDate: opened.body.voucherDate,
+      voucherType: "Stock Transfer",
+      search: opened.body.voucherNumber,
+      limit: 50,
+    });
+    expect(listedAgain.status, listedAgain.text).toBe(200);
+    expect(listedAgain.body.items).toEqual([]);
+    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
   });
 });
 

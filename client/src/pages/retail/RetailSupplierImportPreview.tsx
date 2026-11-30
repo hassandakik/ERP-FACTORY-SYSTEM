@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import { AlertTriangle, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Location } from "./retailInventoryTypes";
-import type { matchRetailSupplierImages } from "./retailSupplierImageZip";
 import type { RetailSupplierImportRow, summarizeRetailSupplierImport } from "./retailSupplierImportDraft";
 import { catalogLabels, type CatalogPreview, type SupplierOption } from "./retailSupplierImportTypes";
 
@@ -11,50 +10,38 @@ interface RetailSupplierImportPreviewProps {
   rows: RetailSupplierImportRow[];
   summary: ReturnType<typeof summarizeRetailSupplierImport>;
   currency: string;
-  imageMatches: ReturnType<typeof matchRetailSupplierImages>;
-  imageMatchedCount: number;
-  imageIssueCount: number;
   catalogPreview: CatalogPreview | undefined;
   catalogChecking: boolean;
   catalogFailed: boolean;
   onRecheckCatalog: () => void;
   knownSupplier: SupplierOption | undefined;
   knownLocation: Location | undefined;
-  invoiceReference: string;
   invoiceDate: string;
   purchaseRecorded: boolean;
   showProblemsOnly: boolean;
   onToggleProblemsOnly: () => void;
-  photoPreviewUrls: Map<number, string>;
-  readyForPosting: boolean;
 }
 
 /**
  * Validation summary, catalog reconciliation counts and the first-100-rows
  * preview table of the supplier stock import (split out of
  * RetailSupplierImportDialog.tsx). Purely presentational: the dialog owns the
- * rows, the image matches and the catalog preview query.
+ * rows, the catalog preview query.
  */
 export function RetailSupplierImportPreview({
   rows,
   summary,
   currency,
-  imageMatches,
-  imageMatchedCount,
-  imageIssueCount,
   catalogPreview,
   catalogChecking,
   catalogFailed,
   onRecheckCatalog,
   knownSupplier,
   knownLocation,
-  invoiceReference,
   invoiceDate,
   purchaseRecorded,
   showProblemsOnly,
   onToggleProblemsOnly,
-  photoPreviewUrls,
-  readyForPosting,
 }: RetailSupplierImportPreviewProps) {
   const catalogByRow = useMemo(
     () => new Map((catalogPreview?.decisions ?? []).map((decision) => [decision.rowNumber, decision])),
@@ -70,7 +57,6 @@ export function RetailSupplierImportPreview({
         .map((row) => {
           const issues = [
             ...row.errors,
-            ...(imageMatches.get(row.rowNumber)?.errors ?? []),
             ...(catalogByRow.get(row.rowNumber)?.status === "conflict"
               ? (catalogByRow.get(row.rowNumber)?.messages ?? [])
               : []),
@@ -78,7 +64,7 @@ export function RetailSupplierImportPreview({
           return { row, issues };
         })
         .filter((entry) => entry.issues.length > 0),
-    [rows, imageMatches, catalogByRow]
+    [rows, catalogByRow]
   );
   const previewRows = showProblemsOnly ? issueRows.map((entry) => entry.row) : rows;
 
@@ -119,11 +105,10 @@ export function RetailSupplierImportPreview({
             {summary.invalidRows} invalid lines
           </span>
         )}
-        <span className="rounded-md border px-2 py-1">{imageMatchedCount} images matched</span>
-        {imageIssueCount > 0 && (
-          <span className="text-destructive">{imageIssueCount} rows missing/invalid pictures</span>
-        )}
       </div>
+      {rows.some((row) => row.mainImage || row.extraImages.length > 0) && (
+        <p className="text-xs text-muted-foreground">Image columns in this spreadsheet are ignored.</p>
+      )}
       {catalogChecking && (
         <p className="text-xs text-muted-foreground">
           Checking product / variant identities against this company's catalog…
@@ -155,7 +140,7 @@ export function RetailSupplierImportPreview({
       )}
       <p className="text-xs text-muted-foreground">
         Supplier: {knownSupplier?.legalName || knownSupplier?.name || "not selected"} · Location:{" "}
-        {knownLocation?.name || "not selected"} · Reference: {invoiceReference || "not provided"} · Date:{" "}
+        {knownLocation?.name || "not selected"} · Date:{" "}
         {invoiceDate || "not selected"}.
         {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
       </p>
@@ -176,7 +161,6 @@ export function RetailSupplierImportPreview({
             <tr>
               {[
                 "Row",
-                "Picture",
                 "Item / Brand",
                 "Category",
                 "Variant",
@@ -196,20 +180,6 @@ export function RetailSupplierImportPreview({
             {previewRows.slice(0, 100).map((row) => (
               <tr key={row.rowNumber} className="border-t align-top">
                 <td className="px-2 py-2">{row.rowNumber}</td>
-                <td className="px-2 py-2">
-                  {photoPreviewUrls.get(row.rowNumber) ? (
-                    <img
-                      src={photoPreviewUrls.get(row.rowNumber)}
-                      alt={row.name}
-                      className="h-12 w-12 rounded border object-contain"
-                    />
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                  <span className="whitespace-nowrap text-muted-foreground">
-                    {imageMatches.get(row.rowNumber)?.files.length ?? 0} image(s)
-                  </span>
-                </td>
                 <td className="px-2 py-2">
                   <strong>{row.name || "—"}</strong>
                   <div>{row.brand}</div>
@@ -237,12 +207,10 @@ export function RetailSupplierImportPreview({
                 </td>
                 <td className="px-2 py-2">
                   {row.errors.length ||
-                  imageMatches.get(row.rowNumber)?.errors.length ||
                   catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
                     <span className="text-destructive">
                       {[
                         ...row.errors,
-                        ...(imageMatches.get(row.rowNumber)?.errors ?? []),
                         ...(catalogByRow.get(row.rowNumber)?.status === "conflict"
                           ? (catalogByRow.get(row.rowNumber)?.messages ?? [])
                           : []),
@@ -273,11 +241,6 @@ export function RetailSupplierImportPreview({
           checked. Download errors for the complete list.
         </p>
       )}
-      <p className="text-xs text-muted-foreground">
-        {readyForPosting
-          ? "Ready to receive the purchase and credit the selected supplier. Verify invoice-currency costs and USD retail selling prices before confirming."
-          : "Select a supplier and receiving location, and resolve any required reference, spreadsheet, image, rate or catalog issues before posting."}
-      </p>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useLocation, useRoute } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
-import { queryClient } from "@/lib/queryClient";
+import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useRef, useState } from "react";
 import type { OrderDetail } from "./types";
 
@@ -69,6 +69,32 @@ export function useFactoryInvoiceDetailState() {
     refetchOnWindowFocus: false,
   });
 
+  const invalidateChargeQueries = () => {
+    void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+    void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/daybook") });
+    invalidateCustomerBalances(order?.customerId);
+  };
+
+  const deleteChargeMutation = useMutation({
+    mutationFn: async (chargeId: number) => {
+      assertCanChange();
+      if (!orderId) throw new Error("Invoice not found");
+      const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
+      if (!res.ok) throw new Error((await res.json()).message || "Failed to delete charge");
+      return res.json();
+    },
+    onSuccess: (_, chargeId) => {
+      invalidateChargeQueries();
+      if (editingChargeAmount === chargeId) {
+        setEditingChargeAmount(null);
+        setChargeAmountInput("");
+      }
+      if (editingChargeLedger === chargeId) setEditingChargeLedger(null);
+      toast({ title: "Charge deleted", description: "Invoice totals and accounting updated." });
+    },
+    onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+  });
+
   const updateChargeLedgerMutation = useMutation({
     mutationFn: async ({ chargeId, ledgerAccountId }: { chargeId: number; ledgerAccountId: number | null }) => {
       assertCanChange();
@@ -79,7 +105,7 @@ export function useFactoryInvoiceDetailState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      invalidateChargeQueries();
       setEditingChargeLedger(null);
       toast({ title: "Ledger account updated" });
     },
@@ -109,7 +135,7 @@ export function useFactoryInvoiceDetailState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      invalidateChargeQueries();
       setShowAddCharge(false);
       setNewChargeName("");
       setNewChargeAmount("");
@@ -132,7 +158,7 @@ export function useFactoryInvoiceDetailState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      invalidateChargeQueries();
       toast({ title: data.linked > 0 ? "Ledger entries created" : "Nothing to relink", description: data.message });
     },
     onError: (e: Error) => toast({ title: "Linking failed", description: e.message, variant: "destructive" }),
@@ -148,7 +174,7 @@ export function useFactoryInvoiceDetailState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      invalidateChargeQueries();
       setEditingChargeAmount(null);
       setChargeAmountInput("");
       toast({ title: "Charge amount updated" });
@@ -222,6 +248,7 @@ export function useFactoryInvoiceDetailState() {
     baleRefArticle,
     chargeAmountInput,
     deleteDialogOpen,
+    deleteChargeMutation,
     dispatchBatch,
     editValue,
     editingArticleCode,

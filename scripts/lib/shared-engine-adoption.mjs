@@ -9,6 +9,11 @@ const genericReports = [
   "server/routes/stats/computeNetPositionFigures.ts",
   "server/routes/stats/statsNetProfitRoutesStep.ts",
 ];
+const legacyClassifiers = [
+  "server/helpers/classifyLegacyHistoricalNetPosition.ts",
+  "server/routes/stats/classifyLegacyExcelNetPosition.ts",
+  "server/routes/stats/classifyLegacyLiveNetPosition.ts",
+];
 const stockReports = [
   "server/helpers/calculateNetPositionAsOf.ts",
   "server/routes/stats/computeNetPositionFigures.ts",
@@ -35,7 +40,7 @@ export const canonicalEngines = [
     required: [accounting + "voucherCorrectionHelpers.ts", accounting + "voucherReversal.ts"],
   },
   { key: "account-classification", file: accounting + "accountClassification.ts" },
-  { key: "net-position-account-policy", file: accounting + "erpNetPositionAccountPolicy.ts", required: genericReports },
+  { key: "net-position-account-policy", file: accounting + "erpNetPositionAccountPolicy.ts", required: legacyClassifiers },
   { key: "net-position-party-options", file: accounting + "erpNetPositionPartyOptions.ts", required: genericReports },
   { key: "net-position-stock", file: accounting + "erpNetPositionStockSource.ts", required: stockReports },
   { key: "net-position-otw", file: accounting + "erpNetPositionOtw.ts", required: otwReports },

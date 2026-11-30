@@ -86,7 +86,7 @@ export async function computeRentalOutstanding(
         and(
           inArray(propertyPayments.contractId, contractIds),
           isNotNull(propertyPayments.ledgerRowId),
-          eq(propertyPayments.postingStatus, "POSTED"),
+          sql`${propertyPayments.postingStatus} IN ('POSTED','HISTORICAL')`,
           lte(propertyPayments.paymentDate, asOf)
         )
       )

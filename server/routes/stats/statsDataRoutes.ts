@@ -3,6 +3,8 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { subtractInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
 import { db } from "../../db";
+import { loadRetailSalesReportRows } from "./retailSalesReportSource";
+import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
 import { companyStockValue } from "../../services/inventory/stockValuation";
 import { isPerpetualInventoryActive } from "../../services/accounting/perpetualInventory/cutover";
 import { describeInventoryCostBridge } from "../../services/accounting/costBridgeInterpretation";
@@ -231,6 +233,18 @@ export function registerStatsDataRoutes(app: Express) {
           stockGroupName,
         });
 
+        const retailRows = await runWithDatabaseScopeRuntimeContext(
+          createTenantDatabaseScope(companyId, companyIds, "authorized-companies"),
+          () => loadRetailSalesReportRows(companyId, { startDate, endDate, locationId, stockItemId, stockGroupName })
+        );
+        for (const item of retailRows) {
+          allSalesData.push({
+            ...item,
+            companyId,
+            companyCode: company?.code || "",
+            companyName: company?.name || "Unknown",
+          });
+        }
         for (const item of salesData) {
           allSalesData.push({
             ...enhanceSalesReportItem(item),

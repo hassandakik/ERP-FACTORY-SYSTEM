@@ -1,4 +1,5 @@
 import { useReactToPrint } from "react-to-print";
+import { openPosReceiptPdf } from "../utils/openPosReceiptPdf";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
 import { columnsFromOperationalRows, exportOperationalWorkbook } from "@/lib/operationalExcelExport";
 import type { SaleRow, APIInventoryItem, Location } from "../pos-components/posTypes";
@@ -38,9 +39,7 @@ export function usePosInvoiceActions({
     }
     // Open synchronously in the click handler to avoid popup blockers. The
     // browser PDF viewer supplies the Print button and prints identical artwork.
-    const pdfUrl = `/api/pos/invoice/${encodeURIComponent(String(voucherId))}/pdf`;
-    const printWindow = window.open(pdfUrl, "_blank", "noopener,noreferrer");
-    if (!printWindow) {
+    if (!openPosReceiptPdf(Number(voucherId))) {
       toast({
         title: "Pop-up blocked",
         description: "Allow pop-ups to open the invoice PDF and print it.",

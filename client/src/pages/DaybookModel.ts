@@ -1,5 +1,5 @@
 // Extracted from ./Daybook.tsx: state, queries and handlers for Daybook.
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
@@ -29,7 +29,14 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
   const displayedRows = useMemo(() => visibleRows.slice(0, f.daybookRowLimit), [visibleRows, f.daybookRowLimit]);
   const linkedVoucherIds = useDaybookLinkedVoucherIds(f.selectedCompany?.id, displayedRows);
 
+  const [retailTransfer, setRetailTransfer] = useState<{ id: number; companyId: number; editing: boolean; canEdit: boolean } | null>(null);
+  const canEditTransfer = f.recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
+  const openRetailTransfer = (v: Voucher, editing: boolean) => {
+    if (!v.retailTransferId || !f.selectedCompany?.id) return;
+    setRetailTransfer({ id: v.retailTransferId, companyId: f.selectedCompany.id, editing, canEdit: canEditTransfer });
+  };
   const canEdit = (v: Voucher) =>
+    (!v.retailTransferId || canEditTransfer) &&
     f.recordChanges.allowed &&
     v.voucherType !== "Purchase" &&
     user?.role !== "POS" &&
@@ -38,12 +45,15 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
   const canDelete = () =>
     f.recordChanges.allowed && !!(user?.role === "Developer" || user?.role === "Admin" || user?.canDeleteRecords);
   const handleView = (v: Voucher) => {
+    if (v.retailTransferId) return openRetailTransfer(v, false);
     f.setSelectedVoucher(v);
     f.setViewProfitFilter("all");
     f.setViewDialogOpen(true);
   };
-  const handleEdit = (v: Voucher) =>
+  const handleEdit = (v: Voucher) => {
+    if (v.retailTransferId) return openRetailTransfer(v, true);
     openDaybookVoucherEditor(v, { vouchersBase: f.vouchersBase, navigate: f.navigate, toast: f.toast });
+  };
 
   const deleteMutation = useDaybookDeleteMutation({
     recordChanges: f.recordChanges,
@@ -98,6 +108,8 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
   };
 
   return {
+    retailTransfer: retailTransfer?.companyId === f.selectedCompany?.id ? retailTransfer : null,
+    closeRetailTransfer: () => setRetailTransfer(null),
     recordChanges: f.recordChanges,
     routineAccountingViewFiltered: f.routineAccountingViewFiltered,
     vouchersBase: f.vouchersBase,

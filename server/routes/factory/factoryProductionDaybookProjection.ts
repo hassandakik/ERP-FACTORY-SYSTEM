@@ -1,4 +1,8 @@
-import { productionBaleDateSql, productionBaleEligibleSql } from "../../services/factory/productionBaleScope";
+import {
+  productionBaleDateSql,
+  productionBaleEligibleSql,
+  productionBalePriceSql,
+} from "../../services/factory/productionBaleScope";
 
 interface ProductionDaybookScope {
   companyParam: string;
@@ -55,7 +59,7 @@ export function buildProductionDaybookCtes({
         COALESCE(p.article_code, b.article_code) AS article_code,
         b.weight_kg, b.status, b.finalized_by,
         COALESCE(w.full_name, b.worker_name) AS worker_name,
-        b.created_at, b.erp_location_id, COALESCE(p.production_price, 0) AS price
+        b.created_at, b.erp_location_id, ${productionBalePriceSql("b", "p")} AS price
       FROM factory_bales b
       LEFT JOIN factory_bale_products p ON p.id = b.product_id AND p.company_id = b.company_id
       LEFT JOIN factory_workers w ON w.id = b.finalized_by AND w.company_id = b.company_id

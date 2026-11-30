@@ -1,11 +1,11 @@
 // Extracted from ./useRetailPOSState.ts
 import { useState } from "react";
+import { useRetailCartState } from "./useRetailCartState";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLocation as useLocationContext } from "@/contexts/LocationContext";
 import { useToast } from "@/hooks/use-toast";
-import type { RetailShift } from "./RetailShiftPanel";
 import type { RetailCustomerSummary } from "./retailWave2Types";
-import { type CartLine, type RetailPaymentDraft, type RetailSale, type ScanOutcome } from "./retailPosTypes";
+import { type CartLine, type RetailSale, type ScanOutcome } from "./retailPosTypes";
 
 export function useRetailPOSLocalState() {
   const { selectedCompany } = useCompany();
@@ -13,21 +13,14 @@ export function useRetailPOSLocalState() {
   const { toast } = useToast();
   const [scanText, setScanText] = useState("");
   const [search, setSearch] = useState("");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const { cart, setCart, addCartItem } = useRetailCartState();
   const [notes, setNotes] = useState("");
   const [lastScan, setLastScan] = useState<ScanOutcome | null>(null);
   const [lastSale, setLastSale] = useState<RetailSale | null>(null);
   const [exchangeSale, setExchangeSale] = useState<RetailSale | null>(null);
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
-  const [currentShift, setCurrentShift] = useState<RetailShift | null>(null);
-  const [payments, setPayments] = useState<RetailPaymentDraft[]>([{ method: "cash", amount: 0, tenderedAmount: null }]);
+  const [settlementAccount, setSettlementAccount] = useState("");
   const [customer, setCustomer] = useState<RetailCustomerSummary | null>(null);
-  const [orderDiscount, setOrderDiscount] = useState<{
-    type: "none" | "percent" | "fixed";
-    value: number;
-    reason: string;
-  }>({ type: "none", value: 0, reason: "" });
-  const [orderDiscountOpen, setOrderDiscountOpen] = useState(false);
   const [adjustLine, setAdjustLine] = useState<CartLine | null>(null);
   const [approvalToken, setApprovalToken] = useState<string | null>(null);
   const [approvalRequest, setApprovalRequest] = useState<{
@@ -47,6 +40,7 @@ export function useRetailPOSLocalState() {
     setSearch,
     cart,
     setCart,
+    addCartItem,
     notes,
     setNotes,
     lastScan,
@@ -57,16 +51,10 @@ export function useRetailPOSLocalState() {
     setExchangeSale,
     returnDialogOpen,
     setReturnDialogOpen,
-    currentShift,
-    setCurrentShift,
-    payments,
-    setPayments,
+    settlementAccount,
+    setSettlementAccount,
     customer,
     setCustomer,
-    orderDiscount,
-    setOrderDiscount,
-    orderDiscountOpen,
-    setOrderDiscountOpen,
     adjustLine,
     setAdjustLine,
     approvalToken,

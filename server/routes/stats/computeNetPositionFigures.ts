@@ -1,14 +1,16 @@
 // Extracted from ./buildNetPositionExcel.ts
-import { selectErpNetPositionAccounts } from "../../services/accounting/erpNetPositionAccountPolicy";
+import { classifyLegacyExcelNetPosition } from "./classifyLegacyExcelNetPosition";
 import { erpNetPositionPartyOptions } from "../../services/accounting/erpNetPositionPartyOptions";
+import {
+  classifyStandardErpNetPosition,
+  standardNetPositionPartyOptions,
+  usesStandardErpNetPosition,
+} from "../../services/accounting/standardNetPosition";
 import type { Request, Response } from "express";
 import { pool } from "../../db";
 import { storage } from "../../storage";
 import { sumMoney } from "../../lib/money";
-import { classifyEquityAccounts, classifyNetPositionAccounts } from "../../netPositionHelper";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
-import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
-import { readRetailNetPositionStock } from "../../services/retail/retailNetPositionStock";
 import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPositionStockSource";
 import { readErpNetPositionOtw } from "../../services/accounting/erpNetPositionOtw";
 
@@ -86,35 +88,34 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // count in the posting company; the global parentCompanyId setting no longer gates them.
   // SP formula: Cash + Customer A/R + Stock (inventory) → What We Have; sp_payable and Loan/Loans → What We Owe.
   const isSupplierPartner = company?.companyType === "supplier_partner";
-  const partyOptions = erpNetPositionPartyOptions("excel", toDate, isSupplierPartner);
+  const useSharedNetPosition = usesStandardErpNetPosition(company?.companyType);
   // Customers, suppliers and employees from the one balance engine (as the
   // live /api/stats/net-profit); supplier-partner companies exclude
   // customers by design. Amounts not in the ledger are listed separately.
-  const parties = await loadNetPositionParties(companyId, partyOptions);
-  const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
-    report: "excel",
+  const parties = await loadNetPositionParties(
     companyId,
-    isSupplierPartner,
-    customerLedgerIds: parties.customerLedgerIds,
-  });
-  // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
-  const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
-  const retailStock = await readRetailNetPositionStock(
-    companyId,
-    company?.companyType,
-    toDate,
-    accountsForClassify,
-    accountBalances
+    useSharedNetPosition
+      ? standardNetPositionPartyOptions(toDate, "excel")
+      : erpNetPositionPartyOptions("excel", toDate, isSupplierPartner)
   );
-  const classified = classifyNetPositionAccounts(
-    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
-    accountBalances,
-    {
-      includeSupplierTypeAccounts: partyOptions.suppliers,
-      ledgerStockAccounts: ledgerStock,
-    }
-  );
-  const equity = classifyEquityAccounts(companyAccounts, accountBalances);
+  const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
+    ? await classifyStandardErpNetPosition({
+        companyId,
+        companyType: company?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        customerLedgerIds: parties.customerLedgerIds,
+        report: "excel",
+      })
+    : await classifyLegacyExcelNetPosition({
+        companyId,
+        companyType: company?.companyType,
+        toDate,
+        companyAccounts,
+        accountBalances,
+        parties,
+      });
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
   const forUsAccounts = [...classified.forUsAccounts];

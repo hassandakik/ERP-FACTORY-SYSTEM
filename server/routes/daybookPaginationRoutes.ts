@@ -29,6 +29,9 @@ import {
   wantsContinuousChunk,
 } from "./daybookPaginationRoutesHelpers";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
+import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
+import { hasCostCenterErpPageAccess } from "../middleware/costCenterErpPageAccess";
 
 export function registerDaybookPaginationRoutes(app: Express): void {
   app.get("/api/daybook", requireAuth, async (req: Request, res: Response) => {
@@ -74,7 +77,9 @@ export function registerDaybookPaginationRoutes(app: Express): void {
 
       const voucherType = typeof req.query.voucherType === "string" ? req.query.voucherType.trim() : "";
       if (voucherType && voucherType !== "all") {
-        voucherConditions.push(`v.voucher_type = ${bind(voucherType)}`);
+        if (voucherType === "Stock Transfer" || voucherType === "StockTransfer") {
+          voucherConditions.push("v.voucher_type IN ('Stock Transfer', 'StockTransfer', 'Transfer')");
+        } else voucherConditions.push(`v.voucher_type = ${bind(voucherType)}`);
       }
 
       const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";
@@ -106,7 +111,27 @@ export function registerDaybookPaginationRoutes(app: Express): void {
         voucherConditions.push(`v.total_amount::numeric <= ${bind(maxAmount)}`);
       }
 
-      const isPos = req.session.currentRole === "POS";
+      const retailDocuments = req.query.retailTransfers === "1";
+      const current = retailDocuments ? await getActiveCompanyPermissionContext(req) : null;
+      const isPos = (current?.role ?? req.session.currentRole) === "POS";
+      const ccRaw = req.query.costCenterId;
+      if (ccRaw !== undefined && ccRaw !== "all") {
+        const context = current ?? (await getActiveCompanyPermissionContext(req));
+        if (
+          !["Admin", "Owner", "Developer", "Manager"].includes(context.role) ||
+          !(await hasCostCenterErpPageAccess(context.companyId, context.userId, context.role))
+        ) {
+          return res.status(403).json({ message: "Cost center access required" });
+        }
+        const ccId = Number(ccRaw);
+        if (typeof ccRaw !== "string" || !Number.isSafeInteger(ccId) || ccId < 1) {
+          return res.status(400).json({ message: "Invalid cost center filter" });
+        }
+        voucherConditions.push(`EXISTS (SELECT 1 FROM voucher_entries ve_cc
+          JOIN cost_center_allocations cca ON cca.voucher_entry_id = ve_cc.id
+          WHERE ve_cc.voucher_id = v.id AND cca.company_id = $1 AND cca.cost_center_id = ${bind(ccId)})`);
+      }
+      if (retailDocuments) offloadConditions.push("FALSE");
       let locationIds: number[] = [];
       if (isPos && req.user?.id) {
         const assignedLocations = await db
@@ -122,7 +147,11 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       const hideStockTransferAmountsParam = bind(isPos);
       const direction = req.query.sortOrder === "asc" ? "ASC" : "DESC";
 
-      const baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam);
+      const retailCte =
+        retailDocuments && current && !isPos && (ccRaw === undefined || ccRaw === "all")
+          ? retailTransferDaybookCteForUser(voucherConditions, current, bind)
+          : undefined;
+      const baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte);
 
       if (wantsContinuousChunk(req)) {
         const limit = Math.min(
@@ -131,6 +160,10 @@ export function registerDaybookPaginationRoutes(app: Express): void {
         );
         const scope = continuousCursorScope("erp-daybook", {
           companyId,
+          retailDocuments,
+          costCenterId: typeof ccRaw === "string" ? ccRaw : null,
+          transferUser: current?.userId ?? null,
+          transferRole: current?.role ?? null,
           startDate,
           endDate,
           voucherType,

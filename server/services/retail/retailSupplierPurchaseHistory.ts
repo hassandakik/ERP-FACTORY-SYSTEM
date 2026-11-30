@@ -1,9 +1,11 @@
 import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
-import { locations, retailProductVariants, retailStockMovements, retailStockOperations, storedFiles } from "@shared/schema";
+import { locations, retailProductVariants, retailVariantInventory, retailStockMovements, retailStockOperations, storedFiles } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db } from "../../db";
+import type { RetailReceiptFilters } from "./retailReceiptFilters";
 
-export interface RetailSupplierPurchaseHistoryFilter {
+export interface RetailSupplierPurchaseHistoryFilter extends RetailReceiptFilters {
+  locationId?: number;
   supplierId?: number;
   query?: string;
   limit?: number;
@@ -13,6 +15,8 @@ export interface RetailSupplierPurchaseHistoryFilter {
 export interface RetailSupplierPurchaseListEntry {
   operationId: number;
   invoiceReference: string;
+  sackCode: string | null;
+  sackReference: string | null;
   deliveryReference: string | null;
   partialReceipt: boolean;
   invoiceDate: string;
@@ -92,9 +96,14 @@ export async function listRetailSupplierPurchases(companyId: number, filter: Ret
   if (filter.supplierId) {
     terms.push(sql`${retailStockOperations.metadata}->>'supplierId' = ${String(filter.supplierId)}`);
   }
+  if (filter.locationId) terms.push(sql`${retailStockOperations.metadata}->>'locationId' = ${String(filter.locationId)}`);
+  if (filter.receivedFrom) terms.push(sql`${retailStockOperations.metadata}->>'invoiceDate' >= ${filter.receivedFrom}`);
+  if (filter.receivedTo) terms.push(sql`${retailStockOperations.metadata}->>'invoiceDate' <= ${filter.receivedTo}`);
+  if (filter.sack) terms.push(sql`(lower(${retailStockOperations.metadata}->>'sackCode') = ${filter.sack.toLowerCase()} OR lower(${retailStockOperations.metadata}->>'sackReference') = ${filter.sack.toLowerCase()})`);
   if (filter.query?.trim()) {
     const text = filter.query.trim().slice(0, 100).replace(/[\\%_]/g, "\\$&");
-    terms.push(ilike(retailStockOperations.referenceId, `%${text}%`));
+    const pattern = `%${text}%`;
+    terms.push(sql`(${ilike(retailStockOperations.referenceId, pattern)} OR ${retailStockOperations.metadata}->>'sackCode' ILIKE ${pattern} OR ${retailStockOperations.metadata}->>'sackReference' ILIKE ${pattern})`);
   }
   const batches = await db.select({
     id: retailStockOperations.id,
@@ -132,6 +141,8 @@ export async function listRetailSupplierPurchases(companyId: number, filter: Ret
     return {
       operationId: op.id,
       invoiceReference: String(data.invoiceReference ?? op.referenceId ?? ""),
+      sackCode: typeof data.sackCode === "string" ? data.sackCode : null,
+      sackReference: typeof data.sackReference === "string" ? data.sackReference : null,
       deliveryReference: typeof data.deliveryReference === "string" && data.deliveryReference ? data.deliveryReference : null,
       partialReceipt: data.partialReceipt === true,
       invoiceDate: String(data.invoiceDate ?? ""),
@@ -167,6 +178,7 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
   if (!op) return null;
   const data = metadata(op);
   const items = savedRetailSupplierPurchaseItems(data);
+  const removedItems = savedRetailSupplierPurchaseItems({ items: data.removedItems });
   const fileId = numericId(data.invoiceFileId);
   const [invoiceFile] = fileId ? await db.select({
     id: storedFiles.id, fileName: storedFiles.fileName,
@@ -181,6 +193,14 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     eq(retailProductVariants.companyId, companyId),
     inArray(retailProductVariants.id, variantIds),
   )) : [];
+  const stockRows = variantIds.length ? await db.select({
+    variantId: retailVariantInventory.variantId,
+    quantity: sql<string>`sum(${retailVariantInventory.quantity})`,
+  }).from(retailVariantInventory).where(and(
+    eq(retailVariantInventory.companyId, companyId),
+    inArray(retailVariantInventory.variantId, variantIds),
+  )).groupBy(retailVariantInventory.variantId) : [];
+  const currentStock = new Map(stockRows.map((stock) => [stock.variantId, Number(stock.quantity)]));
   const currentBarcodes = new Map(existingVariants.map(variant => [variant.id, variant.barcode]));
   const barcodesMatch = items.every(item => currentBarcodes.get(item.variantId) === item.barcode);
   const movements = await db.select({
@@ -188,18 +208,23 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     variantId: retailStockMovements.variantId,
     quantityDelta: retailStockMovements.quantityDelta,
     barcode: sql<string>`${retailStockMovements.metadata}->>'barcode'`,
+    removedBy: sql<string | null>`${retailStockMovements.metadata}->>'removedFromPurchaseByOperationId'`,
   }).from(retailStockMovements).where(and(
     eq(retailStockMovements.companyId, companyId),
     eq(retailStockMovements.referenceType, "supplier_purchase"),
     eq(retailStockMovements.referenceId, String(op.id)),
   ));
   const movementByRow = new Map(movements.map(row => [row.eventKey, row]));
-  const movementsMatch = items.every(item => {
+  const allReceiptItems = [...items, ...removedItems];
+  const removedRows = new Set(removedItems.map(item => item.rowNumber));
+  const movementsMatch = new Set(allReceiptItems.map(item => item.rowNumber)).size === allReceiptItems.length
+    && allReceiptItems.every(item => {
     const matched = movementByRow.get(`supplier-purchase:${op.id}:${item.rowNumber}`);
     return matched && matched.variantId === item.variantId &&
       Number(matched.quantityDelta) === item.quantity &&
-      (matched.barcode == null || matched.barcode === item.barcode);
-  }) && movements.length === items.length;
+      (matched.barcode == null || matched.barcode === item.barcode) &&
+      (removedRows.has(item.rowNumber) ? numericId(matched.removedBy) > 0 : matched.removedBy == null);
+  }) && movements.length === allReceiptItems.length;
   const supplierId = numericId(data.supplierId);
   const locationId = numericId(data.locationId);
   const [[supplier], [location]] = await Promise.all([
@@ -211,6 +236,8 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
   return {
     operationId: op.id,
     invoiceReference: String(data.invoiceReference ?? op.referenceId ?? ""),
+      sackCode: typeof data.sackCode === "string" ? data.sackCode : null,
+      sackReference: typeof data.sackReference === "string" ? data.sackReference : null,
     deliveryReference: typeof data.deliveryReference === "string" && data.deliveryReference ? data.deliveryReference : null,
     partialReceipt: data.partialReceipt === true,
     invoiceDate: String(data.invoiceDate ?? ""),
@@ -223,7 +250,7 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     purchaseTotal: String(data.purchaseTotal ?? "0"),
     baseTotal: String(data.baseTotal ?? "0"),
     voucherId: numericId(data.voucherId),
-    items,
+    items: items.map((item) => ({ ...item, currentStockUnits: currentStock.get(item.variantId) ?? 0 })),
     totalUnits: items.reduce((sum, item) => sum + item.quantity, 0),
     movementsMatch,
     barcodesMatch,

@@ -250,6 +250,11 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   // Shared confirmation dialogs (UI unification)
   { en: "Disable this mapping?", ar: "تعطيل هذا الربط؟", fr: "Désactiver ce mappage ?" },
   {
+    en: "Check the current sack list first. Starting a new batch will not undo any previous successful generation. Continue?",
+    ar: "تحقق من قائمة الأكياس الحالية أولاً. بدء دفعة جديدة لن يلغي أي عملية إنشاء ناجحة سابقة. هل تريد المتابعة؟",
+    fr: "Vérifiez d'abord la liste actuelle des sacs. Démarrer un nouveau lot n'annulera aucune génération réussie précédente. Continuer ?",
+  },
+  {
     en: "It will stop applying to future entries. Existing tagged costs stay unchanged.",
     ar: "لن يُطبَّق على القيود المستقبلية. تبقى التكاليف المصنّفة الحالية دون تغيير.",
     fr: "Il ne s’appliquera plus aux écritures futures. Les coûts déjà étiquetés restent inchangés.",

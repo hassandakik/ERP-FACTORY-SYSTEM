@@ -334,13 +334,11 @@ describe("Create Only offline sync", () => {
       expect(query, kind).toHaveBeenCalledTimes(1);
     }
   });
-
-  it("refuses a factory request when the actor is restricted in the factory company only", async () => {
+  it("refuses factory offline replay when only the destination factory company restricts the actor", async () => {
     const handler = (
       PHASE9_HANDLERS as Record<string, { authorize: (client: unknown, event: unknown) => Promise<unknown> }>
     )["factory.request.v1"];
     expect(handler).toBeDefined();
-    // Permitted in the selling company (7), Create Only in the factory company (9).
     const query = vi.fn(async (_sql: string, params: unknown[]) => ({
       rows: [{ active: true, role: params[1] === 9 ? "Create Only" : "Manager", pos_view_only: false }],
     }));
@@ -349,7 +347,19 @@ describe("Create Only offline sync", () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 
-  it("still lets a permitted actor through a two-company factory request", async () => {
+  it("refuses POS-view-only factory member even when selling-company access is unrestricted", async () => {
+    const handler = (
+      PHASE9_HANDLERS as Record<string, { authorize: (client: unknown, event: unknown) => Promise<unknown> }>
+    )["factory.request.v1"];
+    const query = vi.fn(async (_sql: string, params: unknown[]) => ({
+      rows: [{ active: true, role: "Manager", pos_view_only: params[1] === 9 }],
+    }));
+    const event = { kind: "factory.request.v1", actorUserId: "user-1", companyId: 7, payload: { factoryCompanyId: 9 } };
+    await expect(handler.authorize({ query }, event)).rejects.toThrow("PHASE9_ACTOR_ROLE_NOT_PERMITTED");
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it("permits valid factory replay only when both company memberships permit writes", async () => {
     const handler = (
       PHASE9_HANDLERS as Record<string, { authorize: (client: unknown, event: unknown) => Promise<unknown> }>
     )["factory.request.v1"];

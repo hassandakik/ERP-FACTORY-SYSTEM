@@ -26,6 +26,8 @@ export type BarcodePlan = {
 export type SupplierPurchaseResult = {
   replayed: boolean;
   operationId: number;
+  sackCode?: string | null;
+  sackReference?: string | null;
   voucherId: number;
   purchaseTotal: string;
   baseTotal: string;

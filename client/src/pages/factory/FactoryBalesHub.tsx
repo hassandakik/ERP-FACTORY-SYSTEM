@@ -13,15 +13,18 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
+import { useFactoryNavigationAccess } from "@/hooks/useFactoryNavigationAccess";
+import FactoryMasterBales from "./FactoryMasterBales";
 import "./balesExplorerModern.css";
 import "./balesExplorerTableAndToolbar.css";
 
-type BalesTab = "history" | "barcode" | "products" | "customer-loading";
+type BalesTab = "history" | "barcode" | "products" | "customer-loading" | "master-bales";
 
-const ALL_BALES_TABS: readonly BalesTab[] = ["history", "barcode", "products", "customer-loading"];
+const ALL_BALES_TABS: readonly BalesTab[] = ["history", "barcode", "products", "customer-loading", "master-bales"];
 
 export default function FactoryBalesHub() {
   const { selectedCompany } = useCompany();
+  const navigationAccess = useFactoryNavigationAccess();
   const { data: settings } = useQuery({
     queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
@@ -52,9 +55,10 @@ export default function FactoryBalesHub() {
     settings?.balesTabBarcodeEnabled !== false && !hiddenTabs.includes("hide_tab_bales_barcode") ? "barcode" : null,
     !hiddenTabs.includes("hide_tab_bales_products") ? "products" : null,
     !hiddenTabs.includes("hide_tab_bales_customer_loading") ? "customer-loading" : null,
+    navigationAccess.isPrivileged && navigationAccess.canOpen("/factory/bales-hub") ? "master-bales" : null,
   ].filter((tab): tab is BalesTab => tab !== null);
 
-  const accessReady = myAccess?.companyId === selectedCompany?.id;
+  const accessReady = myAccess?.companyId === selectedCompany?.id && navigationAccess.ready;
   const [activeTab, setActiveTab] = useHubQueryState<BalesTab>({
     key: "tab",
     // Until access loads, keep a deep-linked tab instead of stripping it.
@@ -114,6 +118,12 @@ export default function FactoryBalesHub() {
                   Customer Loading
                 </TabsTrigger>
               )}
+              {show("master-bales") && (
+                <TabsTrigger value="master-bales" className="bales-explorer-tab" data-testid="tab-master-bales">
+                  <Package className="h-4 w-4" aria-hidden="true" />
+                  Master Bales &amp; REF SACs
+                </TabsTrigger>
+              )}
             </TabsList>
           </div>
           {activeTab === "products" && <FactoryArabicTranslationActions className="pb-1" />}
@@ -139,6 +149,11 @@ export default function FactoryBalesHub() {
         {show("customer-loading") && (
           <TabsContent value="customer-loading" className="mt-0 flex-1 overflow-auto">
             <CustomerLoading />
+          </TabsContent>
+        )}
+        {show("master-bales") && selectedCompany && (
+          <TabsContent value="master-bales" className="mt-0 flex-1 overflow-auto">
+            <FactoryMasterBales key={selectedCompany.id} companyId={selectedCompany.id} />
           </TabsContent>
         )}
       </Tabs>

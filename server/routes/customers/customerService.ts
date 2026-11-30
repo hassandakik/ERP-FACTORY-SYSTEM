@@ -69,6 +69,19 @@ export async function updateCustomerTx(
   if (before.companyId !== companyId) {
     throw new CustomerRouteError(403, "Access denied: Customer belongs to a different company");
   }
+  // Enforce linked-ledger ownership at the shared transaction boundary, not
+  // only in the HTTP wrapper. Every caller (including offline replay and
+  // future batch workflows) must pass the same company-scope restriction.
+  if (parsed.ledgerAccountId != null) {
+    const [ownedLedger] = await tx
+      .select({ id: ledgerAccounts.id })
+      .from(ledgerAccounts)
+      .where(and(eq(ledgerAccounts.id, parsed.ledgerAccountId), eq(ledgerAccounts.companyId, companyId)))
+      .limit(1);
+    if (!ownedLedger) {
+      throw new CustomerRouteError(400, "Linked ledger account must belong to the customer company");
+    }
+  }
   const after = { ...before, ...parsed };
   assertAccountChangeAllowed({
     role,

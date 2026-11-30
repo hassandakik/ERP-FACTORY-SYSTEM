@@ -561,6 +561,16 @@
       "resource": "system.settings",
       "action": "manage_settings",
       "status": "candidate"
+    },
+    "PATCH /api/daybook/retail-transfers/:id": {
+      "resource": "retail.transfers",
+      "action": "edit",
+      "status": "candidate"
+    },
+    "DELETE /api/daybook/retail-transfers/:id": {
+      "resource": "retail.transfers",
+      "action": "delete",
+      "status": "candidate"
     }
   }
 }

@@ -124,7 +124,7 @@ export function useAnalyticsLegacySalesData() {
 
   const detailsDateRange = getDetailsDateRange();
   const { data: transactions = [], isLoading: transactionsLoading } = useQuery<POSTransaction[]>({
-    queryKey: ["/api/financial/sales", selectedLocationForDetails, "transactions", detailsDateRange],
+    queryKey: ["/api/financial/sales", selectedCompany?.id, selectedLocationForDetails, "transactions", detailsDateRange],
     queryFn: async () => {
       const params = new URLSearchParams(detailsDateRange as Record<string, string>);
       const response = await fetch(`/api/financial/sales/${selectedLocationForDetails}/transactions?${params}`, {

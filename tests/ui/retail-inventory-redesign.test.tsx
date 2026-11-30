@@ -5,6 +5,10 @@ import { visibleVariants } from "@/pages/retail/RetailCatalogList";
 import { DEFAULT_RETAIL_STOCK_STATUS, type RetailProduct, type RetailVariant } from "@/pages/retail/retailInventoryTypes";
 import type { useRetailInventoryState } from "@/pages/retail/useRetailInventoryState";
 
+vi.mock("@/contexts/DateFormatContext", () => ({
+  useDateFormat: () => ({ dateFormat: "DD/MM/YYYY", formatDisplayDate: (date: string) => date }),
+}));
+
 describe("Retail inventory redesign", () => {
   it("exposes the mobile filters, keeps them independently usable and resets pagination", () => {
     const setPage = vi.fn();
@@ -19,10 +23,13 @@ describe("Retail inventory redesign", () => {
       expandedBrandKey: null,
       stockStatus: DEFAULT_RETAIL_STOCK_STATUS,
       photoStatus: "all",
+      priceStatus: "all",
+      setPriceStatus: vi.fn(),
       showArchived: false,
       sort: "newest",
       categories: ["Shirts"],
-      brands: [{ id: 1, name: "Test Brand", isNoBrand: false }],
+      brands: [{ id: 1, name: "Test Brand", isNoBrand: false }, { id: 2, name: "Other Brand", isNoBrand: false }],
+      filterFacets: { colors: ["Red", "Blue"], sizes: ["M", "L"], categories: ["Shirts"], brandKeys: ["1"], hasUncategorized: false },
       colors: ["Red", "Blue"],
       sizes: ["M", "L"],
       locations: [{ id: 12, name: "Main", code: "MAIN" }],
@@ -57,6 +64,16 @@ describe("Retail inventory redesign", () => {
     expect(mobileFilters.getAttribute("aria-expanded")).toBe("true");
     fireEvent.change(screen.getByLabelText("Location"), { target: { value: "12" } });
     expect(setLocationId).toHaveBeenCalledWith("12");
+    expect(screen.getByRole("option", { name: "Test Brand" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Other Brand" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Uncategorized" })).toBeNull();
+    rerender(<RetailInventoryFilters state={{ ...state, locationId: "12", filterFacets: {
+      colors: ["Red"], sizes: ["M"], categories: ["Shirts"], brandKeys: ["1"], hasUncategorized: false,
+    }, colors: ["Red"], sizes: ["M"], categories: ["Shirts"] }} view="grid" onView={onView} />);
+    expect(screen.queryByRole("option", { name: "Blue" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "L" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Selling price"), { target: { value: "unpriced" } });
+    expect(state.setPriceStatus).toHaveBeenCalledWith("unpriced");
     fireEvent.change(screen.getByLabelText("Color"), { target: { value: "Red" } });
     expect(setColor).toHaveBeenCalledWith("Red");
     expect(setPage).toHaveBeenCalledWith(1);
@@ -66,6 +83,7 @@ describe("Retail inventory redesign", () => {
     expect(setLocationId).toHaveBeenLastCalledWith("");
     expect(setColor).toHaveBeenLastCalledWith("");
     expect(state.setStockStatus).toHaveBeenLastCalledWith("in");
+    expect(state.setPriceStatus).toHaveBeenLastCalledWith("all");
   });
 
   it("matches the same barcode variant and finds low stock at any location", () => {
@@ -103,6 +121,10 @@ describe("Retail inventory redesign", () => {
       maxSellingPrice: 20,
     };
     const filters = { color: "", size: "", locationId: "", stockStatus: "all", showArchived: false };
+    product.variants[1].sellingPrice = 0;
+    expect(visibleVariants(product, { ...filters, priceStatus: "priced" }).map((v) => v.id)).toEqual([3, 1]);
+    expect(visibleVariants(product, { ...filters, priceStatus: "unpriced" }).map((v) => v.id)).toEqual([2]);
+    expect(visibleVariants(product, { ...filters, priceStatus: "unpriced", locationId: "1", stockStatus: "in" })).toEqual([]);
     expect(visibleVariants(product, { ...filters, stockStatus: DEFAULT_RETAIL_STOCK_STATUS }).map((v) => v.id)).toEqual([2, 1]);
     expect(visibleVariants(product, { ...filters, stockStatus: "all" }).map((v) => v.id)).toEqual([2, 3, 1]);
     expect(visibleVariants(product, { ...filters, stockStatus: "out" }).map((v) => v.id)).toEqual([3]);

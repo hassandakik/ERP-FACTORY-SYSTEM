@@ -11,6 +11,7 @@ import {
   finalizedChargeVoucherNumber,
   lockCustomerOrderTx,
   postOrderChargeVoucherTx,
+  recalculateFinalizedOrderChargesTx,
   preChargeVoucherNumber,
   setChargeVoucherAmountTx,
   syncOrderTotalsTx,
@@ -76,7 +77,8 @@ export function registerOrderChargesRoutes(app: Express) {
             .set(updateData)
             .where(and(eq(customerOrderCharges.orderId, orderId), eq(customerOrderCharges.id, chargeId)));
 
-          await recalculateOrderTotals(tx, orderId);
+          if (order.status === "FINALIZED") await recalculateFinalizedOrderChargesTx(tx, order);
+          else await recalculateOrderTotals(tx, orderId);
 
           // An amount change on an order with a linked voucher (FINALIZED, or a
           // PRE-voucher on PENDING_VERIFICATION / VERIFIED) is an audited edit of
@@ -163,13 +165,15 @@ export function registerOrderChargesRoutes(app: Express) {
             .select({ voucherId: customerOrderCharges.voucherId })
             .from(customerOrderCharges)
             .where(and(eq(customerOrderCharges.orderId, orderId), eq(customerOrderCharges.id, chargeId)));
-          const linkedVoucherId = chargeRow?.voucherId ?? null;
+          if (!chargeRow) throw new OrderChargeHttpError(404, "Charge not found");
+          const linkedVoucherId = chargeRow.voucherId ?? null;
 
           await tx
             .delete(customerOrderCharges)
             .where(and(eq(customerOrderCharges.orderId, orderId), eq(customerOrderCharges.id, chargeId)));
 
-          await recalculateOrderTotals(tx, orderId);
+          if (order.status === "FINALIZED") await recalculateFinalizedOrderChargesTx(tx, order);
+          else await recalculateOrderTotals(tx, orderId);
 
           // Phase 6: prefer FK-based delete; fall back to voucherNumber pattern for legacy unbacked rows
           let chargeVoucherIdsToDelete: number[] = [];

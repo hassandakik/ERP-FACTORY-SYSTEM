@@ -5,6 +5,7 @@
  * that every pool and drizzle call is routed to.
  */
 import type { PoolClient } from "pg";
+import { parseRetailSupplierImportRows } from "../client/src/pages/retail/retailSupplierImportDraft";
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
@@ -209,6 +210,28 @@ describe("postRetailSupplierPurchase", () => {
       await expect(
         postRetailSupplierPurchase(w.companyId, w.actor, { ...input, idempotencyKey: `${w.tag}-other-operation` })
       ).rejects.toThrow("Request ID was already used for a different stock operation");
+    });
+  });
+
+  it("posts seven-column imports with automatic names and barcode reuse, preserving supplier payable", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await seed(client);
+      const values = { Category: "MEN PANT", Brand: "CYCLE", Size: "36", Color: "GREY",
+        Quantity: 2, "Cost Price": 1, "Selling Price": 15 };
+      const [row] = parseRetailSupplierImportRows([{ rowNumber: 2, values }]);
+      expect(row.errors).toEqual([]);
+      const first = await purchase(w, { lines: [{ ...row, imageUrls: [] }] });
+      expect(first.items[0]).toMatchObject({ name: "CYCLE MEN PANT GREY 36", quantity: 2 });
+      expect(first.items[0].barcode).toMatch(/^\d{13}$/);
+      expect((await voucherLines(client, first.voucherId)).map((entry) => [entry.debit, entry.credit]))
+        .toEqual([["2.00", "0.00"], ["0.00", "2.00"]]);
+      const second = await purchase(w, {
+        invoiceReference: "SUP-2",
+        lines: [{ ...row, quantity: 3, imageUrls: [] }],
+      });
+      expect(second.items[0].variantId).toBe(first.items[0].variantId);
+      expect(second.items[0].barcode).toBe(first.items[0].barcode);
+      expect(await stock(client, w, first.items[0].variantId)).toEqual({ quantity: "5", average_cost: "1.000000" });
     });
   });
 
