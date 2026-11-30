@@ -148,7 +148,7 @@ describe("Retail supplier original voucher correction", () => {
     });
   });
 
-  it("does not accept restored quantities alone when the original POS voucher remains posted", async () => {
+  it("does not accept restored quantities alone when POS accounting retirement evidence is inconsistent", async () => {
     await withRolledBackPool(async client => {
       const w = await seed(client);
       const { saleId } = await db.transaction(tx => createRetailSaleInTx(tx, {
