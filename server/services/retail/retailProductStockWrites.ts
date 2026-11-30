@@ -3,6 +3,7 @@ import { retailVariantInventory, type RetailProductWrite } from "@shared/schema"
 import { retailStockMovements } from "@shared/schema/retailPos";
 import { db } from "../../db";
 import { trackRetailStockValueTx } from "./retailInventoryJournal";
+import { correctRetailSupplierPurchaseCostTx } from "./retailSupplierPurchaseCostCorrection";
 
 type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -18,6 +19,9 @@ export async function writeVariantInventoryWithMovement(
     companyId: number;
     variantId: number;
     cost: number;
+    previousCost?: number;
+    mayEditPurchase?: boolean;
+    username?: string | null;
     stocks: RetailProductWrite["variants"][number]["stocks"];
     createdBy: string;
     referenceType: "retail_product_create" | "retail_product_edit";
@@ -31,12 +35,17 @@ export async function writeVariantInventoryWithMovement(
     sql`select id from retail_variant_inventory where company_id = ${input.companyId} and variant_id = ${input.variantId} order by location_id for update`
   );
   const existingRows = await tx
-    .select({ locationId: retailVariantInventory.locationId, quantity: retailVariantInventory.quantity })
+    .select({
+      locationId: retailVariantInventory.locationId,
+      quantity: retailVariantInventory.quantity,
+      averageCost: retailVariantInventory.averageCost,
+    })
     .from(retailVariantInventory)
     .where(
       and(eq(retailVariantInventory.companyId, input.companyId), eq(retailVariantInventory.variantId, input.variantId))
     );
   const existing = new Map(existingRows.map((row) => [row.locationId, asNumber(row.quantity)]));
+  const averageCosts = new Map(existingRows.map(row => [row.locationId, asNumber(row.averageCost)]));
   const desired = new Map(input.stocks.map((stock) => [stock.locationId, Number(stock.quantity)]));
   for (const stock of input.stocks) {
     if (stock.expectedQuantity === undefined) continue;
@@ -48,6 +57,17 @@ export async function writeVariantInventoryWithMovement(
     }
   }
   const locationIds = [...new Set([...existing.keys(), ...desired.keys()])].sort((a, b) => a - b);
+  const costChanged = input.previousCost !== undefined && input.previousCost !== input.cost;
+  const quantitiesUnchanged = locationIds.every(locationId =>
+    (existing.get(locationId) ?? 0) === (desired.get(locationId) ?? 0));
+  const correctedPurchase = input.referenceType === "retail_product_edit" && input.previousCost !== undefined
+    ? await correctRetailSupplierPurchaseCostTx(tx, {
+        companyId: input.companyId, productId: Number(input.referenceId), variantId: input.variantId,
+        newUnitCost: input.cost, costChanged, quantitiesUnchanged,
+        mayEditPurchase: input.mayEditPurchase === true,
+        actor: { userId: input.createdBy, username: input.username },
+      })
+    : false;
   // Wave 17 (D): the value set here (quantity and cost) is journalled against
   // RETAIL-INVENTORY-ADJUSTMENT once the Retail inventory opening is applied.
   const stockValue = await trackRetailStockValueTx(
@@ -59,6 +79,9 @@ export async function writeVariantInventoryWithMovement(
   for (const locationId of locationIds) {
     const before = existing.get(locationId) ?? 0;
     const after = desired.get(locationId) ?? 0;
+    // Metadata/selling-price edits must not reset weighted average inventory cost.
+    const averageCost = correctedPurchase || costChanged || !averageCosts.has(locationId)
+      ? input.cost : averageCosts.get(locationId)!;
 
     await tx
       .insert(retailVariantInventory)
@@ -67,11 +90,11 @@ export async function writeVariantInventoryWithMovement(
         variantId: input.variantId,
         locationId,
         quantity: String(after),
-        averageCost: String(input.cost),
+        averageCost: String(averageCost),
       })
       .onConflictDoUpdate({
         target: [retailVariantInventory.variantId, retailVariantInventory.locationId],
-        set: { quantity: String(after), averageCost: String(input.cost), updatedAt: new Date() },
+        set: { quantity: String(after), averageCost: String(averageCost), updatedAt: new Date() },
       });
 
     const delta = after - before;
@@ -92,6 +115,7 @@ export async function writeVariantInventoryWithMovement(
       metadata: { source: input.referenceType },
     });
   }
+  if (correctedPurchase) return;
   await stockValue.post({
     kind: "product",
     sourceId: `${input.eventPrefix}:${input.variantId}`,
