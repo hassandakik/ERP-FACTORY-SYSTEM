@@ -178,7 +178,7 @@ export function useRetailInventoryState() {
     if (locationId) params.set("locationId", locationId);
     if (showArchived) params.set("archived", "include");
     return appendReceiptFilters(params, receiptFilters).toString();
-  }, [page, debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, photoStatus, sort, receiptFilters]);
+  }, [page, debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, sort, receiptFilters]);
   const {
     data: catalogPage,
     isLoading,
