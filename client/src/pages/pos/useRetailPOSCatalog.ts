@@ -6,6 +6,7 @@ import { invalidateSalesReportQueries } from "@/lib/salesReportBandwidthClient";
 import { useRetailBarcodeScanner } from "./useRetailBarcodeScanner";
 import { type CartRequestLine, fetchRetailCartPreview } from "./retailWave2Api";
 import type { RetailCartPreview } from "./retailWave2Types";
+import { isRetailOrderDiscountReady, retailOrderDiscountPayload } from "./retailOrderDiscount";
 import {
   lookupRetailBarcode,
   readJson,
@@ -21,6 +22,7 @@ export function useRetailPOSCatalog({
   selectedLocation,
   search,
   cart,
+  orderDiscount,
   setApprovalToken,
   setCart,
   toast,
@@ -34,6 +36,7 @@ export function useRetailPOSCatalog({
   | "selectedLocation"
   | "search"
   | "cart"
+  | "orderDiscount"
   | "setApprovalToken"
   | "setCart"
   | "addCartItem"
@@ -64,22 +67,25 @@ export function useRetailPOSCatalog({
     [cart]
   );
 
+  const orderDiscountPayload = retailOrderDiscountPayload(orderDiscount);
+  const orderDiscountReady = isRetailOrderDiscountReady(orderDiscount);
   const previewSignature = JSON.stringify({
+    companyId: selectedCompany?.id ?? null,
     locationId: selectedLocation?.id ?? null,
     items: checkoutItems,
-    order: null,
+    order: orderDiscountPayload,
   });
 
   /** Authoritative Subtotal → Discount → Tax → Total ladder and the approval policy. */
   const previewQuery = useQuery({
     queryKey: ["retail-cart-preview", previewSignature],
-    queryFn: () => fetchRetailCartPreview(checkoutItems, null, selectedLocation?.id),
+    queryFn: () => fetchRetailCartPreview(checkoutItems, orderDiscountPayload, selectedLocation?.id),
     enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id) && cart.length > 0,
     staleTime: 30_000,
   });
   const preview: RetailCartPreview | null = previewQuery.data ?? null;
 
-  // Any change to the cart invalidates a manager approval issued for it.
+  // Any change to the cart or sale discount invalidates a manager approval issued for it.
   useEffect(() => {
     setApprovalToken(null);
   }, [previewSignature, setApprovalToken]);
@@ -168,6 +174,8 @@ export function useRetailPOSCatalog({
   return {
     itemsQuery,
     checkoutItems,
+    orderDiscountPayload,
+    orderDiscountReady,
     previewSignature,
     previewQuery,
     preview,
