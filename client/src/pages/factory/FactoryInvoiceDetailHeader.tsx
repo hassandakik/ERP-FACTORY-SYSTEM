@@ -1,5 +1,6 @@
 // Extracted from ./FactoryInvoiceDetail.tsx
 import { Button } from "@/components/ui/button";
+import { FinalizedContainerReferenceDialog } from "./FinalizedContainerReferenceDialog";
 import {
   FileSpreadsheet,
   FileText,
@@ -114,6 +115,10 @@ export function FactoryInvoiceDetailHeader({
             <ScanLine className="mr-2 h-4 w-4" />
             Scan Loading
           </Button>
+        )}
+
+        {v.isFinalized && m.isAdmin && m.canChange && !order.dispatchBatchId && order.containerNumber && (
+          <FinalizedContainerReferenceDialog key={order.id} order={order} />
         )}
 
         {/* Actions dropdown */}
