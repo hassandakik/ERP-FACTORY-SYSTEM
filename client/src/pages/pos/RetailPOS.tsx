@@ -33,6 +33,8 @@ export default function RetailPOS() {
     lastScan,
     locations,
     notes,
+    orderDiscount,
+    orderDiscountOpen,
     paymentAccounts,
     settlementAccount,
     printReceipt,
@@ -55,6 +57,8 @@ export default function RetailPOS() {
     setLastSale,
     setLastScan,
     setNotes,
+    setOrderDiscount,
+    setOrderDiscountOpen,
     setSettlementAccount,
     setReceiptPaperWidth,
     setReturnDialogOpen,
@@ -125,6 +129,8 @@ export default function RetailPOS() {
         lastSale={lastSale}
         lastScan={lastScan}
         notes={notes}
+        orderDiscount={orderDiscount}
+        orderDiscountOpen={orderDiscountOpen}
         printReceipt={printReceipt}
         receiptPaperWidth={receiptPaperWidth}
         requiresApproval={requiresApproval}
@@ -144,6 +150,8 @@ export default function RetailPOS() {
         setCart={setCart}
         setLastScan={setLastScan}
         setNotes={setNotes}
+        setOrderDiscount={setOrderDiscount}
+        setOrderDiscountOpen={setOrderDiscountOpen}
         setReceiptPaperWidth={setReceiptPaperWidth}
         setScanText={setScanText}
         settings={settings}
