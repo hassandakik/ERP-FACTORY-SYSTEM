@@ -815,6 +815,72 @@ describe("Source-aware Retail voucher deletion", () => {
   });
 });
 
+
+describe("Retail transfer Daybook documents", () => {
+  it("groups items, opens the transfer, safely edits the stock delta, and refuses stale or excessive edits", async () => {
+    const fromLocationId = ctx.locationId;
+    const toLocationId = ctx.location2Id;
+    const original = await Promise.all([
+      stock(shirtId, fromLocationId), stock(shirtId, toLocationId),
+      stock(capId, fromLocationId), stock(capId, toLocationId),
+    ]);
+    const body = {
+      idempotencyKey: "rpiw-grouped-daybook-transfer",
+      fromLocationId, toLocationId,
+      items: [{ variantId: shirtId, quantity: 1 }, { variantId: capId, quantity: 1 }],
+      notes: "Grouped transfer",
+    };
+    const created = await agent.post("/api/pos/retail/transfers").send(body);
+    expect(created.status, created.text).toBe(201);
+    const id = Number(created.body.operationId);
+    expect(id).toBeGreaterThan(0);
+    const url = "/api/daybook/retail-transfers/" + id;
+    const opened = await agent.get(url);
+    expect(opened.status, opened.text).toBe(200);
+    expect(opened.body).toMatchObject({
+      id, voucherNumber: "RETAIL-TRANSFER-" + id, fromLocationId, toLocationId,
+      revision: 0, canEditItems: true,
+      items: expect.arrayContaining([
+        expect.objectContaining({ variantId: shirtId, quantity: 1 }),
+        expect.objectContaining({ variantId: capId, quantity: 1 }),
+      ]),
+    });
+    expect(opened.body.items).toHaveLength(2);
+    const daybook = await agent.get("/api/daybook").query({
+      retailTransfers: "1", startDate: opened.body.voucherDate, endDate: opened.body.voucherDate,
+      voucherType: "Stock Transfer", search: opened.body.voucherNumber, limit: 50,
+    });
+    expect(daybook.status, daybook.text).toBe(200);
+    expect(daybook.body.items ?? daybook.body.rows ?? daybook.body.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ retailTransferId: id, voucherType: "Stock Transfer" }),
+    ]));
+    const edited = await agent.patch(url).send({
+      expectedRevision: 0, items: [{ variantId: shirtId, quantity: 2 }], notes: "Corrected",
+    });
+    expect(edited.status, edited.text).toBe(200);
+    expect(edited.body).toMatchObject({ revision: 1, notes: "Corrected",
+      items: [expect.objectContaining({ variantId: shirtId, quantity: 2 })] });
+    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
+    expect((await stock(shirtId, toLocationId)).q).toBe(original[1].q + 2);
+    expect((await stock(capId, fromLocationId)).q).toBe(original[2].q);
+    expect((await stock(capId, toLocationId)).q).toBe(original[3].q);
+    const stale = await agent.patch(url).send({
+      expectedRevision: 0, items: [{ variantId: shirtId, quantity: 1 }], notes: "Stale",
+    });
+    expect(stale.status).toBe(409);
+    const impossible = await agent.patch(url).send({
+      expectedRevision: 1, items: [{ variantId: shirtId, quantity: 100000 }], notes: "Insufficient",
+    });
+    expect(impossible.status).toBe(409);
+    const replay = await agent.post("/api/pos/retail/transfers").send(body);
+    expect(replay.status, replay.text).toBe(200);
+    expect(replay.body).toMatchObject({ replayed: true, operationId: id });
+    expect((await agent.get(url)).body).toMatchObject({ revision: 1, notes: "Corrected" });
+    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
+    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
+  });
+});
+
 describe("Final reconciliation", () => {
   it("ties Retail cash, receivables, inventory and the sales report to the posted ledger", async () => {
     // Cash: every cash tender less every cash refund equals the RETAIL-CASH ledger.
