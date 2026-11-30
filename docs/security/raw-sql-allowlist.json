@@ -11289,6 +11289,134 @@
         }
       ],
       "reason": "False positive: .query(query) is supertest's URL query-string builder for an HTTP GET to /api/retail/products-page, not a database query; the server binds every filter value."
+    },
+    {
+      "id": "39c9b1148a654c83bf53",
+      "path": "tests/db/factory-master-bale-ref-sac.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "database",
+          "source": "tests/db/factory-master-bale-ref-sac.node.test.mjs:20 database = `master_bale_${randomUUID().replaceAll(\"-\", \"\")}`",
+          "validation": "literal prefix plus a hex UUID with dashes removed: only [a-z0-9_] can appear"
+        }
+      ],
+      "reason": "CREATE DATABASE names a disposable database this test generates itself; test-only, no request data reaches it."
+    },
+    {
+      "id": "645c10a5744660387cd3",
+      "path": "tests/db/factory-master-bale-ref-sac.node.test.mjs",
+      "kind": "indirect-query-text",
+      "context": "reject",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/db/factory-master-bale-ref-sac.node.test.mjs:62 reject(db, query, params, code) is called only with the module's literal masterSql/sackSql statements",
+          "validation": "query text is a code-owned literal; values travel as bound params"
+        }
+      ],
+      "reason": "Test helper that asserts a constraint violation for literal fixture statements; parameters are bound."
+    },
+    {
+      "id": "d209c8abc21b1e12d308",
+      "path": "tests/db/factory-master-bale-ref-sac.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/factory-master-bale-ref-sac.node.test.mjs:152 role = `master_probe_${randomUUID().replaceAll(\"-\", \"\")}`",
+          "validation": "literal prefix plus a hex UUID with dashes removed: only [a-z0-9_] can appear"
+        }
+      ],
+      "reason": "Creates, grants and assumes a throwaway NOLOGIN probe role inside a rolled-back transaction to prove RLS isolation; test-only."
+    },
+    {
+      "id": "91612765540fc582048f",
+      "path": "tests/db/factory-master-bale-ref-sac.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/factory-master-bale-ref-sac.node.test.mjs:152 role = `master_probe_${randomUUID().replaceAll(\"-\", \"\")}`",
+          "validation": "literal prefix plus a hex UUID with dashes removed: only [a-z0-9_] can appear"
+        }
+      ],
+      "reason": "Creates, grants and assumes a throwaway NOLOGIN probe role inside a rolled-back transaction to prove RLS isolation; test-only."
+    },
+    {
+      "id": "8889c9f6d524b04ade6e",
+      "path": "tests/db/factory-master-bale-ref-sac.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/factory-master-bale-ref-sac.node.test.mjs:152 role = `master_probe_${randomUUID().replaceAll(\"-\", \"\")}`",
+          "validation": "literal prefix plus a hex UUID with dashes removed: only [a-z0-9_] can appear"
+        }
+      ],
+      "reason": "Creates, grants and assumes a throwaway NOLOGIN probe role inside a rolled-back transaction to prove RLS isolation; test-only."
+    },
+    {
+      "id": "d4bc00f2fb1d1108759c",
+      "path": "tests/db/factory-master-bale-ref-sac.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "role",
+          "source": "tests/db/factory-master-bale-ref-sac.node.test.mjs:152 role = `master_probe_${randomUUID().replaceAll(\"-\", \"\")}`",
+          "validation": "literal prefix plus a hex UUID with dashes removed: only [a-z0-9_] can appear"
+        }
+      ],
+      "reason": "Creates, grants and assumes a throwaway NOLOGIN probe role inside a rolled-back transaction to prove RLS isolation; test-only."
+    },
+    {
+      "id": "723825796a26df05b84a",
+      "path": "tests/db/factory-master-bale-ref-sac.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "database",
+          "source": "tests/db/factory-master-bale-ref-sac.node.test.mjs:20 database = `master_bale_${randomUUID().replaceAll(\"-\", \"\")}`",
+          "validation": "literal prefix plus a hex UUID with dashes removed: only [a-z0-9_] can appear"
+        }
+      ],
+      "reason": "DROP DATABASE targets only the disposable database this test created; test-only."
+    },
+    {
+      "id": "25ac29c05dae7799b6ae",
+      "path": "tests/factory-ref-sac-report-db.test.ts",
+      "kind": "indirect-query-text",
+      "context": "one",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/factory-ref-sac-report-db.test.ts:14 one(tx, query) receives drizzle sql`` template objects",
+          "validation": "sql`` tagged templates bind every interpolated value as a parameter"
+        }
+      ],
+      "reason": "Fixture helper executing drizzle sql`` objects; the tag parameterises values, no string SQL is assembled."
     }
   ]
 }
