@@ -45,14 +45,14 @@ test("master bale and REF SAC weight, identity, tenant and concurrent allocation
     const client = await connect();
     const seed = async (code, type = "factory") => {
       const { rows: [company] } = await client.query(
-        "INSERT INTO companies (code,name,company_type) VALUES ($1,$1,$2) RETURNING id", [code,type]
+        "INSERT INTO companies (code,name,company_type) VALUES ($1,$2,$3) RETURNING id", [code,code,type]
       );
       const { rows: [product] } = await client.query(
-        "INSERT INTO factory_bale_products (company_id,code,name) VALUES ($1,$2,$2) RETURNING id",
-        [company.id,code]
+        "INSERT INTO factory_bale_products (company_id,code,name) VALUES ($1,$2,$3) RETURNING id",
+        [company.id,code,code]
       );
       const { rows: [location] } = await client.query(
-        "INSERT INTO locations (company_id,code,name) VALUES ($1,$2,$2) RETURNING id", [company.id,code]
+        "INSERT INTO locations (company_id,code,name) VALUES ($1,$2,$3) RETURNING id", [company.id,code,code]
       );
       return [company.id,product.id,location.id];
     };
