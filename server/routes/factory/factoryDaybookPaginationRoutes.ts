@@ -14,11 +14,10 @@ import {
 
 export function registerFactoryDaybookPaginationRoutes(app: Express): void {
   app.get("/api/factory/daybook", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
-    const filterOptionsOnly = req.query.filterOptions === "true";
+    const optionsOnly = req.query.filterOptions === "true";
     const paginated = wantsPagination(req);
     // Preserve the legacy array response while using the identical live projection.
-    if (!paginated && !filterOptionsOnly && !req.session.factoryCompanyId && !req.session.currentCompanyId)
-      return next();
+    if (!paginated && !optionsOnly && !(req.session.factoryCompanyId || req.session.currentCompanyId)) return next();
 
     try {
       const step1 = await factoryDaybookRequestStep1(req, res);
@@ -269,7 +268,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
             LIMIT ${limitParam} OFFSET ${offsetParam}
           )
           ${
-            filterOptionsOnly
+            optionsOnly
               ? `SELECT DISTINCT "txType" FROM filtered WHERE "txType" <> 'WORKER_EDITED' ORDER BY "txType"`
               : `SELECT
             (SELECT COUNT(*)::int FROM filtered) AS total,
@@ -286,7 +285,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
       const result = await pool.query(query, values);
       // Lightweight filter metadata: same company, date, permissions and source
       // integrity rules as the paginated Daybook, without returning full rows.
-      if (filterOptionsOnly) {
+      if (optionsOnly) {
         return res.json({ types: result.rows.map((row: { txType: string }) => row.txType) });
       }
       if (!paginated) return res.json(Array.isArray(result.rows[0]?.items) ? result.rows[0].items : []);
