@@ -35,6 +35,10 @@ export function useRetailPOSState() {
     setSettlementAccount,
     customer,
     setCustomer,
+    orderDiscount,
+    setOrderDiscount,
+    orderDiscountOpen,
+    setOrderDiscountOpen,
     adjustLine,
     setAdjustLine,
     approvalToken,
@@ -55,6 +59,8 @@ export function useRetailPOSState() {
     setLastSale,
     setReturnDialogOpen,
     setCustomer,
+    setOrderDiscount,
+    setOrderDiscountOpen,
     setAdjustLine,
     setApprovalToken,
     scanText,
@@ -77,6 +83,7 @@ export function useRetailPOSState() {
     selectedLocation,
     search,
     cart,
+    orderDiscount,
     setApprovalToken,
     setCart,
     toast,
@@ -88,6 +95,8 @@ export function useRetailPOSState() {
   const {
     itemsQuery,
     checkoutItems,
+    orderDiscountPayload,
+    orderDiscountReady,
     previewSignature,
     previewQuery,
     preview,
@@ -120,6 +129,8 @@ export function useRetailPOSState() {
     setLastScan,
     setLastSale,
     setCustomer,
+    setOrderDiscount,
+    setOrderDiscountOpen,
     setSettlementAccount,
     setApprovalToken,
     setApprovalRequest,
@@ -130,6 +141,8 @@ export function useRetailPOSState() {
     previewQuery,
     previewSignature,
     checkoutItems,
+    orderDiscountPayload,
+    orderDiscountReady,
     refreshRetailPos,
   });
   const { saleMutation, approvalMutation } = saleMutations;
@@ -141,6 +154,7 @@ export function useRetailPOSState() {
     !previewQuery.isError &&
     !saleMutation.isPending &&
     retailCartWithinStock(cart) &&
+    orderDiscountReady &&
     payment
   );
 
@@ -166,6 +180,8 @@ export function useRetailPOSState() {
     lastScan,
     locations,
     notes,
+    orderDiscount,
+    orderDiscountOpen,
     paymentAccounts,
     settlementAccount,
     printReceipt,
@@ -188,6 +204,8 @@ export function useRetailPOSState() {
     setLastSale,
     setLastScan,
     setNotes,
+    setOrderDiscount,
+    setOrderDiscountOpen,
     setSettlementAccount,
     setReceiptPaperWidth,
     setReturnDialogOpen,
