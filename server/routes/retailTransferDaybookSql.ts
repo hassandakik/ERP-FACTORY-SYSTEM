@@ -8,7 +8,7 @@
 export function retailTransferDaybookCte(conditions: string[], locationCondition: string): string {
   return `
     retail_transfer_rows AS (
-      SELECT 'voucher'::text AS row_type, v.voucher_date AS sort_date, 8 AS type_rank, v.id AS sort_id,
+      SELECT 'voucher'::text AS row_type, v.voucher_date AS sort_date, 8 AS type_rank, -v.id AS sort_id,
         jsonb_build_object('id', v.id, 'retailTransferId', v.operation_id,
           'sourceModule', 'RetailTransfer', 'voucherNumber', v.voucher_number,
           'companyId', v.company_id, 'voucherType', v.voucher_type,
