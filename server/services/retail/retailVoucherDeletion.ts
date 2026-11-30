@@ -1,10 +1,10 @@
 import { and, eq, gt } from "drizzle-orm";
 import {
   accountingPostingRequests, companies, retailProductVariants, retailVariantInventory,
-  retailStockMovements, vouchers, type Voucher,
+  retailStockMovements, vouchers, type Voucher, type VoucherEntry,
 } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { HttpError } from "../../lib/httpHandlers";
+import { HttpError } from "../../lib/httpError";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { assertVoucherEditableTx } from "../accounting/voucherCorrection";
 import { retireVouchersTx, type VoucherRetirementActor } from "../accounting/voucherRetirement";
@@ -14,13 +14,7 @@ import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsServ
 import { addMovement } from "./retailStockLedger";
 import { reverseRetailSaleForDeletionTx } from "./retailSaleVoucherDeletion";
 
-type VoucherHeader = Pick<Voucher, "voucherType" | "voucherNumber" | "sourceModule" | "postedByEngine" | "optional">;
-
-export function isRetailReversibleVoucher(voucher: VoucherHeader): boolean {
-  return voucher.voucherType === "Journal" && voucher.sourceModule === "Retail" &&
-    voucher.postedByEngine === true && !voucher.optional &&
-    /^(?:RETAIL-SALE-\d+|RETAIL-STK-PRODUCT-.+?)(?:~DEL\d+)?$/.test(voucher.voucherNumber);
-}
+import { isRetailReversibleVoucher } from "./retailVoucherDeletionPolicy";
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new HttpError(409, message);
@@ -29,7 +23,7 @@ function check(condition: unknown, message: string): asserts condition {
 type StockRow = typeof retailVariantInventory.$inferSelect;
 type Movement = typeof retailStockMovements.$inferSelect;
 type Posting = typeof accountingPostingRequests.$inferSelect;
-type Entry = typeof import("@shared/schema").voucherEntries.$inferSelect;
+type Entry = VoucherEntry;
 
 const net = (entry: Entry) => toMoney(entry.debitAmount).minus(toMoney(entry.creditAmount));
 const value = (quantity: string, cost: string) => toMoney(quantity).times(cost);
