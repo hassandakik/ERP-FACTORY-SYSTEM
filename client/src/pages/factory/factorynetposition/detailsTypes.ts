@@ -4,6 +4,7 @@ export interface AccountItem {
   name: string;
   code: string;
   value: number;
+  fxWalletCurrentUsd?: number;
   category: string;
   breakdown?: Array<{ label: string; native?: string; usd: number; sourceKey?: string }>;
 }

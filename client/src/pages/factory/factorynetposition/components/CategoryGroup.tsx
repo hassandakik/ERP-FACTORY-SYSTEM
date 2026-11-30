@@ -11,6 +11,7 @@ import type { AccountItem } from "../types";
 import { fmt, getNamePrefix } from "../utils";
 import { SupplierRow } from "./SupplierRow";
 import { PrefixGroup } from "./PrefixGroup";
+import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
 
 export function CategoryGroup({
   title,
@@ -69,7 +70,12 @@ export function CategoryGroup({
             {accounts.length}
           </Badge>
         </div>
-        <span className={`font-mono text-sm font-semibold ${accentClass}`}>{fmt(total)}</span>
+        <FactoryFxDisplayAmount
+          rows={accounts}
+          book={total}
+          formatAmount={fmt}
+          className={`font-mono text-sm font-semibold ${accentClass}`}
+        />
       </button>
       {open && (
         <div className="divide-y divide-border">

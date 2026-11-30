@@ -49,6 +49,11 @@ export function FxAgentNativeBalance({
             USD {fmt(wallet.state.usd)}
           </span>
         )}
+        {wallet.currentUsd !== null && (
+          <span className="basis-full text-right text-xs text-muted-foreground" data-testid="fx-agent-current-usd">
+            $ {fmt(wallet.currentUsd)} at Settings rate
+          </span>
+        )}
       </div>
     );
   }

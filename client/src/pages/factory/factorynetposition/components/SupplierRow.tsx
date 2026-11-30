@@ -8,6 +8,7 @@ import {ChevronDown, ChevronRight, ExternalLink} from "lucide-react";
 
 import type {AccountItem} from "../types";
 import {fmt} from "../utils";
+import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
 
 export function SupplierRow({ acc, accentClass, index, onFxClick }: {
   acc: AccountItem; accentClass: string; index: number;
@@ -64,7 +65,12 @@ export function SupplierRow({ acc, accentClass, index, onFxClick }: {
             <p className="text-xs text-muted-foreground font-mono">{acc.code}</p>
           )}
         </div>
-        <span className={`font-mono text-sm ml-4 shrink-0 ${accentClass}`}>{fmt(acc.value)}</span>
+        <FactoryFxDisplayAmount
+          rows={[acc]}
+          book={acc.value}
+          formatAmount={fmt}
+          className={`font-mono text-sm ml-4 shrink-0 ${accentClass}`}
+        />
       </div>
       {hasBreakdown && open && (
         <div className="bg-muted/20 px-4 py-2 space-y-1">

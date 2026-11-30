@@ -6,6 +6,7 @@ import { CustomNetPositionHeader } from "./CustomNetPositionHeader";
 import { CustomNetPositionPayrollBreakdown } from "./CustomNetPositionPayrollBreakdown";
 import { useCustomNetPositionData } from "./useCustomNetPositionData";
 import { useCustomNetPositionPayrollSplit } from "./useCustomNetPositionPayrollSplit";
+import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
 
 /** Reuse name-based saved hide keys except where duplicate names need distinct controls. */
 function rowVisibilityKey(side: "forUs" | "onUs", account: AccountItem, index: number, rows: AccountItem[]) {
@@ -154,11 +155,12 @@ export function CustomNetPositionView({
                       </span>
                     )}
                   </div>
-                  <span
+                  <FactoryFxDisplayAmount
+                    rows={[a]}
+                    book={a.value}
+                    formatAmount={formatAmount}
                     className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-green-600"}`}
-                  >
-                    {formatAmount(a.value)}
-                  </span>
+                  />
                 </button>
               );
             })}
@@ -235,11 +237,12 @@ export function CustomNetPositionView({
                       </span>
                     )}
                   </div>
-                  <span
+                  <FactoryFxDisplayAmount
+                    rows={[a]}
+                    book={a.value}
+                    formatAmount={formatAmount}
                     className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-red-600"}`}
-                  >
-                    {formatAmount(a.value)}
-                  </span>
+                  />
                 </button>
               );
             })}
