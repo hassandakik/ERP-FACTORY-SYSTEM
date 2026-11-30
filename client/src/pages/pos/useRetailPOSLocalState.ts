@@ -6,7 +6,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useLocation as useLocationContext } from "@/contexts/LocationContext";
 import { useToast } from "@/hooks/use-toast";
 import type { RetailCustomerSummary } from "./retailWave2Types";
-import { type RetailSale, type ScanOutcome } from "./retailPosTypes";
+import { type CartLine, type RetailSale, type ScanOutcome } from "./retailPosTypes";
 
 export function useRetailPOSLocalState() {
   const { selectedCompany } = useCompany();
