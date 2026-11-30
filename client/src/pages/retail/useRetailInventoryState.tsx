@@ -22,7 +22,7 @@ import {
   type RetailCatalogNavigation,
   type RetailCatalogPage,
   type RetailCatalogSort,
-  type RetailPhotoStatus,
+  type RetailPhotoStatus, type RetailPriceStatus,
   type RetailProduct,
   type RetailVariant,
 } from "./retailInventoryTypes";
@@ -39,6 +39,7 @@ export function useRetailInventoryState() {
   const [viewAll, setViewAll] = useState(true);
   const [sort, setSort] = useState<RetailCatalogSort>("newest");
   const [photoStatus, setPhotoStatus] = useState<RetailPhotoStatus>("all");
+  const [priceStatus, setPriceStatus] = useState<RetailPriceStatus>("all");
   const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
   const [search, setSearch] = useState("");
   const [color, setColor] = useState("");
@@ -64,7 +65,7 @@ export function useRetailInventoryState() {
   }, [search]);
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, sort, receiptFilters]);
+  }, [debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, priceStatus, sort, receiptFilters]);
   const retailEnabled = selectedCompany?.companyType === "retail";
   const companyKey = selectedCompany?.id ?? 0;
   useEffect(() => {
@@ -82,6 +83,7 @@ export function useRetailInventoryState() {
     setEditingProduct(null);
     setSupplierImportOpen(false);
     setPhotoStatus("all");
+    setPriceStatus("all");
     setReceiptFilters(EMPTY_RECEIPT_FILTERS);
     setLabelOpen(false);
     setLabelItems([]);
@@ -97,7 +99,7 @@ export function useRetailInventoryState() {
     selectionLoad.current = null;
     setBulkSelecting(false);
     return () => selectionLoad.current?.abort();
-  }, [companyKey, search, debouncedSearch, color, size, locationId, categoryKey, expandedBrandKey, stockStatus, showArchived, viewAll, photoStatus, sort, receiptFilters]);
+  }, [companyKey, search, debouncedSearch, color, size, locationId, categoryKey, expandedBrandKey, stockStatus, showArchived, viewAll, photoStatus, priceStatus, sort, receiptFilters]);
   const { data: brands = [] } = useQuery<Brand[]>({
     queryKey: ["retail-brands", companyKey],
     queryFn: () => getJson("/api/retail/brands"),
@@ -175,10 +177,11 @@ export function useRetailInventoryState() {
     if (categoryKey) params.set("category", categoryKey);
     if (expandedBrandKey) params.set("brandId", expandedBrandKey);
     if (photoStatus !== "all") params.set("photoStatus", photoStatus);
+    if (priceStatus !== "all") params.set("priceStatus", priceStatus);
     if (locationId) params.set("locationId", locationId);
     if (showArchived) params.set("archived", "include");
     return appendReceiptFilters(params, receiptFilters).toString();
-  }, [page, debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, sort, receiptFilters]);
+  }, [page, debouncedSearch, color, size, categoryKey, expandedBrandKey, locationId, stockStatus, showArchived, viewAll, photoStatus, priceStatus, sort, receiptFilters]);
   const {
     data: catalogPage,
     isLoading,
@@ -206,7 +209,7 @@ export function useRetailInventoryState() {
     queryFn: () => getJson(`/api/retail/products/${productId}`),
     enabled: retailEnabled && productId > 0,
   });
-  const catalogFilters: RetailCatalogFilters = { color, size, locationId, stockStatus, showArchived, photoStatus, search: debouncedSearch };
+  const catalogFilters: RetailCatalogFilters = { color, size, locationId, stockStatus, showArchived, photoStatus, priceStatus, search: debouncedSearch };
   const knownVariants = new Map<number, { product: RetailProduct; variant: RetailVariant }>();
   for (const product of [...products, ...(detailProduct ? [detailProduct] : [])]) {
     for (const variant of product.variants) knownVariants.set(variant.id, { product, variant });
@@ -451,7 +454,7 @@ export function useRetailInventoryState() {
     navigationLoading,
     openEditor,
     page,
-    photoStatus,
+    photoStatus, priceStatus, setPriceStatus,
     products,
     recordChanges,
     retailEnabled,
