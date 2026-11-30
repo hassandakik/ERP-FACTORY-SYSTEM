@@ -32,6 +32,7 @@ export interface NetPositionFxActivity {
   mode: "erp" | "factory";
   entries: FxActivityEntry[];
   accounts?: FxAccountEvidence[];
+  latestRates?: FxActivityEntry[];
   truncated: boolean;
   notes: string[];
 }
@@ -152,7 +153,7 @@ export async function loadNetPositionFxActivity(input: {
         WHERE company_id = ${companyId} AND source = 'manual'
         ${from ? sql`AND effective_date >= ${from}::date` : sql``}
         ${to ? sql`AND effective_date <= ${to}::date` : sql``}
-        ORDER BY effective_date DESC, id DESC LIMIT 201
+        ORDER BY effective_date DESC, created_at DESC, id DESC LIMIT 201
       `)
     : db.execute(sql`
         SELECT id, effective_date::text AS date, NULL::text AS recorded_at,
@@ -232,8 +233,37 @@ export async function loadNetPositionFxActivity(input: {
     `)
   ] : [];
 
-  const [voucherResult, rateResult, ...factoryResults] = await Promise.all([
-    voucherEvents, rateEvents, ...factoryEvents,
+  // Independent of the history cap and start date: the latest saved quote
+  // for every currency/pair through the selected end date.
+  const latestRateEvents = view !== "rates" ? noRows : input.factory
+    ? db.execute(sql`
+        SELECT DISTINCT ON (currency_code) id, effective_date::text AS date, created_at::text AS recorded_at,
+          currency_code || ' → USD' AS reference,
+          'Factory Settings (USD per foreign unit)' AS description,
+          UPPER(currency_code) AS currency,
+          NULL::text AS native_amount, NULL::text AS usd_amount,
+          rate_to_usd::text AS rate, NULL::integer AS voucher_id, NULL::text AS source_key
+        FROM factory_fx_rates
+        WHERE company_id = ${companyId} AND source = 'manual'
+        AND effective_date <= COALESCE(${to}::date, CURRENT_DATE)
+        ORDER BY currency_code, effective_date DESC, created_at DESC, id DESC
+      `)
+    : db.execute(sql`
+        SELECT DISTINCT ON (from_currency, to_currency) id, effective_date::text AS date, NULL::text AS recorded_at,
+          from_currency || ' → ' || to_currency AS reference,
+          'Latest saved accounting quote (not conflict-resolved)' AS description,
+          CASE WHEN UPPER(from_currency) = 'USD' THEN UPPER(to_currency) ELSE UPPER(from_currency) END AS currency,
+          NULL::text AS native_amount, NULL::text AS usd_amount,
+          rate::text AS rate, NULL::integer AS voucher_id, NULL::text AS source_key
+        FROM exchange_rates
+        WHERE company_id = ${companyId}
+          AND (UPPER(from_currency) = 'USD' OR UPPER(to_currency) = 'USD')
+          AND effective_date <= COALESCE(${to}::date, CURRENT_DATE)
+        ORDER BY from_currency, to_currency, effective_date DESC, id DESC
+      `);
+
+  const [voucherResult, rateResult, latestRateResult, ...factoryResults] = await Promise.all([
+    voucherEvents, rateEvents, latestRateEvents, ...factoryEvents,
   ]);
   const voucherRows = resultRows(voucherResult) as RawEvent[];
   const rateRows = resultRows(rateResult) as RawEvent[];
@@ -249,6 +279,7 @@ export async function loadNetPositionFxActivity(input: {
     companyId,
     mode: input.factory ? "factory" : "erp",
     entries: activity.slice(0, 300),
+    ...(view === "rates" ? { latestRates: normalize("rate", resultRows(latestRateResult) as RawEvent[]) } : {}),
     truncated: activity.length > 300 || voucherRows.length > 200 || rateRows.length > 200 ||
       factoryResults.some((result) => resultRows(result as Parameters<typeof resultRows>[0]).length > 200),
     notes: [

@@ -31,6 +31,7 @@ interface FxActivityData {
   mode: "erp" | "factory";
   entries: FxActivityEntry[];
   accounts?: FxAccountEvidence[];
+  latestRates?: FxActivityEntry[];
   truncated: boolean;
 }
 type Tab = "accounts" | "transactions" | "rates";
@@ -168,8 +169,8 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                     {expanded && <div className="px-4 pb-3 pt-1 bg-muted/20 space-y-2 text-sm">
                       {hasFx ? account.details.map((detail, index) => (
                         <div key={index} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                          <span><span className="block text-xs text-muted-foreground">Original USD value</span>{detail.bookUsd == null ? "—" : usd(detail.bookUsd)}</span>
-                          <span><span className="block text-xs text-muted-foreground">Current USD value</span>{detail.currentUsd == null ? "—" : usd(detail.currentUsd)}</span>
+                          <span><span className="block text-xs text-muted-foreground">Book USD value</span>{detail.bookUsd == null ? "—" : usd(detail.bookUsd)}</span>
+                          <span><span className="block text-xs text-muted-foreground">Revalued USD value</span>{detail.currentUsd == null ? "—" : usd(detail.currentUsd)}</span>
                           {detail.native && <span><span className="block text-xs text-muted-foreground">Native balance</span>{detail.native}</span>}
                         </div>
                       )) : <p className="text-muted-foreground">Foreign-currency evidence exists, but no separate verified unrealized FX amount appears in this Net Position. It may be settled, unchanged, excluded or awaiting reliable book evidence.</p>}
@@ -180,7 +181,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                     </div>}
                   </div>;
                 })}
-                {!visible.length && !catalog.isLoading && <p className="text-center text-sm text-muted-foreground p-5">No matching foreign-currency accounts.</p>}
+                {!visible.length && !catalog.isLoading && <p className="text-center text-sm text-muted-foreground p-5">No matching recorded foreign-currency accounts.</p>}
               </div>
               <p className="text-xs text-muted-foreground">{hasSnapshotFx ? "Totals reconcile to the selected Net Position." : "This historical report does not provide a separate unrealized FX valuation."} Accounts without a separately verified amount are not assumed to have zero FX. Negative USD balances represent amounts owed.</p>
             </>
@@ -197,6 +198,22 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                 <label className="text-xs text-muted-foreground">To<Input type="date" value={to} min={from || undefined} max={asOf} onChange={(e) => setTo(e.target.value)} /></label>
                 <Button size="sm" variant="ghost" onClick={() => { setFrom(""); setTo(""); setSource(""); }}>Clear</Button>
               </div>
+              {tab === "rates" && Boolean(activity.data?.latestRates?.length) && (
+                <section className="space-y-2">
+                  <h3 className="text-sm font-medium">Latest saved rates {to ? `through ${to}` : ""}</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {activity.data?.latestRates?.map((rate) => (
+                      <div key={rate.id} className="rounded-md border p-3">
+                        <div className="text-xs text-muted-foreground">{rate.reference}</div>
+                        <div className="font-semibold tabular-nums">{num(rate.rate)}</div>
+                        <div className="text-xs text-muted-foreground">{rate.date}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">{factory ? "Rates saved in Factory Settings (USD per foreign unit)." : "Stored currency pairs; conflicting quotes may require review."}</p>
+                  <h3 className="text-sm font-medium">Rate history</h3>
+                </section>
+              )}
               <div className="rounded-md border overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-muted/50 text-muted-foreground text-xs"><tr>
