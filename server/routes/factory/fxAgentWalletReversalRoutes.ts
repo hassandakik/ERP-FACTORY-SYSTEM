@@ -1,3 +1,4 @@
+import { refreshFactoryWalletRevaluationsTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -170,6 +171,11 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
               ${req.session.username || "unknown"})
             RETURNING id
           `);
+          await refreshFactoryWalletRevaluationsTx(tx, {
+            companyId: cid,
+            walletId,
+            actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
+          });
           return {
             id: Number(inserted.rows[0].id),
             replayed: false,
