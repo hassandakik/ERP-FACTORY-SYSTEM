@@ -6,7 +6,8 @@ import {
 } from "../../../services/factory/netPositionAsOf";
 import { db } from "../../../db";
 import { sql, eq, and, inArray, isNull } from "drizzle-orm";
-import { toMoney } from "../../../lib/money";
+import { sumMoney, toMoney } from "../../../lib/money";
+import { loadFactoryWalletRevaluations } from "../../../services/factory/factoryFxWalletRevaluationEvidence";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { loadFxWalletHistoryGaps } from "../../../services/factory/netPositionFxWalletCoverage";
 import {
@@ -233,12 +234,17 @@ export async function loadNetPositionLedgerBalances({
       const basis = walletLedgerBases.get(wallet.ledgerAccountId);
       if (!account || !basis) continue;
       const rate = configFxRates.EUR ? String(configFxRates.EUR) : null;
+      const historicalRevaluation = asOfContext.isHistorical
+        ? sumMoney((await loadFactoryWalletRevaluations(db, wallet, asOf, asOfContext)).map((row) => row.adjustmentUsd)).toFixed(2)
+        : undefined;
       const snapshot = await getFxAgentWalletSnapshot(
         wallet,
         asOf,
         db,
         rate,
-        asOfContext.isHistorical ? { scope: asOfContext, ledgerBookUsd: basis.preciseUsd.toFixed(6) } : undefined
+        asOfContext.isHistorical
+          ? { scope: asOfContext, ledgerBookUsd: basis.preciseUsd.toFixed(6), postedRevaluationUsd: historicalRevaluation }
+          : undefined
       );
       const { matching, change } = reconcileFxWalletReport(basis, snapshot);
       fxAgentWallets.push({
