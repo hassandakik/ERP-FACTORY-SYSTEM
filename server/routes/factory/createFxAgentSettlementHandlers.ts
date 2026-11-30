@@ -1,3 +1,4 @@
+import { refreshFactoryWalletRevaluationsTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 // Extracted from ./fxAgentWalletSettlementRoutes.ts
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -268,6 +269,11 @@ export function createFxAgentSettlementHandlers() {
           // The posted Payment replaces the draft in Factory Daybook as well.
           await removeFactoryDaybookMirrorTx({ tx, companyId: cid, voucherId: draftVoucherId });
         }
+        await refreshFactoryWalletRevaluationsTx(tx, {
+          companyId: cid,
+          walletId,
+          actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
+        });
         return {
           id: Number(inserted.rows[0].id),
           voucherId: booked.voucher.id,
