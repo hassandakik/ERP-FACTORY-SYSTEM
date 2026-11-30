@@ -13,7 +13,7 @@ import { createRetailSaleInTx } from "../server/services/retail/createRetailSale
 import { deleteRetailSystemVoucherTx } from "../server/services/retail/retailVoucherDeletion";
 
 let seq = 0;
-async function seed(client: PoolClient) {
+async function seed(client: PoolClient, singleItem = false) {
   const tag = "RSCC" + process.pid + "-" + ++seq;
   const companyId = Number((await client.query(
     "INSERT INTO companies(code,name,company_type) VALUES($1,$1,'retail') RETURNING id", [tag]
@@ -41,8 +41,8 @@ async function seed(client: PoolClient) {
     lines: [
       { rowNumber: 2, name: "Test style", brand: "Test", category: "Clothing", color: "Blue", size: "M",
         quantity: 3, costPrice: 1, sellingPrice: 15 },
-      { rowNumber: 3, name: "Test style", brand: "Test", category: "Clothing", color: "Blue", size: "L",
-        quantity: 2, costPrice: 4, sellingPrice: 20 },
+      ...(singleItem ? [] : [{ rowNumber: 3, name: "Test style", brand: "Test", category: "Clothing", color: "Blue", size: "L",
+        quantity: 2, costPrice: 4, sellingPrice: 20 }]),
     ],
   });
   const variantId = receipt.items[0].variantId;
@@ -85,6 +85,59 @@ async function purchaseState(client: PoolClient, w: World) {
 }
 
 describe("Retail supplier original voucher correction", () => {
+
+  it("keeps the original receipt and stock when its entire cost becomes zero, then reprices it without duplicate active journals", async () => {
+    await withRolledBackPool(async client => {
+      const w = await seed(client, true);
+      const originalId = w.receipt.voucherId;
+      const originalNumber = "RETAIL-SUP-" + w.receipt.operationId;
+      const supplierPayable = async () => Number((await client.query(
+        `SELECT COALESCE(SUM(e.credit_amount-e.debit_amount),0)::float8 AS payable
+         FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id
+         WHERE v.company_id=$1 AND e.supplier_id=$2 AND v.deleted_at IS NULL AND NOT v.optional`,
+        [w.companyId, w.supplierId]
+      )).rows[0].payable);
+      const activePurchase = async () => (await client.query(
+        "SELECT id, total_amount::float8 AS amount FROM vouchers WHERE company_id=$1 AND voucher_number=$2 AND deleted_at IS NULL",
+        [w.companyId, originalNumber]
+      )).rows;
+      expect(await supplierPayable()).toBe(3);
+      await editCost(client, w, 0, 1);
+      const zero = await purchaseState(client, w);
+      expect(zero.meta).toMatchObject({
+        voucherId: originalId, purchaseTotal: "0.000000", baseTotal: "0.000000",
+        zeroValuePosting: { retiredVoucherId: originalId, previousNativeTotal: "3.000000", previousBaseTotal: "3.000000" },
+      });
+      expect(zero.meta.items[0].unitCost).toBe("0.0000");
+      expect(zero.stock).toEqual([{ location_id: w.locationId, quantity: 3, cost: 0 }]);
+      expect(zero.journals).toHaveLength(0);
+      expect(await activePurchase()).toEqual([]);
+      expect(await supplierPayable()).toBe(0);
+      expect(await retailInventoryReconciliationTx(db, w.companyId)).toMatchObject({ difference: "0.00" });
+      await editCost(client, w, 0, 0);
+      expect(await purchaseState(client, w)).toEqual(zero);
+
+      await editCost(client, w, 2, 0);
+      const repriced = await purchaseState(client, w);
+      expect(repriced.meta).toMatchObject({ purchaseTotal: "6.000000", baseTotal: "6.000000", zeroValuePosting: null });
+      expect(repriced.meta.voucherId).not.toBe(originalId);
+      expect(await activePurchase()).toEqual([{ id: repriced.meta.voucherId, amount: 6 }]);
+      expect(repriced.stock).toEqual([{ location_id: w.locationId, quantity: 3, cost: 2 }]);
+      expect(repriced.journals).toHaveLength(0);
+      expect(await supplierPayable()).toBe(6);
+      expect(await retailInventoryReconciliationTx(db, w.companyId)).toMatchObject({ difference: "0.00" });
+
+      await editCost(client, w, 0, 2);
+      expect(await activePurchase()).toEqual([]);
+      expect(await supplierPayable()).toBe(0);
+      expect((await purchaseState(client, w)).meta.zeroValuePosting.retiredVoucherId).toBe(repriced.meta.voucherId);
+      await editCost(client, w, 1, 0);
+      expect(await supplierPayable()).toBe(3);
+      expect(await activePurchase()).toHaveLength(1);
+      expect(await retailInventoryReconciliationTx(db, w.companyId)).toMatchObject({ difference: "0.00" });
+    });
+  });
+
 
   it("allows correcting the original purchase after a fully deleted POS sale restores transferred stock", async () => {
     await withRolledBackPool(async client => {
