@@ -3,12 +3,13 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { writeAuditEvent } from "../audit";
-import { propertyPayments } from "@shared/schema";
+import { propertyPayments, propertyContracts } from "@shared/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { sumMoney, toMoney } from "../../lib/money";
 import { maybeRunAutoTransfer, type RentalModule } from "../../routes/rental/shared";
 import { approvedLegacyNonCashBillingAdjustment } from "./rentalPaymentAllocationService";
+import { approvedDetachedHadiSourcePayment, inheritedRentalStatementPayment, HADI_UNLINK_CONTRACT_IDS } from "./hadiRentalUnlinkPolicy";
 import { shouldRunRentalAutoTransfer } from "./rentalCashboxPolicy";
 import { appendRentalTenantName } from "./rentalVoucherTenantDescription";
 import { isValidRentalBusinessDate } from "./rentalPaymentClassification";
@@ -62,6 +63,11 @@ export async function postScheduledGroup(
       sql`SELECT pg_advisory_xact_lock(hashtext(${`rental-contract:${contractCompanyId}:${contract.id}`}))`
     );
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${lockKey})`);
+    if (isSharedPayment && companyId === 1 && contractCompanyId === 13 && HADI_UNLINK_CONTRACT_IDS.some(id => id === contract.id)) {
+      const [current] = await tx.select({ linkedCompanyId: propertyContracts.linkedCompanyId })
+        .from(propertyContracts).where(and(eq(propertyContracts.id, contract.id), eq(propertyContracts.companyId, 13), eq(propertyContracts.status, "ACTIVE")));
+      if (current?.linkedCompanyId !== 1) throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page."), { status: 409 });
+    }
 
     // Lock the WHOLE group, not just rows still marked SCHEDULED. A mixed
     // POSTED/SCHEDULED group is inconsistent and must not create another
@@ -140,10 +146,10 @@ export async function postScheduledGroup(
       FROM property_payments p
       LEFT JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
         AND v.deleted_at IS NULL AND v.optional=FALSE
-      WHERE p.company_id=${companyId} AND p.module=${module}
+      WHERE p.company_id=${companyId} AND (p.module=${module} OR (${module}='PROPERTIES' AND (${approvedDetachedHadiSourcePayment})))
         AND p.contract_id=${contract.id}
-        AND p.posting_status='POSTED'
-        AND (v.id IS NOT NULL OR (${approvedLegacyNonCashBillingAdjustment}))
+        AND ((p.posting_status='POSTED' AND (v.id IS NOT NULL OR (${approvedLegacyNonCashBillingAdjustment}) OR (${approvedDetachedHadiSourcePayment})))
+          OR (${inheritedRentalStatementPayment}))
         AND p.ledger_row_id IN (${sql.join(
           monthIds.map((id) => sql`${id}`),
           sql`, `

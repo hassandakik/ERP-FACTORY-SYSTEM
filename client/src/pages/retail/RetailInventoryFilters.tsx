@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { DEFAULT_RETAIL_STOCK_STATUS, compareRetailSizes, type RetailPhotoStatus, type RetailCatalogSort } from "./retailInventoryTypes";
+import { DEFAULT_RETAIL_STOCK_STATUS, compareRetailSizes, type RetailPhotoStatus, type RetailPriceStatus, type RetailCatalogSort } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 import { EMPTY_RECEIPT_FILTERS, RetailReceiptFilterFields } from "./RetailReceiptFilterFields";
 
@@ -20,6 +20,11 @@ const photoOptions = [
   { value: "all", label: "All photos" },
   { value: "with", label: "With photo" },
   { value: "without", label: "No photo" },
+];
+const priceOptions = [
+  { value: "all", label: "All prices" },
+  { value: "priced", label: "Priced" },
+  { value: "unpriced", label: "Unpriced" },
 ];
 const sortOptions = [
   { value: "newest", label: "Newest first" },
@@ -73,6 +78,7 @@ export function RetailInventoryFilters({
     state.setSize("");
     state.setStockStatus(DEFAULT_RETAIL_STOCK_STATUS);
     state.setPhotoStatus("all");
+    state.setPriceStatus("all");
     state.setShowArchived(false);
     state.setSort("newest");
     state.setReceiptFilters?.(EMPTY_RECEIPT_FILTERS);
@@ -98,6 +104,7 @@ export function RetailInventoryFilters({
     { label: "Size", value: state.size, options: values("All sizes", [...state.sizes].sort(compareRetailSizes)), change: state.setSize, defaultValue: "" },
     { label: "Stock status", value: state.stockStatus, options: stockOptions, change: state.setStockStatus, defaultValue: DEFAULT_RETAIL_STOCK_STATUS },
     { label: "Photos", value: state.photoStatus, options: photoOptions, change: (v: string) => state.setPhotoStatus(v as RetailPhotoStatus), defaultValue: "all" },
+    { label: "Selling price", value: state.priceStatus, options: priceOptions, change: (v: string) => state.setPriceStatus(v as RetailPriceStatus), defaultValue: "all" },
   ];
   const includesZeroStock = state.stockStatus === "all" || state.stockStatus === "out";
   const active = filters.filter((filter) => filter.value !== filter.defaultValue);

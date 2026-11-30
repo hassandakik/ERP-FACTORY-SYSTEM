@@ -187,9 +187,13 @@ export async function getHadiLinkedRentControl(companyId: number, asOf: string):
           )
       : [];
     const unmatchedPostedPayments = allPosted.filter((p) => !p.voucherCompanyId).length;
+    const inherited = dueIds.length ? await db.select({ ledgerRowId: propertyPayments.ledgerRowId, companyId: propertyPayments.companyId, amount: propertyPayments.amount })
+      .from(propertyPayments).where(and(eq(propertyPayments.companyId, companyId), eq(propertyPayments.module, "ERP"),
+        eq(propertyPayments.postingStatus, "HISTORICAL"), isNull(propertyPayments.voucherId),
+        isNull(propertyPayments.cashAccountId), inArray(propertyPayments.ledgerRowId, dueIds), lte(propertyPayments.paymentDate, asOf))) : [];
 
     const postedByMonth = new Map<number, Decimal>();
-    for (const p of posted) {
+    for (const p of [...posted, ...inherited]) {
       if (p.ledgerRowId === null) continue;
       postedByMonth.set(
         p.ledgerRowId,

@@ -5,6 +5,7 @@ import { logger } from "../lib/logger";
 import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
+import { loadRetailLocationSales, loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
 import { storage } from "../storage";
 import { FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
 import { logAudit } from "./_helpers";
@@ -156,7 +157,8 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         }
       >();
 
-      for (const row of rows) {
+      const retailRows = await loadRetailLocationSales(req.session.currentCompanyId, { startDate, endDate });
+      for (const row of [...rows, ...retailRows]) {
         const qty = toMoney(row.totalQuantity).toNumber();
         const amount = toMoney(row.totalSales).toNumber();
         const txns = parseInt(row.totalTransactions as string);
@@ -246,14 +248,18 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
 
       // Quantity counts transactions (one per voucher); items sold per voucher
       // would need the inventory updates behind it.
-      const totalQuantity = salesVouchers.length;
-      const totalAmount = sumMoney(salesVouchers.map((voucher) => voucher.totalAmount)).toNumber();
+      const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, { startDate, endDate, locationId });
+      const totalQuantity = salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
+      const totalAmount = sumMoney([
+        ...salesVouchers.map((voucher) => voucher.totalAmount),
+        ...retailTransactions.map((row) => String(row.totalAmount)),
+      ]).toNumber();
 
       res.json({
         locationId,
         totalQuantity,
         totalAmount,
-        totalTransactions: salesVouchers.length,
+        totalTransactions: salesVouchers.length + retailTransactions.length,
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

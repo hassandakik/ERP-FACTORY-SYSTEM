@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "description": "Ordered snapshot of every registered Express route (method, path, guard chain) and middleware mount. Regenerate with UPDATE_ROUTE_MANIFEST=1 only when a route change is intended; during a file split the manifest must not change at all.",
-  "routeCount": 2543,
+  "routeCount": 2546,
   "middlewareMountCount": 89,
   "routes": [
     "POST /api/stock-transfer-order/wa-approval/webhook [validateRequest > stockTransferOrderWaWebhookHandler]",
@@ -1004,6 +1004,7 @@
     "POST /api/erp/rental/auto-transfer-config [requireAuth > validateRequest > <anonymous>]",
     "DELETE /api/erp/rental/auto-transfer-config/:id [requireAuth > validateRequest > <anonymous>]",
     "GET /api/erp/rental/linked-rent-control [requireAuth > requireRentalReconciliationPermission > <anonymous>]",
+    "POST /api/erp/rental/linked-rent-control/unlink [requireAuth > requireRentalReconciliationPermission > validateRequest > <anonymous>]",
     "GET /api/erp/rental/reconciliation [requireAuth > requireRentalReconciliationPermission > <anonymous>]",
     "GET /api/factory/rental/admin/legacy-prepaid-recognition/plan [requireAuth > <anonymous> > <anonymous>]",
     "POST /api/factory/rental/admin/legacy-prepaid-recognition/apply [requireAuth > <anonymous> > validateRequest > <anonymous>]",
@@ -1698,6 +1699,8 @@
     "GET /api/factory/cost-centers/:id/balance [requireAuth > <anonymous>]",
     "GET /api/factory/cost-centers/:id/history [requireAuth > <anonymous>]",
     "GET /api/daybook [requireAuth > <anonymous>]",
+    "GET /api/daybook/retail-transfers/:id [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
+    "PATCH /api/daybook/retail-transfers/:id [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "GET /api/suppliers/:supplierId/purchase-orders [requireAuth > <anonymous>]",
     "GET /api/vouchers [requireAuth > <anonymous>]",
     "PATCH /api/vouchers/:id/adjustment [requireAuth > requireNonPOS > <anonymous>]",

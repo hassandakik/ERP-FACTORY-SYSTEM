@@ -282,3 +282,46 @@ describe("retail inventory view all and quick photos", () => {
       expect((await list("without", "Blue")).body.items.map((p: { id: number }) => p.id)).toContain(productId);
     }));
 });
+
+describe("retail inline selling prices", () => {
+  it("filters the complete catalog by price and changes only the selected variant's selling price", () =>
+    withFactoryWorld(async (w) => {
+      await retail(w);
+      const created = await quickAdd(w, {
+        variants: [
+          { color: "Red", size: "M", sellingPrice: 0, cost: 8, quantity: 2 },
+          { color: "Blue", size: "L", sellingPrice: 25, cost: 9, quantity: 3 },
+        ],
+      });
+      expect(created.status, created.text).toBe(201);
+      const productId = created.body.productId;
+      const variantId = await w.one(
+        `SELECT id FROM retail_product_variants WHERE product_id = $1 AND color = 'Red'`, [productId],
+      );
+      const priced = () => w.agent.get("/api/retail/products-page").query({ priceStatus: "priced" });
+      const unpriced = () => w.agent.get("/api/retail/products-page").query({ priceStatus: "unpriced" });
+      expect((await priced()).body.total).toBe(1);
+      expect((await unpriced()).body.total).toBe(1);
+      const sameVariant = await w.agent.get("/api/retail/products-page").query({ priceStatus: "unpriced", color: "Blue" });
+      expect(sameVariant.body.total).toBe(0);
+      const snapshot = () => w.q(
+        `SELECT v.id, v.barcode, v.cost, i.quantity FROM retail_product_variants v
+         JOIN retail_variant_inventory i ON i.variant_id = v.id AND i.company_id = v.company_id
+         WHERE v.product_id = $1 ORDER BY v.id, i.location_id`, [productId],
+      );
+      const before = await snapshot();
+      const url = `/api/retail/products/${productId}`;
+      const body = (sellingPrice: number, expectedSellingPrice = 0) => ({ updateSellingPrice: { variantId, sellingPrice, expectedSellingPrice } });
+      expect((await w.agent.patch(url).send(body(-1))).status).toBe(400);
+      const saved = await w.agent.patch(url).send(body(15.5));
+      expect(saved.status, saved.text).toBe(200);
+      expect(saved.body).toEqual({ sellingPrice: 15.5 });
+      expect(await snapshot()).toEqual(before);
+      expect((await w.agent.patch(url).send(body(22))).status).toBe(409);
+      expect((await w.agent.patch(`/api/retail/products/${productId + 999999}`).send(body(22, 15.5))).status).toBe(409);
+      expect((await unpriced()).body.total).toBe(0);
+      expect((await priced()).body.total).toBe(1);
+      const [red] = await w.q(`SELECT selling_price FROM retail_product_variants WHERE id = $1`, [variantId]);
+      expect(Number(red.selling_price)).toBe(15.5);
+    }));
+});

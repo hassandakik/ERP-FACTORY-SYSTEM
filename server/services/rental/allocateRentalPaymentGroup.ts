@@ -1,7 +1,8 @@
 // Extracted from ./rentalPaymentPostingService.ts
 import { randomUUID } from "node:crypto";
 import { db } from "../../db";
-import { propertyPayments, propertyMonthlyLedger } from "@shared/schema";
+import { propertyPayments, propertyMonthlyLedger, propertyContracts } from "@shared/schema";
+import { HADI_UNLINK_CONTRACT_IDS } from "./hadiRentalUnlinkPolicy";
 import { eq, and, sql, like } from "drizzle-orm";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import { getRentalBillingDay, getRentalPeriodDueDate } from "./rentalPeriodService";
@@ -118,6 +119,14 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtext(${`rental-contract:${contractCompanyId}:${contract.id}`}))`
     );
+    // A payment request may have read the shared lease before an unlink acquired the contract lock.
+    if (isSharedPayment && companyId === 1 && contractCompanyId === 13 && HADI_UNLINK_CONTRACT_IDS.some(id => id === contract.id)) {
+      const [current] = await tx.select({ linkedCompanyId: propertyContracts.linkedCompanyId })
+        .from(propertyContracts).where(and(eq(propertyContracts.id, contract.id), eq(propertyContracts.companyId, 13), eq(propertyContracts.status, "ACTIVE")));
+      if (current?.linkedCompanyId !== 1) {
+        throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page before paying."), { status: 409 });
+      }
+    }
     // Never allocate more rent over a POSTED cash payment whose original
     // voucher is missing or retired. The audited $800 historical noncash
     // billing transition is valid for allocation, not for cash.

@@ -1,6 +1,7 @@
 // Extracted from ./salesReportBandwidthRoutes.ts
 import { normalizeSearchText } from "@shared/searchNormalization";
 import { pool } from "../../db";
+import { retailReportLinesSql } from "./retailSalesReportSource";
 
 export type Grouping = "daily" | "monthly" | "yearly";
 
@@ -41,9 +42,9 @@ export type SummaryGroup = {
 };
 
 function dateKeyExpression(grouping: Grouping): string {
-  if (grouping === "monthly") return `TO_CHAR(v.voucher_date::date, 'YYYY-MM')`;
-  if (grouping === "yearly") return `TO_CHAR(v.voucher_date::date, 'YYYY')`;
-  return `TO_CHAR(v.voucher_date::date, 'YYYY-MM-DD')`;
+  if (grouping === "monthly") return `TO_CHAR(r.voucher_date::date, 'YYYY-MM')`;
+  if (grouping === "yearly") return `TO_CHAR(r.voucher_date::date, 'YYYY')`;
+  return `TO_CHAR(r.voucher_date::date, 'YYYY-MM-DD')`;
 }
 
 export async function buildSalesSummary(companyIds: number[], params: SummaryParams): Promise<SummaryGroup[]> {
@@ -55,25 +56,26 @@ export async function buildSalesSummary(companyIds: number[], params: SummaryPar
     return `$${values.length}`;
   };
 
-  const conditions = [`v.company_id = ANY(${bind(companyIds)}::int[])`, `v.optional = FALSE`, `v.deleted_at IS NULL`];
-  if (params.startDate) conditions.push(`v.voucher_date >= ${bind(params.startDate)}::date`);
-  if (params.endDate) conditions.push(`v.voucher_date <= ${bind(params.endDate)}::date`);
-  if (params.locationIds.length > 0) conditions.push(`v.location_id = ANY(${bind(params.locationIds)}::int[])`);
+  const companyIdsParam = bind(companyIds);
+  const conditions = ["TRUE"];
+  if (params.startDate) conditions.push(`r.voucher_date >= ${bind(params.startDate)}::date`);
+  if (params.endDate) conditions.push(`r.voucher_date <= ${bind(params.endDate)}::date`);
+  if (params.locationIds.length > 0) conditions.push(`r.location_id = ANY(${bind(params.locationIds)}::int[])`);
   if (params.stockGroupIds.length > 0) {
-    conditions.push(`si.stock_group_id = ANY(${bind(params.stockGroupIds)}::int[])`);
+    conditions.push(`r.stock_group_id = ANY(${bind(params.stockGroupIds)}::int[])`);
   }
   if (params.stockGroupNames.length > 0) {
-    conditions.push(`sg.name = ANY(${bind(params.stockGroupNames)}::text[])`);
+    conditions.push(`r.stock_group_name = ANY(${bind(params.stockGroupNames)}::text[])`);
   }
   if (params.search) {
     const needle = `%${params.search.toLowerCase()}%`;
     const compactNeedle = `%${normalizeSearchText(params.search)}%`;
     conditions.push(
       `(
-        LOWER(COALESCE(si.name, '')) LIKE ${bind(needle)}
-        OR LOWER(COALESCE(l.name, v.location_name, '')) LIKE ${bind(needle)}
-        OR regexp_replace(lower(COALESCE(si.name, '')), '[^[:alnum:]]+', '', 'g') LIKE ${bind(compactNeedle)}
-        OR regexp_replace(lower(COALESCE(l.name, v.location_name, '')), '[^[:alnum:]]+', '', 'g') LIKE ${bind(compactNeedle)}
+        LOWER(COALESCE(r.stock_item_name, '')) LIKE ${bind(needle)}
+        OR LOWER(COALESCE(r.location_name, '')) LIKE ${bind(needle)}
+        OR regexp_replace(lower(COALESCE(r.stock_item_name, '')), '[^[:alnum:]]+', '', 'g') LIKE ${bind(compactNeedle)}
+        OR regexp_replace(lower(COALESCE(r.location_name, '')), '[^[:alnum:]]+', '', 'g') LIKE ${bind(compactNeedle)}
       )`
     );
   }
@@ -81,75 +83,65 @@ export async function buildSalesSummary(companyIds: number[], params: SummaryPar
   const dateKey = dateKeyExpression(params.grouping);
   const creditProjection = params.mergeView
     ? `'all'::text AS "creditBucket"`
-    : `CASE WHEN COALESCE(v.is_credit_sale, FALSE) THEN 'credit' ELSE 'cash' END AS "creditBucket"`;
-  const creditGroupBy = params.mergeView ? "" : `, COALESCE(v.is_credit_sale, FALSE)`;
+    : `CASE WHEN r.is_credit_sale THEN 'credit' ELSE 'cash' END AS "creditBucket"`;
+  const creditGroupBy = params.mergeView ? "" : ", r.is_credit_sale";
+  const erpConfiguredPrice = `CASE
+    WHEN COALESCE(price.selling_price, si.selling_price, 0)::numeric > 0
+      THEN COALESCE(price.selling_price, si.selling_price)::numeric
+    ELSE COALESCE(sales.selling_price, 0)::numeric
+  END`;
 
   const query = `
-    WITH grouped AS (
+    WITH retail_lines AS (${retailReportLinesSql(companyIdsParam)}),
+    report_lines AS (
       SELECT
-        ${dateKey} AS "dateKey",
-        ${creditProjection},
-        COUNT(*)::int AS "itemCount",
-        COALESCE(SUM(COALESCE(sales.quantity, 0)::numeric), 0)::float8 AS "totalQty",
-        COALESCE(SUM(COALESCE(sales.total_sales, 0)::numeric), 0)::float8 AS "totalSales",
-        COALESCE(SUM(COALESCE(sales.total_cost, 0)::numeric), 0)::float8 AS "totalCost",
-        COALESCE(SUM(COALESCE(sales.total_sales, 0)::numeric - COALESCE(sales.total_cost, 0)::numeric), 0)::float8 AS "costProfit",
-        COALESCE(
-          SUM(
-            (
-              CASE
-                WHEN COALESCE(price.selling_price, si.selling_price, 0)::numeric > 0
-                  THEN COALESCE(price.selling_price, si.selling_price)::numeric
-                ELSE COALESCE(sales.selling_price, 0)::numeric
-              END
-            ) * COALESCE(sales.quantity, 0)::numeric
-          ),
-          0
-        )::float8 AS "totalConfiguredCost",
-        COALESCE(
-          SUM(
-            (
-              COALESCE(sales.selling_price, 0)::numeric -
-              CASE
-                WHEN COALESCE(price.selling_price, si.selling_price, 0)::numeric > 0
-                  THEN COALESCE(price.selling_price, si.selling_price)::numeric
-                ELSE COALESCE(sales.selling_price, 0)::numeric
-              END
-            ) * COALESCE(sales.quantity, 0)::numeric
-          ),
-          0
-        )::float8 AS "configuredProfit",
-        BOOL_AND(COALESCE(v.is_credit_sale, FALSE)) AS "isCreditSale",
-        (
-          BOOL_OR(COALESCE(v.is_credit_sale, FALSE))
-          AND BOOL_OR(NOT COALESCE(v.is_credit_sale, FALSE))
-        ) AS "hasMixedSales"
+        v.voucher_date::date AS voucher_date, v.location_id,
+        COALESCE(l.name, v.location_name) AS location_name,
+        si.name AS stock_item_name, si.stock_group_id, sg.name AS stock_group_name,
+        COALESCE(sales.quantity, 0)::numeric AS quantity,
+        COALESCE(sales.total_sales, 0)::numeric AS total_sales,
+        COALESCE(sales.total_cost, 0)::numeric AS total_cost,
+        (${erpConfiguredPrice}) * COALESCE(sales.quantity, 0)::numeric AS configured_cost,
+        (COALESCE(sales.selling_price, 0)::numeric - (${erpConfiguredPrice}))
+          * COALESCE(sales.quantity, 0)::numeric AS configured_profit,
+        COALESCE(v.is_credit_sale, FALSE) AS is_credit_sale
       FROM sales_items sales
       INNER JOIN vouchers v ON sales.voucher_id = v.id
       INNER JOIN stock_items si ON sales.stock_item_id = si.id
       LEFT JOIN stock_groups sg ON si.stock_group_id = sg.id
       LEFT JOIN locations l ON v.location_id = l.id
-      -- The Price List inherits the master location's price for follower
-      -- locations. Resolve it here too so summary totals match detail rows.
-      -- A scalar subquery avoids duplicate sales rows from legacy mappings.
       LEFT JOIN stock_item_location_prices price
         ON price.stock_item_id = sales.stock_item_id
         AND price.location_id = COALESCE(
-          (
-            SELECT lpg.master_location_id
-            FROM location_price_groups lpg
-            WHERE lpg.company_id = v.company_id
-              AND lpg.follower_location_id = v.location_id
-            ORDER BY lpg.id
-            LIMIT 1
-          ),
-          v.location_id
+          (SELECT lpg.master_location_id FROM location_price_groups lpg
+           WHERE lpg.company_id = v.company_id AND lpg.follower_location_id = v.location_id
+           ORDER BY lpg.id LIMIT 1), v.location_id
         )
+      WHERE v.company_id = ANY(${companyIdsParam}::int[]) AND v.optional = FALSE AND v.deleted_at IS NULL
+      UNION ALL
+      SELECT voucher_date, location_id, location_name, stock_item_name, stock_group_id, stock_group_name,
+        quantity, total_sales, total_cost, configured_price * quantity,
+        total_sales - configured_price * quantity, is_credit_sale
+      FROM retail_lines
+    ),
+    grouped AS (
+      SELECT
+        ${dateKey} AS "dateKey",
+        ${creditProjection},
+        COUNT(*)::int AS "itemCount",
+        COALESCE(SUM(r.quantity), 0)::float8 AS "totalQty",
+        COALESCE(SUM(r.total_sales), 0)::float8 AS "totalSales",
+        COALESCE(SUM(r.total_cost), 0)::float8 AS "totalCost",
+        COALESCE(SUM(r.total_sales - r.total_cost), 0)::float8 AS "costProfit",
+        COALESCE(SUM(r.configured_cost), 0)::float8 AS "totalConfiguredCost",
+        COALESCE(SUM(r.configured_profit), 0)::float8 AS "configuredProfit",
+        BOOL_AND(r.is_credit_sale) AS "isCreditSale",
+        (BOOL_OR(r.is_credit_sale) AND BOOL_OR(NOT r.is_credit_sale)) AS "hasMixedSales"
+      FROM report_lines r
       WHERE ${conditions.join(" AND ")}
       GROUP BY ${dateKey}${creditGroupBy}
     )
-    SELECT *
-    FROM grouped
+    SELECT * FROM grouped
     ORDER BY "dateKey" DESC, "isCreditSale" DESC
   `;
 

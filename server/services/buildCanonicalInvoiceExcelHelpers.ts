@@ -1,7 +1,7 @@
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./buildCanonicalInvoiceExcel.ts
 import { sql } from "drizzle-orm";
-import { db } from "../db";
+import { db, type DatabaseOrTransaction } from "../db";
 import { buildSafeFilename } from "../lib/contentDisposition";
 import { FACTORY_DOCUMENT_LABELS, type FactoryDocumentLanguage } from "./factoryDocumentLanguage";
 import { type CanonicalInvoiceDocument, resultRows, safeNumber, safeString } from "./factoryInvoiceDocumentModel";
@@ -82,7 +82,11 @@ async function readUsableSnapshot(orderId: number, companyId: number): Promise<C
   return { ...snapshot, charges, freightAmount, otherChargesTotal, grandTotal: safeNumber(row.grand_total) };
 }
 
-async function persistSnapshot(document: CanonicalInvoiceDocument, force: boolean): Promise<CanonicalInvoiceDocument> {
+async function persistSnapshot(
+  document: CanonicalInvoiceDocument,
+  force: boolean,
+  executor: DatabaseOrTransaction = db
+): Promise<CanonicalInvoiceDocument> {
   const frozen: CanonicalInvoiceDocument = {
     ...document,
     lines: document.lines.map((line) => ({ ...line })),
@@ -92,7 +96,7 @@ async function persistSnapshot(document: CanonicalInvoiceDocument, force: boolea
   const payload = JSON.stringify(frozen);
 
   if (force) {
-    await db.execute(sql`
+    await executor.execute(sql`
       INSERT INTO factory_invoice_document_snapshots (order_id, company_id, snapshot, frozen_at, updated_at)
       VALUES (${document.orderId}, ${document.companyId}, ${payload}::jsonb, NOW(), NOW())
       ON CONFLICT (order_id) DO UPDATE
@@ -104,7 +108,7 @@ async function persistSnapshot(document: CanonicalInvoiceDocument, force: boolea
     return frozen;
   }
 
-  const inserted = await db.execute(sql`
+  const inserted = await executor.execute(sql`
     INSERT INTO factory_invoice_document_snapshots (order_id, company_id, snapshot, frozen_at, updated_at)
     VALUES (${document.orderId}, ${document.companyId}, ${payload}::jsonb, NOW(), NOW())
     ON CONFLICT (order_id) DO NOTHING
@@ -131,12 +135,13 @@ export async function getCanonicalInvoiceDocument(
 export async function freezeCanonicalInvoiceDocument(
   orderId: number,
   companyId: number,
-  force = true
+  force = true,
+  executor: DatabaseOrTransaction = db
 ): Promise<CanonicalInvoiceDocument | null> {
-  const live = await buildLiveCanonicalInvoiceDocument(orderId, companyId);
+  const live = await buildLiveCanonicalInvoiceDocument(orderId, companyId, executor);
   if (!live) return null;
   if (live.status !== "FINALIZED") return live;
-  return persistSnapshot(live, force);
+  return persistSnapshot(live, force, executor);
 }
 
 export function buildCanonicalInvoiceFilename(document: CanonicalInvoiceDocument, extension: "xlsx" | "pdf"): string {

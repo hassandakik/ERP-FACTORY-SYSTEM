@@ -28,6 +28,7 @@ import { DaybookTable } from "./daybook/DaybookTable";
 import { VoucherDetailsDialog } from "./daybook/VoucherDetailsDialog";
 import { VoucherEditDialog } from "./daybook/VoucherEditDialog";
 import { useDaybookModel } from "./DaybookModel";
+import { RetailTransferVoucherDialog } from "./daybook/RetailTransferVoucherDialog";
 
 export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
   const m = useDaybookModel({ user });
@@ -161,6 +162,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
             handleView={m.handleView}
             handleEdit={m.handleEdit}
             handleDelete={(v) => {
+              if (v.retailTransferId) return;
               m.setVoucherToDelete(v);
               m.setDeleteDialogOpen(true);
             }}
@@ -176,6 +178,10 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
             onRetry={() => void m.refetchVouchers()}
           />
         </DaybookResults>
+
+        {m.retailTransfer && <RetailTransferVoucherDialog key={m.retailTransfer.companyId + ":" + m.retailTransfer.id}
+          companyId={m.retailTransfer.companyId} transferId={m.retailTransfer.id}
+          initiallyEditing={m.retailTransfer.editing} canEdit={m.retailTransfer.canEdit} onClose={m.closeRetailTransfer} />}
 
         <VoucherDetailsDialog
           open={m.viewDialogOpen}
