@@ -6,6 +6,7 @@ import {
   deleteRetailSupplierItem, previewRetailSupplierItemDeletion,
 } from "../server/services/retail/retailSupplierItemDeletion";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { getRetailSupplierPurchaseDetail } from "../server/services/retail/retailSupplierPurchaseHistory";
 
 let seq = 0;
 async function seed(client: PoolClient) {
@@ -69,12 +70,19 @@ describe("Retail supplier credit deletion", () => {
       const result = await deleteRetailSupplierItem(w.companyId, first.variantId, preview.confirmationHash, w.actor);
       const after = await state(client, w);
       expect(after.balance).toBe(8);
-      expect(after.vouchers).toBe(baseline.vouchers + 1);
+      expect(after.vouchers).toBe(baseline.vouchers);
       expect(after.stock).toEqual(expect.arrayContaining([
         { id: first.variantId, active: false, quantity: 0 },
         { id: second.variantId, active: true, quantity: 2 },
       ]));
-      expect(result.voucherId).not.toBe(w.receipt.voucherId);
+      expect(result.voucherId).toBe(w.receipt.voucherId);
+      const revised = await getRetailSupplierPurchaseDetail(w.companyId, w.receipt.operationId);
+      expect(revised).toMatchObject({ voucherId: w.receipt.voucherId, purchaseTotal: "8.000000",
+        baseTotal: "8.000000", totalUnits: 2, movementsMatch: true, reprintAllowed: true });
+      expect(revised?.items.map(row => row.variantId)).toEqual([second.variantId]);
+      const voucher = (await client.query("SELECT total_amount::float8 AS total FROM vouchers WHERE id=$1",
+        [w.receipt.voucherId])).rows[0];
+      expect(voucher.total).toBe(8);
       await expect(deleteRetailSupplierItem(w.companyId, first.variantId, preview.confirmationHash, w.actor)).rejects.toThrow(/already deleted/);
       expect(await state(client, w)).toEqual(after);
     });
