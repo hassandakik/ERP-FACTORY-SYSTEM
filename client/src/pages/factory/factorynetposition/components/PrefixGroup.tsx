@@ -10,6 +10,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import type { AccountItem } from "../types";
 import { fmt } from "../utils";
 import { SupplierRow } from "./SupplierRow";
+import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
 
 export /** A collapsible sub-group for accounts that share the same name prefix. */
 function PrefixGroup({
@@ -47,7 +48,12 @@ function PrefixGroup({
             {accounts.length}
           </Badge>
         </div>
-        <span className={`font-mono text-sm font-semibold ml-4 shrink-0 ${accentClass}`}>{fmt(total)}</span>
+        <FactoryFxDisplayAmount
+          rows={accounts}
+          book={total}
+          formatAmount={fmt}
+          className={`font-mono text-sm font-semibold ml-4 shrink-0 ${accentClass}`}
+        />
       </button>
       {open && (
         <div className="divide-y divide-border bg-muted/10">
