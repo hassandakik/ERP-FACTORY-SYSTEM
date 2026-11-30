@@ -4,7 +4,7 @@ import {
   retailVariantInventory, type Voucher, type VoucherEntry,
 } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { HttpError } from "../../lib/httpHandlers";
+import { HttpError } from "../../lib/httpError";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import type { VoucherRetirementActor } from "../accounting/voucherRetirement";
 import { cents } from "./retailLedgerPosting";
