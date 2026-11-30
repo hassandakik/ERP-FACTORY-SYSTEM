@@ -20,10 +20,12 @@ export function registerEmployeeNetPositionRoutes(app: Express) {
           factory: true,
           from: req.query.from,
           to: req.query.to,
+          view: req.query.view,
+          sourceKey: req.query.sourceKey,
         })
       );
     } catch (error) {
-      if (error instanceof Error && /Invalid history date|History start date/.test(error.message)) {
+      if (error instanceof Error && /Invalid history date|History start date|Invalid FX history/.test(error.message)) {
         return res.status(400).json({ message: error.message });
       }
       logger.error("Factory FX evidence history failed", { companyId, error });

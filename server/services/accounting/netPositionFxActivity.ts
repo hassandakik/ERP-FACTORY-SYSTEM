@@ -10,6 +10,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
+import { fxVoucherSourceKey, loadNetPositionFxAccounts, type FxAccountEvidence } from "./netPositionFxAccounts";
 
 export type FxActivityKind = "voucher" | "rate" | "container" | "supplier_payment" | "supplier_transfer";
 export interface FxActivityEntry {
@@ -30,6 +31,7 @@ export interface NetPositionFxActivity {
   companyId: number;
   mode: "erp" | "factory";
   entries: FxActivityEntry[];
+  accounts?: FxAccountEvidence[];
   truncated: boolean;
   notes: string[];
 }
@@ -80,14 +82,30 @@ export async function loadNetPositionFxActivity(input: {
   factory: boolean;
   from?: unknown;
   to?: unknown;
+  view?: unknown;
+  sourceKey?: unknown;
 }): Promise<NetPositionFxActivity> {
   const from = permittedDate(input.from);
   const to = permittedDate(input.to);
   if (from && to && from > to) throw new Error("History start date must be on or before end date.");
   const companyId = input.companyId;
+  const view = input.view ?? "all";
+  if (!["all", "accounts", "transactions", "rates"].includes(String(view)) || typeof view !== "string") {
+    throw new Error("Invalid FX history view.");
+  }
+  const sourceKey = input.sourceKey == null || input.sourceKey === "" ? null : input.sourceKey;
+  if (sourceKey !== null && (typeof sourceKey !== "string" || !/^(ledger|bank|customer|supplier):[1-9]\d{0,9}$/.test(sourceKey))) {
+    throw new Error("Invalid FX history account.");
+  }
+  if (view === "accounts") {
+    return { companyId, mode: input.factory ? "factory" : "erp", entries: [],
+      accounts: await loadNetPositionFxAccounts(companyId, input.factory, to), truncated: false, notes: [] };
+  }
+  const sourceExpr = fxVoucherSourceKey(input.factory);
+  const noRows = Promise.resolve({ rows: [] });
   // One capped query per source. No historical master balances are rewritten;
   // the dates below describe REAL persisted source events, not daily FX P&L.
-  const voucherEvents = db.execute(sql`
+  const voucherEvents = view === "rates" ? noRows : db.execute(sql`
     SELECT ve.id,
       COALESCE(v.effective_date, v.voucher_date)::text AS date,
       v.created_at::text AS recorded_at,
@@ -102,14 +120,7 @@ export async function loadNetPositionFxActivity(input: {
       (COALESCE(ve.debit_amount, 0)::numeric - COALESCE(ve.credit_amount, 0)::numeric)::text AS usd_amount,
       ve.historical_exchange_rate::text AS rate,
       v.id AS voucher_id,
-      CASE
-        WHEN cx.id IS NOT NULL THEN 'customer:' || cx.id::text
-        WHEN ve.ledger_account_id IS NOT NULL THEN 'ledger:' || ve.ledger_account_id::text
-        WHEN ve.bank_account_id IS NOT NULL THEN 'bank:' || ve.bank_account_id::text
-        WHEN ve.factory_supplier_id IS NOT NULL THEN 'supplier:' || ve.factory_supplier_id::text
-        WHEN ve.customer_id IS NOT NULL THEN 'customer:' || ve.customer_id::text
-        ELSE NULL
-      END AS source_key
+      ${sourceExpr} AS source_key
     FROM voucher_entries ve
     JOIN vouchers v ON v.id = ve.voucher_id
     LEFT JOIN LATERAL (
@@ -120,14 +131,15 @@ export async function loadNetPositionFxActivity(input: {
     ) cx ON TRUE
     WHERE v.company_id = ${companyId}
       AND v.deleted_at IS NULL AND v.optional = false
-      AND (UPPER(COALESCE(ve.transaction_currency, v.currency, 'USD')) <> 'USD')
+      AND UPPER(COALESCE(NULLIF(TRIM(ve.transaction_currency), ''), v.currency, 'USD')) <> 'USD'
+      ${sourceKey ? sql`AND (${sourceExpr}) = ${sourceKey}` : sql``}
       ${from ? sql`AND COALESCE(v.effective_date, v.voucher_date) >= ${from}::date` : sql``}
       ${to ? sql`AND COALESCE(v.effective_date, v.voucher_date) <= ${to}::date` : sql``}
     ORDER BY COALESCE(v.effective_date, v.voucher_date) DESC, ve.id DESC
     LIMIT 201
   `);
 
-  const rateEvents = input.factory
+  const rateEvents = view === "transactions" ? noRows : input.factory
     ? db.execute(sql`
         SELECT id, effective_date::text AS date, created_at::text AS recorded_at,
           currency_code || ' rate' AS reference,
@@ -161,7 +173,7 @@ export async function loadNetPositionFxActivity(input: {
         ORDER BY effective_date DESC, id DESC LIMIT 201
       `);
 
-  const factoryEvents: Array<Promise<unknown>> = input.factory ? [
+  const factoryEvents: Array<Promise<unknown>> = input.factory && view !== "rates" ? [
     db.execute(sql`
       SELECT fc.id,
         fc.created_at::date::text AS date,
@@ -178,6 +190,7 @@ export async function loadNetPositionFxActivity(input: {
       LEFT JOIN factory_suppliers fs ON fs.id = fc.supplier_id AND fs.company_id = fc.company_id
       WHERE fc.company_id = ${companyId} AND fc.deleted_at IS NULL
         AND UPPER(COALESCE(fc.currency_code, 'USD')) <> 'USD'
+        ${sourceKey ? sql`AND ('supplier:' || fc.supplier_id::text) = ${sourceKey}` : sql``}
         ${from ? sql`AND fc.created_at::date >= ${from}::date` : sql``}
         ${to ? sql`AND fc.created_at::date <= ${to}::date` : sql``}
       ORDER BY fc.created_at DESC, fc.id DESC LIMIT 201
@@ -194,6 +207,7 @@ export async function loadNetPositionFxActivity(input: {
       FROM factory_supplier_payments p
       WHERE p.company_id = ${companyId}
         AND UPPER(COALESCE(p.currency_code, 'USD')) <> 'USD'
+        ${sourceKey ? sql`AND ('supplier:' || p.supplier_id::text) = ${sourceKey}` : sql``}
         ${from ? sql`AND p.date >= ${from}` : sql``}
         ${to ? sql`AND p.date <= ${to}` : sql``}
       ORDER BY p.date DESC, p.id DESC LIMIT 201
@@ -211,6 +225,7 @@ export async function loadNetPositionFxActivity(input: {
       FROM factory_supplier_fx_transfers t
       WHERE t.company_id = ${companyId}
         AND UPPER(COALESCE(t.from_currency_code, 'USD')) <> 'USD'
+        ${sourceKey ? sql`AND ('supplier:' || t.from_supplier_id::text) = ${sourceKey}` : sql``}
         ${from ? sql`AND t.date >= ${from}` : sql``}
         ${to ? sql`AND t.date <= ${to}` : sql``}
       ORDER BY t.date DESC, t.id DESC LIMIT 201
