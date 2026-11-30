@@ -1,7 +1,11 @@
 // Extracted from ./retailCustomerRoutes.ts
 import type { Express } from "express";
 import { and, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
-import { z } from "zod";
+import {
+  normalizeRetailReceiptNumber,
+  parseRetailSaleSearchDate,
+  retailSaleSearchSchema,
+} from "./retailSaleSearchParsing";
 import {
   customers,
   locations,
@@ -20,35 +24,6 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { loadSaleResponse } from "../../services/retail/retailSaleService";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-
-const saleSearchSchema = z.object({
-  receipt: z.string().trim().max(40).optional(),
-  customerId: z.coerce.number().int().positive().optional(),
-  barcode: z.string().trim().max(191).optional(),
-  search: z.string().trim().max(191).optional(),
-  dateFrom: z.string().trim().max(40).optional(),
-  dateTo: z.string().trim().max(40).optional(),
-  locationId: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
-});
-
-function parseDate(value: string | undefined, endOfDay: boolean): Date | null {
-  // saleSearchSchema makes it a string; checked again so a repeated query
-  // parameter (an array) can never reach .length.
-  if (typeof value !== "string" || !value) return null;
-  const parsed = new Date(value.length <= 10 ? `${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z` : value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-/** Accepts `123`, `#123` and `R-000123` and returns the sale id. */
-export function normalizeRetailReceiptNumber(value: string): number | null {
-  const cleaned = value.trim().replace(/^#/, "").replace(/^r-?/i, "");
-  if (!/^\d+$/.test(cleaned)) return null;
-  const parsed = Number(cleaned);
-  // retail_pos_sales.id is a PostgreSQL 32-bit integer. A scanned 13-digit
-  // item barcode in the receipt field must never be sent as a sale ID.
-  return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 2147483647 ? parsed : null;
-}
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
   /** Purchase, receipt, return and exchange history for one customer. */
@@ -186,7 +161,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const query = saleSearchSchema.parse({
+      const query = retailSaleSearchSchema.parse({
         receipt: req.query.receipt,
         customerId: req.query.customerId,
         barcode: req.query.barcode,
@@ -202,8 +177,8 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       const conditions = [eq(retailPosSales.companyId, companyId)];
       if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
       if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
-      const from = parseDate(query.dateFrom, false);
-      const to = parseDate(query.dateTo, true);
+      const from = parseRetailSaleSearchDate(query.dateFrom, false);
+      const to = parseRetailSaleSearchDate(query.dateTo, true);
       if (from) conditions.push(gte(retailPosSales.createdAt, from));
       if (to) conditions.push(lte(retailPosSales.createdAt, to));
 

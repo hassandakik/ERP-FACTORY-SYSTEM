@@ -18,7 +18,8 @@ export interface Phase9FactoryRequestEvent {
   payloadSha256: string;
 }
 
-const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester"]);
+// Same restricted-role refusal as the other Phase 9 cloud apply handlers.
+const READ_ONLY_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
 
 const ROLE_COLUMNS = `r.role, r.assigned_location_id, r.pos_station, r.cash_account_id, r.can_sell_negative_stock,
   r.pos_view_only, r.daybook_edit_days, r.can_access_customers, r.can_delete_records`;
@@ -41,10 +42,12 @@ export async function authorize(client: Queryable, event: Phase9FactoryRequestEv
       throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId, companyId });
     }
     // Like every other offline apply handler: a read-only or Create Only actor's
-    // offline request is refused before any business data is read.
+    // offline request is refused before any business data is read. Cross-company
+    // replay requires write permission in BOTH company contexts.
     if (row.pos_view_only === true || READ_ONLY_ROLES.has(String(row.role))) {
       throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
         actorUserId: event.actorUserId,
+        companyId,
         role: String(row.role),
       });
     }

@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 7001,
+    "scannedFiles": 7012,
     "perRoot": {
-      "server": 4017,
+      "server": 4019,
       "shared": 258,
-      "scripts": 303,
+      "scripts": 305,
       "migrations": 124,
-      "tests": 2296
+      "tests": 2303
     },
     "totalSites": 1371,
     "byCategory": {
@@ -2647,7 +2647,7 @@
       "findingId": "RSQL-0110",
       "id": "3ab7daea23e39b12b503",
       "path": "server/edge/phase9FactoryRequestApplyHelpers.ts",
-      "line": 27,
+      "line": 28,
       "category": "query-text",
       "sink": "client.query",
       "context": "roleRow",

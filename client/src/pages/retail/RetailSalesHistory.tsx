@@ -1,4 +1,4 @@
-import { History, Search, UserRound } from "lucide-react";
+import { History, UserRound } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RetailHistoryActions } from "./RetailHistoryActions";
 import { RetailNav } from "./RetailNav";
 import { money } from "./retailInventoryTypes";
 import { SaleBreakdown } from "./SaleBreakdown";
@@ -34,6 +35,7 @@ export default function RetailSalesHistory() {
     customerHistoryQuery,
   } = useRetailSalesHistoryState();
 
+  const historyActions = { draft: filters, submitted: submittedFilters, submit: setSubmittedFilters, customer };
   if (!retailEnabled) return null;
 
   const sales = historyQuery.data ?? [];
@@ -219,9 +221,7 @@ export default function RetailSalesHistory() {
               </Select>
             </div>
           </div>
-          <Button onClick={() => setSubmittedFilters({ ...filters })} data-testid="retail-history-search">
-            <Search className="mr-1 h-4 w-4" /> Search
-          </Button>
+          <RetailHistoryActions {...historyActions} />
         </CardContent>
       </Card>
 
