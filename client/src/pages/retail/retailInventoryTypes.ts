@@ -1,3 +1,5 @@
+export const DEFAULT_RETAIL_STOCK_STATUS = "in";
+
 export type RetailPhotoStatus = "all" | "with" | "without";
 export type RetailCatalogSort = "newest" | "name" | "brand";
 
@@ -80,6 +82,14 @@ export interface RetailCatalogFacets {
   sizes: string[];
   categories: string[];
   overview?: RetailCatalogOverview;
+}
+
+export interface RetailInventoryFilterFacets {
+  colors: string[];
+  sizes: string[];
+  categories: string[];
+  brandKeys: string[];
+  hasUncategorized: boolean;
 }
 
 export interface RetailCatalogNavigation {

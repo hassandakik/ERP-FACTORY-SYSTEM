@@ -115,6 +115,7 @@ describeWithDatabase("Retail POS Wave 2 HTTP + PostgreSQL transaction flow", () 
         companyId,
         code: "RWP2-TEE",
         name: "Retail Wave 2 Tee",
+        category: "Tops",
         brandId: brand.id,
         imageUrls: ["https://example.com/retail-wave2-tee.jpg"],
       })
@@ -168,6 +169,7 @@ describeWithDatabase("Retail POS Wave 2 HTTP + PostgreSQL transaction flow", () 
       variantId,
       code: "RWP2-TEE",
       name: "Retail Wave 2 Tee",
+      category: "Tops",
       brand: "North Star",
       color: "Black",
       size: "M",
@@ -396,4 +398,95 @@ describeWithDatabase("Retail POS Wave 2 HTTP + PostgreSQL transaction flow", () 
     expect(summary.status).toBe(200);
     expect(summary.body).toMatchObject({ cashSales: 4, cashRefunds: 0, expectedCash: opening + 4 });
   }, 30_000);
+  it("filters the POS sidebar to positive stock before applying the result limit", async () => {
+    const [existing] = await db
+      .select({ productId: schema.retailProductVariants.productId })
+      .from(schema.retailProductVariants)
+      .where(eq(schema.retailProductVariants.id, variantId));
+    const [empty, missing] = await db.insert(schema.retailProductVariants).values([
+      {
+        companyId, productId: existing.productId, color: "A Empty", size: "M",
+        barcode: "RWP2-BARCODE-EMPTY", sku: "RWP2-TEE-EMPTY", cost: "4", sellingPrice: "10",
+      },
+      {
+        companyId, productId: existing.productId, color: "A Missing", size: "M",
+        barcode: "RWP2-BARCODE-MISSING", sku: "RWP2-TEE-MISSING", cost: "4", sellingPrice: "10",
+      },
+    ]).returning({ id: schema.retailProductVariants.id });
+    await db.insert(schema.retailVariantInventory).values({
+      companyId, variantId: empty.id, locationId, quantity: "0", averageCost: "4",
+    });
+    const url = `/api/pos/retail/items?locationId=${locationId}&search=RWP2-TEE`;
+    const all = await agent.get(url);
+    expect(all.status).toBe(200);
+    expect(all.body.map((item: { variantId: number }) => item.variantId)).toEqual([
+      empty.id, missing.id, variantId,
+    ]);
+    const available = await agent.get(url + "&limit=1&inStockOnly=true");
+    expect(available.status).toBe(200);
+    expect(available.body).toEqual([expect.objectContaining({ variantId, quantity: 5, category: "Tops" })]);
+    const categorySearch = await agent.get(`/api/pos/retail/items?locationId=${locationId}&search=Tops&inStockOnly=true`);
+    expect(categorySearch.status).toBe(200);
+    expect(categorySearch.body).toEqual([expect.objectContaining({ variantId, category: "Tops" })]);
+    const emptySearch = await agent.get(
+      `/api/pos/retail/items?locationId=${locationId}&search=RWP2-BARCODE-EMPTY&inStockOnly=true`
+    );
+    expect(emptySearch.status).toBe(200);
+    expect(emptySearch.body).toEqual([]);
+    const scan = await agent.get(`/api/pos/retail/barcodes/RWP2-BARCODE-EMPTY?locationId=${locationId}`);
+    expect(scan.status).toBe(200);
+    expect(scan.body).toMatchObject({ variantId: empty.id, quantity: 0 });
+  }, 30_000);
+
+  it("posts a POS cashier sale and return without opening a shift", async () => {
+    const sale = await agent.post("/api/pos/retail/sales").send({
+      locationId,
+      idempotencyKey: "retail-pos-shiftless-sale-regression",
+      items: [{ variantId, quantity: 1 }],
+      payments: [{ method: "cash", amount: 10, tenderedAmount: 10 }],
+    });
+    expect(sale.status, sale.text).toBe(201);
+    expect(sale.body.sale.accountingVoucherId).toBeGreaterThan(0);
+    expect(await retailQuantity()).toBe(4);
+    const payments = await db.select({ shiftId: schema.retailPosPayments.shiftId })
+      .from(schema.retailPosPayments)
+      .where(and(
+        eq(schema.retailPosPayments.companyId, companyId),
+        eq(schema.retailPosPayments.saleId, Number(sale.body.sale.id))
+      ));
+    expect(payments.length).toBeGreaterThan(0);
+    expect(payments.every((payment) => payment.shiftId === null)).toBe(true);
+
+    const returned = await agent.post(`/api/pos/retail/sales/${sale.body.sale.id}/returns`).send({
+      locationId,
+      idempotencyKey: "retail-pos-shiftless-return-regression",
+      items: [{ saleItemId: Number(sale.body.sale.items[0].id), quantity: 1 }],
+    });
+    expect(returned.status, returned.text).toBe(201);
+    expect(await retailQuantity()).toBe(5);
+  }, 30_000);
+
+  it("refuses sales above available stock even for administrators", async () => {
+    const roleScope = and(eq(schema.userCompanyRoles.userId, userId), eq(schema.userCompanyRoles.companyId, companyId));
+    await db.update(schema.userCompanyRoles).set({ role: "Admin" }).where(roleScope);
+    try {
+      const switched = await agent.post("/api/auth/set-company").send({ companyId });
+      expect(switched.status).toBe(200);
+      const before = await retailQuantity();
+      expect(before).toBe(5);
+      const refused = await agent.post("/api/pos/retail/sales").send({
+        locationId,
+        idempotencyKey: "retail-admin-oversell-regression",
+        items: [{ variantId, quantity: 6 }],
+        payments: [{ method: "cash", amount: 60, tenderedAmount: 60 }],
+      });
+      expect(refused.status, refused.text).toBe(409);
+      expect(refused.body.message).toMatch(/insufficient stock/i);
+      expect(await retailQuantity()).toBe(before);
+    } finally {
+      await db.update(schema.userCompanyRoles).set({ role: "POS" }).where(roleScope);
+      await agent.post("/api/auth/set-company").send({ companyId });
+    }
+  }, 30_000);
+
 });

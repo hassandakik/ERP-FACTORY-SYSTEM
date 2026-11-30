@@ -54,8 +54,8 @@ export function registerRetailProductEditRoutes(app: Express) {
         // The quick-photo action uses the same existing edit authorization, but
         // intentionally bypasses the full product/stock write workflow.
         if ("appendPhoto" in body) {
-          const { variantId, fileId } = body.appendPhoto;
-          const imageUrls = await appendRetailVariantPhoto(companyId, productId, variantId, fileId);
+          const { variantId, fileId, makeMain } = body.appendPhoto;
+          const imageUrls = await appendRetailVariantPhoto(companyId, productId, variantId, fileId, makeMain);
           return res.json({ imageUrls });
         }
 

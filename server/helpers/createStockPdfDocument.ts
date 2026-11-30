@@ -4,7 +4,7 @@ import type { computeStockPdfTotalsAndTitles } from "./computeStockPdfTotalsAndT
 export const X_RIGHT = 555;
 
 export async function createStockPdfDocument(
-  { COL_UOM_W }: Pick<ReturnType<typeof computeStockPdfTotalsAndTitles>, "COL_UOM_W">,
+  { COL_UOM_W }: Pick<ReturnType<typeof computeStockPdfTotalsAndTitles>, "COL_UOM_W" | "COL_NUM_W">,
   includeCost: boolean
 ) {
   const COL_RATE_W = includeCost ? 80 : 0;

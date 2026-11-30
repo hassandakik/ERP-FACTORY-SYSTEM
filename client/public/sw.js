@@ -64,7 +64,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith("/api/")) {
+  if (/^\/api\/retail\/media\/\d+\/?$/.test(url.pathname)) {
+    // Private HTTP cache only: never serve a stored photo before server authorization.
+    event.respondWith(revalidateRetailMedia(request));
+  } else if (url.pathname.startsWith("/api/")) {
     event.respondWith(networkOnlyApi(request));
   } else if (request.mode === "navigate") {
     event.respondWith(navigationHandler(event));
@@ -150,6 +153,18 @@ function rejectHtmlAssetResponse(response) {
     status: 503,
     headers: { "Content-Type": "text/plain" },
   });
+}
+
+async function revalidateRetailMedia(request) {
+  try {
+    const cache = request.cache === "reload" || request.cache === "no-store" ? request.cache : "no-cache";
+    return await fetch(request.clone(), { cache });
+  } catch {
+    return new Response("Photo unavailable", {
+      status: 503,
+      headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
+    });
+  }
 }
 
 async function networkOnlyApi(request) {

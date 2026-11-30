@@ -190,7 +190,7 @@ export async function recalculateOrderTotals(dbConn: DatabaseOrTransaction, orde
 
   const charges = await dbConn.select().from(customerOrderCharges).where(eq(customerOrderCharges.orderId, orderId));
   const freightAmount = sumMoney(charges.filter((c) => c.chargeType === "FREIGHT").map((c) => c.amount));
-  const otherChargesTotal = sumMoney(charges.filter((c) => c.chargeType === "OTHER").map((c) => c.amount));
+  const otherChargesTotal = sumMoney(charges.filter((c) => c.chargeType !== "FREIGHT").map((c) => c.amount));
 
   // For per_kg articles: always use proformaRate × totalWeight as the authoritative price.
   // This matches the totalPrice stored in the order lines above and the verify-page display.

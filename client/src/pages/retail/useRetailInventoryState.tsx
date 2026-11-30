@@ -20,11 +20,14 @@ import {
   RetailLabelSelectionBar,
 } from "./retailInventoryActions";
 import { confirmAction } from "@/components/ConfirmHost";
+import { appendReceiptFilters, EMPTY_RECEIPT_FILTERS } from "./RetailReceiptFilterFields";
 import {
+  DEFAULT_RETAIL_STOCK_STATUS,
   type Brand,
   getJson,
   type Location,
   type RetailCatalogFacets,
+  type RetailInventoryFilterFacets,
   type RetailCatalogNavigation,
   type RetailCatalogPage,
   type RetailCatalogSort,
@@ -45,13 +48,14 @@ export function useRetailInventoryState() {
   const [viewAll, setViewAll] = useState(true);
   const [sort, setSort] = useState<RetailCatalogSort>("newest");
   const [photoStatus, setPhotoStatus] = useState<RetailPhotoStatus>("all");
+  const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
   const [search, setSearch] = useState("");
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
   const [locationId, setLocationId] = useState("");
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
   const [expandedBrandKey, setExpandedBrandKey] = useState<string | null>(null);
-  const [stockStatus, setStockStatus] = useState("all");
+  const [stockStatus, setStockStatus] = useState<string>(DEFAULT_RETAIL_STOCK_STATUS);
   const [page, setPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showArchived, setShowArchived] = useState(false);
@@ -63,7 +67,6 @@ export function useRetailInventoryState() {
   const selectionLoad = useRef<AbortController | null>(null);
   const [bulkSelecting, setBulkSelecting] = useState(false);
   const { toast } = useToast();
-
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
     return () => window.clearTimeout(timer);
@@ -82,6 +85,7 @@ export function useRetailInventoryState() {
     viewAll,
     photoStatus,
     sort,
+    receiptFilters,
   ]);
   useEffect(() => {
     setPage(1);
@@ -97,13 +101,14 @@ export function useRetailInventoryState() {
     setDebouncedSearch("");
     setColor("");
     setSize("");
-    setStockStatus("all");
+    setStockStatus(DEFAULT_RETAIL_STOCK_STATUS);
     setShowArchived(false);
     setPage(1);
     setEditorOpen(false);
     setEditingProduct(null);
     setSupplierImportOpen(false);
     setPhotoStatus("all");
+    setReceiptFilters(EMPTY_RECEIPT_FILTERS);
     setLabelOpen(false);
     setLabelItems([]);
     setCategoryKey(null);
@@ -141,11 +146,41 @@ export function useRetailInventoryState() {
     enabled: retailEnabled,
     staleTime: 60_000,
   });
-
+  // The overview stays company-wide. Dropdown choices use the complete matching
+  // inventory at the selected location, independently of the current catalog page.
+  const facetParams = new URLSearchParams({ scope: "inventory", stockStatus, archived: showArchived ? "include" : "exclude" });
+  if (locationId) facetParams.set("locationId", locationId);
+  appendReceiptFilters(facetParams, receiptFilters);
+  const { data: filterFacets, refetch: refetchFilters } = useQuery<RetailInventoryFilterFacets>({
+    queryKey: ["retail-catalog-facets", companyKey, facetParams.toString()],
+    queryFn: ({ signal }) => getJson(`/api/retail/catalog-facets?${facetParams}`, signal),
+    enabled: retailEnabled && !detailMatch,
+    staleTime: 15_000,
+  });
+  // Changing location drops old item attributes; changing stock/archive modes
+  // clears any choices that no longer exist in the newly scoped inventory.
+  const changeLocation = (id: string) => {
+    if (id === locationId) return;
+    setLocationId(id);
+    setExpandedBrandKey(null);
+    setCategoryKey(null);
+    setColor("");
+    setSize("");
+    setPage(1);
+  };
+  useEffect(() => {
+    if (!filterFacets) return;
+    if (expandedBrandKey && !filterFacets.brandKeys.includes(expandedBrandKey)) setExpandedBrandKey(null);
+    if (categoryKey && !(categoryKey === "__uncategorized__"
+      ? filterFacets.hasUncategorized
+      : filterFacets.categories.some((category) => category.trim().toLowerCase() === categoryKey))) setCategoryKey(null);
+    if (color && !filterFacets.colors.includes(color)) setColor("");
+    if (size && !filterFacets.sizes.includes(size)) setSize("");
+  }, [filterFacets, expandedBrandKey, categoryKey, color, size]);
   // Legacy grouped browsing remains available to existing consumers; the new
   // inventory workspace always queries the flat, filtered catalog.
   const filterValues = { locationId, debouncedSearch, color, size, stockStatus, showArchived };
-  const navigationParams = navigationQueryString(filterValues);
+  const navigationParams = appendReceiptFilters(new URLSearchParams(navigationQueryString(filterValues)), receiptFilters).toString();
 
   const {
     data: navigationData,
@@ -160,7 +195,7 @@ export function useRetailInventoryState() {
   const selectedCategory = navigationData?.categories.find((entry) => entry.key === categoryKey);
 
   const catalogPageValues = { ...filterValues, page, sort, categoryKey, expandedBrandKey, photoStatus };
-  const catalogParams = catalogQueryString(catalogPageValues);
+  const catalogParams = appendReceiptFilters(new URLSearchParams(catalogQueryString(catalogPageValues)), receiptFilters).toString();
 
   const {
     data: catalogPage,
@@ -177,12 +212,12 @@ export function useRetailInventoryState() {
   const refreshInventory = () => {
     void refetchCatalog();
     void refetchOverview();
+    void refetchFilters();
   };
   const products = catalogPage?.items ?? [];
-  const categories = catalogFacets?.categories ?? [];
-  const colors = catalogFacets?.colors ?? [];
-  const sizes = catalogFacets?.sizes ?? [];
-
+  const categories = filterFacets?.categories ?? [];
+  const colors = filterFacets?.colors ?? [];
+  const sizes = filterFacets?.sizes ?? [];
   const productId = detailMatch ? Number(detailParams?.id) : 0;
   const { data: detailProduct, isError: detailFailed } = useQuery<RetailProduct>({
     queryKey: ["retail-product", companyKey, productId],
@@ -205,10 +240,20 @@ export function useRetailInventoryState() {
   }
   const labelItemFor = (product: RetailProduct, variant: RetailVariant): RetailLabelRequestItem => ({
     variantId: variant.id,
-    title: `${product.brand.name} · ${product.name} · ${variant.color} · ${variant.size}`,
+    title: [product.brand.name, product.category, variant.color, variant.size].filter(Boolean).join(" · "),
     barcode: variant.barcode,
     stockQuantity: variantQuantity(variant, detailMatch ? "" : locationId),
   });
+  const reprintProductLabels = (product: RetailProduct) => {
+    if (catalogPending) return;
+    const matches = visibleVariants(product, catalogFilters);
+    if (!matches.length || matches.length > 500) {
+      toast({ title: matches.length ? "Narrow the filters to 500 variants or fewer" : "No matching barcode variants", variant: "destructive" });
+      return;
+    }
+    setLabelItems(matches.map((variant) => labelItemFor(product, variant)));
+    setLabelOpen(true);
+  };
   const cancelSelectionLoad = () => {
     selectionLoad.current?.abort();
     selectionLoad.current = null;
@@ -373,6 +418,9 @@ export function useRetailInventoryState() {
   );
   return {
     actionDialogs,
+    companyKey,
+    receiptFilters,
+    setReceiptFilters,
     brands,
     bulkBar,
     bulkSelecting,
@@ -381,10 +429,12 @@ export function useRetailInventoryState() {
     catalogPage,
     catalogPending,
     categories,
+    filterFacets,
     overview: catalogFacets?.overview,
     overviewLoading,
     overviewFailed,
     refreshInventory,
+    reprintProductLabels,
     sort,
     setSort,
     categoryKey,
@@ -421,7 +471,7 @@ export function useRetailInventoryState() {
     setEditingProduct,
     setEditorOpen,
     setExpandedBrandKey,
-    setLocationId,
+    setLocationId: changeLocation,
     setPage,
     setPhotoStatus,
     setProductActive,

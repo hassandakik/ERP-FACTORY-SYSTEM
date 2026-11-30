@@ -67,7 +67,7 @@ export function useFactoryWorkersModel() {
       const salary = Number(w.baseSalary || 0) || 0;
       const net = exportAmountDue[w.id]?.net;
       // Missing due-today evidence stays blank; never invent a zero payable.
-      const dueToday = typeof net === "number" && Number.isFinite(net) ? Math.max(0, net) : null;
+      const dueToday = typeof net === "number" && Number.isFinite(net) ? net : null;
       return {
         no: idx + 1,
         code: w.employeeCode || "",

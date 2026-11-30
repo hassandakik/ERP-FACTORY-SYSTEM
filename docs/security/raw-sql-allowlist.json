@@ -2639,16 +2639,6 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "productionDate",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionDate = productionBaleDateSql(\"fb\")",
-          "validation": "Literal COALESCE expression over the typed \"fb\" alias"
-        },
-        {
-          "expression": "balesProjection",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:177-191 balesProjection",
-          "validation": "Either the literal '[]'::jsonb or the reviewed literal JSONB_AGG projection (id fbfec936b76918957e29); lite only toggles between them"
-        },
-        {
           "expression": "conditions.join(\" AND \")",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:92-147 conditions: literals and literal wrappers around bind()-generated $n lists",
           "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146)"
@@ -3590,11 +3580,6 @@
       "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
-        {
-          "expression": "productionCtes",
-          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:131-134 productionCtes = buildProductionDaybookCtes(...) or \"\"",
-          "validation": "Reviewed builder (server/routes/factory/factoryProductionDaybookProjection.ts:26-120) returns code-owned CTEs whose filters, company and user ids are bind() $n placeholders"
-        },
         {
           "expression": "realConditions.join(\" AND \")",
           "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:183-252 realConditions: literals, buildPaginationIntegrityConditions(companyParam) and bind()-generated $n fragments",
@@ -6632,7 +6617,7 @@
       "reason": "INSERT DEFAULT VALUES into a table named by the test or by foreign-key catalog metadata; no values are interpolated. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "58e6c0e00684a11e9b47",
+      "id": "a0af4a2eb7157c9f62e8",
       "path": "server/routes/retailCatalogRoutes.ts",
       "kind": "query-text",
       "context": "registerRetailCatalogRoutes",
@@ -6641,21 +6626,21 @@
       "dynamicInputs": [
         {
           "expression": "where.text",
-          "source": "where.text from buildCatalogWhere (server/routes/buildCatalogWhere.ts:112); LIMIT/OFFSET are $n built at server/routes/retailCatalogRoutes.ts:184-185",
-          "validation": "every request value goes through add() (server/routes/buildCatalogWhere.ts:114-116), which pushes to params and returns only \"$n\"; other clauses are literals"
+          "source": "where.text from buildCatalogWhere at retailCatalogRoutes.ts:469 (LIMIT/OFFSET are $n built at :483-484)",
+          "validation": "every request value goes through add() (:111-114) which pushes to params and returns only \"$n\"; other clauses are literals; stockStatus comparator is a literal ternary (:189)"
         },
         {
           "expression": "limitParam",
-          "source": "`$n` placeholder built from where.params.length in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:184-185)",
-          "validation": "text is `$` followed by an array length; pageSize and offset are bound in pageParams (:183)"
+          "source": "`$n` placeholder returned by the local bind()/params.push() helper in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:486)",
+          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
         },
         {
           "expression": "offsetParam",
-          "source": "`$n` placeholder built from where.params.length in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:184-185)",
-          "validation": "text is `$` followed by an array length; pageSize and offset are bound in pageParams (:183)"
+          "source": "`$n` placeholder returned by the local bind()/params.push() helper in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:486)",
+          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
         }
       ],
-      "reason": "where.text and limit/offset are placeholder text; ORDER BY is one of three literal strings chosen by the parsed sort enum (:187); pageSize and offset are bound in pageParams."
+      "reason": "where.text and limit/offset are placeholder text; pageSize and offset are bound in pageParams (:482)."
     },
     {
       "id": "a0e0a6e6bd71491263dc",
@@ -11029,6 +11014,64 @@
         }
       ],
       "reason": "Only the code-owned reference-key expression is interpolated; companyId, the user-supplied reference and locVal are bound as $1/$2/$3, and the locVal branch only selects between the literals \"location_id IS NULL\" and \"location_id=$3\"."
+    },
+    {
+      "id": "930c349ffa97ea630a75",
+      "path": "migrations/0024_offline_factory_replay_row_lock.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "format('SELECT to_jsonb(t) FROM public.%I t WHERE %s FOR UPDATE', p_table, cond) INTO result",
+          "source": "p_table: table names from a validated factory.request.v1 envelope (^[a-z][a-z0-9_]{0,62}$), resolved with to_regclass first; cond: string_agg(format('t.%I::text = %L', k, p_key ->> k), ' AND ') over the key object.",
+          "validation": "The table is quoted with %I; in cond every column is quoted with %I and every value with %L, so the %s only carries that quoted condition. Reads (and row-locks) one row; SECURITY INVOKER."
+        }
+      ],
+      "reason": "Reads and locks one row for the offline factory replay's changed-row check (migration 0024); identifiers %I-quoted, values %L-quoted.",
+      "userControlled": "no"
+    },
+    {
+      "id": "2fbeb68223f27c9b53c6",
+      "path": "tests/helpers/pcFactoryHarness.ts",
+      "kind": "indirect-query-text",
+      "context": "createPcFactoryHarness.query",
+      "classification": "test-fixture",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "The PC local read-only guard (server/offline/pcLocal/localReadOnlyGuard.ts) passes its own static statements to this connection adapter.",
+          "validation": "Pass-through adapter to the disposable PC database; every statement and value comes from the guard's static SQL."
+        }
+      ],
+      "reason": "Test-only adapter handing the PC guard a connection to the disposable PC database (Phase E test harness).",
+      "userControlled": "no"
+    },
+    {
+      "id": "58e6c0e00684a11e9b47",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "where.text",
+          "source": "where.text from buildCatalogWhere (server/routes/buildCatalogWhere.ts:112); LIMIT/OFFSET are $n built at server/routes/retailCatalogRoutes.ts:184-185",
+          "validation": "every request value goes through add() (server/routes/buildCatalogWhere.ts:114-116), which pushes to params and returns only \"$n\"; other clauses are literals"
+        },
+        {
+          "expression": "limitParam",
+          "source": "`$n` placeholder built from where.params.length in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:184-185)",
+          "validation": "text is `$` followed by an array length; pageSize and offset are bound in pageParams (:183)"
+        },
+        {
+          "expression": "offsetParam",
+          "source": "`$n` placeholder built from where.params.length in registerRetailCatalogRoutes (server/routes/retailCatalogRoutes.ts:184-185)",
+          "validation": "text is `$` followed by an array length; pageSize and offset are bound in pageParams (:183)"
+        }
+      ],
+      "reason": "where.text and limit/offset are placeholder text; ORDER BY is one of three literal strings chosen by the parsed sort enum (:187); pageSize and offset are bound in pageParams."
     },
     {
       "id": "63410a8950128f87b1fe",

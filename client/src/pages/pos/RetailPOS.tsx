@@ -1,11 +1,11 @@
 import { ShoppingCart, RotateCcw } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { PosSaleHeader, PosSaleSubmitButton } from "./pos-components/PosSaleHeader";
 import { PosSaleScreen } from "./pos-components/PosSaleLayout";
 import { RetailExchangeDialog } from "./RetailExchangeDialog";
 import { RetailReturnDialog } from "./RetailReturnDialog";
-import { RetailShiftPanel } from "./RetailShiftPanel";
 import { RetailApprovalDialog } from "./RetailApprovalDialog";
 import { RetailLineAdjustDialog, type LineAdjustment } from "./RetailLineAdjustDialog";
 import { money } from "./retailPosTypes";
@@ -22,7 +22,6 @@ export default function RetailPOS() {
     canCompleteSale,
     cart,
     creditAmount,
-    currentShift,
     customer,
     exchangeSale,
     focusScan,
@@ -34,10 +33,8 @@ export default function RetailPOS() {
     lastScan,
     locations,
     notes,
-    orderDiscount,
-    orderDiscountOpen,
     paymentAccounts,
-    payments,
+    settlementAccount,
     printReceipt,
     receiptPaperWidth,
     receiptPortal,
@@ -54,14 +51,11 @@ export default function RetailPOS() {
     setAdjustLine,
     setApprovalRequest,
     setCart,
-    setCurrentShift,
     setExchangeSale,
     setLastSale,
     setLastScan,
     setNotes,
-    setOrderDiscount,
-    setOrderDiscountOpen,
-    setPayments,
+    setSettlementAccount,
     setReceiptPaperWidth,
     setReturnDialogOpen,
     setScanText,
@@ -71,6 +65,7 @@ export default function RetailPOS() {
     units,
   } = useRetailPOSState();
   const { t } = useApplicationLanguage();
+  const [editRate, setEditRate] = useState(false);
 
   if (selectedCompany?.companyType !== "retail") return null;
 
@@ -112,37 +107,24 @@ export default function RetailPOS() {
         isPosRole={isPosRole}
         locations={locations}
         paymentAccounts={paymentAccounts}
-        payments={payments}
+        settlementAccount={settlementAccount}
         selectCustomer={selectCustomer}
         selectedLocation={selectedLocation}
-        setPayments={setPayments}
+        setSettlementAccount={setSettlementAccount}
         setSelectedLocation={setSelectedLocation}
         t={t}
-      />
-
-      <RetailShiftPanel
-        locationId={selectedLocation?.id ?? null}
-        cashAccountId={payments[0]?.method === "cash" ? (payments[0].ledgerAccountId ?? null) : null}
-        onShiftChange={setCurrentShift}
       />
 
       <RetailPOSPosWorkspaceColumnsSection
         addItem={addItem}
         canCompleteSale={canCompleteSale}
         cart={cart}
-        currentShift={currentShift}
-        customer={customer}
         focusScan={focusScan}
-        isPosRole={isPosRole}
         itemsQuery={itemsQuery}
         ladder={ladder}
         lastSale={lastSale}
         lastScan={lastScan}
         notes={notes}
-        orderDiscount={orderDiscount}
-        orderDiscountOpen={orderDiscountOpen}
-        paymentAccounts={paymentAccounts}
-        payments={payments}
         printReceipt={printReceipt}
         receiptPaperWidth={receiptPaperWidth}
         requiresApproval={requiresApproval}
@@ -151,13 +133,17 @@ export default function RetailPOS() {
         scanInputRef={scanInputRef}
         scanText={scanText}
         selectedLocation={selectedLocation}
-        setAdjustLine={setAdjustLine}
+        setAdjustLine={(line) => {
+          setEditRate(false);
+          setAdjustLine(line);
+        }}
+        onRateAdjust={(line) => {
+          setEditRate(true);
+          setAdjustLine(line);
+        }}
         setCart={setCart}
         setLastScan={setLastScan}
         setNotes={setNotes}
-        setOrderDiscount={setOrderDiscount}
-        setOrderDiscountOpen={setOrderDiscountOpen}
-        setPayments={setPayments}
         setReceiptPaperWidth={setReceiptPaperWidth}
         setScanText={setScanText}
         settings={settings}
@@ -194,6 +180,7 @@ export default function RetailPOS() {
 
       <RetailLineAdjustDialog
         line={adjustLine}
+        initialMode={editRate ? "override" : undefined}
         onClose={() => setAdjustLine(null)}
         onApply={(line, adjustment: LineAdjustment) => {
           setCart((current) =>
@@ -219,7 +206,7 @@ export default function RetailPOS() {
       <RetailReturnDialog
         open={returnDialogOpen}
         locationId={selectedLocation?.id ?? null}
-        shiftId={currentShift?.id ?? null}
+        shiftId={null}
         canOverride={["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? "")}
         onOpenChange={setReturnDialogOpen}
         onExchange={setExchangeSale}
@@ -234,7 +221,7 @@ export default function RetailPOS() {
       <RetailExchangeDialog
         sale={exchangeSale}
         locationId={selectedLocation?.id ?? null}
-        shiftId={currentShift?.id ?? null}
+        shiftId={null}
         canOverride={["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? "")}
         onOpenChange={(open) => {
           if (!open) {

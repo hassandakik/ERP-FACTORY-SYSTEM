@@ -28,11 +28,6 @@ export const PC_LOCAL_ONLINE_ONLY_ROUTES: ReadonlyArray<{ route: string; example
       why: "Legacy Stock Transfer voucher edit; the stock transfer workflow (PUT /api/stock-transfers/:id) is offline.",
     },
     {
-      route: "PATCH /api/vouchers/:id/adjustment",
-      example: "PATCH /api/vouchers/41/adjustment",
-      why: "Consumption/Production/Mixed vouchers are not created on a PC; they move with the factory screens (Phase E).",
-    },
-    {
       route: "POST /api/vouchers/bulk-delete",
       example: "POST /api/vouchers/bulk-delete",
       why: "Admin bulk operation over many vouchers; run against the cloud's full picture.",

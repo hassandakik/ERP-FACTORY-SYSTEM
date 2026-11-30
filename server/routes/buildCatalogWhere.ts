@@ -4,8 +4,9 @@ import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { companies } from "@shared/schema";
 import { db } from "../db";
+import { hasRetailReceiptFilters, parseRetailReceiptFilters, retailReceiptVariantPredicate, type RetailReceiptFilters } from "../services/retail/retailReceiptFilters";
 
-interface CatalogQuery {
+interface CatalogQuery extends RetailReceiptFilters {
   search: string;
   brandId?: number;
   noBrand: boolean;
@@ -72,6 +73,7 @@ export function parseCatalogQuery(req: Request): CatalogQuery {
     : "all";
 
   return {
+    ...parseRetailReceiptFilters(req.query),
     search: normalize(req.query.search),
     brandId: positiveInteger(req.query.brandId),
     noBrand: req.query.brandId === "none",
@@ -109,7 +111,8 @@ export async function requireRetailCompany(req: Request, res: Response): Promise
   return companyId;
 }
 
-export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
+/** matchVariantRows is for facet queries joining the exact variant as match_variant. */
+export function buildCatalogWhere(companyId: number, query: CatalogQuery, matchVariantRows = false) {
   const params: unknown[] = [];
   const add = (value: unknown): string => {
     params.push(value);
@@ -139,12 +142,13 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
   // variant. Independent EXISTS checks could show a size held in another
   // location and leave the selected location's item card empty.
   const photoFiltered = query.photoStatus === "with" || query.photoStatus === "without";
-  if (query.search || query.color || query.size || query.locationId || query.stockStatus !== "all" || photoFiltered) {
+  if (matchVariantRows || query.search || query.color || query.size || query.locationId || query.stockStatus !== "all" || photoFiltered || hasRetailReceiptFilters(query)) {
     const variantClauses: string[] = [
       "match_variant.company_id = p.company_id",
       "match_variant.product_id = p.id",
     ];
     if (query.archived === "exclude") variantClauses.push("match_variant.active = true");
+    if (hasRetailReceiptFilters(query)) variantClauses.push(retailReceiptVariantPredicate(query, add));
     if (query.search) {
       const raw = add(query.search);
       const compact = normalizeSearchText(query.search);
@@ -194,10 +198,14 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery) {
           ${locationClause}
       ), 0) ${comparator}`);
     }
-    where.push(`EXISTS (
-      SELECT 1 FROM retail_product_variants match_variant
-      WHERE ${variantClauses.join(" AND ")}
-    )`);
+    if (matchVariantRows) {
+      where.push(...variantClauses);
+    } else {
+      where.push(`EXISTS (
+        SELECT 1 FROM retail_product_variants match_variant
+        WHERE ${variantClauses.join(" AND ")}
+      )`);
+    }
   }
 
   return { text: where.join(" AND "), params };

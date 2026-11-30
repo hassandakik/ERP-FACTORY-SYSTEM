@@ -120,6 +120,8 @@ export async function computeFactoryNetPositionTotals({
       .map((item) => ({
         label: `Supplier: ${item.name}`,
         native: "",
+        bookUsd: -round2(item.balanceUsd + (item.fxBasisAdjustmentUsd ?? 0)),
+        currentUsd: -round2(item.balanceUsd),
         usd: round2(item.fxBasisAdjustmentUsd ?? 0),
         sourceKey: item.supplierId ? `supplier:${item.supplierId}` : undefined,
       })),
@@ -127,7 +129,9 @@ export async function computeFactoryNetPositionTotals({
       .filter((wallet) => wallet.delta > 0)
       .map((wallet) => ({
         label: `FX Agent: ${wallet.name}`,
-        native: "EUR",
+        native: wallet.native ?? "EUR",
+        bookUsd: wallet.bookUsd,
+        currentUsd: wallet.currentUsd,
         usd: wallet.delta,
         sourceKey: wallet.sourceKey,
       })),
@@ -138,6 +142,8 @@ export async function computeFactoryNetPositionTotals({
       .map((item) => ({
         label: `Supplier: ${item.name}`,
         native: "",
+        bookUsd: -round2(item.balanceUsd + (item.fxBasisAdjustmentUsd ?? 0)),
+        currentUsd: -round2(item.balanceUsd),
         usd: round2(-(item.fxBasisAdjustmentUsd ?? 0)),
         sourceKey: item.supplierId ? `supplier:${item.supplierId}` : undefined,
       })),
@@ -145,7 +151,9 @@ export async function computeFactoryNetPositionTotals({
       .filter((wallet) => wallet.delta < 0)
       .map((wallet) => ({
         label: `FX Agent: ${wallet.name}`,
-        native: "EUR",
+        native: wallet.native ?? "EUR",
+        bookUsd: wallet.bookUsd,
+        currentUsd: wallet.currentUsd,
         usd: -wallet.delta,
         sourceKey: wallet.sourceKey,
       })),

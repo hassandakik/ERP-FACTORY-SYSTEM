@@ -17,6 +17,7 @@ export interface AccountItem {
   name: string;
   code: string;
   value: number;
+  fxWalletCurrentUsd?: number;
   category: string;
   breakdown?: BrokerBreakdownLine[];
 }
@@ -70,5 +71,6 @@ export interface CustomViewAccount {
   code: string;
   category: string;
   value: number;
+  fxWalletCurrentUsd?: number;
   side: "forUs" | "onUs";
 }
