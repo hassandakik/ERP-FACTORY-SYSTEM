@@ -9,7 +9,7 @@ Remove the shared relationship; retain the exact existing statement in both comp
 - Historical HADI rent payable and expense have already been repaired in original vouchers. See the November 10 HADI linked-rent accounting protection documentation. A landlord receipt is not itself a tenant payable settlement.
 
 ## Read-only preflight
-The existing authorized HADI linked-rent-control endpoint accepts includeUnlinkPreview=1. It inventories the active linked contracts, recorded month amounts, original payment ownership, payment groups, voucher references, outstanding/credit, guarantees, scheduled items and destination unit-number conflicts. It never modifies either company and never asserts that an operational statement proves the accounting balance.
+The existing authorized HADI linked-rent-control endpoint accepts includeUnlinkPreview=1 for the reviewed plan and includeUnlinkEvidence=1 for the diagnostic inventory. The preview checks the active linked contracts, recorded month amounts, original payment ownership, payment groups, voucher references, outstanding/credit, guarantees, scheduled items and destination unit-number conflicts. It never modifies either company and never asserts that an operational statement proves the accounting balance.
 
 ## Required implementation and acceptance gates
 1. Design an immutable historical statement baseline per company, preserving original payment dates, month allocations, notes, guarantees and documents. The opposite company's historical payments are read-only evidence, not new posted cash/payment transactions.
@@ -19,4 +19,10 @@ The existing authorized HADI linked-rent-control endpoint accepts includeUnlinkP
 5. Update statement totals/export, payment allocation, payment deletion protection, rent recognition, reconciliations and document access to use the frozen history correctly without duplicating GL evidence. Both companies must post and allocate subsequent payments independently.
 6. Test in staging with a copy of representative historical data, compare before/after statements and ledger totals, test independent payments on both sides and scheduler idempotency. Existing HADI November protections must continue to work.
    
-This draft contains preflight only, no unlink action or production data mutation. Do not deploy or use direct SQL to unlink while the write path is incomplete.
+## Candidate implementation
+The HADI Shops header offers Unlink & Keep History for the five reviewed contracts (2, 7, 8, 29 and 30). The server requires authorized roles on both companies and a fresh SHA-256 plan hash. A single transaction creates independent HADI shop contracts with non-posting HISTORICAL payment records, retains original source rows and vouchers, and clears the source links. It refuses changed, unsupported or unreconciled source history. Future allocations use historical settlement capacity without creating duplicate cash postings.
+
+Read-only production inspection on 2026-11-30 found 51 monthly rows and 46 payment allocations: expected USD 186,000, paid USD 168,000, outstanding USD 18,000; recurring rent USD 18,000/month. The November HADI accrual journal already contains the USD 18,000 payable. Twenty-six historical ERP allocations have source-company IDs but original HADI vouchers, and are explicitly matched by exact identity. Other historical receipts retain Properties ownership. No production data was changed.
+
+## Release gate
+This branch is a candidate, not a production-verified migration. Verify the build, route/security manifests and unit tests; perform an end-to-end staging transaction with the reviewed data and independent subsequent payments in each company. Compare statements and accounting journal balances before and after, including the existing unrelated reconciliation difference. Do not merge or execute the unlink until those checks pass. No historical journals should be repaired as part of this operation.
