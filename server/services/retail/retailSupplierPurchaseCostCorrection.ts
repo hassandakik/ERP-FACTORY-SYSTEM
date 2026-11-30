@@ -242,12 +242,12 @@ export async function correctRetailSupplierPurchaseCostTx(tx: DbTransaction, inp
     originalInvoiceUnitCost: movement.metadata.originalInvoiceUnitCost ?? movement.metadata.invoiceUnitCost,
   } }).where(and(eq(retailStockMovements.companyId, companyId), eq(retailStockMovements.id, movement.id)));
   await recordVoucherEditAuditTx(tx, {
-    voucherId: originalId, before: context.before, actor: { ...input.actor, companyId },
+    voucherId: originalId, before: context.before, actor: { userId: input.actor.userId, username: input.actor.username ?? undefined, companyId },
     reason: "Correct original Retail supplier purchase unit cost",
     extra: { retailPurchaseItem: { old: item, new: { ...item, unitCost: newNativeUnit.toFixed(4) } } },
   });
   await writeAuditEvent({
-    ...input.actor, companyId, action: "update", tableName: "retail_stock_operations", recordId: operationId,
+    userId: input.actor.userId, username: input.actor.username ?? undefined, companyId, action: "update", tableName: "retail_stock_operations", recordId: operationId,
     recordIdentifier: String(data.invoiceReference), reason: "Original purchase cost correction",
     changes: { unitCost: { old: oldUnit.toFixed(4), new: newNativeUnit.toFixed(4) },
       variantId: { new: variantId }, voucherId: { new: originalId }, legacyVoucherIds: { new: legacyIds } },
