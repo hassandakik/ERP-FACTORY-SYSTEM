@@ -67,6 +67,7 @@ type RetailReportFilters = {
   stockItemId?: unknown;
   stockGroupId?: unknown;
   stockGroupName?: unknown;
+  isCreditSale?: boolean;
 };
 
 function retailReportQuery(companyIds: number[], filters: RetailReportFilters) {
@@ -83,6 +84,7 @@ function retailReportQuery(companyIds: number[], filters: RetailReportFilters) {
   } else if (filters.locationId) {
     conditions.push(`location_id = ${bind(filters.locationId)}::int`);
   }
+  if (filters.isCreditSale !== undefined) conditions.push(`is_credit_sale = ${bind(filters.isCreditSale)}::boolean`);
   if (filters.stockItemId) conditions.push(`stock_item_id = ${bind(filters.stockItemId)}::int`);
   if (filters.stockGroupId) conditions.push(`stock_group_id = ${bind(filters.stockGroupId)}::int`);
   if (filters.stockGroupName) conditions.push(`stock_group_name = ${bind(filters.stockGroupName)}::text`);
