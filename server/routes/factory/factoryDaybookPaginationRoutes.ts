@@ -14,10 +14,10 @@ import {
 
 export function registerFactoryDaybookPaginationRoutes(app: Express): void {
   app.get("/api/factory/daybook", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
-    const filterOptionsOnly = req.query.filterOptions === "true";
+    const optionsOnly = req.query.filterOptions === "true";
     const paginated = wantsPagination(req);
     // Preserve the legacy array response while using the identical live projection.
-    if (!paginated && !filterOptionsOnly && !req.session.factoryCompanyId && !req.session.currentCompanyId) return next();
+    if (!paginated && !optionsOnly && !(req.session.factoryCompanyId || req.session.currentCompanyId)) return next();
 
     try {
       const step1 = await factoryDaybookRequestStep1(req, res);
@@ -161,19 +161,19 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
               f.meta_json AS "metaJson",
               f.currency_code AS "currencyCode",
               CASE
-                WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL THEN live_voucher.total_amount::text
+                WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL THEN trim_scale(live_voucher.total_amount)::text
                 ELSE f.amount_currency::text
               END AS "amountCurrency",
               CASE
                 WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL
-                  THEN COALESCE(NULLIF(live_voucher.exchange_rate, 0), 1)::text
+                  THEN trim_scale(COALESCE(NULLIF(live_voucher.exchange_rate, 0), 1))::text
                 ELSE f.fx_rate_to_usd::text
               END AS "fxRateToUsd",
               CASE
                 WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL THEN
                   CASE
-                    WHEN live_voucher.currency = 'USD' THEN live_voucher.total_amount::text
-                    ELSE (live_voucher.total_amount * COALESCE(NULLIF(live_voucher.exchange_rate, 0), 1))::text
+                    WHEN COALESCE(live_voucher.currency, 'USD') = 'USD' THEN trim_scale(live_voucher.total_amount)::text
+                    ELSE trim_scale(ROUND(live_voucher.total_amount * COALESCE(NULLIF(live_voucher.exchange_rate, 0), 1), 2))::text
                   END
                 ELSE f.amount_usd::text
               END AS "amountUsd",
@@ -224,11 +224,11 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
               COALESCE(v.description, v.voucher_type || ' voucher #' || v.voucher_number) AS description,
               NULL::text AS "metaJson",
               v.currency AS "currencyCode",
-              v.total_amount::text AS "amountCurrency",
-              COALESCE(NULLIF(v.exchange_rate, 0), 1)::text AS "fxRateToUsd",
+              trim_scale(v.total_amount)::text AS "amountCurrency",
+              trim_scale(COALESCE(NULLIF(v.exchange_rate, 0), 1))::text AS "fxRateToUsd",
               CASE
-                WHEN v.currency = 'USD' THEN v.total_amount::text
-                ELSE (v.total_amount * COALESCE(NULLIF(v.exchange_rate, 0), 1))::text
+                WHEN COALESCE(v.currency, 'USD') = 'USD' THEN trim_scale(v.total_amount)::text
+                ELSE trim_scale(ROUND(v.total_amount * COALESCE(NULLIF(v.exchange_rate, 0), 1), 2))::text
               END AS "amountUsd",
               v.effective_date::text AS "effectiveDate",
               v.created_at AS "createdAt",
@@ -268,7 +268,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
             LIMIT ${limitParam} OFFSET ${offsetParam}
           )
           ${
-            filterOptionsOnly
+            optionsOnly
               ? `SELECT DISTINCT "txType" FROM filtered WHERE "txType" <> 'WORKER_EDITED' ORDER BY "txType"`
               : `SELECT
             (SELECT COUNT(*)::int FROM filtered) AS total,
@@ -285,7 +285,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
       const result = await pool.query(query, values);
       // Lightweight filter metadata: same company, date, permissions and source
       // integrity rules as the paginated Daybook, without returning full rows.
-      if (filterOptionsOnly) {
+      if (optionsOnly) {
         return res.json({ types: result.rows.map((row: { txType: string }) => row.txType) });
       }
       if (!paginated) return res.json(Array.isArray(result.rows[0]?.items) ? result.rows[0].items : []);

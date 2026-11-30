@@ -29,10 +29,9 @@ import {
   wantsContinuousChunk,
 } from "./daybookPaginationRoutesHelpers";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
-import { retailTransferDaybookCte } from "./retailTransferDaybookSql";
+import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { hasCostCenterErpPageAccess } from "../middleware/costCenterErpPageAccess";
-import { isRetailManagerRole } from "./pos/retailCheckoutPolicy";
 
 export function registerDaybookPaginationRoutes(app: Express): void {
   app.get("/api/daybook", requireAuth, async (req: Request, res: Response) => {
@@ -79,7 +78,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       const voucherType = typeof req.query.voucherType === "string" ? req.query.voucherType.trim() : "";
       if (voucherType && voucherType !== "all") {
         if (voucherType === "Stock Transfer" || voucherType === "StockTransfer") {
-          voucherConditions.push("v.voucher_type IN (\'Stock Transfer\', \'StockTransfer\', \'Transfer\')");
+          voucherConditions.push("v.voucher_type IN ('Stock Transfer', 'StockTransfer', 'Transfer')");
         } else voucherConditions.push(`v.voucher_type = ${bind(voucherType)}`);
       }
 
@@ -117,9 +116,11 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       const isPos = (current?.role ?? req.session.currentRole) === "POS";
       const ccRaw = req.query.costCenterId;
       if (ccRaw !== undefined && ccRaw !== "all") {
-        const context = current ?? await getActiveCompanyPermissionContext(req);
-        if (!["Admin", "Owner", "Developer", "Manager"].includes(context.role) ||
-          !(await hasCostCenterErpPageAccess(context.companyId, context.userId, context.role))) {
+        const context = current ?? (await getActiveCompanyPermissionContext(req));
+        if (
+          !["Admin", "Owner", "Developer", "Manager"].includes(context.role) ||
+          !(await hasCostCenterErpPageAccess(context.companyId, context.userId, context.role))
+        ) {
           return res.status(403).json({ message: "Cost center access required" });
         }
         const ccId = Number(ccRaw);
@@ -146,14 +147,10 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       const hideStockTransferAmountsParam = bind(isPos);
       const direction = req.query.sortOrder === "asc" ? "ASC" : "DESC";
 
-      // Only non-POS Retail users see operational transfer documents. Restricted
-      // staff must be assigned to one of the actual transfer locations.
-      const retailCte = retailDocuments && current && !isPos && (ccRaw === undefined || ccRaw === "all")
-        ? retailTransferDaybookCte(voucherConditions, isRetailManagerRole(current.role)
-          ? "TRUE"
-          : `EXISTS (SELECT 1 FROM user_locations ul WHERE ul.company_id = o.company_id
-              AND ul.user_id = ${bind(current.userId)} AND ul.location_id IN (src.id, dst.id))`)
-        : undefined;
+      const retailCte =
+        retailDocuments && current && !isPos && (ccRaw === undefined || ccRaw === "all")
+          ? retailTransferDaybookCteForUser(voucherConditions, current, bind)
+          : undefined;
       const baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte);
 
       if (wantsContinuousChunk(req)) {

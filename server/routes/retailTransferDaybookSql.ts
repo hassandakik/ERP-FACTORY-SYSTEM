@@ -1,3 +1,4 @@
+import { isRetailManagerRole } from "./pos/retailCheckoutPolicy";
 /**
  * Retail stock transfers are source documents, not accounting journals.
  * A transfer between two locations sharing an inventory asset has no GL
@@ -5,6 +6,22 @@
  * reserved display-only ID (outside signed 32-bit voucher/offline IDs).
  * Every filter, count and cursor operates on the combined stream.
  */
+/** Only non-POS Retail users see operational transfer documents. Restricted
+ * staff must be assigned to one of the actual transfer locations. */
+export function retailTransferDaybookCteForUser(
+  conditions: string[],
+  user: { role: string; userId: string | number },
+  bind: (value: unknown) => string
+): string {
+  return retailTransferDaybookCte(
+    conditions,
+    isRetailManagerRole(user.role)
+      ? "TRUE"
+      : `EXISTS (SELECT 1 FROM user_locations ul WHERE ul.company_id = o.company_id
+          AND ul.user_id = ${bind(user.userId)} AND ul.location_id IN (src.id, dst.id))`
+  );
+}
+
 export function retailTransferDaybookCte(conditions: string[], locationCondition: string): string {
   return `
     retail_transfer_rows AS (
@@ -38,7 +55,7 @@ export function retailTransferDaybookCte(conditions: string[], locationCondition
           AND EXISTS (SELECT 1 FROM retail_stock_movements m WHERE m.company_id = o.company_id
             AND m.reference_type = 'retail_transfer' AND m.reference_id = o.id::text)
       ) v
-      WHERE ${conditions.filter(condition => condition !== "v.deleted_at IS NULL").join(" AND ")}
+      WHERE ${conditions.filter((condition) => condition !== "v.deleted_at IS NULL").join(" AND ")}
     )
   `;
 }
