@@ -5,6 +5,7 @@ import type { RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import { useRetailReceiptPrinter } from "./retailReceipt";
 import { type Location, readJson } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
+import { EMPTY_RETAIL_ORDER_DISCOUNT } from "./retailOrderDiscount";
 
 export function useRetailPOSSetup({
   selectedCompany,
@@ -19,6 +20,8 @@ export function useRetailPOSSetup({
   setLastSale,
   setReturnDialogOpen,
   setCustomer,
+  setOrderDiscount,
+  setOrderDiscountOpen,
   setAdjustLine,
   setApprovalToken,
   scanText,
@@ -36,6 +39,8 @@ export function useRetailPOSSetup({
   | "setLastSale"
   | "setReturnDialogOpen"
   | "setCustomer"
+  | "setOrderDiscount"
+  | "setOrderDiscountOpen"
   | "setAdjustLine"
   | "setApprovalToken"
   | "scanText"
@@ -89,6 +94,8 @@ export function useRetailPOSSetup({
     setLastSale(null);
     setReturnDialogOpen(false);
     setCustomer(null);
+    setOrderDiscount(EMPTY_RETAIL_ORDER_DISCOUNT);
+    setOrderDiscountOpen(false);
     setAdjustLine(null);
     setApprovalToken(null);
   }, [
@@ -103,6 +110,8 @@ export function useRetailPOSSetup({
     setReturnDialogOpen,
     setSettlementAccount,
     setCustomer,
+    setOrderDiscount,
+    setOrderDiscountOpen,
     setAdjustLine,
     setApprovalToken,
   ]);
