@@ -1,5 +1,5 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { accountingPostingRequests, voucherEntries, vouchers } from "@shared/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { accountingPostingRequests, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { MoneyDecimal, toMoney } from "../../lib/money";
