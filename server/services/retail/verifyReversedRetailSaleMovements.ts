@@ -97,7 +97,7 @@ async function verifyAccounting(tx: DbTransaction, sale: Sale): Promise<"deleted
       !entry.employeeId && !entry.fixedAssetId && entry.transactionCurrency === "USD",
       "unexpected account or currency on POS reversal");
     const key = accounts[0].join(":");
-    net.set(key, (net.get(key) ?? new MoneyDecimal(0)).plus(toMoney(entry.debitAmount).minus(entry.creditAmount)));
+    net.set(key, (net.get(key) ?? new MoneyDecimal(0)).plus(toMoney(entry.debitAmount).minus(toMoney(entry.creditAmount))));
   }
   check(entries.length > 0 && active.every(row => entries.some(entry => entry.voucherId === row.voucher.id)) &&
     [...net.values()].every(value => value.isZero()), "POS cancellation does not fully offset original accounting");
