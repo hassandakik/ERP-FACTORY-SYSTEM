@@ -22,6 +22,12 @@ export interface FxReportAccount extends FxAccountEvidence {
   details: FxHistoryBreakdown[];
 }
 
+/** Display only accounts with a non-zero net FX amount at USD-cent precision. */
+export function hasVisibleFxResult(account: FxReportAccount): boolean {
+  const net = (account.gain ?? 0) - (account.loss ?? 0);
+  return Number.isFinite(net) && Math.round(Math.abs(net) * 100) > 0;
+}
+
 export function buildFxReportAccounts(
   gain?: FxTotalRow, loss?: FxTotalRow, evidence: FxAccountEvidence[] = [],
 ): FxReportAccount[] {
