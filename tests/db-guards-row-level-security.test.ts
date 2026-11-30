@@ -58,6 +58,8 @@ const ISOLATED_TABLES = [
   "factory_dispatch_trip_financial_bales",
   "factory_dispatch_trip_financials",
   "factory_dispatch_trip_postings",
+  "factory_master_bales",
+  "factory_ref_sacs",
   "factory_row_history",
   "fixed_assets",
   "inventory",
