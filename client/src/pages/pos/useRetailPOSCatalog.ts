@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
+import { invalidateSalesReportQueries } from "@/lib/salesReportBandwidthClient";
 import { useRetailBarcodeScanner } from "./useRetailBarcodeScanner";
 import { type CartRequestLine, fetchRetailCartPreview } from "./retailWave2Api";
 import type { RetailCartPreview } from "./retailWave2Types";
@@ -84,7 +85,9 @@ export function useRetailPOSCatalog({
   }, [previewSignature, setApprovalToken]);
 
   const refreshRetailPos = async () => {
+    invalidateSalesReportQueries();
     await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["/api/financial/sales"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-pos-sales"] }),
       queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
