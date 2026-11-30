@@ -62,6 +62,7 @@ const ISOLATED_TABLES = [
   "fixed_assets",
   "inventory",
   "ledger_accounts",
+  "property_unit_documents",
   "report_account_group_members",
   "report_account_groups",
   "report_artifacts",
