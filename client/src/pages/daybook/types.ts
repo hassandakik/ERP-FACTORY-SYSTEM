@@ -74,6 +74,8 @@ export type EditVoucherForm = CreateVoucherForm;
 
 export interface Voucher {
   id: number;
+  /** Source-backed operational transfer; display ID is never a ledger voucher ID. */
+  retailTransferId?: number;
   voucherNumber: string;
   voucherType: string;
   voucherDate: string;
