@@ -67,6 +67,7 @@ export function registerRentalPaymentLogRoutes(
             eq(propertyUnits.active, true),
           ]
         : [eq(propertyPayments.companyId, companyId), eq(propertyPayments.module, module)];
+      conditions.push(sql`${propertyPayments.postingStatus} <> 'HISTORICAL'`);
       if (statusFilter) {
         conditions.push(sql`${propertyPayments.postingStatus} = ${statusFilter}`);
       }
