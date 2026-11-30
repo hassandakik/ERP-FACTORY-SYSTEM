@@ -10,6 +10,12 @@ export const applyInput = {
   query: emptyQuery,
   body: z.strictObject({
     orderId: numberOrString.nullable().optional(),
+    referenceCorrection: z.strictObject({
+      action: z.enum(["add", "remove"]),
+      reference: z.string().trim().min(1).max(100),
+      unitPrice: z.string().regex(/^\d{1,12}(?:\.\d{1,6})?$/).optional(),
+      expectedQty: z.number().int().positive(),
+    }).optional(),
     baleIds: z.array(numberOrString).optional(),
     reason: z.string().nullable().optional(),
     confirmReturn: z.boolean().optional(),
