@@ -140,7 +140,8 @@ export function useLocationInventoryData(posUser: { posUser?: AuthMe }["posUser"
     posUser,
     companyId,
     selectedLocationLocal,
-    showZeroStock,
+    // The flat item list must be able to select zero even if the group toggle is off.
+    showZeroStock: showZeroStock || viewAllItems,
     fromDate,
     asOfDate,
     showAllStock,
