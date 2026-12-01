@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 async function item(world: FactoryWorld, code: string, companyId = world.companyId, deleted = false) {
@@ -75,20 +76,11 @@ describe("paged stock-item and inventory reads", () => {
         );
       }
 
-      const issued: string[] = [];
-      const patched = world.client as unknown as { query: (...args: unknown[]) => unknown };
-      const original = patched.query;
-      patched.query = (text: unknown, ...rest: unknown[]) => {
-        const sql = typeof text === "string" ? text : (text as { text?: string } | null)?.text;
-        if (sql) issued.push(sql);
-        return original.call(world.client, text, ...rest);
-      };
-      let res;
-      try {
+      let res: Awaited<ReturnType<typeof world.agent.get>> | undefined;
+      const issued = await recordWorldQueries(world.client, async () => {
         res = await world.agent.get("/api/inventory?page=1&pageSize=999999");
-      } finally {
-        patched.query = original;
-      }
+      });
+      if (!res) throw new Error("inventory request did not complete");
       expect(res.status, res.text).toBe(200);
       expect(res.body).toMatchObject({ page: 1, pageSize: 5000, total: 2 });
       expect(res.body.data.map((row: { stockItemCode: string }) => row.stockItemCode)).toEqual(["INV-1", "INV-2"]);

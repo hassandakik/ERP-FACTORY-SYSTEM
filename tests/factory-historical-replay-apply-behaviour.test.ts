@@ -9,6 +9,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+import { businessWrites, recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import {
   REPLAYED_COSTS,
@@ -71,10 +72,15 @@ async function apply(world: FactoryWorld, supplierIds: number[]) {
   });
 }
 
-/** Order-independent digest of every row in a table, visible inside the world transaction. */
+/**
+ * Order-independent digest of the company's rows in a table. Scoped to the
+ * company so suites committing rows elsewhere in parallel cannot change it.
+ */
 async function tableDigest(world: FactoryWorld, table: string) {
   const [row] = await world.q(
-    `SELECT count(*)::int AS n, md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) AS digest FROM ${table} t`
+    `SELECT count(*)::int AS n, md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) AS digest
+     FROM ${table} t WHERE t.company_id = $1`,
+    [world.companyId]
   );
   return row;
 }
@@ -126,6 +132,71 @@ describe("historical replay apply isolation", () => {
   });
 });
 
+describe("historical replay writes", () => {
+  it("changes cost columns only, leaving quantities, weights and statuses as they were", async () => {
+    await withStaleSupplier(async (world, seeded) => {
+      const nonCost = () =>
+        world.q(
+          `SELECT
+             (SELECT row(received_kg, used_kg, container_id, offloaded_at)::text FROM factory_raw_stock WHERE id = $1) AS raw_stock,
+             (SELECT row(status, actual_received_kg, supplier_id)::text FROM factory_containers WHERE id = $2) AS container,
+             (SELECT row(weight_kg, mix_batch_id, supplier_id)::text FROM factory_mix_batch_sources WHERE id = $3) AS source,
+             (SELECT row(status, total_weight_kg, batch_date)::text FROM factory_mix_batches WHERE id = $4) AS batch,
+             (SELECT row(status, weight_kg, mix_batch_id)::text FROM factory_bales WHERE id = $5) AS bale`,
+          [seeded.rawStockId, seeded.containerId, seeded.sourceId, seeded.batchId, seeded.baleId]
+        );
+      const before = await nonCost();
+      await apply(world, [seeded.supplierId]);
+      expect(await readStaleReplayCosts(world.client, seeded)).toEqual(REPLAYED_COSTS);
+      expect(await nonCost()).toEqual(before);
+    });
+  });
+
+  it("rebuilds a batch total from its full source set when only one source is corrected", async () => {
+    await withStaleSupplier(async (world, seeded) => {
+      // A second supplier whose costs are already correct feeds the same batch.
+      const otherSupplierId = await world.one(
+        `INSERT INTO factory_suppliers (company_id, name, current_raw_material_cost_per_kg_usd)
+         VALUES ($1, 'Correct supplier', 3) RETURNING id`,
+        [world.companyId]
+      );
+      const otherContainerId = await world.one(
+        `INSERT INTO factory_containers
+           (company_id, container_number, supplier_id, status, actual_received_kg, rate_per_kg, rate_per_kg_usd,
+            currency_code, final_payable_amount_usd, arrival_date)
+         VALUES ($1, $2, $3, 'RECEIVED', 10, 3, 3, 'USD', 30, '2026-01-01') RETURNING id`,
+        [world.companyId, `OC${otherSupplierId}`, otherSupplierId]
+      );
+      await world.q(
+        `INSERT INTO factory_raw_stock
+           (company_id, container_id, received_kg, used_kg, cost_per_kg, cost_per_kg_usd, offloaded_at)
+         VALUES ($1, $2, 10, 10, 3, 3, '2026-01-02')`,
+        [world.companyId, otherContainerId]
+      );
+      await world.q(
+        `INSERT INTO factory_mix_batch_sources
+           (mix_batch_id, supplier_id, container_id, inventory_supplier_id, weight_kg, cost_per_kg, total_cost)
+         VALUES ($1, $2, $3, $2, 10, 3, 30)`,
+        [seeded.batchId, otherSupplierId, otherContainerId]
+      );
+      await world.q(`UPDATE factory_mix_batches SET total_weight_kg = 50, total_cost = 70 WHERE id = $1`, [
+        seeded.batchId,
+      ]);
+
+      const { scope } = await prepare(world, [seeded.supplierId]);
+      expect(scope.sourceIdsToUpdate).toEqual([seeded.sourceId]);
+      expect(scope.batchIdsToUpdate).toEqual([seeded.batchId]);
+      expect(scope.availableBaleIdsToUpdate).toEqual([seeded.baleId]);
+
+      await apply(world, [seeded.supplierId]);
+      const [batch] = await world.q(`SELECT total_cost::float AS total FROM factory_mix_batches WHERE id = $1`, [
+        seeded.batchId,
+      ]);
+      expect(batch.total).toBe(110);
+    });
+  });
+});
+
 describe("historical replay mismatch-only scope", () => {
   it("leaves an already-correct container out of scope while still rewriting its stale raw stock", async () => {
     await withStaleSupplier(async (world, seeded) => {
@@ -156,21 +227,16 @@ describe("historical replay mismatch-only scope", () => {
 describe("historical replay authoritative locks", () => {
   it("locks the supplier, then its containers, then landed-cost inputs, before reading the scope", async () => {
     await withStaleSupplier(async (world, seeded) => {
-      const issued: string[] = [];
-      const recording: ReplayQueryExecutor = {
-        query: ((text: string, params?: unknown[]) => {
-          issued.push(text.replace(/\s+/g, " "));
-          return world.client.query(text, params as unknown[]);
-        }) as ReplayQueryExecutor["query"],
-      };
-      await buildExactHistoricalReplayScopeInternalFinal({
-        companyId: world.companyId,
-        selectedSupplierIds: new Set([seeded.supplierId]),
-        includeCompletedBatches: false,
-        includeFinalizedBales: false,
-        executor: recording,
-        lockRows: true,
-      });
+      const issued = await recordWorldQueries(world.client, () =>
+        buildExactHistoricalReplayScopeInternalFinal({
+          companyId: world.companyId,
+          selectedSupplierIds: new Set([seeded.supplierId]),
+          includeCompletedBatches: false,
+          includeFinalizedBales: false,
+          executor: world.client as unknown as ReplayQueryExecutor,
+          lockRows: true,
+        })
+      );
 
       const lockIndex = (table: string) =>
         issued.findIndex((sql) => sql.includes(`FROM ${table} `) && /FOR (UPDATE|SHARE)/.test(sql));
@@ -200,21 +266,11 @@ describe("historical replay prepare and undo over HTTP", () => {
 
   it("prepares inside one read-only repeatable-read snapshot without writing", async () => {
     await withStaleSupplier(async (world, seeded) => {
-      const issued: string[] = [];
-      const patched = world.client as unknown as { query: (...args: unknown[]) => unknown };
-      const original = patched.query;
-      patched.query = (text: unknown, ...rest: unknown[]) => {
-        const sql = typeof text === "string" ? text : (text as { text?: string } | null)?.text;
-        if (sql) issued.push(sql.replace(/\s+/g, " ").trim());
-        return original.call(world.client, text, ...rest);
-      };
-      try {
+      const issued = await recordWorldQueries(world.client, async () => {
         const res = await world.agent.post(APPLY).send({ supplierIds: [seeded.supplierId] });
         expect(res.status, res.text).toBe(200);
         expect(typeof res.body.confirmationToken).toBe("string");
-      } finally {
-        patched.query = original;
-      }
+      });
 
       const snapshot = issued.indexOf("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
       expect(snapshot).toBeGreaterThanOrEqual(0);
@@ -227,10 +283,7 @@ describe("historical replay prepare and undo over HTTP", () => {
         ).toBe(true);
       }
       // Request auditing and idempotency guards may record the prepare; no replay-owned or accounting row may change.
-      const writes = issued.filter((sql) => /^(INSERT|UPDATE|DELETE)\b/i.test(sql));
-      expect(
-        writes.filter((sql) => /\b(factory_\w+|vouchers|voucher_entries|ledger_accounts|customer_balances)\b/.test(sql))
-      ).toEqual([]);
+      expect(businessWrites(issued)).toEqual([]);
       expect(await readStaleReplayCosts(world.client, seeded)).toEqual(STALE_COSTS);
     });
   });

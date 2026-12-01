@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  normalizeReplayWriteScope,
-  replayWriteScopesEqual,
-} from "../server/services/factory/historicalCostReplay";
+import { normalizeReplayWriteScope, replayWriteScopesEqual } from "../server/services/factory/historicalCostReplay";
 
 describe("Historical Replay signed scope", () => {
   it("normalizes exact IDs and blocked reasons deterministically", () => {
@@ -25,13 +22,20 @@ describe("Historical Replay signed scope", () => {
 
   it("detects any exact ID change", () => {
     const left: any = {
-      supplierIds: [1], containerIdsToUpdate: [10], rawStockIdsToUpdate: [],
-      sourceIdsToUpdate: [], batchIdsToUpdate: [], availableBaleIdsToUpdate: [],
-      finalizedBaleIdsToUpdate: [], blockedBatches: [],
+      supplierIds: [1],
+      containerIdsToUpdate: [10],
+      rawStockIdsToUpdate: [],
+      sourceIdsToUpdate: [],
+      batchIdsToUpdate: [],
+      availableBaleIdsToUpdate: [],
+      finalizedBaleIdsToUpdate: [],
+      blockedBatches: [],
     };
-    expect(replayWriteScopesEqual(left, {
-      ...left,
-      containerIdsToUpdate: [11],
-    })).toBe(false);
+    expect(
+      replayWriteScopesEqual(left, {
+        ...left,
+        containerIdsToUpdate: [11],
+      })
+    ).toBe(false);
   });
 });

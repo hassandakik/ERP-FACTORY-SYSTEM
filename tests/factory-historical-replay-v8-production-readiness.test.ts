@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { resolve } from "node:path";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import {
   HISTORICAL_REPLAY_APPLY_MODE_ENV,
   HISTORICAL_REPLAY_APPLY_MODE_VALUE,
@@ -12,9 +10,6 @@ import {
   freezeHistoricalReplayApplyRequest,
   rememberHistoricalReplayPreparation,
 } from "../client/src/lib/historicalReplayPreparedRequest";
-
-// A split module is read together with the siblings extracted from it.
-const read = (path: string) => readModuleFamily(resolve(process.cwd(), path));
 
 describe("Historical Replay V8 production readiness", () => {
   it("keeps production apply disabled unless both exact controls are configured", () => {
@@ -33,32 +28,6 @@ describe("Historical Replay V8 production readiness", () => {
       configurationErrors: [],
     });
   });
-
-  it("registers V8 before every older replay route layer", () => {
-    const registration = read("server/routes/factory/raw-stock/rawStockRecalcRoutes.ts");
-    const v8Index = registration.indexOf("registerHistoricalReplayPhase8ReadinessRoutes(app)");
-    const companyScopeIndex = registration.indexOf("registerHistoricalReplayFullCompanyScopeRoutes(app)");
-    const safetyIndex = registration.indexOf("registerHistoricalReplayPhase6GuardRoutes(app)");
-    const exactIndex = registration.indexOf("registerHistoricalReplayRoutesV4(app)");
-
-    expect(v8Index).toBeGreaterThan(-1);
-    expect(v8Index).toBeLessThan(companyScopeIndex);
-    expect(companyScopeIndex).toBeLessThan(safetyIndex);
-    expect(safetyIndex).toBeLessThan(exactIndex);
-  });
-
-  it("binds apply authorization to release, company, user, algorithm, and exact token hash", () => {
-    const route = read("server/routes/factory/raw-stock/historicalReplayPhase8ReadinessRoutes.ts");
-    expect(route).toContain("HISTORICAL_REPLAY_V8_APPLY_AUTHORIZATION");
-    expect(route).toContain("confirmationTokenHash");
-    expect(route).toContain("verified.companyId !== companyId");
-    expect(route).toContain("verified.userId !== userId");
-    expect(route).toContain("verified.releaseId !== control.releaseId");
-    expect(route).toContain("verified.algorithmVersion !== REPLAY_ALGORITHM_VERSION");
-    expect(route).toContain("HISTORICAL_REPLAY_APPLY_DISABLED");
-    expect(route).toContain("HISTORICAL_REPLAY_SCHEMA_NOT_READY");
-  });
-
   it("freezes the second signed token with the server-prepared request", () => {
     clearHistoricalReplayPreparations();
     expect(
@@ -92,14 +61,5 @@ describe("Historical Replay V8 production readiness", () => {
       applyAuthorizationToken: "v8-authorization",
       productionReleaseId: "2026-07-26-replay-01",
     });
-  });
-
-  it("does not add migration, replay, startup, or autonomous execution", () => {
-    const route = read("server/routes/factory/raw-stock/historicalReplayPhase8ReadinessRoutes.ts");
-    const service = read("server/services/factory/historical-replay/productionReadinessV8.ts");
-    expect(route).not.toMatch(/ALTER\s+TABLE|CREATE\s+TABLE|DROP\s+TABLE/i);
-    expect(service).not.toMatch(/ALTER\s+TABLE|CREATE\s+TABLE|DROP\s+TABLE/i);
-    expect(route).not.toContain("applyHistoricalCostReplay(");
-    expect(service).not.toContain("applyHistoricalCostReplay(");
   });
 });

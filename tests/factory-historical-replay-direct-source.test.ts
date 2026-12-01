@@ -7,19 +7,21 @@ import {
 
 describe("Historical Replay direct-container sources", () => {
   it("uses canonical landed cost for CONTAINER_DIRECT rows inside selected closure", () => {
-    const batches = new Map<number, BatchInfo>([[
-      10,
-      {
-        batchId: 10,
-        batchCode: "B10",
-        batchDate: "2026-01-02",
-        status: "ACTIVE",
-        createdAt: 10,
-        storedCostPerKg: 1,
-        storedTotalCost: 150,
-        totalWeightKg: 150,
-      },
-    ]]);
+    const batches = new Map<number, BatchInfo>([
+      [
+        10,
+        {
+          batchId: 10,
+          batchCode: "B10",
+          batchDate: "2026-01-02",
+          status: "ACTIVE",
+          createdAt: 10,
+          storedCostPerKg: 1,
+          storedTotalCost: 150,
+          totalWeightKg: 150,
+        },
+      ],
+    ]);
     const sources: SourceInfo[] = [
       {
         sourceId: 1,
@@ -66,19 +68,21 @@ describe("Historical Replay direct-container sources", () => {
   });
 
   it("blocks the batch when a direct-container canonical cost is unresolved", () => {
-    const batches = new Map<number, BatchInfo>([[
-      10,
-      {
-        batchId: 10,
-        batchCode: "B10",
-        batchDate: "2026-01-02",
-        status: "ACTIVE",
-        createdAt: 10,
-        storedCostPerKg: 1,
-        storedTotalCost: 150,
-        totalWeightKg: 150,
-      },
-    ]]);
+    const batches = new Map<number, BatchInfo>([
+      [
+        10,
+        {
+          batchId: 10,
+          batchCode: "B10",
+          batchDate: "2026-01-02",
+          status: "ACTIVE",
+          createdAt: 10,
+          storedCostPerKg: 1,
+          storedTotalCost: 150,
+          totalWeightKg: 150,
+        },
+      ],
+    ]);
     const sources: SourceInfo[] = [
       {
         sourceId: 1,
