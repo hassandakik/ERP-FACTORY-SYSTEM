@@ -143,6 +143,7 @@ export function BaleProductsView1(props: { model: Model }) {
                     <Checkbox
                       checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}
                       onCheckedChange={() => toggleSelectAll(hiddenProducts)}
+                      aria-label="Select all"
                       data-testid="checkbox-select-all-hidden"
                     />
                   </TableHead>

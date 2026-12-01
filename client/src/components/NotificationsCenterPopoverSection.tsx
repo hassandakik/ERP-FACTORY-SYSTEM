@@ -77,20 +77,28 @@ export function NotificationsCenterPopoverSection({
 >) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
+      {/* The button itself is the trigger: Radix puts type/aria-haspopup/aria-expanded on the
+          trigger element, and on a wrapping <div> those are invalid ARIA (axe aria-allowed-attr). */}
       <PopoverTrigger asChild>
-        <div className="relative">
-          <Button variant="ghost" size="icon" title="Notifications" data-testid="button-notifications-bell">
-            <Bell className="h-4 w-4" />
-          </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Notifications"
+          aria-label={totalBadge > 0 ? `Notifications, ${totalBadge} unread` : "Notifications"}
+          data-testid="button-notifications-bell"
+          className="relative"
+        >
+          <Bell className="h-4 w-4" aria-hidden="true" />
           {totalBadge > 0 && (
             <span
+              aria-hidden="true"
               className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center pointer-events-none"
               data-testid="badge-notif-count"
             >
               {totalBadge > 99 ? "99+" : totalBadge}
             </span>
           )}
-        </div>
+        </Button>
       </PopoverTrigger>
 
       <PopoverContent align="end" className="w-96 p-0" data-testid="popover-notifications">
