@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 // Extracted from ./useAnalyticsLegacy.tsx to keep that module under the source-size cap.
 import type { Account, NetProfitAccount, NetProfitStatementData } from "./types";
 
@@ -16,7 +17,14 @@ export function isInventoryOnlyExpenseAccount(account: { code?: string | null; n
   return name === "credit note - customer return" || name === "stock adjustment (production/consumption)";
 }
 
-export type ExpensePeriodBreakdown = { accounts: NetProfitAccount[]; total: number };
+export type ExpenseStockMixing = {
+  netExpense: number;
+  postedNetExpense: number;
+  voucherCount: number;
+  legacyLineCount: number;
+  missingDocumentCount: number;
+};
+export type ExpensePeriodBreakdown = { accounts: NetProfitAccount[]; total: number; stockMixing?: ExpenseStockMixing };
 
 export type ExpensePeriodResponse = { direct: ExpensePeriodBreakdown; indirect: ExpensePeriodBreakdown };
 
@@ -51,7 +59,7 @@ export function withExpenseParents(section: ExpensePeriodBreakdown, allAccounts:
   const excluded = section.accounts
     .filter((a) => isInventoryOnlyExpenseAccount(a))
     .reduce((sum, a) => sum + Number(a.balance || 0), 0);
-  return { accounts: rows, total: Number(section.total) - excluded };
+  return { ...section, accounts: rows, total: new Decimal(section.total).minus(excluded).toNumber() };
 }
 
 export function sanitizeNetProfitInventoryExpenses(data: NetProfitStatementData): NetProfitStatementData {
@@ -83,5 +91,25 @@ export function sanitizeNetProfitInventoryExpenses(data: NetProfitStatementData)
       grossProfit: data.leftPane.grossProfit + removedDirect,
       netProfit: data.leftPane.netProfit + removedDirect + removedIndirect,
     },
+  };
+}
+
+
+/** One management-view total shared by the table and its export. Stock mixing
+ * already affects inventory, so do not feed this total back into book P&L. */
+export function selectExpensePeriodReport(period: ExpensePeriodResponse, section: string) {
+  const direct = section === "direct-expenses";
+  const all = section === "expenses";
+  const accounts = all ? [...period.direct.accounts, ...period.indirect.accounts] :
+    direct ? period.direct.accounts : period.indirect.accounts;
+  const operatingTotal = all ? new Decimal(period.direct.total).plus(period.indirect.total) :
+    new Decimal(direct ? period.direct.total : period.indirect.total);
+  const stockMixing = direct ? undefined : period.indirect.stockMixing;
+  const adjustment = stockMixing && stockMixing.voucherCount > 0 ? stockMixing : undefined;
+  return {
+    accounts,
+    operatingTotal: operatingTotal.toNumber(),
+    stockMixing: adjustment,
+    total: operatingTotal.plus(adjustment?.netExpense ?? 0).toDecimalPlaces(2).toNumber(),
   };
 }
