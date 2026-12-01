@@ -1,7 +1,8 @@
 /** Safe, company-scoped reads for the FX-agent extension. */
 import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../db";
-import { toMoney } from "../../lib/money";
+import { sumMoney, toMoney } from "../../lib/money";
+import { loadFactoryWalletRevaluations } from "./factoryFxWalletRevaluationEvidence";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { netPositionRecordedThrough } from "./netPositionAsOf";
 import { getPartyBalance } from "../accounting/balances/ledgerBalanceEngine";
@@ -27,6 +28,8 @@ export interface FxAgentWalletSnapshot {
   state: FxAgentWalletState;
   ledgerBookUsd: string;
   bookDifferenceUsd: string;
+  /** Source-owned, native-zero USD adjustments included in the posted ledger. */
+  postedRevaluationUsd?: string;
   synchronized: boolean;
   latestOperationDate: string | null;
   hasOperations: boolean;
@@ -115,7 +118,7 @@ export async function getFxAgentWalletSnapshot(
   asOf: string,
   executor: DatabaseOrTransaction = db,
   rateUsdPerEur: string | null = null,
-  historical?: { scope: FactoryNetPositionAsOf; ledgerBookUsd: string }
+  historical?: { scope: FactoryNetPositionAsOf; ledgerBookUsd: string; postedRevaluationUsd?: string }
 ): Promise<FxAgentWalletSnapshot> {
   const { state, latestOperationDate, hasOperations } = await loadFxAgentWalletState(
     wallet,
@@ -140,7 +143,11 @@ export async function getFxAgentWalletSnapshot(
     if (!ledger) throw new Error("FX agent ledger account is missing");
     book = toMoney(ledger.historicalBaseClosing);
   }
-  const difference = book.minus(state.totalBookUsd);
+  const postedRevaluation = historical?.scope.isHistorical
+    ? toMoney(historical.postedRevaluationUsd)
+    : sumMoney((await loadFactoryWalletRevaluations(executor, wallet, asOf)).map((row) => row.adjustmentUsd));
+  // Reconcile the original native-cost ledger, not the approved USD-only journal layer.
+  const difference = book.minus(postedRevaluation).minus(state.totalBookUsd);
   const currentUsd = rateUsdPerEur
     ? walletCurrentUsd(state, rateUsdPerEur)
     : toMoney(state.eur).isZero()
@@ -151,6 +158,7 @@ export async function getFxAgentWalletSnapshot(
     state,
     ledgerBookUsd: book.toFixed(6),
     bookDifferenceUsd: difference.toFixed(6),
+    postedRevaluationUsd: postedRevaluation.toFixed(2),
     synchronized: difference.abs().lte("0.01"),
     latestOperationDate,
     hasOperations,

@@ -92,8 +92,12 @@ The ESLint cap used to be typed into the `lint` script as `--max-warnings 12358`
 then became a measured per-rule ratchet. That ratchet reached zero in every rule
 and was removed, so lint is now absolute:
 
-- every rule in `eslint.config.js` is at error level, and an `eslint-disable`
-  comment that suppresses nothing is an error too;
+- every rule in `eslint.config.js` is at error level, and inline configuration
+  is off (`linterOptions.noInlineConfig`): an `eslint-disable` comment
+  suppresses nothing and is itself reported, so a finding is fixed in the code,
+  never silenced at the call site. For a hook that must run on one input but
+  read the latest of others, use `useEffectEvent` rather than trimming the
+  dependency list;
 - `npm run lint` (`scripts/run-lint.mjs`) fails on any error **and** on any
   warning, in case a preset or plugin emits one;
 - `npm run audit:lint-ratchet` re-checks the report `npm run lint` wrote

@@ -45,9 +45,7 @@ export function useFactoryHelpTopics(user: HelpUser | undefined): TrainingTopic[
     }));
     const all: HelpNavSection[] = [{ label: "Quick access", items: pinned }, ...sections];
     return buildHelpTopics("factory", all, factoryTabsByRoute(hiddenTabFields, seesAllTabs));
-    // isPinnedVisible is recreated each render; its inputs are covered by sections and tab fields.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sections, hiddenTabFields, seesAllTabs]);
+  }, [sections, isPinnedVisible, hiddenTabFields, seesAllTabs]);
 }
 
 export function usePropertiesHelpTopics(user: HelpUser | undefined): TrainingTopic[] {

@@ -27,6 +27,8 @@ export interface RetireVouchersOptions {
   actor?: VoucherRetirementActor | null;
   /** Extra context for the audit row. */
   metadata?: Record<string, unknown>;
+  /** Internal same-day FX replacement only; must match the stored source identity. */
+  factoryWalletRevaluationSourceId?: string;
 }
 
 export interface RetiredVoucher {

@@ -157,3 +157,15 @@
 @utility status-muted {
   @apply text-muted-foreground bg-muted/60 border-[hsl(var(--border))];
 }
+
+/*
+ * Destructive text in the dark theme. --destructive stays a deep red there so white
+ * text on destructive buttons keeps its contrast, but the same red as text on a dark
+ * card measured 1.89:1 in the axe browser scan. Text uses the light red soft
+ * foreground instead (well over 4.5:1 on every dark surface).
+ */
+@layer utilities {
+  .dark .text-destructive {
+    color: hsl(var(--destructive-soft-foreground));
+  }
+}

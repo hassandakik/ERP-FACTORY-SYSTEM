@@ -61,7 +61,7 @@ function buildCacheKey(req: Parameters<RequestHandler>[0]): string | null {
   if (!companyId) return null;
 
   const toDate = typeof req.query.toDate === "string" ? req.query.toDate : "";
-  return `net-profit:${companyId}:${toDate}`;
+  return `net-profit:${companyId}:${toDate}${req.query.reconcile === "1" ? ":reconciliation" : ""}`;
 }
 
 function getCached(key: string, maxAgeMs: number): CachedFinancialPayload | null {

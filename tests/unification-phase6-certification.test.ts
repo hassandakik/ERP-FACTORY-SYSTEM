@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { readFileSync } from "node:fs";
 
 const verifier = resolve("scripts/verify-unification-phase6.mjs");
-const manifest = JSON.parse(readFileSync(resolve("config/unification-phase6-certification.json"), "utf8"));
+const manifest = JSON.parse(readFileSync(resolve("scripts/unification-phase6-certification.json"), "utf8"));
 const exactSha = "a".repeat(40);
 
 describe("Phase 6 certification never treats source existence as runtime proof", () => {

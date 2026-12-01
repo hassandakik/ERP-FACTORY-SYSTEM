@@ -63,6 +63,7 @@ export function DeletedItemsCardSectionContent({
                 <Checkbox
                   checked={items.length > 0 && items.every((item) => selectedItems.has(itemKey(item)))}
                   onCheckedChange={() => toggleAll(items)}
+                  aria-label="Select all"
                   data-testid="checkbox-select-all"
                 />
               </TableHead>

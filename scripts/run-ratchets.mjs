@@ -34,6 +34,7 @@ const vitest = (...files) => [node, "node_modules/vitest/vitest.mjs", "run", ...
 
 /** Every section of config/ratchets.json, with the commands that enforce it. */
 export const RATCHET_CHECKS = {
+  "architecture-exceptions": { commands: [[node, "--test", "tests/architecture-ratchet.node.test.mjs"]] },
   "api-smoke-baseline": {
     database: true,
     commands: [[node, "node_modules/vitest/vitest.mjs", "run", "--config", "vitest.config.smoke-sweep.ts"]],

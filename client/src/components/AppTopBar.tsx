@@ -103,12 +103,16 @@ export function AppTopBar({
           <button
             onClick={onSearchOpen}
             data-testid="button-open-palette"
-            aria-label={t("accessibility.openSearch")}
+            aria-keyshortcuts="Control+Slash Meta+Slash"
             className="premium-topbar-search hidden h-9 min-w-0 shrink items-center gap-2 whitespace-nowrap rounded-full border border-border/60 bg-muted/40 px-3 text-xs text-muted-foreground transition-colors hover-elevate sm:flex"
           >
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="sr-only lg:hidden">{t("accessibility.openSearch")}</span>
             <span className="hidden lg:inline">Search modules, transactions, reports...</span>
-            <kbd className="inline-flex h-4 items-center rounded-sm border border-border bg-background px-1.5 font-mono text-[11px] leading-none">
+            <kbd
+              aria-hidden="true"
+              className="inline-flex h-4 items-center rounded-sm border border-border bg-background px-1.5 font-mono text-[11px] leading-none"
+            >
               {typeof navigator !== "undefined" && /Mac|iPod|iPhone|iPad/.test(navigator.platform) ? "⌘ /" : "Ctrl /"}
             </kbd>
           </button>

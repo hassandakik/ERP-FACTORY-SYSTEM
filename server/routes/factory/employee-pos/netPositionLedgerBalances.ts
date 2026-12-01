@@ -6,7 +6,8 @@ import {
 } from "../../../services/factory/netPositionAsOf";
 import { db } from "../../../db";
 import { sql, eq, and, inArray, isNull } from "drizzle-orm";
-import { toMoney } from "../../../lib/money";
+import { sumMoney, toMoney } from "../../../lib/money";
+import { loadFactoryWalletRevaluations } from "../../../services/factory/factoryFxWalletRevaluationEvidence";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { loadFxWalletHistoryGaps } from "../../../services/factory/netPositionFxWalletCoverage";
 import {
@@ -215,7 +216,10 @@ export async function loadNetPositionLedgerBalances({
   // Keep verified wallet native-rate movement outside the posted ledger
   // row, so it appears in the same net-position FX gain/loss accounts as
   // supplier and other monetary currency movements.
-  const walletFxDifferences = new Map<number, { name: string; delta: number; bookUsd?: number; currentUsd?: number; native?: string }>();
+  const walletFxDifferences = new Map<
+    number,
+    { name: string; delta: number; bookUsd?: number; currentUsd?: number; native?: string }
+  >();
   if (await fxAgentTablesExist()) {
     if (historyCoverage && asOfContext.isHistorical) {
       historyCoverage.gaps.push(...(await loadFxWalletHistoryGaps(companyId, asOfContext)));
@@ -233,13 +237,8 @@ export async function loadNetPositionLedgerBalances({
       const basis = walletLedgerBases.get(wallet.ledgerAccountId);
       if (!account || !basis) continue;
       const rate = configFxRates.EUR ? String(configFxRates.EUR) : null;
-      const snapshot = await getFxAgentWalletSnapshot(
-        wallet,
-        asOf,
-        db,
-        rate,
-        asOfContext.isHistorical ? { scope: asOfContext, ledgerBookUsd: basis.preciseUsd.toFixed(6) } : undefined
-      );
+      const historical = await historicalWalletBasis(wallet, asOf, asOfContext, basis.preciseUsd.toFixed(6));
+      const snapshot = await getFxAgentWalletSnapshot(wallet, asOf, db, rate, historical);
       const { matching, change } = reconcileFxWalletReport(basis, snapshot);
       fxAgentWallets.push({
         accountId: account.id,
@@ -268,7 +267,8 @@ export async function loadNetPositionLedgerBalances({
         });
       } else if (!change.isZero()) {
         walletFxDifferences.set(account.id, {
-          name: account.name, delta: round2(change.toNumber()),
+          name: account.name,
+          delta: round2(change.toNumber()),
           bookUsd: round2(basis.postedUsd.toNumber()),
           currentUsd: round2(basis.postedUsd.plus(change).toNumber()),
           native: `${snapshot.state.eur} EUR`,
@@ -286,5 +286,21 @@ export async function loadNetPositionLedgerBalances({
     fxAgentWallets,
     fxAgentWalletWarnings,
     walletFxDifferences,
+  };
+}
+
+/** A historical replay compares the ledger's precise USD book and the revaluation journals posted by then. */
+async function historicalWalletBasis(
+  wallet: Parameters<typeof getFxAgentWalletSnapshot>[0],
+  asOf: string,
+  asOfContext: FactoryNetPositionAsOf,
+  ledgerBookUsd: string
+) {
+  if (!asOfContext.isHistorical) return undefined;
+  const revaluations = await loadFactoryWalletRevaluations(db, wallet, asOf, asOfContext);
+  return {
+    scope: asOfContext,
+    ledgerBookUsd,
+    postedRevaluationUsd: sumMoney(revaluations.map((row) => row.adjustmentUsd)).toFixed(2),
   };
 }

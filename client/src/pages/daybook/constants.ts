@@ -11,4 +11,5 @@ export const VOUCHER_TYPE_ORDER: Readonly<Record<string, number>> = {
   "Stock Transfer": 8,
   "Credit Note": 9,
   "Debit Note": 10,
+  "Stock Receipt": 11,
 };

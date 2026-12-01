@@ -13,12 +13,18 @@ What does not belong here:
   `shared/permissions-v2-page-catalog.json`).
 - **A ratchet that reaches zero** is deleted and replaced by a plain rule (an
   ESLint error or a test asserting zero), not kept at zero.
+- **Data read by one script** (and that script's own test) lives beside that
+  script in `scripts/`, for example `scripts/write-validation-tiers.json`.
+- **Reviewed exceptions to a ratchet** are a section of `ratchets.json`, not a
+  file of their own.
+
+The directory is held under ten files. Before adding one, fold it into
+`ratchets.json` or move it beside its only reader.
 
 ## Files
 
 | File | What it is | Removal condition |
 | --- | --- | --- |
-| `architecture-exceptions.json` | Reviewed exceptions to the architectural debt no-growth gate (`scripts/audit-architecture-ratchet.mjs`): one file and one metric per entry, with justification, owner, a different reviewer and an expiry within 180 days. | When the architecture ratchet is retired or no exception remains possible. |
 | `architecture-regression.json` | Focused behavioural regression manifest for architecture refactors: suites per business domain, the frozen baseline commit and the protected golden artifacts (`scripts/run-architecture-regression.mjs`). | When the architecture optimization program no longer refactors sensitive code. |
 | `coverage-thresholds.json` | Backend and frontend coverage floors, read by `vitest.config.ts`, `vitest.config.frontend.ts` and `scripts/audit-coverage-ratchet.mjs`. | When coverage is no longer enforced by Vitest. |
 | `doc-index.json` | Reference/record classification of every doc under `docs/`, and the figures in docs that are bound to a live value (`npm run audit:doc-index`). | When `docs/` is no longer audited. |
@@ -28,8 +34,6 @@ What does not belong here:
 | `ratchets.json` | Every active one-way ratchet, one section per rule (table below). Read and written only through `scripts/lib/ratchets.mjs`; `npm run audit:ratchets` runs them all. | When every section has reached zero and been replaced by a plain rule. |
 | `route-access-manifest.json` | The access rule for every registered Express route, enforced at runtime by `server/security/access/manifestAccessBoundary.ts` and kept complete by `tests/route-access-manifest.test.ts`. | When route access is declared at registration instead of in a manifest. |
 | `route-manifest.json` | Ordered snapshot of every registered route and middleware mount; `tests/route-manifest.test.ts` fails on any unreviewed change. | When routes are registered declaratively, so the list is generated rather than snapshotted. |
-| `unification-phase6-certification.json` | Operational unification Phase 6 cross-module certification manifest: the domains, the suites that certify each one and the release policy, read by `tests/unification-phase6-certification.test.ts`. | When the unification programme is certified and its suites run as ordinary CI gates. |
-| `write-validation-tiers.json` | Risk tiers (path prefixes) that `npm run audit:write-validation` uses to group its report; the gate itself requires `validateRequest` on every write route with no baseline. | When the write-validation audit no longer reports by risk area. |
 
 ## Sections of ratchets.json
 
@@ -39,6 +43,7 @@ tightening direction. Run one with its npm alias or all of them with
 
 | Section | What it guards | Removal condition |
 | --- | --- | --- |
+| `architecture-exceptions` | Reviewed exceptions to the architectural debt no-growth gate (`scripts/audit-architecture-ratchet.mjs`): one file and one metric per entry, with justification, owner, a different reviewer and an expiry within 180 days. | When the architecture ratchet is retired or no exception remains possible. |
 | `api-smoke-baseline` | GET endpoints allowed to answer 5xx in the smoke sweep (`npm run test:smoke-sweep`). | When `knownFailing` is empty: replace it with an assertion that no swept endpoint returns 5xx. |
 | `ci-ratchet-allowances` | Exact, reviewed deltas on the god-file, route-manifest and source-text ratchets. | When every allowance has been repaid and the lists are empty. |
 | `code-line-policy` | The 300-line warning / 500-line cap, with legacy oversized files frozen at their reference-commit size (`node scripts/audit-file-lines.mjs`). | When no application file is above 500 lines: the cap becomes a plain rule. |

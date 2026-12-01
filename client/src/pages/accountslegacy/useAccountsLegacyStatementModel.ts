@@ -109,16 +109,35 @@ export function useAccountsLegacyStatementModel() {
     enabled: !!d.selectedCompany,
   });
 
-  const accountStatementBaseKey = d.selectedAccount
-    ? [
-        "account-statement",
-        d.selectedCompany?.id,
-        d.selectedAccount.type,
-        d.selectedAccount.accountId,
-        d.periodFilter.fromDate || null,
-        d.periodFilter.toDate || null,
-      ]
-    : ["account-statement", "disabled"];
+  // Memoized on its primitive parts so the key keeps one identity per statement
+  // and can be an effect dependency directly.
+  const statementKeyCompanyId = d.selectedCompany?.id;
+  const statementKeyAccountType = d.selectedAccount?.type;
+  const statementKeyAccountId = d.selectedAccount?.accountId;
+  const statementKeyFromDate = d.periodFilter.fromDate || null;
+  const statementKeyToDate = d.periodFilter.toDate || null;
+  const statementKeyEnabled = Boolean(d.selectedAccount);
+  const accountStatementBaseKey = useMemo(
+    () =>
+      statementKeyEnabled
+        ? [
+            "account-statement",
+            statementKeyCompanyId,
+            statementKeyAccountType,
+            statementKeyAccountId,
+            statementKeyFromDate,
+            statementKeyToDate,
+          ]
+        : ["account-statement", "disabled"],
+    [
+      statementKeyEnabled,
+      statementKeyCompanyId,
+      statementKeyAccountType,
+      statementKeyAccountId,
+      statementKeyFromDate,
+      statementKeyToDate,
+    ]
+  );
 
   const accountStatementUrl = useMemo(() => {
     if (!d.selectedAccount) return "";
@@ -222,9 +241,7 @@ export function useAccountsLegacyStatementModel() {
   useEffect(() => {
     if (!selectedAccount || !rawTransactionData) return;
     queryClient.setQueryData(accountStatementBaseKey, rawTransactionData);
-    // The key array is rebuilt every render; its joined value is the real dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the joined statement key
-  }, [selectedAccount, rawTransactionData, accountStatementBaseKey.join("|")]);
+  }, [selectedAccount, rawTransactionData, accountStatementBaseKey]);
 
   return {
     d,

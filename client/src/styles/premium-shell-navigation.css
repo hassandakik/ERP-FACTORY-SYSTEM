@@ -160,8 +160,9 @@
   border: 1px solid var(--pnav-border);
 }
 .premium-nav-scroll p.uppercase {
+  /* Full opacity: at 0.9 the 11px section labels fell to 4.42:1 on the light sidebar
+     (axe colour-contrast); the muted colour alone already reads as secondary. */
   color: var(--pnav-muted);
-  opacity: 0.9;
 }
 .premium-nav-footer {
   background: var(--pnav-raised) !important;

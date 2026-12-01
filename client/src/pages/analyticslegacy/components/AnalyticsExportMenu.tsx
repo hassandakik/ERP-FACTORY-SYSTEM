@@ -1,3 +1,4 @@
+import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
 import { calculateNetAccountTotal } from "../accountMath";
@@ -36,17 +37,11 @@ export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyS
     rows = hierarchicalAccountRows(accounts, expandedAccounts);
     total = calculateNetAccountTotal(accounts);
   } else if (activeSection in EXPENSE_TITLES && periodExpenses) {
-    const report =
-      activeSection === "expenses"
-        ? {
-            accounts: [...periodExpenses.direct.accounts, ...periodExpenses.indirect.accounts],
-            total: periodExpenses.direct.total + periodExpenses.indirect.total,
-          }
-        : activeSection === "direct-expenses"
-          ? periodExpenses.direct
-          : periodExpenses.indirect;
+    const report = selectExpensePeriodReport(periodExpenses, activeSection);
     title = EXPENSE_TITLES[activeSection];
     rows = netProfitAccountRows(report.accounts, expandedAccounts);
+    if (report.stockMixing) rows.push({ name: "Stock Mixing Adjustment", depth: 0, balance: report.stockMixing.netExpense });
+    rows.push(...report.managementAdjustments.map(row => ({ name: row.name, depth: 0, balance: row.amount })));
     total = report.total;
     amountHeader = "Net Expense";
   }
