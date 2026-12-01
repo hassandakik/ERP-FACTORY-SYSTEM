@@ -30,7 +30,10 @@ export function ErpOperatingReconciliation({
           ...(source.inventoryCostBasisDifference != null
             ? [{ label: "Inventory Cost-Basis Difference", value: source.inventoryCostBasisDifference }]
             : []),
-          { label: "Other Balance-Sheet Movements", value: bridge.otherBalanceSheetMovements },
+          ...(source.unpostedSupplierOpeningDifference != null
+            ? [{ label: "Supplier Settlement Difference (unposted)", value: source.unpostedSupplierOpeningDifference }]
+            : []),
+          { label: "Unexplained / Other Balance-Sheet Movements", value: bridge.otherBalanceSheetMovements },
           { label: "Net Position", value: data.netPosition, emphasis: true },
         ]
       : []),
@@ -65,6 +68,11 @@ export function ErpOperatingReconciliation({
         {(source.inventoryQuantityMismatchCount ?? 0) > 0 && (
           <p role="status" className="text-xs text-destructive">
             {source.inventoryQuantityMismatchCount} item quantity differences prevent a complete inventory cost reconciliation.
+          </p>
+        )}
+        {source.unpostedSupplierOpeningDifference != null && (
+          <p className="text-xs text-muted-foreground">
+            The supplier opening difference is separately identified from the reviewed deleted purchase and opening-balance audit; it is not yet a posted expense.
           </p>
         )}
         {source.periodicInventory && bridge.otherBalanceSheetMovements !== 0 && (
