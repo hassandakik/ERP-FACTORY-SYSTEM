@@ -152,7 +152,7 @@ export function useRetailSupplierImportSave({
         throw new Error("Resolve all import validation errors before confirming");
       const confirmed = await confirmAction({
         title: "Receive these items from the supplier?",
-        description: "This posts the inventory and supplier credit voucher.",
+        description: summary.totalCost === 0 ? "This records the stock receipt without a financial posting." : "This posts the inventory and supplier credit voucher.",
         details: [
           { label: "Items", value: summary.totalUnits },
           { label: "Supplier", value: knownSupplier?.legalName || knownSupplier?.name || "—" },

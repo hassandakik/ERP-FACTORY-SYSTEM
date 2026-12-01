@@ -23,6 +23,7 @@ import { createEntryNameResolver } from "./voucherdetailsdialog/utils";
 import { PurchaseVoucherEntries } from "./voucherdetailsdialog/PurchaseVoucherEntries";
 import { SalesVoucherEntries } from "./voucherdetailsdialog/SalesVoucherEntries";
 import { RetailSaleVoucherDetails, retailSaleIdFromVoucher } from "./voucherdetailsdialog/RetailSaleVoucherDetails";
+import { RetailSupplierReceiptDetails, retailPurchaseIdFromVoucher } from "./RetailSupplierReceiptDetails";
 import { LedgerVoucherEntries } from "./voucherdetailsdialog/LedgerVoucherEntries";
 import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHistory";
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
@@ -131,6 +132,7 @@ export function VoucherDetailsDialog({
 
   const retailSaleId = company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
   const isRetailSale = retailSaleId !== null && !!company;
+  const retailPurchaseId = company?.companyType === "retail" && user?.role !== "POS" ? retailPurchaseIdFromVoucher(selectedVoucher) : null;
   const isPOSUser = !user || user?.role === "POS";
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
@@ -195,6 +197,10 @@ export function VoucherDetailsDialog({
               />
             )}
 
+            {open && company && retailPurchaseId !== null && (
+              <RetailSupplierReceiptDetails key={`${company.id}:${retailPurchaseId}`} companyId={company.id}
+                receiptId={retailPurchaseId} voucherId={selectedVoucher.id} />
+            )}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-lg flex items-center gap-2">

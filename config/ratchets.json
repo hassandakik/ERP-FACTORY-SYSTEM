@@ -1,6 +1,10 @@
 {
   "description": "Every active one-way ratchet in the repository, one section per rule. Each section is the former config/<section>.json verbatim, read and written through scripts/lib/ratchets.mjs. Numbers may only move in the tightening direction. npm run audit:ratchets runs every ratchet; config/README.md says what each section guards and when it can be removed.",
   "ratchets": {
+    "architecture-exceptions": {
+      "description": "Reviewed exceptions to the architectural debt no-growth gate (scripts/audit-architecture-ratchet.mjs), validated by validateExceptions in scripts/lib/architecture-ratchet.mjs. Each entry covers exactly one file and one metric reported by the gate, states the technical reason, names the owner and a different reviewer, and expires within 180 days. Patterns, blanket exclusions and expired entries fail the gate. Once the change that needed an exception is merged, its debt is part of the merge-base baseline and the entry should be removed.",
+      "exceptions": []
+    },
     "api-smoke-baseline": {
       "description": "Endpoints that return 5xx under the smoke sweep's seed data. This list is a ratchet: removing entries is progress, adding one accepts a known-broken endpoint. Regenerate with UPDATE_API_SMOKE_BASELINE=1.",
       "knownFailing": [

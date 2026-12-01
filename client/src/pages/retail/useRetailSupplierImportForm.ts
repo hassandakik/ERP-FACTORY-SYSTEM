@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import {
   buildRetailSupplierReceiptLabelItems,
   type RetailSupplierReceiptLabelItem,
@@ -159,9 +160,12 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     queryClient.invalidateQueries({ queryKey: ["retail-supplier-import-history"] });
     queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
     queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+    void invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId);
+    void invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId);
     toast({
-      title: result.replayed ? "Purchase already recorded" : "Supplier stock purchase posted",
-      description: `Voucher #${result.voucherId} · ${result.currency} ${result.purchaseTotal} supplier payable`,
+      title: result.replayed ? "Purchase already recorded" : "Supplier stock received",
+      description: result.voucherId ? `Voucher #${result.voucherId} · ${result.currency} ${result.purchaseTotal} supplier payable`
+        : `Stock receipt #${result.operationId} · ${result.currency} 0 · no accounting posting required`,
     });
   };
   return {

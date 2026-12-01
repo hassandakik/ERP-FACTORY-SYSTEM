@@ -1,5 +1,5 @@
 import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
-import { locations, retailProductVariants, retailVariantInventory, retailStockMovements, retailStockOperations, storedFiles } from "@shared/schema";
+import { locations, retailProducts, retailProductVariants, retailVariantInventory, retailStockMovements, retailStockOperations, storedFiles } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db } from "../../db";
 import type { RetailReceiptFilters } from "./retailReceiptFilters";
@@ -42,6 +42,7 @@ export interface RetailSupplierPurchaseItem {
   quantity: number;
   name?: string;
   brand?: string;
+  category?: string;
   color?: string;
   size?: string;
   unitCost?: string;
@@ -73,6 +74,7 @@ export function savedRetailSupplierPurchaseItems(data: Record<string, unknown>):
       quantity: positiveUnits(line.quantity),
       name: typeof line.name === "string" ? line.name : undefined,
       brand: typeof line.brand === "string" ? line.brand : undefined,
+      category: typeof line.category === "string" ? line.category : undefined,
       color: typeof line.color === "string" ? line.color : undefined,
       size: typeof line.size === "string" ? line.size : undefined,
       unitCost: typeof line.unitCost === "string" ? line.unitCost : undefined,
@@ -189,7 +191,11 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
   const variantIds = [...new Set(items.map(item => item.variantId))];
   const existingVariants = variantIds.length ? await db.select({
     id: retailProductVariants.id, barcode: retailProductVariants.barcode,
-  }).from(retailProductVariants).where(and(
+    variantImages: retailProductVariants.imageUrls, productImages: retailProducts.imageUrls,
+    category: retailProducts.category,
+  }).from(retailProductVariants).innerJoin(retailProducts, and(
+    eq(retailProducts.companyId, companyId), eq(retailProducts.id, retailProductVariants.productId),
+  )).where(and(
     eq(retailProductVariants.companyId, companyId),
     inArray(retailProductVariants.id, variantIds),
   )) : [];
@@ -202,6 +208,7 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
   )).groupBy(retailVariantInventory.variantId) : [];
   const currentStock = new Map(stockRows.map((stock) => [stock.variantId, Number(stock.quantity)]));
   const currentBarcodes = new Map(existingVariants.map(variant => [variant.id, variant.barcode]));
+  const catalogByVariant = new Map(existingVariants.map(variant => [variant.id, variant]));
   const barcodesMatch = items.every(item => currentBarcodes.get(item.variantId) === item.barcode);
   const movements = await db.select({
     eventKey: retailStockMovements.eventKey,
@@ -250,7 +257,12 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     purchaseTotal: String(data.purchaseTotal ?? "0"),
     baseTotal: String(data.baseTotal ?? "0"),
     voucherId: numericId(data.voucherId),
-    items: items.map((item) => ({ ...item, currentStockUnits: currentStock.get(item.variantId) ?? 0 })),
+    items: items.map((item) => {
+      const catalog = catalogByVariant.get(item.variantId);
+      return { ...item, category: item.category ?? catalog?.category ?? undefined,
+        imageUrls: catalog ? [...new Set([...catalog.variantImages, ...catalog.productImages])] : [],
+        currentStockUnits: currentStock.get(item.variantId) ?? 0 };
+    }),
     totalUnits: items.reduce((sum, item) => sum + item.quantity, 0),
     movementsMatch,
     barcodesMatch,

@@ -63,6 +63,7 @@ export function useDaybookDeleteMutation({
   return useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      if (voucherToDelete?.retailPurchaseId) throw new Error("Stock receipt is not a ledger voucher; use the source inventory workflow.");
       if (voucherToDelete?.retailTransferId) {
         if (voucherToDelete.retailTransferRevision === undefined) throw new Error("Refresh the Daybook before deleting this transfer");
         await apiRequest("DELETE", `/api/daybook/retail-transfers/${voucherToDelete.retailTransferId}`, {

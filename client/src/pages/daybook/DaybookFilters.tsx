@@ -163,6 +163,7 @@ export function DaybookFilters({
           <SelectItem value="Journal">Journal</SelectItem>
           <SelectItem value="Contra">Contra</SelectItem>
           <SelectItem value="Stock Transfer">Stock Transfer</SelectItem>
+          {selectedCompany?.companyType === "retail" && <SelectItem value="Stock Receipt">Stock Receipt</SelectItem>}
           <SelectItem value="Offload">Offload</SelectItem>
         </SelectContent>
       </Select>
