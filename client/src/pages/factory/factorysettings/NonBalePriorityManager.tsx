@@ -82,8 +82,8 @@ export function NonBalePriorityManager() {
           <DialogHeader>
             <DialogTitle>Non-Bale Priority Items</DialogTitle>
             <DialogDescription>
-              Permanent saved exclusions. These products print normally but are not automatically loaded or entered into
-              Priority, Daily, or Ground Scan.
+              Permanent saved exclusions from automatic Priority Loading. Bags and toys are still automatically recorded
+              in Daily Scan at Stock Entry; other selected products retain their Daily Scan exclusion.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2 sm:grid-cols-3">
