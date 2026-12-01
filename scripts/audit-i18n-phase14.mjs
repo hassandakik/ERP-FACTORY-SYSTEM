@@ -111,6 +111,9 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/reportBuilderTranslations.ts",
   "client/src/i18n/intercompanyContainerTradingTranslations.ts",
   "client/src/i18n/intercompanyContainerTradingTranslations.backend.ts",
+  "client/src/i18n/mainCatchUpTranslations.part1.ts",
+  "client/src/i18n/mainCatchUpTranslations.part2.ts",
+  "client/src/i18n/mainCatchUpTranslations.part3.ts",
 ];
 
 const reviewedTechnicalValues = new Set([
@@ -214,6 +217,18 @@ const reviewedTechnicalValues = new Set([
   "Retail transfer #${transferId} received at location ${details.toLocationId}",
   // Detector false positive: the JSX condition opening the Retail POS low-stock warning, not copy.
   "line.quantity && (",
+  // Detector false positives: JSX conditions in the REF SAC report pager and the Retail
+  // label printer (`report.stock.length>PAGE&&<Pager…/>`, `standardPending > totalLabels && (`).
+  "PAGE&&",
+  "totalLabels && (",
+  // Voucher-number prefix joined to a Retail transfer id; the rendered value is a document number.
+  "RETAIL-TRANSFER-",
+  // Rental posting-period refusal codes thrown inside factoryRentPostingPeriods and mapped by
+  // their routes; never rendered as interface text.
+  "RENTAL_INVALID_POSTING_PERIOD",
+  "RENTAL_FUTURE_POSTING_PERIOD",
+  // REF SAC is the product code printed on independent sack labels, identical in every language.
+  "REF SAC",
 ]);
 
 function argumentValue(name) {
