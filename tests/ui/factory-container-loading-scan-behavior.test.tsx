@@ -9,6 +9,7 @@ const harness = vi.hoisted(() => ({
   allowedPageKeys: [] as string[],
   orderDetailReady: true,
   orderDetailQueryFn: undefined as undefined | (() => Promise<unknown>),
+  queryOptions: [] as Array<{ queryKey: unknown[]; staleTime?: number; refetchInterval?: unknown; enabled?: unknown }>,
   toast: vi.fn(),
   navigate: vi.fn(),
   apiRequest: vi.fn(),
@@ -58,7 +59,8 @@ const capacitySnapshot = {
 };
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey, enabled, queryFn }: any) => {
+  useQuery: ({ queryKey, enabled, queryFn, staleTime, refetchInterval }: any) => {
+    harness.queryOptions.push({ queryKey, staleTime, refetchInterval, enabled });
     const root = queryKey?.[0];
     if (root === "/api/auth/me")
       return {
@@ -243,6 +245,7 @@ describe("factory container loading scan behavior", () => {
     harness.allowEmptyContainer = false;
     harness.allowedPageKeys = [];
     harness.orderDetailReady = true;
+    harness.queryOptions = [];
     localStorage.clear();
     Object.defineProperty(window, "AudioContext", { configurable: true, value: FakeAudioContext });
     harness.apiRequest.mockImplementation(async (method: string, url: string, body: any) => {
@@ -287,6 +290,25 @@ describe("factory container loading scan behavior", () => {
     expect(fetch).toHaveBeenCalledWith("/api/factory/customer-orders/77?continuationFromOrderId=77", {
       credentials: "include",
     });
+  });
+
+  it("reads the order, proformas and removal history without polling", async () => {
+    render(<FactoryContainerLoadingScan />);
+    await waitFor(() => expect(screen.getByTestId("badge-resuming")).toBeInTheDocument());
+    const latest = (match: (key: unknown[]) => boolean) =>
+      harness.queryOptions.filter((options) => match(options.queryKey)).at(-1);
+
+    const order = latest((key) => key[0] === "/api/factory/customer-orders" && key[1] === 77 && key.length === 2);
+    expect(order).toMatchObject({ staleTime: 15_000 });
+    expect(order?.refetchInterval).toBeFalsy();
+
+    const removals = latest((key) => key[2] === "bale-removals");
+    expect(removals).toMatchObject({ staleTime: 30_000, enabled: true });
+    expect(removals?.refetchInterval).toBeFalsy();
+
+    const proformas = latest((key) => String(key[0]).startsWith("/api/factory/customer-proformas?customerId="));
+    expect(proformas?.queryKey).toEqual(["/api/factory/customer-proformas?customerId=1&profile=summary"]);
+    expect(proformas).toMatchObject({ staleTime: 5 * 60_000 });
   });
 
   it("scans a bale with the exact location payload without browser persistence", async () => {

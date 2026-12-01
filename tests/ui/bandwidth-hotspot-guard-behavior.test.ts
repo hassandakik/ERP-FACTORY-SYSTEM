@@ -44,6 +44,8 @@ function pending(): { promise: Promise<Response>; release: (response: Response) 
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+const servedBy = (underlying: Underlying) => underlying.mock.calls.map(([input]) => String(input));
+
 beforeEach(() => {
   vi.resetModules();
   delete (window as any).__bandwidthPhase1HotspotGuardInstalled;
@@ -144,6 +146,32 @@ describe("hotspot guard — snapshots", () => {
 });
 
 describe("hotspot guard — invalidation", () => {
+  it("snapshots the production hotspots from the August bandwidth captures", async () => {
+    const hotspots = [
+      "/api/factory/shipping-container-rows",
+      "/api/factory/invoice-container-tracking",
+      "/api/factory/customer-orders/5/verification-summary",
+      "/api/audit-log",
+      "/api/vouchers/5",
+      "/api/locations",
+      "/api/factory/bale-products",
+    ];
+    const underlying: Underlying = vi.fn(async () => json([]));
+    const guarded = await installGuard(underlying);
+    for (const url of hotspots) {
+      await guarded(url);
+      await guarded(url);
+    }
+    expect(servedBy(underlying)).toEqual(hotspots);
+
+    // A live write keeps the reference catalogue and locations, and drops the live reads.
+    await guarded("/api/stock-adjustments", { method: "POST", body: "{}" });
+    for (const url of hotspots) await guarded(url);
+    expect(servedBy(underlying).slice(hotspots.length + 1)).toEqual(
+      hotspots.filter((url) => url !== "/api/locations" && url !== "/api/factory/bale-products")
+    );
+  });
+
   it("drops live snapshots on an ordinary write and keeps reference ones", async () => {
     const underlying: Underlying = vi.fn(async () => json([]));
     const guarded = await installGuard(underlying);

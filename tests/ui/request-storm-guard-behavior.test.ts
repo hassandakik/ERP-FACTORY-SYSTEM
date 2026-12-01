@@ -186,6 +186,39 @@ describe("request storm guard — stalled upstream requests", () => {
 });
 
 describe("request storm guard — invalidation", () => {
+  it("treats proformas as live and the bale-product catalogue as reference data", async () => {
+    const underlying: Underlying = vi.fn(async () => json([]));
+    const guarded = await installGuard(underlying);
+    await guarded("/api/factory/customer-proformas");
+    await guarded("/api/factory/bale-products");
+
+    await guarded("/api/factory/customer-orders/7/bales", { method: "POST", body: "{}" });
+    await guarded("/api/factory/customer-proformas");
+    await guarded("/api/factory/bale-products");
+
+    expect(servedBy(underlying)).toEqual([
+      "/api/factory/customer-proformas",
+      "/api/factory/bale-products",
+      "/api/factory/customer-orders/7/bales",
+      "/api/factory/customer-proformas",
+    ]);
+  });
+
+  it("keeps one Factory catalogue snapshot per catalogue language", async () => {
+    const underlying: Underlying = vi.fn(async () => json([]));
+    const guarded = await installGuard(underlying);
+    try {
+      document.cookie = "factory_catalog_language=en; Path=/";
+      await guarded("/api/factory/bale-products");
+      await guarded("/api/factory/bale-products");
+      document.cookie = "factory_catalog_language=fr; Path=/";
+      await guarded("/api/factory/bale-products");
+      expect(servedBy(underlying)).toEqual(["/api/factory/bale-products", "/api/factory/bale-products"]);
+    } finally {
+      document.cookie = "factory_catalog_language=en; Path=/";
+    }
+  });
+
   it("drops live snapshots on an ordinary write but keeps reference snapshots", async () => {
     const underlying: Underlying = vi.fn(async () => json([]));
     const guarded = await installGuard(underlying);
