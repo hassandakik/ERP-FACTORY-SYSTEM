@@ -50,6 +50,8 @@ export interface RetailSupplierPurchaseDetail {
     currentStockUnits?: number;
     name?: string;
     brand?: string;
+    category?: string;
+    imageUrls?: string[];
     color?: string;
     size?: string;
     unitCost?: string;
