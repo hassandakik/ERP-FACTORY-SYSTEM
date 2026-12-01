@@ -115,7 +115,7 @@ export function useNetProfitDetailsState() {
     refetchOnWindowFocus: true,
     queryFn: async () => {
       const fetchSnapshot = async (date: string) => {
-        const query = date ? `?toDate=${encodeURIComponent(date)}` : "";
+        const query = `?reconcile=1${date ? `&toDate=${encodeURIComponent(date)}` : ""}`;
         const response = await apiRequest("GET", `/api/stats/net-profit${query}`);
         if (!response.ok) throw new Error(await response.text());
         return response.json() as Promise<NetProfitData>;
