@@ -47,10 +47,16 @@ try {
 
   run("git", ["worktree", "add", "--detach", baseWorktree, baseSha]);
 
+  // Bases from before the semantic rename only have the audit under its old name.
+  const baseAuditScript = ["scripts/audit-i18n.mjs", "scripts/audit-i18n-phase14.mjs"].find((candidate) =>
+    fs.existsSync(path.join(baseWorktree, candidate))
+  );
+  if (!baseAuditScript) throw new Error(`No i18n audit script found at base ${baseSha}`);
+
   run(
     process.execPath,
     [
-      "scripts/audit-i18n.mjs",
+      baseAuditScript,
       "--no-enforce",
       "--json-out",
       baseJson,
