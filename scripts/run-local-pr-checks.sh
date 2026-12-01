@@ -17,7 +17,9 @@
 # runner), so every shard can use the database name the tests expect (heliumdb).
 #
 # Usage: scripts/run-local-pr-checks.sh [--base <sha>] [--only static,db,browser,actions]
-#                                       [--jobs <n>] [--out <dir>]
+#                                       [--jobs <n>] [--shards 1,2,...] [--out <dir>]
+# --shards runs only those backend shards and keeps the other shards' coverage from an earlier
+# run with the same --out checkout, so a gate split across invocations still merges all 8.
 # When run as root, PostgreSQL runs as the postgres user, so <out> must be traversable by it
 # (the default, under $TMPDIR or /tmp, is).
 # Exit status is 0 only when no step failed. Results: <out>/results.txt, logs in <out>/logs.
@@ -29,11 +31,13 @@ STAGES="static,db,browser,actions"
 BASE=""
 OUT="${TMPDIR:-/tmp}/erp-local-ci"
 JOBS=""
+SHARDS="1 2 3 4 5 6 7 8"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --base) BASE="$2"; shift 2 ;;
     --only) STAGES="$2"; shift 2 ;;
     --jobs) JOBS="$2"; shift 2 ;;
+    --shards) SHARDS="${2//,/ }"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -134,9 +138,9 @@ if { want db || want browser; } && ! want static; then step build 'npm run build
 # ---- database jobs ----
 if want db; then
   [[ -z "$PG_BIN" ]] && { echo "PostgreSQL server binaries not found." >&2; exit 2; }
-  if [[ -z "$JOBS" ]]; then # ~2 GB and 4 cores per shard, at most 8
+  if [[ -z "$JOBS" ]]; then # ~2 GB and 2 cores per shard (one test fork plus vitest), at most 8
     mem_gb=$(( $(awk '/MemAvailable/ {print $2}' /proc/meminfo) / 1048576 ))
-    JOBS=$(( mem_gb / 2 < $(nproc) / 4 ? mem_gb / 2 : $(nproc) / 4 )); (( JOBS < 1 )) && JOBS=1; (( JOBS > 8 )) && JOBS=8
+    JOBS=$(( mem_gb / 2 < $(nproc) / 2 ? mem_gb / 2 : $(nproc) / 2 )); (( JOBS < 1 )) && JOBS=1; (( JOBS > 8 )) && JOBS=8
   fi
   for i in $(seq 0 8); do pg_start "$i" || { echo "Could not start PostgreSQL instance $i." >&2; exit 2; }; done
   P0=55430
@@ -165,8 +169,8 @@ if want db; then
     BACKEND_COVERAGE_SHARD=1 SHARD=$n npm run test:backend:coverage -- --shard=$n/8 --coverage.reportsDirectory=coverage/shard-run-$n
   }
   export -f run_shard step
-  rm -rf coverage/backend-shards coverage/shard-run-*
-  printf '%s\n' 1 2 3 4 5 6 7 8 | xargs -P "$JOBS" -I{} bash -c 'step backend-shard-{} "run_shard {}"'
+  rm -rf coverage/backend-shards; for s in $SHARDS; do rm -rf "coverage/shard-run-$s"; done
+  printf '%s\n' $SHARDS | xargs -P "$JOBS" -I{} bash -c 'step backend-shard-{} "run_shard {}"'
   step backend-coverage-floors 'set -e; for s in 1 2 3 4 5 6 7 8; do mkdir -p coverage/backend-shards/shard-$((s-1)); cp coverage/shard-run-$s/coverage-final.json coverage/backend-shards/shard-$((s-1))/; done; BACKEND_TEST_SHARDS=8 node scripts/run-backend-verification.mjs --merge-only'
   step coverage-ratchet 'npm run audit:coverage-ratchet'
   baseline="$(node -p "require('./config/architecture-regression.json').baselineCommit")"

@@ -32,6 +32,10 @@ scripts/run-local-pr-checks.sh --out "$SCRATCH/local-ci"
   tracked files the run rewrites. The working tree must be clean before starting.
 - `--only static,db,browser,actions` reruns selected stages. Rerun only what failed after a fix,
   then finish with one full run on the final head SHA.
+- A background command is stopped after 2 hours. On a small machine (`nproc` 4 runs 2 shards at a
+  time), split the gate into separate runs with the same `--out`: `--only static,browser,actions`,
+  then `--only db`. Pass `--shards 6,7,8` to run only the shards that have not passed yet. The
+  coverage step still merges all 8 shards, using the earlier shards' coverage from the same checkout.
 - Docker is not needed. Local Postgres is whatever version is installed (CI uses 18). Mention that in the PR.
 
 ## 3. Handle failures
