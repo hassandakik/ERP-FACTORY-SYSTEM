@@ -19,7 +19,7 @@ describe("Golden Coast Phase 6 POS sale route", () => {
   it("keeps FIFO revenue and COGS posting inside one transaction", () => {
     expect(routeSource).toContain("db.transaction(async (tx) =>");
     expect(routeSource).toContain("pg_advisory_xact_lock");
-    expect(routeSource).toContain("planGoldenCoastSale");
+    expect(routeSource).toContain("planGoldenCoastPhase5Sale");
     expect(routeSource).toContain("buildGoldenCoastPhase5SalePostings");
     expect(routeSource).toContain("adjustSpInventoryAtomic");
     expect(routeSource).toContain("postBalancedVoucherTx");

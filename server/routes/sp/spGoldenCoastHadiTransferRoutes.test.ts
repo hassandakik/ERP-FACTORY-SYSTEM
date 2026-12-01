@@ -145,7 +145,7 @@ describe("Golden Coast Phase 7 HADI transfer route surface", () => {
   });
 
   it("does not duplicate Phase 5 POS, FIFO, COGS or inventory mutation logic", () => {
-    expect(routeSource).not.toContain("planGoldenCoastSale");
+    expect(routeSource).not.toContain("planGoldenCoastPhase5Sale");
     expect(routeSource).not.toContain("spStockMovements");
     expect(routeSource).not.toContain("adjustSpInventoryAtomic");
     expect(routeSource).not.toContain("spSales");
