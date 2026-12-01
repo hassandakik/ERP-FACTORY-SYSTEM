@@ -93,4 +93,10 @@ describe("Phase 3 shared interface translations", () => {
     expect(translatePhase3SharedUiText("Blue Denim", "fr")).toBeNull();
     expect(translatePhase3SharedUiText("Hassan Supplier Account", "ar")).toBeNull();
   });
+
+  it("translates the Supplier Partner cash-account labels through the shared registry", () => {
+    expect(translatePhase3SharedUiText("Opening Cash Account", "ar")).toBe("حساب النقد الافتتاحي");
+    expect(translatePhase3SharedUiText("GC Sales Cash", "ar")).toBe("نقد مبيعات GC");
+    expect(translatePhase3SharedUiText("GC Sales Cash", "fr")).toBe("Trésorerie des ventes GC");
+  });
 });

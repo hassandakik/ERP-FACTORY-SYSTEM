@@ -73,11 +73,14 @@ function bilingualSurfaceMiddleware(req: Request, res: Response, next: NextFunct
   const selectedCompanyId = companyId(req);
   if (!selectedCompanyId) return next();
   const language = requestedLanguage(req);
+  // Read the mount-relative path now: Express restores req.path to the full URL
+  // before the handler calls res.json.
+  const mutateLegacyDisplayFields = !isPreservationPayload(req);
   const originalJson = res.json.bind(res);
   res.json = ((payload: unknown) => {
     if (res.statusCode < 200 || res.statusCode >= 300 || !acceptsJson(res, payload)) return originalJson(payload);
     void resolveFactoryBilingualSurfacePayload(selectedCompanyId, payload, language, {
-      mutateLegacyDisplayFields: !isPreservationPayload(req),
+      mutateLegacyDisplayFields,
     })
       .then((localized) => originalJson(localized))
       .catch((error) => {
