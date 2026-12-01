@@ -1,6 +1,11 @@
 import express, { type Express } from "express";
 import { requireAuth } from "../auth";
 import { validateRequest, emptyQuery } from "../lib/validateRequest";
+import {
+  command,
+  registerReportDeliveryRoutes,
+  registerReportScheduleAndRecipientRoutes,
+} from "./reportBuilderScheduleDeliveryRoutes";
 import { z } from "zod";
 import {
   reportAction,
@@ -38,21 +43,6 @@ import { appendReportManualInput } from "../services/reportBuilder/manualInputSe
 import { generateReport } from "../services/reportBuilder/reportGeneration";
 import { readReportPreviewPage, downloadGeneratedReport } from "../services/reportBuilder/reportRunRead";
 import { listReportHistory, readReportHistory } from "../services/reportBuilder/reportHistory";
-import {
-  listReportSchedules,
-  createReportSchedule,
-  updateReportSchedule,
-  setReportScheduleEnabled,
-} from "../services/reportBuilder/scheduleService";
-import {
-  listReportRecipients,
-  createReportRecipient,
-  setReportRecipientEnabled,
-  listScheduleRecipientIds,
-  setReportScheduleRecipients,
-} from "../services/reportBuilder/recipientService";
-import { queueManualReportDelivery } from "../services/reportBuilder/deliveryQueue";
-import { listReportDeliveries, retryFailedReportDelivery } from "../services/reportBuilder/deliveryAttempts";
 import { reportApiStore } from "../services/reportBuilder/reportApiStorage";
 import { compareOriginalReport } from "../services/reportBuilder/baselineComparison";
 import { baselineEnvelopeSchema, decodeBaselineEnvelope } from "./reportBaselineEnvelope";
@@ -83,24 +73,7 @@ import {
   reportRunReadSchema,
 } from "@shared/reportBuilder/generationCommands";
 import { listReportHistorySchema, reportHistoryDetailSchema } from "@shared/reportBuilder/archiveCommands";
-import {
-  listSchedulesSchema,
-  createScheduleSchema,
-  updateScheduleSchema,
-  setScheduleEnabledSchema,
-} from "@shared/reportBuilder/scheduleCommands";
-import {
-  listRecipientsSchema,
-  createRecipientSchema,
-  setRecipientEnabledSchema,
-  setScheduleRecipientsSchema,
-  queueManualDeliverySchema,
-  listDeliveriesSchema,
-  retryDeliverySchema,
-} from "@shared/reportBuilder/deliveryCommands";
 const empty = z.strictObject({});
-const scheduleIdsSchema = z.strictObject({ templateId: z.string().uuid(), scheduleId: z.string().uuid() });
-const command = <T extends z.ZodType>(schema: T) => ({ query: emptyQuery, body: z.strictObject({ input: schema }) });
 // Exact manifest-declared paths, no dynamic operation dispatch. Nested input
 // keeps explicit source company choices separate from the active owner company.
 function registerReportTemplateRoutes(app: Express) {
@@ -299,83 +272,6 @@ function registerReportArtifactRoutes(app: Express) {
   );
 }
 
-function registerReportScheduleAndRecipientRoutes(app: Express) {
-  app.post(
-    "/api/report-builder/schedules/list",
-    requireAuth,
-    validateRequest(command(listSchedulesSchema)),
-    reportAction(listSchedulesSchema, listReportSchedules)
-  );
-  app.post(
-    "/api/report-builder/schedules/create",
-    requireAuth,
-    validateRequest(command(createScheduleSchema)),
-    reportAction(createScheduleSchema, createReportSchedule)
-  );
-  app.post(
-    "/api/report-builder/schedules/update",
-    requireAuth,
-    validateRequest(command(updateScheduleSchema)),
-    reportAction(updateScheduleSchema, updateReportSchedule)
-  );
-  app.post(
-    "/api/report-builder/schedules/enabled",
-    requireAuth,
-    validateRequest(command(setScheduleEnabledSchema)),
-    reportAction(setScheduleEnabledSchema, setReportScheduleEnabled)
-  );
-  app.post(
-    "/api/report-builder/recipients/list",
-    requireAuth,
-    validateRequest(command(listRecipientsSchema)),
-    reportAction(listRecipientsSchema, listReportRecipients)
-  );
-  app.post(
-    "/api/report-builder/recipients/create",
-    requireAuth,
-    validateRequest(command(createRecipientSchema)),
-    reportAction(createRecipientSchema, createReportRecipient)
-  );
-}
-
-function registerReportDeliveryRoutes(app: Express) {
-  app.post(
-    "/api/report-builder/recipients/enabled",
-    requireAuth,
-    validateRequest(command(setRecipientEnabledSchema)),
-    reportAction(setRecipientEnabledSchema, setReportRecipientEnabled)
-  );
-  app.post(
-    "/api/report-builder/recipients/schedule-list",
-    requireAuth,
-    validateRequest(command(scheduleIdsSchema)),
-    reportAction(scheduleIdsSchema, listScheduleRecipientIds)
-  );
-  app.post(
-    "/api/report-builder/recipients/schedule-save",
-    requireAuth,
-    validateRequest(command(setScheduleRecipientsSchema)),
-    reportAction(setScheduleRecipientsSchema, setReportScheduleRecipients)
-  );
-  app.post(
-    "/api/report-builder/deliveries/queue",
-    requireAuth,
-    validateRequest(command(queueManualDeliverySchema)),
-    reportAction(queueManualDeliverySchema, queueManualReportDelivery)
-  );
-  app.post(
-    "/api/report-builder/deliveries/list",
-    requireAuth,
-    validateRequest(command(listDeliveriesSchema)),
-    reportAction(listDeliveriesSchema, listReportDeliveries)
-  );
-  app.post(
-    "/api/report-builder/deliveries/retry",
-    requireAuth,
-    validateRequest(command(retryDeliverySchema)),
-    reportAction(retryDeliverySchema, retryFailedReportDelivery)
-  );
-}
 export function registerReportBuilderRoutes(app: Express) {
   registerReportTemplateRoutes(app);
   registerReportImportAndGroupRoutes(app);

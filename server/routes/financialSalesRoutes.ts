@@ -7,13 +7,14 @@
  */
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
-import { eq, and, or, inArray, isNull, sql } from "drizzle-orm";
+import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
 import { storage } from "../storage";
 import { FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
 import { requireAuth, checkPOSLocation } from "../auth";
-import { bankAccounts, customers, ledgerAccounts, salesItems, stockItems, voucherEntries, vouchers } from "@shared/schema";
+import { vouchers } from "@shared/schema";
+import { loadSalesPaymentEntries, loadSalesVoucherItems } from "./financialSalesTransactionDetails";
 import { sumMoney, toMoney } from "../lib/money";
 import { registerFiscalReopenAndSalesRoutes } from "./registerFiscalReopenAndSalesRoutes";
 import { z } from "zod";
@@ -170,67 +171,8 @@ export function registerFinancialSalesRoutes(app: Express) {
         // Batch-fetch sales items and posted payment/customer entries in parallel
         const voucherIds = salesVouchers.map((v) => v.id);
         const [allSalesItems, paymentEntries] = await Promise.all([
-          voucherIds.length > 0
-            ? db
-                .select({
-                  id: salesItems.id,
-                  voucherId: salesItems.voucherId,
-                  stockItemId: salesItems.stockItemId,
-                  stockItemName: stockItems.name,
-                  quantity: salesItems.quantity,
-                  sellingPrice: salesItems.sellingPrice,
-                  totalSales: salesItems.totalSales,
-                })
-                .from(salesItems)
-                .leftJoin(stockItems, eq(salesItems.stockItemId, stockItems.id))
-                .where(inArray(salesItems.voucherId, voucherIds))
-            : Promise.resolve([]),
-          // Credit sales debit a customer/receivable ledger, not a cash ledger.
-          // Historical imports may only have the linked ledger, without customer_id.
-          voucherIds.length > 0
-            ? db
-                .select({
-                  voucherId: voucherEntries.voucherId,
-                  debitAmount: voucherEntries.debitAmount,
-                  creditAmount: voucherEntries.creditAmount,
-                  accountName: ledgerAccounts.name,
-                  accountType: ledgerAccounts.accountType,
-                  bankName: bankAccounts.name,
-                  customerName: customers.legalName,
-                })
-                .from(voucherEntries)
-                .leftJoin(
-                  ledgerAccounts,
-                  and(
-                    eq(voucherEntries.ledgerAccountId, ledgerAccounts.id),
-                    eq(ledgerAccounts.companyId, req.session.currentCompanyId)
-                  )
-                )
-                .leftJoin(
-                  bankAccounts,
-                  and(
-                    eq(voucherEntries.bankAccountId, bankAccounts.id),
-                    eq(bankAccounts.companyId, req.session.currentCompanyId)
-                  )
-                )
-                .leftJoin(
-                  customers,
-                  and(
-                    eq(customers.companyId, req.session.currentCompanyId),
-                    or(
-                      eq(customers.id, voucherEntries.customerId),
-                      and(isNull(voucherEntries.customerId), eq(customers.ledgerAccountId, ledgerAccounts.id))
-                    )
-                  )
-                )
-                .where(
-                  and(
-                    eq(voucherEntries.companyId, req.session.currentCompanyId),
-                    inArray(voucherEntries.voucherId, voucherIds)
-                  )
-                )
-                .orderBy(voucherEntries.id, customers.id)
-            : Promise.resolve([]),
+          loadSalesVoucherItems(voucherIds),
+          loadSalesPaymentEntries(req.session.currentCompanyId, voucherIds),
         ]);
 
         const itemsByVoucher = new Map<number, typeof allSalesItems>();
@@ -301,11 +243,16 @@ export function registerFinancialSalesRoutes(app: Express) {
         });
 
         const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, {
-          startDate, endDate, locationId, isCreditSale: locationId === -1,
+          startDate,
+          endDate,
+          locationId,
+          isCreditSale: locationId === -1,
         });
-        res.json([...transactions, ...retailTransactions].sort((a, b) =>
-          String(b.voucherDate).localeCompare(String(a.voucherDate))
-        ));
+        res.json(
+          [...transactions, ...retailTransactions].sort((a, b) =>
+            String(b.voucherDate).localeCompare(String(a.voucherDate))
+          )
+        );
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
       }

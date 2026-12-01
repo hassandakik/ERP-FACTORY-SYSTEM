@@ -1,25 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, asc, desc, lte, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
-import {
-  reportDeliveries,
-  reportDeliveryAttempts,
-  reportRecipients,
-  reportRuns,
-  reportAuditEvents,
-} from "@shared/schema";
-import {
-  DELIVERY_LIMITS as L,
-  retryDeliverySchema,
-  listDeliveriesSchema,
-} from "@shared/reportBuilder/deliveryCommands";
+import { reportDeliveries, reportDeliveryAttempts, reportRuns, reportAuditEvents } from "@shared/schema";
+import { DELIVERY_LIMITS as L, retryDeliverySchema } from "@shared/reportBuilder/deliveryCommands";
 import { loadReadableRun } from "./runAccess";
 import { parseCommand, TemplateError } from "./templateAccess";
-import { deliveryOwner, authorizeRecipientDelivery, type DeliveryGrant } from "./deliveryAccess";
+import { deliveryOwner, type DeliveryGrant } from "./deliveryAccess";
 import { assertDeliveryRunLocked } from "./deliveryQueue";
 import { sha256 } from "./snapshotProvenance";
 import type { ReportSendOutcome } from "./reportWhatsAppTransport";
-type Delivery = typeof reportDeliveries.$inferSelect;
+import { lockedDelivery, lastAttempt, currentRecipient } from "./deliveryAttemptLocks";
+export { listReportDeliveries, listDueReportDeliveries } from "./deliveryAttemptQueries";
 export interface DeliveryClaim {
   id: string;
   runId: string;
@@ -27,63 +18,6 @@ export interface DeliveryClaim {
   attemptId: string;
   chatId: string;
   attemptNo: number;
-}
-type Tx = import("../../db").DatabaseOrTransaction;
-async function lockedDelivery(tx: Tx, companyId: number, id: string, runId: string) {
-  const [row] = await tx
-    .select()
-    .from(reportDeliveries)
-    .where(
-      and(eq(reportDeliveries.companyId, companyId), eq(reportDeliveries.id, id), eq(reportDeliveries.runId, runId))
-    )
-    .limit(1)
-    .for("update");
-  if (!row) throw new TemplateError("NOT_FOUND", "Delivery unavailable");
-  return row;
-}
-async function lastAttempt(tx: Tx, row: Delivery) {
-  const [attempt] = await tx
-    .select()
-    .from(reportDeliveryAttempts)
-    .where(and(eq(reportDeliveryAttempts.companyId, row.companyId), eq(reportDeliveryAttempts.deliveryId, row.id)))
-    .orderBy(desc(reportDeliveryAttempts.attemptNo))
-    .limit(1);
-  return attempt;
-}
-async function currentRecipient(
-  tx: Tx,
-  row: Delivery,
-  loaded: Awaited<ReturnType<typeof loadReadableRun>>,
-  grant: DeliveryGrant
-) {
-  const [recipient] = await tx
-    .select()
-    .from(reportRecipients)
-    .where(and(eq(reportRecipients.companyId, row.companyId), eq(reportRecipients.id, row.recipientId)))
-    .limit(1)
-    .for("update");
-  const proofs = await tx
-    .select({ metadata: reportAuditEvents.metadata })
-    .from(reportAuditEvents)
-    .where(
-      and(
-        eq(reportAuditEvents.companyId, row.companyId),
-        eq(reportAuditEvents.entityType, "report-delivery"),
-        eq(reportAuditEvents.entityId, row.id),
-        eq(reportAuditEvents.action, "queued")
-      )
-    )
-    .limit(2);
-  if (
-    !recipient ||
-    recipient.chatId !== row.chatIdSnapshot ||
-    proofs.length !== 1 ||
-    proofs[0].metadata.recipientRevision !== recipient.updatedAt.toISOString() ||
-    proofs[0].metadata.artifactSha256 !== loaded.artifact.sha256
-  )
-    throw new TemplateError("FORBIDDEN", "Recipient approval or artifact changed");
-  await authorizeRecipientDelivery(grant, loaded.run, recipient);
-  return recipient;
 }
 export async function claimReportDelivery(
   candidate: { id: string; runId: string },
@@ -282,46 +216,6 @@ export async function retryFailedReportDelivery(input: unknown, grant: DeliveryG
     });
     return { id: row.id, state: "queued" as const, nextAttemptAt };
   });
-}
-export async function listReportDeliveries(input: unknown, grant: DeliveryGrant) {
-  const command = parseCommand(listDeliveriesSchema, input),
-    companyId = deliveryOwner(grant);
-  await loadReadableRun(command.runId, grant, false);
-  return db
-    .select({
-      id: reportDeliveries.id,
-      recipientId: reportDeliveries.recipientId,
-      state: reportDeliveries.state,
-      providerMessageId: reportDeliveries.providerMessageId,
-      updatedAt: reportDeliveries.updatedAt,
-    })
-    .from(reportDeliveries)
-    .where(and(eq(reportDeliveries.companyId, companyId), eq(reportDeliveries.runId, command.runId)))
-    .orderBy(reportDeliveries.id)
-    .limit(L.recipients);
-}
-export async function listDueReportDeliveries(grant: DeliveryGrant) {
-  const companyId = deliveryOwner(grant),
-    now = new Date();
-  return db
-    .select({ id: reportDeliveries.id, runId: reportDeliveries.runId, state: reportDeliveries.state })
-    .from(reportDeliveries)
-    .innerJoin(
-      reportRuns,
-      and(eq(reportRuns.companyId, reportDeliveries.companyId), eq(reportRuns.id, reportDeliveries.runId))
-    )
-    .where(
-      and(
-        eq(reportDeliveries.companyId, companyId),
-        eq(reportRuns.principalUserId, grant.actorId),
-        or(
-          and(eq(reportDeliveries.state, "queued"), lte(reportDeliveries.nextAttemptAt, now)),
-          and(eq(reportDeliveries.state, "sending"), lte(reportDeliveries.claimExpiresAt, now))
-        )
-      )
-    )
-    .orderBy(asc(reportDeliveries.updatedAt), asc(reportDeliveries.id))
-    .limit(L.batch);
 }
 
 /** Policy failure before an attempt starts: terminal block, never an upload. */

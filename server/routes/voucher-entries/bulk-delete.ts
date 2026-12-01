@@ -14,21 +14,17 @@ import { requireAuth, requireRole } from "../../auth";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
 import { softDeleteInterCompanyCounterpartTx } from "./delete";
-import { MoneyDecimal, moneyString, toMoney } from "../../lib/money";
+import { reversePaidPayrollRunForVoucherTx } from "./bulkDeletePayrollReversal";
 import { syncEmployeeBalancesFromEntries } from "../_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import {
   vouchers,
   voucherEntries,
   interCompanyTransfers,
-  salaryAdvances,
-  salaryAdvanceDeductions,
   propertyPayments,
-  erpPayrollRuns,
-  erpPayrollRunItems,
   intercompanyPaymentRequests,
 } from "@shared/schema";
-import { eq, and, or, inArray, sql } from "drizzle-orm";
+import { eq, and, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
@@ -193,73 +189,7 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
               );
 
               // If this is a SAL- payroll voucher, also reverse the payroll run
-              if (voucher.voucherNumber && /^SAL-\d+-/.test(voucher.voucherNumber)) {
-                const runIdMatch = voucher.voucherNumber.match(/^SAL-(\d+)-/);
-                if (runIdMatch) {
-                  const payRunId = parseInt(runIdMatch[1]);
-                  const [payRun] = await tx
-                    .select()
-                    .from(erpPayrollRuns)
-                    .where(
-                      and(
-                        eq(erpPayrollRuns.id, payRunId),
-                        eq(erpPayrollRuns.companyId, currentCompanyId),
-                        eq(erpPayrollRuns.status, "PAID")
-                      )
-                    );
-                  if (payRun) {
-                    const runItems = await tx
-                      .select()
-                      .from(erpPayrollRunItems)
-                      .where(eq(erpPayrollRunItems.runId, payRunId));
-                    const payMonth = payRun.date.substring(0, 7);
-                    for (const item of runItems) {
-                      if (toMoney(item.deduction).lessThanOrEqualTo(0) || !item.employeeId) continue;
-                      const empAdvances = await tx
-                        .select({ id: salaryAdvances.id })
-                        .from(salaryAdvances)
-                        .where(
-                          and(
-                            eq(salaryAdvances.employeeId, item.employeeId),
-                            eq(salaryAdvances.companyId, currentCompanyId)
-                          )
-                        );
-                      const advIds = empAdvances.map((a) => a.id);
-                      if (advIds.length === 0) continue;
-                      const deductions = await tx
-                        .select()
-                        .from(salaryAdvanceDeductions)
-                        .where(
-                          and(
-                            inArray(salaryAdvanceDeductions.salaryAdvanceId, advIds),
-                            eq(salaryAdvanceDeductions.payrollMonth, payMonth)
-                          )
-                        );
-                      for (const ded of deductions) {
-                        const dedAmt = toMoney(ded.deductionAmount);
-                        const [adv] = await tx
-                          .select()
-                          .from(salaryAdvances)
-                          .where(eq(salaryAdvances.id, ded.salaryAdvanceId));
-                        if (!adv) continue;
-                        const newBal = MoneyDecimal.min(
-                          toMoney(adv.remainingBalance).plus(dedAmt),
-                          toMoney(adv.amount)
-                        );
-                        await tx
-                          .update(salaryAdvances)
-                          .set({ remainingBalance: moneyString(newBal), fullyPaid: false })
-                          .where(eq(salaryAdvances.id, adv.id));
-                        await tx.delete(salaryAdvanceDeductions).where(eq(salaryAdvanceDeductions.id, ded.id));
-                      }
-                    }
-                    await tx
-                      .update(erpPayrollRuns)
-                      .set({ status: "DRAFT", paymentAccountId: null, paidAt: null })
-                      .where(eq(erpPayrollRuns.id, payRunId));
-                  }
-                }
-              }
+              await reversePaidPayrollRunForVoucherTx(tx, currentCompanyId, voucher.voucherNumber);
 
               // Wave 12 (decision 2): audited with every line in this transaction;
               // a failed audit write rolls this voucher's delete back.

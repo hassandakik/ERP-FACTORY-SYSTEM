@@ -129,6 +129,15 @@ describe("Phase 33E Supplier Partner permission classification", () => {
     expect(classifyPermission({ path: "/sales", method: "POST" } as any)).toBe("sp_sales_create");
     expect(classifyPermission({ path: "/containers/12", method: "GET" } as any)).toBe("sp_view");
   });
+
+  it("classifies the Golden Coast mutation surfaces", () => {
+    const classify = (path: string, method = "POST") => classifyPermission({ path, method } as any);
+    expect(classify("/golden-coast/phase7/sales-cash-transfer")).toBe("sp_sales_create");
+    expect(classify("/golden-coast/phase6/pos-sale")).toBe("sp_sales_create");
+    expect(classify("/golden-coast/phase3/cutover")).toBe("sp_migration");
+    expect(classify("/golden-coast/phase10/sales-cash-settlement")).toBe("sp_sales_create");
+    expect(classify("/golden-coast/phase7/sales-cash-transfer/readiness", "GET")).not.toBe("sp_sales_create");
+  });
 });
 
 describe("Phase 33E Supplier Partner access middleware", () => {
