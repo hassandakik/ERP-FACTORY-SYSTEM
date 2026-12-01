@@ -3,43 +3,43 @@
  * No route, permission, account, drag-and-drop, or company-selection logic lives here.
  */
 :root {
-  --pnav-violet: #8050dd;
-  --pnav-violet-text: #612bb5;
-  --pnav-surface: #f7f6fd;
-  --pnav-raised: #fff;
-  --pnav-text: #19213b;
-  --pnav-muted: #59627d;
-  --pnav-border: rgba(105, 80, 162, 0.2);
-  --pnav-hover: rgba(128, 80, 221, 0.08);
-  --pnav-active: linear-gradient(100deg, #eee3ff, #f9f6ff);
+  --pnav-violet: var(--shell-8050dd);
+  --pnav-violet-text: var(--shell-612bb5);
+  --pnav-surface: var(--shell-f7f6fd);
+  --pnav-raised: var(--shell-ffffff);
+  --pnav-text: var(--shell-19213b);
+  --pnav-muted: var(--shell-59627d);
+  --pnav-border: var(--shell-6950a2-a200);
+  --pnav-hover: var(--shell-8050dd-a080);
+  --pnav-active: linear-gradient(100deg, var(--shell-eee3ff), var(--shell-f9f6ff));
   --pnav-brand:
-    radial-gradient(ellipse at 95% -20%, rgba(166, 110, 255, 0.28), transparent 70%),
-    linear-gradient(115deg, #f4eeff, #fff);
+    radial-gradient(ellipse at 95% -20%, var(--shell-a66eff-a280), transparent 70%),
+    linear-gradient(115deg, var(--shell-f4eeff), var(--shell-ffffff));
   --pnav-top:
-    radial-gradient(ellipse at 40% -90%, rgba(159, 105, 248, 0.2), transparent 80%),
-    linear-gradient(95deg, #fff, #f7f5ff);
+    radial-gradient(ellipse at 40% -90%, var(--shell-9f69f8-a200), transparent 80%),
+    linear-gradient(95deg, var(--shell-ffffff), var(--shell-f7f5ff));
 }
 :root.dark {
-  --pnav-violet: #a46aff;
-  --pnav-violet-text: #d6bdff;
-  --pnav-surface: #0f1629;
-  --pnav-raised: #192139;
-  --pnav-text: #f4f4ff;
-  --pnav-muted: #bdc4d6;
-  --pnav-border: rgba(170, 145, 229, 0.2);
-  --pnav-hover: rgba(149, 92, 254, 0.15);
-  --pnav-active: linear-gradient(97deg, #6335ae, #462581 70%, #352057);
+  --pnav-violet: var(--shell-a46aff);
+  --pnav-violet-text: var(--shell-d6bdff);
+  --pnav-surface: var(--shell-0f1629);
+  --pnav-raised: var(--shell-192139);
+  --pnav-text: var(--shell-f4f4ff);
+  --pnav-muted: var(--shell-bdc4d6);
+  --pnav-border: var(--shell-aa91e5-a200);
+  --pnav-hover: var(--shell-955cfe-a150);
+  --pnav-active: linear-gradient(97deg, var(--shell-6335ae), var(--shell-462581) 70%, var(--shell-352057));
   --pnav-brand:
-    radial-gradient(ellipse at 100% -10%, rgba(136, 58, 233, 0.58), transparent 65%),
-    linear-gradient(110deg, #101a2e, #25163e);
+    radial-gradient(ellipse at 100% -10%, var(--shell-883ae9-a580), transparent 65%),
+    linear-gradient(110deg, var(--shell-101a2e), var(--shell-25163e));
   --pnav-top:
-    radial-gradient(ellipse at 28% -95%, rgba(138, 57, 229, 0.5), transparent 76%),
-    linear-gradient(100deg, #0c1529, #19152d 67%, #0e1729);
+    radial-gradient(ellipse at 28% -95%, var(--shell-8a39e5-a500), transparent 76%),
+    linear-gradient(100deg, var(--shell-0c1529), var(--shell-19152d) 67%, var(--shell-0e1729));
 }
 /* Identical navigation behavior in desktop sidebar and the phone drawer. */
 .premium-shell-sidebar {
   border-color: var(--pnav-border) !important;
-  box-shadow: 0 10px 30px rgba(12, 11, 44, 0.1);
+  box-shadow: 0 10px 30px var(--shell-0c0b2c-a100);
 }
 .premium-shell-sidebar [data-sidebar="sidebar-inner"],
 [data-sidebar="sidebar"][data-mobile="true"]:has(.premium-nav-brand) {
@@ -77,10 +77,10 @@
   width: 180px;
   height: 180px;
   border-radius: 50%;
-  border: 1px solid rgba(168, 108, 254, 0.28);
+  border: 1px solid var(--shell-a86cfe-a280);
   box-shadow:
-    0 0 0 19px rgba(168, 108, 254, 0.035),
-    0 0 0 40px rgba(168, 108, 254, 0.025);
+    0 0 0 19px var(--shell-a86cfe-a035),
+    0 0 0 40px var(--shell-a86cfe-a025);
 }
 .premium-nav-brand-tile {
   background-color: var(--pnav-violet) !important;
@@ -88,8 +88,8 @@
   width: 45px;
   height: 45px;
   box-shadow:
-    0 5px 17px rgba(118, 64, 225, 0.37),
-    inset 0 1px rgba(255, 255, 255, 0.3) !important;
+    0 5px 17px var(--shell-7640e1-a370),
+    inset 0 1px var(--shell-ffffff-a300) !important;
 }
 .premium-nav-brand .text-sm.font-bold {
   color: var(--pnav-text);
@@ -122,14 +122,14 @@
 .premium-nav-link.premium-nav-active:hover {
   background: var(--pnav-active) !important;
   color: var(--pnav-violet-text) !important;
-  border-color: rgba(135, 80, 232, 0.32);
+  border-color: var(--shell-8750e8-a320);
   box-shadow:
-    0 3px 12px rgba(116, 73, 222, 0.12),
-    inset 0 1px rgba(255, 255, 255, 0.08);
+    0 3px 12px var(--shell-7449de-a120),
+    inset 0 1px var(--shell-ffffff-a080);
 }
 .dark .premium-nav-link.premium-nav-active,
 .dark .premium-nav-link.premium-nav-active:hover {
-  color: #fff !important;
+  color: var(--shell-ffffff) !important;
 }
 .premium-nav-active-rail {
   width: 4px;
@@ -137,7 +137,7 @@
   bottom: 6px;
   border-radius: 0 6px 6px 0;
   background: var(--pnav-violet) !important;
-  box-shadow: 0 0 9px rgba(157, 102, 249, 0.4);
+  box-shadow: 0 0 9px var(--shell-9d66f9-a400);
 }
 .premium-nav-section {
   min-height: 40px;
@@ -171,7 +171,7 @@
   border-radius: 14px;
   margin: 8px;
   padding: 13px 12px;
-  box-shadow: 0 5px 18px rgba(40, 27, 85, 0.06);
+  box-shadow: 0 5px 18px var(--shell-281b55-a060);
 }
 .premium-nav-footer [data-testid="button-sidebar-logout"] {
   color: var(--pnav-muted);
@@ -256,7 +256,7 @@
 .premium-shell-topbar [data-testid="button-user-menu"] > span:first-child {
   width: 27px;
   height: 27px;
-  box-shadow: 0 2px 7px rgba(14, 15, 42, 0.15);
+  box-shadow: 0 2px 7px var(--shell-0e0f2a-a150);
 }
 .premium-shell-topbar [data-testid="button-theme-toggle"] {
   width: 38px;

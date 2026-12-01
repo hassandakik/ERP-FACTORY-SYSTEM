@@ -12,34 +12,34 @@
   background: hsl(var(--muted) / 0.4);
 }
 html[data-christmas-mode="on"] [data-pos-daybook="modern"] .pos-daybook-seasonal-chip {
-  border-color: rgb(52 151 106 / 0.25);
-  color: #17754b;
-  background: #e6f6ee;
+  border-color: var(--pos-34976a-a250);
+  color: var(--pos-17754b);
+  background: var(--pos-e6f6ee);
 }
 html.dark[data-christmas-mode="on"] [data-pos-daybook="modern"] .pos-daybook-seasonal-chip {
-  color: #9de3ba;
-  border-color: rgb(89 179 132 / 0.32);
-  background: rgb(21 112 71 / 0.2);
+  color: var(--pos-9de3ba);
+  border-color: var(--pos-59b384-a320);
+  background: var(--pos-157047-a200);
 }
 [data-pos-daybook="modern"] .pos-daybook-sale-badge {
-  border: 1px solid rgb(37 99 235 / 0.15);
-  color: #1d4ed8;
-  background: rgb(59 130 246 / 0.11);
+  border: 1px solid var(--pos-2563eb-a150);
+  color: var(--pos-1d4ed8);
+  background: var(--pos-3b82f6-a110);
   box-shadow: none;
 }
 [data-pos-daybook="modern"] .pos-daybook-transfer-badge {
-  border: 1px solid rgb(124 58 237 / 0.15);
-  color: #6d28d9;
-  background: rgb(124 58 237 / 0.1);
+  border: 1px solid var(--pos-7c3aed-a150);
+  color: var(--pos-6d28d9);
+  background: var(--pos-7c3aed-a100);
   box-shadow: none;
 }
 .dark [data-pos-daybook="modern"] .pos-daybook-sale-badge {
-  color: #b6d4ff;
-  background: rgb(37 99 235 / 0.25);
+  color: var(--pos-b6d4ff);
+  background: var(--pos-2563eb-a250);
 }
 .dark [data-pos-daybook="modern"] .pos-daybook-transfer-badge {
-  color: #d7c2ff;
-  background: rgb(124 58 237 / 0.25);
+  color: var(--pos-d7c2ff);
+  background: var(--pos-7c3aed-a250);
 }
 @media print {
   [data-pos-daybook="modern"] > :not([aria-hidden="true"]) {

@@ -160,11 +160,11 @@
 }
 
 [data-pos-modern-workspace] [data-pos-product-list] [class*="bg-amber-500"] {
-  color: #a76308;
+  color: var(--pos-a76308);
 }
 
 .dark [data-pos-modern-workspace] [data-pos-product-list] [class*="bg-amber-500"] {
-  color: #f7c269;
+  color: var(--pos-f7c269);
 }
 
 /* The POS shell stays consistent with the new workspace while the sidebar and

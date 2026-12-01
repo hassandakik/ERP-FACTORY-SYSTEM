@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense, useEffect } from "react";
+import "@/styles/palette/shell.css";
 import "@/styles/premium-shell-navigation.css";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useLocation } from "wouter";
