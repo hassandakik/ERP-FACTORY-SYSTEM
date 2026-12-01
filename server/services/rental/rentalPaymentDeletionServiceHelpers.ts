@@ -1,6 +1,6 @@
 // Extracted from ./rentalPaymentDeletionService.ts
 import { type VoucherRetirementActor } from "../accounting/voucherRetirement";
-import { rentalPaymentVoucherSuffix } from "./rentalPostingIdentity";
+import { legacyRentalPaymentVoucherSuffix, rentalPaymentVoucherSuffix } from "./rentalPostingIdentity";
 
 export type RentalModule = "PROPERTIES" | "ERP" | "FACTORY";
 
@@ -29,6 +29,20 @@ export function hashPaymentGroupId(groupId: string): bigint {
   return hash;
 }
 
-export function recognitionVoucherNumber(paymentDate: string, paymentGroupId: string): string {
-  return `ADV-REC-${paymentDate.replace(/-/g, "")}-${rentalPaymentVoucherSuffix(paymentGroupId)}`;
+/** Resolve from the actual linked, posted payment voucher, not a guessed old suffix.
+ * A scheduled cancellation must never retire another group's recognition journal.
+ */
+export function recognitionVoucherNumber(
+  paymentDate: string,
+  paymentGroupId: string,
+  postedPaymentVoucherNumber: string
+): string | null {
+  const date = paymentDate.replace(/-/g, "");
+  const suffixes = [rentalPaymentVoucherSuffix(paymentGroupId), legacyRentalPaymentVoucherSuffix(paymentGroupId)];
+  for (const suffix of suffixes) {
+    if (postedPaymentVoucherNumber === `RENT-${date}-${suffix}`) {
+      return `ADV-REC-${date}-${suffix}`;
+    }
+  }
+  return null;
 }
