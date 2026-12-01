@@ -11844,6 +11844,22 @@
       "reason": "Manual Daily Scan insert: the only interpolation is the code-owned visibility constant; company, scan date, reference and user are bound $1-$5."
     },
     {
+      "id": "84adb094bccaa88ce4a6",
+      "path": "tests/db-guards-posting-service-balance.test.ts",
+      "kind": "indirect-query-text",
+      "context": "rows",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/db-guards-posting-service-balance.test.ts:61 `rows(tx, query)` helper; every caller in the file passes a drizzle sql`...` tagged template written in the test itself",
+          "validation": "Typed ReturnType<typeof sql>: a drizzle SQL object whose interpolated values are bound parameters, never spliced text"
+        }
+      ],
+      "reason": "The helper forwards a drizzle sql tagged-template object to tx.execute; all values inside are bound parameters written in this test file. Test-only code run inside a transaction that is always rolled back against the disposable test database; no request, file or external data reaches it."
+    },
+    {
       "id": "11facad1a6c018e71f29",
       "path": "server/routes/retailSupplierReceiptDaybookSql.ts",
       "kind": "assembled-sql-text",
@@ -11911,6 +11927,27 @@
         }
       ],
       "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "c344043908865fdd5e95",
+      "path": "tests/startup-warning-repairs.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "the literal required [table, column] list declared in the same test (tests/startup-warning-repairs.test.ts)",
+          "validation": "Literal table name from the constant list; never derived from data or input."
+        },
+        {
+          "expression": "column",
+          "source": "the same literal required [table, column] list",
+          "validation": "Literal column name from the constant list; the renamed name only appends a fixed suffix."
+        }
+      ],
+      "reason": "Renames five literal SP synchronization columns inside a rolled-back test transaction so the admin schema diagnostic can be shown to report them missing. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches these identifiers."
     }
   ]
 }

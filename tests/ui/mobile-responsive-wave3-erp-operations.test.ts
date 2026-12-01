@@ -8,16 +8,16 @@ function source(path: string): string {
 describe("Mobile Wave 3 ERP operational workflows", () => {
   it("scopes phone behavior to ERP routes without changing tablet/desktop breakpoints", () => {
     const shell = source("client/src/app/ErpShell.tsx");
-    const css = source("client/src/erp-mobile-operations.css");
+    const css = source("client/src/styles/mobile/erp-mobile-operations.css");
 
-    expect(shell).toContain('import "@/erp-mobile-operations.css"');
+    expect(shell).toContain('import "@/styles/mobile/erp-mobile-operations.css"');
     expect(shell).toContain("data-erp-route={routePath}");
     // One media list covers portrait phones and short coarse-pointer landscape phones.
     expect(css).toContain("@media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px)");
     // Specific selectors, not !important, give the rules their weight (comments may mention it).
     expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain("!important");
     // Touch floors are owned by the shared mobile stylesheet (one rule for every shell).
-    const compat = source("client/src/mobile-browser-compat.css");
+    const compat = source("client/src/styles/mobile/mobile-browser-compat.css");
     expect(compat).toContain("--mobile-control-min-height: 2.75rem");
     expect(css).toContain("min-width: 44px");
     expect(css).not.toContain("min-height: 44px !important");
@@ -73,12 +73,12 @@ describe("Mobile Wave 3 ERP operational workflows", () => {
       expect(contents).toContain("md:hidden phone-land:block");
       expect(contents).toContain("hidden md:block phone-land:hidden");
     }
-    const css = source("client/src/erp-mobile-operations.css");
+    const css = source("client/src/styles/mobile/erp-mobile-operations.css");
     expect(css).not.toContain('[class~="md:hidden"]');
   });
 
   it("does not move accounting or inventory business rules into Wave 3 mobile code", () => {
-    const css = source("client/src/erp-mobile-operations.css");
+    const css = source("client/src/styles/mobile/erp-mobile-operations.css");
     const verifier = source("scripts/verify-mobile-responsive-wave3-erp-operations.mjs");
     for (const forbidden of ["useMutation(", "debitAmount =", "creditAmount =", "costPerKg =", 'fetch("/api/']) {
       expect(css).not.toContain(forbidden);

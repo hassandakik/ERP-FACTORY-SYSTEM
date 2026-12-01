@@ -45,9 +45,9 @@ requireMarkers("docs/operations/database-backup-rollback-recovery.md", [
 ]);
 
 // Disaster-recovery rehearsal remains a specialist workflow. Main Certification
-// owns merged-application correctness; the resilience workflow owns disposable
-// dump/restore evidence until its schedule is consolidated separately.
-requireMarkers(".github/workflows/resilience-rehearsal.yml", [
+// owns merged-application correctness; the nightly resilience job owns disposable
+// dump/restore evidence on its Sunday schedule.
+requireMarkers(".github/workflows/nightly.yml", [
   "pg_dump",
   "verify-database-backup.mjs",
   "Restore into fresh disposable database",

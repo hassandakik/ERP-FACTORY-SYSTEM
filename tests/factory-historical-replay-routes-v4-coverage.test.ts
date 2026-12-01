@@ -108,15 +108,21 @@ describe("historical replay V4 prepare, apply and exact undo over HTTP", () => {
       expect(await readStaleReplayCosts(world.client, seeded)).toEqual(REPLAYED_COSTS);
 
       const [log] = await world.q(
-        `SELECT id, operation_type FROM factory_recalc_undo_log WHERE company_id = $1 ORDER BY id DESC LIMIT 1`,
+        `SELECT id, operation_type, snapshot FROM factory_recalc_undo_log WHERE company_id = $1 ORDER BY id DESC LIMIT 1`,
         [world.companyId]
       );
       expect(log.operation_type).toBe("HISTORICAL_REPLAY_EXACT");
+      // The undo envelope is written in the apply transaction with both sides of every row.
+      const baleRate = (side: "before" | "after") =>
+        log.snapshot[side].bales.map((bale: { id: number; costPerKg: string }) => [bale.id, Number(bale.costPerKg)]);
+      expect(baleRate("before")).toEqual([[seeded.baleId, 1]]);
+      expect(baleRate("after")).toEqual([[seeded.baleId, 2]]);
       const audit = await world.q(
-        `SELECT action FROM audit_log WHERE company_id = $1 AND action LIKE 'historical_cost%'`,
+        `SELECT action, changes FROM audit_log WHERE company_id = $1 AND action LIKE 'historical_cost%'`,
         [world.companyId]
       );
       expect(audit.map((row) => row.action)).toEqual(["historical_cost_replay_applied"]);
+      expect(audit[0].changes).toMatchObject({ supplierIds: [seeded.supplierId], applied: { balesUpdated: 1 } });
 
       const replayed = await applyWith(world, body.confirmationToken);
       expect(replayed.status).toBe(409);
@@ -164,6 +170,15 @@ describe("historical replay V4 prepare, apply and exact undo over HTTP", () => {
       await world.q(`UPDATE factory_bales SET weight_kg = 21 WHERE id = $1`, [seeded.baleId]);
       const drifted = await undo(world, log.id);
       expect(drifted.status).toBe(409);
+
+      // A cost edited after the replay is not silently overwritten by the undo either.
+      await world.q(`UPDATE factory_bales SET weight_kg = 20, total_cost = 41 WHERE id = $1`, [seeded.baleId]);
+      const costDrifted = await undo(world, log.id);
+      expect(costDrifted.status).toBe(409);
+      const [bale] = await world.q(`SELECT total_cost::float AS total FROM factory_bales WHERE id = $1`, [
+        seeded.baleId,
+      ]);
+      expect(bale.total).toBe(41);
       expect(await readStaleReplayCosts(world.client, seeded)).toMatchObject({ raw_stock_rate: 2, supplier_rate: 2 });
     });
   });

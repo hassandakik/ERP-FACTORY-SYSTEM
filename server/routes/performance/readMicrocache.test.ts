@@ -110,6 +110,22 @@ describe("Phase 7C read microcache", () => {
     expect(READ_MICROCACHE_TTL_MS.get("/api/containers/otw-items")).toBe(30_000);
   });
 
+  it("keeps stable reference endpoints on the five-minute ETag cache", () => {
+    for (const endpoint of [
+      "/api/company-settings",
+      "/api/user/preferences",
+      "/api/customers",
+      "/api/bank-accounts",
+      "/api/fixed-assets",
+      "/api/stock-categories",
+      "/api/stock-grades",
+      "/api/factory/my-access",
+      "/api/factory/worker-categories",
+    ]) {
+      expect(READ_MICROCACHE_TTL_MS.get(endpoint), endpoint).toBe(300_000);
+    }
+  });
+
   it("isolates cache keys by identity, query, client date, and Factory catalog language", () => {
     const base = buildReadMicrocacheKey(makeRequest());
     const differentQuery = buildReadMicrocacheKey(
@@ -708,13 +724,17 @@ describe("Phase 7C read microcache", () => {
     storeJson(middleware, stockItems, makeResponse(), [{ id: 2 }]);
 
     const transfer = makeResponse(200);
-    middleware(makeRequest({
-      method: "PATCH",
-      path: "/api/factory/customer-proformas/44/transfer",
-      originalUrl: "/api/factory/customer-proformas/44/transfer",
-      body: { targetCustomerId: 2 },
-      session,
-    }), transfer, vi.fn());
+    middleware(
+      makeRequest({
+        method: "PATCH",
+        path: "/api/factory/customer-proformas/44/transfer",
+        originalUrl: "/api/factory/customer-proformas/44/transfer",
+        body: { targetCustomerId: 2 },
+        session,
+      }),
+      transfer,
+      vi.fn()
+    );
     transfer.emit("finish");
 
     const afterTransfer = vi.fn();
@@ -726,12 +746,16 @@ describe("Phase 7C read microcache", () => {
 
     storeJson(middleware, customerList, makeResponse(), [{ id: 1, balance: 50 }]);
     const voucher = makeResponse(200);
-    middleware(makeRequest({
-      method: "POST",
-      path: "/api/vouchers",
-      originalUrl: "/api/vouchers",
-      session,
-    }), voucher, vi.fn());
+    middleware(
+      makeRequest({
+        method: "POST",
+        path: "/api/vouchers",
+        originalUrl: "/api/vouchers",
+        session,
+      }),
+      voucher,
+      vi.fn()
+    );
     voucher.emit("finish");
 
     const afterVoucher = vi.fn();

@@ -1,27 +1,14 @@
 import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it } from "vitest";
 
-import { columnDefinition, indexDefinition } from "./helpers/schemaManifest";
-
 function source(path: string): string {
   return readModuleFamily(new URL(`../${path}`, import.meta.url));
 }
 
+// The server-side checks (assigned-location authorization, database failures
+// reaching Express, the net-profit concurrency limit, the lookup index) are
+// exercised in tests/pos-location-pool-safety.test.ts.
 describe("POS location database-pool crash protection", () => {
-  it("contains POS authorization database failures inside Express", () => {
-    const auth = source("server/auth.ts");
-    const middleware = auth.slice(
-      auth.indexOf("export async function checkPOSLocation"),
-      auth.indexOf("export async function requirePasswordConfirmation")
-    );
-
-    expect(middleware).toContain("try {");
-    expect(middleware).toContain("eq(userLocations.locationId, locationId)");
-    expect(middleware).toContain(".limit(1)");
-    expect(middleware).toContain("return next(error)");
-    expect(middleware).not.toContain("assignedLocations.map");
-  });
-
   it("binds assigned POS locations before the cashier screen renders", () => {
     const pos = source("client/src/pages/pos/POS.tsx");
     const queries = source("client/src/pages/pos/hooks/usePosQueries.ts");
@@ -32,23 +19,6 @@ describe("POS location database-pool crash protection", () => {
     expect(pos).toContain("posAssignedLocations={assignedPosLocations}");
     expect(pos).not.toContain("posAssignedLocations={posAssignedLocations}");
     expect(queries).toContain("data: posAssignedLocations = []");
-  });
-
-  it("serializes cold-cache net-profit calculations", () => {
-    const guard = source("server/runtimeMemoryGuard.mjs");
-
-    expect(guard).toContain('{ test: (path) => path === "/api/stats/net-profit", max: 1, name: "stats-net-profit" }');
-  });
-
-  it("keeps schema and production SQL aligned", () => {
-    const usersSchema = source("shared/schema/users.ts");
-
-    expect(usersSchema).toContain("user_locations_user_company_location_idx");
-    expect(indexDefinition("user_locations_user_company_location_idx")).toContain(
-      "ON public.user_locations USING btree (user_id, company_id, location_id)"
-    );
-    expect(columnDefinition("voucher_entries", "base_debit_amount")?.type).toBe("numeric(20,6)");
-    expect(columnDefinition("voucher_entries", "base_credit_amount")?.type).toBe("numeric(20,6)");
   });
 
   it("does not prefetch general ERP reference data for POS sessions", () => {

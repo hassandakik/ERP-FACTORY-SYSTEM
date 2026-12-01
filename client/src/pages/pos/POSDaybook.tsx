@@ -1,4 +1,5 @@
 import { ArrowRight, ReceiptText, Snowflake, DollarSign, Package } from "lucide-react";
+import "@/styles/palette/pos.css";
 import "@/styles/pos-daybook-modern.css";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DaybookHeader, DaybookKpiStrip, DaybookPage } from "@/components/daybook/DaybookFrame";

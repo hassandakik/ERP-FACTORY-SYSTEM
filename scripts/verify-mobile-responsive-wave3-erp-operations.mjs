@@ -13,7 +13,7 @@ const expectTokens = (file, tokens) => {
 };
 
 expectTokens("client/src/app/ErpShell.tsx", [
-  'import "@/erp-mobile-operations.css"',
+  'import "@/styles/mobile/erp-mobile-operations.css"',
   'data-erp-route={routePath}',
   '"w-full min-w-0 max-w-full',
 ]);
@@ -22,7 +22,7 @@ expectTokens("client/src/app/ErpShell.tsx", [
 // specificity wins) and moved per-page phone behaviour onto the components: hover-revealed
 // buttons use the `touch` variant (checked repo-wide by the Phase 1 verifier) and landscape
 // phones keep the card lists through the `phone-land` variant (checked per page below).
-expectTokens("client/src/erp-mobile-operations.css", [
+expectTokens("client/src/styles/mobile/erp-mobile-operations.css", [
   "@media (max-width: 767px)",
   "(hover: none) and (pointer: coarse) and (max-height: 500px)",
   ".erp-mobile-scroll-tabs",

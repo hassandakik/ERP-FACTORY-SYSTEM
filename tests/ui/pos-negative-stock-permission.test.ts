@@ -1,32 +1,51 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+/**
+ * POS negative-stock permission on the client: the active-company /api/auth/me
+ * value wins over the route's POS user, and an out-of-stock item is refused with
+ * the zero-stock alert unless negative selling is allowed. The server re-checks
+ * under a row lock (tests/pos-sale-stock-lock.test.ts) and /api/auth/me is reset on
+ * a company switch (tests/ui/company-query-scope.test.ts).
+ */
+import { describe, expect, it, vi } from "vitest";
+import { usePosRowCalculations } from "@/pages/pos/hooks/usePosRowCalculations";
 
-function source(path: string): string {
-  return readFileSync(resolve(process.cwd(), path), "utf8");
+function sellable(
+  stock: number,
+  authUser?: { canSellNegativeStock?: boolean },
+  posUser?: { canSellNegativeStock?: boolean }
+) {
+  const setZeroStockItem = vi.fn();
+  const setZeroStockAlert = vi.fn();
+  const { ensureItemSellable } = usePosRowCalculations({
+    rows: [],
+    activeRow: 0,
+    setRows: vi.fn(),
+    setSearchTerm: vi.fn(),
+    setZeroStockItem,
+    setZeroStockAlert,
+    lastSoldPrices: {},
+    activeCurrency: "USD",
+    exchangeRate: 1,
+    authUser,
+    posUser,
+    focusCell: vi.fn(),
+  } as never);
+  const allowed = ensureItemSellable({ name: "Last bale", stock: String(stock) } as never);
+  return { allowed, alerted: setZeroStockAlert.mock.calls.length > 0, item: setZeroStockItem.mock.calls[0]?.[0] };
 }
 
-describe("POS negative-stock permission wiring", () => {
-  it("resets active-company authentication when company data is cleared", () => {
-    const queryScope = source("client/src/lib/companyQueryScope.ts");
-
-    expect(queryScope).toContain('queryKey: ["/api/auth/me"]');
-    expect(queryScope).toContain("client.resetQueries");
+describe("POS negative-stock permission", () => {
+  it("lets in-stock items through for everyone", () => {
+    expect(sellable(3, { canSellNegativeStock: false })).toEqual({ allowed: true, alerted: false, item: undefined });
   });
 
-  it("uses the refreshed session permission as the frontend source of truth", () => {
-    const calculations = source("client/src/pages/pos/hooks/usePosRowCalculations.ts");
-
-    expect(calculations).toContain("authUser?.canSellNegativeStock ?? posUser?.canSellNegativeStock ?? false");
-    expect(calculations).toContain("availableStock <= 0");
-    expect(calculations).toContain("!canSellNegativeStock");
+  it("refuses an out-of-stock item and raises the zero-stock alert without the permission", () => {
+    expect(sellable(0)).toEqual({ allowed: false, alerted: true, item: "Last bale" });
+    expect(sellable(-2, { canSellNegativeStock: false })).toMatchObject({ allowed: false, alerted: true });
   });
 
-  it("keeps the server-side stock check authoritative", () => {
-    const routes = source("server/routes/pos/index.ts");
-    const inventory = source("server/services/pos/deductSaleInventory.ts");
-
-    expect(routes).toContain("enforcePosOperationalPermissionScope");
-    expect(inventory).toContain("lockedQuantity.lessThan(requestedQuantity) && !canSellNegativeStock");
-    expect(inventory).toContain("FOR UPDATE OF i");
+  it("uses the refreshed active-company session over the route's POS user", () => {
+    expect(sellable(0, { canSellNegativeStock: false }, { canSellNegativeStock: true }).allowed).toBe(false);
+    expect(sellable(0, { canSellNegativeStock: true }, { canSellNegativeStock: false }).allowed).toBe(true);
+    expect(sellable(0, undefined, { canSellNegativeStock: true }).allowed).toBe(true);
   });
 });

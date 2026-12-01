@@ -20,7 +20,6 @@ export function PropertyRentalPhoneHeaderActions({
   paymentsLogUrl,
   runMonthly,
   canPostDue,
-  isPropertiesRental,
   postDue,
   contractedUnits,
   toggleSelectAll,
@@ -35,7 +34,6 @@ export function PropertyRentalPhoneHeaderActions({
   paymentsLogUrl: string;
   runMonthly: UseMutationResult<Response, Error, void, unknown>;
   canPostDue: boolean;
-  isPropertiesRental: boolean;
   postDue: UseMutationResult<
     { accrued: number; scheduledPaymentsPosted: number; skipped: unknown[] },
     ClientErrorLike,
@@ -73,14 +71,13 @@ export function PropertyRentalPhoneHeaderActions({
             disabled: runMonthly.isPending,
             testId: `button-${testIdPrefix}-run-monthly`,
           },
-          canPostDue &&
-            !isPropertiesRental && {
-              label: "Post due accruals now",
-              icon: BookCheck,
-              onSelect: () => postDue.mutate(),
-              disabled: postDue.isPending,
-              testId: `button-${testIdPrefix}-post-due`,
-            },
+          canPostDue && {
+            label: "Post due accruals now",
+            icon: BookCheck,
+            onSelect: () => postDue.mutate(),
+            disabled: postDue.isPending,
+            testId: `button-${testIdPrefix}-post-due`,
+          },
           contractedUnits.length > 0 && {
             label: selectedContractIds.size === contractedUnits.length ? "Clear selection" : "Select all",
             onSelect: toggleSelectAll,

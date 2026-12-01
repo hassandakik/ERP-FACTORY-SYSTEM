@@ -118,5 +118,41 @@ export default tseslint.config(
       "no-extra-boolean-cast": "error",
     },
   },
+  {
+    // Report arithmetic in these money reports stays in decimal helpers. The
+    // block replaces the general no-restricted-syntax list for these files, so
+    // it repeats the dangerouslySetInnerHTML entry.
+    files: [
+      "server/routes/factory/bale-exports/daily-report.ts",
+      "server/routes/stats/netProfitRentalSection.ts",
+      "server/routes/stats/netProfitStockSection.ts",
+      "server/routes/stats/statsDataRoutes.ts",
+      "server/routes/stats/statsReportsRoutes.ts",
+      "server/routes/stats/statsSalesRoutes.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
+        },
+        {
+          selector: "CallExpression[callee.name='parseFloat']",
+          message: "Report arithmetic must not use binary floats; parse money with the decimal helpers.",
+        },
+        {
+          selector: "MemberExpression[object.name='Number'][property.name='EPSILON']",
+          message: "Report arithmetic must not compare with Number.EPSILON; use the decimal helpers.",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='Math'][callee.property.name='round'] :matches(Literal[value=100], Literal[value=1000], Literal[value=1000000])",
+          message: "Report arithmetic must not round with Math.round scaling; use the decimal helpers.",
+        },
+      ],
+    },
+  },
   configPrettier
 );

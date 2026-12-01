@@ -285,4 +285,42 @@ describe("immutable transfer revision approval across POS locations", () => {
     expect(repeat.items[0]).toEqual(expect.objectContaining({ stockItemName: expect.any(String) }));
     expect([await inventoryQty(sourceAId, itemAId), await inventoryQty(destinationId, itemAId)]).toEqual(before);
   });
+
+  it("refuses a pending revision whose transfer quantity changed after it was raised", async () => {
+    const [current] = await db
+      .select({ quantity: stockTransferItems.quantity })
+      .from(stockTransferItems)
+      .where(and(eq(stockTransferItems.transferId, transferId), eq(stockTransferItems.stockItemId, itemAId)));
+    const currentQty = Number(current.quantity);
+    const pending = await createImmutableStockTransferRevision({
+      companyId,
+      transferId,
+      userId: `${PREFIX}-pos-stale`,
+      pending: true,
+      sourceLocationIdLimit: sourceAId,
+      items: [
+        {
+          stockItemId: itemAId,
+          stockItemName: "Bale A",
+          sourceLocationId: sourceAId,
+          sourceLocationName: "POS Source A",
+          originalQuantity: currentQty,
+          newQuantity: currentQty + 1,
+        },
+      ],
+    });
+    await db
+      .update(stockTransferItems)
+      .set({ quantity: String(currentQty + 5) })
+      .where(and(eq(stockTransferItems.transferId, transferId), eq(stockTransferItems.stockItemId, itemAId)));
+
+    await expect(
+      approveImmutableStockTransferRevision(companyId, pending.revisionId, `${PREFIX}-admin`)
+    ).rejects.toMatchObject({ code: "STOCK_TRANSFER_REVISION_STALE" });
+    const [row] = await db
+      .select({ status: stockTransferRevisions.status })
+      .from(stockTransferRevisions)
+      .where(eq(stockTransferRevisions.id, pending.revisionId));
+    expect(row.status).toBe("pending");
+  });
 });

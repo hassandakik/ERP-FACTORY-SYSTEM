@@ -9,6 +9,7 @@ import { Snowflake, Sparkles, Volume2 } from "lucide-react";
 import { consumeChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance";
 import { useSeasonalMotionRestricted } from "@/hooks/useSeasonalMotionRestricted";
 import { startChristmasJingle, CHRISTMAS_JINGLE_DURATION_MS } from "@/lib/christmasJingle";
+import "@/styles/palette/christmas.css";
 import "@/styles/christmas-login-entrance.css";
 
 const ENTRANCE_DURATION_MS = CHRISTMAS_JINGLE_DURATION_MS;

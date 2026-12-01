@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canGoBackToPreviousErpLocation,
   consumeErpScrollRestore,
+  consumeWorkspaceScrollRegions,
   goBackToPreviousErpLocation,
   installErpNavigationHistory,
 } from "./erp-navigation-history";
@@ -70,6 +71,27 @@ describe("ERP navigation history", () => {
 
     expect(consumeErpScrollRestore()).toBe(612);
     expect(consumeErpScrollRestore()).toBeNull();
+  });
+
+  it("hands nested scroll regions from browser Back/Forward to one consumer", () => {
+    const regions = [{ key: "items-table", top: 240, left: 12 }];
+    window.dispatchEvent(
+      new PopStateEvent("popstate", {
+        state: {
+          __erpNavigation: {
+            version: 1,
+            mode: "erp",
+            from: null,
+            entryUrl: "/stock?tab=items&page=3#inventory",
+            scrollTop: 90,
+            regions,
+          },
+        },
+      })
+    );
+
+    expect(consumeWorkspaceScrollRegions()).toEqual(regions);
+    expect(consumeWorkspaceScrollRegions()).toBeNull();
   });
 
   it.each(["button-back", "button-back-to-stock-query", "button-sp-back"])(

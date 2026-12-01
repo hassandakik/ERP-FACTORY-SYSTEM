@@ -42,7 +42,7 @@ npm run build:unsigned
 
 ## Step-by-step: build via GitHub Actions (recommended)
 
-The workflow at `.github/workflows/desktop-release.yml` builds on `windows-latest`.
+The workflow at `build-msix` job in `.github/workflows/native-builds.yml` builds on `windows-latest` (on `desktop-v*` tags, or manual dispatch with `only: desktop-release`).
 
 ### Trigger option A — push a tag
 
@@ -156,7 +156,7 @@ desktop/
 
 .github/
 └── workflows/
-    └── desktop-release.yml    — GitHub Actions workflow (Windows runner, produces MSIX)
+    └── native-builds.yml      — GitHub Actions workflow; its build-msix job produces the MSIX
 ```
 
 No files in the existing web app (`client/`, `server/`, `shared/`) were changed.

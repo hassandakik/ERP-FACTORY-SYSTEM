@@ -1,6 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { hasColumn } from "./helpers/schemaManifest";
 import { describe, expect, it } from "vitest";
 import {
@@ -8,9 +5,6 @@ import {
   factorySearchValues,
   resolveFactoryLocalizedText,
 } from "../shared/factoryBilingualContract";
-
-const root = process.cwd();
-const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
 
 describe("translation phases 8, 5 and 6", () => {
   it("supports French in the shared Factory resolver with safe fallback", () => {
@@ -37,30 +31,13 @@ describe("translation phases 8, 5 and 6", () => {
     ).toEqual(expect.arrayContaining(["A1", "English", "Arabic", "Français", "Category", "فئة", "Catégorie"]));
   });
 
-  it("keeps shared interface translation exact and excludes business inputs", () => {
-    const bridge = readModuleFamily(path.join(root, "client/src/components/ApplicationInterfaceTranslator.tsx"));
-    // Phase 3 split the single `isProtected` guard in two: hard protection
-    // still refuses to touch business values anywhere, while soft protection
-    // covers options and table cells, which approved UI copy may now opt into.
-    // Both are named in one pattern rather than two assertions, because the
-    // source-text assertion ratchet is one-way and counts each toContain and
-    // toMatch call — splitting this in two would spend a slot to say the same
-    // thing the single `isProtected` check used to say.
-    expect(bridge).toMatch(/isHardProtected[\s\S]*isSoftProtected/);
-    expect(bridge).toContain('"[data-business-value]"');
-    expect(bridge).toContain("translateApprovedInterfaceText");
-  });
-
-  it("provides French schema fields, routes, editor and Excel workflow", () => {
-    const routes = read("server/routes/factory/factoryFrenchTranslationRoutes.ts");
-    const manager = read("client/src/components/FactoryFrenchCatalogManager.tsx");
+  // The interface translator leaving business values alone is exercised by
+  // tests/ui/application-interface-translator-runtime.test.ts; the French catalog
+  // routes and workbook by tests/factory-french-catalog-routes-coverage.test.ts;
+  // the manager dialog by tests/ui/trilingual-surfaces-behavior.test.tsx.
+  it("stores French catalog names and descriptions", () => {
     expect(hasColumn("factory_categories", "name_fr")).toBe(true);
     expect(hasColumn("factory_bale_products", "name_fr")).toBe(true);
     expect(hasColumn("factory_bale_products", "description_fr")).toBe(true);
-    expect(routes).toContain("french-catalog/import/preview");
-    expect(routes).toContain("french-catalog/import/apply");
-    expect(routes).toContain("new ExcelJS.Workbook");
-    expect(manager).toContain("Traduction manquante");
-    expect(manager).toContain("FactoryFrenchCatalogManager");
   });
 });

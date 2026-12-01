@@ -7,13 +7,14 @@ const read = (file) => fs.readFileSync(file, "utf8");
 test("scheduled nightly work includes both transaction and full-system runs", () => {
   const parent = read(".github/workflows/nightly-training-audit.yml");
   assert.ok(parent.includes("  transactions:"));
-  assert.ok(parent.includes("  whole-system:"));
-  assert.ok(parent.includes("nightly-system-regression.yml"));
-  assert.ok(parent.includes("needs: [transactions, whole-system]"));
+  for (const name of ["backend", "frontend", "audits", "coverage-ratchet", "rendered-pages"]) {
+    assert.ok(parent.includes("  " + name + ":"), name);
+  }
+  assert.ok(parent.includes("needs: [transactions, backend, frontend, audits, coverage-ratchet, rendered-pages]"));
 });
 
 test("full-system suite covers actual browser, backend and frontend behavior", () => {
-  const workflow = read(".github/workflows/nightly-system-regression.yml");
+  const workflow = read(".github/workflows/nightly-training-audit.yml");
   for (const name of ["backend", "frontend", "rendered-pages", "audits", "coverage-ratchet"]) {
     assert.ok(workflow.includes("  " + name + ":"), name);
   }
@@ -49,7 +50,7 @@ test("recording verifies real HTML, the active route and content after client-si
 });
 
 test("nightly inventory audit captures real data and a clearly unreviewed classification worksheet", () => {
-  const workflow = read(".github/workflows/nightly-system-regression.yml");
+  const workflow = read(".github/workflows/nightly-training-audit.yml");
   assert.ok(workflow.includes("run-program6c-inventory-review.mjs --report="));
   assert.ok(workflow.includes("generate-program6c-inventory-classifications.mjs --report="));
   assert.ok(!workflow.includes("npm run audit:inventory-contracts:validate"));
@@ -125,7 +126,7 @@ test("reviewable training videos narrate every visible control as H.264 + AAC MP
 });
 
 test("the recording workflow installs the offline narration voice with pinned checksums", () => {
-  const workflow = read(".github/workflows/training-videos.yml");
+  const workflow = read(".github/workflows/nightly-training-audit.yml");
   assert.match(
     workflow,
     /^\s+python3 -m pip install[^\n]*--require-hashes\s+-r\s+\.github\/requirements\/training-voice\.txt\s*$/m,
@@ -158,8 +159,8 @@ test("the recording workflow installs the offline narration voice with pinned ch
 test("nightly publication is automatic but only for validated recordings of the audited main commit", () => {
   const parent = read(".github/workflows/nightly-training-audit.yml");
   const publish = parent.slice(parent.indexOf("\n  publish:\n"), parent.indexOf("\n  notify:\n"));
-  assert.ok(publish.includes("needs: [plan, record]"));
-  assert.ok(publish.includes("needs.record.result == 'success' && github.ref == 'refs/heads/main'"));
+  assert.ok(publish.includes("needs: [plan, record-training]"));
+  assert.ok(publish.includes("needs.record-training.result == 'success' && github.ref == 'refs/heads/main'"));
   assert.ok(publish.includes("environment: training-publication"));
   assert.ok(publish.includes("group: training-publisher"));
   assert.ok(publish.includes("id-token: write") && !publish.includes("contents: write"), "the publisher never needs a repository write token");
@@ -169,7 +170,11 @@ test("nightly publication is automatic but only for validated recordings of the 
   assert.ok(publish.includes("merge-multiple: true"));
   assert.ok(publish.includes("node scripts/validate-training-recording.mjs"));
   assert.ok(publish.includes("node scripts/upload-reviewed-training-vercel.mjs"));
-  assert.ok(parent.includes("needs: [plan, record, publish]"));
+  assert.ok(parent.includes("needs: [plan, record-training, publish]"));
+  // Manual record/publish runs carry their own run-name so the planner never
+  // treats them as the last successful nightly baseline.
+  assert.ok(parent.includes('.displayTitle == "Nightly ERP Training Audit"'));
+  assert.ok(parent.includes("|| 'Nightly ERP Training Audit' }}"));
   const validator = read("scripts/validate-training-recording.mjs");
   assert.ok(validator.includes('entry.sourceSha !== sha'));
   assert.ok(validator.includes('entry.status !== "captured"'));
@@ -195,7 +200,9 @@ test("nightly publication is automatic but only for validated recordings of the 
 });
 
 test("manual re-publication of one topic still validates the source recorder job", () => {
-  const workflow = read(".github/workflows/publish-training-video.yml");
+  const parent = read(".github/workflows/nightly-training-audit.yml");
+  const workflow = parent.slice(parent.indexOf("\n  verify-recording:\n"));
+  assert.ok(workflow.includes("inputs.only == 'publish'"));
   assert.ok(workflow.includes("environment: training-publication"));
   assert.ok(workflow.includes('TRAINING_PUBLICATION_APPROVAL_ENABLED:'));
   assert.ok(workflow.includes('run.head_branch !== "main"'));
@@ -208,9 +215,10 @@ test("manual re-publication of one topic still validates the source recorder job
 });
 
 test("training PR smoke crosses Factory to ERP and only records after verified company switching", () => {
-  const workflow = read(".github/workflows/training-videos.yml");
+  const workflow = read(".github/workflows/nightly-training-audit.yml");
   const recorder = read("scripts/record-training-guides.mjs");
   assert.ok(workflow.includes("'factory-overview,erp-tracking'"));
+  assert.ok(workflow.includes("  pull_request:\n    paths:"), "recorder changes run the smoke before merge");
   assert.ok(workflow.includes("name: real-erp-training-${{ github.run_id }}-shard-${{ matrix.shard }}"), "each shard keeps its own artifact");
   assert.ok(workflow.includes("TRAINING_SHARD: ${{ matrix.shard }}/"));
   const switcher = recorder.slice(recorder.indexOf("async function selectFixtureCompany"), recorder.indexOf("async function encodeAndValidate"));

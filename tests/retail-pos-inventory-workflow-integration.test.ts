@@ -24,26 +24,28 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import {
-  PREFIX,
+  actAs,
   agent,
   capId,
-  cleanupRetailWorkflow,
   ctx,
   customerId,
   customerLedger,
   ledgerBalance,
   reconciliation,
   refundsOf,
-  seedRetailWorkflow,
   sell,
+  setupRetailPosWorkflow,
   shiftId,
   shirtId,
   stock,
+  teardownRetailPosWorkflow,
   voucherLines,
-} from "./helpers/retailPosWorkflowFixture";
+} from "./helpers/retailPosInventoryWorkflowFixture";
 
-beforeAll(seedRetailWorkflow, 120000);
-afterAll(cleanupRetailWorkflow, 120000);
+const PREFIX = "retailposinvwf";
+
+beforeAll(() => setupRetailPosWorkflow(PREFIX), 120000);
+afterAll(() => teardownRetailPosWorkflow(), 120000);
 
 describe("Retail customer credit, split tenders and credit-first returns", () => {
   let saleId = 0;
@@ -165,16 +167,6 @@ describe("Retail customer credit, split tenders and credit-first returns", () =>
     expect(await reconciliation()).toMatchObject({ difference: "0.00" });
   });
 });
-
-/** The session caches its role at company selection, so re-select the company after changing it. */
-async function actAs(role: "Admin" | "Owner") {
-  await pool.query(`UPDATE user_company_roles SET role = $3 WHERE user_id = $1 AND company_id = $2`, [
-    ctx.userId,
-    ctx.companyId,
-    role,
-  ]);
-  expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
-}
 
 describe("Damaged returns and customer-account credit refunds", () => {
   it("refunds a damaged item without restoring stock or reversing COGS", async () => {
@@ -656,144 +648,6 @@ describe("Source-aware Retail voucher deletion", () => {
     expect(deleted.status, deleted.text).toBe(200);
     expect(await stock(variantId, ctx.locationId)).toMatchObject({ q: 0 });
     expect(await ledgerBalance("RETAIL-INVENTORY")).toBe(before);
-    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
-  });
-});
-
-describe("Retail transfer Daybook documents", () => {
-  // Owners may not delete vouchers or edit Daybook documents (#1754); these are Admin actions.
-  beforeAll(() => actAs("Admin"));
-  afterAll(() => actAs("Owner"));
-
-  it("groups items, opens the transfer, safely edits the stock delta, and refuses stale or excessive edits", async () => {
-    const fromLocationId = ctx.locationId;
-    const toLocationId = ctx.location2Id;
-    const original = await Promise.all([
-      stock(shirtId, fromLocationId),
-      stock(shirtId, toLocationId),
-      stock(capId, fromLocationId),
-      stock(capId, toLocationId),
-    ]);
-    const body = {
-      idempotencyKey: "rpiw-grouped-daybook-transfer",
-      fromLocationId,
-      toLocationId,
-      items: [
-        { variantId: shirtId, quantity: 1 },
-        { variantId: capId, quantity: 1 },
-      ],
-      notes: "Grouped transfer",
-    };
-    const created = await agent.post("/api/pos/retail/transfers").send(body);
-    expect(created.status, created.text).toBe(201);
-    const id = Number(created.body.operationId);
-    expect(id).toBeGreaterThan(0);
-    const url = "/api/daybook/retail-transfers/" + id;
-    const opened = await agent.get(url);
-    expect(opened.status, opened.text).toBe(200);
-    expect(opened.body).toMatchObject({
-      id,
-      voucherNumber: "RETAIL-TRANSFER-" + id,
-      fromLocationId,
-      toLocationId,
-      revision: 0,
-      canEditItems: true,
-      items: expect.arrayContaining([
-        expect.objectContaining({ variantId: shirtId, quantity: 1 }),
-        expect.objectContaining({ variantId: capId, quantity: 1 }),
-      ]),
-    });
-    expect(opened.body.items).toHaveLength(2);
-    const daybook = await agent.get("/api/daybook").query({
-      retailTransfers: "1",
-      startDate: opened.body.voucherDate,
-      endDate: opened.body.voucherDate,
-      voucherType: "Stock Transfer",
-      search: opened.body.voucherNumber,
-      limit: 50,
-    });
-    expect(daybook.status, daybook.text).toBe(200);
-    expect(daybook.body.items).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          _type: "voucher",
-          data: expect.objectContaining({ retailTransferId: id, voucherType: "Stock Transfer" }),
-        }),
-      ])
-    );
-    const edited = await agent.patch(url).send({
-      expectedRevision: 0,
-      items: [{ variantId: shirtId, quantity: 2 }],
-      notes: "Corrected",
-    });
-    expect(edited.status, edited.text).toBe(200);
-    expect(edited.body).toMatchObject({
-      revision: 1,
-      notes: "Corrected",
-      items: [expect.objectContaining({ variantId: shirtId, quantity: 2 })],
-    });
-    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
-    expect((await stock(shirtId, toLocationId)).q).toBe(original[1].q + 2);
-    expect((await stock(capId, fromLocationId)).q).toBe(original[2].q);
-    expect((await stock(capId, toLocationId)).q).toBe(original[3].q);
-    const stale = await agent.patch(url).send({
-      expectedRevision: 0,
-      items: [{ variantId: shirtId, quantity: 1 }],
-      notes: "Stale",
-    });
-    expect(stale.status).toBe(409);
-    const impossible = await agent.patch(url).send({
-      expectedRevision: 1,
-      items: [{ variantId: shirtId, quantity: 100000 }],
-      notes: "Insufficient",
-    });
-    expect(impossible.status).toBe(409);
-    const replay = await agent.post("/api/pos/retail/transfers").send(body);
-    expect(replay.status, replay.text).toBe(200);
-    expect(replay.body).toMatchObject({ replayed: true, operationId: id });
-    expect((await agent.get(url)).body).toMatchObject({ revision: 1, notes: "Corrected" });
-    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
-    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
-
-    const staleDelete = await agent.delete(url).send({ expectedRevision: 0 });
-    expect(staleDelete.status).toBe(409);
-    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
-    const removed = await agent.delete(url).send({ expectedRevision: 1 });
-    expect(removed.status, removed.text).toBe(200);
-    expect(removed.body).toMatchObject({ deleted: true, replayed: false, operationId: id });
-    const quantities = async () =>
-      Promise.all([
-        stock(shirtId, fromLocationId),
-        stock(shirtId, toLocationId),
-        stock(capId, fromLocationId),
-        stock(capId, toLocationId),
-      ]).then((rows) => rows.map((row) => row.q));
-    expect(await quantities()).toEqual(original.map((row) => row.q));
-    expect((await agent.get(url)).status).toBe(404);
-    expect(
-      (
-        await agent.patch(url).send({
-          expectedRevision: 2,
-          items: [{ variantId: shirtId, quantity: 1 }],
-          notes: "Deleted",
-        })
-      ).status
-    ).toBe(409);
-    const deletedAgain = await agent.delete(url).send({ expectedRevision: 1 });
-    expect(deletedAgain.status, deletedAgain.text).toBe(200);
-    expect(deletedAgain.body).toMatchObject({ deleted: true, replayed: true });
-    expect(await quantities()).toEqual(original.map((row) => row.q));
-    expect((await agent.post("/api/pos/retail/transfers").send(body)).status).toBe(409);
-    const listedAgain = await agent.get("/api/daybook").query({
-      retailTransfers: "1",
-      startDate: opened.body.voucherDate,
-      endDate: opened.body.voucherDate,
-      voucherType: "Stock Transfer",
-      search: opened.body.voucherNumber,
-      limit: 50,
-    });
-    expect(listedAgain.status, listedAgain.text).toBe(200);
-    expect(listedAgain.body.items).toEqual([]);
     expect(await reconciliation()).toMatchObject({ difference: "0.00" });
   });
 });

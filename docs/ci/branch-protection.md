@@ -26,8 +26,8 @@ How a moved job keeps its exact former behaviour:
 
 Files deliberately **not** merged:
 
-- `nightly-training-audit.yml` and `publish-training-video.yml`: `training/gateway/api/upload-url.js` authorizes uploads by the OIDC `workflow_ref` of these exact paths. `training-videos.yml` and `nightly-system-regression.yml` are reusable workflows called by the nightly audit.
-- `ci-repair-bot.yml`, `backup-restore-verification.yml`, `remote-support-rollout-e2e.yml` and `pullfrog.yml` are **disabled in GitHub**. That state belongs to the workflow, not the YAML, so merging any of them into an active file would silently re-enable it.
+- `nightly-training-audit.yml`: `training/gateway/api/upload-url.js` authorizes uploads by the OIDC `workflow_ref` of this exact path, so it keeps its name. On 2026-12-01 it absorbed `training-videos.yml`, `publish-training-video.yml` and `nightly-system-regression.yml` (see the table below).
+- `ci-repair-bot.yml`, `backup-restore-verification.yml`, `remote-support-rollout-e2e.yml` and `pullfrog.yml` were **disabled in GitHub**, so they were not merged. They were deleted on 2026-12-01 (see `docs/operations/ci-workflow-guide.md`).
 - `release.yml` holds only the manual release matrix. It must stay free of automatic triggers at file level.
 - `main-certification.yml` is the post-merge certification. `.circleci/config.yml` still contains a bridge that looks the run up by its name, `Main Certification`, so keep that name while the file exists. The bridge's five `ci/circleci: *` statuses are retired from the required set (`retiredCompatibilityContexts` in `config/pr-protection-policy.json`), and per `.github/RELEASE_GOVERNANCE.md` CircleCI no longer reports on this repository.
 
@@ -74,10 +74,10 @@ Files deliberately **not** merged:
 | `ai-repair-intake.yml` | `bots.yml` | `Reconcile repair issue for main workflow`, `Create repair issue from supplied evidence` |
 | `ci-repair-sweep.yml` | `ci-repair-bot.yml` | `Sweep trusted open PRs…` inlined as job `continue-sweep` (`Re-sweep for remaining red PRs`) |
 | `main-certification.yml` | `main-certification.yml` (unchanged) | — |
-| `nightly-training-audit.yml` | `nightly-training-audit.yml` (unchanged) | — |
-| `publish-training-video.yml` | `publish-training-video.yml` (unchanged) | — |
-| `training-videos.yml` | `training-videos.yml` (unchanged) | — |
-| `nightly-system-regression.yml` | `nightly-system-regression.yml` (unchanged) | — |
+| `nightly-training-audit.yml` | `nightly-training-audit.yml` | unchanged ids; `record` (reusable call) became the inlined `record-training (N)` matrix |
+| `training-videos.yml` | `nightly-training-audit.yml` | `record-training (N)`; PR smoke on recorder paths, manual `only: record` |
+| `publish-training-video.yml` | `nightly-training-audit.yml` | `Validate training recording without publication privileges`, `Protected publication after successful validation` (id `publish`→`republish`); manual `only: publish` |
+| `nightly-system-regression.yml` | `nightly-training-audit.yml` | `backend`, `frontend`, `audits`, `coverage-ratchet`, `rendered-pages` (formerly prefixed `whole-system / `); manual `only: system-regression` |
 | `backup-restore-verification.yml` | `backup-restore-verification.yml` (unchanged) | — |
 | `remote-support-rollout-e2e.yml` | `remote-support-rollout-e2e.yml` (unchanged) | — |
 | `pullfrog.yml` | `pullfrog.yml` (unchanged) | — |
@@ -246,7 +246,7 @@ Target: Main Certification owns exact merged-SHA validation. Release Verificatio
 
 Disposable backup/restore rehearsal is repeated in Exact Main Certification, Resilience Rehearsal, and Phase 15 Final Certification.
 
-`backup-restore-verification.yml` is **not** a duplicate to remove: it uniquely dumps a configured live production database source read-only and proves that backup restores into an isolated database.
+`backup-restore-verification.yml` (deleted 2026-12-01 while disabled) was **not** a duplicate: it uniquely dumps a configured live production database source read-only and proves that backup restores into an isolated database.
 
 ### Security and dependencies
 

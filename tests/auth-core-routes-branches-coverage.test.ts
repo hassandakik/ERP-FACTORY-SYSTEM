@@ -134,6 +134,37 @@ describe("POST /api/auth/login", () => {
   });
 });
 
+describe("session rotation on login", () => {
+  it("issues a new session on every login and retires the previous one", async () => {
+    await withFactoryWorld(async (w) => {
+      const sessionCookie = (res: request.Response) =>
+        ([] as string[])
+          .concat(res.headers["set-cookie"] ?? [])
+          .find((cookie) => cookie.includes("="))
+          ?.split(";")[0];
+      const ip = freshIp();
+      const first = await login(w.username, PASSWORD, ip);
+      expect(first.status).toBe(200);
+      const firstCookie = sessionCookie(first);
+      expect(firstCookie).toBeTruthy();
+
+      const app = await rolledBackApp();
+      const second = await request(app)
+        .post("/api/auth/login")
+        .set("X-Forwarded-For", ip)
+        .set("Cookie", firstCookie!)
+        .send({ username: w.username, password: PASSWORD });
+      expect(second.status).toBe(200);
+      const secondCookie = sessionCookie(second);
+      expect(secondCookie).toBeTruthy();
+      expect(secondCookie).not.toBe(firstCookie);
+
+      expect((await request(app).get("/api/auth/me").set("Cookie", secondCookie!)).status).toBe(200);
+      expect((await request(app).get("/api/auth/me").set("Cookie", firstCookie!)).status).toBe(401);
+    });
+  });
+});
+
 describe("logout and me", () => {
   it("logs out, clears the cookie and refuses /me afterwards", async () => {
     await withFactoryWorld(async (w) => {

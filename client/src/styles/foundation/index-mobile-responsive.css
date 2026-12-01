@@ -1,0 +1,117 @@
+/* Extracted from ../../index.css */
+
+/* ─────────────────────────────────────────────────────────────────────────
+   MOBILE RESPONSIVENESS — Phase 1
+   All rules are scoped to max-width: 767px (below Tailwind `md`, so they never overlap it).
+   Desktop layout (≥769px) is completely unaffected.
+   No table display type is globally overridden.
+   No business logic, API, or auth logic is touched.
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  /* ── 1. Page-level overflow protection ──────────────────────────────────
+     Prevents any child element from causing the whole page to scroll
+     horizontally. Scoped to html/body only — does NOT use overflow:hidden
+     on #root or main so that fixed/sticky children (Toaster, sidebar Sheet,
+     sticky headers) continue to work correctly via their own stacking
+     contexts. */
+  html,
+  body {
+    overflow-x: clip;
+    /* clip (not hidden) preserves position:fixed descendants */
+    height: 100%;
+  }
+
+  /* ── 2. Safe-area insets for notch / home-indicator / rounded corners ───
+     Applied to #root (not body) so that inner h-full layout shells
+     correctly fill the safe viewport without causing body overflow.
+     viewport-fit=cover in index.html makes these insets non-zero on iOS. */
+  #root {
+    height: 100dvh;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── 3. Dialogs / modals ────────────────────────────────────────────────
+     The dialog and sheet primitives size themselves to the viewport
+     (`var(--app-viewport-height)`, `calc(100vw-1rem)`) and phone sheets to
+     the visible viewport (phone-sheet.tsx); the remaining catch-all for other
+     `[role="dialog"]` surfaces lives in mobile-browser-compat.css. */
+
+  /* ── 4. Buttons and form action rows ────────────────────────────────────
+     Rows of buttons (e.g. Save / Cancel / Export) wrap rather than clip off the
+     right edge of the screen. The rule lives in mobile-browser-compat.css with
+     the other shared phone rules. */
+
+  /* Form inputs, selects, and textareas must not exceed the viewport */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Improve tap targets — 44px minimum as per HIG / Material guidelines */
+  button,
+  [role="button"],
+  a[href] {
+    touch-action: manipulation;
+  }
+
+  /* ── 5. Tab / filter bars — horizontal scroll ───────────────────────────
+     Radix Tabs list and any custom filter/action row should scroll
+     horizontally rather than wrap onto two rows or clip off-screen.
+     Scoped to [role="tablist"] so only tab components are affected. */
+  [role="tablist"] {
+    overflow-x: auto;
+    overflow-y: hidden;
+    /* keep a single row of tabs */
+    flex-wrap: nowrap;
+    /* hide the scrollbar visually but keep it functional */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  /* The pill component supplies balanced p-1 on all sides. Only legacy
+     tablists need the small clearance reserved for hidden scrollbars. */
+  [role="tablist"]:not([data-responsive-tabs="true"]) {
+    padding-bottom: 2px;
+  }
+  [role="tablist"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── 6. Table utility classes — no global table override ────────────────
+     .table-responsive already exists above (overflow-x-auto always-on).
+     .mobile-table-scroll is a new opt-in alias that activates ONLY on
+     mobile. Use either class on a wrapper <div> around a <table>.
+     The table itself is never touched — no display:block change. */
+  .mobile-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    /* Ensures the wrapper doesn't collapse to zero width */
+    width: 100%;
+  }
+
+  /* Improve existing .table-responsive on mobile specifically */
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* ── Button click feedback — persistent ring on last-clicked button ── */
+.btn-click-flash {
+  outline: 2px solid hsl(var(--primary) / 0.7) !important;
+  outline-offset: 1px !important;
+}
+
+/* Hide browser-native password reveal/eye icons so our custom one is the only one */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear,
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-strong-password-auto-fill-button {
+  display: none !important;
+}

@@ -122,7 +122,7 @@
 :root[data-app-shell="properties"] .properties-payments-hero {
   background:
     radial-gradient(ellipse at 72% 52%, hsl(var(--properties-brand) / 0.43), transparent 46%),
-    linear-gradient(115deg, #10284b 0%, #152e59 58%, #174b92 100%);
+    linear-gradient(115deg, var(--shell-10284b) 0%, var(--shell-152e59) 58%, var(--shell-174b92) 100%);
 }
 :root[data-app-shell="properties"] .properties-payments-hero::after {
   background: linear-gradient(
@@ -134,25 +134,25 @@
   );
 }
 :root[data-app-shell="properties"] .properties-payments-hero-icon {
-  background: linear-gradient(140deg, #2466bd, #15468e);
+  background: linear-gradient(140deg, var(--shell-2466bd), var(--shell-15468e));
   border-color: hsl(var(--properties-brand-border) / 0.45);
-  color: #e0efff;
+  color: var(--shell-e0efff);
 }
 :root[data-app-shell="properties"] .properties-payments-eyebrow {
-  color: #b8d7ff;
+  color: var(--shell-b8d7ff);
 }
 :root[data-app-shell="properties"]
   .properties-payments-stat:not(.properties-payments-stat--green):not(.properties-payments-stat--blue) {
-  --payments-stat-color: #e1efff;
-  --payments-stat-icon: #164f9f;
-  --payments-stat-bg: linear-gradient(110deg, #164787, #1e60aa);
+  --payments-stat-color: var(--shell-e1efff);
+  --payments-stat-icon: var(--shell-164f9f);
+  --payments-stat-bg: linear-gradient(110deg, var(--shell-164787), var(--shell-1e60aa));
   border-color: hsl(var(--properties-brand-border) / 0.43);
 }
 :root[data-app-shell="properties"] .properties-payments-copy {
   background: linear-gradient(115deg, hsl(var(--properties-brand)), hsl(var(--properties-brand-strong)));
 }
 :root[data-app-shell="properties"] .properties-payments-copy:hover:not(:disabled) {
-  background: linear-gradient(115deg, #367fe0, #1d57b0);
+  background: linear-gradient(115deg, var(--shell-367fe0), var(--shell-1d57b0));
 }
 :root.dark[data-app-shell="properties"] .properties-rentals-hub,
 :root.dark[data-app-shell="properties"] .properties-rentals-premium {
@@ -163,7 +163,7 @@
 :root.dark[data-app-shell="properties"] .properties-rentals-hero {
   background:
     radial-gradient(ellipse at 90% -22%, hsl(var(--properties-brand) / 0.24), transparent 45%),
-    linear-gradient(120deg, #111d31, #162541);
+    linear-gradient(120deg, var(--shell-111d31), var(--shell-162541));
 }
 :root.dark[data-app-shell="properties"] .properties-payments-premium {
   --payments-bg: hsl(var(--card));

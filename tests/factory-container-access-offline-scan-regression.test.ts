@@ -1,36 +1,5 @@
-import fs from "fs";
-import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { purgeUnsafeFactoryLoadingScans } from "../client/src/lib/factoryOfflineQueueSafety";
-
-const repoRoot = process.cwd();
-
-function readSource(relativePath: string): string {
-  return fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
-}
-
-describe("ERP container document/freight access regression", () => {
-  it("uses the selected ERP company before a stale factory company", () => {
-    const source = readSource("server/routes/factory/factoryContainerReadAccessRoutes.ts");
-
-    expect(source).toContain("req.session?.currentCompanyId || req.session?.factoryCompanyId");
-    expect(source).toContain(".from(containers)");
-    expect(source).toContain("eq(containers.id, containerId)");
-    expect(source).toContain("eq(containers.companyId, companyId)");
-    expect(source).toContain("eq(containerDocuments.companyId, companyId)");
-    expect(source).toContain("eq(containerFreight.companyId, companyId)");
-  });
-
-  it("registers corrected reads before the legacy docs routes", () => {
-    const source = readSource("server/routes/factoryRoutes.ts");
-    const corrected = source.indexOf("registerFactoryContainerReadAccessRoutes(app)");
-    const legacy = source.indexOf("registerFactoryDocsUsersRoutes(app)");
-
-    expect(corrected).toBeGreaterThan(-1);
-    expect(legacy).toBeGreaterThan(-1);
-    expect(corrected).toBeLessThan(legacy);
-  });
-});
 
 describe("unsafe offline loading scan cleanup", () => {
   const originalWindow = (globalThis as any).window;

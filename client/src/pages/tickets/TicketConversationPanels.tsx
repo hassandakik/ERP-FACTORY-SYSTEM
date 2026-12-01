@@ -1,0 +1,87 @@
+// Extracted from ./TicketConversation.tsx to keep that module under the source-size cap.
+import type { Attachment, Comment, TicketEvent } from "./TicketConversationApi";
+
+export function TicketAttachmentList({
+  ticketId,
+  attachments,
+  userNames,
+}: {
+  ticketId: number;
+  attachments: Attachment[] | undefined;
+  userNames: Map<string, string>;
+}) {
+  return (
+    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {attachments?.map((a) => (
+        <div key={a.id} className="min-w-0 rounded-lg border p-3">
+          {a.mimeType.startsWith("image/") && (
+            <img
+              src={`/api/tickets/${ticketId}/attachments/${a.id}`}
+              alt={a.fileName}
+              loading="lazy"
+              className="mb-2 max-h-48 w-full rounded object-contain"
+            />
+          )}
+          <a
+            href={`/api/tickets/${ticketId}/attachments/${a.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="break-all text-sm underline"
+          >
+            {a.fileName}
+          </a>
+          <p className="text-xs text-muted-foreground">
+            {(a.sizeBytes / 1024).toFixed(0)} KB · {userNames.get(a.uploadedBy) ?? "Employee"}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TicketCaseHistory({
+  events,
+  userNames,
+}: {
+  events: TicketEvent[] | undefined;
+  userNames: Map<string, string>;
+}) {
+  return (
+    <div className="rounded-xl border bg-card p-4 sm:p-6">
+      <h3 className="font-semibold">Case history</h3>
+      <ol className="mt-3 space-y-2 text-sm">
+        {events?.map((event) => (
+          <li key={event.id} className="rounded-md border-l-2 pl-3">
+            <span className="font-medium">{event.eventType.replaceAll("_", " ")}</span>
+            <span className="ml-2 text-xs text-muted-foreground">
+              {userNames.get(event.actorId) ?? "Employee"} · {new Date(event.createdAt).toLocaleString()}
+            </span>
+            {event.reason && <p className="mt-1 whitespace-pre-wrap break-words text-xs">{event.reason}</p>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function TicketCommentList({
+  comments,
+  userNames,
+}: {
+  comments: Comment[] | undefined;
+  userNames: Map<string, string>;
+}) {
+  return (
+    <div className="mt-3 space-y-3">
+      {comments?.map((c) => (
+        <div key={c.id} className="rounded-lg bg-muted/50 p-3">
+          <p className="text-xs text-muted-foreground">
+            {userNames.get(c.authorId) ?? "Employee"} · {new Date(c.createdAt).toLocaleString()}
+          </p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.body}</p>
+        </div>
+      ))}
+      {comments?.length === 0 && <p className="text-sm text-muted-foreground">No comments yet.</p>}
+    </div>
+  );
+}

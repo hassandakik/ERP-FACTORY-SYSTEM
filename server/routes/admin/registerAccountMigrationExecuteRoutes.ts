@@ -72,9 +72,10 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
           let exclusiveVoucherIds: number[] = [];
           const splitSnapshots: SplitVoucherSnapshot[] = [];
 
-          // The accounts move to the destination company before any line is
-          // written that references them there: the ledger integrity guard
-          // checks each line against its account's company as it is written.
+          // POS cash-account mappings detach first (the tenant guard refuses to move a
+          // referenced account); accounts then move before any line references them
+          // there, since the ledger integrity guard checks each line's account company.
+          const controls = await detachAccountMigrationControlReferences(tx, srcCompanyId, accountIds);
           for (const plan of accountPlans) {
             await tx
               .update(ledgerAccounts)
@@ -249,8 +250,6 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
               });
             }
           }
-
-          const controls = await detachAccountMigrationControlReferences(tx, srcCompanyId, accountIds);
 
           return await finishAccountMigrationExecuteTx(tx, req, {
             srcCompanyId,
