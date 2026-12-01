@@ -217,7 +217,6 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       paymentsLogUrl={paymentsLogUrl}
       runMonthly={runMonthly}
       canPostDue={canPostDue}
-      isPropertiesRental={isPropertiesRental}
       postDue={postDue}
       contractedUnits={contractedUnits}
       toggleSelectAll={toggleSelectAll}
@@ -233,7 +232,6 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       paymentsLogUrl={paymentsLogUrl}
       runMonthly={runMonthly}
       canPostDue={canPostDue}
-      isPropertiesRental={isPropertiesRental}
       postDue={postDue}
       setCreateUnitOpen={setCreateUnitOpen}
       unitType={unitType}
