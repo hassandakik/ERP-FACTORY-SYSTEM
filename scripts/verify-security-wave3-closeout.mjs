@@ -100,8 +100,8 @@ for (const table of [
 }
 
 // The live-backup workflow was removed on 2026-12-01 (it had been disabled in
-// GitHub); the disposable backup/restore rehearsal in nightly.yml remains.
-const backup = requireMarkers(".github/workflows/nightly.yml", ["pg_dump", "pg_restore"]);
+// GitHub); the disposable backup/restore rehearsal in nightly-training-audit.yml remains.
+const backup = requireMarkers(".github/workflows/nightly-training-audit.yml", ["pg_dump", "pg_restore"]);
 if (/pg_dump[^\n]*--enable-row-security/.test(backup)) {
   failures.push("Backup rehearsal must not use pg_dump --enable-row-security.");
 }

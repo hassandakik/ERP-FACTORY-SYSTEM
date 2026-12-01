@@ -26,7 +26,7 @@ How a moved job keeps its exact former behaviour:
 
 Files deliberately **not** merged:
 
-- `nightly-training-audit.yml`: `training/gateway/api/upload-url.js` authorizes uploads by the OIDC `workflow_ref` of this exact path, so it keeps its name. On 2026-12-01 it absorbed `training-videos.yml`, `publish-training-video.yml` and `nightly-system-regression.yml` (see the table below).
+- `nightly-training-audit.yml`: `training/gateway/api/upload-url.js` authorizes uploads by the OIDC `workflow_ref` of this exact path, so it keeps its name. On 2026-12-01 it absorbed `training-videos.yml`, `publish-training-video.yml`, `nightly-system-regression.yml` and `nightly.yml` (see the table below).
 - `ci-repair-bot.yml`, `backup-restore-verification.yml`, `remote-support-rollout-e2e.yml` and `pullfrog.yml` were **disabled in GitHub**, so they were not merged. They were deleted on 2026-12-01 (see `docs/operations/ci-workflow-guide.md`).
 - `release.yml` holds only the manual release matrix. It must stay free of automatic triggers at file level.
 - `main-certification.yml` is the post-merge certification. `.circleci/config.yml` still contains a bridge that looks the run up by its name, `Main Certification`, so keep that name while the file exists. The bridge's five `ci/circleci: *` statuses are retired from the required set (`retiredCompatibilityContexts` in `config/pr-protection-policy.json`), and per `.github/RELEASE_GOVERNANCE.md` CircleCI no longer reports on this repository.
@@ -62,8 +62,8 @@ Files deliberately **not** merged:
 | `stock-transfer-order-wa-certification.yml` | `phase-contracts.yml` | `Typecheck, build and focused revision tests`, `Disposable PostgreSQL 18 schema integration` |
 | `intercompany-phase5-isolated.yml` | `phase-contracts.yml` | `phase5-isolated` |
 | `factory-blue-theme-phase5.yml` | `phase-contracts.yml` | `Theme contracts and 36-case responsive matrix` |
-| `mutation-testing.yml` | `nightly.yml` | `mutation-testing` |
-| `resilience-rehearsal.yml` | `nightly.yml` | `backup-restore-rehearsal` |
+| `mutation-testing.yml` | `nightly.yml`, then `nightly-training-audit.yml` | `mutation-testing` |
+| `resilience-rehearsal.yml` | `nightly.yml`, then `nightly-training-audit.yml` | `backup-restore-rehearsal` |
 | `production-canary.yml` | `repo-maintenance.yml` | `Verify production health` |
 | `repository-janitor.yml` | `repo-maintenance.yml` | `Delete only confirmed merged branch refs`, `Read-only stale-branch audit` |
 | `architecture-drift.yml` | `repo-maintenance.yml` | `Detect dependency and repository drift` |
@@ -77,6 +77,7 @@ Files deliberately **not** merged:
 | `nightly-training-audit.yml` | `nightly-training-audit.yml` | unchanged ids; `record` (reusable call) became the inlined `record-training (N)` matrix |
 | `training-videos.yml` | `nightly-training-audit.yml` | `record-training (N)`; PR smoke on recorder paths, manual `only: record` |
 | `publish-training-video.yml` | `nightly-training-audit.yml` | `Validate training recording without publication privileges`, `Protected publication after successful validation` (id `publish`→`republish`); manual `only: publish` |
+| `nightly.yml` | `nightly-training-audit.yml` | `Detect changed paths`, `mutation-testing`, `backup-restore-rehearsal`; the former `all` dispatch option is gone, use `mutation-testing` or `resilience-rehearsal` |
 | `nightly-system-regression.yml` | `nightly-training-audit.yml` | `backend`, `frontend`, `audits`, `coverage-ratchet`, `rendered-pages` (formerly prefixed `whole-system / `); manual `only: system-regression` |
 | `backup-restore-verification.yml` | `backup-restore-verification.yml` (unchanged) | — |
 | `remote-support-rollout-e2e.yml` | `remote-support-rollout-e2e.yml` (unchanged) | — |

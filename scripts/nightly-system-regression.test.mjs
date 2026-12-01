@@ -218,7 +218,7 @@ test("training PR smoke crosses Factory to ERP and only records after verified c
   const workflow = read(".github/workflows/nightly-training-audit.yml");
   const recorder = read("scripts/record-training-guides.mjs");
   assert.ok(workflow.includes("'factory-overview,erp-tracking'"));
-  assert.ok(workflow.includes("  pull_request:\n    paths:"), "recorder changes run the smoke before merge");
+  assert.ok(workflow.includes("[training-recorder-pr]\n            scripts/record-training-guides.mjs"), "recorder changes run the smoke before merge");
   assert.ok(workflow.includes("name: real-erp-training-${{ github.run_id }}-shard-${{ matrix.shard }}"), "each shard keeps its own artifact");
   assert.ok(workflow.includes("TRAINING_SHARD: ${{ matrix.shard }}/"));
   const switcher = recorder.slice(recorder.indexOf("async function selectFixtureCompany"), recorder.indexOf("async function encodeAndValidate"));
@@ -227,4 +227,34 @@ test("training PR smoke crosses Factory to ERP and only records after verified c
   assert.ok(switcher.includes('Number(active.companyId) === companyId'));
   assert.ok(switcher.includes('localStorage.getItem("selectedCompanyId") === String(companyId)'));
   assert.ok(switcher.includes('throw new Error("Fixture session company would not settle'));
+});
+
+test("the shared nightly file keeps each schedule and pull request on its own jobs", () => {
+  const workflow = read(".github/workflows/nightly-training-audit.yml");
+  const job = (name) => {
+    const start = workflow.indexOf("\n  " + name + ":\n");
+    assert.ok(start >= 0, name);
+    const rest = workflow.slice(start + 1);
+    const next = rest.slice(1).search(/\n  [a-z][a-z0-9-]*:\n/);
+    return next < 0 ? rest : rest.slice(0, next + 1);
+  };
+  for (const cron of ['"15 2 * * *"', '"17 2 * * *"', '"17 3 * * 0"']) assert.ok(workflow.includes("cron: " + cron), cron);
+  // Audit jobs run only on the 02:15 cron, main pushes and an `audit` dispatch,
+  // never on a pull request or on the mutation / rehearsal crons.
+  const audit = "github.event.schedule == '15 2 * * *'";
+  for (const name of ["plan", "transactions", "backend", "frontend", "audits", "rendered-pages", "notify-transaction-failure"]) {
+    assert.ok(job(name).includes(audit), name);
+    assert.ok(!job(name).includes("github.event_name != 'pull_request'"), name);
+  }
+  assert.ok(job("mutation-testing").includes("github.event.schedule == '17 2 * * *'"));
+  assert.ok(job("backup-restore-rehearsal").includes("github.event.schedule == '17 3 * * 0'"));
+  // Pull requests reach only the path-filtered jobs, and never an OIDC publisher.
+  assert.ok(job("record-training").includes("needs.paths.outputs.training-recorder-pr != 'false'"));
+  assert.ok(job("mutation-testing").includes("needs.paths.outputs.mutation-testing-pr != 'false'"));
+  assert.ok(job("paths").includes("[training-recorder-pr]") && job("paths").includes("[mutation-testing-pr]"));
+  for (const name of ["publish", "verify-recording", "republish"]) {
+    assert.ok(!job(name).includes("pull_request"), name);
+  }
+  assert.ok(job("republish").includes("inputs.only == 'publish'"));
+  assert.ok(job("publish").includes("needs.plan.outputs.record == 'true'"));
 });
