@@ -85,10 +85,14 @@ const nyHour = (hour: number, day = "2026-10-21") => {
 };
 
 let registrations = 0;
+// Recorded here rather than read from the spy: Vitest clears spy call history
+// between tests, and registration happens once in beforeAll.
+const scheduleOptions = new Map<string, unknown>();
 beforeAll(() => {
-  vi.spyOn(cron, "schedule").mockImplementation(((expression: string, run: () => Promise<void>) => {
+  vi.spyOn(cron, "schedule").mockImplementation(((expression: string, run: () => Promise<void>, options?: unknown) => {
     registrations += 1;
     ticks.set(expression, run);
+    scheduleOptions.set(expression, options);
     return { stop: vi.fn() };
   }) as never);
   startScheduler();
@@ -391,7 +395,8 @@ describe("hourly rental catch-up", () => {
   });
 
   it("registers an hourly UTC tick rather than waiting for New York morning", () => {
-    expect(cron.schedule).toHaveBeenCalledWith("35 * * * *", expect.any(Function), { timezone: "UTC" });
+    expect(ticks.get("35 * * * *")).toEqual(expect.any(Function));
+    expect(scheduleOptions.get("35 * * * *")).toEqual({ timezone: "UTC" });
   });
 
   it("retries all company modules on successive hourly ticks", async () => {
@@ -412,8 +417,6 @@ describe("hourly rental catch-up", () => {
     expect(jobs.postDueRental).toHaveBeenCalledTimes(6);
     expect(jobs.postDueRental).toHaveBeenNthCalledWith(1, 17, "ERP", { trigger: "scheduler" });
     expect(jobs.postDueRental).toHaveBeenNthCalledWith(4, 17, "ERP", { trigger: "scheduler" });
-    expect(logger.info).toHaveBeenCalledWith(
-      expect.stringContaining("[RentalAccrual] Billing-date catch-up complete")
-    );
+    expect(logger.info).toHaveBeenCalledWith(expect.stringContaining("[RentalAccrual] Billing-date catch-up complete"));
   });
 });
