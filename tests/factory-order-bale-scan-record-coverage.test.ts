@@ -178,7 +178,12 @@ describe("order bale scan, locked step", () => {
 
       const overload = await scan(w, orderId, `${w.tag}-A2`);
       expect(overload.status).toBe(400);
-      expect(overload.body).toMatchObject({ confirmationRequired: true, confirmationType: "overload" });
+      expect(overload.body).toMatchObject({
+        confirmationRequired: true,
+        confirmationType: "overload",
+        capacity: { consumedQty: 1, requestedQty: 1 },
+        message: "Quantity exceeded (1/1). Scan again to bypass.",
+      });
       expect((await scan(w, orderId, `${w.tag}-A2`, { allowBypassOverload: true })).status).toBe(200);
 
       const offProforma = await scan(w, orderId, `${w.tag}-X`);

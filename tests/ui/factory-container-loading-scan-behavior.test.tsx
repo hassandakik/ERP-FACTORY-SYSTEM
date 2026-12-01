@@ -8,6 +8,7 @@ const harness = vi.hoisted(() => ({
   allowEmptyContainer: false,
   allowedPageKeys: [] as string[],
   orderDetailReady: true,
+  orderDetailQueryFn: undefined as undefined | (() => Promise<unknown>),
   toast: vi.fn(),
   navigate: vi.fn(),
   apiRequest: vi.fn(),
@@ -57,7 +58,7 @@ const capacitySnapshot = {
 };
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey, enabled }: any) => {
+  useQuery: ({ queryKey, enabled, queryFn }: any) => {
     const root = queryKey?.[0];
     if (root === "/api/auth/me")
       return {
@@ -92,8 +93,10 @@ vi.mock("@tanstack/react-query", () => ({
         ],
       };
     }
-    if (root === "/api/factory/customer-orders" && queryKey?.[1] === 77 && queryKey?.length === 2)
+    if (root === "/api/factory/customer-orders" && queryKey?.[1] === 77 && queryKey?.length === 2) {
+      harness.orderDetailQueryFn = queryFn;
       return { data: harness.orderDetailReady ? orderDetail : undefined };
+    }
     if (root === "/api/factory/bale-stock-count") return { data: { A1: 5 } };
     if (root === "/api/factory/customer-orders" && queryKey?.[2] === "bale-removals") {
       return {
@@ -275,6 +278,15 @@ describe("factory container loading scan behavior", () => {
     expect(screen.getByTestId("row-progress-A1")).toHaveTextContent("2");
     expect(screen.getByTestId("row-progress-A1")).toHaveTextContent("1");
     expect(screen.getByTestId("text-stock-A1")).toHaveTextContent("5");
+  });
+
+  it("loads the order with its own id as the continuation source so remaining quantities count sibling loadings", async () => {
+    render(<FactoryContainerLoadingScan />);
+    await waitFor(() => expect(harness.orderDetailQueryFn).toBeTypeOf("function"));
+    await harness.orderDetailQueryFn!();
+    expect(fetch).toHaveBeenCalledWith("/api/factory/customer-orders/77?continuationFromOrderId=77", {
+      credentials: "include",
+    });
   });
 
   it("scans a bale with the exact location payload without browser persistence", async () => {

@@ -43,6 +43,23 @@ describe("Golden Coast route and navigation wiring", () => {
     expect(decision).toEqual({ kind: "redirect", to: "/tracking" });
   });
 
+  it("treats /sp itself and every /sp child as Supplier Partner routes", () => {
+    for (const currentLocation of ["/sp", "/sp/reports", "/sp/setup"]) {
+      expect(
+        resolveAuthenticatedAppRoute({ ...guardInput, currentLocation, companyType: "erp" }).decision,
+        currentLocation
+      ).toEqual({ kind: "redirect", to: "/tracking" });
+      expect(
+        resolveAuthenticatedAppRoute({ ...guardInput, currentLocation, companyType: "supplier_partner" }).decision,
+        currentLocation
+      ).toEqual({ kind: "continue" });
+    }
+    // A path that merely starts with the letters is not the namespace.
+    expect(
+      resolveAuthenticatedAppRoute({ ...guardInput, currentLocation: "/spare-parts", companyType: "erp" }).decision
+    ).not.toEqual({ kind: "redirect", to: "/tracking" });
+  });
+
   it("leaves unknown Supplier Partner routes redirecting to the overview", () => {
     const { decision } = resolveAuthenticatedAppRoute({
       ...guardInput,

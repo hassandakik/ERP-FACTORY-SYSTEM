@@ -116,6 +116,14 @@ describe("ErpRoutes access guard", () => {
     expect(screen.queryByTestId("page-POSPage")).not.toBeInTheDocument();
   });
 
+  it("lands the /sp namespace URL on SP Reports", async () => {
+    const { ErpRoutes } = await import("@/routes/ErpRoutes");
+    const { memory } = mountAt("/sp", <ErpRoutes user={{ role: "Admin" }} />);
+
+    expect(await screen.findByTestId("page-SpReports")).toBeInTheDocument();
+    expect(memory.history.at(-1)).toBe("/sp/reports");
+  });
+
   it("admits an Owner to ERP Analytics when Analytics is granted", async () => {
     const { ErpRoutes } = await import("@/routes/ErpRoutes");
     mountAt("/analytics", <ErpRoutes user={{ role: "Owner" }} />, [
