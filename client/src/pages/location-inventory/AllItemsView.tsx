@@ -12,7 +12,11 @@ import {
 import { SearchField } from "@/components/ui/search-field";
 import { InventoryTable } from "./InventoryTable";
 import type { InventoryItem } from "./locationInventoryTypes";
-import { filterLocationInventoryItems, quantityFilterOptions, type QuantityFilter } from "./locationInventoryQuantityFilter";
+import {
+  filterLocationInventoryItems,
+  quantityFilterOptions,
+  type QuantityFilter,
+} from "./locationInventoryQuantityFilter";
 
 interface AllItemsViewProps {
   showZeroStock: boolean;
@@ -77,8 +81,10 @@ export function AllItemsView({
       <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
         <span className="font-semibold text-foreground">{visibleItems.length}</span> Items
         <span className="text-muted-foreground">·</span>
-        <span className="font-semibold text-foreground font-mono">{Math.floor(totals.quantity).toLocaleString()}</span> BL
-        total
+        <span className="font-semibold text-foreground font-mono">
+          {Math.floor(totals.quantity).toLocaleString()}
+        </span>{" "}
+        BL total
         {canViewCost && (
           <>
             <span className="text-muted-foreground">·</span>
@@ -100,7 +106,11 @@ export function AllItemsView({
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant={quantities.length ? "secondary" : "outline"} data-testid="button-quantity-filter">
+            <Button
+              type="button"
+              variant={quantities.length ? "secondary" : "outline"}
+              data-testid="button-quantity-filter"
+            >
               <Filter className="h-4 w-4" aria-hidden="true" />
               Quantity{quantities.length > 0 ? ` (${quantities.length})` : ""}
             </Button>
@@ -134,6 +144,10 @@ export function AllItemsView({
         <p role="status" className="py-8 text-center text-sm text-muted-foreground">
           Loading inventory...
         </p>
+      ) : quantities.length > 0 && visibleItems.length === 0 ? (
+        <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+          No items match the selected quantities
+        </p>
       ) : (
         <InventoryTable
           filteredStockItems={visibleItems}
@@ -147,7 +161,6 @@ export function AllItemsView({
           itemSearchTerm={itemSearchTerm}
           inventory={inventory}
           selectedGroup={null}
-          emptyMessage={quantities.length > 0 ? "No items match the selected quantities" : undefined}
         />
       )}
     </>

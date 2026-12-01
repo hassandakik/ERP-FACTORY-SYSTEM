@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { InventoryItem } from "./locationInventoryTypes";
-import { filterLocationInventoryItems, quantityFilterOptions, type QuantityFilter } from "./locationInventoryQuantityFilter";
+import {
+  filterLocationInventoryItems,
+  quantityFilterOptions,
+  type QuantityFilter,
+} from "./locationInventoryQuantityFilter";
 
 const quantities = ["-5", "-0.5", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "9.5", "10", "10.5", "100"];
 const items: InventoryItem[] = quantities.map((quantity, index) => ({
