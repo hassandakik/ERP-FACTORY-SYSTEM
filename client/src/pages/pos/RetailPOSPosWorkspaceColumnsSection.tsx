@@ -6,6 +6,7 @@ import { PosSaleGridWrap, PosSaleNotes, PosSalePanel } from "./pos-components/Po
 import { RetailErpPosItemPicker, RetailErpPosSaleGrid } from "./RetailErpPosWorkspace";
 import { RetailLastSaleSummary } from "./RetailPOSPanels";
 import { RetailOrderDiscountControl } from "./RetailOrderDiscountControl";
+import { RetailCheckoutTotals } from "./RetailCheckoutTotals";
 import { money, scanBeep, type CartLine } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
 
@@ -20,7 +21,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   lastScan,
   notes,
   orderDiscount,
-  orderDiscountOpen,
   onRateAdjust,
   printReceipt,
   receiptPaperWidth,
@@ -34,8 +34,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   setCart,
   setLastScan,
   setNotes,
-  setOrderDiscount,
-  setOrderDiscountOpen,
   setReceiptPaperWidth,
   setScanText,
   settings,
@@ -53,7 +51,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   | "lastScan"
   | "notes"
   | "orderDiscount"
-  | "orderDiscountOpen"
   | "printReceipt"
   | "receiptPaperWidth"
   | "requiresApproval"
@@ -66,8 +63,6 @@ export function RetailPOSPosWorkspaceColumnsSection({
   | "setCart"
   | "setLastScan"
   | "setNotes"
-  | "setOrderDiscount"
-  | "setOrderDiscountOpen"
   | "setReceiptPaperWidth"
   | "setScanText"
   | "settings"
@@ -115,43 +110,13 @@ export function RetailPOSPosWorkspaceColumnsSection({
         <div className="mx-3 mb-3 rounded-lg border bg-background p-3" aria-label="Retail checkout">
           <div className="space-y-2 border-t pt-3">
             <RetailOrderDiscountControl
-              value={orderDiscount}
-              open={orderDiscountOpen}
-              onChange={setOrderDiscount}
-              onOpenChange={setOrderDiscountOpen}
+              value={orderDiscount.draft}
+              open={orderDiscount.open}
+              onChange={orderDiscount.setDraft}
+              onOpenChange={orderDiscount.setOpen}
               disabled={saleMutation.isPending}
             />
-            <div className="space-y-1 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span data-testid="cart-list-subtotal">
-                  {money(ladder?.listSubtotal ?? cart.reduce((sum, line) => sum + line.price * line.cartQuantity, 0))}
-                </span>
-              </div>
-              {Boolean(ladder && ladder.discountTotal > 0) && (
-                <>
-                  <div className="flex justify-between text-destructive" data-testid="cart-discount-total">
-                    <span>Discount</span>
-                    <span>-{money(ladder!.discountTotal)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Net</span>
-                    <span>{money(ladder!.subtotal)}</span>
-                  </div>
-                </>
-              )}
-              {settings?.taxEnabled && (
-                <div className="flex justify-between" data-testid="cart-tax">
-                  <span className="text-muted-foreground">
-                    {settings.taxLabel}
-                    {settings.taxRatePercent
-                      ? ` (${settings.taxRatePercent}%${settings.taxInclusive ? ", incl." : ""})`
-                      : ""}
-                  </span>
-                  <span>{money(ladder?.taxAmount ?? 0)}</span>
-                </div>
-              )}
-            </div>
+            <RetailCheckoutTotals cart={cart} ladder={ladder} settings={settings} />
             <div className="flex items-center justify-between border-t pt-2 text-lg font-semibold">
               <span>Total</span>
               <span data-testid="cart-total">{money(total)}</span>

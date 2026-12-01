@@ -5,7 +5,6 @@ import type { RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import { useRetailReceiptPrinter } from "./retailReceipt";
 import { type Location, readJson } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
-import { EMPTY_RETAIL_ORDER_DISCOUNT } from "./retailOrderDiscount";
 
 export function useRetailPOSSetup({
   selectedCompany,
@@ -20,8 +19,7 @@ export function useRetailPOSSetup({
   setLastSale,
   setReturnDialogOpen,
   setCustomer,
-  setOrderDiscount,
-  setOrderDiscountOpen,
+  orderDiscount: { reset: resetOrderDiscount },
   setAdjustLine,
   setApprovalToken,
   scanText,
@@ -39,8 +37,7 @@ export function useRetailPOSSetup({
   | "setLastSale"
   | "setReturnDialogOpen"
   | "setCustomer"
-  | "setOrderDiscount"
-  | "setOrderDiscountOpen"
+  | "orderDiscount"
   | "setAdjustLine"
   | "setApprovalToken"
   | "scanText"
@@ -48,17 +45,7 @@ export function useRetailPOSSetup({
   const scanInputRef = useRef<HTMLInputElement | null>(null);
   const saleAttemptRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
-  const locationsQuery = useQuery({
-    queryKey: ["retail-pos-locations", selectedCompany?.id],
-    queryFn: () => readJson<Location[]>("/api/locations"),
-    enabled: selectedCompany?.companyType === "retail",
-  });
-  const paymentAccountsQuery = useQuery<RetailPaymentAccounts>({
-    queryKey: ["retail-payment-accounts", selectedCompany?.id],
-    queryFn: () => readJson<RetailPaymentAccounts>("/api/pos/retail/payment-accounts"),
-    enabled: selectedCompany?.companyType === "retail",
-  });
-  const paymentAccounts = paymentAccountsQuery.data;
+  const { locationsQuery, paymentAccounts } = useRetailPOSAccountQueries(selectedCompany);
   const isPosRole = selectedCompany?.role === "POS";
   const assignedLocationId = selectedCompany?.assignedLocationId ?? null;
   const locations = (locationsQuery.data ?? [])
@@ -94,8 +81,7 @@ export function useRetailPOSSetup({
     setLastSale(null);
     setReturnDialogOpen(false);
     setCustomer(null);
-    setOrderDiscount(EMPTY_RETAIL_ORDER_DISCOUNT);
-    setOrderDiscountOpen(false);
+    resetOrderDiscount();
     setAdjustLine(null);
     setApprovalToken(null);
   }, [
@@ -110,8 +96,7 @@ export function useRetailPOSSetup({
     setReturnDialogOpen,
     setSettlementAccount,
     setCustomer,
-    setOrderDiscount,
-    setOrderDiscountOpen,
+    resetOrderDiscount,
     setAdjustLine,
     setApprovalToken,
   ]);
@@ -139,4 +124,19 @@ export function useRetailPOSSetup({
     setReceiptPaperWidth,
     focusScan,
   };
+}
+
+/** The POS locations and the cash/bank accounts a retail sale can settle to. */
+function useRetailPOSAccountQueries(selectedCompany: ReturnType<typeof useRetailPOSLocalState>["selectedCompany"]) {
+  const locationsQuery = useQuery({
+    queryKey: ["retail-pos-locations", selectedCompany?.id],
+    queryFn: () => readJson<Location[]>("/api/locations"),
+    enabled: selectedCompany?.companyType === "retail",
+  });
+  const paymentAccountsQuery = useQuery<RetailPaymentAccounts>({
+    queryKey: ["retail-payment-accounts", selectedCompany?.id],
+    queryFn: () => readJson<RetailPaymentAccounts>("/api/pos/retail/payment-accounts"),
+    enabled: selectedCompany?.companyType === "retail",
+  });
+  return { locationsQuery, paymentAccounts: paymentAccountsQuery.data };
 }

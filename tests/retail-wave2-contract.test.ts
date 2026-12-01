@@ -228,14 +228,18 @@ describe("Retail Wave 2 — client UI", () => {
     expect(catalog).toContain("inStockOnly=true");
     expect(workspace).toContain("<RetailOrderDiscountControl");
     expect(control).toContain("retail-order-discount-toggle");
-    expect(catalog).toContain("order: orderDiscountPayload");
-    expect(catalog).toContain("fetchRetailCartPreview(checkoutItems, orderDiscountPayload, selectedLocation?.id)");
-    expect(sale).toContain("orderDiscount: orderDiscountPayload ?? undefined");
-    expect(sale).toContain("orderDiscount: orderDiscountPayload,");
+    // The pricing preview, manager approval and sale all receive the same discount payload.
+    expect(catalog).toContain("order: orderDiscount.payload");
+    expect(catalog).toContain("fetchRetailCartPreview(checkoutItems, orderDiscount.payload, selectedLocation?.id)");
+    expect(sale).toContain("orderDiscount: orderDiscount.payload ?? undefined");
+    expect(sale).toContain("orderDiscount: orderDiscount.payload,");
     expect(sale).toContain("const payments = [payment]");
-    expect(state).toContain("orderDiscountReady &&");
-    expect(sale).toContain("setOrderDiscount(EMPTY_RETAIL_ORDER_DISCOUNT)");
-    expect(setup).toContain("setOrderDiscount(EMPTY_RETAIL_ORDER_DISCOUNT)");
+    // An incomplete discount blocks Complete Sale; a finished sale or a new location clears it.
+    expect(state).toContain("discountReady: orderDiscount.ready");
+    expect(read("client/src/pages/pos/retailSaleReadiness.ts")).toContain("input.discountReady &&");
+    expect(sale).toContain("orderDiscount.reset()");
+    expect(setup).toContain("resetOrderDiscount()");
+    expect(read("client/src/pages/pos/useRetailOrderDiscount.ts")).toContain("setDraft(EMPTY_RETAIL_ORDER_DISCOUNT)");
   });
 
   it("keeps manager credentials out of the offline queue", () => {

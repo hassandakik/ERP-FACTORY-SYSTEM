@@ -6,14 +6,7 @@ import { invalidateSalesReportQueries } from "@/lib/salesReportBandwidthClient";
 import { useRetailBarcodeScanner } from "./useRetailBarcodeScanner";
 import { type CartRequestLine, fetchRetailCartPreview } from "./retailWave2Api";
 import type { RetailCartPreview } from "./retailWave2Types";
-import { isRetailOrderDiscountReady, retailOrderDiscountPayload } from "./retailOrderDiscount";
-import {
-  lookupRetailBarcode,
-  readJson,
-  type RetailPosItem,
-  scanBeep,
-  type ScanOutcome,
-} from "./retailPosTypes";
+import { lookupRetailBarcode, readJson, type RetailPosItem, scanBeep, type ScanOutcome } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 
@@ -67,19 +60,17 @@ export function useRetailPOSCatalog({
     [cart]
   );
 
-  const orderDiscountPayload = retailOrderDiscountPayload(orderDiscount);
-  const orderDiscountReady = isRetailOrderDiscountReady(orderDiscount);
   const previewSignature = JSON.stringify({
     companyId: selectedCompany?.id ?? null,
     locationId: selectedLocation?.id ?? null,
     items: checkoutItems,
-    order: orderDiscountPayload,
+    order: orderDiscount.payload,
   });
 
   /** Authoritative Subtotal → Discount → Tax → Total ladder and the approval policy. */
   const previewQuery = useQuery({
     queryKey: ["retail-cart-preview", previewSignature],
-    queryFn: () => fetchRetailCartPreview(checkoutItems, orderDiscountPayload, selectedLocation?.id),
+    queryFn: () => fetchRetailCartPreview(checkoutItems, orderDiscount.payload, selectedLocation?.id),
     enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id) && cart.length > 0,
     staleTime: 30_000,
   });
@@ -90,25 +81,7 @@ export function useRetailPOSCatalog({
     setApprovalToken(null);
   }, [previewSignature, setApprovalToken]);
 
-  const refreshRetailPos = async () => {
-    invalidateSalesReportQueries();
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["/api/financial/sales"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-pos-sales"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-shift-summary"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-shift-ledger-balance"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-current-shift"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-pos-customer-balance"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-accounting-customer-history", selectedCompany?.id] }),
-      queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] }),
-      queryClient.invalidateQueries({ queryKey: ["/api/customers"] }),
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] }),
-    ]);
-  };
+  const refreshRetailPos = () => refreshRetailPosQueries(selectedCompany?.id);
 
   // Do not infer zero stock from a missing search result: the catalog is paginated.
   // For variants in the returned page, keep the cart's available quantity current.
@@ -131,13 +104,18 @@ export function useRetailPOSCatalog({
   const scanScope = useRef<object | null>(null);
   useLayoutEffect(() => {
     scanScope.current = {};
-    return () => { scanScope.current = null; };
+    return () => {
+      scanScope.current = null;
+    };
   }, [selectedCompany?.id, selectedLocation?.id]);
 
-  const addItem = useCallback((item: RetailPosItem, quantity = 1): ScanOutcome => {
-    const available = itemsQuery.data?.find((entry) => entry.variantId === item.variantId) ?? item;
-    return addCartItem(available, quantity);
-  }, [itemsQuery.data, addCartItem]);
+  const addItem = useCallback(
+    (item: RetailPosItem, quantity = 1): ScanOutcome => {
+      const available = itemsQuery.data?.find((entry) => entry.variantId === item.variantId) ?? item;
+      return addCartItem(available, quantity);
+    },
+    [itemsQuery.data, addCartItem]
+  );
 
   const scanBarcode = useCallback(
     async (rawBarcode: string) => {
@@ -174,8 +152,6 @@ export function useRetailPOSCatalog({
   return {
     itemsQuery,
     checkoutItems,
-    orderDiscountPayload,
-    orderDiscountReady,
     previewSignature,
     previewQuery,
     preview,
@@ -183,4 +159,25 @@ export function useRetailPOSCatalog({
     addItem,
     scanBarcode,
   };
+}
+
+/** After a sale or return, refresh stock, sales, shift, customer and account views. */
+async function refreshRetailPosQueries(companyId: number | undefined) {
+  invalidateSalesReportQueries();
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["/api/financial/sales"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-pos-sales"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-product"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-shift-summary"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-shift-ledger-balance"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-current-shift"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-pos-customer-balance"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-accounting-customer-history", companyId] }),
+    queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", companyId] }),
+    queryClient.invalidateQueries({ queryKey: ["/api/customers"] }),
+    queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] }),
+  ]);
 }
