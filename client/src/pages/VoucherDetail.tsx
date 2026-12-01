@@ -72,7 +72,7 @@ export default function VoucherDetail() {
           meta={
             <>
               <Badge
-                className={`${voucherTypeColors[data?.voucherType || ""] || "bg-primary"} border-transparent text-white`}
+                className={`${voucherTypeColors[data?.voucherType || ""] ? `${voucherTypeColors[data?.voucherType || ""]} text-white` : "bg-primary text-primary-foreground"} border-transparent`}
                 data-testid="badge-voucher-type"
               >
                 {data?.voucherType || "Voucher"}
