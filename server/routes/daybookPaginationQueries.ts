@@ -88,6 +88,29 @@ function pushSearchCondition(voucherConditions: string[], search: string, values
   );
 }
 
+function pushVoucherTypeCondition(voucherConditions: string[], voucherType: string, values: unknown[]): void {
+  if (!voucherType || voucherType === "all") return;
+  if (voucherType === "Stock Transfer" || voucherType === "StockTransfer") {
+    voucherConditions.push("v.voucher_type IN ('Stock Transfer', 'StockTransfer', 'Transfer')");
+  } else voucherConditions.push(`v.voucher_type = ${placeholder(values.push(voucherType))}`);
+}
+
+function pushStatusCondition(voucherConditions: string[], statusFilter: string): void {
+  if (statusFilter === "active") voucherConditions.push("v.optional = false");
+  else if (statusFilter === "optional") voucherConditions.push("v.optional = true");
+}
+
+function pushAmountConditions(voucherConditions: string[], minAmount: number, maxAmount: number, values: unknown[]) {
+  if (Number.isFinite(minAmount))
+    voucherConditions.push(`v.total_amount::numeric >= ${placeholder(values.push(minAmount))}`);
+  if (Number.isFinite(maxAmount))
+    voucherConditions.push(`v.total_amount::numeric <= ${placeholder(values.push(maxAmount))}`);
+}
+
+function queryAmount(value: unknown): number {
+  return parseMoneyInput(String(value ?? ""))?.toNumber() ?? NaN;
+}
+
 /** Type, status, search and amount filters from the query string; every value is bound. */
 export function applyDaybookRequestFilters(
   req: Request,
@@ -95,25 +118,14 @@ export function applyDaybookRequestFilters(
   values: unknown[]
 ): DaybookRequestFilters {
   const voucherType = queryText(req.query.voucherType);
-  if (voucherType && voucherType !== "all") {
-    if (voucherType === "Stock Transfer" || voucherType === "StockTransfer") {
-      voucherConditions.push("v.voucher_type IN ('Stock Transfer', 'StockTransfer', 'Transfer')");
-    } else voucherConditions.push(`v.voucher_type = ${placeholder(values.push(voucherType))}`);
-  }
-
+  pushVoucherTypeCondition(voucherConditions, voucherType, values);
   const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";
-  if (statusFilter === "active") voucherConditions.push("v.optional = false");
-  else if (statusFilter === "optional") voucherConditions.push("v.optional = true");
-
+  pushStatusCondition(voucherConditions, statusFilter);
   const search = queryText(req.query.search);
   if (search) pushSearchCondition(voucherConditions, search, values);
-
-  const minAmount = parseMoneyInput(String(req.query.minAmount ?? ""))?.toNumber() ?? NaN;
-  const maxAmount = parseMoneyInput(String(req.query.maxAmount ?? ""))?.toNumber() ?? NaN;
-  if (Number.isFinite(minAmount))
-    voucherConditions.push(`v.total_amount::numeric >= ${placeholder(values.push(minAmount))}`);
-  if (Number.isFinite(maxAmount))
-    voucherConditions.push(`v.total_amount::numeric <= ${placeholder(values.push(maxAmount))}`);
+  const minAmount = queryAmount(req.query.minAmount);
+  const maxAmount = queryAmount(req.query.maxAmount);
+  pushAmountConditions(voucherConditions, minAmount, maxAmount, values);
   return { voucherType, statusFilter, search, minAmount, maxAmount };
 }
 

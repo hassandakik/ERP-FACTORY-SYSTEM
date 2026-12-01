@@ -3667,11 +3667,11 @@
         {
           "expression": "baseCtes",
           "source": "server/routes/daybookPaginationRoutes.ts:52-58 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte, receiptCte); template at server/routes/daybookPaginationRoutesSql.ts (reviewed in its own entry): literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
-          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text (server/routes/daybookPaginationQueries.ts:54-155); offloadConditions are literals (server/routes/daybookPaginationQueries.ts:72-74); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
+          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text (server/routes/daybookPaginationQueries.ts:54-165); offloadConditions are literals (server/routes/daybookPaginationQueries.ts:72-74); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
         },
         {
           "expression": "limit",
-          "source": "server/routes/daybookPaginationQueries.ts:183 limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE)) with MAX_PAGE_SIZE = 250 (server/routes/daybookPaginationRoutesHelpers.ts:6)",
+          "source": "server/routes/daybookPaginationQueries.ts:195 limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE)) with MAX_PAGE_SIZE = 250 (server/routes/daybookPaginationRoutesHelpers.ts:6)",
           "validation": "parsePositiveInt (server/lib/listPagination.ts:17-19) returns Number.parseInt result only if finite and >0, else default; Math.min caps at 250, so limit is a positive integer 1..250"
         }
       ],
@@ -6955,12 +6955,12 @@
         {
           "expression": "baseCtes",
           "source": "server/routes/daybookPaginationRoutes.ts:52-58 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte, receiptCte); template at server/routes/daybookPaginationRoutesSql.ts (reviewed in its own entry): literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
-          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text (server/routes/daybookPaginationQueries.ts:54-155); offloadConditions are literals (server/routes/daybookPaginationQueries.ts:72-74); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
+          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text (server/routes/daybookPaginationQueries.ts:54-165); offloadConditions are literals (server/routes/daybookPaginationQueries.ts:72-74); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
         },
         {
           "expression": "limit",
-          "source": "server/routes/daybookPaginationQueries.ts:239 limit from parsePagination() (server/routes/daybookPaginationRoutesHelpers.ts:19-31: Math.min(250, parsePositiveInt(...)) at :24); the scanner attributes it to this text through the chunk query's `query` binding in the same file",
-          "validation": "In this query limit is bound via limitParam = placeholder(values.push(limit)) (server/routes/daybookPaginationQueries.ts:240); only $n placeholders appear in LIMIT/OFFSET"
+          "source": "server/routes/daybookPaginationQueries.ts:251 limit from parsePagination() (server/routes/daybookPaginationRoutesHelpers.ts:19-31: Math.min(250, parsePositiveInt(...)) at :24); the scanner attributes it to this text through the chunk query's `query` binding in the same file",
+          "validation": "In this query limit is bound via limitParam = placeholder(values.push(limit)) (server/routes/daybookPaginationQueries.ts:252); only $n placeholders appear in LIMIT/OFFSET"
         }
       ],
       "reason": "The page query text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary) and placeholder()-generated $n text for limit/offset; no request value is interpolated."
