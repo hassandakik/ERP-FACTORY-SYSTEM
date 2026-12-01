@@ -1,3 +1,4 @@
+import { AnalyticsNetPositionReconciliation } from "./AnalyticsNetPositionReconciliation";
 import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,6 +15,10 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
     loadingPeriodExpenses,
     periodExpensesError,
     renderNetProfitAccountsList,
+    appMode,
+    selectedCompany,
+    plStartDate,
+    plEndDate,
   } = analytics;
 
   if (!["expenses", "direct-expenses", "indirect-expenses"].includes(activeSection)) return null;
@@ -31,6 +36,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
   const report = periodExpenses ? selectExpensePeriodReport(periodExpenses, activeSection) : undefined;
 
   return (
+    <div className="space-y-4">
     <Card className="p-6">
       <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
         <div className="flex items-center gap-3">
@@ -100,5 +106,14 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
         </div>
       )}
     </Card>
+    {isAll && appMode !== "factory" && selectedCompany?.companyType === "erp" && report && !periodExpensesError && (
+      <AnalyticsNetPositionReconciliation
+        companyId={selectedCompany.id}
+        startDate={plStartDate || null}
+        endDate={plEndDate || null}
+        analyticsOperatingExpenses={report.operatingTotal}
+      />
+    )}
+    </div>
   );
 }
