@@ -20,6 +20,9 @@ import { voucherBookedOnSql } from "../services/accounting/balances/partyLineRul
 import { notFiscalClosingVoucherSql } from "../services/accounting/balances/periodReportRules";
 import { MoneyDecimal, toMoney } from "../lib/money";
 import { readStockMixingPeriod } from "./stats/stockMixingPeriod";
+import { readErpInventoryCostBasis } from "./stats/erpInventoryCostBasis";
+import { readJnahPendingSupplierOpening } from "./stats/jnahPendingSupplierOpening";
+import { getCompanyBusinessDate } from "../lib/dateUtils";
 import { getInventoryCutover } from "../services/accounting/perpetualInventory/cutover";
 
 type BreakdownAccount = { id: number; code: string | null; name: string };
@@ -161,7 +164,25 @@ function drillDownHandler(
         if (company?.companyType === "erp" && (!cutover || (endDate && endDate < cutover.effectiveFrom))) {
           res.setHeader("Cache-Control", "private, no-store");
           const stockMixing = await readStockMixingPeriod(companyId, startDate, endDate);
-          return res.json({ accounts, total, stockMixing });
+          // These are live all-time management adjustments, never ledger postings.
+          // A historical period cannot use today's closing stock or supplier opening.
+          const allTime = !startDate && !endDate;
+          const [costBasis, pendingSupplier] = allTime
+            ? await Promise.all([
+                readErpInventoryCostBasis(companyId, getCompanyBusinessDate("Asia/Beirut")),
+                readJnahPendingSupplierOpening(companyId),
+              ])
+            : [null, null] as const;
+          return res.json({
+            accounts,
+            total,
+            stockMixing,
+            ...(costBasis ? {
+              inventoryCostBasisExpense: costBasis.inventoryCostBasisDifference == null
+                ? null : -costBasis.inventoryCostBasisDifference,
+            } : {}),
+            ...(pendingSupplier != null ? { pendingSupplierSettlementExpense: -pendingSupplier } : {}),
+          });
         }
       }
       const result = { accounts, total };
