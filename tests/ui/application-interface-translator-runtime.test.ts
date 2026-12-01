@@ -46,6 +46,7 @@ describe("application interface translator runtime behavior", () => {
     surface.innerHTML = `
       <button data-stock-name>Sales</button>
       <button data-account-name>Reports</button>
+      <button data-account-code>Sales</button>
       <button data-article-code>Checkout</button>
       <button data-voucher-number>Print Receipt</button>
       <button data-business-value>Dashboard</button>
@@ -55,6 +56,7 @@ describe("application interface translator runtime behavior", () => {
     translateInterfaceTree(surface, "fr");
     expect(surface.querySelector("[data-stock-name]")?.textContent).toBe("Sales");
     expect(surface.querySelector("[data-account-name]")?.textContent).toBe("Reports");
+    expect(surface.querySelector("[data-account-code]")?.textContent).toBe("Sales");
     expect(surface.querySelector("[data-article-code]")?.textContent).toBe("Checkout");
     expect(surface.querySelector("[data-voucher-number]")?.textContent).toBe("Print Receipt");
     expect(surface.querySelector("[data-business-value]")?.textContent).toBe("Dashboard");
