@@ -220,9 +220,21 @@ async function expectRefusedBeforeWrite(
   } catch (error) {
     caught = error;
   }
-  await tx.execute(sql`ROLLBACK TO SAVEPOINT refused_posting`);
   expect(caught, "the service posted an unbalanced voucher").toBeInstanceOf(Error);
   expect((caught as Error).message).toMatch(message);
+  // Count before the rollback: the rollback would also remove a voucher the
+  // service wrote before throwing. A database error leaves the transaction
+  // aborted, so the count cannot run; the database refused the write itself.
+  let countAfterRefusal: number | null = null;
+  try {
+    countAfterRefusal = await voucherCount(tx, companyId);
+  } catch (error) {
+    expect(String((error as Error).message)).toMatch(/current transaction is aborted/);
+  }
+  await tx.execute(sql`ROLLBACK TO SAVEPOINT refused_posting`);
+  if (countAfterRefusal !== null) {
+    expect(countAfterRefusal, "the service wrote a voucher before refusing it").toBe(before);
+  }
   expect(await voucherCount(tx, companyId)).toBe(before);
 }
 
