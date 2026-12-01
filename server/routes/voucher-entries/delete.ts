@@ -1,3 +1,4 @@
+import { assertStandalonePurchaseVoucherDeletionTx } from "../../services/accounting/purchaseVoucherDeletionGuard";
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import { phase9PlanBatchApproved, readFactoryEdgeConfiguration } from "../../edge/edgeRuntimePolicy.mjs";
@@ -61,6 +62,7 @@ export {
 export async function deleteVoucherTx(tx: DbTransaction, input: DeleteVoucherInput): Promise<void> {
   const { companyId, voucher, occurredAt } = input;
   const id = voucher.id;
+  await assertStandalonePurchaseVoucherDeletionTx(tx, companyId, voucher);
   if (isRetailReversibleVoucher(voucher)) {
     await deleteRetailSystemVoucherTx(tx, companyId, id, input.retirementActor ?? {
       userId: input.actor.userId ?? "unknown", username: input.actor.username ?? "unknown",
