@@ -35,14 +35,35 @@ function SleighArtwork() {
         <path d="M384 53v8m-4-4h8" stroke="#f4dfba" strokeWidth="1.6" />
       </g>
       {/* The leading pair fly to the left, joined by warm gold reins. */}
-      <path d="M102 51Q165 58 221 56M45 48Q125 65 221 58" stroke="#eccd8d" strokeWidth="1.6" fill="none" opacity="0.83" />
-      {[{ x: 17, y: 25, scale: 0.85 }, { x: 99, y: 19, scale: 0.91 }].map((deer) => (
+      <path
+        d="M102 51Q165 58 221 56M45 48Q125 65 221 58"
+        stroke="#eccd8d"
+        strokeWidth="1.6"
+        fill="none"
+        opacity="0.83"
+      />
+      {[
+        { x: 17, y: 25, scale: 0.85 },
+        { x: 99, y: 19, scale: 0.91 },
+      ].map((deer) => (
         <g key={deer.x} transform={`translate(${deer.x} ${deer.y}) scale(${deer.scale}) translate(90 0) scale(-1 1)`}>
           <path d="M44 28Q52 14 69 16Q80 20 76 28" fill="none" stroke="#9d6442" strokeWidth="9" strokeLinecap="round" />
           <ellipse cx="39" cy="36" rx="25" ry="12" fill="#bb8055" />
-          <path d="M22 41L11 65M48 43L55 66M52 32L67 55M26 30L20 12" fill="none" stroke="#91603e" strokeWidth="5" strokeLinecap="round" />
+          <path
+            d="M22 41L11 65M48 43L55 66M52 32L67 55M26 30L20 12"
+            fill="none"
+            stroke="#91603e"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
           <path d="M6 65l9 3m38-2 9 2m4-13 8 2M15 13l6 3" stroke="#5b3d36" strokeWidth="3.5" strokeLinecap="round" />
-          <path d="M71 19L78 -1M73 12L64 -2M76 6L89 -3M62 18L61 0" stroke="#b77d50" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+          <path
+            d="M71 19L78 -1M73 12L64 -2M76 6L89 -3M62 18L61 0"
+            stroke="#b77d50"
+            strokeWidth="3.4"
+            fill="none"
+            strokeLinecap="round"
+          />
           <ellipse cx="76" cy="24" rx="11" ry="8" fill="#c58d60" />
           <circle cx="80" cy="22" r="1.8" fill="#332324" />
           <circle cx="86" cy="28" r="3.5" fill="#ee615c" />
@@ -50,18 +71,40 @@ function SleighArtwork() {
         </g>
       ))}
       {/* A curved sleigh runner and warm wooden undercarriage. */}
-      <path d="M223 75Q267 83 324 76Q341 75 343 67" fill="none" stroke="#bb8e42" strokeWidth="6" strokeLinecap="round" />
-      <path d="M219 73Q265 81 325 73Q341 72 343 64" fill="none" stroke="url(#christmas-sleigh-gold)" strokeWidth="3.5" strokeLinecap="round" />
+      <path
+        d="M223 75Q267 83 324 76Q341 75 343 67"
+        fill="none"
+        stroke="#bb8e42"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M219 73Q265 81 325 73Q341 72 343 64"
+        fill="none"
+        stroke="url(#christmas-sleigh-gold)"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+      />
       <path d="M232 68V75M315 65V73" stroke="#d7a552" strokeWidth="5" strokeLinecap="round" />
       {/* The sleigh body has a high curved front, thin gold piping and gifts. */}
-      <path d="M220 48Q235 59 246 56L299 52Q316 52 320 35L329 33Q337 59 323 67Q305 76 249 70Q225 68 220 48Z" fill="url(#christmas-sleigh-red)" stroke="#e9bb7b" strokeWidth="2.8" />
+      <path
+        d="M220 48Q235 59 246 56L299 52Q316 52 320 35L329 33Q337 59 323 67Q305 76 249 70Q225 68 220 48Z"
+        fill="url(#christmas-sleigh-red)"
+        stroke="#e9bb7b"
+        strokeWidth="2.8"
+      />
       <path d="M230 52Q252 63 299 59" fill="none" stroke="#ffe6bd" strokeWidth="2.2" opacity="0.87" />
       <rect x="301" y="40" width="16" height="14" rx="2" fill="#2e9d77" />
       <path d="M309 40v14m-8-7h16" stroke="#f6d896" strokeWidth="2.4" />
       <rect x="222" y="32" width="22" height="21" rx="2" fill="#339e86" />
       <path d="M232 32v21m-10-11h22" stroke="#ffe5a4" strokeWidth="3" />
       {/* Santa's coat, face, beard and signature stocking cap. */}
-      <path d="M256 31Q259 21 279 20Q293 22 296 38L302 54Q278 62 255 50Z" fill="#d33845" stroke="#8a1a29" strokeWidth="2.3" />
+      <path
+        d="M256 31Q259 21 279 20Q293 22 296 38L302 54Q278 62 255 50Z"
+        fill="#d33845"
+        stroke="#8a1a29"
+        strokeWidth="2.3"
+      />
       <path d="M257 47Q276 54 300 49" fill="none" stroke="#f9f1e6" strokeWidth="5.5" />
       <path d="M281 27v26" stroke="#f9f0df" strokeWidth="5" />
       <rect x="278" y="39" width="7" height="8" rx="1.5" fill="#d7ad53" />
@@ -96,12 +139,12 @@ export function ChristmasSleighFlyover({ enabled }: { enabled: boolean }) {
       return;
     }
     const findHeader = () => {
-      const next = Array.from(document.querySelectorAll<HTMLElement>(TOP_BAR_SELECTOR))
-        .find((candidate) => {
+      const next =
+        Array.from(document.querySelectorAll<HTMLElement>(TOP_BAR_SELECTOR)).find((candidate) => {
           const bounds = candidate.getBoundingClientRect();
           return bounds.width > 120 && bounds.height > 24;
         }) ?? null;
-      setHeader((previous) => previous === next ? previous : next);
+      setHeader((previous) => (previous === next ? previous : next));
     };
     findHeader();
     const check = window.setInterval(findHeader, 1500);
@@ -117,11 +160,13 @@ export function ChristmasSleighFlyover({ enabled }: { enabled: boolean }) {
     const measure = () => {
       const bounds = header.getBoundingClientRect();
       setHeaderRect((previous) =>
-        previous && Math.abs(previous.right - bounds.right) < 0.5 &&
+        previous &&
+        Math.abs(previous.right - bounds.right) < 0.5 &&
         Math.abs(previous.top - bounds.top) < 0.5 &&
         Math.abs(previous.width - bounds.width) < 0.5 &&
         Math.abs(previous.height - bounds.height) < 0.5
-          ? previous : bounds
+          ? previous
+          : bounds
       );
     };
     measure();
@@ -208,14 +253,16 @@ export function ChristmasSleighFlyover({ enabled }: { enabled: boolean }) {
       className="christmas-sleigh-flight"
       data-testid="christmas-sleigh-flyover"
       aria-hidden="true"
-      style={{
-        left: `${headerRect.right + 12}px`,
-        top: `${headerRect.top + headerRect.height / 2}px`,
-        "--santa-flight-distance": `${Math.max(headerRect.width, 300) + 400}px`,
-      } as CSSProperties}
+      style={
+        {
+          left: `${headerRect.right + 12}px`,
+          top: `${headerRect.top + headerRect.height / 2}px`,
+          "--santa-flight-distance": `${Math.max(headerRect.width, 300) + 400}px`,
+        } as CSSProperties
+      }
     >
       <SleighArtwork />
     </div>,
-    document.body,
+    document.body
   );
 }
