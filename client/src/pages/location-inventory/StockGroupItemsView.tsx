@@ -7,6 +7,7 @@ import type { AuthMe } from "@shared/apiTypes";
 import { SearchField } from "@/components/ui/search-field";
 
 interface StockGroupItemsViewProps {
+  stockQueryEnabled?: boolean;
   selectedGroup: StockGroupSummary;
   posUser?: AuthMe;
   canViewCost: boolean;
@@ -29,6 +30,7 @@ interface StockGroupItemsViewProps {
 }
 
 export function StockGroupItemsView({
+  stockQueryEnabled = false,
   selectedGroup,
   posUser,
   canViewCost,
@@ -177,6 +179,7 @@ export function StockGroupItemsView({
       </div>
 
       <InventoryTable
+        stockQueryEnabled={stockQueryEnabled}
         filteredStockItems={filteredStockItems}
         showMovement={showMovement}
         openingInventoryMap={openingInventoryMap}
