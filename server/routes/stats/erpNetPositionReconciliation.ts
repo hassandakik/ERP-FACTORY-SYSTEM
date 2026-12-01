@@ -1,3 +1,4 @@
+import { readJnahPendingSupplierOpening } from "./jnahPendingSupplierOpening";
 import { stockMixingCtes } from "./stockMixingPeriod";
 import { readErpInventoryCostBasis } from "./erpInventoryCostBasis";
 import { sql } from "drizzle-orm";
@@ -52,8 +53,12 @@ export async function readErpNetPositionReconciliation(
   const costBasis = isLive && periodicInventory
     ? await readErpInventoryCostBasis(companyId, asOf)
     : { inventoryCostBasisDifference: null, inventoryQuantityMismatchCount: null };
+  const unpostedSupplierOpeningDifference = isLive && periodicInventory
+    ? await readJnahPendingSupplierOpening(companyId)
+    : null;
   return {
     ...costBasis,
+    unpostedSupplierOpeningDifference,
     periodicInventory,
     salesRevenue: roundCents(row.revenue),
     salesCost: roundCents(row.cost),
