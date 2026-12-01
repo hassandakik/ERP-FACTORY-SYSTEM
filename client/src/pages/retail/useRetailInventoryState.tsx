@@ -1,40 +1,26 @@
 // Extracted from ./RetailInventory.tsx to keep that module under the source-size cap.
-import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import {
-  visibleVariants,
-  variantQuantity,
-  type RetailCatalogFilters,
-  type RetailVariantAction,
-} from "./RetailCatalogList";
-import { RetailLabelPrintDialog, type RetailLabelRequestItem } from "./retailLabels";
+import type { RetailCatalogFilters } from "./RetailCatalogList";
+import { RetailLabelPrintDialog } from "./retailLabels";
 import { catalogQueryString, navigationQueryString } from "./retailCatalogQuery";
-import {
-  deleteVariantWithSupplierCredit,
-  refreshRetailCatalog,
-  RetailLabelSelectionBar,
-} from "./retailInventoryActions";
-import { confirmAction } from "@/components/ConfirmHost";
-import { appendReceiptFilters, EMPTY_RECEIPT_FILTERS } from "./RetailReceiptFilterFields";
+import { RetailLabelSelectionBar } from "./retailInventoryActions";
+import { createRetailLabelSelection } from "./retailInventoryLabelSelection";
+import { createRetailRecordActions } from "./retailInventoryRecordActions";
+import { appendReceiptFilters } from "./RetailReceiptFilterFields";
 import { useRetailInventoryFacets } from "./useRetailInventoryFacets";
+import { useRetailInventoryViewState } from "./useRetailInventoryViewState";
 import {
-  DEFAULT_RETAIL_STOCK_STATUS,
   type Brand,
   getJson,
   type Location,
   type RetailCatalogFacets,
   type RetailCatalogNavigation,
   type RetailCatalogPage,
-  type RetailCatalogSort,
-  type RetailPhotoStatus,
-  type RetailPriceStatus,
   type RetailProduct,
-  type RetailVariant,
 } from "./retailInventoryTypes";
 
 export function useRetailInventoryState() {
@@ -43,91 +29,13 @@ export function useRetailInventoryState() {
   // View Only and Create Only roles cannot edit, archive or import into existing products.
   const recordChanges = useExistingRecordChangeAccess();
   const [detailMatch, detailParams] = useRoute("/retail/products/:id");
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [supplierImportOpen, setSupplierImportOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<RetailProduct | null>(null);
-  const [viewAll, setViewAll] = useState(true);
-  const [sort, setSort] = useState<RetailCatalogSort>("newest");
-  const [photoStatus, setPhotoStatus] = useState<RetailPhotoStatus>("all");
-  const [priceStatus, setPriceStatus] = useState<RetailPriceStatus>("all");
-  const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
-  const [search, setSearch] = useState("");
-  const [color, setColor] = useState("");
-  const [size, setSize] = useState("");
-  const [locationId, setLocationId] = useState("");
-  const [categoryKey, setCategoryKey] = useState<string | null>(null);
-  const [expandedBrandKey, setExpandedBrandKey] = useState<string | null>(null);
-  const [stockStatus, setStockStatus] = useState<string>(DEFAULT_RETAIL_STOCK_STATUS);
-  const [page, setPage] = useState(1);
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [showArchived, setShowArchived] = useState(false);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [labelItems, setLabelItems] = useState<RetailLabelRequestItem[]>([]);
-  const [labelOpen, setLabelOpen] = useState(false);
-  const deletingVariants = useRef(new Set<number>());
-  const selectionCache = useRef(new Map<number, RetailLabelRequestItem>());
-  const selectionLoad = useRef<AbortController | null>(null);
-  const [bulkSelecting, setBulkSelecting] = useState(false);
-  const { toast } = useToast();
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [search]);
-
-  // One stable key for "any catalog filter changed"; JSON keeps null and "" distinct.
-  const filterKey = JSON.stringify([
-    debouncedSearch,
-    color,
-    size,
-    categoryKey,
-    expandedBrandKey,
-    locationId,
-    stockStatus,
-    showArchived,
-    viewAll,
-    photoStatus,
-    priceStatus,
-    sort,
-    receiptFilters,
-  ]);
-  useEffect(() => {
-    setPage(1);
-  }, [filterKey]);
-
   const retailEnabled = selectedCompany?.companyType === "retail";
   const companyKey = selectedCompany?.id ?? 0;
-  useEffect(() => {
-    setLocationId("");
-    setViewAll(true);
-    setSort("newest");
-    setSearch("");
-    setDebouncedSearch("");
-    setColor("");
-    setSize("");
-    setStockStatus(DEFAULT_RETAIL_STOCK_STATUS);
-    setShowArchived(false);
-    setPage(1);
-    setEditorOpen(false);
-    setEditingProduct(null);
-    setSupplierImportOpen(false);
-    setPhotoStatus("all");
-    setPriceStatus("all");
-    setReceiptFilters(EMPTY_RECEIPT_FILTERS);
-    setLabelOpen(false);
-    setLabelItems([]);
-    setCategoryKey(null);
-    setExpandedBrandKey(null);
-    setSelected(new Set());
-  }, [companyKey]);
-  // Filters and company changes invalidate selections, but page changes do not.
-  useEffect(() => {
-    setSelected(new Set());
-    selectionCache.current.clear();
-    selectionLoad.current?.abort();
-    selectionLoad.current = null;
-    setBulkSelecting(false);
-    return () => selectionLoad.current?.abort();
-  }, [companyKey, search, filterKey]);
+  const view = useRetailInventoryViewState(companyKey);
+  const { search, debouncedSearch, color, size, locationId, categoryKey, expandedBrandKey, stockStatus } = view;
+  const { showArchived, viewAll, photoStatus, priceStatus, sort, receiptFilters, page, selected } = view;
+  const { setLocationId, setExpandedBrandKey, setCategoryKey, setColor, setSize, setPage } = view;
+  const { toast } = useToast();
   const { data: brands = [] } = useQuery<Brand[]>({
     queryKey: ["retail-brands", companyKey],
     queryFn: () => getJson("/api/retail/brands"),
@@ -230,199 +138,47 @@ export function useRetailInventoryState() {
     priceStatus,
     search: debouncedSearch,
   };
-  const knownVariants = new Map<number, { product: RetailProduct; variant: RetailVariant }>();
-  for (const product of [...products, ...(detailProduct ? [detailProduct] : [])]) {
-    for (const variant of product.variants) knownVariants.set(variant.id, { product, variant });
-  }
-  const labelItemFor = (product: RetailProduct, variant: RetailVariant): RetailLabelRequestItem => ({
-    variantId: variant.id,
-    title: [product.brand.name, product.category, variant.color, variant.size].filter(Boolean).join(" · "),
-    barcode: variant.barcode,
-    stockQuantity: variantQuantity(variant, detailMatch ? "" : locationId),
+  const { labelItemFor, ...labelActions } = createRetailLabelSelection({
+    products,
+    detailProduct,
+    detailMatch,
+    locationId,
+    catalogFilters,
+    catalogPending,
+    catalogParams,
+    state: view,
+    toast,
   });
-  const reprintProductLabels = (product: RetailProduct) => {
-    if (catalogPending) return;
-    const matches = visibleVariants(product, catalogFilters);
-    if (!matches.length || matches.length > 500) {
-      toast({
-        title: matches.length ? "Narrow the filters to 500 variants or fewer" : "No matching barcode variants",
-        variant: "destructive",
-      });
-      return;
-    }
-    setLabelItems(matches.map((variant) => labelItemFor(product, variant)));
-    setLabelOpen(true);
-  };
-  const cancelSelectionLoad = () => {
-    selectionLoad.current?.abort();
-    selectionLoad.current = null;
-    setBulkSelecting(false);
-  };
-  const toggleVariants = (variantIds: number[], select: boolean) => {
-    cancelSelectionLoad();
-    const next = new Set(selected);
-    for (const id of variantIds) {
-      if (select) {
-        if (knownVariants.has(id)) next.add(id);
-      } else next.delete(id);
-    }
-    if (next.size > 500) {
-      toast({ title: "Select up to 500 barcode variants per print job", variant: "destructive" });
-      return;
-    }
-    for (const id of variantIds) {
-      const entry = knownVariants.get(id);
-      if (select && entry) selectionCache.current.set(id, labelItemFor(entry.product, entry.variant));
-      else if (!select) selectionCache.current.delete(id);
-    }
-    setSelected(next);
-  };
-  const toggleVariant = (variantId: number) => toggleVariants([variantId], !selected.has(variantId));
-  const selectAllMatching = async () => {
-    if (catalogPending || selectionLoad.current) return;
-    const controller = new AbortController();
-    selectionLoad.current = controller;
-    setBulkSelecting(true);
-    try {
-      const params = new URLSearchParams(catalogParams);
-      const matches = new Map<number, RetailLabelRequestItem>();
-      let totalPages = 1;
-      for (let index = 1; index <= totalPages; index += 1) {
-        params.set("page", String(index));
-        const result = await getJson<RetailCatalogPage>(`/api/retail/products-page?${params}`, controller.signal);
-        if (controller.signal.aborted) return;
-        if (index === 1) totalPages = result.totalPages;
-        if (result.page !== index || result.totalPages !== totalPages) {
-          throw new Error("Inventory changed during selection. Please try again.");
-        }
-        for (const product of result.items) {
-          for (const variant of visibleVariants(product, catalogFilters)) {
-            matches.set(variant.id, labelItemFor(product, variant));
-          }
-          if (matches.size > 500)
-            throw new Error("More than 500 variants match. Narrow the filters or select smaller batches.");
-        }
-      }
-      if (controller.signal.aborted) return;
-      selectionCache.current = matches;
-      setSelected(new Set(matches.keys()));
-      if (!matches.size) toast({ title: "No matching barcode variants" });
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        toast({
-          title: "Could not select all barcodes",
-          description: (error as Error).message,
-          variant: "destructive",
-        });
-      }
-    } finally {
-      if (selectionLoad.current === controller) {
-        selectionLoad.current = null;
-        setBulkSelecting(false);
-      }
-    }
-  };
-  const openEditor = (product: RetailProduct) => {
-    if (!recordChanges.allowed) return;
-    setEditingProduct(product);
-    setEditorOpen(true);
-  };
-  const refreshCatalog = refreshRetailCatalog;
-  const setProductActive = async (product: RetailProduct, active: boolean) => {
-    if (!recordChanges.allowed) return;
-    if (!active && !(await confirmAction({ title: `Archive ${product.name}? Its sales and stock history are kept.` })))
-      return;
-    try {
-      await apiRequest("PATCH", `/api/retail/products/${product.id}/active`, { active });
-      await refreshCatalog();
-      toast({ title: active ? "Style restored" : "Style archived" });
-    } catch (error) {
-      toast({ title: "Could not update style", description: (error as Error).message, variant: "destructive" });
-    }
-  };
-  const handleVariantAction = async (action: RetailVariantAction, product: RetailProduct, variant: RetailVariant) => {
-    if (action === "print") {
-      setLabelItems([labelItemFor(product, variant)]);
-      setLabelOpen(true);
-    } else if (action === "delete") {
-      if (!recordChanges.allowed || !["Admin", "Owner", "Developer"].includes(selectedCompany?.role ?? "")) return;
-      if (deletingVariants.current.has(variant.id)) return;
-      deletingVariants.current.add(variant.id);
-      try {
-        const deleted = await deleteVariantWithSupplierCredit(product, variant);
-        if (!deleted) return;
-        selectionCache.current.delete(variant.id);
-        setSelected((previous) => {
-          const next = new Set(previous);
-          next.delete(variant.id);
-          return next;
-        });
-        await refreshCatalog();
-        await queryClient.invalidateQueries();
-        toast({
-          title: "Item deleted",
-          description: "Supplier balance reduced by " + deleted.credit + " · Original invoice #" + deleted.voucherId,
-        });
-      } catch (error) {
-        toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
-      } finally {
-        deletingVariants.current.delete(variant.id);
-      }
-    } else {
-      if (!recordChanges.allowed) return;
-      const active = action === "restore";
-      try {
-        await apiRequest("PATCH", `/api/retail/variants/${variant.id}/active`, { active });
-        await refreshCatalog();
-        toast({
-          title: active ? "Variant restored" : "Variant archived",
-          description: `${variant.color} / ${variant.size}`,
-        });
-      } catch (error) {
-        toast({ title: "Could not update variant", description: (error as Error).message, variant: "destructive" });
-      }
-    }
-  };
-
-  const printSelected = () => {
-    const items = [...selected].map((id) => {
-      const entry = knownVariants.get(id);
-      return entry ? labelItemFor(entry.product, entry.variant) : selectionCache.current.get(id);
-    });
-    if (items.some((item) => !item)) {
-      toast({ title: "Selection changed. Please select the barcodes again.", variant: "destructive" });
-      return;
-    }
-    setLabelItems(items.filter((item): item is RetailLabelRequestItem => Boolean(item)));
-    setLabelOpen(true);
-  };
-  const clearSelection = () => {
-    cancelSelectionLoad();
-    selectionCache.current.clear();
-    setSelected(new Set());
-  };
+  const { reprintProductLabels, toggleVariants, toggleVariant, selectAllMatching } = labelActions;
+  const { openEditor, setProductActive, handleVariantAction } = createRetailRecordActions({
+    recordChanges,
+    companyRole: selectedCompany?.role,
+    state: view,
+    labelItemFor,
+    toast,
+  });
   const bulkBar = (
     <RetailLabelSelectionBar
       count={selected.size}
-      printDisabled={bulkSelecting || search.trim() !== debouncedSearch}
-      onClear={clearSelection}
-      onPrint={printSelected}
+      printDisabled={view.bulkSelecting || search.trim() !== debouncedSearch}
+      onClear={labelActions.clearSelection}
+      onPrint={labelActions.printSelected}
     />
   );
 
   const actionDialogs = (
     <>
-      <RetailLabelPrintDialog open={labelOpen} onOpenChange={setLabelOpen} items={labelItems} />
+      <RetailLabelPrintDialog open={view.labelOpen} onOpenChange={view.setLabelOpen} items={view.labelItems} />
     </>
   );
   return {
     actionDialogs,
     companyKey,
     receiptFilters,
-    setReceiptFilters,
+    setReceiptFilters: view.setReceiptFilters,
     brands,
     bulkBar,
-    bulkSelecting,
+    bulkSelecting: view.bulkSelecting,
     catalogFailed,
     catalogFilters,
     catalogPage,
@@ -435,15 +191,15 @@ export function useRetailInventoryState() {
     refreshInventory,
     reprintProductLabels,
     sort,
-    setSort,
+    setSort: view.setSort,
     categoryKey,
     color,
     colors,
     detailFailed,
     detailMatch,
     detailProduct,
-    editingProduct,
-    editorOpen,
+    editingProduct: view.editingProduct,
+    editorOpen: view.editorOpen,
     expandedBrandKey,
     handleVariantAction,
     isLoading,
@@ -467,27 +223,27 @@ export function useRetailInventoryState() {
     selectedLocation,
     setCategoryKey,
     setColor,
-    setEditingProduct,
-    setEditorOpen,
+    setEditingProduct: view.setEditingProduct,
+    setEditorOpen: view.setEditorOpen,
     setExpandedBrandKey,
     setLocationId: changeLocation,
     setPage,
-    setPhotoStatus,
+    setPhotoStatus: view.setPhotoStatus,
     priceStatus,
-    setPriceStatus,
+    setPriceStatus: view.setPriceStatus,
     setProductActive,
-    setSearch,
-    setSelected,
-    setShowArchived,
+    setSearch: view.setSearch,
+    setSelected: view.setSelected,
+    setShowArchived: view.setShowArchived,
     setSize,
-    setStockStatus,
-    setSupplierImportOpen,
-    setViewAll,
+    setStockStatus: view.setStockStatus,
+    setSupplierImportOpen: view.setSupplierImportOpen,
+    setViewAll: view.setViewAll,
     showArchived,
     size,
     sizes,
     stockStatus,
-    supplierImportOpen,
+    supplierImportOpen: view.supplierImportOpen,
     toggleVariant,
     toggleVariants,
     viewAll,

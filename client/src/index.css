@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/foundation/index-theme-tokens.css";
+@import "./styles/foundation/index-elevate-utilities.css";
 @import "./styles/foundation/index-utilities.css";
 @import "./styles/foundation/index-color-variables.css";
 @import "./styles/foundation/index-base-and-print.css";

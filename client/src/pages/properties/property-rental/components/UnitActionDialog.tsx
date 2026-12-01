@@ -4,24 +4,20 @@
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { LoadingState } from "@/components/ui/page-state";
-import { Plus, DollarSign, FileEdit, Send, XCircle, UserCog } from "lucide-react";
-import type { CashAccount, Contract, LedgerRow, Payment, Unit } from "../types";
+import { Plus, DollarSign, UserCog } from "lucide-react";
+import type { CashAccount, Unit } from "../types";
 import { useApiBase } from "../shared";
 import { useCompany } from "@/contexts/CompanyContext";
 import { VacantUnitInfoForm } from "./VacantUnitInfoForm";
 import { StartContractForm } from "./StartContractForm";
 import { PaymentForm } from "./PaymentForm";
-import { ModifyRentForm } from "./ModifyRentForm";
-import { GuaranteeForm } from "./GuaranteeForm";
-import { EndContractForm } from "./EndContractForm";
-import { EditInfoForm } from "./EditInfoForm";
 import { LedgerView } from "./LedgerView";
 import { RentalUnitDocuments } from "./RentalUnitDocuments";
+import { UnitContractActionTabs, type UnitActionDetail } from "./UnitContractActionTabs";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
 export // ──────────────────────────────────────────────────────────
@@ -55,16 +51,7 @@ function UnitActionDialog({
   const detailApiBase = unit.isInternalLeaseProjection ? referenceBase : apiBase;
   const canReadSourceDetail =
     !unit.isInternalLeaseProjection || (unit.sourceCompanyId === selectedCompany?.id && Boolean(unit.sourceModule));
-  const { data: detail, isLoading } = useQuery<{
-    unit: Unit;
-    contract: Contract | null;
-    ledger: LedgerRow[];
-    postedPayments: Payment[];
-    scheduledPayments: Payment[];
-    guaranteePayments: Payment[];
-    pastContracts: Contract[];
-    isShared?: boolean;
-  }>({
+  const { data: detail, isLoading } = useQuery<UnitActionDetail>({
     queryKey: [detailApiBase + "/units", unit.id, "detail", selectedCompany?.id],
     enabled: canReadSourceDetail,
     queryFn: async () => {
@@ -195,123 +182,21 @@ function UnitActionDialog({
             </TabsContent>
           </Tabs>
         ) : (
-          <Tabs defaultValue={contractTabDefault} className="w-full">
-            <div className="erp-mobile-scroll-tabs pb-1">
-              <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Rental unit actions">
-                {showPaymentTab && (
-                  <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
-                    <DollarSign className="h-4 w-4 mr-1" />
-                    Payment
-                  </TabsTrigger>
-                )}
-                <TabsTrigger value="ledger" data-testid={`tab-${testIdPrefix}-ledger`}>
-                  Statement
-                </TabsTrigger>
-                <TabsTrigger
-                  value="edit"
-                  disabled={!recordChanges.allowed}
-                  title={recordChangeReason}
-                  data-testid={`tab-${testIdPrefix}-edit`}
-                >
-                  <UserCog className="h-4 w-4 mr-1" />
-                  Edit Info
-                </TabsTrigger>
-                <TabsTrigger
-                  value="modify"
-                  disabled={!recordChanges.allowed}
-                  title={recordChangeReason}
-                  data-testid={`tab-${testIdPrefix}-modify`}
-                >
-                  <FileEdit className="h-4 w-4 mr-1" />
-                  Modify Rent
-                </TabsTrigger>
-                <TabsTrigger
-                  value="guarantee"
-                  disabled={!recordChanges.allowed}
-                  title={recordChangeReason}
-                  data-testid={`tab-${testIdPrefix}-guarantee`}
-                >
-                  <Send className="h-4 w-4 mr-1" />
-                  Guarantee
-                </TabsTrigger>
-                <TabsTrigger
-                  value="end"
-                  disabled={!recordChanges.allowed}
-                  title={recordChangeReason}
-                  data-testid={`tab-${testIdPrefix}-end`}
-                >
-                  <XCircle className="h-4 w-4 mr-1" />
-                  End Contract
-                </TabsTrigger>
-                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
-                  Documents
-                </TabsTrigger>
-              </TabsList>
-            </div>
-            {showPaymentTab && (
-              <TabsContent value="payment">
-                <PaymentForm
-                  contract={contract}
-                  cashAccounts={cashAccounts}
-                  testIdPrefix={testIdPrefix}
-                  unitId={unit.id}
-                  ledger={detail?.ledger}
-                />
-              </TabsContent>
-            )}
-            <TabsContent value="ledger">
-              <LedgerView
-                ledger={detail?.ledger ?? []}
-                postedPayments={detail?.postedPayments ?? []}
-                scheduledPayments={detail?.scheduledPayments ?? []}
-                guaranteePayments={detail?.guaranteePayments ?? []}
-                contract={contract}
-                unitId={unit.id}
-                readOnly={!recordChanges.allowed}
-                onNoteUpdated={() =>
-                  queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unit.id, "detail"] })
-                }
-              />
-            </TabsContent>
-            <TabsContent value="documents">
-              <RentalUnitDocuments
-                key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
-                apiBase={apiBase}
-                unitId={unit.id}
-                companyId={selectedCompany?.id}
-              />
-            </TabsContent>
-            <TabsContent value="edit">
-              <EditInfoForm
-                contract={contract}
-                testIdPrefix={testIdPrefix}
-                unitId={unit.id}
-                unit={unit}
-                unitType={unitType}
-              />
-            </TabsContent>
-            <TabsContent value="modify">
-              <ModifyRentForm contract={contract} testIdPrefix={testIdPrefix} unitId={unit.id} />
-            </TabsContent>
-            <TabsContent value="guarantee">
-              <GuaranteeForm
-                contract={contract}
-                cashAccounts={cashAccounts}
-                testIdPrefix={testIdPrefix}
-                unitId={unit.id}
-                payments={detail?.postedPayments ?? []}
-              />
-            </TabsContent>
-            <TabsContent value="end">
-              <EndContractForm
-                contract={contract}
-                cashAccounts={cashAccounts}
-                testIdPrefix={testIdPrefix}
-                onClose={onClose}
-                unitId={unit.id}
-              />
-            </TabsContent>
-          </Tabs>
+          <UnitContractActionTabs
+            unit={unit}
+            contract={contract}
+            detail={detail}
+            cashAccounts={cashAccounts}
+            onClose={onClose}
+            unitType={unitType}
+            testIdPrefix={testIdPrefix}
+            apiBase={apiBase}
+            companyId={selectedCompany?.id}
+            showPaymentTab={showPaymentTab}
+            contractTabDefault={contractTabDefault}
+            recordChangesAllowed={recordChanges.allowed}
+            recordChangeReason={recordChangeReason}
+          />
         )}
       </DialogContent>
     </Dialog>
