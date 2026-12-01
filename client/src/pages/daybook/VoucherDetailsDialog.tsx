@@ -17,7 +17,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import type { ViewVoucherEntry } from "./types";
 import type { VoucherDetailsDialogProps } from "./voucherdetailsdialog/types";
 import { createEntryNameResolver } from "./voucherdetailsdialog/utils";
 import { PurchaseVoucherEntries } from "./voucherdetailsdialog/PurchaseVoucherEntries";
@@ -28,53 +27,9 @@ import { LedgerVoucherEntries } from "./voucherdetailsdialog/LedgerVoucherEntrie
 import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHistory";
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
 import { VoucherDetailsDialogFooter } from "./VoucherDetailsDialogFooter";
+import { projectGcOwnerWithdrawalForDisplay } from "./voucherGcOwnerWithdrawalDisplay";
 
 const PROFIT_FILTERS = ["all", "gain", "loss", "even"] as const;
-const GC_OWNER_WITHDRAWAL_CLEARING_NAME = "gc owner withdrawal clearing";
-const GC_SALES_CASH_NAME = "gc sales cash";
-
-function normalizedAccountName(value: unknown): string {
-  return String(value ?? "")
-    .trim()
-    .toLowerCase();
-}
-
-function projectGcOwnerWithdrawalForDisplay(entries: ViewVoucherEntry[], entryBalances: Record<number, string>) {
-  const isOwnerWithdrawal = entries.some(
-    (entry) => normalizedAccountName(entry?.accountName) === GC_OWNER_WITHDRAWAL_CLEARING_NAME
-  );
-  if (!isOwnerWithdrawal) return { entries, entryBalances };
-
-  const projectedEntries = entries.flatMap((entry) => {
-    const accountName = normalizedAccountName(entry?.accountName);
-    if (accountName === GC_OWNER_WITHDRAWAL_CLEARING_NAME) return [];
-
-    if (
-      accountName === GC_SALES_CASH_NAME &&
-      parseFloat(entry?.debitAmount || "0") > 0 &&
-      parseFloat(entry?.creditAmount || "0") === 0
-    ) {
-      return [
-        {
-          ...entry,
-          debitAmount: "0",
-          creditAmount: entry.debitAmount,
-        },
-      ];
-    }
-
-    return [entry];
-  });
-
-  const projectedBalances = { ...entryBalances };
-  for (const entry of projectedEntries) {
-    if (normalizedAccountName(entry?.accountName) !== GC_SALES_CASH_NAME) continue;
-    const raw = Number(projectedBalances[entry.id]);
-    if (Number.isFinite(raw)) projectedBalances[entry.id] = String(Math.abs(raw));
-  }
-
-  return { entries: projectedEntries, entryBalances: projectedBalances };
-}
 
 export function VoucherDetailsDialog({
   open,
@@ -132,7 +87,8 @@ export function VoucherDetailsDialog({
 
   const retailSaleId = company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
   const isRetailSale = retailSaleId !== null && !!company;
-  const retailPurchaseId = company?.companyType === "retail" && user?.role !== "POS" ? retailPurchaseIdFromVoucher(selectedVoucher) : null;
+  const retailPurchaseId =
+    company?.companyType === "retail" && user?.role !== "POS" ? retailPurchaseIdFromVoucher(selectedVoucher) : null;
   const isPOSUser = !user || user?.role === "POS";
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
@@ -198,8 +154,12 @@ export function VoucherDetailsDialog({
             )}
 
             {open && company && retailPurchaseId !== null && (
-              <RetailSupplierReceiptDetails key={`${company.id}:${retailPurchaseId}`} companyId={company.id}
-                receiptId={retailPurchaseId} voucherId={selectedVoucher.id} />
+              <RetailSupplierReceiptDetails
+                key={`${company.id}:${retailPurchaseId}`}
+                companyId={company.id}
+                receiptId={retailPurchaseId}
+                voucherId={selectedVoucher.id}
+              />
             )}
             <div className="space-y-4">
               <div className="flex items-center justify-between">

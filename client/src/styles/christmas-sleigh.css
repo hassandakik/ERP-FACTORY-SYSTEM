@@ -16,7 +16,7 @@
   isolation: isolate;
   opacity: 0;
   will-change: transform, opacity;
-  filter: drop-shadow(0 2px 4px rgb(20 25 41 / 0.24)) drop-shadow(0 0 9px rgb(255 218 150 / 0.27));
+  filter: drop-shadow(0 2px 4px var(--christmas-141929-a240)) drop-shadow(0 0 9px var(--christmas-ffda96-a270));
   animation: christmas-sleigh-sweep 11s linear both;
 }
 .christmas-sleigh-flight svg {
@@ -77,13 +77,13 @@ html[data-seasonal-camera-active="true"] .christmas-sleigh-flight {
   height: 32px;
   opacity: 0.8;
   background:
-    radial-gradient(circle at 5% 44%, #fff5c0 0 2px, transparent 3px),
-    radial-gradient(circle at 22% 14%, #ffe6a2 0 1.5px, transparent 3px),
-    radial-gradient(circle at 41% 70%, #f8cc64 0 1.4px, transparent 2.6px),
-    radial-gradient(circle at 58% 31%, #ffe2a0 0 1.7px, transparent 3px),
-    radial-gradient(circle at 78% 57%, #ffd179 0 1px, transparent 2px),
-    linear-gradient(100deg, rgb(255 216 129 / 0.35), transparent 75%);
-  filter: drop-shadow(0 0 6px #e9ba66);
+    radial-gradient(circle at 5% 44%, var(--christmas-fff5c0) 0 2px, transparent 3px),
+    radial-gradient(circle at 22% 14%, var(--christmas-ffe6a2) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 41% 70%, var(--christmas-f8cc64) 0 1.4px, transparent 2.6px),
+    radial-gradient(circle at 58% 31%, var(--christmas-ffe2a0) 0 1.7px, transparent 3px),
+    radial-gradient(circle at 78% 57%, var(--christmas-ffd179) 0 1px, transparent 2px),
+    linear-gradient(100deg, var(--christmas-ffd881-a350), transparent 75%);
+  filter: drop-shadow(0 0 6px var(--christmas-e9ba66));
   animation: christmas-stardust-glint 1.9s ease-in-out infinite alternate;
 }
 .christmas-sleigh-flight::after {
@@ -94,11 +94,11 @@ html[data-seasonal-camera-active="true"] .christmas-sleigh-flight {
 @keyframes christmas-stardust-glint {
   from {
     opacity: 0.42;
-    filter: drop-shadow(0 0 2px #d9a452);
+    filter: drop-shadow(0 0 2px var(--christmas-d9a452));
   }
   to {
     opacity: 0.91;
-    filter: drop-shadow(0 0 7px #ffe4a1);
+    filter: drop-shadow(0 0 7px var(--christmas-ffe4a1));
   }
 }
 html[data-christmas-intensity="subtle"] .christmas-sleigh-flight::before,
@@ -108,7 +108,7 @@ html[data-christmas-intensity="subtle"] .christmas-sleigh-flight::after {
 html[data-christmas-intensity="full"] .christmas-sleigh-flight::before,
 html[data-christmas-intensity="full"] .christmas-sleigh-flight::after {
   opacity: 1;
-  filter: drop-shadow(0 0 10px #ffe5a0);
+  filter: drop-shadow(0 0 10px var(--christmas-ffe5a0));
 }
 @media print, (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
   .christmas-sleigh-flight::before,

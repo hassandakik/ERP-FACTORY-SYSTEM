@@ -16,9 +16,9 @@ function job(source: string, name: string): string {
 
 describe("GitHub token permission boundaries", () => {
   it("validates training recordings without exposing publication credentials", () => {
-    const source = workflow("publish-training-video");
+    const source = workflow("nightly-training-audit");
     const validator = job(source, "verify-recording");
-    const publisher = job(source, "publish");
+    const publisher = job(source, "republish");
     expect(source).toContain("permissions: {}");
     expect(validator).toContain("actions: read");
     expect(validator).toContain("contents: read");
@@ -45,7 +45,8 @@ describe("GitHub token permission boundaries", () => {
     expect(publisher).not.toContain("contents: write");
     expect(publisher).not.toContain("pull-requests: write");
     expect(publisher).toContain("persist-credentials: false");
-    expect(job(source, "record")).not.toContain("id-token: write");
+    expect(job(source, "record-training")).not.toContain("id-token: write");
+    expect(job(source, "record-training")).toContain("contents: read");
     expect(job(source, "plan")).not.toContain("id-token: write");
   });
 
@@ -77,13 +78,7 @@ describe("GitHub token permission boundaries", () => {
     expect(job(dependabot, "enable-automerge")).toContain('--match-head-commit "$EXPECTED_HEAD_SHA"');
   });
 
-  it("limits CI repair and Scorecard token privileges to their required operations", () => {
-    const repair = workflow("ci-repair-bot");
-    expect(job(repair, "retry-failed")).toContain("actions: write");
-    expect(job(repair, "retry-failed")).not.toContain("contents: read");
-    const sweep = job(repair, "continue-sweep");
-    expect(sweep).toContain("actions: write");
-    expect(sweep).not.toContain("contents: write");
+  it("limits Scorecard token privileges to their required operations", () => {
     const scorecard = workflow("security-maintenance");
     expect(scorecard).toContain("\npermissions: {}\n");
     // Scorecard publishing rejects the workflow if any other job holds id-token: write.

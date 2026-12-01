@@ -22,6 +22,7 @@ import { canUseAdminSearch, type ShellUser } from "./shellUser";
 import { ErpAccessBoundary } from "./ErpAccessBoundary";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import "@/styles/mobile/erp-mobile-operations.css";
+import "@/styles/palette/shell.css";
 import "@/styles/erp-unified-theme.css";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";

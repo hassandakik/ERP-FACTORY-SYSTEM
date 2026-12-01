@@ -13,6 +13,7 @@ import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useRef, useState } from "react";
 import type { OrderDetail } from "./types";
+import { useFactoryInvoiceDetailLookups } from "./useFactoryInvoiceDetailLookups";
 
 export function useFactoryInvoiceDetailState() {
   const { selectedCompany } = useCompany();
@@ -189,51 +190,10 @@ export function useFactoryInvoiceDetailState() {
   const { data: me } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
   const isDeveloper = me?.role === "Developer";
 
-  type ProformaPriceLine = { articleCode: string; pricePerBale: string };
-  type ProformaSummary = { id: number; name: string; lineCount: number; lines?: ProformaPriceLine[] };
-
-  const { data: proformas = [] } = useQuery<ProformaSummary[]>({
-    queryKey: companyQueryKey("/api/factory/customer-proformas", selectedCompany?.id, order?.customerId, "summary"),
-    queryFn: async () => {
-      if (!order?.customerId) return [];
-      const res = await fetch(`/api/factory/customer-proformas?customerId=${order.customerId}&profile=summary`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch proformas");
-      return res.json();
-    },
-    enabled: !!order?.customerId && showProformaDialog && Boolean(selectedCompany?.id),
-    staleTime: 5 * 60_000,
-  });
-
-  const { data: selectedProforma } = useQuery<ProformaSummary>({
-    queryKey: companyQueryKey("/api/factory/customer-proformas", selectedCompany?.id, selectedProformaId, "detail"),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/customer-proformas/${selectedProformaId}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error(res.statusText || String(res.status));
-      return res.json();
-    },
-    enabled: showProformaDialog && !!selectedProformaId && Boolean(selectedCompany?.id),
-    staleTime: 60_000,
-  });
-
-  interface DispatchBatchSummary {
-    batch: { id: number; batchNumber: string; batchDate: string; status: string; currency: string };
-    customerName: string | null;
-    proforma: { id: number; name: string } | null;
-    rides: { id: number; rideNumber: number; status: string; baleCount: number | string; totalWeightKg: string }[];
-    totals: { totalBales: number; totalWeightKg: string; grandTotal: string };
-  }
-  const { data: dispatchBatch } = useQuery<DispatchBatchSummary>({
-    queryKey: companyQueryKey("/api/factory/dispatch-batches", selectedCompany?.id, order?.dispatchBatchId),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/dispatch-batches/${order!.dispatchBatchId}`, { credentials: "include" });
-      if (!res.ok) return null;
-      return res.json();
-    },
-    enabled: !!order?.dispatchBatchId && Boolean(selectedCompany?.id),
+  const { proformas, selectedProforma, dispatchBatch } = useFactoryInvoiceDetailLookups({
+    order,
+    showProformaDialog,
+    selectedProformaId,
   });
 
   const accessReady = myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true;

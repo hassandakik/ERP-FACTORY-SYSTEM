@@ -7,7 +7,6 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import type { FactoryMyAccess } from "@shared/apiTypes";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
@@ -22,6 +21,7 @@ import type {
   SortField,
 } from "./factorylocationinventory/types";
 import { useFactoryLocationReprint } from "./factorylocationinventory/useFactoryLocationReprint";
+import { useFactoryLocationInventoryViewQueries } from "./useFactoryLocationInventoryViewQueries";
 
 const useView = scopedHistoryViewState("factory-location");
 
@@ -125,82 +125,20 @@ export function useFactoryLocationInventoryViewState() {
 
   const handlePrint = useReactToPrint({ contentRef: printRef });
 
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
-
-  const { data: factorySettingsData } = useQuery<{ hideSellingPrice?: boolean; hideAvgCost?: boolean }>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/settings", { credentials: "include" });
-      return res.ok ? res.json() : {};
-    },
-  });
-  // Do not apply permission data from a different selected company.
-  const scopedAccess = myAccess?.companyId === selectedCompany?.id ? myAccess : undefined;
-  const perUserHidden = scopedAccess?.hiddenCostFields ?? [];
-  const noCostAccess = !scopedAccess || !scopedAccess.hasFactoryAccess || scopedAccess.hideAllCosts;
-  const hideSellingPrice =
-    noCostAccess ||
-    !!factorySettingsData?.hideSellingPrice ||
-    perUserHidden.includes("inventory_sell_price") ||
-    perUserHidden.includes("inventory_sell_value") ||
-    perUserHidden.includes("hide_export_selling_price");
-  const hideAvgCost =
-    noCostAccess ||
-    !!factorySettingsData?.hideAvgCost ||
-    perUserHidden.includes("inventory_avg_rate") ||
-    perUserHidden.includes("inventory_total_value") ||
-    perUserHidden.includes("hide_export_cost_price");
-
-  const { data: inventoryData = [], isLoading: inventoryLoading } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}`, selectedCompany?.id),
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/location-inventory/${selectedLocation!.id}`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Failed to fetch factory inventory");
-      return response.json();
-    },
-    enabled: !!selectedLocation && Boolean(selectedCompany?.id),
-  });
-
-  const { data: availableInventoryData = [], isLoading: availableLoading } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey(
-      `/api/factory/location-inventory/${selectedLocation?.id ?? "none"}/available`,
-      selectedCompany?.id
-    ),
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/location-inventory/${selectedLocation!.id}/available`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Failed to fetch available inventory");
-      return response.json();
-    },
-    enabled: !!selectedLocation && proformaMode && Boolean(selectedCompany?.id),
-  });
-
-  const { data: catalogBaleProducts = [] } = useQuery<
-    Array<{
-      id: number;
-      articleCode: string | null;
-      name: string;
-      nameAr: string | null;
-      sellingPrice: string | null;
-      productionPrice: string | null;
-      categoryId: number | null;
-      active: boolean;
-    }>
-  >({
-    queryKey: companyQueryKey("/api/factory/bale-products", selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/bale-products", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch bale products catalog");
-      return res.json();
-    },
-    enabled: Boolean(selectedCompany?.id) && (proformaMode || showZeroStock),
+  const {
+    myAccess,
+    hideSellingPrice,
+    hideAvgCost,
+    inventoryData,
+    inventoryLoading,
+    availableInventoryData,
+    availableLoading,
+    catalogBaleProducts,
+  } = useFactoryLocationInventoryViewQueries({
+    companyId: selectedCompany?.id,
+    selectedLocation,
+    proformaMode,
+    showZeroStock,
   });
   return {
     colors,

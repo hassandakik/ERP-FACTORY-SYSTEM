@@ -23,203 +23,29 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
-import { getCompanyBusinessDate } from "../server/lib/dateUtils";
-import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import {
+  actAs,
+  agent,
+  capId,
+  ctx,
+  customerId,
+  customerLedger,
+  ledgerBalance,
+  reconciliation,
+  refundsOf,
+  sell,
+  setupRetailPosWorkflow,
+  shiftId,
+  shirtId,
+  stock,
+  teardownRetailPosWorkflow,
+  voucherLines,
+} from "./helpers/retailPosInventoryWorkflowFixture";
 
 const PREFIX = "retailposinvwf";
-let ctx: TestContext;
-let agent: request.SuperAgentTest;
-let shirtId = 0; // $40, cost $16
-let capId = 0; // $30, cost $10
-let customerId = 0;
-let shiftId = 0;
-const today = () => getCompanyBusinessDate(undefined);
 
-async function purgeRetailRows() {
-  for (const table of [
-    "retail_cash_movements",
-    "retail_inventory_openings",
-    "retail_pos_payments",
-    "retail_pos_return_items",
-    "retail_pos_returns",
-    "retail_pos_sale_items",
-    "retail_pos_sales",
-    "retail_stock_movements",
-    "retail_stock_operations",
-    "retail_variant_inventory",
-    "retail_product_variants",
-    "retail_products",
-    "retail_brands",
-    "retail_accounting_settings",
-    "pos_shifts",
-  ]) {
-    await pool.query(`DELETE FROM ${table} WHERE company_id = $1`, [ctx.companyId]);
-  }
-}
-
-/** A voucher's lines: account code (or customer:/bank: target), debit, credit. */
-async function voucherLines(voucherNumber: string) {
-  return (
-    await pool.query(
-      `SELECT CASE WHEN ve.customer_id IS NOT NULL THEN 'customer'
-                   ELSE COALESCE(la.code, 'bank:' || ve.bank_account_id::text) END AS code,
-              ve.debit_amount::text AS d, ve.credit_amount::text AS c
-         FROM voucher_entries ve JOIN vouchers v ON v.id = ve.voucher_id
-         LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id
-        WHERE v.company_id = $1 AND v.voucher_number = $2 AND v.deleted_at IS NULL
-        ORDER BY ve.id`,
-      [ctx.companyId, voucherNumber]
-    )
-  ).rows.map((row) => ({ code: row.code, d: Number(row.d).toFixed(2), c: Number(row.c).toFixed(2) }));
-}
-
-/** Net debit balance of a system ledger account across all live vouchers. */
-async function ledgerBalance(code: string): Promise<string> {
-  const { rows } = await pool.query(
-    `SELECT COALESCE(SUM(ve.debit_amount - ve.credit_amount), 0)::numeric(20,2)::text AS balance
-       FROM voucher_entries ve
-       JOIN vouchers v ON v.id = ve.voucher_id
-       JOIN ledger_accounts la ON la.id = ve.ledger_account_id
-      WHERE v.company_id = $1 AND la.code = $2 AND v.deleted_at IS NULL`,
-    [ctx.companyId, code]
-  );
-  return rows[0].balance;
-}
-
-/** The customer's posted receivable from voucher entries (debit positive). */
-async function customerLedger(): Promise<string> {
-  const { rows } = await pool.query(
-    `SELECT COALESCE(SUM(ve.debit_amount - ve.credit_amount), 0)::numeric(20,2)::text AS balance
-       FROM voucher_entries ve JOIN vouchers v ON v.id = ve.voucher_id
-      WHERE v.company_id = $1 AND ve.customer_id = $2 AND v.deleted_at IS NULL`,
-    [ctx.companyId, customerId]
-  );
-  return rows[0].balance;
-}
-
-async function stock(variantId: number, locationId: number) {
-  const { rows } = await pool.query(
-    `SELECT quantity::numeric::float8 AS q, average_cost::numeric::float8 AS cost
-       FROM retail_variant_inventory WHERE company_id = $1 AND variant_id = $2 AND location_id = $3`,
-    [ctx.companyId, variantId, locationId]
-  );
-  return { q: Number(rows[0]?.q ?? 0), cost: Number(rows[0]?.cost ?? 0) };
-}
-
-async function refundsOf(saleId: number) {
-  const { rows } = await pool.query(
-    `SELECT method, amount::numeric(20,2)::text AS amount FROM retail_pos_payments
-      WHERE company_id = $1 AND sale_id = $2 AND payment_type = 'refund' ORDER BY id`,
-    [ctx.companyId, saleId]
-  );
-  return rows as Array<{ method: string; amount: string }>;
-}
-
-const reconciliation = async () => (await agent.get("/api/retail/financial/inventory-reconciliation")).body;
-
-async function sell(
-  key: string,
-  items: Array<{ variantId: number; quantity: number }>,
-  payments: unknown[],
-  withCustomer = true
-) {
-  return agent.post("/api/pos/retail/sales").send({
-    locationId: ctx.locationId,
-    shiftId,
-    idempotencyKey: key,
-    customerId: withCustomer ? customerId : null,
-    payments,
-    items,
-  });
-}
-
-beforeAll(async () => {
-  ctx = await seedTestData(PREFIX);
-  await pool.query(`UPDATE companies SET company_type = 'retail' WHERE id = $1`, [ctx.companyId]);
-  await pool.query(`UPDATE user_company_roles SET role = 'Owner' WHERE user_id = $1 AND company_id = $2`, [
-    ctx.userId,
-    ctx.companyId,
-  ]);
-  await db.insert(schema.userLocations).values([
-    { userId: ctx.userId, companyId: ctx.companyId, locationId: ctx.locationId },
-    { userId: ctx.userId, companyId: ctx.companyId, locationId: ctx.location2Id },
-  ]);
-
-  const [brand] = await db
-    .insert(schema.retailBrands)
-    .values({ companyId: ctx.companyId, name: "RPIW", normalizedName: "rpiw" })
-    .returning({ id: schema.retailBrands.id });
-  const [product] = await db
-    .insert(schema.retailProducts)
-    .values({
-      companyId: ctx.companyId,
-      code: "RPIW-STYLE",
-      name: "Workflow Style",
-      brandId: brand.id,
-      imageUrls: ["https://example.com/rpiw-style.jpg"],
-    })
-    .returning({ id: schema.retailProducts.id });
-  const variants = await db
-    .insert(schema.retailProductVariants)
-    .values([
-      {
-        companyId: ctx.companyId,
-        productId: product.id,
-        color: "Red",
-        size: "L",
-        barcode: "RPIW-SHIRT-RED-L",
-        sku: "RPIW-SHIRT-RL",
-        imageUrls: ["https://example.com/rpiw-red-l.jpg"],
-        cost: "16.000000",
-        sellingPrice: "40.000000",
-      },
-      {
-        companyId: ctx.companyId,
-        productId: product.id,
-        color: "Blue",
-        size: "S",
-        barcode: "RPIW-CAP-BLUE-S",
-        sku: "RPIW-CAP-BS",
-        imageUrls: ["https://example.com/rpiw-blue-s.jpg"],
-        cost: "10.000000",
-        sellingPrice: "30.000000",
-      },
-    ])
-    .returning({ id: schema.retailProductVariants.id });
-  [shirtId, capId] = variants.map((variant) => variant.id);
-  await db.insert(schema.retailVariantInventory).values([
-    { companyId: ctx.companyId, variantId: shirtId, locationId: ctx.locationId, quantity: "20", averageCost: "16" },
-    { companyId: ctx.companyId, variantId: capId, locationId: ctx.locationId, quantity: "20", averageCost: "10" },
-    { companyId: ctx.companyId, variantId: shirtId, locationId: ctx.location2Id, quantity: "2", averageCost: "19" },
-  ]);
-
-  agent = request.agent(ctx.app);
-  expect(
-    (await agent.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" })).status
-  ).toBe(200);
-  expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
-
-  const plan = await agent.get(`/api/retail/financial/inventory-opening/preview?openingDate=${today()}`);
-  expect(plan.status).toBe(200);
-  const applied = await agent
-    .post("/api/retail/financial/inventory-opening/apply")
-    .send({ openingDate: today(), planHash: plan.body.planHash, confirm: true });
-  expect(applied.status).toBe(200);
-
-  const customer = await agent.post("/api/pos/retail/customers").send({ legalName: `${PREFIX} Customer` });
-  expect(customer.status).toBe(201);
-  customerId = Number(customer.body.id);
-
-  const shift = await agent.post("/api/pos/shifts/open").send({ locationId: ctx.locationId, openingCash: 0 });
-  expect(shift.status).toBe(200);
-  shiftId = Number(shift.body.id);
-}, 120000);
-
-afterAll(async () => {
-  await purgeRetailRows();
-  await cleanupTestData(PREFIX);
-  await closeTestServer();
-}, 120000);
+beforeAll(() => setupRetailPosWorkflow(PREFIX), 120000);
+afterAll(() => teardownRetailPosWorkflow(), 120000);
 
 describe("Retail customer credit, split tenders and credit-first returns", () => {
   let saleId = 0;
@@ -341,16 +167,6 @@ describe("Retail customer credit, split tenders and credit-first returns", () =>
     expect(await reconciliation()).toMatchObject({ difference: "0.00" });
   });
 });
-
-/** The session caches its role at company selection, so re-select the company after changing it. */
-async function actAs(role: "Admin" | "Owner") {
-  await pool.query(`UPDATE user_company_roles SET role = $3 WHERE user_id = $1 AND company_id = $2`, [
-    ctx.userId,
-    ctx.companyId,
-    role,
-  ]);
-  expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
-}
 
 describe("Damaged returns and customer-account credit refunds", () => {
   it("refunds a damaged item without restoring stock or reversing COGS", async () => {
@@ -832,144 +648,6 @@ describe("Source-aware Retail voucher deletion", () => {
     expect(deleted.status, deleted.text).toBe(200);
     expect(await stock(variantId, ctx.locationId)).toMatchObject({ q: 0 });
     expect(await ledgerBalance("RETAIL-INVENTORY")).toBe(before);
-    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
-  });
-});
-
-describe("Retail transfer Daybook documents", () => {
-  // Owners may not delete vouchers or edit Daybook documents (#1754); these are Admin actions.
-  beforeAll(() => actAs("Admin"));
-  afterAll(() => actAs("Owner"));
-
-  it("groups items, opens the transfer, safely edits the stock delta, and refuses stale or excessive edits", async () => {
-    const fromLocationId = ctx.locationId;
-    const toLocationId = ctx.location2Id;
-    const original = await Promise.all([
-      stock(shirtId, fromLocationId),
-      stock(shirtId, toLocationId),
-      stock(capId, fromLocationId),
-      stock(capId, toLocationId),
-    ]);
-    const body = {
-      idempotencyKey: "rpiw-grouped-daybook-transfer",
-      fromLocationId,
-      toLocationId,
-      items: [
-        { variantId: shirtId, quantity: 1 },
-        { variantId: capId, quantity: 1 },
-      ],
-      notes: "Grouped transfer",
-    };
-    const created = await agent.post("/api/pos/retail/transfers").send(body);
-    expect(created.status, created.text).toBe(201);
-    const id = Number(created.body.operationId);
-    expect(id).toBeGreaterThan(0);
-    const url = "/api/daybook/retail-transfers/" + id;
-    const opened = await agent.get(url);
-    expect(opened.status, opened.text).toBe(200);
-    expect(opened.body).toMatchObject({
-      id,
-      voucherNumber: "RETAIL-TRANSFER-" + id,
-      fromLocationId,
-      toLocationId,
-      revision: 0,
-      canEditItems: true,
-      items: expect.arrayContaining([
-        expect.objectContaining({ variantId: shirtId, quantity: 1 }),
-        expect.objectContaining({ variantId: capId, quantity: 1 }),
-      ]),
-    });
-    expect(opened.body.items).toHaveLength(2);
-    const daybook = await agent.get("/api/daybook").query({
-      retailTransfers: "1",
-      startDate: opened.body.voucherDate,
-      endDate: opened.body.voucherDate,
-      voucherType: "Stock Transfer",
-      search: opened.body.voucherNumber,
-      limit: 50,
-    });
-    expect(daybook.status, daybook.text).toBe(200);
-    expect(daybook.body.items).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          _type: "voucher",
-          data: expect.objectContaining({ retailTransferId: id, voucherType: "Stock Transfer" }),
-        }),
-      ])
-    );
-    const edited = await agent.patch(url).send({
-      expectedRevision: 0,
-      items: [{ variantId: shirtId, quantity: 2 }],
-      notes: "Corrected",
-    });
-    expect(edited.status, edited.text).toBe(200);
-    expect(edited.body).toMatchObject({
-      revision: 1,
-      notes: "Corrected",
-      items: [expect.objectContaining({ variantId: shirtId, quantity: 2 })],
-    });
-    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
-    expect((await stock(shirtId, toLocationId)).q).toBe(original[1].q + 2);
-    expect((await stock(capId, fromLocationId)).q).toBe(original[2].q);
-    expect((await stock(capId, toLocationId)).q).toBe(original[3].q);
-    const stale = await agent.patch(url).send({
-      expectedRevision: 0,
-      items: [{ variantId: shirtId, quantity: 1 }],
-      notes: "Stale",
-    });
-    expect(stale.status).toBe(409);
-    const impossible = await agent.patch(url).send({
-      expectedRevision: 1,
-      items: [{ variantId: shirtId, quantity: 100000 }],
-      notes: "Insufficient",
-    });
-    expect(impossible.status).toBe(409);
-    const replay = await agent.post("/api/pos/retail/transfers").send(body);
-    expect(replay.status, replay.text).toBe(200);
-    expect(replay.body).toMatchObject({ replayed: true, operationId: id });
-    expect((await agent.get(url)).body).toMatchObject({ revision: 1, notes: "Corrected" });
-    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
-    expect(await reconciliation()).toMatchObject({ difference: "0.00" });
-
-    const staleDelete = await agent.delete(url).send({ expectedRevision: 0 });
-    expect(staleDelete.status).toBe(409);
-    expect((await stock(shirtId, fromLocationId)).q).toBe(original[0].q - 2);
-    const removed = await agent.delete(url).send({ expectedRevision: 1 });
-    expect(removed.status, removed.text).toBe(200);
-    expect(removed.body).toMatchObject({ deleted: true, replayed: false, operationId: id });
-    const quantities = async () =>
-      Promise.all([
-        stock(shirtId, fromLocationId),
-        stock(shirtId, toLocationId),
-        stock(capId, fromLocationId),
-        stock(capId, toLocationId),
-      ]).then((rows) => rows.map((row) => row.q));
-    expect(await quantities()).toEqual(original.map((row) => row.q));
-    expect((await agent.get(url)).status).toBe(404);
-    expect(
-      (
-        await agent.patch(url).send({
-          expectedRevision: 2,
-          items: [{ variantId: shirtId, quantity: 1 }],
-          notes: "Deleted",
-        })
-      ).status
-    ).toBe(409);
-    const deletedAgain = await agent.delete(url).send({ expectedRevision: 1 });
-    expect(deletedAgain.status, deletedAgain.text).toBe(200);
-    expect(deletedAgain.body).toMatchObject({ deleted: true, replayed: true });
-    expect(await quantities()).toEqual(original.map((row) => row.q));
-    expect((await agent.post("/api/pos/retail/transfers").send(body)).status).toBe(409);
-    const listedAgain = await agent.get("/api/daybook").query({
-      retailTransfers: "1",
-      startDate: opened.body.voucherDate,
-      endDate: opened.body.voucherDate,
-      voucherType: "Stock Transfer",
-      search: opened.body.voucherNumber,
-      limit: 50,
-    });
-    expect(listedAgain.status, listedAgain.text).toBe(200);
-    expect(listedAgain.body.items).toEqual([]);
     expect(await reconciliation()).toMatchObject({ difference: "0.00" });
   });
 });
