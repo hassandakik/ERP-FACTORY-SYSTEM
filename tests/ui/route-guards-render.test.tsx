@@ -369,6 +369,21 @@ describe("AuthenticatedApp route gate", () => {
     expect(screen.getByText("Loading application")).toBeInTheDocument();
   });
 
+  it("holds a hard-refreshed Factory URL on the loading UI while the company is still restoring", async () => {
+    companyState.current = {
+      selectedCompany: { id: 3, name: "ERP Co", companyType: "erp" },
+      isLoading: true,
+      isCheckingCompanySession: false,
+    } as typeof companyState.current;
+    appData.current = { ...appData.current, myAccessLoading: false };
+    const { AuthenticatedApp } = await import("@/app/AuthenticatedApp");
+    const { memory } = mountAt("/factory/daybook", <AuthenticatedApp user={user} handleLogout={vi.fn()} />);
+
+    expect(screen.getByText("Loading application")).toBeInTheDocument();
+    expect(screen.queryByTestId("shell-erp")).not.toBeInTheDocument();
+    expect(memory.history.at(-1)).toBe("/factory/daybook");
+  });
+
   it("redirects an ERP company away from a /factory route", async () => {
     companyState.current = { selectedCompany: { id: 3, name: "ERP Co", companyType: "erp" }, isLoading: false };
     appData.current = { ...appData.current, myAccessLoading: false };
