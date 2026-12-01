@@ -49,9 +49,13 @@
     "server/lib/inventoryMath.ts": 81,
     "server/lib/closedPeriodError.ts": 90,
     "server/services/accounting/currencyAmounts.ts": 95,
-    "server/services/accounting/currencyAmountsCore.ts": 84,
+    "server/services/accounting/currencyAmountsCore.ts": 88,
     "shared/posCfaMoney.ts": 80,
-    "shared/posZmwMoney.ts": 66,
-    "client/src/lib/accountingRequestIdentity.ts": 82
+    "shared/posZmwMoney.ts": 95,
+    "client/src/lib/accountingRequestIdentity.ts": 82,
+    "server/services/accounting/centralPostingEngineHelpers.ts": 99,
+    "server/services/accounting/centralPostingEngineParts.ts": 97,
+    "server/services/security/sessionSecurityPolicy.ts": 97,
+    "server/services/security/authorizationPolicy.ts": 94
   }
 }
