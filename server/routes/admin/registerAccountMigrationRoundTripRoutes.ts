@@ -120,13 +120,10 @@ export function registerAccountMigrationRoundTripRoutes(app: Express) {
           const movedBackVoucherIds: number[] = [];
           const splitBackVoucherIds: number[] = [];
 
-          // Destination-company POS cash-account mappings are detached first: the
-          // tenant-control guard refuses to move an account they still reference.
+          // POS cash-account mappings detach first (the tenant guard refuses to move a
+          // referenced account); accounts then move before any line references them
+          // there, since the ledger integrity guard checks each line's account company.
           const temporaryControls = await detachAccountMigrationControlReferences(tx, destCompanyId, accountIds);
-
-          // The accounts return to the original company before any line is
-          // written that references them there: the ledger integrity guard
-          // checks each line against its account's company as it is written.
           for (const savedAccount of saved.accounts) {
             await tx
               .update(ledgerAccounts)
