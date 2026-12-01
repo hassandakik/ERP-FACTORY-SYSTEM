@@ -1,3 +1,4 @@
+import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,16 +28,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
       ? "bg-red-500/10 text-red-600 dark:text-red-400"
       : "bg-orange-500/10 text-orange-600 dark:text-orange-400";
 
-  const report = periodExpenses
-    ? isAll
-      ? {
-          accounts: [...periodExpenses.direct.accounts, ...periodExpenses.indirect.accounts],
-          total: periodExpenses.direct.total + periodExpenses.indirect.total,
-        }
-      : isDirect
-        ? periodExpenses.direct
-        : periodExpenses.indirect
-    : undefined;
+  const report = periodExpenses ? selectExpensePeriodReport(periodExpenses, activeSection) : undefined;
 
   return (
     <Card className="p-6">
@@ -47,7 +39,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
           </div>
           <div>
             <h3 className="font-semibold text-base">{title}</h3>
-            <p className="text-xs text-muted-foreground">Posted activity for the selected date range</p>
+            <p className="text-xs text-muted-foreground">{report?.stockMixing ? "Posted expenses + stock mixing for the selected period" : "Posted activity for the selected date range"}</p>
           </div>
         </div>
         <div className="text-right">
@@ -74,7 +66,22 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 <TableHead className="text-right">Net Expense</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>{renderNetProfitAccountsList(report.accounts)}</TableBody>
+            <TableBody>
+              {(report.accounts.length > 0 || !report.stockMixing) && renderNetProfitAccountsList(report.accounts)}
+              {report.stockMixing && (
+                <TableRow data-testid="analytics-stock-mixing-adjustment">
+                  <TableCell className="text-sm font-medium">
+                    Stock Mixing Adjustment
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      ({report.stockMixing.voucherCount} vouchers)
+                    </span>
+                  </TableCell>
+                  <TableCell className={`text-right font-mono text-sm ${report.stockMixing.netExpense < 0 ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
+                    {formatSignedSmartCurrency(report.stockMixing.netExpense)}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
             <TableFooter>
               <TableRow>
                 <TableCell className="font-semibold">Total</TableCell>
@@ -84,6 +91,12 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               </TableRow>
             </TableFooter>
           </Table>
+          {report.stockMixing && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Includes net stock mixing; already reflected in inventory and not deducted again from Net Position.
+              {report.stockMixing.missingDocumentCount > 0 && " Some mixing documents are missing; posted accounting evidence is used instead."}
+            </p>
+          )}
         </div>
       )}
     </Card>
