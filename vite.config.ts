@@ -12,6 +12,11 @@ import { labelAssetExtractionPlugin } from "./build/viteLabelAssetExtractionPlug
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
 import { initialChunkAuditPlugin } from "./build/viteInitialChunkAuditPlugin.ts";
 import { fortuneSheetNoEvalPlugin } from "./build/viteFortuneSheetNoEvalPlugin.ts";
+import {
+  bundleBudgetPlugin,
+  DEFAULT_CHUNK_BUDGET_KB,
+  isBundleBudgetWarningSuppressible,
+} from "./build/viteBundleBudgetPlugin.ts";
 
 // `vite build` produces the production artifact, so it must be a production
 // build regardless of the NODE_ENV the surrounding job happens to export. CI
@@ -52,6 +57,7 @@ export default defineConfig({
     cssColorMixPlugin(),
     fortuneSheetNoEvalPlugin(),
     initialChunkAuditPlugin(),
+    bundleBudgetPlugin(),
     react(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== "production" &&
@@ -87,11 +93,23 @@ export default defineConfig({
     // rejects during minification. Keep the Vite 6 CSS-minification behavior
     // while the application remains on Tailwind 3.
     cssMinify: "esbuild",
-    // Spreadsheet/export libraries are intentionally isolated into lazy vendor
-    // chunks. Fortune Sheet is large by design; warning on that known lazy
-    // boundary obscures actionable build diagnostics.
-    chunkSizeWarningLimit: 3000,
+    // The frontend bundle-size budget lives in build/viteBundleBudgetPlugin.ts
+    // and fails the build when any chunk or startup graph exceeds it. Vite's
+    // warning limit is the same default per-chunk budget. The few chunks that
+    // are large by design (spreadsheet/export vendors, the non-English
+    // translator) carry their own named ceilings there instead of a raised
+    // global limit.
+    chunkSizeWarningLimit: DEFAULT_CHUNK_BUDGET_KB,
     rollupOptions: {
+      // Vite's generic "Some chunks are larger than ..." warning only ever
+      // lists the budget's named exceptions: any other oversize chunk has
+      // already failed the build in bundleBudgetPlugin, which reports each
+      // chunk against its own ceiling. Drop that one redundant warning so the
+      // build output stays actionable; every other warning passes through.
+      onLog(level, log, defaultHandler) {
+        if (level === "warn" && isBundleBudgetWarningSuppressible(log)) return;
+        defaultHandler(level, log);
+      },
       output: {
         manualChunks(id) {
           const normalizedId = id.replace(/\\/g, "/");
