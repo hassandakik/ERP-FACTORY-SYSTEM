@@ -1,5 +1,5 @@
 {
-  "description": "Mutation testing: the money, stock-costing and posting-rule modules Stryker mutates, the database-free tests that must notice, and the per-file mutation score floors. Floors only rise; npm run test:mutation fails a file that drops below its floor. Raise a floor in the same change that adds the tests.",
+  "description": "Mutation testing: the money, stock-costing, posting-engine and session/authorization security modules Stryker mutates, the database-free tests that must notice, and the per-file mutation score floors. Floors only rise; npm run test:mutation fails a file that drops below its floor. Raise a floor in the same change that adds the tests.",
   "mutate": [
     "server/lib/money.ts",
     "server/lib/inventoryMath.ts",
@@ -8,7 +8,11 @@
     "server/services/accounting/currencyAmountsCore.ts",
     "shared/posCfaMoney.ts",
     "shared/posZmwMoney.ts",
-    "client/src/lib/accountingRequestIdentity.ts"
+    "client/src/lib/accountingRequestIdentity.ts",
+    "server/services/accounting/centralPostingEngineHelpers.ts",
+    "server/services/accounting/centralPostingEngineParts.ts",
+    "server/services/security/sessionSecurityPolicy.ts",
+    "server/services/security/authorizationPolicy.ts"
   ],
   "tests": [
     "server/lib/money.test.ts",
@@ -30,7 +34,15 @@
     "tests/inventory-math.test.ts",
     "tests/closed-period-error.test.ts",
     "tests/money-allocation-and-daybook.test.ts",
-    "tests/accounting-request-identity-rules.test.ts"
+    "tests/accounting-request-identity-rules.test.ts",
+    "tests/central-posting-engine.test.ts",
+    "tests/central-posting-engine-zmw-transfer.test.ts",
+    "tests/session-security-policy.test.ts",
+    "tests/authorization-policy.test.ts",
+    "tests/zambia-pos-money-validation.test.ts",
+    "tests/central-posting-engine-rules.test.ts",
+    "tests/session-security-policy-boundaries.test.ts",
+    "tests/authorization-policy-boundaries.test.ts"
   ],
   "floors": {
     "server/lib/money.ts": 86,
