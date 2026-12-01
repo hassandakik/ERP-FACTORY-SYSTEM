@@ -1,3 +1,5 @@
+import { readJnahPendingSupplierOpening } from "./jnahPendingSupplierOpening";
+import { stockMixingCtes } from "./stockMixingPeriod";
 import { readErpInventoryCostBasis } from "./erpInventoryCostBasis";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -28,37 +30,7 @@ export async function readErpNetPositionReconciliation(
       FROM posted v
       JOIN sales_items si ON si.voucher_id = v.id
       JOIN stock_items s ON s.id = si.stock_item_id AND s.company_id = ${companyId}
-    ), mixed AS (
-      SELECT id FROM posted WHERE lower(btrim(voucher_type)) = 'mixed'
-    ), movement AS (
-      SELECT v.id, COUNT(i.id)::int AS line_count,
-             COUNT(i.id) FILTER (WHERE i.value_moved IS NULL)::int AS legacy_count,
-             COALESCE(SUM(CASE WHEN i.quantity > 0
-               THEN ABS(COALESCE(i.value_moved, i.total_amount))
-               ELSE -ABS(COALESCE(i.value_moved, i.total_amount)) END), 0) AS value
-      FROM mixed v
-      LEFT JOIN stock_adjustment_vouchers a ON a.voucher_id = v.id AND lower(btrim(a.adjustment_type)) = 'mixed'
-      LEFT JOIN locations l ON l.id = a.location_id AND l.company_id = ${companyId}
-      LEFT JOIN stock_adjustment_items i ON i.adjustment_id = a.id AND l.id IS NOT NULL
-        AND EXISTS (SELECT 1 FROM stock_items s WHERE s.id = i.stock_item_id AND s.company_id = ${companyId})
-      GROUP BY v.id
-    ), booked AS (
-      SELECT v.id,
-             COALESCE(SUM(COALESCE(e.base_credit_amount, e.credit_amount) -
-                          COALESCE(e.base_debit_amount, e.debit_amount)), 0) AS value
-      FROM mixed v
-      JOIN voucher_entries e ON e.voucher_id = v.id
-      JOIN ledger_accounts a ON a.id = e.ledger_account_id AND a.company_id = ${companyId}
-      WHERE upper(btrim(a.code)) IN ('STOCK_ADJUSTMENT','PRODUCTION_ADJUSTMENT','CONSUMPTION_EXPENSE')
-      GROUP BY v.id
-    ), mixing AS (
-      SELECT COUNT(*)::int AS voucher_count,
-             COALESCE(SUM(m.legacy_count), 0)::int AS legacy_count,
-             COUNT(*) FILTER (WHERE m.line_count = 0)::int AS missing_count,
-             COALESCE(SUM(CASE WHEN m.line_count = 0 THEN COALESCE(b.value, 0) ELSE m.value END), 0) AS value,
-             COALESCE(SUM(b.value), 0) AS posted_value
-      FROM movement m LEFT JOIN booked b ON b.id = m.id
-    )
+    ), ${stockMixingCtes(companyId)}
     SELECT sales.revenue::text, sales.cost::text, mixing.* FROM sales CROSS JOIN mixing
   `);
   const row = result.rows[0] as {
@@ -81,8 +53,12 @@ export async function readErpNetPositionReconciliation(
   const costBasis = isLive && periodicInventory
     ? await readErpInventoryCostBasis(companyId, asOf)
     : { inventoryCostBasisDifference: null, inventoryQuantityMismatchCount: null };
+  const unpostedSupplierOpeningDifference = isLive && periodicInventory
+    ? await readJnahPendingSupplierOpening(companyId)
+    : null;
   return {
     ...costBasis,
+    unpostedSupplierOpeningDifference,
     periodicInventory,
     salesRevenue: roundCents(row.revenue),
     salesCost: roundCents(row.cost),

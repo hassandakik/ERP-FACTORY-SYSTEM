@@ -52,6 +52,26 @@ describe("ERP Net Position operating reconciliation", () => {
     expect(result.otherBalanceSheetMovements).toBe(0);
   });
 
+  it("identifies the audited pending opening difference without treating it as a posted expense", () => {
+    const pending = {
+      ...jnah,
+      inventoryCostBasisDifference: -17.85,
+      unpostedSupplierOpeningDifference: -1132.50,
+    };
+    const before = calculateErpOperatingBridge(pending, jnahReport);
+    expect(before.operatingResult).toBe(-8529.45);
+    expect(before.otherBalanceSheetMovements).toBe(0);
+    const posted = calculateErpOperatingBridge(
+      { ...pending, unpostedSupplierOpeningDifference: null, offloadedUnpostedPurchaseCount: 0 },
+      { ...jnahReport, expensesTotal: 26929.01 },
+    );
+    expect(posted.otherBalanceSheetMovements).toBe(0);
+    expect(calculateErpOperatingBridge(pending, { ...jnahReport, netPosition: -10116.44 })
+      .otherBalanceSheetMovements).toBe(50);
+    expect(calculateErpOperatingBridge({ ...pending, unpostedSupplierOpeningDifference: null }, jnahReport)
+      .otherBalanceSheetMovements).toBe(-1132.50);
+  });
+
   it("takes the difference between dated snapshots and does not repeat cumulative mixing", () => {
     const earlier = {
       ...jnah,

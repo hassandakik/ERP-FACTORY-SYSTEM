@@ -16,6 +16,8 @@ export interface ErpNetPositionReconciliation {
   missingMixingDocumentCount: number;
   /** Current operational linkage is not a historical snapshot. */
   offloadedUnpostedPurchaseCount: number | null;
+  /** Signed effect of a separately reviewed legacy supplier opening, not a booked expense. */
+  unpostedSupplierOpeningDifference?: number | null;
   inventoryCostBasisDifference?: number | null;
   inventoryQuantityMismatchCount?: number | null;
 }
@@ -30,7 +32,8 @@ export function calculateErpOperatingBridge(
   // the posted Sales Revenue account and the recorded sale-line revenue.
   const otherIncome = new Money(report.incomeTotal).minus(sources.salesRevenue);
   const explained = operatingResult.plus(sources.stockMixingAdjustment).plus(otherIncome)
-    .plus(sources.inventoryCostBasisDifference ?? 0);
+    .plus(sources.inventoryCostBasisDifference ?? 0)
+    .plus(sources.unpostedSupplierOpeningDifference ?? 0);
   return {
     costProfit: rounded(costProfit),
     operatingResult: rounded(operatingResult),
@@ -56,6 +59,7 @@ export function differenceErpReconciliation(
     legacyMixingLineCount: closing.legacyMixingLineCount - opening.legacyMixingLineCount,
     missingMixingDocumentCount: closing.missingMixingDocumentCount - opening.missingMixingDocumentCount,
     offloadedUnpostedPurchaseCount: null,
+    unpostedSupplierOpeningDifference: null,
     inventoryCostBasisDifference: null,
     inventoryQuantityMismatchCount: null,
   };
