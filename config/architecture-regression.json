@@ -116,6 +116,7 @@
         "tests/credit-sales-import-exact.test.ts",
         "tests/pos.test.ts",
         "tests/retail-pos-inventory-workflow-integration.test.ts",
+        "tests/retail-pos-inventory-workflow-daybook.test.ts",
         "tests/workflow.test.ts"
       ],
       "frontend": [

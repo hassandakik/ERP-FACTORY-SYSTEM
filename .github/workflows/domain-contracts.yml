@@ -18,6 +18,8 @@ on:
           - offline
           - stock-transfer
           - intercompany
+          - engineering
+          - posting-postgres
 permissions: {}
 concurrency:
   group: domain-contracts-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
@@ -34,6 +36,8 @@ jobs:
       offline: ${{ steps.filter.outputs.offline }}
       stock-transfer: ${{ steps.filter.outputs.stock-transfer }}
       intercompany: ${{ steps.filter.outputs.intercompany }}
+      engineering: ${{ steps.filter.outputs.engineering }}
+      posting-postgres: ${{ steps.filter.outputs.posting-postgres }}
     steps:
       - name: Check out path filter
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -178,6 +182,47 @@ jobs:
             tests/ui/route-guards-render.test.tsx
             tests/ui/setup.ts
             tests/helpers/**
+            [engineering]
+            .github/workflows/**
+            .github/actions/**
+            scripts/ci-*.mjs
+            config/ci-*.json
+            package.json
+            package-lock.json
+            vitest.config*.ts
+            tsconfig*.json
+            scripts/engineering-baseline.mjs
+            scripts/audit-route-overlap.mjs
+            scripts/audit-frontend-surface.mjs
+            scripts/verify-engineering-phase6.mjs
+            scripts/verify-raw-sql-allowlist.mjs
+            scripts/run-program6d-query-review.mjs
+            scripts/validate-program6d-query-classifications.mjs
+            docs/engineering/program-6d-query-classifications.json
+            artifacts/engineering/**
+            client/src/lib/queryKeys.ts
+            server/chat/draftBalanceBatchReads*
+            server/routes/erp-payroll/loadUpdatedEmployeeBalances*
+            tests/route-overlap-baseline.test.ts
+            tests/ui/queryKeys.test.ts
+            tests/engineering-phase6.node.test.mjs
+            tests/central-posting-engine.test.ts
+            tests/database-performance-audit.node.test.mjs
+            tests/database-integrity-audit.node.test.mjs
+            tests/db/migration-runner.node.test.mjs
+            [posting-postgres]
+            .github/workflows/**
+            .github/actions/**
+            scripts/ci-*.mjs
+            config/ci-*.json
+            package.json
+            package-lock.json
+            vitest.config*.ts
+            tsconfig*.json
+            tests/central-posting-idempotency.test.ts
+            tests/accounting-cancel-reverse-phase8.test.ts
+            tests/canonical-stock-movement-concurrency.test.ts
+            tests/factory-dispatch-trip-posting-db.test.ts
         run: node scripts/ci-path-filter.mjs
   offline:
     name: Offline and LAN Contracts
@@ -551,3 +596,168 @@ jobs:
             tests/intercompany-phase5-database-guards.test.ts \
             tests/intercompany-phase5-lifecycle-math.test.ts \
             tests/intercompany-phase5-mirrored-lines.test.ts
+  engineering:
+    name: Engineering Evidence Gates
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'pull_request' && needs.paths.outputs.engineering != 'false')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'engineering')))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: ""
+      MIGRATION_TEST_ADMIN_URL: ""
+      PGHOST: ""
+      PGDATABASE: ""
+      PGUSER: ""
+      PGPASSWORD: ""
+      MIGRATION_CONFIRMATION: ""
+    steps:
+      - name: Check out exact commit with history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.22.2
+          cache: npm
+      - name: Install exact locked dependencies
+        id: install
+        run: npm ci --ignore-scripts
+      - name: Check engineering script syntax
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: |
+          node --check scripts/engineering-baseline.mjs
+          node --check scripts/audit-route-overlap.mjs
+          node --check scripts/audit-frontend-surface.mjs
+          node --check scripts/verify-engineering-phase6.mjs
+      - name: Measure code and dependency structure
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: node scripts/engineering-baseline.mjs --output artifacts/engineering/phase-1-runtime-metrics.json
+      - name: Run structural audit gates
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run audit:type-escapes
+          npm run audit:company-scope
+          npm run audit:god-files
+          npm run audit:doc-index
+          npm run audit:toolchain
+      - name: Enforce backend route-overlap non-growth
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: node scripts/audit-route-overlap.mjs
+      - name: Route-overlap and central posting unit tests
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: >-
+          npx --no-install vitest run --config vitest.config.ts
+          tests/route-overlap-baseline.test.ts
+          tests/central-posting-engine.test.ts
+          server/chat/draftBalanceBatchReads.test.ts
+          server/routes/erp-payroll/loadUpdatedEmployeeBalances.test.ts
+      - name: Scoped frontend query key tests
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: npx --no-install vitest run tests/ui/queryKeys.test.ts --config vitest.config.frontend.ts
+      - name: Type check application sources
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: npx --no-install tsc --noEmit
+      - name: Measure frontend code surfaces
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: node scripts/audit-frontend-surface.mjs --output artifacts/engineering/phase-4-frontend-static-metrics.json
+      - name: Migration registry plan (no DB)
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: node scripts/db/migrate.mjs plan
+      - name: Source-bound raw SQL safety gate
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: node scripts/verify-raw-sql-allowlist.mjs
+      - name: Static server query-risk inventory
+        id: query-risk
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: node scripts/run-program6d-query-review.mjs --report=artifacts/engineering/phase-5-query-risk-report.json
+      - name: Verify classification evidence for high-severity query findings
+        if: "!cancelled() && steps.query-risk.outcome == 'success'"
+        run: node scripts/validate-program6d-query-classifications.mjs --report=artifacts/engineering/phase-5-query-risk-report.json --classifications=docs/engineering/program-6d-query-classifications.json --strict
+      - name: Database integrity, performance, migration and release-evidence node tests
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: node --test tests/database-performance-audit.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/db/migration-runner.node.test.mjs tests/engineering-phase6.node.test.mjs
+      - name: Upload engineering evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: engineering-evidence
+          path: |
+            artifacts/engineering/phase-1-runtime-metrics.json
+            artifacts/engineering/phase-4-frontend-static-metrics.json
+            artifacts/engineering/phase-5-query-risk-report.json
+          if-no-files-found: warn
+          retention-days: 30
+  posting-postgres:
+    name: Accounting and stock integration on disposable PostgreSQL
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'pull_request' && github.base_ref == 'main' && needs.paths.outputs.posting-postgres != 'false')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'posting-postgres')))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d heliumdb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      NODE_ENV: test
+      SESSION_SECRET: phase2-disposable-postgres-secret
+      CSRF_ENFORCE: "0"
+      ENABLE_SCHEDULERS: "false"
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGSSLMODE: disable
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
+      PORT: "5000"
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.22.2
+          cache: npm
+      - name: Normalize package registry URLs
+        run: sed -i 's#http://package-firewall.replit.local/npm/#https://registry.npmjs.org/#g' package-lock.json
+      - name: Install locked dependencies
+        env:
+          SKIP_GIT_HOOKS: "1"
+        run: npm ci --no-audit --bin-links=true
+      - name: Build application for migration boot
+        run: npm run build
+      - name: Apply migrations to disposable service only
+        run: |
+          set -euo pipefail
+          npm run audit:runtime-ddl
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
+          node scripts/db/migrate.mjs verify
+      - name: Execute accounting idempotency and reversal contracts
+        run: npx --no-install vitest run tests/central-posting-idempotency.test.ts tests/accounting-cancel-reverse-phase8.test.ts --config vitest.config.ts
+      - name: Execute canonical stock concurrency and dispatch posting contracts
+        run: npx --no-install vitest run tests/canonical-stock-movement-concurrency.test.ts tests/factory-dispatch-trip-posting-db.test.ts --config vitest.config.ts

@@ -108,7 +108,7 @@ Full procedure: [operations/database-backup-rollback-recovery.md](operations/dat
   time one test restore; see the backup doc.
 - `.github/workflows/backup-restore-verification.yml` (a live-backup check)
   stays disabled for the same reason.
-- The `backup-restore-rehearsal` job in `.github/workflows/resilience-rehearsal.yml`
+- The `backup-restore-rehearsal` job in `.github/workflows/nightly.yml`
   rehearses backup and restore on a disposable database every Sunday.
 - Keep the pre-incident database unchanged until a restored copy is verified.
 

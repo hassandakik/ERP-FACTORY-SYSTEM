@@ -7280,6 +7280,74 @@
       "status": "false-positive",
       "rationale": "Soft-delete purge iterates a fixed literal list of tables, issuing one set-based retained-count query per table.",
       "falsePositiveReason": "simplePurges is a code-owned literal array of table descriptors (maintenancePurgeOldSoftDeletes.ts:225-241); each query is a single set-based COUNT over that table, not a per-row lookup."
+    },
+    {
+      "id": "P6D-e03407f56cbf",
+      "reviewedAt": "2026-12-01",
+      "status": "transaction-order-dependency",
+      "rationale": "Edge replay locks each cloud row the PC changed with factory_edge_lock_row_json before comparing it with the row the PC saw.",
+      "orderingDependency": "Each row lock must be taken in write order immediately before its digest comparison inside the replay transaction, so the compared state cannot change before the replay applies; a batched read would not hold the per-row locks."
+    },
+    {
+      "id": "P6D-9bd71e47a908",
+      "reviewedAt": "2026-12-01",
+      "status": "transaction-order-dependency",
+      "rationale": "Hadi rental unlink takes one transaction advisory lock per reviewed contract over the fixed five-ID HADI_UNLINK_CONTRACT_IDS list.",
+      "orderingDependency": "Advisory locks are acquired in a fixed contract order before the FOR UPDATE row locks, matching payment allocation's lock order to avoid deadlocks; pg_advisory_xact_lock takes one key per call."
+    },
+    {
+      "id": "P6D-42402421d34c",
+      "reviewedAt": "2026-12-01",
+      "status": "transaction-order-dependency",
+      "rationale": "After deleting a payment group, each affected rental ledger row recomputes paid_amount from its remaining posted payments.",
+      "orderingDependency": "The per-row UPDATE must run after the payment DELETE in the same transaction so the correlated SUM sees the post-delete state; ledgerRowIds are the distinct rows of one payment group."
+    },
+    {
+      "id": "P6D-e16abc524a5e",
+      "reviewedAt": "2026-12-01",
+      "status": "transaction-order-dependency",
+      "rationale": "Retail purchase cost correction locks the lines of each legacy adjustment journal after asserting that journal is editable.",
+      "orderingDependency": "assertVoucherEditableTx runs per journal before its voucher_entries are read FOR UPDATE, so editability is checked before the lines are locked and validated; legacy journals are the provenance-marked adjustments of one variant."
+    },
+    {
+      "id": "P6D-391dd7a95a35",
+      "reviewedAt": "2026-12-01",
+      "status": "intentional-full-read",
+      "rationale": "Reversed-sale verification reads each referenced POS sale header to prove it is fully canceled before a purchase cost correction.",
+      "maximumRows": 500,
+      "boundingEvidence": "Outer loop iterates only POS sales referenced by retail_pos_sale movements of one variant in one company (movements loaded once at retailSupplierPurchaseCostCorrection.ts:105). Each read filters by companyId and saleId; the path is an administrator/owner-only purchase cost correction."
+    },
+    {
+      "id": "P6D-8de11d7fbf13",
+      "reviewedAt": "2026-12-01",
+      "status": "intentional-full-read",
+      "rationale": "Reversed-sale verification checks each referenced POS sale has no return before a purchase cost correction.",
+      "maximumRows": 500,
+      "boundingEvidence": "Outer loop iterates only POS sales referenced by retail_pos_sale movements of one variant in one company (movements loaded once at retailSupplierPurchaseCostCorrection.ts:105). Each read filters by companyId and saleId; the path is an administrator/owner-only purchase cost correction."
+    },
+    {
+      "id": "P6D-d41c6b3dca08",
+      "reviewedAt": "2026-12-01",
+      "status": "intentional-full-read",
+      "rationale": "Reversed-sale verification reads the items of each referenced POS sale to prove no partial return and a complete movement pair.",
+      "maximumRows": 500,
+      "boundingEvidence": "Outer loop iterates only POS sales referenced by retail_pos_sale movements of one variant in one company (movements loaded once at retailSupplierPurchaseCostCorrection.ts:105). Each read filters by companyId and saleId; the path is an administrator/owner-only purchase cost correction."
+    },
+    {
+      "id": "P6D-0673336f0684",
+      "reviewedAt": "2026-12-01",
+      "status": "intentional-full-read",
+      "rationale": "Reversed-sale verification reads the payments of each referenced POS sale to prove they were reversed with the sale.",
+      "maximumRows": 500,
+      "boundingEvidence": "Outer loop iterates only POS sales referenced by retail_pos_sale movements of one variant in one company (movements loaded once at retailSupplierPurchaseCostCorrection.ts:105). Each read filters by companyId and saleId; the path is an administrator/owner-only purchase cost correction."
+    },
+    {
+      "id": "P6D-90da45405edb",
+      "reviewedAt": "2026-12-01",
+      "status": "intentional-full-read",
+      "rationale": "Reversed-sale verification reads the cancellation stock operations of each referenced canceled POS sale to prove stock restoration.",
+      "maximumRows": 500,
+      "boundingEvidence": "Outer loop iterates only POS sales referenced by retail_pos_sale movements of one variant in one company (movements loaded once at retailSupplierPurchaseCostCorrection.ts:105). Each read filters by companyId and saleId; the path is an administrator/owner-only purchase cost correction."
     }
   ]
 }
