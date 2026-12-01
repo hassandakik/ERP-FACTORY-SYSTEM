@@ -213,17 +213,33 @@ describe("Retail Wave 2 — client UI", () => {
     }
   });
 
-  it("keeps retail checkout independent of cashier shifts and whole-sale discounts", () => {
+  it("restores whole-sale discounts without bringing back cashier shifts or split payments", () => {
     const pos = read("client/src/pages/pos/RetailPOS.tsx");
     const state = read("client/src/pages/pos/useRetailPOSState.ts");
     const sale = read("client/src/pages/pos/useRetailPOSSaleMutations.ts");
+    const catalog = read("client/src/pages/pos/useRetailPOSCatalog.ts");
+    const setup = read("client/src/pages/pos/useRetailPOSSetup.ts");
+    const control = read("client/src/pages/pos/RetailOrderDiscountControl.tsx");
+    const workspace = read("client/src/pages/pos/RetailPOSPosWorkspaceColumnsSection.tsx");
     expect(pos).not.toContain("<RetailShiftPanel");
-    expect(pos).not.toContain("retail-order-discount-toggle");
     expect(pos).toContain("shiftId={null}");
     expect(state).not.toContain("currentShift");
     expect(sale).not.toContain("currentShift");
-    expect(sale).toContain("orderDiscount: null");
-    expect(read("client/src/pages/pos/useRetailPOSCatalog.ts")).toContain("inStockOnly=true");
+    expect(catalog).toContain("inStockOnly=true");
+    expect(workspace).toContain("<RetailOrderDiscountControl");
+    expect(control).toContain("retail-order-discount-toggle");
+    // The pricing preview, manager approval and sale all receive the same discount payload.
+    expect(catalog).toContain("order: orderDiscount.payload");
+    expect(catalog).toContain("fetchRetailCartPreview(checkoutItems, orderDiscount.payload, selectedLocation?.id)");
+    expect(sale).toContain("orderDiscount: orderDiscount.payload ?? undefined");
+    expect(sale).toContain("orderDiscount: orderDiscount.payload,");
+    expect(sale).toContain("const payments = [payment]");
+    // An incomplete discount blocks Complete Sale; a finished sale or a new location clears it.
+    expect(state).toContain("discountReady: orderDiscount.ready");
+    expect(read("client/src/pages/pos/retailSaleReadiness.ts")).toContain("input.discountReady &&");
+    expect(sale).toContain("orderDiscount.reset()");
+    expect(setup).toContain("resetOrderDiscount()");
+    expect(read("client/src/pages/pos/useRetailOrderDiscount.ts")).toContain("setDraft(EMPTY_RETAIL_ORDER_DISCOUNT)");
   });
 
   it("keeps manager credentials out of the offline queue", () => {

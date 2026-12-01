@@ -16,6 +16,7 @@ import type { InventoryItem } from "@/pages/location-inventory/locationInventory
 import type { useLocation as useRoute } from "wouter";
 
 export function LocationInventoryLocationList({
+  stockQueryEnabled,
   posUser,
   selectedLocationLocal,
   selectedGroup,
@@ -70,6 +71,7 @@ export function LocationInventoryLocationList({
   inventory,
   allItemsFiltered,
 }: {
+  stockQueryEnabled: boolean;
   posUser: AuthMe | undefined;
   selectedLocationLocal: Location | null;
   selectedGroup: StockGroupSummary | null;
@@ -241,6 +243,7 @@ export function LocationInventoryLocationList({
       {/* ── STOCK GROUP SELECTED: items table ───────────────────────── */}
       {selectedLocationLocal && selectedGroup && !viewAllItems && (
         <StockGroupItemsView
+          stockQueryEnabled={stockQueryEnabled}
           selectedGroup={selectedGroup}
           posUser={posUser}
           canViewCost={canViewInventoryCost}
@@ -265,9 +268,11 @@ export function LocationInventoryLocationList({
       {/* ── VIEW ALL ITEMS ───────────────────────────────────────────── */}
       {selectedLocationLocal && viewAllItems && !selectedGroup && (
         <AllItemsView
-          totalItems={totalItems}
-          totalQty={totalQty}
-          totalValue={totalValue}
+          stockQueryEnabled={stockQueryEnabled}
+          key={selectedLocationLocal.id}
+          showZeroStock={showZeroStock}
+          showNegativeStock={showNegativeStock}
+          isLoading={activeInventoryLoading}
           canViewCost={canViewInventoryCost}
           formatAmount={formatAmount}
           itemSearchTerm={itemSearchTerm}

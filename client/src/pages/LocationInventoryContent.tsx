@@ -12,6 +12,7 @@ import type { StockGroupSummary } from "@/pages/location-inventory/locationInven
 import type { InventoryItem } from "@/pages/location-inventory/locationInventoryTypes";
 
 export function LocationInventoryContent({
+  stockQueryEnabled,
   showAllStock,
   setShowAllStock,
   allInventoryLoading,
@@ -84,6 +85,7 @@ export function LocationInventoryContent({
   inventory,
   allItemsFiltered,
 }: {
+  stockQueryEnabled: boolean;
   showAllStock: boolean;
   setShowAllStock: Dispatch<SetStateAction<boolean>>;
   allInventoryLoading: boolean;
@@ -185,6 +187,7 @@ export function LocationInventoryContent({
         />
       ) : (
         <LocationInventoryLocationList
+          stockQueryEnabled={stockQueryEnabled}
           posUser={posUser}
           selectedLocationLocal={selectedLocationLocal}
           selectedGroup={selectedGroup}

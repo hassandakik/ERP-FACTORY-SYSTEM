@@ -23,6 +23,7 @@ interface InventoryItem {
 }
 
 interface InventoryTableProps {
+  stockQueryEnabled?: boolean;
   filteredStockItems: InventoryItem[];
   showMovement: boolean;
   openingInventoryMap: Map<number, number>;
@@ -37,6 +38,7 @@ interface InventoryTableProps {
 }
 
 export function InventoryTable({
+  stockQueryEnabled = false,
   filteredStockItems,
   showMovement,
   openingInventoryMap,
@@ -98,6 +100,8 @@ export function InventoryTable({
                 const category = (item.categoryName || "").toLowerCase();
                 const isWinter = category.includes("winter");
                 const isSummer = category.includes("summer");
+                const historyPath = `/locations/${item.locationId}/stock-items/${item.stockItemId}/history`;
+                const itemPath = stockQueryEnabled ? `/stock-query/${item.stockItemId}` : historyPath;
                 return (
                   <tr
                     key={item.inventoryId ?? `si-${item.stockItemId}`}
@@ -114,10 +118,16 @@ export function InventoryTable({
                     onClick={() => setSelectedRowIndex(index)}
                   >
                     <td className="px-3 font-medium min-w-0">
-                      <button
+                      <a
+                        href={itemPath}
+                        target={stockQueryEnabled ? "_blank" : undefined}
+                        rel={stockQueryEnabled ? "noopener noreferrer" : undefined}
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/locations/${item.locationId}/stock-items/${item.stockItemId}/history`);
+                          if (!stockQueryEnabled) {
+                            e.preventDefault();
+                            navigate(historyPath);
+                          }
                         }}
                         className="text-left text-primary hover:underline cursor-pointer w-full min-w-0"
                         data-testid={`link-item-desktop-${item.stockItemId}`}
@@ -135,7 +145,7 @@ export function InventoryTable({
                             </Badge>
                           )}
                         </span>
-                      </button>
+                      </a>
                     </td>
                     <td className="px-3">
                       {item.categoryName ? (

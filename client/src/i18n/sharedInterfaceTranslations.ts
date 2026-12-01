@@ -593,6 +593,18 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   },
   { en: "Filter by transporter", ar: "تصفية حسب الناقل", fr: "Filtrer par transporteur" },
   { en: "Order discount type", ar: "نوع خصم الطلب", fr: "Type de remise sur la commande" },
+  { en: "Order discount value", ar: "قيمة خصم الطلب", fr: "Valeur de la remise sur la commande" },
+  { en: "Order discount reason", ar: "سبب خصم الطلب", fr: "Motif de la remise sur la commande" },
+  {
+    en: "Enter a valid discount amount and reason to complete the sale.",
+    ar: "أدخل قيمة خصم صالحة وسببًا لإتمام البيع.",
+    fr: "Saisissez un montant de remise valide et un motif pour finaliser la vente.",
+  },
+  {
+    en: "Enter a valid whole-sale discount and reason",
+    ar: "أدخل خصمًا صالحًا على كامل البيع وسببًا",
+    fr: "Saisissez une remise valide sur la vente entière et un motif",
+  },
   {
     en: "Refund from selected cash/bank account (manager)",
     ar: "استرداد من حساب النقد/البنك المحدد (المدير)",
