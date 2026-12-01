@@ -43,6 +43,15 @@ describe("ERP Net Position operating reconciliation", () => {
       { ...jnahReport, netPosition: -9677.79 }).otherBalanceSheetMovements).toBe(-1150.35);
   });
 
+  it("reconciles the source-backed settlement expense and inventory valuation without changing Net Position", () => {
+    const result = calculateErpOperatingBridge(
+      { ...jnah, offloadedUnpostedPurchaseCount: 0, inventoryCostBasisDifference: -17.85, inventoryQuantityMismatchCount: 0 },
+      { ...jnahReport, expensesTotal: 26929.01 }
+    );
+    expect(result.operatingResult).toBe(-9661.95);
+    expect(result.otherBalanceSheetMovements).toBe(0);
+  });
+
   it("takes the difference between dated snapshots and does not repeat cumulative mixing", () => {
     const earlier = {
       ...jnah,
