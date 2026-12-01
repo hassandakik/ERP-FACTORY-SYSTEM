@@ -53,8 +53,8 @@ describe("Factory unified blue theme", () => {
   it("has no fixed blue or violet brand colors in Factory-specific styles", () => {
     const candidates = [
       factoryTheme,
-      join(projectRoot, "client/src/factory-mobile-operations.css"),
-      join(projectRoot, "client/src/factory-mobile-touch-targets.css"),
+      join(projectRoot, "client/src/styles/mobile/factory-mobile-operations.css"),
+      join(projectRoot, "client/src/styles/mobile/factory-mobile-touch-targets.css"),
       ...sourceFiles(factoryStyles, ".css"),
     ];
     const colorPattern = /#[a-fA-F0-9]{6}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*\d*\.?\d+)?\s*\)/g;

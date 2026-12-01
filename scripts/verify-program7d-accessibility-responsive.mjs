@@ -19,7 +19,7 @@ const files = {
   mobileHook: "client/src/hooks/use-mobile.tsx",
   // The shared breakpoint constant use-mobile imports since #2173.
   breakpoints: "client/src/lib/breakpoints.ts",
-  mobileViewport: "client/src/mobile-browser-compat.css",
+  mobileViewport: "client/src/styles/mobile/mobile-browser-compat.css",
   main: "client/src/main.tsx",
 };
 
@@ -205,7 +205,7 @@ for (const token of [
   if (!sources.mobileViewport.includes(token)) failures.push(`Mobile viewport compatibility contract missing: ${token}`);
 }
 
-if (!sources.main.includes('import "./mobile-browser-compat.css";')) {
+if (!sources.main.includes('import "./styles/mobile/mobile-browser-compat.css";')) {
   failures.push("Mobile viewport compatibility stylesheet is not loaded by main.tsx");
 }
 

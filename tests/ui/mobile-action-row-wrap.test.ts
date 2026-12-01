@@ -55,7 +55,7 @@ const matchesAny = (rules: WrapRule[], el: Element) =>
 
 describe("phone action-row wrapping (compiled CSS)", () => {
   it("wraps button rows but never columns or nowrap rows", async () => {
-    const compat = wrapRules(await compile("client/src/mobile-browser-compat.css"));
+    const compat = wrapRules(await compile("client/src/styles/mobile/mobile-browser-compat.css"));
     const phone = phoneWrapRules(compat);
     expect(phone.length).toBeGreaterThan(0);
 
