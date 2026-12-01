@@ -24,7 +24,15 @@ export type ExpenseStockMixing = {
   legacyLineCount: number;
   missingDocumentCount: number;
 };
-export type ExpensePeriodBreakdown = { accounts: NetProfitAccount[]; total: number; stockMixing?: ExpenseStockMixing };
+export type ExpensePeriodBreakdown = {
+  accounts: NetProfitAccount[];
+  total: number;
+  stockMixing?: ExpenseStockMixing;
+  /** Live, all-time signed management expense; not another accounting posting. */
+  inventoryCostBasisExpense?: number | null;
+  /** Separately identified opening adjustment; never claim this is posted. */
+  pendingSupplierSettlementExpense?: number;
+};
 
 export type ExpensePeriodResponse = { direct: ExpensePeriodBreakdown; indirect: ExpensePeriodBreakdown };
 
@@ -106,10 +114,21 @@ export function selectExpensePeriodReport(period: ExpensePeriodResponse, section
     new Decimal(direct ? period.direct.total : period.indirect.total);
   const stockMixing = direct ? undefined : period.indirect.stockMixing;
   const adjustment = stockMixing && stockMixing.voucherCount > 0 ? stockMixing : undefined;
+  const managementAdjustments = direct ? [] : [
+    ...(period.indirect.pendingSupplierSettlementExpense != null && period.indirect.pendingSupplierSettlementExpense !== 0
+      ? [{ name: "Supplier Settlement Difference (pending posting)", amount: period.indirect.pendingSupplierSettlementExpense }]
+      : []),
+    ...(period.indirect.inventoryCostBasisExpense != null && period.indirect.inventoryCostBasisExpense !== 0
+      ? [{ name: "Inventory Cost-Basis Adjustment", amount: period.indirect.inventoryCostBasisExpense }]
+      : []),
+  ];
+  const managementTotal = managementAdjustments.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
   return {
     accounts,
+    managementAdjustments,
+    inventoryCostBasisUnavailable: !direct && period.indirect.inventoryCostBasisExpense === null,
     operatingTotal: operatingTotal.toNumber(),
     stockMixing: adjustment,
-    total: operatingTotal.plus(adjustment?.netExpense ?? 0).toDecimalPlaces(2).toNumber(),
+    total: operatingTotal.plus(adjustment?.netExpense ?? 0).plus(managementTotal).toDecimalPlaces(2).toNumber(),
   };
 }
