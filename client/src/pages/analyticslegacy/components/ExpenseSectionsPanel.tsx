@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { AnalyticsNetPositionReconciliation } from "./AnalyticsNetPositionReconciliation";
 import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { Card } from "@/components/ui/card";
@@ -20,6 +21,11 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
     plStartDate,
     plEndDate,
   } = analytics;
+
+  const { data: currentUser } = useQuery<{ role?: string; currentRole?: string; id: string }>({
+    queryKey: ["/api/auth/me"],
+  });
+  const isDeveloperMode = (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
 
   if (!["expenses", "direct-expenses", "indirect-expenses"].includes(activeSection)) return null;
 
@@ -45,7 +51,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
           </div>
           <div>
             <h3 className="font-semibold text-base">{title}</h3>
-            <p className="text-xs text-muted-foreground">{report?.stockMixing ? "Posted expenses + stock mixing for the selected period" : "Posted activity for the selected date range"}</p>
+            <p className="text-xs text-muted-foreground">{report?.stockMixing || report?.managementAdjustments.length ? "Posted expenses + management adjustments" : "Posted activity for the selected date range"}</p>
           </div>
         </div>
         <div className="text-right">
@@ -73,7 +79,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(report.accounts.length > 0 || !report.stockMixing) && renderNetProfitAccountsList(report.accounts)}
+              {(report.accounts.length > 0 || (!report.stockMixing && report.managementAdjustments.length === 0)) && renderNetProfitAccountsList(report.accounts)}
               {report.stockMixing && (
                 <TableRow data-testid="analytics-stock-mixing-adjustment">
                   <TableCell className="text-sm font-medium">
@@ -87,6 +93,14 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                   </TableCell>
                 </TableRow>
               )}
+              {report.managementAdjustments.map(row => (
+                <TableRow key={row.name}>
+                  <TableCell className="text-sm font-medium">{row.name}</TableCell>
+                  <TableCell className={`text-right font-mono text-sm ${row.amount < 0 ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
+                    {formatSignedSmartCurrency(row.amount)}
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
             <TableFooter>
               <TableRow>
@@ -97,16 +111,19 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               </TableRow>
             </TableFooter>
           </Table>
-          {report.stockMixing && (
+          {(report.stockMixing || report.managementAdjustments.length > 0) && (
             <p className="mt-3 text-xs text-muted-foreground">
-              Includes net stock mixing; already reflected in inventory and not deducted again from Net Position.
-              {report.stockMixing.missingDocumentCount > 0 && " Some mixing documents are missing; posted accounting evidence is used instead."}
+              Inventory adjustments already affect stock value; pending settlements are not posted expenses.
+              {(report.stockMixing?.missingDocumentCount ?? 0) > 0 && " Some mixing documents are missing; posted accounting evidence is used instead."}
             </p>
+          )}
+          {report.inventoryCostBasisUnavailable && (
+            <p className="mt-3 text-xs text-muted-foreground">Inventory cost-basis adjustment unavailable; total excludes it.</p>
           )}
         </div>
       )}
     </Card>
-    {isAll && appMode !== "factory" && selectedCompany?.companyType === "erp" && report && !periodExpensesError && (
+    {isDeveloperMode && isAll && appMode !== "factory" && selectedCompany?.companyType === "erp" && report && !periodExpensesError && (
       <AnalyticsNetPositionReconciliation
         companyId={selectedCompany.id}
         startDate={plStartDate || null}
