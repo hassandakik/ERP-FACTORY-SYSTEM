@@ -1,4 +1,4 @@
-import { ShoppingCart, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -8,10 +8,10 @@ import { RetailExchangeDialog } from "./RetailExchangeDialog";
 import { RetailReturnDialog } from "./RetailReturnDialog";
 import { RetailApprovalDialog } from "./RetailApprovalDialog";
 import { RetailLineAdjustDialog, type LineAdjustment } from "./RetailLineAdjustDialog";
-import { money } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
 import { RetailPOSPosWorkspaceColumnsSection } from "./RetailPOSPosWorkspaceColumnsSection";
 import { RetailPOSPosCheckoutPanel } from "./RetailPOSPosCheckoutPanel";
+import { RetailPOSMobileCartBar } from "./RetailPOSMobileCartBar";
 
 export default function RetailPOS() {
   const {
@@ -33,6 +33,7 @@ export default function RetailPOS() {
     lastScan,
     locations,
     notes,
+    orderDiscount,
     paymentAccounts,
     settlementAccount,
     printReceipt,
@@ -125,6 +126,7 @@ export default function RetailPOS() {
         lastSale={lastSale}
         lastScan={lastScan}
         notes={notes}
+        orderDiscount={orderDiscount}
         printReceipt={printReceipt}
         receiptPaperWidth={receiptPaperWidth}
         requiresApproval={requiresApproval}
@@ -152,30 +154,13 @@ export default function RetailPOS() {
       />
 
       {cart.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur-sm xl:hidden">
-          <div className="mx-auto flex max-w-3xl items-center gap-3">
-            <button
-              type="button"
-              className="min-w-0 flex-1 text-left"
-              onClick={() => document.getElementById("retail-pos-cart")?.scrollIntoView({ behavior: "smooth" })}
-            >
-              <div className="text-xs text-muted-foreground">
-                <ShoppingCart className="mr-1 inline h-3.5 w-3.5" />
-                {units} · <span data-i18n-ui>View cart</span>
-              </div>
-              <div className="text-lg font-semibold">{money(total)}</div>
-            </button>
-            <PosSaleSubmitButton
-              className="h-12 px-6 text-base"
-              disabled={!canCompleteSale}
-              onClick={() => saleMutation.mutate()}
-              pending={saleMutation.isPending}
-              pendingLabel="Completing sale…"
-              label="Complete Sale"
-              showIcon={false}
-            />
-          </div>
-        </div>
+        <RetailPOSMobileCartBar
+          units={units}
+          total={total}
+          canCompleteSale={canCompleteSale}
+          pending={saleMutation.isPending}
+          onComplete={() => saleMutation.mutate()}
+        />
       )}
 
       <RetailLineAdjustDialog

@@ -1,6 +1,7 @@
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request } from "express";
 import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priorityAutoAllocation";
+import { recordAutomaticDailyScansTx } from "../factoryDailyScanPolicy";
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { writeDaybookEntry } from "../_helpers";
@@ -206,6 +207,15 @@ export async function postStockEntryInventoryTx(
   // Stock creation, priority assignment, scan history and totals share
   // one transaction. A printer error can only require a reprint; it cannot
   // leave a partially allocated bale.
+  // Bags and toys are verified on production entry, independently of the
+  // automatic loading switch or the non-bale Priority exclusion list.
+  await recordAutomaticDailyScansTx(
+    tx,
+    companyId,
+    insertedBales.map((bale) => bale.id),
+    req.session.userId == null ? null : String(req.session.userId)
+  );
+
   const autoPriorityAllocations = [];
   if (automaticMode) {
     for (const bale of insertedBales) {

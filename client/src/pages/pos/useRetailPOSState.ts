@@ -1,5 +1,5 @@
 // Extracted from ./RetailPOS.tsx to keep that module under the source-size cap.
-import { retailCartWithinStock } from "./useRetailCartState";
+import { canCompleteRetailSale } from "./retailSaleReadiness";
 import type { RetailCustomerSummary } from "./retailWave2Types";
 import { buildRetailCheckoutPayment } from "./RetailPaymentAccountSelect";
 import { useRetailPOSLocalState } from "./useRetailPOSLocalState";
@@ -17,7 +17,6 @@ export function useRetailPOSState() {
     scanText,
     setScanText,
     search,
-    setSearch,
     cart,
     setCart,
     addCartItem,
@@ -35,6 +34,7 @@ export function useRetailPOSState() {
     setSettlementAccount,
     customer,
     setCustomer,
+    orderDiscount,
     adjustLine,
     setAdjustLine,
     approvalToken,
@@ -42,23 +42,7 @@ export function useRetailPOSState() {
     approvalRequest,
     setApprovalRequest,
   } = localState;
-  const setup = useRetailPOSSetup({
-    selectedCompany,
-    selectedLocation,
-    setSelectedLocation,
-    setCart,
-    setSettlementAccount,
-    setNotes,
-    setScanText,
-    setSearch,
-    setLastScan,
-    setLastSale,
-    setReturnDialogOpen,
-    setCustomer,
-    setAdjustLine,
-    setApprovalToken,
-    scanText,
-  });
+  const setup = useRetailPOSSetup(localState);
   const {
     scanInputRef,
     saleAttemptRef,
@@ -77,6 +61,7 @@ export function useRetailPOSState() {
     selectedLocation,
     search,
     cart,
+    orderDiscount,
     setApprovalToken,
     setCart,
     toast,
@@ -85,16 +70,8 @@ export function useRetailPOSState() {
     addCartItem,
     focusScan,
   });
-  const {
-    itemsQuery,
-    checkoutItems,
-    previewSignature,
-    previewQuery,
-    preview,
-    refreshRetailPos,
-    addItem,
-    scanBarcode,
-  } = catalog;
+  const { itemsQuery, checkoutItems, previewSignature, previewQuery, preview, refreshRetailPos, addItem, scanBarcode } =
+    catalog;
 
   const total = preview?.pricing.totalAmount ?? cart.reduce((sum, line) => sum + line.price * line.cartQuantity, 0);
   const units = cart.reduce((sum, line) => sum + line.cartQuantity, 0);
@@ -120,6 +97,7 @@ export function useRetailPOSState() {
     setLastScan,
     setLastSale,
     setCustomer,
+    orderDiscount,
     setSettlementAccount,
     setApprovalToken,
     setApprovalRequest,
@@ -134,15 +112,14 @@ export function useRetailPOSState() {
   });
   const { saleMutation, approvalMutation } = saleMutations;
 
-  const canCompleteSale = Boolean(
-    cart.length &&
-    preview &&
-    !previewQuery.isFetching &&
-    !previewQuery.isError &&
-    !saleMutation.isPending &&
-    retailCartWithinStock(cart) &&
-    payment
-  );
+  const canCompleteSale = canCompleteRetailSale({
+    cart,
+    preview,
+    previewQuery,
+    salePending: saleMutation.isPending,
+    discountReady: orderDiscount.ready,
+    payment,
+  });
 
   // Clearing a customer on a credit sale must require a new customer or
   // an explicit cash/bank choice, rather than silently collecting cash.
@@ -166,6 +143,7 @@ export function useRetailPOSState() {
     lastScan,
     locations,
     notes,
+    orderDiscount,
     paymentAccounts,
     settlementAccount,
     printReceipt,
