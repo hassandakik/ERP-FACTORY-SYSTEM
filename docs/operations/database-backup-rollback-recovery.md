@@ -64,11 +64,11 @@ What still proves recovery:
    `.github/workflows/nightly.yml`, above) proves the `pg_dump` /
    `pg_restore` mechanics and the schema on every change to the restore path.
 
-`.github/workflows/backup-restore-verification.yml` stays **disabled** in
-GitHub (`disabled_manually`). It ran three times (2026-09-06 to 2026-09-20)
-and failed each time on row-level security; enabling it would only fail
-weekly. Re-enable it only if production moves to a database where a
-`BYPASSRLS` login is available, following this setup:
+`.github/workflows/backup-restore-verification.yml` was disabled in GitHub
+and was deleted on 2026-12-01. It ran three times (2026-09-06 to 2026-09-20)
+and failed each time on row-level security. Restore it from git history only
+if production moves to a database where a `BYPASSRLS` login is available,
+following this setup:
 
 1. Create a read-only role with `BYPASSRLS`:
 

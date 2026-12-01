@@ -99,18 +99,14 @@ for (const table of [
   }
 }
 
-const backup = requireMarkers(".github/workflows/backup-restore-verification.yml", [
-  "Require a configured backup source",
-  "rolbypassrls",
-  "pg_dump",
-  "Restore into isolated PostgreSQL service",
-  "Restored fingerprint",
-]);
+// The live-backup workflow was removed on 2026-12-01 (it had been disabled in
+// GitHub); the disposable backup/restore rehearsal in nightly.yml remains.
+const backup = requireMarkers(".github/workflows/nightly.yml", ["pg_dump", "pg_restore"]);
 if (/pg_dump[^\n]*--enable-row-security/.test(backup)) {
-  failures.push("Live backup must not use pg_dump --enable-row-security.");
+  failures.push("Backup rehearsal must not use pg_dump --enable-row-security.");
 }
 if (/ALTER TABLE[^\n]*NO FORCE ROW LEVEL SECURITY/i.test(backup)) {
-  failures.push("Backup workflow must never disable FORCE ROW LEVEL SECURITY.");
+  failures.push("Backup rehearsal must never disable FORCE ROW LEVEL SECURITY.");
 }
 
 const securityWorkflow = requireMarkers(".github/workflows/security.yml", [

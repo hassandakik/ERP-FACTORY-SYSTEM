@@ -210,6 +210,13 @@ jobs:
             tests/database-performance-audit.node.test.mjs
             tests/database-integrity-audit.node.test.mjs
             tests/db/migration-runner.node.test.mjs
+            client/src/pages/settings/RemoteSupportWatchDialog.tsx
+            client/src/hooks/remote-control-surface-coverage.ts
+            server/routes/screenFeedRoutes.ts
+            server/routes/screenFeedTransportHardening.ts
+            shared/remoteSupportTransport.ts
+            scripts/verify-remote-support-phase17-invariants.mjs
+            docs/operations/remote-support-phase-17-transport-resilience.md
             [posting-postgres]
             .github/workflows/**
             .github/actions/**
@@ -649,6 +656,9 @@ jobs:
           npm run audit:god-files
           npm run audit:doc-index
           npm run audit:toolchain
+      - name: Remote-support transport and policy invariants
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: node scripts/verify-remote-support-phase17-invariants.mjs
       - name: Enforce backend route-overlap non-growth
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: node scripts/audit-route-overlap.mjs

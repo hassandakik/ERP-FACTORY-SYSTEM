@@ -105,19 +105,6 @@ if (!/retention-days:\s*(?:[3-9]\d|[1-9]\d{2,})/.test(resilienceWorkflow)) {
   failures.push("Resilience evidence must be retained for at least 30 days.");
 }
 
-const liveBackupWorkflow = requireMarkers(".github/workflows/backup-restore-verification.yml", [
-  "Maintenance - Backup Restore Verification",
-  "schedule:",
-  "workflow_dispatch:",
-  "Create fresh logical backup",
-  "pg_dump",
-  "Restore into isolated PostgreSQL service",
-  "Verify restored fingerprint and core tables",
-]);
-if (/^  push:/m.test(liveBackupWorkflow)) {
-  failures.push("Live backup verification must remain scheduled/manual rather than an every-push test.");
-}
-
 requireMarkers(".github/workflows/main-certification.yml", [
   "name: Main Certification",
   "Verify exact merged main SHA",

@@ -26,11 +26,6 @@ const APPROVED = [
   "publish-training-video.yml",
   "training-videos.yml",
   "nightly-system-regression.yml",
-  // Disabled in GitHub; merging them into an active workflow would re-enable them.
-  "backup-restore-verification.yml",
-  "ci-repair-bot.yml",
-  "pullfrog.yml",
-  "remote-support-rollout-e2e.yml",
 ].sort();
 
 const workflowDir = new URL("../.github/workflows/", import.meta.url);

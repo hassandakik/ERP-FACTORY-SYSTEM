@@ -31,9 +31,13 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | `repair-intake.yml` | Completed Security runs originating from a main push | Evidence intake with summary, HTTPS evidence URL, and validated main base |
 | `repo-maintenance.yml` | Main push, canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
 
-Other entry points keep their existing contracts: `backup-restore-verification.yml`, `release.yml`, `remote-support-rollout-e2e.yml`, `pullfrog.yml`, `training-videos.yml`, `nightly-training-audit.yml`, `nightly-system-regression.yml`, and `publish-training-video.yml`. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
+Other entry points keep their existing contracts: `release.yml`, `training-videos.yml`, `nightly-training-audit.yml`, `nightly-system-regression.yml`, and `publish-training-video.yml`. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
 
-These files stay standalone on purpose. `backup-restore-verification.yml`, `ci-repair-bot.yml`, `pullfrog.yml` and `remote-support-rollout-e2e.yml` are disabled in GitHub; moving their jobs into an active workflow would silently re-enable them. The training upload gateway pins `nightly-training-audit.yml` and `publish-training-video.yml` by OIDC `workflow_ref`, and the audit calls `training-videos.yml` and `nightly-system-regression.yml` as reusable workflows. `security-maintenance.yml` keeps Scorecards as the single OIDC writer, and `repair-intake.yml` keeps its `workflow_run` trigger away from PR workflows.
+These files stay standalone on purpose. The training upload gateway pins `nightly-training-audit.yml` and `publish-training-video.yml` by OIDC `workflow_ref`, and the audit calls `training-videos.yml` and `nightly-system-regression.yml` as reusable workflows. `security-maintenance.yml` keeps Scorecards as the single OIDC writer, and `repair-intake.yml` keeps its `workflow_run` trigger away from PR workflows.
+
+## Removed disabled workflows
+
+On 2026-12-01 the owner removed four workflows that had been disabled in GitHub: `backup-restore-verification.yml` (live-backup restore check; it failed on row-level security because Render offers no `BYPASSRLS` login), `ci-repair-bot.yml`, `pullfrog.yml` and `remote-support-rollout-e2e.yml`. The remote-support offline invariant gate (`verify-remote-support-phase17-invariants.mjs`) still runs on relevant PRs in the Engineering Evidence Gates job; only the staging canary was removed. The files remain in git history if one is ever needed again.
 
 ## Per-phase workflows are not allowed
 
