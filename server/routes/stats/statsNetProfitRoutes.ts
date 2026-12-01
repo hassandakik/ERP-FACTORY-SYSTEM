@@ -105,9 +105,10 @@ export function registerStatsNetProfitRoutes(app: Express) {
 
       // Show source-backed operating/mixing evidence, without adding a second
       // inventory adjustment to the balance sheet.
-      const erpReconciliation = companyRecord?.companyType === "erp"
-        ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate)
-        : undefined;
+      const erpReconciliation =
+        req.query.reconcile === "1" && companyRecord?.companyType === "erp"
+          ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate)
+          : undefined;
 
       // SP companies: calculate realized POS profit from salesItems.profit
       // (source of truth: totalSales − totalCost per line, stored at sale time).
