@@ -300,7 +300,7 @@
     {
       "findingId": "RSQL-0015",
       "id": "118547f49d1d9895af28",
-      "path": "scripts/apply-phase3-heavy-read-indexes.mjs",
+      "path": "scripts/apply-heavy-read-indexes.mjs",
       "line": 57,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -308,7 +308,7 @@
       "dynamicInputs": [
         {
           "expression": "statement",
-          "source": "Statements split from the repo-committed file migrations/20260717_phase3_heavy_read_indexes.sql read at scripts/apply-phase3-heavy-read-indexes.mjs:26-38",
+          "source": "Statements split from the repo-committed file migrations/20260717_phase3_heavy_read_indexes.sql read at scripts/apply-heavy-read-indexes.mjs:26-38",
           "validation": "Fixed path under the repo (new URL(...import.meta.url)); no CLI/env/request input selects the file; operator runs with own DATABASE_URL"
         }
       ],
@@ -1653,7 +1653,7 @@
     {
       "findingId": "RSQL-0065",
       "id": "4cc7bb4927f60ff5af5f",
-      "path": "scripts/edge/audit-phase7-baseline.mjs",
+      "path": "scripts/edge/audit-baseline.mjs",
       "line": 136,
       "category": "query-text",
       "sink": "client.query",
@@ -1671,7 +1671,7 @@
     {
       "findingId": "RSQL-0066",
       "id": "e6f56bc5f2e4853e4b52",
-      "path": "scripts/edge/audit-phase7-baseline.mjs",
+      "path": "scripts/edge/audit-baseline.mjs",
       "line": 145,
       "category": "query-text",
       "sink": "client.query",
@@ -1689,7 +1689,7 @@
     {
       "findingId": "RSQL-0067",
       "id": "29554263e0e16fb0cf36",
-      "path": "scripts/edge/audit-phase7-baseline.mjs",
+      "path": "scripts/edge/audit-baseline.mjs",
       "line": 149,
       "category": "query-text",
       "sink": "client.query",
@@ -1707,7 +1707,7 @@
     {
       "findingId": "RSQL-0068",
       "id": "218433cf451cba94576a",
-      "path": "scripts/edge/audit-phase7-baseline.mjs",
+      "path": "scripts/edge/audit-baseline.mjs",
       "line": 155,
       "category": "query-text",
       "sink": "client.query",
@@ -1725,7 +1725,7 @@
     {
       "findingId": "RSQL-0069",
       "id": "c372d25537d16e3a1e8d",
-      "path": "scripts/edge/audit-phase7-baseline.mjs",
+      "path": "scripts/edge/audit-baseline.mjs",
       "line": 167,
       "category": "query-text",
       "sink": "client.query",
@@ -1733,7 +1733,7 @@
       "dynamicInputs": [
         {
           "expression": "sqlName",
-          "source": "sqlName = quoteIdent(obj.schema_name)+'.'+quoteIdent(obj.object_name) from pg_class/pg_namespace rows (scripts/edge/audit-phase7-baseline.mjs:155-166)",
+          "source": "sqlName = quoteIdent(obj.schema_name)+'.'+quoteIdent(obj.object_name) from pg_class/pg_namespace rows (scripts/edge/audit-baseline.mjs:155-166)",
           "validation": "quoteIdent doubles embedded quotes and wraps in double quotes (:19); relkind='S' filter (:159,:167)"
         }
       ],
@@ -1749,7 +1749,7 @@
     {
       "findingId": "RSQL-0070",
       "id": "6552ea4546b68c7c9335",
-      "path": "scripts/edge/audit-phase7-baseline.mjs",
+      "path": "scripts/edge/audit-baseline.mjs",
       "line": 174,
       "category": "query-text",
       "sink": "client.query",
@@ -1757,7 +1757,7 @@
       "dynamicInputs": [
         {
           "expression": "sqlName",
-          "source": "sqlName built at scripts/edge/audit-phase7-baseline.mjs:166 from pg_class/pg_namespace catalog rows (:155-160)",
+          "source": "sqlName built at scripts/edge/audit-baseline.mjs:166 from pg_class/pg_namespace catalog rows (:155-160)",
           "validation": "quoteIdent double-quote escaping (:19)"
         }
       ],
@@ -2370,7 +2370,7 @@
     {
       "findingId": "RSQL-0099",
       "id": "2a374fe72e0fd3449f9e",
-      "path": "scripts/run-phase7-browser-e2e.mjs",
+      "path": "scripts/run-browser-e2e.mjs",
       "line": 213,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -2378,7 +2378,7 @@
       "dynamicInputs": [
         {
           "expression": "nextLanguage",
-          "source": "nextLanguage = language.code from literal list ['en','fr','ar'] (scripts/run-phase7-browser-e2e.mjs:761-768)",
+          "source": "nextLanguage = language.code from literal list ['en','fr','ar'] (scripts/run-browser-e2e.mjs:761-768)",
           "validation": "Fixed literal set"
         }
       ],
@@ -2535,7 +2535,7 @@
       "dynamicInputs": [
         {
           "expression": "RECEIPT_COLUMNS",
-          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stagePhase9Events.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
+          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stageEvents.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
           "validation": "Code-owned constant with no ${} placeholders; no request, import or stored value can reach it. It is the same column list the scanner proved static before the module split moved it"
         }
       ],
@@ -2559,7 +2559,7 @@
       "dynamicInputs": [
         {
           "expression": "RECEIPT_COLUMNS",
-          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stagePhase9Events.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
+          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stageEvents.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
           "validation": "Code-owned constant with no ${} placeholders; no request, import or stored value can reach it. It is the same column list the scanner proved static before the module split moved it"
         }
       ],
@@ -2575,7 +2575,7 @@
     {
       "findingId": "RSQL-0107",
       "id": "84f609bad7fac9cdd963",
-      "path": "server/edge/phase10Handover.mjs",
+      "path": "server/edge/handover.mjs",
       "line": 14,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -2583,7 +2583,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table argument of eventStream(); only callers are literals at server/edge/phase10Handover.mjs:44-49",
+          "source": "table argument of eventStream(); only callers are literals at server/edge/handover.mjs:44-49",
           "validation": "Six literal outbox table names in frozen STREAMS"
         },
         {
@@ -2604,7 +2604,7 @@
     {
       "findingId": "RSQL-0108",
       "id": "a6b6a91503e76e4bebac",
-      "path": "server/edge/phase9AttachmentUpdateApply.ts",
+      "path": "server/edge/attachmentUpdateApply.ts",
       "line": 84,
       "category": "query-text",
       "sink": "client.query",
@@ -2622,7 +2622,7 @@
     {
       "findingId": "RSQL-0109",
       "id": "54d7732c9bb92ddd4727",
-      "path": "server/edge/phase9CloudEventStore.mjs",
+      "path": "server/edge/cloudEventStore.mjs",
       "line": 110,
       "category": "query-text",
       "sink": "queryable.query",
@@ -2630,7 +2630,7 @@
       "dynamicInputs": [
         {
           "expression": "RECEIPT_COLUMNS",
-          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stagePhase9Events.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
+          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stageEvents.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
           "validation": "Code-owned constant with no ${} placeholders; no request, import or stored value can reach it. It is the same column list the scanner proved static before the module split moved it"
         }
       ],
@@ -2646,7 +2646,7 @@
     {
       "findingId": "RSQL-0110",
       "id": "3ab7daea23e39b12b503",
-      "path": "server/edge/phase9FactoryRequestApplyHelpers.ts",
+      "path": "server/edge/factoryRequestApplyHelpers.ts",
       "line": 28,
       "category": "query-text",
       "sink": "client.query",
@@ -2664,7 +2664,7 @@
     {
       "findingId": "RSQL-0111",
       "id": "b0b5665e958d7111c498",
-      "path": "server/edge/phase9LedgerAccountEditApply.ts",
+      "path": "server/edge/ledgerAccountEditApply.ts",
       "line": 80,
       "category": "query-text",
       "sink": "client.query",
@@ -2682,7 +2682,7 @@
     {
       "findingId": "RSQL-0112",
       "id": "fd00ad8969ffba6d2a06",
-      "path": "server/edge/phase9StockItemEditApply.ts",
+      "path": "server/edge/stockItemEditApply.ts",
       "line": 102,
       "category": "query-text",
       "sink": "client.query",
@@ -2700,7 +2700,7 @@
     {
       "findingId": "RSQL-0113",
       "id": "43d16fc93886bdb4d750",
-      "path": "server/edge/phase9StockItemEditApply.ts",
+      "path": "server/edge/stockItemEditApply.ts",
       "line": 139,
       "category": "query-text",
       "sink": "client.query",
@@ -2708,7 +2708,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table pushed into checks as literals 'locations'/'stock_categories'/'stock_groups' (server/edge/phase9StockItemEditApply.ts:130-136)",
+          "source": "table pushed into checks as literals 'locations'/'stock_categories'/'stock_groups' (server/edge/stockItemEditApply.ts:130-136)",
           "validation": "Only three literal table names possible; LAN event values are bound as $1 (Number(...)) and $2"
         }
       ],
@@ -2724,7 +2724,7 @@
     {
       "findingId": "RSQL-0114",
       "id": "d5435df141fc9c06cbb7",
-      "path": "server/edge/phase9StockItemEditApply.ts",
+      "path": "server/edge/stockItemEditApply.ts",
       "line": 147,
       "category": "query-text",
       "sink": "client.query",
@@ -2742,7 +2742,7 @@
     {
       "findingId": "RSQL-0115",
       "id": "a87298e685e3a4a372cf",
-      "path": "server/edge/phase9StockItemLifecycleApply.ts",
+      "path": "server/edge/stockItemLifecycleApply.ts",
       "line": 83,
       "category": "query-text",
       "sink": "client.query",
@@ -2750,7 +2750,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table from literal checks array ['stock_groups','stock_categories','stock_grades'] (server/edge/phase9StockItemLifecycleApply.ts:76-80)",
+          "source": "table from literal checks array ['stock_groups','stock_categories','stock_grades'] (server/edge/stockItemLifecycleApply.ts:76-80)",
           "validation": "Fixed three literals"
         }
       ],
@@ -8154,7 +8154,7 @@
     {
       "findingId": "RSQL-0358",
       "id": "fad481233171f8778e9a",
-      "path": "server/routes/performance/bandwidthPhase3FactoryReads.ts",
+      "path": "server/routes/performance/bandwidthFactoryReads.ts",
       "line": 98,
       "category": "query-text",
       "sink": "pool.query",
@@ -8172,7 +8172,7 @@
     {
       "findingId": "RSQL-0359",
       "id": "4c98454eeabfe443fc98",
-      "path": "server/routes/performance/bandwidthPhase3FactoryReads.ts",
+      "path": "server/routes/performance/bandwidthFactoryReads.ts",
       "line": 195,
       "category": "query-text",
       "sink": "pool.query",
@@ -9392,7 +9392,7 @@
     {
       "findingId": "RSQL-0421",
       "id": "69f10e12c1056ca19376",
-      "path": "server/routes/sp/spMigrationPhase4Inventory.ts",
+      "path": "server/routes/sp/spMigrationFinalCutoverInventory.ts",
       "line": 28,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -15742,7 +15742,7 @@
     {
       "findingId": "RSQL-0728",
       "id": "cd852d1f31c3b7daa1a1",
-      "path": "server/services/factory/mixPhase4ProvenanceAudit.ts",
+      "path": "server/services/factory/mixProvenanceAudit.ts",
       "line": 229,
       "category": "query-text",
       "sink": "client.query",
@@ -15760,7 +15760,7 @@
     {
       "findingId": "RSQL-0729",
       "id": "6f516f3764f6d2012eea",
-      "path": "server/services/factory/mixPhase4ProvenanceAudit.ts",
+      "path": "server/services/factory/mixProvenanceAudit.ts",
       "line": 240,
       "category": "query-text",
       "sink": "client.query",
@@ -15778,7 +15778,7 @@
     {
       "findingId": "RSQL-0730",
       "id": "4985cc98b0ca3c43f415",
-      "path": "server/services/factory/mixPhase4ProvenanceAudit.ts",
+      "path": "server/services/factory/mixProvenanceAudit.ts",
       "line": 256,
       "category": "query-text",
       "sink": "client.query",
@@ -15796,7 +15796,7 @@
     {
       "findingId": "RSQL-0731",
       "id": "0c5c56c81c6a823546d6",
-      "path": "server/services/factory/mixPhase4ProvenanceAudit.ts",
+      "path": "server/services/factory/mixProvenanceAudit.ts",
       "line": 266,
       "category": "query-text",
       "sink": "client.query",
@@ -15814,7 +15814,7 @@
     {
       "findingId": "RSQL-0732",
       "id": "349d79509ca24a913ac3",
-      "path": "server/services/factory/mixPhase5DownstreamAudit.ts",
+      "path": "server/services/factory/mixDownstreamAudit.ts",
       "line": 138,
       "category": "query-text",
       "sink": "client.query",
@@ -15832,7 +15832,7 @@
     {
       "findingId": "RSQL-0733",
       "id": "986993eb433a57fa37c1",
-      "path": "server/services/factory/mixPhase5DownstreamAudit.ts",
+      "path": "server/services/factory/mixDownstreamAudit.ts",
       "line": 159,
       "category": "query-text",
       "sink": "client.query",
@@ -15850,7 +15850,7 @@
     {
       "findingId": "RSQL-0734",
       "id": "8154dda5cab24a6349a9",
-      "path": "server/services/factory/mixPhase5DownstreamAudit.ts",
+      "path": "server/services/factory/mixDownstreamAudit.ts",
       "line": 183,
       "category": "query-text",
       "sink": "client.query",
@@ -15868,7 +15868,7 @@
     {
       "findingId": "RSQL-0735",
       "id": "ff6bcb9e30d9ba52d5f0",
-      "path": "server/services/factory/mixPhase5DownstreamAudit.ts",
+      "path": "server/services/factory/mixDownstreamAudit.ts",
       "line": 195,
       "category": "query-text",
       "sink": "client.query",
@@ -15886,7 +15886,7 @@
     {
       "findingId": "RSQL-0736",
       "id": "a928a7390e70a114f9d7",
-      "path": "server/services/factory/mixPhase6LifecycleAudit.ts",
+      "path": "server/services/factory/mixLifecycleAudit.ts",
       "line": 205,
       "category": "query-text",
       "sink": "client.query",
@@ -15904,7 +15904,7 @@
     {
       "findingId": "RSQL-0737",
       "id": "2761d071fb6f16909e2d",
-      "path": "server/services/factory/mixPhase7IntegrityMonitor.ts",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
       "line": 66,
       "category": "query-text",
       "sink": "client.query",
@@ -15922,7 +15922,7 @@
     {
       "findingId": "RSQL-0738",
       "id": "5e0d9d9f84794791c92d",
-      "path": "server/services/factory/mixPhase7IntegrityMonitor.ts",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
       "line": 80,
       "category": "query-text",
       "sink": "client.query",
@@ -15940,7 +15940,7 @@
     {
       "findingId": "RSQL-0739",
       "id": "caccaab58420aad458c5",
-      "path": "server/services/factory/mixPhase7IntegrityMonitor.ts",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
       "line": 98,
       "category": "query-text",
       "sink": "client.query",
@@ -15958,7 +15958,7 @@
     {
       "findingId": "RSQL-0740",
       "id": "7fc071e6fc67a5bc46e5",
-      "path": "server/services/factory/mixPhase7IntegrityMonitor.ts",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
       "line": 124,
       "category": "query-text",
       "sink": "client.query",
@@ -15976,7 +15976,7 @@
     {
       "findingId": "RSQL-0741",
       "id": "e366bd2467e611d1c001",
-      "path": "server/services/factory/mixPhase7IntegrityMonitor.ts",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
       "line": 150,
       "category": "query-text",
       "sink": "pool.query",
@@ -15994,7 +15994,7 @@
     {
       "findingId": "RSQL-0742",
       "id": "45f04fa408d3685553f6",
-      "path": "server/services/factory/mixPhase7IntegrityMonitor.ts",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
       "line": 187,
       "category": "query-text",
       "sink": "client.query",
@@ -16318,17 +16318,17 @@
       "dynamicInputs": [
         {
           "expression": "item.companyExpression",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-phase6-snapshots.test.ts (read-only) (companyExpression)",
+          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (companyExpression)",
           "validation": "code-owned literal SQL expressions; relations they reference are additionally regex-validated by referencedTables (:172-189) before use"
         },
         {
           "expression": "productId",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-phase6-snapshots.test.ts (read-only) (productIdExpression, default \"NULL\" at :51)",
+          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (productIdExpression, default \"NULL\" at :51)",
           "validation": "code-owned literal; no runtime source"
         },
         {
           "expression": "articleCode",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-phase6-snapshots.test.ts (read-only) (articleCodeExpression, default \"NULL\" at :52)",
+          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (articleCodeExpression, default \"NULL\" at :52)",
           "validation": "code-owned literal; no runtime source"
         }
       ],
@@ -16506,7 +16506,7 @@
     {
       "findingId": "RSQL-0763",
       "id": "e8ac521d6438a8a0106a",
-      "path": "server/services/intercompany/phase5Cancel.ts",
+      "path": "server/services/intercompany/cancel.ts",
       "line": 148,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -19719,7 +19719,7 @@
     {
       "findingId": "RSQL-0907",
       "id": "3cd8fddd480123853e00",
-      "path": "tests/automatic-priority-allocation-history-phase2.test.ts",
+      "path": "tests/automatic-priority-allocation-history.test.ts",
       "line": 199,
       "category": "indirect-query-text",
       "sink": "agent.get(HISTORY_URL).query",
@@ -19727,7 +19727,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "Loop over literal object array at tests/automatic-priority-allocation-history-phase2.test.ts:193-200 ({}, {baleId:'NaN'}, {orderId:-1}, ...)",
+          "source": "Loop over literal object array at tests/automatic-priority-allocation-history.test.ts:193-200 ({}, {baleId:'NaN'}, {orderId:-1}, ...)",
           "validation": "Not SQL at all: supertest .query() serialises these literals into the HTTP query string of a test request to HISTORY_URL (line 16); the server route validates and binds them."
         }
       ],
@@ -19743,7 +19743,7 @@
     {
       "findingId": "RSQL-0908",
       "id": "5b393d8e3ae9bc784fae",
-      "path": "tests/automatic-priority-allocation-history-phase2.test.ts",
+      "path": "tests/automatic-priority-allocation-history.test.ts",
       "line": 266,
       "category": "query-text",
       "sink": "pool.query",
@@ -19815,7 +19815,7 @@
     {
       "findingId": "RSQL-0912",
       "id": "f6a0683766fd774fb026",
-      "path": "tests/automatic-priority-mode-phase1.test.ts",
+      "path": "tests/automatic-priority-mode.test.ts",
       "line": 181,
       "category": "query-text",
       "sink": "pool.query",
@@ -19833,7 +19833,7 @@
     {
       "findingId": "RSQL-0913",
       "id": "3d03198fb9db14ab74d6",
-      "path": "tests/automatic-priority-stock-entry-phase4.test.ts",
+      "path": "tests/automatic-priority-stock-entry.test.ts",
       "line": 63,
       "category": "query-text",
       "sink": "pool.query",
@@ -19841,7 +19841,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "countRows callers at tests/automatic-priority-stock-entry-phase4.test.ts:150,151,210,211,230,241,298,302 pass string literals",
+          "source": "countRows callers at tests/automatic-priority-stock-entry.test.ts:150,151,210,211,230,241,298,302 pass string literals",
           "validation": "Parameter typed as union \"factory_priority_auto_allocations\" | \"factory_priority_scan_history\" (line 63); every caller passes one of those literals."
         }
       ],
@@ -19881,7 +19881,7 @@
     {
       "findingId": "RSQL-0915",
       "id": "aae9e6e3c5a84d3f1e38",
-      "path": "tests/backend-wave4-deleted-items-permanent.test.ts",
+      "path": "tests/backend-deleted-items-permanent.test.ts",
       "line": 25,
       "category": "query-text",
       "sink": "pool.query",
@@ -19889,7 +19889,7 @@
       "dynamicInputs": [
         {
           "expression": "sql",
-          "source": "count callers at tests/backend-wave4-deleted-items-permanent.test.ts:85-147 pass constant template literals (`inventory WHERE stock_item_id = $1`, `stock_items WHERE id = $1`, `vouchers WHERE id = $1`)",
+          "source": "count callers at tests/backend-deleted-items-permanent.test.ts:85-147 pass constant template literals (`inventory WHERE stock_item_id = $1`, `stock_items WHERE id = $1`, `vouchers WHERE id = $1`)",
           "validation": "All 10 call sites pass interpolation-free literals; ids are bound via params."
         }
       ],
@@ -19905,7 +19905,7 @@
     {
       "findingId": "RSQL-0916",
       "id": "df423bb0fbbc49430e37",
-      "path": "tests/backend-wave4-payroll-bulk-generation.test.ts",
+      "path": "tests/backend-payroll-bulk-generation.test.ts",
       "line": 32,
       "category": "query-text",
       "sink": "pool.query",
@@ -19913,7 +19913,7 @@
       "dynamicInputs": [
         {
           "expression": "columns.join(\", \")",
-          "source": "Object.keys of literal objects passed by insertWorker callers at tests/backend-wave4-payroll-bulk-generation.test.ts:83,90,96,244,302",
+          "source": "Object.keys of literal objects passed by insertWorker callers at tests/backend-payroll-bulk-generation.test.ts:83,90,96,244,302",
           "validation": "Keys are fixed source-code property names (full_name, salary_type, pay_frequency, base_salary, weekly_salary, transport_allowance, active); values bound as $2..$n."
         },
         {
@@ -22605,7 +22605,7 @@
     {
       "findingId": "RSQL-1039",
       "id": "c09be486538cd863d1fc",
-      "path": "tests/edge-phase9-pressing-apply-coverage.test.ts",
+      "path": "tests/edge-pressing-apply-coverage.test.ts",
       "line": 30,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -23398,7 +23398,7 @@
       "dynamicInputs": [
         {
           "expression": "where",
-          "source": "deleteAuditLogRowsForTests callers: 49 test files (e.g. tests/setup.ts:201,485; tests/wave18b-accounts-deletes.test.ts:163; tests/offline-legacy-queue-decisions.test.ts:35) all pass string literals; no callers in server/, shared/, scripts/",
+          "source": "deleteAuditLogRowsForTests callers: 49 test files (e.g. tests/setup.ts:201,485; tests/accounts-deletes.test.ts:163; tests/offline-legacy-queue-decisions.test.ts:35) all pass string literals; no callers in server/, shared/, scripts/",
           "validation": "Every caller passes a literal WHERE condition (e.g. \"company_id = $1\", \"company_id = ANY($1::int[])\") with values in params; documented contract tests/helpers/auditLogCleanup.ts:12."
         }
       ],
@@ -24106,12 +24106,12 @@
       "dynamicInputs": [
         {
           "expression": "extra.rollbackDeadlineSql ?? \"NULL\"",
-          "source": "insertCutover callers at tests/sp-migration-phase4-routes-coverage.test.ts:236,248-249,265-266 pass the literals \"now() - interval '1 hour'\" and \"now() + interval '1 day'\"",
+          "source": "insertCutover callers at tests/sp-migration-routes-coverage.test.ts:236,248-249,265-266 pass the literals \"now() - interval '1 hour'\" and \"now() + interval '1 day'\"",
           "validation": "The only values ever passed are hard-coded interval expressions in test files; absent values default to the literal NULL."
         },
         {
           "expression": "extra.activatedAtSql ?? \"NULL\"",
-          "source": "insertCutover callers at tests/sp-migration-phase4-routes-coverage.test.ts:236,248-249,265-266 pass the literals \"now() - interval '1 hour'\" and \"now() + interval '1 day'\"",
+          "source": "insertCutover callers at tests/sp-migration-routes-coverage.test.ts:236,248-249,265-266 pass the literals \"now() - interval '1 hour'\" and \"now() + interval '1 day'\"",
           "validation": "The only values ever passed are hard-coded interval expressions in test files; absent values default to the literal NULL."
         }
       ],
@@ -24557,7 +24557,7 @@
     {
       "findingId": "RSQL-1127",
       "id": "13d2452a2feab1dce46d",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 41,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -24565,7 +24565,7 @@
       "dynamicInputs": [
         {
           "expression": "name",
-          "source": "Second element of each pair in the `expected` array literal at tests/intercompany-phase1-foundation.test.ts:28-38.",
+          "source": "Second element of each pair in the `expected` array literal at tests/intercompany-foundation.test.ts:28-38.",
           "validation": "One of nine hard-coded intercompany_* table-name string literals (as const)."
         }
       ],
@@ -24581,7 +24581,7 @@
     {
       "findingId": "RSQL-1128",
       "id": "732bb87b1761dc8b13de",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 65,
       "category": "query-text",
       "sink": "client.query",
@@ -24589,7 +24589,7 @@
       "dynamicInputs": [
         {
           "expression": "probe",
-          "source": "const probe = \"intercompany_phase1_probe_\" + process.pid at tests/intercompany-phase1-foundation.test.ts:60.",
+          "source": "const probe = \"intercompany_phase1_probe_\" + process.pid at tests/intercompany-foundation.test.ts:60.",
           "validation": "Literal prefix plus numeric OS pid: always /^intercompany_phase1_probe_\\d+$/."
         }
       ],
@@ -24605,7 +24605,7 @@
     {
       "findingId": "RSQL-1129",
       "id": "b9e9fb1df43e85df85e8",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 66,
       "category": "query-text",
       "sink": "client.query",
@@ -24613,7 +24613,7 @@
       "dynamicInputs": [
         {
           "expression": "probe",
-          "source": "const probe = \"intercompany_phase1_probe_\" + process.pid at tests/intercompany-phase1-foundation.test.ts:60.",
+          "source": "const probe = \"intercompany_phase1_probe_\" + process.pid at tests/intercompany-foundation.test.ts:60.",
           "validation": "Literal prefix plus numeric OS pid: always /^intercompany_phase1_probe_\\d+$/."
         }
       ],
@@ -24629,7 +24629,7 @@
     {
       "findingId": "RSQL-1130",
       "id": "c075db7e0d753efb0c66",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 67,
       "category": "query-text",
       "sink": "client.query",
@@ -24647,7 +24647,7 @@
     {
       "findingId": "RSQL-1131",
       "id": "93fe56cdfc4f14183bc8",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 91,
       "category": "query-text",
       "sink": "client.query",
@@ -24655,7 +24655,7 @@
       "dynamicInputs": [
         {
           "expression": "savepoint",
-          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-phase1-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
+          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^probe_\\d+$/."
         }
       ],
@@ -24671,7 +24671,7 @@
     {
       "findingId": "RSQL-1132",
       "id": "61032fce13b2bcc3b34d",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 94,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -24679,7 +24679,7 @@
       "dynamicInputs": [
         {
           "expression": "statement",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase1-foundation.test.ts:87); the helper is a closure inside the test and all 19 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-foundation.test.ts:87); the helper is a closure inside the test and all 19 call sites are in this file.",
           "validation": "Every one of the 19 call sites passes string literals, one of which (:155-159) concatenates `hash` = \"a\".repeat(64) from :149."
         }
       ],
@@ -24695,7 +24695,7 @@
     {
       "findingId": "RSQL-1133",
       "id": "f8d3f1d89e37322cab2b",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 99,
       "category": "query-text",
       "sink": "client.query",
@@ -24703,7 +24703,7 @@
       "dynamicInputs": [
         {
           "expression": "savepoint",
-          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-phase1-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
+          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^probe_\\d+$/."
         }
       ],
@@ -24719,7 +24719,7 @@
     {
       "findingId": "RSQL-1134",
       "id": "39f706b243bdc5de480f",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 100,
       "category": "query-text",
       "sink": "client.query",
@@ -24727,7 +24727,7 @@
       "dynamicInputs": [
         {
           "expression": "savepoint",
-          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-phase1-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
+          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^probe_\\d+$/."
         }
       ],
@@ -24743,7 +24743,7 @@
     {
       "findingId": "RSQL-1135",
       "id": "9f21029ad4c70ca1d946",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 157,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -24751,7 +24751,7 @@
       "dynamicInputs": [
         {
           "expression": "hash",
-          "source": "const hash = \"a\".repeat(64) at tests/intercompany-phase1-foundation.test.ts:149.",
+          "source": "const hash = \"a\".repeat(64) at tests/intercompany-foundation.test.ts:149.",
           "validation": "Fixed 64-character string of the letter a: always /^a{64}$/, no quote characters."
         }
       ],
@@ -24767,7 +24767,7 @@
     {
       "findingId": "RSQL-1136",
       "id": "55fc5a527a3490bdf4d9",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 206,
       "category": "query-text",
       "sink": "client.query",
@@ -24785,7 +24785,7 @@
     {
       "findingId": "RSQL-1137",
       "id": "b5a62e35eae6f121cf97",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 214,
       "category": "query-text",
       "sink": "client.query",
@@ -24793,7 +24793,7 @@
       "dynamicInputs": [
         {
           "expression": "\"b\".repeat(64)",
-          "source": "Inline expression at tests/intercompany-phase1-foundation.test.ts:214 on a string literal.",
+          "source": "Inline expression at tests/intercompany-foundation.test.ts:214 on a string literal.",
           "validation": "Fixed 64-character string of the letter b: always /^b{64}$/, no quote characters."
         }
       ],
@@ -24809,7 +24809,7 @@
     {
       "findingId": "RSQL-1138",
       "id": "1ae215aaf4e7cadc8927",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "line": 219,
       "category": "query-text",
       "sink": "client.query",
@@ -24817,7 +24817,7 @@
       "dynamicInputs": [
         {
           "expression": "\"c\".repeat(64)",
-          "source": "Inline expression at tests/intercompany-phase1-foundation.test.ts:219 on a string literal.",
+          "source": "Inline expression at tests/intercompany-foundation.test.ts:219 on a string literal.",
           "validation": "Fixed 64-character string of the letter c: always /^c{64}$/, no quote characters."
         }
       ],
@@ -24833,7 +24833,7 @@
     {
       "findingId": "RSQL-1139",
       "id": "7c934988134a0d36bbd6",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 26,
       "category": "query-text",
       "sink": "client.query",
@@ -24841,7 +24841,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"intercompany_phase2_probe_\" + process.pid at tests/intercompany-phase2-database-guards.test.ts:17.",
+          "source": "const schema = \"intercompany_phase2_probe_\" + process.pid at tests/intercompany-import-database-guards.test.ts:17.",
           "validation": "Literal prefix plus numeric OS pid: always /^intercompany_phase2_probe_\\d+$/."
         }
       ],
@@ -24857,7 +24857,7 @@
     {
       "findingId": "RSQL-1140",
       "id": "1c87d68b7f915972fe18",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 27,
       "category": "query-text",
       "sink": "client.query",
@@ -24865,7 +24865,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"intercompany_phase2_probe_\" + process.pid at tests/intercompany-phase2-database-guards.test.ts:17.",
+          "source": "const schema = \"intercompany_phase2_probe_\" + process.pid at tests/intercompany-import-database-guards.test.ts:17.",
           "validation": "Literal prefix plus numeric OS pid: always /^intercompany_phase2_probe_\\d+$/."
         }
       ],
@@ -24881,7 +24881,7 @@
     {
       "findingId": "RSQL-1141",
       "id": "d0d5cf638dc3460f9a61",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 28,
       "category": "query-text",
       "sink": "client.query",
@@ -24899,7 +24899,7 @@
     {
       "findingId": "RSQL-1142",
       "id": "758cbd7f636b0315af84",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 60,
       "category": "query-text",
       "sink": "client.query",
@@ -24907,7 +24907,7 @@
       "dynamicInputs": [
         {
           "expression": "marker",
-          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-phase2-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
+          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-import-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase2_savepoint_\\d+$/."
         }
       ],
@@ -24923,7 +24923,7 @@
     {
       "findingId": "RSQL-1143",
       "id": "e23dafa56e9602dc37c3",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 63,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -24931,7 +24931,7 @@
       "dynamicInputs": [
         {
           "expression": "statement",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase2-database-guards.test.ts:52); the helper is a closure inside the test and all 20 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-import-database-guards.test.ts:52); the helper is a closure inside the test and all 20 call sites are in this file.",
           "validation": "Every one of the 20 call sites passes plain string literals with no interpolation or concatenated variables."
         }
       ],
@@ -24947,7 +24947,7 @@
     {
       "findingId": "RSQL-1144",
       "id": "337f5b630bb126102a97",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 67,
       "category": "query-text",
       "sink": "client.query",
@@ -24955,7 +24955,7 @@
       "dynamicInputs": [
         {
           "expression": "marker",
-          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-phase2-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
+          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-import-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase2_savepoint_\\d+$/."
         }
       ],
@@ -24971,7 +24971,7 @@
     {
       "findingId": "RSQL-1145",
       "id": "16847fb1c0529156be11",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 68,
       "category": "query-text",
       "sink": "client.query",
@@ -24979,7 +24979,7 @@
       "dynamicInputs": [
         {
           "expression": "marker",
-          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-phase2-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
+          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-import-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase2_savepoint_\\d+$/."
         }
       ],
@@ -24995,7 +24995,7 @@
     {
       "findingId": "RSQL-1146",
       "id": "03e76c3e2767f28fbb48",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 82,
       "category": "query-text",
       "sink": "client.query",
@@ -25013,7 +25013,7 @@
     {
       "findingId": "RSQL-1147",
       "id": "bc6d0effaf23c1c3d50c",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 90,
       "category": "query-text",
       "sink": "client.query",
@@ -25031,7 +25031,7 @@
     {
       "findingId": "RSQL-1148",
       "id": "e98bafb3637c60130908",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 113,
       "category": "query-text",
       "sink": "client.query",
@@ -25049,7 +25049,7 @@
     {
       "findingId": "RSQL-1149",
       "id": "ff6f08eeb000acf8f69b",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 30,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25057,7 +25057,7 @@
       "dynamicInputs": [
         {
           "expression": "name",
-          "source": "Second element of each pair in the inline array literal at tests/intercompany-phase3-database-guards.test.ts:22-28.",
+          "source": "Second element of each pair in the inline array literal at tests/intercompany-linked-edit-database-guards.test.ts:22-28.",
           "validation": "One of five hard-coded intercompany_* table-name string literals (as const)."
         }
       ],
@@ -25073,7 +25073,7 @@
     {
       "findingId": "RSQL-1150",
       "id": "24e3a253fabf255210e6",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 48,
       "category": "query-text",
       "sink": "client.query",
@@ -25081,7 +25081,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase3_probe_\" + process.pid at tests/intercompany-phase3-database-guards.test.ts:45.",
+          "source": "const schema = \"ic_phase3_probe_\" + process.pid at tests/intercompany-linked-edit-database-guards.test.ts:45.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase3_probe_\\d+$/."
         }
       ],
@@ -25097,7 +25097,7 @@
     {
       "findingId": "RSQL-1151",
       "id": "97ed3c75a344bb1f2efe",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 49,
       "category": "query-text",
       "sink": "client.query",
@@ -25105,7 +25105,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase3_probe_\" + process.pid at tests/intercompany-phase3-database-guards.test.ts:45.",
+          "source": "const schema = \"ic_phase3_probe_\" + process.pid at tests/intercompany-linked-edit-database-guards.test.ts:45.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase3_probe_\\d+$/."
         }
       ],
@@ -25121,7 +25121,7 @@
     {
       "findingId": "RSQL-1152",
       "id": "020a62ab1f17fb79af14",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 50,
       "category": "query-text",
       "sink": "client.query",
@@ -25139,7 +25139,7 @@
     {
       "findingId": "RSQL-1153",
       "id": "b6a9a27a41e4834034ac",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 64,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -25147,7 +25147,7 @@
       "dynamicInputs": [
         {
           "expression": "script",
-          "source": "Elements of `scripts` (:14-18): readFileSync of three hard-coded names (\"20261105_\" + literal + \".sql\") under <cwd>/migrations, iterated at :64 in tests/intercompany-phase3-database-guards.test.ts.",
+          "source": "Elements of `scripts` (:14-18): readFileSync of three hard-coded names (\"20261105_\" + literal + \".sql\") under <cwd>/migrations, iterated at :64 in tests/intercompany-linked-edit-database-guards.test.ts.",
           "validation": "File names are string literals joined to process.cwd(); the content is the version-controlled migration SQL under test, executed verbatim."
         }
       ],
@@ -25163,7 +25163,7 @@
     {
       "findingId": "RSQL-1154",
       "id": "d60d758b73b75b085d21",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 99,
       "category": "query-text",
       "sink": "client.query",
@@ -25171,7 +25171,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-phase3-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
+          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-linked-edit-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_save_\\d+$/."
         }
       ],
@@ -25187,7 +25187,7 @@
     {
       "findingId": "RSQL-1155",
       "id": "fce9b70a8bab02ac06e7",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 102,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -25195,7 +25195,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase3-database-guards.test.ts:97); the helper is a closure inside the test and all 10 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-linked-edit-database-guards.test.ts:97); the helper is a closure inside the test and all 10 call sites are in this file.",
           "validation": "Every one of the 10 call sites passes plain string literals with no interpolation or concatenated variables."
         }
       ],
@@ -25211,7 +25211,7 @@
     {
       "findingId": "RSQL-1156",
       "id": "9bb2fb27535ae779fae3",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 107,
       "category": "query-text",
       "sink": "client.query",
@@ -25219,7 +25219,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-phase3-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
+          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-linked-edit-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_save_\\d+$/."
         }
       ],
@@ -25235,7 +25235,7 @@
     {
       "findingId": "RSQL-1157",
       "id": "29dc810057bf8c93f4b7",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 108,
       "category": "query-text",
       "sink": "client.query",
@@ -25243,7 +25243,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-phase3-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
+          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-linked-edit-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_save_\\d+$/."
         }
       ],
@@ -25259,7 +25259,7 @@
     {
       "findingId": "RSQL-1158",
       "id": "d6717b869f725c7834fb",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 41,
       "category": "query-text",
       "sink": "client.query",
@@ -25267,7 +25267,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase4_probe_\" + process.pid at tests/intercompany-phase4-database-guards.test.ts:36.",
+          "source": "const schema = \"ic_phase4_probe_\" + process.pid at tests/intercompany-paired-payment-database-guards.test.ts:36.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase4_probe_\\d+$/."
         }
       ],
@@ -25283,7 +25283,7 @@
     {
       "findingId": "RSQL-1159",
       "id": "8f9b31877b712e1aab53",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 42,
       "category": "query-text",
       "sink": "client.query",
@@ -25291,7 +25291,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase4_probe_\" + process.pid at tests/intercompany-phase4-database-guards.test.ts:36.",
+          "source": "const schema = \"ic_phase4_probe_\" + process.pid at tests/intercompany-paired-payment-database-guards.test.ts:36.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase4_probe_\\d+$/."
         }
       ],
@@ -25307,7 +25307,7 @@
     {
       "findingId": "RSQL-1160",
       "id": "5469fa7b0162fd7349cd",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 43,
       "category": "query-text",
       "sink": "client.query",
@@ -25325,7 +25325,7 @@
     {
       "findingId": "RSQL-1161",
       "id": "6da1f31b793064c95ad5",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 58,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -25333,7 +25333,7 @@
       "dynamicInputs": [
         {
           "expression": "script",
-          "source": "Elements of `scripts` (:8-16): readFileSync of four hard-coded 20261105_00N_intercompany_*.sql names under <cwd>/migrations, iterated at :56 in tests/intercompany-phase4-database-guards.test.ts.",
+          "source": "Elements of `scripts` (:8-16): readFileSync of four hard-coded 20261105_00N_intercompany_*.sql names under <cwd>/migrations, iterated at :56 in tests/intercompany-paired-payment-database-guards.test.ts.",
           "validation": "File names are string literals joined to process.cwd(); the content is the version-controlled migration SQL under test, executed verbatim."
         }
       ],
@@ -25349,7 +25349,7 @@
     {
       "findingId": "RSQL-1162",
       "id": "043cf3b671066c9190f1",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 93,
       "category": "query-text",
       "sink": "client.query",
@@ -25357,12 +25357,12 @@
       "dynamicInputs": [
         {
           "expression": "\"a\".repeat(64)",
-          "source": "Inline expression at tests/intercompany-phase4-database-guards.test.ts:93 on a string literal.",
+          "source": "Inline expression at tests/intercompany-paired-payment-database-guards.test.ts:93 on a string literal.",
           "validation": "Fixed 64-character string of the letter a: always /^a{64}$/, no quote characters."
         },
         {
           "expression": "\"b\".repeat(64)",
-          "source": "Inline expression at tests/intercompany-phase4-database-guards.test.ts:95 on a string literal.",
+          "source": "Inline expression at tests/intercompany-paired-payment-database-guards.test.ts:95 on a string literal.",
           "validation": "Fixed 64-character string of the letter b: always /^b{64}$/, no quote characters."
         }
       ],
@@ -25378,7 +25378,7 @@
     {
       "findingId": "RSQL-1163",
       "id": "2aa2fb161e0c797620f0",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 106,
       "category": "query-text",
       "sink": "client.query",
@@ -25386,7 +25386,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-phase4-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
+          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-paired-payment-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_payment_probe_\\d+$/."
         }
       ],
@@ -25402,7 +25402,7 @@
     {
       "findingId": "RSQL-1164",
       "id": "a7e5b80cf4f5aa7b89d2",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 109,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -25410,7 +25410,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase4-database-guards.test.ts:102); the helper is a closure inside the test and all 19 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-paired-payment-database-guards.test.ts:102); the helper is a closure inside the test and all 19 call sites are in this file.",
           "validation": "Every one of the 19 call sites passes string literals, some concatenated with the string-literal constants paymentColumns (:118-119) and goodValues (:120-121)."
         }
       ],
@@ -25426,7 +25426,7 @@
     {
       "findingId": "RSQL-1165",
       "id": "7e123d0e02edf9d6dbe0",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 114,
       "category": "query-text",
       "sink": "client.query",
@@ -25434,7 +25434,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-phase4-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
+          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-paired-payment-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_payment_probe_\\d+$/."
         }
       ],
@@ -25450,7 +25450,7 @@
     {
       "findingId": "RSQL-1166",
       "id": "3da2b963e8c3bb26d9ce",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 115,
       "category": "query-text",
       "sink": "client.query",
@@ -25458,7 +25458,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-phase4-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
+          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-paired-payment-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_payment_probe_\\d+$/."
         }
       ],
@@ -25474,7 +25474,7 @@
     {
       "findingId": "RSQL-1167",
       "id": "ff08abfe4d47ac853016",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 125,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25492,7 +25492,7 @@
     {
       "findingId": "RSQL-1168",
       "id": "2210f62873e0f1407cc7",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 137,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25510,7 +25510,7 @@
     {
       "findingId": "RSQL-1169",
       "id": "3cf2c0cdaf60747f1a3d",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 145,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25528,7 +25528,7 @@
     {
       "findingId": "RSQL-1170",
       "id": "ca7a3c1ad8bd687affa2",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 151,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25546,7 +25546,7 @@
     {
       "findingId": "RSQL-1171",
       "id": "5c5434b21d39c2f55373",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 157,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25564,7 +25564,7 @@
     {
       "findingId": "RSQL-1172",
       "id": "06fc09b148d2907b32f6",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 165,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25582,7 +25582,7 @@
     {
       "findingId": "RSQL-1173",
       "id": "94ca47b3c5e0d83a9971",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 172,
       "category": "query-text",
       "sink": "client.query",
@@ -25590,12 +25590,12 @@
       "dynamicInputs": [
         {
           "expression": "paymentColumns.slice(1)",
-          "source": "const paymentColumns string literal at tests/intercompany-phase4-database-guards.test.ts:118-119, minus its leading parenthesis.",
+          "source": "const paymentColumns string literal at tests/intercompany-paired-payment-database-guards.test.ts:118-119, minus its leading parenthesis.",
           "validation": "Fixed column list written in the test source; a single string literal with no interpolation."
         },
         {
           "expression": "goodValues.slice(1)",
-          "source": "const goodValues string literal at tests/intercompany-phase4-database-guards.test.ts:120-121, minus its leading parenthesis.",
+          "source": "const goodValues string literal at tests/intercompany-paired-payment-database-guards.test.ts:120-121, minus its leading parenthesis.",
           "validation": "Fixed VALUES tuple of literals written in the test source; a single string literal with no interpolation."
         }
       ],
@@ -25611,7 +25611,7 @@
     {
       "findingId": "RSQL-1174",
       "id": "3bfc3bf8c1c4e75fdb8d",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 185,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25629,7 +25629,7 @@
     {
       "findingId": "RSQL-1175",
       "id": "e9ca647bd69b027ad7f8",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 51,
       "category": "query-text",
       "sink": "client.query",
@@ -25637,7 +25637,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase5_probe_\" + process.pid at tests/intercompany-phase5-database-guards.test.ts:44.",
+          "source": "const schema = \"ic_phase5_probe_\" + process.pid at tests/intercompany-destination-receipt-database-guards.test.ts:44.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase5_probe_\\d+$/."
         }
       ],
@@ -25653,7 +25653,7 @@
     {
       "findingId": "RSQL-1176",
       "id": "ecf6a9abd0be525824b8",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 52,
       "category": "query-text",
       "sink": "client.query",
@@ -25661,7 +25661,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase5_probe_\" + process.pid at tests/intercompany-phase5-database-guards.test.ts:44.",
+          "source": "const schema = \"ic_phase5_probe_\" + process.pid at tests/intercompany-destination-receipt-database-guards.test.ts:44.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase5_probe_\\d+$/."
         }
       ],
@@ -25677,7 +25677,7 @@
     {
       "findingId": "RSQL-1177",
       "id": "75cbfa0ba8d48059b18d",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 53,
       "category": "query-text",
       "sink": "client.query",
@@ -25695,7 +25695,7 @@
     {
       "findingId": "RSQL-1178",
       "id": "4a4cf63194313c345ddc",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 71,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -25703,7 +25703,7 @@
       "dynamicInputs": [
         {
           "expression": "ddl",
-          "source": "Elements of `migrations` (:19): readFileSync of the five hard-coded names in migrationNames (:12-18) under <cwd>/migrations, iterated at :67 in tests/intercompany-phase5-database-guards.test.ts.",
+          "source": "Elements of `migrations` (:19): readFileSync of the five hard-coded names in migrationNames (:12-18) under <cwd>/migrations, iterated at :67 in tests/intercompany-destination-receipt-database-guards.test.ts.",
           "validation": "File names are string literals joined to process.cwd(); the content is the version-controlled migration SQL under test, executed verbatim."
         }
       ],
@@ -25719,7 +25719,7 @@
     {
       "findingId": "RSQL-1179",
       "id": "52c3e3eefe40a4f129cd",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 117,
       "category": "query-text",
       "sink": "client.query",
@@ -25727,7 +25727,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-phase5-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
+          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-destination-receipt-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase5_reject_\\d+$/."
         }
       ],
@@ -25743,7 +25743,7 @@
     {
       "findingId": "RSQL-1180",
       "id": "cfe35b8434253b721732",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 120,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -25751,7 +25751,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase5-database-guards.test.ts:111); the helper is a closure inside the test and all 18 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-destination-receipt-database-guards.test.ts:111); the helper is a closure inside the test and all 18 call sites are in this file.",
           "validation": "Every one of the 18 call sites passes string literals, some concatenated with the string-literal constants cancelColumns (:151-152) and receiveColumns (:230-231)."
         }
       ],
@@ -25767,7 +25767,7 @@
     {
       "findingId": "RSQL-1181",
       "id": "facbb9e4d2e50ad25b60",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 125,
       "category": "query-text",
       "sink": "client.query",
@@ -25775,7 +25775,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-phase5-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
+          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-destination-receipt-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase5_reject_\\d+$/."
         }
       ],
@@ -25791,7 +25791,7 @@
     {
       "findingId": "RSQL-1182",
       "id": "6a054cac7b7f175c0731",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 126,
       "category": "query-text",
       "sink": "client.query",
@@ -25799,7 +25799,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-phase5-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
+          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-destination-receipt-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase5_reject_\\d+$/."
         }
       ],
@@ -25815,7 +25815,7 @@
     {
       "findingId": "RSQL-1183",
       "id": "bdad7c93336509841bb8",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 158,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25833,7 +25833,7 @@
     {
       "findingId": "RSQL-1184",
       "id": "e19895fd9562593d9bb0",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 165,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25851,7 +25851,7 @@
     {
       "findingId": "RSQL-1185",
       "id": "9c93a385683d4266f569",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 179,
       "category": "query-text",
       "sink": "client.query",
@@ -25869,7 +25869,7 @@
     {
       "findingId": "RSQL-1186",
       "id": "beac626be622f2ed8545",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 202,
       "category": "query-text",
       "sink": "client.query",
@@ -25887,7 +25887,7 @@
     {
       "findingId": "RSQL-1187",
       "id": "30e2723b43ba4149f952",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 237,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25905,7 +25905,7 @@
     {
       "findingId": "RSQL-1188",
       "id": "92557129f3cb90277510",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 243,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -25923,7 +25923,7 @@
     {
       "findingId": "RSQL-1189",
       "id": "67ff7d686f6952cd8b56",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 252,
       "category": "query-text",
       "sink": "client.query",
@@ -25931,7 +25931,7 @@
       "dynamicInputs": [
         {
           "expression": "receiveColumns.slice(1)",
-          "source": "const receiveColumns string literal at tests/intercompany-phase5-database-guards.test.ts:230-231, minus its leading parenthesis.",
+          "source": "const receiveColumns string literal at tests/intercompany-destination-receipt-database-guards.test.ts:230-231, minus its leading parenthesis.",
           "validation": "Fixed column list written in the test source; a single string literal with no interpolation."
         }
       ],
@@ -25947,7 +25947,7 @@
     {
       "findingId": "RSQL-1190",
       "id": "d6758a94b9a576315202",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 267,
       "category": "query-text",
       "sink": "client.query",
@@ -25965,7 +25965,7 @@
     {
       "findingId": "RSQL-1191",
       "id": "fb1786abb381434f5d9a",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 277,
       "category": "query-text",
       "sink": "client.query",
@@ -26168,7 +26168,7 @@
     {
       "findingId": "RSQL-1201",
       "id": "6af03c358ad1218907f6",
-      "path": "tests/offline-phase8-postgres.test.mjs",
+      "path": "tests/offline-postgres.test.mjs",
       "line": 96,
       "category": "query-text",
       "sink": "maintenance.query",
@@ -26186,7 +26186,7 @@
     {
       "findingId": "RSQL-1202",
       "id": "dd582df297cac0a89e1a",
-      "path": "tests/offline-phase8-postgres.test.mjs",
+      "path": "tests/offline-postgres.test.mjs",
       "line": 98,
       "category": "query-text",
       "sink": "maintenance.query",
@@ -26204,7 +26204,7 @@
     {
       "findingId": "RSQL-1203",
       "id": "231c71732d1fc9684c15",
-      "path": "tests/offline-phase8-postgres.test.mjs",
+      "path": "tests/offline-postgres.test.mjs",
       "line": 112,
       "category": "query-text",
       "sink": "admin.query",
@@ -26222,7 +26222,7 @@
     {
       "findingId": "RSQL-1204",
       "id": "fb2654f30a398c872945",
-      "path": "tests/offline-phase8-postgres.test.mjs",
+      "path": "tests/offline-postgres.test.mjs",
       "line": 211,
       "category": "query-text",
       "sink": "maintenance.query",
@@ -26240,7 +26240,7 @@
     {
       "findingId": "RSQL-1205",
       "id": "d4c8066493f749b62eec",
-      "path": "tests/offline-phase9-attachments.test.ts",
+      "path": "tests/offline-attachments.test.ts",
       "line": 156,
       "category": "query-text",
       "sink": "pool.query",
@@ -26258,7 +26258,7 @@
     {
       "findingId": "RSQL-1206",
       "id": "e806e7fc57c21283eeda",
-      "path": "tests/offline-phase9-attachments.test.ts",
+      "path": "tests/offline-attachments.test.ts",
       "line": 157,
       "category": "query-text",
       "sink": "pool.query",
@@ -26276,7 +26276,7 @@
     {
       "findingId": "RSQL-1207",
       "id": "9f249879b449298f393f",
-      "path": "tests/offline-phase9-attachments.test.ts",
+      "path": "tests/offline-attachments.test.ts",
       "line": 158,
       "category": "query-text",
       "sink": "pool.query",
@@ -26294,7 +26294,7 @@
     {
       "findingId": "RSQL-1208",
       "id": "67839a74403664b2e7e2",
-      "path": "tests/offline-phase9-pressing-postgres.test.ts",
+      "path": "tests/offline-pressing-postgres.test.ts",
       "line": 88,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -26302,7 +26302,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "for-of over literal array at tests/offline-phase9-pressing-postgres.test.ts:74-77",
+          "source": "for-of over literal array at tests/offline-pressing-postgres.test.ts:74-77",
           "validation": "Two fixed literal UPDATE/DELETE statements expected to be rejected."
         }
       ],
@@ -26318,7 +26318,7 @@
     {
       "findingId": "RSQL-1209",
       "id": "cdcc1e30bdbc1390fbd8",
-      "path": "tests/offline-phase9-pressing-sync-drill.test.ts",
+      "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 193,
       "category": "query-text",
       "sink": "admin.query",
@@ -26336,7 +26336,7 @@
     {
       "findingId": "RSQL-1210",
       "id": "97b98c8ae0b10793b512",
-      "path": "tests/offline-phase9-pressing-sync-drill.test.ts",
+      "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 214,
       "category": "query-text",
       "sink": "cloudAdmin.query",
@@ -26344,7 +26344,7 @@
       "dynamicInputs": [
         {
           "expression": "SHA",
-          "source": "tests/offline-phase9-pressing-sync-drill.test.ts:15 `const SHA = \"a\".repeat(64)`",
+          "source": "tests/offline-pressing-sync-drill.test.ts:15 `const SHA = \"a\".repeat(64)`",
           "validation": "Constant 64 x 'a' (hex chars only)."
         }
       ],
@@ -26360,7 +26360,7 @@
     {
       "findingId": "RSQL-1211",
       "id": "e5f3175bbca6df114534",
-      "path": "tests/offline-phase9-pressing-sync-drill.test.ts",
+      "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 241,
       "category": "query-text",
       "sink": "admin.query",
@@ -26378,7 +26378,7 @@
     {
       "findingId": "RSQL-1212",
       "id": "403a70f1f8ef3287bd1a",
-      "path": "tests/offline-phase9-pressing-sync-drill.test.ts",
+      "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 286,
       "category": "query-text",
       "sink": "lan.query",
@@ -26396,7 +26396,7 @@
     {
       "findingId": "RSQL-1213",
       "id": "5b1315157adc8a707776",
-      "path": "tests/offline-phase9-pressing-sync-drill.test.ts",
+      "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 485,
       "category": "query-text",
       "sink": "lan.query",
@@ -26414,7 +26414,7 @@
     {
       "findingId": "RSQL-1214",
       "id": "b32b9c8e10eb9f3b72c4",
-      "path": "tests/offline-phase9-receiving.test.ts",
+      "path": "tests/offline-receiving.test.ts",
       "line": 176,
       "category": "query-text",
       "sink": "pool.query",
@@ -26432,7 +26432,7 @@
     {
       "findingId": "RSQL-1215",
       "id": "ee7b51e0e66775afae3d",
-      "path": "tests/offline-phase9-stock-item-lifecycle.test.ts",
+      "path": "tests/offline-stock-item-lifecycle.test.ts",
       "line": 169,
       "category": "query-text",
       "sink": "pool.query",
@@ -26450,7 +26450,7 @@
     {
       "findingId": "RSQL-1216",
       "id": "69f698c8ae0908bc1015",
-      "path": "tests/offline-phase9-stock-sync-drill.test.ts",
+      "path": "tests/offline-stock-sync-drill.test.ts",
       "line": 202,
       "category": "query-text",
       "sink": "admin.query",
@@ -26468,7 +26468,7 @@
     {
       "findingId": "RSQL-1217",
       "id": "f3bdc04d4bd3c2e076db",
-      "path": "tests/offline-phase9-stock-sync-drill.test.ts",
+      "path": "tests/offline-stock-sync-drill.test.ts",
       "line": 223,
       "category": "query-text",
       "sink": "cloudAdmin.query",
@@ -26476,7 +26476,7 @@
       "dynamicInputs": [
         {
           "expression": "SHA",
-          "source": "tests/offline-phase9-stock-sync-drill.test.ts:22 `const SHA = \"c\".repeat(64)`",
+          "source": "tests/offline-stock-sync-drill.test.ts:22 `const SHA = \"c\".repeat(64)`",
           "validation": "Constant 64 x 'c' (hex chars only)."
         }
       ],
@@ -26492,7 +26492,7 @@
     {
       "findingId": "RSQL-1218",
       "id": "f96efae6ce54aa6ac64d",
-      "path": "tests/offline-phase9-stock-sync-drill.test.ts",
+      "path": "tests/offline-stock-sync-drill.test.ts",
       "line": 251,
       "category": "query-text",
       "sink": "admin.query",
@@ -26510,7 +26510,7 @@
     {
       "findingId": "RSQL-1219",
       "id": "bf48fe23e4092f9bd0b8",
-      "path": "tests/offline-phase9-stock-transfer-workflow.test.ts",
+      "path": "tests/offline-stock-transfer-workflow.test.ts",
       "line": 206,
       "category": "query-text",
       "sink": "pool.query",
@@ -26528,7 +26528,7 @@
     {
       "findingId": "RSQL-1220",
       "id": "6b71c60b6e8ff5aefda3",
-      "path": "tests/offline-phase9-stock-transfer-workflow.test.ts",
+      "path": "tests/offline-stock-transfer-workflow.test.ts",
       "line": 207,
       "category": "query-text",
       "sink": "pool.query",
@@ -26546,7 +26546,7 @@
     {
       "findingId": "RSQL-1221",
       "id": "10a789a3d49b5400f0ef",
-      "path": "tests/offline-phase9-stock-transfer-workflow.test.ts",
+      "path": "tests/offline-stock-transfer-workflow.test.ts",
       "line": 208,
       "category": "query-text",
       "sink": "pool.query",
@@ -27242,7 +27242,7 @@
     {
       "findingId": "RSQL-1255",
       "id": "60c17e09077ea229a5fc",
-      "path": "tests/phase19c-factory-imports-rates.test.ts",
+      "path": "tests/factory-imports-rates.test.ts",
       "line": 46,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -27250,7 +27250,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "insertId callers at tests/phase19c-factory-imports-rates.test.ts:82,120,124,128,393,398,403,625,778,824 pass interpolation-free template literals",
+          "source": "insertId callers at tests/factory-imports-rates.test.ts:82,120,124,128,393,398,403,625,778,824 pass interpolation-free template literals",
           "validation": "Literal SQL; values bound via params."
         }
       ],
@@ -27266,7 +27266,7 @@
     {
       "findingId": "RSQL-1256",
       "id": "4a26bf93c48efedf1420",
-      "path": "tests/phase19c-factory-imports-rates.test.ts",
+      "path": "tests/factory-imports-rates.test.ts",
       "line": 148,
       "category": "query-text",
       "sink": "pool.query",
@@ -27284,7 +27284,7 @@
     {
       "findingId": "RSQL-1257",
       "id": "752dc004a3414c175202",
-      "path": "tests/phase21b-audit-in-transaction.test.ts",
+      "path": "tests/audit-in-transaction.test.ts",
       "line": 59,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -27292,7 +27292,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "count callers at tests/phase21b-audit-in-transaction.test.ts:199,208,284,316,353,374,416,480,493,510 pass interpolation-free template literals",
+          "source": "count callers at tests/audit-in-transaction.test.ts:199,208,284,316,353,374,416,480,493,510 pass interpolation-free template literals",
           "validation": "Literal SQL; values bound via params."
         }
       ],
@@ -27308,7 +27308,7 @@
     {
       "findingId": "RSQL-1258",
       "id": "c6f5dbdd765d50b5f483",
-      "path": "tests/phase21b-audit-in-transaction.test.ts",
+      "path": "tests/audit-in-transaction.test.ts",
       "line": 180,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -27316,7 +27316,7 @@
       "dynamicInputs": [
         {
           "expression": "statement",
-          "source": "for-of over literal array at tests/phase21b-audit-in-transaction.test.ts:166-178",
+          "source": "for-of over literal array at tests/audit-in-transaction.test.ts:166-178",
           "validation": "Fixed literal DELETE statements with $1; companyId bound."
         }
       ],
@@ -27332,7 +27332,7 @@
     {
       "findingId": "RSQL-1259",
       "id": "b20edb7f60cfeb2d4a1c",
-      "path": "tests/phase22c-factory-writers-engine.test.ts",
+      "path": "tests/factory-writers-engine.test.ts",
       "line": 39,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -27340,7 +27340,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "insertId callers at tests/phase22c-factory-writers-engine.test.ts:162-188,371,440,445,470 pass interpolation-free template literals",
+          "source": "insertId callers at tests/factory-writers-engine.test.ts:162-188,371,440,445,470 pass interpolation-free template literals",
           "validation": "Literal SQL; values bound via params."
         }
       ],
@@ -27356,7 +27356,7 @@
     {
       "findingId": "RSQL-1260",
       "id": "498115c4ee58c6105c11",
-      "path": "tests/phase22c-factory-writers-engine.test.ts",
+      "path": "tests/factory-writers-engine.test.ts",
       "line": 212,
       "category": "query-text",
       "sink": "pool.query",
@@ -27374,7 +27374,7 @@
     {
       "findingId": "RSQL-1261",
       "id": "90f8a7338d1dae9145c4",
-      "path": "tests/phase3-inventory-valuation-db.test.ts",
+      "path": "tests/inventory-valuation-db.test.ts",
       "line": 110,
       "category": "query-text",
       "sink": "client.query",
@@ -27382,7 +27382,7 @@
       "dynamicInputs": [
         {
           "expression": "failing.companyId",
-          "source": "world() at tests/phase3-inventory-valuation-db.test.ts:18-25 returns companies.id from INSERT ... RETURNING id (serial integer column, shared/schema/common.ts:20)",
+          "source": "world() at tests/inventory-valuation-db.test.ts:18-25 returns companies.id from INSERT ... RETURNING id (serial integer column, shared/schema/common.ts:20)",
           "validation": "Integer serial primary key from the DB row the test just inserted; cannot carry SQL syntax."
         }
       ],
@@ -28601,7 +28601,7 @@
     {
       "findingId": "RSQL-1316",
       "id": "b13b45256baa6b578782",
-      "path": "tests/sp-migration-phase4-users-coverage.test.ts",
+      "path": "tests/sp-migration-users-coverage.test.ts",
       "line": 68,
       "category": "query-text",
       "sink": "pool.query",
@@ -28696,7 +28696,7 @@
     {
       "findingId": "RSQL-1320",
       "id": "aa26027785d777504b51",
-      "path": "tests/stock-transfer-order-wa-phase7-postgres.test.ts",
+      "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 25,
       "category": "query-text",
       "sink": "client.query",
@@ -28714,7 +28714,7 @@
     {
       "findingId": "RSQL-1321",
       "id": "f7eba9caed4a4365129a",
-      "path": "tests/stock-transfer-order-wa-phase7-postgres.test.ts",
+      "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 45,
       "category": "query-text",
       "sink": "pool!.query",
@@ -28732,7 +28732,7 @@
     {
       "findingId": "RSQL-1322",
       "id": "2d540bac5ff55b5f0772",
-      "path": "tests/stock-transfer-order-wa-phase7-postgres.test.ts",
+      "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 54,
       "category": "query-text",
       "sink": "pool!.query",
@@ -28750,7 +28750,7 @@
     {
       "findingId": "RSQL-1323",
       "id": "d865e0c8295ccc082060",
-      "path": "tests/stock-transfer-order-wa-phase7-postgres.test.ts",
+      "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 60,
       "category": "query-text",
       "sink": "pool!.query",
@@ -28768,7 +28768,7 @@
     {
       "findingId": "RSQL-1324",
       "id": "a63cbf253eba6a61af9f",
-      "path": "tests/stock-transfer-order-wa-phase7-postgres.test.ts",
+      "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 69,
       "category": "query-text",
       "sink": "pool!.query",
@@ -28924,7 +28924,7 @@
     {
       "findingId": "RSQL-1331",
       "id": "e576d5ec0e237a6ccedb",
-      "path": "tests/wave10-engine-consolidation.test.ts",
+      "path": "tests/engine-consolidation.test.ts",
       "line": 151,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -28932,7 +28932,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-engine-consolidation.test.ts:150; 11 call sites (:155-:622).",
+          "source": "query/text param of insertId() tests/engine-consolidation.test.ts:150; 11 call sites (:155-:622).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -28948,7 +28948,7 @@
     {
       "findingId": "RSQL-1332",
       "id": "68ada9359efc0a429d38",
-      "path": "tests/wave10-net-position-banks.test.ts",
+      "path": "tests/net-position-banks.test.ts",
       "line": 130,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -28956,7 +28956,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-net-position-banks.test.ts:129; 3 call sites (:134, :144, :170).",
+          "source": "query/text param of insertId() tests/net-position-banks.test.ts:129; 3 call sites (:134, :144, :170).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -28972,7 +28972,7 @@
     {
       "findingId": "RSQL-1333",
       "id": "f6d497afb57477886d3b",
-      "path": "tests/wave10-net-position-engine.test.ts",
+      "path": "tests/net-position-engine.test.ts",
       "line": 447,
       "category": "query-text",
       "sink": "pool.query",
@@ -28990,7 +28990,7 @@
     {
       "findingId": "RSQL-1334",
       "id": "a9fc7fdb61c90f8a593a",
-      "path": "tests/wave10-party-balance-engine.test.ts",
+      "path": "tests/party-balance-engine.test.ts",
       "line": 91,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -28998,7 +28998,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-party-balance-engine.test.ts:90; 7 call sites (:100-:130).",
+          "source": "query/text param of insertId() tests/party-balance-engine.test.ts:90; 7 call sites (:100-:130).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -29014,7 +29014,7 @@
     {
       "findingId": "RSQL-1335",
       "id": "b68ade171c2648e8dc2c",
-      "path": "tests/wave10-party-reader-rules.test.ts",
+      "path": "tests/party-reader-rules.test.ts",
       "line": 143,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29022,7 +29022,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-party-reader-rules.test.ts:142; 10 call sites (:147-:305).",
+          "source": "query/text param of insertId() tests/party-reader-rules.test.ts:142; 10 call sites (:147-:305).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -29038,7 +29038,7 @@
     {
       "findingId": "RSQL-1336",
       "id": "de39b82b68b53f5d28f9",
-      "path": "tests/wave11-factory-cost-basis.test.ts",
+      "path": "tests/factory-cost-basis.test.ts",
       "line": 66,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29046,7 +29046,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave11-factory-cost-basis.test.ts:67; ~23 in-file call sites.",
+          "source": "text param of one() tests/factory-cost-basis.test.ts:67; ~23 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -29062,7 +29062,7 @@
     {
       "findingId": "RSQL-1337",
       "id": "b34ecff1253ab902435d",
-      "path": "tests/wave11-factory-cost-basis.test.ts",
+      "path": "tests/factory-cost-basis.test.ts",
       "line": 67,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29070,7 +29070,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of all() tests/wave11-factory-cost-basis.test.ts:68; ~12 in-file call sites.",
+          "source": "text param of all() tests/factory-cost-basis.test.ts:68; ~12 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -29086,7 +29086,7 @@
     {
       "findingId": "RSQL-1338",
       "id": "fded8fc6fccf108bdce9",
-      "path": "tests/wave11-factory-cost-basis.test.ts",
+      "path": "tests/factory-cost-basis.test.ts",
       "line": 207,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -29094,7 +29094,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave11-factory-cost-basis.test.ts:209; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:225-230).",
+          "source": "text param of cleanup q() closure tests/factory-cost-basis.test.ts:209; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:225-230).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -29110,7 +29110,7 @@
     {
       "findingId": "RSQL-1339",
       "id": "310c61f106f47853e5b6",
-      "path": "tests/wave11-factory-cost-basis.test.ts",
+      "path": "tests/factory-cost-basis.test.ts",
       "line": 228,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29128,7 +29128,7 @@
     {
       "findingId": "RSQL-1340",
       "id": "7846b0d9b96381704e08",
-      "path": "tests/wave11-followups-factory.test.ts",
+      "path": "tests/followups-factory.test.ts",
       "line": 88,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29136,7 +29136,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave11-followups-factory.test.ts:89; ~8 in-file call sites.",
+          "source": "text param of one() tests/followups-factory.test.ts:89; ~8 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -29152,7 +29152,7 @@
     {
       "findingId": "RSQL-1341",
       "id": "7468d9101c570e67f25a",
-      "path": "tests/wave11-followups-factory.test.ts",
+      "path": "tests/followups-factory.test.ts",
       "line": 146,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -29160,7 +29160,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave11-followups-factory.test.ts:147; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:149-155).",
+          "source": "text param of cleanup q() closure tests/followups-factory.test.ts:147; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:149-155).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -29176,7 +29176,7 @@
     {
       "findingId": "RSQL-1342",
       "id": "41114c9856f7f3d35236",
-      "path": "tests/wave11-followups-factory.test.ts",
+      "path": "tests/followups-factory.test.ts",
       "line": 154,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29194,7 +29194,7 @@
     {
       "findingId": "RSQL-1343",
       "id": "2b43631c2304c7849e6c",
-      "path": "tests/wave12-audit-trail.test.ts",
+      "path": "tests/audit-trail.test.ts",
       "line": 36,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29202,7 +29202,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave12-audit-trail.test.ts:36; callers in-file and via count() :41 (all ~23 call sites).",
+          "source": "text param of one() tests/audit-trail.test.ts:36; callers in-file and via count() :41 (all ~23 call sites).",
           "validation": "All one()/count() call sites pass literal SQL with $n placeholders; no interpolation."
         }
       ],
@@ -29218,7 +29218,7 @@
     {
       "findingId": "RSQL-1344",
       "id": "4c4cae6b8f544fcab85c",
-      "path": "tests/wave12-audit-trail.test.ts",
+      "path": "tests/audit-trail.test.ts",
       "line": 176,
       "category": "query-text",
       "sink": "pool.query",
@@ -29226,7 +29226,7 @@
       "dynamicInputs": [
         {
           "expression": "ctx.companyId",
-          "source": "ctx.companyId from seedTestData(PREFIX) tests/wave12-audit-trail.test.ts:86 → tests/setup.ts:577-585 db.insert(companies).returning() serial id.",
+          "source": "ctx.companyId from seedTestData(PREFIX) tests/audit-trail.test.ts:86 → tests/setup.ts:577-585 db.insert(companies).returning() serial id.",
           "validation": "Integer serial primary key returned by PostgreSQL; cannot contain SQL syntax."
         }
       ],
@@ -29242,7 +29242,7 @@
     {
       "findingId": "RSQL-1345",
       "id": "f97c0a6ae2fdbf9fd997",
-      "path": "tests/wave13-payables-group.test.ts",
+      "path": "tests/payables-group.test.ts",
       "line": 163,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29250,7 +29250,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave13-payables-group.test.ts:162; 7 call sites (:167-:294).",
+          "source": "query/text param of insertId() tests/payables-group.test.ts:162; 7 call sites (:167-:294).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -29266,7 +29266,7 @@
     {
       "findingId": "RSQL-1346",
       "id": "d3628eff7b48a7631bf5",
-      "path": "tests/wave14-currency.test.ts",
+      "path": "tests/currency-normalization.test.ts",
       "line": 136,
       "category": "query-text",
       "sink": "pool.query",
@@ -29274,7 +29274,7 @@
       "dynamicInputs": [
         {
           "expression": "CURRENCY_NORMALIZATION_GUARD_VERSION",
-          "source": "Imported constant CURRENCY_NORMALIZATION_GUARD_VERSION = \"2026-10-09-001-currency-normalization-v2\" (server/services/accounting/currencyNormalizationGuard.ts:14), used at tests/wave14-currency.test.ts:136",
+          "source": "Imported constant CURRENCY_NORMALIZATION_GUARD_VERSION = \"2026-10-09-001-currency-normalization-v2\" (server/services/accounting/currencyNormalizationGuard.ts:14), used at tests/currency-normalization.test.ts:136",
           "validation": "Exported string literal containing no quote characters; restores the function comment after the test sets it to 'outdated'"
         }
       ],
@@ -29290,7 +29290,7 @@
     {
       "findingId": "RSQL-1347",
       "id": "326ffbc307c36f66c558",
-      "path": "tests/wave14-factory-supplier-leftovers.test.ts",
+      "path": "tests/factory-supplier-leftovers.test.ts",
       "line": 106,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29298,7 +29298,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave14-factory-supplier-leftovers.test.ts:107; ~15 in-file call sites.",
+          "source": "text param of one() tests/factory-supplier-leftovers.test.ts:107; ~15 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -29314,7 +29314,7 @@
     {
       "findingId": "RSQL-1348",
       "id": "9a0e63e4cee7dfe80835",
-      "path": "tests/wave14-factory-supplier-leftovers.test.ts",
+      "path": "tests/factory-supplier-leftovers.test.ts",
       "line": 107,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29322,7 +29322,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of all() tests/wave14-factory-supplier-leftovers.test.ts:108; ~4 in-file call sites.",
+          "source": "text param of all() tests/factory-supplier-leftovers.test.ts:108; ~4 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -29338,7 +29338,7 @@
     {
       "findingId": "RSQL-1349",
       "id": "094db4a48ee0650762e6",
-      "path": "tests/wave14-factory-supplier-leftovers.test.ts",
+      "path": "tests/factory-supplier-leftovers.test.ts",
       "line": 151,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -29346,7 +29346,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave14-factory-supplier-leftovers.test.ts:152; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:160-169).",
+          "source": "text param of cleanup q() closure tests/factory-supplier-leftovers.test.ts:152; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:160-169).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -29362,7 +29362,7 @@
     {
       "findingId": "RSQL-1350",
       "id": "82926d29f183840397dd",
-      "path": "tests/wave14-factory-supplier-leftovers.test.ts",
+      "path": "tests/factory-supplier-leftovers.test.ts",
       "line": 168,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29380,7 +29380,7 @@
     {
       "findingId": "RSQL-1351",
       "id": "e972350291420220c3bf",
-      "path": "tests/wave15-stock-paths.test.ts",
+      "path": "tests/stock-paths.test.ts",
       "line": 446,
       "category": "query-text",
       "sink": "pool.query",
@@ -29388,7 +29388,7 @@
       "dynamicInputs": [
         {
           "expression": "history",
-          "source": "history = stockItemHistorySqlText(await presentStockItemHistoryTables(db), \"si.id\") tests/wave15-stock-paths.test.ts:445; builder server/services/inventory/stockItemHistory.ts:56-66.",
+          "source": "history = stockItemHistorySqlText(await presentStockItemHistoryTables(db), \"si.id\") tests/stock-paths.test.ts:445; builder server/services/inventory/stockItemHistory.ts:56-66.",
           "validation": "Tables filtered to STOCK_ITEM_HISTORY_TABLES literal list (stockItemHistory.ts:27-33, filter at :41-48 and :58); itemColumn is literal \"si.id\"; remaining text is literals."
         }
       ],
@@ -29404,7 +29404,7 @@
     {
       "findingId": "RSQL-1352",
       "id": "376cdef3a9b663a63e2c",
-      "path": "tests/wave16-accounts-history.test.ts",
+      "path": "tests/accounts-history.test.ts",
       "line": 80,
       "category": "query-text",
       "sink": "client.query",
@@ -29412,7 +29412,7 @@
       "dynamicInputs": [
         {
           "expression": "columns.join(\", \")",
-          "source": "columns = Object.keys(target) at tests/wave16-accounts-history.test.ts:85; target from postAgainst callers :270, :324, :362, :416, :451, :496, :497, :506, :693, :698, each an object literal like { ledger_account_id: x }.",
+          "source": "columns = Object.keys(target) at tests/accounts-history.test.ts:85; target from postAgainst callers :270, :324, :362, :416, :451, :496, :497, :506, :693, :698, each an object literal like { ledger_account_id: x }.",
           "validation": "Keys constrained by type Target (:63-71) to literal union ledger_account_id|bank_account_id|fixed_asset_id|supplier_id|employee_id|factory_supplier_id|customer_id; every caller uses a literal key."
         },
         {
@@ -29433,7 +29433,7 @@
     {
       "findingId": "RSQL-1353",
       "id": "63f06cd89db597f032ee",
-      "path": "tests/wave16-accounts-history.test.ts",
+      "path": "tests/accounts-history.test.ts",
       "line": 417,
       "category": "query-text",
       "sink": "pool.query",
@@ -29441,7 +29441,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table from literal tuple list [[\"factory_suppliers\", supplier], [\"fixed_assets\", asset]] as const at tests/wave16-accounts-history.test.ts:424-427.",
+          "source": "table from literal tuple list [[\"factory_suppliers\", supplier], [\"fixed_assets\", asset]] as const at tests/accounts-history.test.ts:424-427.",
           "validation": "Fixed 2-element literal array."
         }
       ],
@@ -29457,7 +29457,7 @@
     {
       "findingId": "RSQL-1354",
       "id": "dfd90dccca45e69997b3",
-      "path": "tests/wave16-accounts-history.test.ts",
+      "path": "tests/accounts-history.test.ts",
       "line": 421,
       "category": "query-text",
       "sink": "pool.query",
@@ -29465,7 +29465,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table from the same literal tuple list tests/wave16-accounts-history.test.ts:424-427.",
+          "source": "table from the same literal tuple list tests/accounts-history.test.ts:424-427.",
           "validation": "Fixed 2-element literal array."
         }
       ],
@@ -29481,7 +29481,7 @@
     {
       "findingId": "RSQL-1355",
       "id": "2d024d678f072d6c2a64",
-      "path": "tests/wave16-accounts-history.test.ts",
+      "path": "tests/accounts-history.test.ts",
       "line": 567,
       "category": "query-text",
       "sink": "client.query",
@@ -29489,7 +29489,7 @@
       "dynamicInputs": [
         {
           "expression": "columns.map((c) => `, ${c}`).join(\"\")",
-          "source": "columns = Object.keys(target) in insertLines tests/wave16-accounts-history.test.ts:576; lines from callers :609, :615, :634, :642, :651 (object literals, incl. spread of literal tags at :640).",
+          "source": "columns = Object.keys(target) in insertLines tests/accounts-history.test.ts:576; lines from callers :609, :615, :634, :642, :651 (object literals, incl. spread of literal tags at :640).",
           "validation": "Keys constrained by Target type (:63-71) and all callers use literal keys (ledger_account_id, bank_account_id, supplier_id, employee_id, customer_id)."
         },
         {
@@ -29510,7 +29510,7 @@
     {
       "findingId": "RSQL-1356",
       "id": "c7f8a16445c67b919a03",
-      "path": "tests/wave16-boot-repairs-hard-deletes.test.ts",
+      "path": "tests/boot-repairs-hard-deletes.test.ts",
       "line": 93,
       "category": "query-text",
       "sink": "pool.query",
@@ -29518,7 +29518,7 @@
       "dynamicInputs": [
         {
           "expression": "where",
-          "source": "where param of auditRows() tests/wave16-boot-repairs-hard-deletes.test.ts:90; callers :176, :252, :311, :394, :435.",
+          "source": "where param of auditRows() tests/boot-repairs-hard-deletes.test.ts:90; callers :176, :252, :311, :394, :435.",
           "validation": "Every caller passes a string literal predicate (e.g. \"table_name = 'locations' AND record_id = $2\"); values bound as params."
         }
       ],
@@ -29534,7 +29534,7 @@
     {
       "findingId": "RSQL-1357",
       "id": "5e11360880768bcfcf04",
-      "path": "tests/wave17-reporting.test.ts",
+      "path": "tests/fiscal-close-ledger-reporting.test.ts",
       "line": 63,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29542,7 +29542,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "query/text param of insertId() tests/wave17-reporting.test.ts:62; 7 call sites (in-file).",
+          "source": "query/text param of insertId() tests/fiscal-close-ledger-reporting.test.ts:62; 7 call sites (in-file).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -29558,7 +29558,7 @@
     {
       "findingId": "RSQL-1358",
       "id": "3127ec0106941b6be525",
-      "path": "tests/wave17b-inventory-factory.test.ts",
+      "path": "tests/inventory-factory.test.ts",
       "line": 73,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29566,7 +29566,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of query() tests/wave17b-inventory-factory.test.ts:74; ~51 call sites, the dynamic ones :181 and :193 interpolate table from inline literal arrays (:180, :186-192).",
+          "source": "text param of query() tests/inventory-factory.test.ts:74; ~51 call sites, the dynamic ones :181 and :193 interpolate table from inline literal arrays (:180, :186-192).",
           "validation": "Literal SQL or table names from inline constant arrays; values bound."
         }
       ],
@@ -29582,7 +29582,7 @@
     {
       "findingId": "RSQL-1359",
       "id": "bd003d249fce1a1ec82e",
-      "path": "tests/wave17b-inventory-factory.test.ts",
+      "path": "tests/inventory-factory.test.ts",
       "line": 179,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29600,7 +29600,7 @@
     {
       "findingId": "RSQL-1360",
       "id": "b199239b0c339637bd37",
-      "path": "tests/wave17b-inventory-factory.test.ts",
+      "path": "tests/inventory-factory.test.ts",
       "line": 191,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29618,7 +29618,7 @@
     {
       "findingId": "RSQL-1361",
       "id": "e671fdf7c79ee4040a4c",
-      "path": "tests/wave17c-retail-money.test.ts",
+      "path": "tests/retail-money.test.ts",
       "line": 47,
       "category": "query-text",
       "sink": "pool.query",
@@ -29636,7 +29636,7 @@
     {
       "findingId": "RSQL-1362",
       "id": "81dca56333b09617dd3d",
-      "path": "tests/wave17d-fx-rate-required.test.ts",
+      "path": "tests/fx-rate-required.test.ts",
       "line": 45,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29644,7 +29644,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave17d-fx-rate-required.test.ts:45; ~4 in-file call sites.",
+          "source": "text param of one() tests/fx-rate-required.test.ts:45; ~4 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -29660,7 +29660,7 @@
     {
       "findingId": "RSQL-1363",
       "id": "ae82a28784328d0c8f89",
-      "path": "tests/wave17d-fx-rate-required.test.ts",
+      "path": "tests/fx-rate-required.test.ts",
       "line": 52,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -29668,7 +29668,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave17d-fx-rate-required.test.ts:53; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:57-64).",
+          "source": "text param of cleanup q() closure tests/fx-rate-required.test.ts:53; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:57-64).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -29684,7 +29684,7 @@
     {
       "findingId": "RSQL-1364",
       "id": "d59ccf9a0a5801037814",
-      "path": "tests/wave17d-fx-rate-required.test.ts",
+      "path": "tests/fx-rate-required.test.ts",
       "line": 63,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29702,7 +29702,7 @@
     {
       "findingId": "RSQL-1365",
       "id": "cbfb03f0f0ca9f145464",
-      "path": "tests/wave17d-retail-cash-and-stock.test.ts",
+      "path": "tests/retail-cash-and-stock.test.ts",
       "line": 59,
       "category": "query-text",
       "sink": "pool.query",
@@ -29720,7 +29720,7 @@
     {
       "findingId": "RSQL-1366",
       "id": "960471053d41d0092403",
-      "path": "tests/wave18b-accounts-deletes.test.ts",
+      "path": "tests/accounts-deletes.test.ts",
       "line": 73,
       "category": "query-text",
       "sink": "client.query",
@@ -29728,7 +29728,7 @@
       "dynamicInputs": [
         {
           "expression": "columns.join(\", \")",
-          "source": "columns = Object.keys(target) in postAgainst tests/wave18b-accounts-deletes.test.ts:67-76; callers :282, :346, :415 pass { ledger_account_id: <id> }.",
+          "source": "columns = Object.keys(target) in postAgainst tests/accounts-deletes.test.ts:67-76; callers :282, :346, :415 pass { ledger_account_id: <id> }.",
           "validation": "Only caller-supplied key is the literal ledger_account_id (3 call sites)."
         },
         {
@@ -29749,7 +29749,7 @@
     {
       "findingId": "RSQL-1367",
       "id": "02d1b7aea2b76472bb74",
-      "path": "tests/wave18b-accounts-deletes.test.ts",
+      "path": "tests/accounts-deletes.test.ts",
       "line": 107,
       "category": "query-text",
       "sink": "client.query",
@@ -29757,7 +29757,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table param of softDelete() tests/wave18b-accounts-deletes.test.ts:108; callers :338, :347, :351, :355, :416, :418, :420, :468 all pass \"ledger_accounts\".",
+          "source": "table param of softDelete() tests/accounts-deletes.test.ts:108; callers :338, :347, :351, :355, :416, :418, :420, :468 all pass \"ledger_accounts\".",
           "validation": "Single literal table name at every call site."
         }
       ],
@@ -29773,7 +29773,7 @@
     {
       "findingId": "RSQL-1368",
       "id": "cbc9974df26edd189d4c",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "line": 52,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29781,7 +29781,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "query/text param of insertId() tests/wave18c-reports-imports.test.ts:52; 9 call sites (incl. :206, :221).",
+          "source": "query/text param of insertId() tests/reports-imports.test.ts:52; 9 call sites (incl. :206, :221).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -29797,7 +29797,7 @@
     {
       "findingId": "RSQL-1369",
       "id": "50f5519b0dcef9696a16",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "line": 286,
       "category": "query-text",
       "sink": "pool.query",
@@ -29815,7 +29815,7 @@
     {
       "findingId": "RSQL-1370",
       "id": "dd012a16b1fadaf37eac",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "line": 309,
       "category": "query-text",
       "sink": "pool.query",
@@ -29833,7 +29833,7 @@
     {
       "findingId": "RSQL-1371",
       "id": "f804b39da31040acb93a",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "line": 352,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29841,7 +29841,7 @@
       "dynamicInputs": [
         {
           "expression": "ids.BANK",
-          "source": "ids.BANK = insertId(...) tests/wave18c-reports-imports.test.ts:206 (serial id from INSERT RETURNING).",
+          "source": "ids.BANK = insertId(...) tests/reports-imports.test.ts:206 (serial id from INSERT RETURNING).",
           "validation": "Integer serial id; string is an HTTP query string, not SQL."
         }
       ],
@@ -29852,12 +29852,12 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:not-sql-text",
-      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/wave18c-reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
+      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
       "findingId": "RSQL-1372",
       "id": "1c10d1e8e95dae7ea4be",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "line": 356,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29865,12 +29865,12 @@
       "dynamicInputs": [
         {
           "expression": "ids.BANK",
-          "source": "ids.BANK = insertId(...) tests/wave18c-reports-imports.test.ts:206.",
+          "source": "ids.BANK = insertId(...) tests/reports-imports.test.ts:206.",
           "validation": "Integer serial id."
         },
         {
           "expression": "daysAgo(5)",
-          "source": "daysAgo(5) tests/wave18c-reports-imports.test.ts:41-42 = iso(new Date(Date.UTC(...)))",
+          "source": "daysAgo(5) tests/reports-imports.test.ts:41-42 = iso(new Date(Date.UTC(...)))",
           "validation": "ISO date string computed from the clock with a literal 5."
         }
       ],
@@ -29881,12 +29881,12 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:not-sql-text",
-      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/wave18c-reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
+      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
       "findingId": "RSQL-1373",
       "id": "1fa7e5eb29d75d31b34a",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "line": 362,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -29894,12 +29894,12 @@
       "dynamicInputs": [
         {
           "expression": "ids.EMP",
-          "source": "ids.EMP = insertId(...) tests/wave18c-reports-imports.test.ts:221.",
+          "source": "ids.EMP = insertId(...) tests/reports-imports.test.ts:221.",
           "validation": "Integer serial id."
         },
         {
           "expression": "daysAgo(5)",
-          "source": "daysAgo(5) tests/wave18c-reports-imports.test.ts:41-42.",
+          "source": "daysAgo(5) tests/reports-imports.test.ts:41-42.",
           "validation": "ISO date string from Date.UTC with a literal offset."
         }
       ],
@@ -29910,12 +29910,12 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:not-sql-text",
-      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/wave18c-reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
+      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
       "findingId": "RSQL-1374",
       "id": "c30657cd4045b72573f4",
-      "path": "tests/wave7-leftovers-atomic-posting.test.ts",
+      "path": "tests/leftovers-atomic-posting.test.ts",
       "line": 81,
       "category": "query-text",
       "sink": "pool.query",
@@ -29923,7 +29923,7 @@
       "dynamicInputs": [
         {
           "expression": "where",
-          "source": "where param of voucherSides() tests/wave7-leftovers-atomic-posting.test.ts:80; callers :212, :239, :253, :277, :309, :363, :458, :546-564.",
+          "source": "where param of voucherSides() tests/leftovers-atomic-posting.test.ts:80; callers :212, :239, :253, :277, :309, :363, :458, :546-564.",
           "validation": "Every caller passes a literal predicate (e.g. \"v.id = $2\", `v.voucher_number LIKE 'PAYROLL-GEN-%' AND ...`); values bound as params."
         }
       ],
@@ -29939,7 +29939,7 @@
     {
       "findingId": "RSQL-1375",
       "id": "e89be12baf2cdd9cea77",
-      "path": "tests/wave8-4-factory-pos-commission.test.ts",
+      "path": "tests/factory-pos-commission.test.ts",
       "line": 115,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29947,7 +29947,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave8-4-factory-pos-commission.test.ts:112; ~11 in-file call sites.",
+          "source": "text param of one() tests/factory-pos-commission.test.ts:112; ~11 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -29963,7 +29963,7 @@
     {
       "findingId": "RSQL-1376",
       "id": "6a83cb4cc275e2eeec88",
-      "path": "tests/wave8-4-factory-pos-commission.test.ts",
+      "path": "tests/factory-pos-commission.test.ts",
       "line": 116,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -29971,7 +29971,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of all() tests/wave8-4-factory-pos-commission.test.ts:113; ~4 in-file call sites.",
+          "source": "text param of all() tests/factory-pos-commission.test.ts:113; ~4 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -29987,7 +29987,7 @@
     {
       "findingId": "RSQL-1377",
       "id": "59ba4cf2309c8c26271d",
-      "path": "tests/wave8-4-factory-pos-commission.test.ts",
+      "path": "tests/factory-pos-commission.test.ts",
       "line": 171,
       "category": "indirect-query-text",
       "sink": "client.query",
@@ -29995,7 +29995,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave8-4-factory-pos-commission.test.ts:168; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:176-185).",
+          "source": "text param of cleanup q() closure tests/factory-pos-commission.test.ts:168; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:176-185).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -30011,7 +30011,7 @@
     {
       "findingId": "RSQL-1378",
       "id": "604a6236079eec62582c",
-      "path": "tests/wave8-4-factory-pos-commission.test.ts",
+      "path": "tests/factory-pos-commission.test.ts",
       "line": 188,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -30029,7 +30029,7 @@
     {
       "findingId": "RSQL-1379",
       "id": "401ff31ed8f659fda17b",
-      "path": "tests/wave9-admin-history-safety.test.ts",
+      "path": "tests/admin-history-safety.test.ts",
       "line": 65,
       "category": "query-text",
       "sink": "pool.query",
@@ -30037,7 +30037,7 @@
       "dynamicInputs": [
         {
           "expression": "sqlText",
-          "source": "sqlText param of count() tests/wave9-admin-history-safety.test.ts:64; ~14 callers (:114-:394).",
+          "source": "sqlText param of count() tests/admin-history-safety.test.ts:64; ~14 callers (:114-:394).",
           "validation": "All callers pass literal \"<table> WHERE ... $1\" templates without interpolation."
         }
       ],
@@ -30053,7 +30053,7 @@
     {
       "findingId": "RSQL-1380",
       "id": "7af23dddbeb41f05bb73",
-      "path": "tests/wave9-admin-history-safety.test.ts",
+      "path": "tests/admin-history-safety.test.ts",
       "line": 70,
       "category": "query-text",
       "sink": "pool.query",
@@ -30061,7 +30061,7 @@
       "dynamicInputs": [
         {
           "expression": "extra",
-          "source": "extra param of auditRows() tests/wave9-admin-history-safety.test.ts:69; callers :145, :198, :237, :256, :302, :326, :364, :396.",
+          "source": "extra param of auditRows() tests/admin-history-safety.test.ts:69; callers :145, :198, :237, :256, :302, :326, :364, :396.",
           "validation": "Every caller passes a literal predicate (e.g. `AND record_id = $3 AND action = 'delete'`); values in params."
         }
       ],

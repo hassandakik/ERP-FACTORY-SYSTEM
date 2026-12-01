@@ -103,7 +103,7 @@
     },
     {
       "id": "02d1b7aea2b76472bb74",
-      "path": "tests/wave18b-accounts-deletes.test.ts",
+      "path": "tests/accounts-deletes.test.ts",
       "kind": "query-text",
       "context": "softDelete",
       "classification": "test-fixture",
@@ -111,7 +111,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table param of softDelete() tests/wave18b-accounts-deletes.test.ts:108; callers :338, :347, :351, :355, :416, :418, :420, :468 all pass \"ledger_accounts\".",
+          "source": "table param of softDelete() tests/accounts-deletes.test.ts:108; callers :338, :347, :351, :355, :416, :418, :420, :468 all pass \"ledger_accounts\".",
           "validation": "Single literal table name at every call site."
         }
       ],
@@ -119,7 +119,7 @@
     },
     {
       "id": "043cf3b671066c9190f1",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -127,12 +127,12 @@
       "dynamicInputs": [
         {
           "expression": "\"a\".repeat(64)",
-          "source": "Inline expression at tests/intercompany-phase4-database-guards.test.ts:93 on a string literal.",
+          "source": "Inline expression at tests/intercompany-paired-payment-database-guards.test.ts:93 on a string literal.",
           "validation": "Fixed 64-character string of the letter a: always /^a{64}$/, no quote characters."
         },
         {
           "expression": "\"b\".repeat(64)",
-          "source": "Inline expression at tests/intercompany-phase4-database-guards.test.ts:95 on a string literal.",
+          "source": "Inline expression at tests/intercompany-paired-payment-database-guards.test.ts:95 on a string literal.",
           "validation": "Fixed 64-character string of the letter b: always /^b{64}$/, no quote characters."
         }
       ],
@@ -436,7 +436,7 @@
     },
     {
       "id": "094db4a48ee0650762e6",
-      "path": "tests/wave14-factory-supplier-leftovers.test.ts",
+      "path": "tests/factory-supplier-leftovers.test.ts",
       "kind": "indirect-query-text",
       "context": "cleanup.q",
       "classification": "test-fixture",
@@ -444,7 +444,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave14-factory-supplier-leftovers.test.ts:152; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:160-169).",
+          "source": "text param of cleanup q() closure tests/factory-supplier-leftovers.test.ts:152; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:160-169).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -668,7 +668,7 @@
     },
     {
       "id": "118547f49d1d9895af28",
-      "path": "scripts/apply-phase3-heavy-read-indexes.mjs",
+      "path": "scripts/apply-heavy-read-indexes.mjs",
       "kind": "indirect-query-text",
       "context": "<module>",
       "classification": "developer-script",
@@ -676,7 +676,7 @@
       "dynamicInputs": [
         {
           "expression": "statement",
-          "source": "Statements split from the repo-committed file migrations/20260717_phase3_heavy_read_indexes.sql read at scripts/apply-phase3-heavy-read-indexes.mjs:26-38",
+          "source": "Statements split from the repo-committed file migrations/20260717_phase3_heavy_read_indexes.sql read at scripts/apply-heavy-read-indexes.mjs:26-38",
           "validation": "Fixed path under the repo (new URL(...import.meta.url)); no CLI/env/request input selects the file; operator runs with own DATABASE_URL"
         }
       ],
@@ -816,7 +816,7 @@
     },
     {
       "id": "13d2452a2feab1dce46d",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "assembled-sql-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -824,7 +824,7 @@
       "dynamicInputs": [
         {
           "expression": "name",
-          "source": "Second element of each pair in the `expected` array literal at tests/intercompany-phase1-foundation.test.ts:28-38.",
+          "source": "Second element of each pair in the `expected` array literal at tests/intercompany-foundation.test.ts:28-38.",
           "validation": "One of nine hard-coded intercompany_* table-name string literals (as const)."
         }
       ],
@@ -901,7 +901,7 @@
     },
     {
       "id": "16847fb1c0529156be11",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -909,7 +909,7 @@
       "dynamicInputs": [
         {
           "expression": "marker",
-          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-phase2-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
+          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-import-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase2_savepoint_\\d+$/."
         }
       ],
@@ -1129,7 +1129,7 @@
     },
     {
       "id": "1ae215aaf4e7cadc8927",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -1137,7 +1137,7 @@
       "dynamicInputs": [
         {
           "expression": "\"c\".repeat(64)",
-          "source": "Inline expression at tests/intercompany-phase1-foundation.test.ts:219 on a string literal.",
+          "source": "Inline expression at tests/intercompany-foundation.test.ts:219 on a string literal.",
           "validation": "Fixed 64-character string of the letter c: always /^c{64}$/, no quote characters."
         }
       ],
@@ -1177,7 +1177,7 @@
     },
     {
       "id": "1c10d1e8e95dae7ea4be",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "kind": "assembled-sql-text",
       "context": "<module>",
       "classification": "not-sql-text",
@@ -1185,16 +1185,16 @@
       "dynamicInputs": [
         {
           "expression": "ids.BANK",
-          "source": "ids.BANK = insertId(...) tests/wave18c-reports-imports.test.ts:206.",
+          "source": "ids.BANK = insertId(...) tests/reports-imports.test.ts:206.",
           "validation": "Integer serial id."
         },
         {
           "expression": "daysAgo(5)",
-          "source": "daysAgo(5) tests/wave18c-reports-imports.test.ts:41-42 = iso(new Date(Date.UTC(...)))",
+          "source": "daysAgo(5) tests/reports-imports.test.ts:41-42 = iso(new Date(Date.UTC(...)))",
           "validation": "ISO date string computed from the clock with a literal 5."
         }
       ],
-      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/wave18c-reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
+      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
       "id": "1c4b49be5b8cc99cf755",
@@ -1230,7 +1230,7 @@
     },
     {
       "id": "1c87d68b7f915972fe18",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -1238,7 +1238,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"intercompany_phase2_probe_\" + process.pid at tests/intercompany-phase2-database-guards.test.ts:17.",
+          "source": "const schema = \"intercompany_phase2_probe_\" + process.pid at tests/intercompany-import-database-guards.test.ts:17.",
           "validation": "Literal prefix plus numeric OS pid: always /^intercompany_phase2_probe_\\d+$/."
         }
       ],
@@ -1320,7 +1320,7 @@
     },
     {
       "id": "1fa7e5eb29d75d31b34a",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "kind": "assembled-sql-text",
       "context": "<module>",
       "classification": "not-sql-text",
@@ -1328,16 +1328,16 @@
       "dynamicInputs": [
         {
           "expression": "ids.EMP",
-          "source": "ids.EMP = insertId(...) tests/wave18c-reports-imports.test.ts:221.",
+          "source": "ids.EMP = insertId(...) tests/reports-imports.test.ts:221.",
           "validation": "Integer serial id."
         },
         {
           "expression": "daysAgo(5)",
-          "source": "daysAgo(5) tests/wave18c-reports-imports.test.ts:41-42.",
+          "source": "daysAgo(5) tests/reports-imports.test.ts:41-42.",
           "validation": "ISO date string from Date.UTC with a literal offset."
         }
       ],
-      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/wave18c-reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
+      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
       "id": "20665e6178d5a6a97189",
@@ -1558,7 +1558,7 @@
     },
     {
       "id": "24e3a253fabf255210e6",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -1566,7 +1566,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase3_probe_\" + process.pid at tests/intercompany-phase3-database-guards.test.ts:45.",
+          "source": "const schema = \"ic_phase3_probe_\" + process.pid at tests/intercompany-linked-edit-database-guards.test.ts:45.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase3_probe_\\d+$/."
         }
       ],
@@ -1727,7 +1727,7 @@
     },
     {
       "id": "29dc810057bf8c93f4b7",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -1735,7 +1735,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-phase3-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
+          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-linked-edit-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_save_\\d+$/."
         }
       ],
@@ -1769,7 +1769,7 @@
     },
     {
       "id": "2a374fe72e0fd3449f9e",
-      "path": "scripts/run-phase7-browser-e2e.mjs",
+      "path": "scripts/run-browser-e2e.mjs",
       "kind": "assembled-sql-text",
       "context": "setLanguage",
       "classification": "not-sql-text",
@@ -1777,7 +1777,7 @@
       "dynamicInputs": [
         {
           "expression": "nextLanguage",
-          "source": "nextLanguage = language.code from literal list ['en','fr','ar'] (scripts/run-phase7-browser-e2e.mjs:761-768)",
+          "source": "nextLanguage = language.code from literal list ['en','fr','ar'] (scripts/run-browser-e2e.mjs:761-768)",
           "validation": "Fixed literal set"
         }
       ],
@@ -1864,7 +1864,7 @@
     },
     {
       "id": "2aa2fb161e0c797620f0",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -1872,7 +1872,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-phase4-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
+          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-paired-payment-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_payment_probe_\\d+$/."
         }
       ],
@@ -1917,7 +1917,7 @@
     },
     {
       "id": "2b43631c2304c7849e6c",
-      "path": "tests/wave12-audit-trail.test.ts",
+      "path": "tests/audit-trail.test.ts",
       "kind": "indirect-query-text",
       "context": "one",
       "classification": "test-fixture",
@@ -1925,7 +1925,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave12-audit-trail.test.ts:36; callers in-file and via count() :41 (all ~23 call sites).",
+          "source": "text param of one() tests/audit-trail.test.ts:36; callers in-file and via count() :41 (all ~23 call sites).",
           "validation": "All one()/count() call sites pass literal SQL with $n placeholders; no interpolation."
         }
       ],
@@ -1970,7 +1970,7 @@
     },
     {
       "id": "2d024d678f072d6c2a64",
-      "path": "tests/wave16-accounts-history.test.ts",
+      "path": "tests/accounts-history.test.ts",
       "kind": "query-text",
       "context": "insertLines",
       "classification": "test-fixture",
@@ -1978,7 +1978,7 @@
       "dynamicInputs": [
         {
           "expression": "columns.map((c) => `, ${c}`).join(\"\")",
-          "source": "columns = Object.keys(target) in insertLines tests/wave16-accounts-history.test.ts:576; lines from callers :609, :615, :634, :642, :651 (object literals, incl. spread of literal tags at :640).",
+          "source": "columns = Object.keys(target) in insertLines tests/accounts-history.test.ts:576; lines from callers :609, :615, :634, :642, :651 (object literals, incl. spread of literal tags at :640).",
           "validation": "Keys constrained by Target type (:63-71) and all callers use literal keys (ledger_account_id, bank_account_id, supplier_id, employee_id, customer_id)."
         },
         {
@@ -1999,17 +1999,17 @@
       "dynamicInputs": [
         {
           "expression": "item.companyExpression",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-phase6-snapshots.test.ts (read-only) (companyExpression)",
+          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (companyExpression)",
           "validation": "code-owned literal SQL expressions; relations they reference are additionally regex-validated by referencedTables (:172-189) before use"
         },
         {
           "expression": "productId",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-phase6-snapshots.test.ts (read-only) (productIdExpression, default \"NULL\" at :51)",
+          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (productIdExpression, default \"NULL\" at :51)",
           "validation": "code-owned literal; no runtime source"
         },
         {
           "expression": "articleCode",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-phase6-snapshots.test.ts (read-only) (articleCodeExpression, default \"NULL\" at :52)",
+          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (articleCodeExpression, default \"NULL\" at :52)",
           "validation": "code-owned literal; no runtime source"
         }
       ],
@@ -2134,7 +2134,7 @@
     },
     {
       "id": "3127ec0106941b6be525",
-      "path": "tests/wave17b-inventory-factory.test.ts",
+      "path": "tests/inventory-factory.test.ts",
       "kind": "indirect-query-text",
       "context": "query",
       "classification": "test-fixture",
@@ -2142,7 +2142,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of query() tests/wave17b-inventory-factory.test.ts:74; ~51 call sites, the dynamic ones :181 and :193 interpolate table from inline literal arrays (:180, :186-192).",
+          "source": "text param of query() tests/inventory-factory.test.ts:74; ~51 call sites, the dynamic ones :181 and :193 interpolate table from inline literal arrays (:180, :186-192).",
           "validation": "Literal SQL or table names from inline constant arrays; values bound."
         }
       ],
@@ -2171,7 +2171,7 @@
     },
     {
       "id": "326ffbc307c36f66c558",
-      "path": "tests/wave14-factory-supplier-leftovers.test.ts",
+      "path": "tests/factory-supplier-leftovers.test.ts",
       "kind": "indirect-query-text",
       "context": "one",
       "classification": "test-fixture",
@@ -2179,7 +2179,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave14-factory-supplier-leftovers.test.ts:107; ~15 in-file call sites.",
+          "source": "text param of one() tests/factory-supplier-leftovers.test.ts:107; ~15 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -2245,7 +2245,7 @@
     },
     {
       "id": "337f5b630bb126102a97",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -2253,7 +2253,7 @@
       "dynamicInputs": [
         {
           "expression": "marker",
-          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-phase2-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
+          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-import-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase2_savepoint_\\d+$/."
         }
       ],
@@ -2330,7 +2330,7 @@
     },
     {
       "id": "376cdef3a9b663a63e2c",
-      "path": "tests/wave16-accounts-history.test.ts",
+      "path": "tests/accounts-history.test.ts",
       "kind": "query-text",
       "context": "postAgainst",
       "classification": "test-fixture",
@@ -2338,7 +2338,7 @@
       "dynamicInputs": [
         {
           "expression": "columns.join(\", \")",
-          "source": "columns = Object.keys(target) at tests/wave16-accounts-history.test.ts:85; target from postAgainst callers :270, :324, :362, :416, :451, :496, :497, :506, :693, :698, each an object literal like { ledger_account_id: x }.",
+          "source": "columns = Object.keys(target) at tests/accounts-history.test.ts:85; target from postAgainst callers :270, :324, :362, :416, :451, :496, :497, :506, :693, :698, each an object literal like { ledger_account_id: x }.",
           "validation": "Keys constrained by type Target (:63-71) to literal union ledger_account_id|bank_account_id|fixed_asset_id|supplier_id|employee_id|factory_supplier_id|customer_id; every caller uses a literal key."
         },
         {
@@ -2457,7 +2457,7 @@
     },
     {
       "id": "39f706b243bdc5de480f",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -2465,7 +2465,7 @@
       "dynamicInputs": [
         {
           "expression": "savepoint",
-          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-phase1-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
+          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^probe_\\d+$/."
         }
       ],
@@ -2579,7 +2579,7 @@
     },
     {
       "id": "3cd8fddd480123853e00",
-      "path": "tests/automatic-priority-allocation-history-phase2.test.ts",
+      "path": "tests/automatic-priority-allocation-history.test.ts",
       "kind": "indirect-query-text",
       "context": "<module>",
       "classification": "not-sql-text",
@@ -2587,7 +2587,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "Loop over literal object array at tests/automatic-priority-allocation-history-phase2.test.ts:193-200 ({}, {baleId:'NaN'}, {orderId:-1}, ...)",
+          "source": "Loop over literal object array at tests/automatic-priority-allocation-history.test.ts:193-200 ({}, {baleId:'NaN'}, {orderId:-1}, ...)",
           "validation": "Not SQL at all: supertest .query() serialises these literals into the HTTP query string of a test request to HISTORY_URL (line 16); the server route validates and binds them."
         }
       ],
@@ -2616,7 +2616,7 @@
     },
     {
       "id": "3d03198fb9db14ab74d6",
-      "path": "tests/automatic-priority-stock-entry-phase4.test.ts",
+      "path": "tests/automatic-priority-stock-entry.test.ts",
       "kind": "query-text",
       "context": "countRows",
       "classification": "test-fixture",
@@ -2624,7 +2624,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "countRows callers at tests/automatic-priority-stock-entry-phase4.test.ts:150,151,210,211,230,241,298,302 pass string literals",
+          "source": "countRows callers at tests/automatic-priority-stock-entry.test.ts:150,151,210,211,230,241,298,302 pass string literals",
           "validation": "Parameter typed as union \"factory_priority_auto_allocations\" | \"factory_priority_scan_history\" (line 63); every caller passes one of those literals."
         }
       ],
@@ -2666,7 +2666,7 @@
       "dynamicInputs": [
         {
           "expression": "RECEIPT_COLUMNS",
-          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stagePhase9Events.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
+          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stageEvents.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
           "validation": "Code-owned constant with no ${} placeholders; no request, import or stored value can reach it. It is the same column list the scanner proved static before the module split moved it"
         }
       ],
@@ -2674,7 +2674,7 @@
     },
     {
       "id": "3da2b963e8c3bb26d9ce",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -2682,7 +2682,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-phase4-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
+          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-paired-payment-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_payment_probe_\\d+$/."
         }
       ],
@@ -2764,7 +2764,7 @@
     },
     {
       "id": "401ff31ed8f659fda17b",
-      "path": "tests/wave9-admin-history-safety.test.ts",
+      "path": "tests/admin-history-safety.test.ts",
       "kind": "query-text",
       "context": "count",
       "classification": "test-fixture",
@@ -2772,7 +2772,7 @@
       "dynamicInputs": [
         {
           "expression": "sqlText",
-          "source": "sqlText param of count() tests/wave9-admin-history-safety.test.ts:64; ~14 callers (:114-:394).",
+          "source": "sqlText param of count() tests/admin-history-safety.test.ts:64; ~14 callers (:114-:394).",
           "validation": "All callers pass literal \"<table> WHERE ... $1\" templates without interpolation."
         }
       ],
@@ -2918,7 +2918,7 @@
     },
     {
       "id": "43d16fc93886bdb4d750",
-      "path": "server/edge/phase9StockItemEditApply.ts",
+      "path": "server/edge/stockItemEditApply.ts",
       "kind": "query-text",
       "context": "assertReference",
       "classification": "allowlisted-identifier",
@@ -2926,7 +2926,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table pushed into checks as literals 'locations'/'stock_categories'/'stock_groups' (server/edge/phase9StockItemEditApply.ts:130-136)",
+          "source": "table pushed into checks as literals 'locations'/'stock_categories'/'stock_groups' (server/edge/stockItemEditApply.ts:130-136)",
           "validation": "Only three literal table names possible; LAN event values are bound as $1 (Number(...)) and $2"
         }
       ],
@@ -3109,7 +3109,7 @@
     },
     {
       "id": "4a4cf63194313c345ddc",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "indirect-query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -3117,7 +3117,7 @@
       "dynamicInputs": [
         {
           "expression": "ddl",
-          "source": "Elements of `migrations` (:19): readFileSync of the five hard-coded names in migrationNames (:12-18) under <cwd>/migrations, iterated at :67 in tests/intercompany-phase5-database-guards.test.ts.",
+          "source": "Elements of `migrations` (:19): readFileSync of the five hard-coded names in migrationNames (:12-18) under <cwd>/migrations, iterated at :67 in tests/intercompany-destination-receipt-database-guards.test.ts.",
           "validation": "File names are string literals joined to process.cwd(); the content is the version-controlled migration SQL under test, executed verbatim."
         }
       ],
@@ -3157,7 +3157,7 @@
     },
     {
       "id": "4c4cae6b8f544fcab85c",
-      "path": "tests/wave12-audit-trail.test.ts",
+      "path": "tests/audit-trail.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "validated-numeric",
@@ -3165,7 +3165,7 @@
       "dynamicInputs": [
         {
           "expression": "ctx.companyId",
-          "source": "ctx.companyId from seedTestData(PREFIX) tests/wave12-audit-trail.test.ts:86 → tests/setup.ts:577-585 db.insert(companies).returning() serial id.",
+          "source": "ctx.companyId from seedTestData(PREFIX) tests/audit-trail.test.ts:86 → tests/setup.ts:577-585 db.insert(companies).returning() serial id.",
           "validation": "Integer serial primary key returned by PostgreSQL; cannot contain SQL syntax."
         }
       ],
@@ -3451,7 +3451,7 @@
     },
     {
       "id": "52c3e3eefe40a4f129cd",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -3459,7 +3459,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-phase5-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
+          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-destination-receipt-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase5_reject_\\d+$/."
         }
       ],
@@ -3594,7 +3594,7 @@
     },
     {
       "id": "54d7732c9bb92ddd4727",
-      "path": "server/edge/phase9CloudEventStore.mjs",
+      "path": "server/edge/cloudEventStore.mjs",
       "kind": "query-text",
       "context": "getPhase9AppliedReceipts",
       "classification": "trusted-sql-fragment",
@@ -3602,7 +3602,7 @@
       "dynamicInputs": [
         {
           "expression": "RECEIPT_COLUMNS",
-          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stagePhase9Events.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
+          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stageEvents.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
           "validation": "Code-owned constant with no ${} placeholders; no request, import or stored value can reach it. It is the same column list the scanner proved static before the module split moved it"
         }
       ],
@@ -3732,7 +3732,7 @@
     },
     {
       "id": "59ba4cf2309c8c26271d",
-      "path": "tests/wave8-4-factory-pos-commission.test.ts",
+      "path": "tests/factory-pos-commission.test.ts",
       "kind": "indirect-query-text",
       "context": "cleanup.q",
       "classification": "test-fixture",
@@ -3740,7 +3740,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave8-4-factory-pos-commission.test.ts:168; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:176-185).",
+          "source": "text param of cleanup q() closure tests/factory-pos-commission.test.ts:168; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:176-185).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -3865,7 +3865,7 @@
     },
     {
       "id": "5e11360880768bcfcf04",
-      "path": "tests/wave17-reporting.test.ts",
+      "path": "tests/fiscal-close-ledger-reporting.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -3873,7 +3873,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "query/text param of insertId() tests/wave17-reporting.test.ts:62; 7 call sites (in-file).",
+          "source": "query/text param of insertId() tests/fiscal-close-ledger-reporting.test.ts:62; 7 call sites (in-file).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -3966,7 +3966,7 @@
     },
     {
       "id": "60c17e09077ea229a5fc",
-      "path": "tests/phase19c-factory-imports-rates.test.ts",
+      "path": "tests/factory-imports-rates.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -3974,7 +3974,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "insertId callers at tests/phase19c-factory-imports-rates.test.ts:82,120,124,128,393,398,403,625,778,824 pass interpolation-free template literals",
+          "source": "insertId callers at tests/factory-imports-rates.test.ts:82,120,124,128,393,398,403,625,778,824 pass interpolation-free template literals",
           "validation": "Literal SQL; values bound via params."
         }
       ],
@@ -3982,7 +3982,7 @@
     },
     {
       "id": "61032fce13b2bcc3b34d",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "indirect-query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -3990,7 +3990,7 @@
       "dynamicInputs": [
         {
           "expression": "statement",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase1-foundation.test.ts:87); the helper is a closure inside the test and all 19 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-foundation.test.ts:87); the helper is a closure inside the test and all 19 call sites are in this file.",
           "validation": "Every one of the 19 call sites passes string literals, one of which (:155-159) concatenates `hash` = \"a\".repeat(64) from :149."
         }
       ],
@@ -4157,7 +4157,7 @@
     },
     {
       "id": "63f06cd89db597f032ee",
-      "path": "tests/wave16-accounts-history.test.ts",
+      "path": "tests/accounts-history.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -4165,7 +4165,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table from literal tuple list [[\"factory_suppliers\", supplier], [\"fixed_assets\", asset]] as const at tests/wave16-accounts-history.test.ts:424-427.",
+          "source": "table from literal tuple list [[\"factory_suppliers\", supplier], [\"fixed_assets\", asset]] as const at tests/accounts-history.test.ts:424-427.",
           "validation": "Fixed 2-element literal array."
         }
       ],
@@ -4189,7 +4189,7 @@
     },
     {
       "id": "6552ea4546b68c7c9335",
-      "path": "scripts/edge/audit-phase7-baseline.mjs",
+      "path": "scripts/edge/audit-baseline.mjs",
       "kind": "query-text",
       "context": "captureClone",
       "classification": "catalog-identifier",
@@ -4197,7 +4197,7 @@
       "dynamicInputs": [
         {
           "expression": "sqlName",
-          "source": "sqlName built at scripts/edge/audit-phase7-baseline.mjs:166 from pg_class/pg_namespace catalog rows (:155-160)",
+          "source": "sqlName built at scripts/edge/audit-baseline.mjs:166 from pg_class/pg_namespace catalog rows (:155-160)",
           "validation": "quoteIdent double-quote escaping (:19)"
         }
       ],
@@ -4242,7 +4242,7 @@
     },
     {
       "id": "67839a74403664b2e7e2",
-      "path": "tests/offline-phase9-pressing-postgres.test.ts",
+      "path": "tests/offline-pressing-postgres.test.ts",
       "kind": "indirect-query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -4250,7 +4250,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "for-of over literal array at tests/offline-phase9-pressing-postgres.test.ts:74-77",
+          "source": "for-of over literal array at tests/offline-pressing-postgres.test.ts:74-77",
           "validation": "Two fixed literal UPDATE/DELETE statements expected to be rejected."
         }
       ],
@@ -4258,7 +4258,7 @@
     },
     {
       "id": "67ff7d686f6952cd8b56",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -4266,7 +4266,7 @@
       "dynamicInputs": [
         {
           "expression": "receiveColumns.slice(1)",
-          "source": "const receiveColumns string literal at tests/intercompany-phase5-database-guards.test.ts:230-231, minus its leading parenthesis.",
+          "source": "const receiveColumns string literal at tests/intercompany-destination-receipt-database-guards.test.ts:230-231, minus its leading parenthesis.",
           "validation": "Fixed column list written in the test source; a single string literal with no interpolation."
         }
       ],
@@ -4274,7 +4274,7 @@
     },
     {
       "id": "68ada9359efc0a429d38",
-      "path": "tests/wave10-net-position-banks.test.ts",
+      "path": "tests/net-position-banks.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -4282,7 +4282,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-net-position-banks.test.ts:129; 3 call sites (:134, :144, :170).",
+          "source": "query/text param of insertId() tests/net-position-banks.test.ts:129; 3 call sites (:134, :144, :170).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -4311,7 +4311,7 @@
     },
     {
       "id": "6a054cac7b7f175c0731",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -4319,7 +4319,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-phase5-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
+          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-destination-receipt-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase5_reject_\\d+$/."
         }
       ],
@@ -4359,7 +4359,7 @@
     },
     {
       "id": "6a83cb4cc275e2eeec88",
-      "path": "tests/wave8-4-factory-pos-commission.test.ts",
+      "path": "tests/factory-pos-commission.test.ts",
       "kind": "indirect-query-text",
       "context": "all",
       "classification": "test-fixture",
@@ -4367,7 +4367,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of all() tests/wave8-4-factory-pos-commission.test.ts:113; ~4 in-file call sites.",
+          "source": "text param of all() tests/factory-pos-commission.test.ts:113; ~4 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -4460,7 +4460,7 @@
     },
     {
       "id": "6da1f31b793064c95ad5",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "indirect-query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -4468,7 +4468,7 @@
       "dynamicInputs": [
         {
           "expression": "script",
-          "source": "Elements of `scripts` (:8-16): readFileSync of four hard-coded 20261105_00N_intercompany_*.sql names under <cwd>/migrations, iterated at :56 in tests/intercompany-phase4-database-guards.test.ts.",
+          "source": "Elements of `scripts` (:8-16): readFileSync of four hard-coded 20261105_00N_intercompany_*.sql names under <cwd>/migrations, iterated at :56 in tests/intercompany-paired-payment-database-guards.test.ts.",
           "validation": "File names are string literals joined to process.cwd(); the content is the version-controlled migration SQL under test, executed verbatim."
         }
       ],
@@ -4677,7 +4677,7 @@
     },
     {
       "id": "732bb87b1761dc8b13de",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -4685,7 +4685,7 @@
       "dynamicInputs": [
         {
           "expression": "probe",
-          "source": "const probe = \"intercompany_phase1_probe_\" + process.pid at tests/intercompany-phase1-foundation.test.ts:60.",
+          "source": "const probe = \"intercompany_phase1_probe_\" + process.pid at tests/intercompany-foundation.test.ts:60.",
           "validation": "Literal prefix plus numeric OS pid: always /^intercompany_phase1_probe_\\d+$/."
         }
       ],
@@ -4735,7 +4735,7 @@
     },
     {
       "id": "7468d9101c570e67f25a",
-      "path": "tests/wave11-followups-factory.test.ts",
+      "path": "tests/followups-factory.test.ts",
       "kind": "indirect-query-text",
       "context": "cleanup.q",
       "classification": "test-fixture",
@@ -4743,7 +4743,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave11-followups-factory.test.ts:147; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:149-155).",
+          "source": "text param of cleanup q() closure tests/followups-factory.test.ts:147; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:149-155).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -4777,7 +4777,7 @@
     },
     {
       "id": "752dc004a3414c175202",
-      "path": "tests/phase21b-audit-in-transaction.test.ts",
+      "path": "tests/audit-in-transaction.test.ts",
       "kind": "indirect-query-text",
       "context": "count",
       "classification": "test-fixture",
@@ -4785,7 +4785,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "count callers at tests/phase21b-audit-in-transaction.test.ts:199,208,284,316,353,374,416,480,493,510 pass interpolation-free template literals",
+          "source": "count callers at tests/audit-in-transaction.test.ts:199,208,284,316,353,374,416,480,493,510 pass interpolation-free template literals",
           "validation": "Literal SQL; values bound via params."
         }
       ],
@@ -4809,7 +4809,7 @@
     },
     {
       "id": "758cbd7f636b0315af84",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -4817,7 +4817,7 @@
       "dynamicInputs": [
         {
           "expression": "marker",
-          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-phase2-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
+          "source": "const marker = \"phase2_savepoint_\" + ++serial at tests/intercompany-import-database-guards.test.ts:53; serial is a local number initialised to 0 at :51.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase2_savepoint_\\d+$/."
         }
       ],
@@ -4883,7 +4883,7 @@
     },
     {
       "id": "7846b0d9b96381704e08",
-      "path": "tests/wave11-followups-factory.test.ts",
+      "path": "tests/followups-factory.test.ts",
       "kind": "indirect-query-text",
       "context": "one",
       "classification": "test-fixture",
@@ -4891,7 +4891,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave11-followups-factory.test.ts:89; ~8 in-file call sites.",
+          "source": "text param of one() tests/followups-factory.test.ts:89; ~8 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -5087,7 +5087,7 @@
     },
     {
       "id": "7af23dddbeb41f05bb73",
-      "path": "tests/wave9-admin-history-safety.test.ts",
+      "path": "tests/admin-history-safety.test.ts",
       "kind": "query-text",
       "context": "auditRows",
       "classification": "test-fixture",
@@ -5095,7 +5095,7 @@
       "dynamicInputs": [
         {
           "expression": "extra",
-          "source": "extra param of auditRows() tests/wave9-admin-history-safety.test.ts:69; callers :145, :198, :237, :256, :302, :326, :364, :396.",
+          "source": "extra param of auditRows() tests/admin-history-safety.test.ts:69; callers :145, :198, :237, :256, :302, :326, :364, :396.",
           "validation": "Every caller passes a literal predicate (e.g. `AND record_id = $3 AND action = 'delete'`); values in params."
         }
       ],
@@ -5209,7 +5209,7 @@
     },
     {
       "id": "7c934988134a0d36bbd6",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -5217,7 +5217,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"intercompany_phase2_probe_\" + process.pid at tests/intercompany-phase2-database-guards.test.ts:17.",
+          "source": "const schema = \"intercompany_phase2_probe_\" + process.pid at tests/intercompany-import-database-guards.test.ts:17.",
           "validation": "Literal prefix plus numeric OS pid: always /^intercompany_phase2_probe_\\d+$/."
         }
       ],
@@ -5278,7 +5278,7 @@
     },
     {
       "id": "7e123d0e02edf9d6dbe0",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -5286,7 +5286,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-phase4-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
+          "source": "const save = \"ic_payment_probe_\" + ++attempt at tests/intercompany-paired-payment-database-guards.test.ts:103; attempt is a local number initialised to 0 at :101.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_payment_probe_\\d+$/."
         }
       ],
@@ -5395,7 +5395,7 @@
     },
     {
       "id": "81dca56333b09617dd3d",
-      "path": "tests/wave17d-fx-rate-required.test.ts",
+      "path": "tests/fx-rate-required.test.ts",
       "kind": "indirect-query-text",
       "context": "one",
       "classification": "test-fixture",
@@ -5403,7 +5403,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave17d-fx-rate-required.test.ts:45; ~4 in-file call sites.",
+          "source": "text param of one() tests/fx-rate-required.test.ts:45; ~4 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -5537,7 +5537,7 @@
     },
     {
       "id": "84f609bad7fac9cdd963",
-      "path": "server/edge/phase10Handover.mjs",
+      "path": "server/edge/handover.mjs",
       "kind": "assembled-sql-text",
       "context": "eventStream",
       "classification": "allowlisted-identifier",
@@ -5545,7 +5545,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table argument of eventStream(); only callers are literals at server/edge/phase10Handover.mjs:44-49",
+          "source": "table argument of eventStream(); only callers are literals at server/edge/handover.mjs:44-49",
           "validation": "Six literal outbox table names in frozen STREAMS"
         },
         {
@@ -5757,7 +5757,7 @@
       "dynamicInputs": [
         {
           "expression": "RECEIPT_COLUMNS",
-          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stagePhase9Events.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
+          "source": "Module constant RECEIPT_COLUMNS exported from server/edge/stageEvents.mjs: a fixed template literal listing factory_edge_applied_events columns, with no interpolation",
           "validation": "Code-owned constant with no ${} placeholders; no request, import or stored value can reach it. It is the same column list the scanner proved static before the module split moved it"
         }
       ],
@@ -5837,7 +5837,7 @@
       "dynamicInputs": [
         {
           "expression": "where",
-          "source": "deleteAuditLogRowsForTests callers: 49 test files (e.g. tests/setup.ts:201,485; tests/wave18b-accounts-deletes.test.ts:163; tests/offline-legacy-queue-decisions.test.ts:35) all pass string literals; no callers in server/, shared/, scripts/",
+          "source": "deleteAuditLogRowsForTests callers: 49 test files (e.g. tests/setup.ts:201,485; tests/accounts-deletes.test.ts:163; tests/offline-legacy-queue-decisions.test.ts:35) all pass string literals; no callers in server/, shared/, scripts/",
           "validation": "Every caller passes a literal WHERE condition (e.g. \"company_id = $1\", \"company_id = ANY($1::int[])\") with values in params; documented contract tests/helpers/auditLogCleanup.ts:12."
         }
       ],
@@ -5919,7 +5919,7 @@
     },
     {
       "id": "8f9b31877b712e1aab53",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -5927,7 +5927,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase4_probe_\" + process.pid at tests/intercompany-phase4-database-guards.test.ts:36.",
+          "source": "const schema = \"ic_phase4_probe_\" + process.pid at tests/intercompany-paired-payment-database-guards.test.ts:36.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase4_probe_\\d+$/."
         }
       ],
@@ -6066,7 +6066,7 @@
     },
     {
       "id": "90f8a7338d1dae9145c4",
-      "path": "tests/phase3-inventory-valuation-db.test.ts",
+      "path": "tests/inventory-valuation-db.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -6074,7 +6074,7 @@
       "dynamicInputs": [
         {
           "expression": "failing.companyId",
-          "source": "world() at tests/phase3-inventory-valuation-db.test.ts:18-25 returns companies.id from INSERT ... RETURNING id (serial integer column, shared/schema/common.ts:20)",
+          "source": "world() at tests/inventory-valuation-db.test.ts:18-25 returns companies.id from INSERT ... RETURNING id (serial integer column, shared/schema/common.ts:20)",
           "validation": "Integer serial primary key from the DB row the test just inserted; cannot carry SQL syntax."
         }
       ],
@@ -6172,7 +6172,7 @@
     },
     {
       "id": "93fe56cdfc4f14183bc8",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -6180,7 +6180,7 @@
       "dynamicInputs": [
         {
           "expression": "savepoint",
-          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-phase1-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
+          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^probe_\\d+$/."
         }
       ],
@@ -6251,7 +6251,7 @@
     },
     {
       "id": "94ca47b3c5e0d83a9971",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -6259,12 +6259,12 @@
       "dynamicInputs": [
         {
           "expression": "paymentColumns.slice(1)",
-          "source": "const paymentColumns string literal at tests/intercompany-phase4-database-guards.test.ts:118-119, minus its leading parenthesis.",
+          "source": "const paymentColumns string literal at tests/intercompany-paired-payment-database-guards.test.ts:118-119, minus its leading parenthesis.",
           "validation": "Fixed column list written in the test source; a single string literal with no interpolation."
         },
         {
           "expression": "goodValues.slice(1)",
-          "source": "const goodValues string literal at tests/intercompany-phase4-database-guards.test.ts:120-121, minus its leading parenthesis.",
+          "source": "const goodValues string literal at tests/intercompany-paired-payment-database-guards.test.ts:120-121, minus its leading parenthesis.",
           "validation": "Fixed VALUES tuple of literals written in the test source; a single string literal with no interpolation."
         }
       ],
@@ -6309,7 +6309,7 @@
     },
     {
       "id": "960471053d41d0092403",
-      "path": "tests/wave18b-accounts-deletes.test.ts",
+      "path": "tests/accounts-deletes.test.ts",
       "kind": "query-text",
       "context": "postAgainst",
       "classification": "test-fixture",
@@ -6317,7 +6317,7 @@
       "dynamicInputs": [
         {
           "expression": "columns.join(\", \")",
-          "source": "columns = Object.keys(target) in postAgainst tests/wave18b-accounts-deletes.test.ts:67-76; callers :282, :346, :415 pass { ledger_account_id: <id> }.",
+          "source": "columns = Object.keys(target) in postAgainst tests/accounts-deletes.test.ts:67-76; callers :282, :346, :415 pass { ledger_account_id: <id> }.",
           "validation": "Only caller-supplied key is the literal ledger_account_id (3 call sites)."
         },
         {
@@ -6383,7 +6383,7 @@
     },
     {
       "id": "97b98c8ae0b10793b512",
-      "path": "tests/offline-phase9-pressing-sync-drill.test.ts",
+      "path": "tests/offline-pressing-sync-drill.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -6391,7 +6391,7 @@
       "dynamicInputs": [
         {
           "expression": "SHA",
-          "source": "tests/offline-phase9-pressing-sync-drill.test.ts:15 `const SHA = \"a\".repeat(64)`",
+          "source": "tests/offline-pressing-sync-drill.test.ts:15 `const SHA = \"a\".repeat(64)`",
           "validation": "Constant 64 x 'a' (hex chars only)."
         }
       ],
@@ -6399,7 +6399,7 @@
     },
     {
       "id": "97ed3c75a344bb1f2efe",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -6407,7 +6407,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase3_probe_\" + process.pid at tests/intercompany-phase3-database-guards.test.ts:45.",
+          "source": "const schema = \"ic_phase3_probe_\" + process.pid at tests/intercompany-linked-edit-database-guards.test.ts:45.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase3_probe_\\d+$/."
         }
       ],
@@ -6431,7 +6431,7 @@
     },
     {
       "id": "9a0e63e4cee7dfe80835",
-      "path": "tests/wave14-factory-supplier-leftovers.test.ts",
+      "path": "tests/factory-supplier-leftovers.test.ts",
       "kind": "indirect-query-text",
       "context": "all",
       "classification": "test-fixture",
@@ -6439,7 +6439,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of all() tests/wave14-factory-supplier-leftovers.test.ts:108; ~4 in-file call sites.",
+          "source": "text param of all() tests/factory-supplier-leftovers.test.ts:108; ~4 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -6447,7 +6447,7 @@
     },
     {
       "id": "9bb2fb27535ae779fae3",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -6455,7 +6455,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-phase3-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
+          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-linked-edit-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_save_\\d+$/."
         }
       ],
@@ -6543,7 +6543,7 @@
     },
     {
       "id": "9f21029ad4c70ca1d946",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "assembled-sql-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -6551,7 +6551,7 @@
       "dynamicInputs": [
         {
           "expression": "hash",
-          "source": "const hash = \"a\".repeat(64) at tests/intercompany-phase1-foundation.test.ts:149.",
+          "source": "const hash = \"a\".repeat(64) at tests/intercompany-foundation.test.ts:149.",
           "validation": "Fixed 64-character string of the letter a: always /^a{64}$/, no quote characters."
         }
       ],
@@ -6871,7 +6871,7 @@
     },
     {
       "id": "a7e5b80cf4f5aa7b89d2",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "indirect-query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -6879,7 +6879,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase4-database-guards.test.ts:102); the helper is a closure inside the test and all 19 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-paired-payment-database-guards.test.ts:102); the helper is a closure inside the test and all 19 call sites are in this file.",
           "validation": "Every one of the 19 call sites passes string literals, some concatenated with the string-literal constants paymentColumns (:118-119) and goodValues (:120-121)."
         }
       ],
@@ -6903,7 +6903,7 @@
     },
     {
       "id": "a87298e685e3a4a372cf",
-      "path": "server/edge/phase9StockItemLifecycleApply.ts",
+      "path": "server/edge/stockItemLifecycleApply.ts",
       "kind": "query-text",
       "context": "assertReferences",
       "classification": "allowlisted-identifier",
@@ -6911,7 +6911,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table from literal checks array ['stock_groups','stock_categories','stock_grades'] (server/edge/phase9StockItemLifecycleApply.ts:76-80)",
+          "source": "table from literal checks array ['stock_groups','stock_categories','stock_grades'] (server/edge/stockItemLifecycleApply.ts:76-80)",
           "validation": "Fixed three literals"
         }
       ],
@@ -6935,7 +6935,7 @@
     },
     {
       "id": "a9fc7fdb61c90f8a593a",
-      "path": "tests/wave10-party-balance-engine.test.ts",
+      "path": "tests/party-balance-engine.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -6943,7 +6943,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-party-balance-engine.test.ts:90; 7 call sites (:100-:130).",
+          "source": "query/text param of insertId() tests/party-balance-engine.test.ts:90; 7 call sites (:100-:130).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -6977,7 +6977,7 @@
     },
     {
       "id": "aae9e6e3c5a84d3f1e38",
-      "path": "tests/backend-wave4-deleted-items-permanent.test.ts",
+      "path": "tests/backend-deleted-items-permanent.test.ts",
       "kind": "query-text",
       "context": "count",
       "classification": "test-fixture",
@@ -6985,7 +6985,7 @@
       "dynamicInputs": [
         {
           "expression": "sql",
-          "source": "count callers at tests/backend-wave4-deleted-items-permanent.test.ts:85-147 pass constant template literals (`inventory WHERE stock_item_id = $1`, `stock_items WHERE id = $1`, `vouchers WHERE id = $1`)",
+          "source": "count callers at tests/backend-deleted-items-permanent.test.ts:85-147 pass constant template literals (`inventory WHERE stock_item_id = $1`, `stock_items WHERE id = $1`, `vouchers WHERE id = $1`)",
           "validation": "All 10 call sites pass interpolation-free literals; ids are bound via params."
         }
       ],
@@ -7073,7 +7073,7 @@
     },
     {
       "id": "ae82a28784328d0c8f89",
-      "path": "tests/wave17d-fx-rate-required.test.ts",
+      "path": "tests/fx-rate-required.test.ts",
       "kind": "indirect-query-text",
       "context": "purgeFactoryRows.q",
       "classification": "test-fixture",
@@ -7081,7 +7081,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave17d-fx-rate-required.test.ts:53; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:57-64).",
+          "source": "text param of cleanup q() closure tests/fx-rate-required.test.ts:53; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:57-64).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -7190,7 +7190,7 @@
     },
     {
       "id": "b20edb7f60cfeb2d4a1c",
-      "path": "tests/phase22c-factory-writers-engine.test.ts",
+      "path": "tests/factory-writers-engine.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -7198,7 +7198,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "insertId callers at tests/phase22c-factory-writers-engine.test.ts:162-188,371,440,445,470 pass interpolation-free template literals",
+          "source": "insertId callers at tests/factory-writers-engine.test.ts:162-188,371,440,445,470 pass interpolation-free template literals",
           "validation": "Literal SQL; values bound via params."
         }
       ],
@@ -7238,7 +7238,7 @@
     },
     {
       "id": "b34ecff1253ab902435d",
-      "path": "tests/wave11-factory-cost-basis.test.ts",
+      "path": "tests/factory-cost-basis.test.ts",
       "kind": "indirect-query-text",
       "context": "all",
       "classification": "test-fixture",
@@ -7246,7 +7246,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of all() tests/wave11-factory-cost-basis.test.ts:68; ~12 in-file call sites.",
+          "source": "text param of all() tests/factory-cost-basis.test.ts:68; ~12 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -7365,7 +7365,7 @@
     },
     {
       "id": "b5a62e35eae6f121cf97",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -7373,7 +7373,7 @@
       "dynamicInputs": [
         {
           "expression": "\"b\".repeat(64)",
-          "source": "Inline expression at tests/intercompany-phase1-foundation.test.ts:214 on a string literal.",
+          "source": "Inline expression at tests/intercompany-foundation.test.ts:214 on a string literal.",
           "validation": "Fixed 64-character string of the letter b: always /^b{64}$/, no quote characters."
         }
       ],
@@ -7397,7 +7397,7 @@
     },
     {
       "id": "b68ade171c2648e8dc2c",
-      "path": "tests/wave10-party-reader-rules.test.ts",
+      "path": "tests/party-reader-rules.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -7405,7 +7405,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-party-reader-rules.test.ts:142; 10 call sites (:147-:305).",
+          "source": "query/text param of insertId() tests/party-reader-rules.test.ts:142; 10 call sites (:147-:305).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -7413,7 +7413,7 @@
     },
     {
       "id": "b6a9a27a41e4834034ac",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "indirect-query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -7421,7 +7421,7 @@
       "dynamicInputs": [
         {
           "expression": "script",
-          "source": "Elements of `scripts` (:14-18): readFileSync of three hard-coded names (\"20261105_\" + literal + \".sql\") under <cwd>/migrations, iterated at :64 in tests/intercompany-phase3-database-guards.test.ts.",
+          "source": "Elements of `scripts` (:14-18): readFileSync of three hard-coded names (\"20261105_\" + literal + \".sql\") under <cwd>/migrations, iterated at :64 in tests/intercompany-linked-edit-database-guards.test.ts.",
           "validation": "File names are string literals joined to process.cwd(); the content is the version-controlled migration SQL under test, executed verbatim."
         }
       ],
@@ -7562,7 +7562,7 @@
     },
     {
       "id": "b9e9fb1df43e85df85e8",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -7570,7 +7570,7 @@
       "dynamicInputs": [
         {
           "expression": "probe",
-          "source": "const probe = \"intercompany_phase1_probe_\" + process.pid at tests/intercompany-phase1-foundation.test.ts:60.",
+          "source": "const probe = \"intercompany_phase1_probe_\" + process.pid at tests/intercompany-foundation.test.ts:60.",
           "validation": "Literal prefix plus numeric OS pid: always /^intercompany_phase1_probe_\\d+$/."
         }
       ],
@@ -7862,7 +7862,7 @@
       ],
       "id": "c09be486538cd863d1fc",
       "kind": "indirect-query-text",
-      "path": "tests/edge-phase9-pressing-apply-coverage.test.ts",
+      "path": "tests/edge-pressing-apply-coverage.test.ts",
       "reason": "Thin query helper over a rolled-back test client; the SQL text is always a literal. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value.",
       "userControlled": "no"
     },
@@ -7888,12 +7888,12 @@
       "dynamicInputs": [
         {
           "expression": "extra.rollbackDeadlineSql ?? \"NULL\"",
-          "source": "insertCutover callers at tests/sp-migration-phase4-routes-coverage.test.ts:236,248-249,265-266 pass the literals \"now() - interval '1 hour'\" and \"now() + interval '1 day'\"",
+          "source": "insertCutover callers at tests/sp-migration-routes-coverage.test.ts:236,248-249,265-266 pass the literals \"now() - interval '1 hour'\" and \"now() + interval '1 day'\"",
           "validation": "The only values ever passed are hard-coded interval expressions in test files; absent values default to the literal NULL."
         },
         {
           "expression": "extra.activatedAtSql ?? \"NULL\"",
-          "source": "insertCutover callers at tests/sp-migration-phase4-routes-coverage.test.ts:236,248-249,265-266 pass the literals \"now() - interval '1 hour'\" and \"now() + interval '1 day'\"",
+          "source": "insertCutover callers at tests/sp-migration-routes-coverage.test.ts:236,248-249,265-266 pass the literals \"now() - interval '1 hour'\" and \"now() + interval '1 day'\"",
           "validation": "The only values ever passed are hard-coded interval expressions in test files; absent values default to the literal NULL."
         }
       ],
@@ -7921,7 +7921,7 @@
     },
     {
       "id": "c30657cd4045b72573f4",
-      "path": "tests/wave7-leftovers-atomic-posting.test.ts",
+      "path": "tests/leftovers-atomic-posting.test.ts",
       "kind": "query-text",
       "context": "voucherSides",
       "classification": "test-fixture",
@@ -7929,7 +7929,7 @@
       "dynamicInputs": [
         {
           "expression": "where",
-          "source": "where param of voucherSides() tests/wave7-leftovers-atomic-posting.test.ts:80; callers :212, :239, :253, :277, :309, :363, :458, :546-564.",
+          "source": "where param of voucherSides() tests/leftovers-atomic-posting.test.ts:80; callers :212, :239, :253, :277, :309, :363, :458, :546-564.",
           "validation": "Every caller passes a literal predicate (e.g. \"v.id = $2\", `v.voucher_number LIKE 'PAYROLL-GEN-%' AND ...`); values bound as params."
         }
       ],
@@ -7953,7 +7953,7 @@
     },
     {
       "id": "c372d25537d16e3a1e8d",
-      "path": "scripts/edge/audit-phase7-baseline.mjs",
+      "path": "scripts/edge/audit-baseline.mjs",
       "kind": "query-text",
       "context": "captureClone",
       "classification": "catalog-identifier",
@@ -7961,7 +7961,7 @@
       "dynamicInputs": [
         {
           "expression": "sqlName",
-          "source": "sqlName = quoteIdent(obj.schema_name)+'.'+quoteIdent(obj.object_name) from pg_class/pg_namespace rows (scripts/edge/audit-phase7-baseline.mjs:155-166)",
+          "source": "sqlName = quoteIdent(obj.schema_name)+'.'+quoteIdent(obj.object_name) from pg_class/pg_namespace rows (scripts/edge/audit-baseline.mjs:155-166)",
           "validation": "quoteIdent doubles embedded quotes and wraps in double quotes (:19); relkind='S' filter (:159,:167)"
         }
       ],
@@ -8069,7 +8069,7 @@
     },
     {
       "id": "c6f5dbdd765d50b5f483",
-      "path": "tests/phase21b-audit-in-transaction.test.ts",
+      "path": "tests/audit-in-transaction.test.ts",
       "kind": "indirect-query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -8077,7 +8077,7 @@
       "dynamicInputs": [
         {
           "expression": "statement",
-          "source": "for-of over literal array at tests/phase21b-audit-in-transaction.test.ts:166-178",
+          "source": "for-of over literal array at tests/audit-in-transaction.test.ts:166-178",
           "validation": "Fixed literal DELETE statements with $1; companyId bound."
         }
       ],
@@ -8085,7 +8085,7 @@
     },
     {
       "id": "c7f8a16445c67b919a03",
-      "path": "tests/wave16-boot-repairs-hard-deletes.test.ts",
+      "path": "tests/boot-repairs-hard-deletes.test.ts",
       "kind": "query-text",
       "context": "auditRows",
       "classification": "test-fixture",
@@ -8093,7 +8093,7 @@
       "dynamicInputs": [
         {
           "expression": "where",
-          "source": "where param of auditRows() tests/wave16-boot-repairs-hard-deletes.test.ts:90; callers :176, :252, :311, :394, :435.",
+          "source": "where param of auditRows() tests/boot-repairs-hard-deletes.test.ts:90; callers :176, :252, :311, :394, :435.",
           "validation": "Every caller passes a string literal predicate (e.g. \"table_name = 'locations' AND record_id = $2\"); values bound as params."
         }
       ],
@@ -8197,7 +8197,7 @@
     },
     {
       "id": "cbc9974df26edd189d4c",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -8205,7 +8205,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "query/text param of insertId() tests/wave18c-reports-imports.test.ts:52; 9 call sites (incl. :206, :221).",
+          "source": "query/text param of insertId() tests/reports-imports.test.ts:52; 9 call sites (incl. :206, :221).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -8319,7 +8319,7 @@
     },
     {
       "id": "cfe35b8434253b721732",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "indirect-query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -8327,7 +8327,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase5-database-guards.test.ts:111); the helper is a closure inside the test and all 18 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-destination-receipt-database-guards.test.ts:111); the helper is a closure inside the test and all 18 call sites are in this file.",
           "validation": "Every one of the 18 call sites passes string literals, some concatenated with the string-literal constants cancelColumns (:151-152) and receiveColumns (:230-231)."
         }
       ],
@@ -8461,7 +8461,7 @@
     },
     {
       "id": "d3628eff7b48a7631bf5",
-      "path": "tests/wave14-currency.test.ts",
+      "path": "tests/currency-normalization.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -8469,7 +8469,7 @@
       "dynamicInputs": [
         {
           "expression": "CURRENCY_NORMALIZATION_GUARD_VERSION",
-          "source": "Imported constant CURRENCY_NORMALIZATION_GUARD_VERSION = \"2026-10-09-001-currency-normalization-v2\" (server/services/accounting/currencyNormalizationGuard.ts:14), used at tests/wave14-currency.test.ts:136",
+          "source": "Imported constant CURRENCY_NORMALIZATION_GUARD_VERSION = \"2026-10-09-001-currency-normalization-v2\" (server/services/accounting/currencyNormalizationGuard.ts:14), used at tests/currency-normalization.test.ts:136",
           "validation": "Exported string literal containing no quote characters; restores the function comment after the test sets it to 'outdated'"
         }
       ],
@@ -8556,7 +8556,7 @@
     },
     {
       "id": "d60d758b73b75b085d21",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -8564,7 +8564,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-phase3-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
+          "source": "const save = \"ic_save_\" + ++index at tests/intercompany-linked-edit-database-guards.test.ts:98; index is a local number initialised to 0 at :96.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^ic_save_\\d+$/."
         }
       ],
@@ -8572,7 +8572,7 @@
     },
     {
       "id": "d6717b869f725c7834fb",
-      "path": "tests/intercompany-phase4-database-guards.test.ts",
+      "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -8580,7 +8580,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase4_probe_\" + process.pid at tests/intercompany-phase4-database-guards.test.ts:36.",
+          "source": "const schema = \"ic_phase4_probe_\" + process.pid at tests/intercompany-paired-payment-database-guards.test.ts:36.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase4_probe_\\d+$/."
         }
       ],
@@ -8752,7 +8752,7 @@
     },
     {
       "id": "de39b82b68b53f5d28f9",
-      "path": "tests/wave11-factory-cost-basis.test.ts",
+      "path": "tests/factory-cost-basis.test.ts",
       "kind": "indirect-query-text",
       "context": "one",
       "classification": "test-fixture",
@@ -8760,7 +8760,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave11-factory-cost-basis.test.ts:67; ~23 in-file call sites.",
+          "source": "text param of one() tests/factory-cost-basis.test.ts:67; ~23 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -8837,7 +8837,7 @@
     },
     {
       "id": "df423bb0fbbc49430e37",
-      "path": "tests/backend-wave4-payroll-bulk-generation.test.ts",
+      "path": "tests/backend-payroll-bulk-generation.test.ts",
       "kind": "query-text",
       "context": "insertWorker",
       "classification": "test-fixture",
@@ -8845,7 +8845,7 @@
       "dynamicInputs": [
         {
           "expression": "columns.join(\", \")",
-          "source": "Object.keys of literal objects passed by insertWorker callers at tests/backend-wave4-payroll-bulk-generation.test.ts:83,90,96,244,302",
+          "source": "Object.keys of literal objects passed by insertWorker callers at tests/backend-payroll-bulk-generation.test.ts:83,90,96,244,302",
           "validation": "Keys are fixed source-code property names (full_name, salary_type, pay_frequency, base_salary, weekly_salary, transport_allowance, active); values bound as $2..$n."
         },
         {
@@ -8890,7 +8890,7 @@
     },
     {
       "id": "dfd90dccca45e69997b3",
-      "path": "tests/wave16-accounts-history.test.ts",
+      "path": "tests/accounts-history.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -8898,7 +8898,7 @@
       "dynamicInputs": [
         {
           "expression": "table",
-          "source": "table from the same literal tuple list tests/wave16-accounts-history.test.ts:424-427.",
+          "source": "table from the same literal tuple list tests/accounts-history.test.ts:424-427.",
           "validation": "Fixed 2-element literal array."
         }
       ],
@@ -8986,7 +8986,7 @@
     },
     {
       "id": "e23dafa56e9602dc37c3",
-      "path": "tests/intercompany-phase2-database-guards.test.ts",
+      "path": "tests/intercompany-import-database-guards.test.ts",
       "kind": "indirect-query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -8994,7 +8994,7 @@
       "dynamicInputs": [
         {
           "expression": "statement",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase2-database-guards.test.ts:52); the helper is a closure inside the test and all 20 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-import-database-guards.test.ts:52); the helper is a closure inside the test and all 20 call sites are in this file.",
           "validation": "Every one of the 20 call sites passes plain string literals with no interpolation or concatenated variables."
         }
       ],
@@ -9087,7 +9087,7 @@
     },
     {
       "id": "e576d5ec0e237a6ccedb",
-      "path": "tests/wave10-engine-consolidation.test.ts",
+      "path": "tests/engine-consolidation.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -9095,7 +9095,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave10-engine-consolidation.test.ts:150; 11 call sites (:155-:622).",
+          "source": "query/text param of insertId() tests/engine-consolidation.test.ts:150; 11 call sites (:155-:622).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -9240,7 +9240,7 @@
     },
     {
       "id": "e89be12baf2cdd9cea77",
-      "path": "tests/wave8-4-factory-pos-commission.test.ts",
+      "path": "tests/factory-pos-commission.test.ts",
       "kind": "indirect-query-text",
       "context": "one",
       "classification": "test-fixture",
@@ -9248,7 +9248,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of one() tests/wave8-4-factory-pos-commission.test.ts:112; ~11 in-file call sites.",
+          "source": "text param of one() tests/factory-pos-commission.test.ts:112; ~11 in-file call sites.",
           "validation": "Every call site passes literal SQL with $n placeholders and no ${} interpolation (verified per call)."
         }
       ],
@@ -9303,7 +9303,7 @@
     },
     {
       "id": "e972350291420220c3bf",
-      "path": "tests/wave15-stock-paths.test.ts",
+      "path": "tests/stock-paths.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "trusted-sql-fragment",
@@ -9311,7 +9311,7 @@
       "dynamicInputs": [
         {
           "expression": "history",
-          "source": "history = stockItemHistorySqlText(await presentStockItemHistoryTables(db), \"si.id\") tests/wave15-stock-paths.test.ts:445; builder server/services/inventory/stockItemHistory.ts:56-66.",
+          "source": "history = stockItemHistorySqlText(await presentStockItemHistoryTables(db), \"si.id\") tests/stock-paths.test.ts:445; builder server/services/inventory/stockItemHistory.ts:56-66.",
           "validation": "Tables filtered to STOCK_ITEM_HISTORY_TABLES literal list (stockItemHistory.ts:27-33, filter at :41-48 and :58); itemColumn is literal \"si.id\"; remaining text is literals."
         }
       ],
@@ -9319,7 +9319,7 @@
     },
     {
       "id": "e9ca647bd69b027ad7f8",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -9327,7 +9327,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase5_probe_\" + process.pid at tests/intercompany-phase5-database-guards.test.ts:44.",
+          "source": "const schema = \"ic_phase5_probe_\" + process.pid at tests/intercompany-destination-receipt-database-guards.test.ts:44.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase5_probe_\\d+$/."
         }
       ],
@@ -9420,7 +9420,7 @@
     },
     {
       "id": "ecf6a9abd0be525824b8",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -9428,7 +9428,7 @@
       "dynamicInputs": [
         {
           "expression": "schema",
-          "source": "const schema = \"ic_phase5_probe_\" + process.pid at tests/intercompany-phase5-database-guards.test.ts:44.",
+          "source": "const schema = \"ic_phase5_probe_\" + process.pid at tests/intercompany-destination-receipt-database-guards.test.ts:44.",
           "validation": "Literal prefix plus numeric OS pid: always /^ic_phase5_probe_\\d+$/."
         }
       ],
@@ -9622,7 +9622,7 @@
     },
     {
       "id": "f3bdc04d4bd3c2e076db",
-      "path": "tests/offline-phase9-stock-sync-drill.test.ts",
+      "path": "tests/offline-stock-sync-drill.test.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -9630,7 +9630,7 @@
       "dynamicInputs": [
         {
           "expression": "SHA",
-          "source": "tests/offline-phase9-stock-sync-drill.test.ts:22 `const SHA = \"c\".repeat(64)`",
+          "source": "tests/offline-stock-sync-drill.test.ts:22 `const SHA = \"c\".repeat(64)`",
           "validation": "Constant 64 x 'c' (hex chars only)."
         }
       ],
@@ -9771,7 +9771,7 @@
     },
     {
       "id": "f804b39da31040acb93a",
-      "path": "tests/wave18c-reports-imports.test.ts",
+      "path": "tests/reports-imports.test.ts",
       "kind": "assembled-sql-text",
       "context": "<module>",
       "classification": "not-sql-text",
@@ -9779,15 +9779,15 @@
       "dynamicInputs": [
         {
           "expression": "ids.BANK",
-          "source": "ids.BANK = insertId(...) tests/wave18c-reports-imports.test.ts:206 (serial id from INSERT RETURNING).",
+          "source": "ids.BANK = insertId(...) tests/reports-imports.test.ts:206 (serial id from INSERT RETURNING).",
           "validation": "Integer serial id; string is an HTTP query string, not SQL."
         }
       ],
-      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/wave18c-reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
+      "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
       "id": "f8d3f1d89e37322cab2b",
-      "path": "tests/intercompany-phase1-foundation.test.ts",
+      "path": "tests/intercompany-foundation.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -9795,7 +9795,7 @@
       "dynamicInputs": [
         {
           "expression": "savepoint",
-          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-phase1-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
+          "source": "const savepoint = \"probe_\" + ++savepointCounter at tests/intercompany-foundation.test.ts:88; savepointCounter is a local number initialised to 0 at :86.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^probe_\\d+$/."
         }
       ],
@@ -9851,7 +9851,7 @@
     },
     {
       "id": "f97c0a6ae2fdbf9fd997",
-      "path": "tests/wave13-payables-group.test.ts",
+      "path": "tests/payables-group.test.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -9859,7 +9859,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "query/text param of insertId() tests/wave13-payables-group.test.ts:162; 7 call sites (:167-:294).",
+          "source": "query/text param of insertId() tests/payables-group.test.ts:162; 7 call sites (:167-:294).",
           "validation": "Every call site passes a literal INSERT ... RETURNING id template without ${} interpolation; values in params."
         }
       ],
@@ -9867,7 +9867,7 @@
     },
     {
       "id": "facbb9e4d2e50ad25b60",
-      "path": "tests/intercompany-phase5-database-guards.test.ts",
+      "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -9875,7 +9875,7 @@
       "dynamicInputs": [
         {
           "expression": "save",
-          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-phase5-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
+          "source": "const save = \"phase5_reject_\" + ++count at tests/intercompany-destination-receipt-database-guards.test.ts:112; count is a local number initialised to 0 at :110.",
           "validation": "Literal prefix plus an incrementing integer counter: always /^phase5_reject_\\d+$/."
         }
       ],
@@ -9963,7 +9963,7 @@
     },
     {
       "id": "fce9b70a8bab02ac06e7",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "indirect-query-text",
       "context": "rejects",
       "classification": "test-fixture",
@@ -9971,7 +9971,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "First parameter of the local rejects helper (tests/intercompany-phase3-database-guards.test.ts:97); the helper is a closure inside the test and all 10 call sites are in this file.",
+          "source": "First parameter of the local rejects helper (tests/intercompany-linked-edit-database-guards.test.ts:97); the helper is a closure inside the test and all 10 call sites are in this file.",
           "validation": "Every one of the 10 call sites passes plain string literals with no interpolation or concatenated variables."
         }
       ],
@@ -10032,7 +10032,7 @@
     },
     {
       "id": "fded8fc6fccf108bdce9",
-      "path": "tests/wave11-factory-cost-basis.test.ts",
+      "path": "tests/factory-cost-basis.test.ts",
       "kind": "indirect-query-text",
       "context": "cleanup.q",
       "classification": "test-fixture",
@@ -10040,7 +10040,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "text param of cleanup q() closure tests/wave11-factory-cost-basis.test.ts:209; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:225-230).",
+          "source": "text param of cleanup q() closure tests/factory-cost-basis.test.ts:209; call sites are literal DELETEs plus `DELETE FROM ${table} ...` where table iterates a literal array (:225-230).",
           "validation": "Interpolated table names come only from an inline literal string array in the same function; companyId bound as $1."
         }
       ],
@@ -10090,7 +10090,7 @@
     },
     {
       "id": "ff6f08eeb000acf8f69b",
-      "path": "tests/intercompany-phase3-database-guards.test.ts",
+      "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "kind": "assembled-sql-text",
       "context": "<module>",
       "classification": "test-fixture",
@@ -10098,7 +10098,7 @@
       "dynamicInputs": [
         {
           "expression": "name",
-          "source": "Second element of each pair in the inline array literal at tests/intercompany-phase3-database-guards.test.ts:22-28.",
+          "source": "Second element of each pair in the inline array literal at tests/intercompany-linked-edit-database-guards.test.ts:22-28.",
           "validation": "One of five hard-coded intercompany_* table-name string literals (as const)."
         }
       ],

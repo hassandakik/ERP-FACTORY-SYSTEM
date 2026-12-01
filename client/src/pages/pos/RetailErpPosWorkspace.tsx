@@ -9,7 +9,7 @@ import { RetailCameraScanner } from "./RetailCameraScanner";
 import { RetailScanFeedback } from "./RetailScanFeedback";
 import { money, retailItemBrandCategory, type CartLine, type RetailPosItem, type ScanOutcome } from "./retailPosTypes";
 import { retailUnitsRemaining } from "./useRetailCartState";
-import type { RetailPricedLinePreview } from "./retailWave2Types";
+import type { RetailPricedLinePreview } from "./retailTypes";
 
 interface RetailErpPosSaleGridProps {
   cart: CartLine[];

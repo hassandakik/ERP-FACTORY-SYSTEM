@@ -7,11 +7,11 @@ import {
   paymentFollowUpActor,
   phase9PaymentSnapshotTx,
   phase9PaymentVoucherRefTx,
-} from "../../edge/phase9PaymentOutbox";
+} from "../../edge/paymentOutbox";
 import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
 import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
 import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
-import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
+import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { capturePosSaleCancelOfflineTx } from "../../services/pos/posSaleCancelOfflineCapture";
 import { getClientDate } from "../../lib/dateUtils";
 /**

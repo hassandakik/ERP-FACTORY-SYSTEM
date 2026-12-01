@@ -27,8 +27,8 @@ import {
   phase9RevisionRefTx,
   phase9TransferRefTx,
   phase9TransferSnapshotTx,
-} from "../server/edge/phase9StockOutbox";
-import { phase9StockTransferEditEnvelope } from "../server/edge/phase9StockTransferWorkflowEnvelope.mjs";
+} from "../server/edge/stockOutbox";
+import { phase9StockTransferEditEnvelope } from "../server/edge/stockTransferWorkflowEnvelope.mjs";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";

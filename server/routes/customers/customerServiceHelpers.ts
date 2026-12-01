@@ -39,7 +39,7 @@ async function nextCustomerCode(tx: DbTransaction, companyId: number): Promise<s
  * A new customer, its own receivable ledger account and the audit row, on the
  * caller's transaction: the one way the live route (POST /api/customers) and
  * the replay of a customer created offline on a PC
- * (server/edge/phase9CustomerCreateApply.ts) create a customer.
+ * (server/edge/customerCreateApply.ts) create a customer.
  */
 export async function createCustomerTx(
   tx: DbTransaction,

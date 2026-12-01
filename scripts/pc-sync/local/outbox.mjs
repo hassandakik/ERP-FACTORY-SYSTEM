@@ -13,7 +13,7 @@
 // the feed, which brings back the cloud's version of every delivered entry.
 
 import { createHash } from "node:crypto";
-import { phase9PcRecordReferences } from "../../../server/edge/phase9PcRecordMap.mjs";
+import { phase9PcRecordReferences } from "../../../server/edge/pcRecordMap.mjs";
 import { PcSyncAgentError, syncOnce } from "./syncAgent.mjs";
 import {
   PC_LOCAL_ENTRY_LOCK,

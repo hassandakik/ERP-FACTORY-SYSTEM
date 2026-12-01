@@ -23,7 +23,7 @@ import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableData
 import {
   phase9CreditNoteCreateEnvelope,
   type Phase9CreditNoteInputs,
-} from "../server/edge/phase9CreditNoteEnvelope.mjs";
+} from "../server/edge/creditNoteEnvelope.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = `pccnote_${Date.now()}`;

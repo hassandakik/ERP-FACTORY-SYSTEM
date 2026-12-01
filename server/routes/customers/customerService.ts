@@ -50,7 +50,7 @@ export type CustomerPatch = Partial<Omit<InsertCustomer, "companyId">>;
 /**
  * One customer edit on the caller's transaction: the one way the live route
  * (PUT /api/customers/:id) and the replay of an edit made offline on a PC
- * (server/edge/phase9CustomerUpdateApply.ts) change a customer. Wave 16 (B):
+ * (server/edge/customerUpdateApply.ts) change a customer. Wave 16 (B):
  * the history rules (a customer with posted lines changes its opening only by
  * an Admin or Owner) and the audit row in the transaction of the change; the
  * opening-balance lock refuses it after a close.
@@ -201,7 +201,7 @@ export const customerService = {
 /**
  * Retire a customer (soft delete) with its audit row on the caller's
  * transaction: the one way the live route (DELETE /api/customers/:id) and the
- * replay of a delete made offline on a PC (server/edge/phase9PartyDeleteApply.ts)
+ * replay of a delete made offline on a PC (server/edge/partyDeleteApply.ts)
  * remove one. Wave 16 (B): retired and audited in one transaction.
  */
 export async function deleteCustomerTx(tx: DbTransaction, existing: Customer, actor: CustomerAuditActor) {

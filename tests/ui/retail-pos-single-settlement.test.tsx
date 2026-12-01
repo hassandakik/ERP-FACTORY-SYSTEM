@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { buildRetailCheckoutPayment, type RetailPaymentAccounts } from "@/pages/pos/RetailPaymentAccountSelect";
 import { RetailPOSPosCheckoutPanel } from "@/pages/pos/RetailPOSPosCheckoutPanel";
-import type { RetailCustomerSummary } from "@/pages/pos/retailWave2Types";
+import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 
 const accounts: RetailPaymentAccounts = {
   ledgers: [

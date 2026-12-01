@@ -16,7 +16,7 @@ import { eq, and } from "drizzle-orm";
 import { parseMoneyInput, toMoney } from "../../lib/money";
 import { sendTransferWhatsApp } from "../../helpers/sendTransferWhatsApp";
 import { DuplicateStockTransferError, StockTransferPolicyError } from "../../storage/stock-ops/transfers-create";
-import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
+import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { StockDocumentIdempotencyError } from "../../services/inventory/stockDocumentIdempotency";
 import { readStockTransferCreateBody } from "./readStockTransferCreateBody";

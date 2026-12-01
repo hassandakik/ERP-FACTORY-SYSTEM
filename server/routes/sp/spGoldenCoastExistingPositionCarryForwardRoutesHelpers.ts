@@ -6,12 +6,12 @@ import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { type CentralPostingResult } from "../../services/accounting/centralPostingEngine";
 import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../../services/accounting/goldenCoastCutoverMarkers";
-import { goldenCoastPhase3VoucherNumber } from "../../services/accounting/goldenCoastPhase3Cutover";
+import { goldenCoastPhase3VoucherNumber } from "../../services/accounting/goldenCoastCutover";
 import {
   type ExistingPositionInventoryRow,
   type ExistingPositionOtwContainerRow,
 } from "../../services/accounting/goldenCoastExistingPositionCarryForward";
-import { GOLDEN_COAST_CUTOVER_FIFO_SOURCE } from "../../services/accounting/goldenCoastPhase4CutoverFifo";
+import { GOLDEN_COAST_CUTOVER_FIFO_SOURCE } from "../../services/accounting/goldenCoastCutoverFifo";
 
 export type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

@@ -2,15 +2,15 @@
  * Full offline mode (Phase D2): a posted voucher reversed on a PC in entry mode
  * ("reverse" or "exact") is recorded for the cloud as `voucher.reversal.v1` in
  * the reversal's own transaction, with the SHA-256 of the original as the PC
- * saw it just before (server/edge/phase9PaymentSnapshot.ts). A reversal the
+ * saw it just before (server/edge/paymentSnapshot.ts). A reversal the
  * cloud could not replay is refused. Anywhere else this does nothing.
  */
 import { randomUUID } from "node:crypto";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { capturePcLocalEnvelopeTx, isPcLocalId, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
-import { phase9AnyVoucherSnapshotTx } from "../../edge/phase9PaymentSnapshot";
-import { phase9VoucherReversalEnvelope } from "../../edge/phase9VoucherReversalEnvelope.mjs";
+import { phase9AnyVoucherSnapshotTx } from "../../edge/paymentSnapshot";
+import { phase9VoucherReversalEnvelope } from "../../edge/voucherReversalEnvelope.mjs";
 
 const notSupported = () => new HttpError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
 

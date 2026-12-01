@@ -19,7 +19,7 @@ import { pool, type DbTransaction } from "../server/db";
 import {
   phase9LedgerAccountUpdateEnvelope,
   type Phase9LedgerAccountChanges,
-} from "../server/edge/phase9LedgerAccountEnvelope.mjs";
+} from "../server/edge/ledgerAccountEnvelope.mjs";
 import { capturePcLedgerAccountUpdateTx } from "../server/routes/ledger/ledgerAccountPcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";

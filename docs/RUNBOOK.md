@@ -20,7 +20,7 @@ Blueprint (`erp-pos-system`, `erp-database`) and is not what is deployed; treat
 | Web service | `HMD SYSTEM` (`srv-d6kibgtactks739u7vl0`), Render `standard` plan, Oregon |
 | Database | `database` (`dpg-d75mfh0ule4c73ctksfg-a`), PostgreSQL 18, plan `basic_1gb`, login `erp_user` |
 | Node.js | 24.22.2 (`.node-version`) |
-| Build command | `npm ci && node build.mjs` (runs `tests/phase3-accounting-audit.test.ts` as a gate, then builds client and server) |
+| Build command | `npm ci && node build.mjs` (runs `tests/accounting-audit.test.ts` as a gate, then builds client and server) |
 | Start command | `npm start` |
 | Health check | `/api/health/ready` |
 | Auto-deploy | **`commit`**: every push to `main` deploys as soon as it builds, whether or not CI or `Main Certification` passed |

@@ -11,12 +11,12 @@ import {
   type GoldenCoastSettingsKey,
   planGoldenCoastAccountProvisioning,
   summarizeGoldenCoastAccountSetup,
-} from "../../services/accounting/goldenCoastPhase2Accounts";
+} from "../../services/accounting/goldenCoastAccounts";
 import {
   GoldenCoastPhase13IntercompanyError,
   goldenCoastPhase13IntercompanyDefinitions,
   summarizeGoldenCoastPhase13IntercompanyAccount,
-} from "../../services/accounting/goldenCoastPhase13Intercompany";
+} from "../../services/accounting/goldenCoastIntercompany";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
 import { requireSpCompany } from "./spHelpers";
 import {
@@ -32,7 +32,7 @@ import {
   loadIntercompanyCandidates,
   resolveCompanyPair,
 } from "./spGoldenCoastSetupRoutesResolveCompanyPair";
-import { phase13StatusWithAuthorizedHadi } from "./spGoldenCoastSetupRoutesPhase13StatusWithAuthorizedHadi";
+import { phase13StatusWithAuthorizedHadi } from "./spGoldenCoastSetupRoutesStatusWithAuthorizedHadi";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { numberish, spWriteFields } from "./spRequestSchemas";

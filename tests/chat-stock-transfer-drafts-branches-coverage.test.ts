@@ -5,7 +5,7 @@
  * destination, no stock), the analysis and plain extraction branches, and the
  * anti-hallucination fallback. The LLM, location matcher, allocation context
  * and database are mocked at the module boundary (same harness as
- * phase33-3c-stock-transfer-drafts.test.ts).
+ * stock-transfer-drafts.test.ts).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AIProvider } from "../server/chat/aiProviders";

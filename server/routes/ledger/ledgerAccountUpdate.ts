@@ -1,7 +1,7 @@
 /**
  * One edit of a ledger account on the caller's transaction: the one way the
  * live route (PUT /api/ledger-accounts/:id) and the replay of an edit made
- * offline on a PC (server/edge/phase9LedgerAccountEditApply.ts) change one.
+ * offline on a PC (server/edge/ledgerAccountEditApply.ts) change one.
  * The account is locked, the code/active and system-account rules are judged
  * against the editor's role, the history rules applied, a linked customer's
  * opening kept in step, and the audit rows written. Refusals keep the live

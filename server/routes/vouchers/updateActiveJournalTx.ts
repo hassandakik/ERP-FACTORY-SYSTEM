@@ -2,7 +2,7 @@
  * One edit of an active (posted, non-optional) Journal on the caller's
  * transaction: the one way the live route (PATCH /api/vouchers/:id/journal,
  * updateActiveJournal.ts) and the replay of a Journal edited offline on a PC
- * (server/edge/phase9JournalEditApply.ts) change a journal. The voucher is
+ * (server/edge/journalEditApply.ts) change a journal. The voucher is
  * locked, the correction policy applied (open period, not reversed), the lines
  * reposted with employee balances, rounding, the audit snapshot, the order
  * charge and (when there is one) the intercompany counterpart.

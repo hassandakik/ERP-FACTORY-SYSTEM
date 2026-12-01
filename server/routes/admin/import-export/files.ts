@@ -14,14 +14,14 @@ import { requireAuth } from "../../../auth";
 import { storedFiles } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { createHash, randomUUID } from "node:crypto";
-import { isPhase9LanPrimary } from "../../../edge/phase9PosOutbox";
+import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
 import {
   capturePhase9AttachmentTx,
   capturePhase9AttachmentUpdateTx,
   phase9AttachmentFileRefTx,
-} from "../../../edge/phase9AttachmentOutbox";
-import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../../edge/phase9AttachmentEnvelope.mjs";
+} from "../../../edge/attachmentOutbox";
+import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../../edge/attachmentEnvelope.mjs";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerFileFolderRoutes, deleteByIdInput } from "./registerFileFolderRoutes";

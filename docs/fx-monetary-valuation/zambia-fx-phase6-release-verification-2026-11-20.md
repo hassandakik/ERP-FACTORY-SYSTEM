@@ -33,7 +33,7 @@ npm run test:frontend
 npm run build
 ```
 
-Database-backed `zambia-fx-phase3.database.test.ts` and `zambia-fx-phase4.database.test.ts` additionally require a **disposable** properly configured PostgreSQL test database; they must never target production. Confirm these tests actually ran, rather than silently skipping due to missing configuration. Check GitHub Actions results, log failures and rerun after repairs.
+Database-backed `zambia-fx-voucher-preview.database.test.ts` and `zambia-fx-reclassification.database.test.ts` additionally require a **disposable** properly configured PostgreSQL test database; they must never target production. Confirm these tests actually ran, rather than silently skipping due to missing configuration. Check GitHub Actions results, log failures and rerun after repairs.
 
 ## Controlled release order
 

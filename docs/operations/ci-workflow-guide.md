@@ -37,7 +37,7 @@ These files stay standalone on purpose. The training upload gateway pins `nightl
 
 ## Removed disabled workflows
 
-On 2026-12-01 the owner removed four workflows that had been disabled in GitHub: `backup-restore-verification.yml` (live-backup restore check; it failed on row-level security because Render offers no `BYPASSRLS` login), `ci-repair-bot.yml`, `pullfrog.yml` and `remote-support-rollout-e2e.yml`. The remote-support offline invariant gate (`verify-remote-support-phase17-invariants.mjs`) still runs on relevant PRs in the Engineering Evidence Gates job; only the staging canary was removed. The files remain in git history if one is ever needed again.
+On 2026-12-01 the owner removed four workflows that had been disabled in GitHub: `backup-restore-verification.yml` (live-backup restore check; it failed on row-level security because Render offers no `BYPASSRLS` login), `ci-repair-bot.yml`, `pullfrog.yml` and `remote-support-rollout-e2e.yml`. The remote-support offline invariant gate (`verify-remote-support-invariants.mjs`) still runs on relevant PRs in the Engineering Evidence Gates job; only the staging canary was removed. The files remain in git history if one is ever needed again.
 
 ## Per-phase workflows are not allowed
 

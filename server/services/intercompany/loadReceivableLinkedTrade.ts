@@ -1,6 +1,6 @@
-// Extracted from ./phase5Receipt.ts
+// Extracted from ./receipt.ts
 import { createHash } from "node:crypto";
-import { requireReceivingPairPermission } from "./phase5ReceivingAccess";
+import { requireReceivingPairPermission } from "./receivingAccess";
 import { assertTradeAccess, postingDay, rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
 
 export type ReceiveIntercompanyTradeInput = {
