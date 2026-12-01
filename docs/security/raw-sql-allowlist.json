@@ -11837,6 +11837,22 @@
         }
       ],
       "reason": "Manual Daily Scan insert: the only interpolation is the code-owned visibility constant; company, scan date, reference and user are bound $1-$5."
+    },
+    {
+      "id": "84adb094bccaa88ce4a6",
+      "path": "tests/db-guards-posting-service-balance.test.ts",
+      "kind": "indirect-query-text",
+      "context": "rows",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "tests/db-guards-posting-service-balance.test.ts:61 `rows(tx, query)` helper; every caller in the file passes a drizzle sql`...` tagged template written in the test itself",
+          "validation": "Typed ReturnType<typeof sql>: a drizzle SQL object whose interpolated values are bound parameters, never spliced text"
+        }
+      ],
+      "reason": "The helper forwards a drizzle sql tagged-template object to tx.execute; all values inside are bound parameters written in this test file. Test-only code run inside a transaction that is always rolled back against the disposable test database; no request, file or external data reaches it."
     }
   ]
 }
