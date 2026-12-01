@@ -156,8 +156,11 @@ describe("Golden Coast Phase 8 container funding and offload", () => {
     expect(conflict.status).toBe(409);
     expect(conflict.body.code).toMatch(/IDEMPOTENCY_CONFLICT$/);
 
+    // Every request gets its own client request id: reusing one with a different
+    // body is an idempotency conflict, not the refusal under test.
+    let request = 0;
     const offloadBody = (overrides: Record<string, unknown> = {}) => ({
-      clientRequestId: `${TEST_PREFIX}-offload-${JSON.stringify(overrides).length}`,
+      clientRequestId: `${TEST_PREFIX}-offload-${++request}`,
       containerId,
       locationId: fixture.ctx.locationId,
       offloadDate: GOLDEN_COAST_PHASE5_SALE_DATE,
