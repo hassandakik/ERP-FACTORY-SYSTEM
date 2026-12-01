@@ -3,6 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { readableAccentText } from "@/lib/accessibleColor";
 
 interface NavItem {
   key: string;
@@ -41,7 +42,6 @@ export function VoucherMobileTabs({ visibleSidebarGroups, activeTab, setActiveTa
             type="button"
             className="flex min-h-12 w-full items-center gap-3 rounded-xl border bg-card px-3 text-start"
             data-testid="button-voucher-type-select"
-            aria-label={`Voucher type: ${active?.label ?? ""}`}
           >
             {ActiveIcon && (
               <span
@@ -132,7 +132,7 @@ export function VoucherDesktopNav({ visibleSidebarGroups, activeTab, setActiveTa
             <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />
             <p
               className="text-[11px] font-semibold uppercase tracking-widest"
-              style={{ color: group.color, opacity: 0.85 }}
+              style={{ color: readableAccentText(group.color) }}
             >
               {group.label}
             </p>
@@ -155,7 +155,9 @@ export function VoucherDesktopNav({ visibleSidebarGroups, activeTab, setActiveTa
                   )}
                   style={{
                     minHeight: 44,
-                    ...(isActive ? { backgroundColor: `${group.color}18`, color: group.color } : {}),
+                    ...(isActive
+                      ? { backgroundColor: `${group.color}18`, color: readableAccentText(group.color) }
+                      : {}),
                   }}
                 >
                   {isActive && (

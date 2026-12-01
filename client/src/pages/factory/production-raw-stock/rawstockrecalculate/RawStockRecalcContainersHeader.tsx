@@ -13,7 +13,12 @@ export function RawStockRecalcContainersHeader({
     <TableHeader className="bg-muted">
       <TableRow>
         <TableHead className="w-10">
-          <Checkbox checked={allSelected} onCheckedChange={toggleAll} data-testid="checkbox-select-all" />
+          <Checkbox
+            aria-label="Select all"
+            checked={allSelected}
+            onCheckedChange={toggleAll}
+            data-testid="checkbox-select-all"
+          />
         </TableHead>
         <TableHead>Container</TableHead>
         <TableHead>Status</TableHead>

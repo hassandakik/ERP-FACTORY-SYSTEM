@@ -35,7 +35,10 @@ function MhdToggleInner() {
         role="group"
         aria-label={t("mhd.viewLabel")}
       >
-        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-muted-foreground" title={t("mhd.viewLabel")}>
+        <span
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-muted-foreground"
+          title={t("mhd.viewLabel")}
+        >
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
         {(["standard", "mhd"] as const).map((mode) => {
@@ -64,7 +67,8 @@ function MhdToggleInner() {
         })}
         {needsUpload && (
           <span
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/75"
+            role="img"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground"
             title={t("mhd.requireUpload")}
             aria-label={t("mhd.requireUpload")}
           >

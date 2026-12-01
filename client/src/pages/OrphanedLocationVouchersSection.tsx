@@ -55,6 +55,7 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
                         orp.selectedVouchers.length === orp.orphanedRecords.length && orp.orphanedRecords.length > 0
                       }
                       onCheckedChange={orp.handleSelectAll}
+                      aria-label="Select all"
                       data-testid="checkbox-select-all"
                     />
                   </TableHead>
@@ -100,6 +101,7 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
               <Checkbox
                 checked={orp.selectedVouchers.length === orp.orphanedRecords.length && orp.orphanedRecords.length > 0}
                 onCheckedChange={orp.handleSelectAll}
+                aria-label="Select all"
                 data-testid="checkbox-select-all-mobile"
               />
               <span className="text-sm text-muted-foreground">Select All</span>

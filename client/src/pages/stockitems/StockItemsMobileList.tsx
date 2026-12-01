@@ -55,6 +55,7 @@ export function StockItemsMobileList({
         <Checkbox
           checked={allPageSelected}
           onCheckedChange={(checked) => handleSelectAll(checked === true)}
+          aria-label="Select all"
           data-testid="checkbox-select-all-mobile"
         />
         <span className="text-sm text-muted-foreground">Select All</span>

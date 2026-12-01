@@ -82,6 +82,7 @@ export function BalesHistoryTable({
               <Checkbox
                 checked={filtered.length > 0 && filtered.every((r) => selectedIds.has(r.bale.id))}
                 onCheckedChange={() => toggleSelectAll(filtered)}
+                aria-label="Select all"
                 data-testid="checkbox-select-all"
               />
             </TableHead>

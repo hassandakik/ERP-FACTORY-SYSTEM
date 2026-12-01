@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { GripVertical, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { initialsBadgeBackground } from "@/lib/accessibleColor";
 import { Button } from "@/components/ui/button";
 import { SidebarHeader, SidebarFooter } from "@/components/ui/sidebar";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
@@ -233,7 +234,8 @@ export function ModuleFooter({ user, avatarClassName, accent, onLogout }: Module
             <Avatar className="h-8 w-8 block">
               <AvatarFallback
                 className={avatarClassName ?? "text-xs font-bold text-white"}
-                style={!avatarClassName && accent ? { backgroundColor: accent } : undefined}
+                style={!avatarClassName && accent ? { backgroundColor: initialsBadgeBackground(accent) } : undefined}
+                aria-hidden="true"
               >
                 {initials}
               </AvatarFallback>
@@ -262,8 +264,8 @@ export function ModuleFooter({ user, avatarClassName, accent, onLogout }: Module
         </Button>
       </div>
       <div className="mt-2 flex items-center justify-between">
-        <span className="text-[11px] text-muted-foreground/40 font-mono tracking-wide select-none">V.2.5</span>
-        <span className="text-[11px] text-muted-foreground/40 select-none">© Dakzo Systems.</span>
+        <span className="text-[11px] text-muted-foreground font-mono tracking-wide select-none">V.2.5</span>
+        <span className="text-[11px] text-muted-foreground select-none">© Dakzo Systems.</span>
       </div>
     </SidebarFooter>
   );

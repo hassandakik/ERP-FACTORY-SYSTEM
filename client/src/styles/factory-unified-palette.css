@@ -153,10 +153,12 @@
   --sidebar-border: var(--factory-hue) 13% 22%;
   --muted: var(--factory-hue) 16% 18%;
   --accent: var(--factory-hue) 19% 20%;
-  --primary: var(--factory-hue) 79% 59%;
-  --primary-border: var(--factory-hue) 74% 48%;
+  /* 50% lightness keeps white button text at 4.8:1 (WCAG AA). At 59% it measured
+     3.54:1 in the axe browser scan (scripts/verify-axe-browser-scan.mjs). */
+  --primary: var(--factory-hue) 79% 50%;
+  --primary-border: var(--factory-hue) 74% 42%;
   --ring: var(--factory-hue) 88% 70%;
-  --sidebar-primary: var(--factory-hue) 79% 59%;
+  --sidebar-primary: var(--factory-hue) 79% 50%;
   --sidebar-ring: var(--factory-hue) 88% 70%;
   --module-factory: var(--factory-hue) 88% 70%;
 

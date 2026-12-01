@@ -146,7 +146,12 @@ export function DaybookFilters({
       onClearFilters={onResetFilters}
     >
       <Select value={filters.voucherType} onValueChange={(value) => setFilters({ ...filters, voucherType: value })}>
-        <SelectTrigger id="voucher-type" data-testid="select-voucher-type" className="daybook-filter-control w-full">
+        <SelectTrigger
+          id="voucher-type"
+          aria-label="Voucher type"
+          data-testid="select-voucher-type"
+          className="daybook-filter-control w-full"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -166,7 +171,12 @@ export function DaybookFilters({
         value={filters.statusFilter}
         onValueChange={(value) => setFilters({ ...filters, statusFilter: value as "all" | "active" | "optional" })}
       >
-        <SelectTrigger id="status-filter" data-testid="select-status-filter" className="daybook-filter-control w-full">
+        <SelectTrigger
+          id="status-filter"
+          aria-label="Status"
+          data-testid="select-status-filter"
+          className="daybook-filter-control w-full"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -180,6 +190,7 @@ export function DaybookFilters({
         <Select value={costCenterId} onValueChange={(value) => setFilters({ ...filters, costCenterId: value })}>
           <SelectTrigger
             id="cost-center-filter"
+            aria-label="Cost center"
             data-testid="select-daybook-cost-center"
             className="daybook-filter-control w-full"
           >
