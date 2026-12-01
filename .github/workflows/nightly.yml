@@ -51,6 +51,10 @@ jobs:
             shared/posCfaMoney.ts
             shared/posZmwMoney.ts
             client/src/lib/accountingRequestIdentity.ts
+            server/services/accounting/centralPostingEngineHelpers.ts
+            server/services/accounting/centralPostingEngineParts.ts
+            server/services/security/sessionSecurityPolicy.ts
+            server/services/security/authorizationPolicy.ts
             config/mutation-testing.json
             stryker.config.mjs
             vitest.config.mutation.ts
