@@ -21,11 +21,9 @@ const APPROVED = [
   "repo-maintenance.yml",
   "security-maintenance.yml",
   "repair-intake.yml",
-  // Pinned by the training upload gateway's OIDC workflow_ref, or called by it.
+  // Pinned by the training upload gateway's OIDC workflow_ref. Holds every
+  // training recorder, publisher and nightly whole-system regression job.
   "nightly-training-audit.yml",
-  "publish-training-video.yml",
-  "training-videos.yml",
-  "nightly-system-regression.yml",
 ].sort();
 
 const workflowDir = new URL("../.github/workflows/", import.meta.url);
