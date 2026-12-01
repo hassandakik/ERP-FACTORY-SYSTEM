@@ -10,6 +10,7 @@ import { SearchField } from "@/components/ui/search-field";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockViewContent } from "./CombinedStockViewContent";
+import { CombinedStockExcelExport } from "./CombinedStockExcelExport";
 
 export function CombinedStockView({
   allInventoryLoading,
@@ -161,6 +162,18 @@ export function CombinedStockView({
               </PopoverContent>
             </Popover>
           )}
+          <CombinedStockExcelExport
+            rows={filteredCombinedRows}
+            visibleLocations={visibleLocations}
+            uniqueCategories={uniqueCategories}
+            groups={allInventoryGroups}
+            search={allStockSearchTerm}
+            groupFilter={allStockGroupFilter}
+            locationFilter={allStockLocationFilter}
+            categoryFilter={allStockCategoryFilter}
+            hideCost={!!posUser}
+            disabled={allInventoryLoading}
+          />
         </div>
 
         {allInventoryLoading ? (
