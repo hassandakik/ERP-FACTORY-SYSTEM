@@ -58,6 +58,8 @@ import { runDailyRentalAccrual, startScheduler } from "../server/services/schedu
 
 type Row = Record<string, unknown>;
 const ticks = new Map<string, () => Promise<void>>();
+// Recorded here, not read from the spy: vitest clears mock call history between tests.
+const scheduleOptions = new Map<string, unknown>();
 let tables: Record<string, Row[] | Error> = {};
 
 function settings(table: string, rows: Row[] | Error) {
