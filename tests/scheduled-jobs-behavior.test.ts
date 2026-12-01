@@ -87,9 +87,6 @@ const nyHour = (hour: number, day = "2026-10-21") => {
 };
 
 let registrations = 0;
-// Recorded here rather than read from the spy: Vitest clears spy call history
-// between tests, and registration happens once in beforeAll.
-const scheduleOptions = new Map<string, unknown>();
 beforeAll(() => {
   vi.spyOn(cron, "schedule").mockImplementation(((expression: string, run: () => Promise<void>, options?: unknown) => {
     registrations += 1;
