@@ -1,10 +1,12 @@
 // Extracted from ./voucherCorrection.ts
-import { and, eq, sql } from "drizzle-orm";
-import { vouchers, type Voucher } from "@shared/schema";
+import { sql } from "drizzle-orm";
+import type { Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { isIntercompanyPairedVoucher, INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE } from "../../lib/migratedVoucherGuard";
 import { resultRows } from "../../lib/queryResult";
+import { readCompanyVoucherForUpdate } from "./companyVoucherLock";
+import { exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
 import { isAutomaticFxRevaluationVoucherTx } from "./automaticFxVoucherGuard";
 import {
   readVoucherAuditState,
@@ -94,17 +96,7 @@ export async function lockVoucherTx(tx: DbTransaction, voucherId: number, compan
     ownerCompanyId = Number(owner.company_id);
     await assertTransactionCompanyScope(tx, ownerCompanyId);
   }
-  const locked = resultRows(
-    await tx.execute(sql`SELECT id FROM vouchers WHERE id = ${voucherId} AND company_id = ${ownerCompanyId} FOR UPDATE`)
-  );
-  if (locked.length === 0) {
-    throw new VoucherCorrectionError(404, "VOUCHER_NOT_FOUND", VOUCHER_CORRECTION_MESSAGES.notFound);
-  }
-  const [voucher] = await tx
-    .select()
-    .from(vouchers)
-    .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, ownerCompanyId)))
-    .limit(1);
+  const voucher = await readCompanyVoucherForUpdate(tx, ownerCompanyId, voucherId);
   if (!voucher) throw new VoucherCorrectionError(404, "VOUCHER_NOT_FOUND", VOUCHER_CORRECTION_MESSAGES.notFound);
   return voucher;
 }
@@ -122,7 +114,7 @@ export async function liveReversalOfTx(
          AND (v.reversal_of_voucher_id = ${voucherId}
               OR v.id IN (SELECT apr.voucher_id FROM accounting_posting_requests apr
                            WHERE apr.company_id = ${companyId}
-                             AND apr.idempotency_key = ${`voucher-reversal:${companyId}:${voucherId}`}))
+                             AND apr.idempotency_key = ${exactVoucherReversalKey(companyId, voucherId)}))
        ORDER BY v.id LIMIT 1
     `)
   )[0];

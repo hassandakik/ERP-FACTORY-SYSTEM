@@ -1,0 +1,71 @@
+import {
+  divideInventoryValues,
+  inventoryMoney,
+  subtractInventoryValues,
+  toInventoryDecimal,
+  type InventoryNumericInput,
+} from "../../lib/inventoryMath";
+import { getRentalBillingDay, getRentalPeriodDueDate } from "./rentalPeriodService";
+
+export interface TenantRentalContract {
+  id: number;
+  currency: string | null;
+  startDate: string | Date;
+}
+
+export interface RentalOutstanding {
+  prepaidRent: number;
+  rentPayable: number;
+}
+
+type MonthlyAmount = {
+  contractId: number;
+  year: number;
+  month: number;
+  expectedAmount: InventoryNumericInput;
+};
+
+type PostedPaymentTotal = { contractId: number; paid: InventoryNumericInput };
+
+export function expectedTenantRentByContract(
+  contracts: readonly TenantRentalContract[],
+  rows: readonly MonthlyAmount[],
+  asOf: string
+) {
+  const billingDayByContract = new Map(
+    contracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate)])
+  );
+  const expected = new Map<number, ReturnType<typeof toInventoryDecimal>>();
+  for (const row of rows) {
+    const billingDay = billingDayByContract.get(row.contractId);
+    if (!billingDay || getRentalPeriodDueDate(row.year, row.month, billingDay) > asOf) continue;
+    expected.set(
+      row.contractId,
+      (expected.get(row.contractId) ?? toInventoryDecimal(0)).plus(toInventoryDecimal(row.expectedAmount))
+    );
+  }
+  return expected;
+}
+
+/** ERP's existing report policy: do not net one contract's credit against another's debt. */
+export function calculateErpRentalPositions(
+  contracts: readonly TenantRentalContract[],
+  expected: ReadonlyMap<number, InventoryNumericInput>,
+  payments: readonly PostedPaymentTotal[],
+  currentCfaRate: number
+): RentalOutstanding {
+  const paidMap = new Map(payments.map((row) => [row.contractId, toInventoryDecimal(row.paid)]));
+  let prepaidRent = toInventoryDecimal(0);
+  let rentPayable = toInventoryDecimal(0);
+  const cfaRate = toInventoryDecimal(currentCfaRate);
+  for (const contract of contracts) {
+    const net = subtractInventoryValues(paidMap.get(contract.id), expected.get(contract.id) ?? 0);
+    const usd = contract.currency === "CFA" && cfaRate.isPositive() ? divideInventoryValues(net, cfaRate) : net;
+    if (usd.isPositive()) prepaidRent = prepaidRent.plus(usd);
+    else if (usd.isNegative()) rentPayable = rentPayable.plus(usd.abs());
+  }
+  return {
+    prepaidRent: Number(inventoryMoney(prepaidRent)),
+    rentPayable: Number(inventoryMoney(rentPayable)),
+  };
+}

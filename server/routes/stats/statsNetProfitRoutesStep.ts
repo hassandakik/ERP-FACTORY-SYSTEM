@@ -1,5 +1,6 @@
 // Extracted from ./statsNetProfitRoutes.ts: a stage of statsNetProfitRoutes.
 import { classifyLegacyLiveNetPosition } from "./classifyLegacyLiveNetPosition";
+import { erpNetPositionPartyOptions } from "../../services/accounting/erpNetPositionPartyOptions";
 import {
   classifyStandardErpNetPosition,
   standardNetPositionPartyOptions,
@@ -69,7 +70,6 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
 
   // One supplier-inclusion rule (wave 13, owner decision 2): supplier payables
   // count in the posting company, parent link or not.
-  const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
   // Build excluded-from-expenses set (needed for the P&L expense pass below)
   const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
   const excludedFromExpenses = new Set<number>();
@@ -101,17 +101,7 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
     companyId,
     useSharedNetPosition
       ? standardNetPositionPartyOptions(toDate, "live")
-      : {
-          asOf: toDate,
-          customers: !isSupplierPartner,
-          suppliers: shouldIncludeSuppliers,
-          factorySuppliers: false,
-          employees: "erp",
-          codes: "erp",
-          payrollCurrentBalanceMemo: true,
-          banks: true,
-          missingAccounts: false,
-        }
+      : erpNetPositionPartyOptions("live", toDate, isSupplierPartner)
   );
   // Ledger accounts a customer owns are left out: the engine rolls them
   // into the customer line added below.

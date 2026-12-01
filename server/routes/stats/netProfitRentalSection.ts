@@ -3,25 +3,20 @@ import { and, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
 import { db } from "../../db";
 import {
-  divideInventoryValues,
-  inventoryMoney,
-  subtractInventoryValues,
-  toInventoryDecimal,
-} from "../../lib/inventoryMath";
+  calculateErpRentalPositions,
+  expectedTenantRentByContract,
+  type RentalOutstanding,
+} from "../../services/rental/erpRentalPositionMath";
+import {
+  linkedTenantContractFilter,
+  mergeTenantRentalContracts,
+  ownedTenantShopContractFilter,
+} from "../../services/rental/tenantRentalContractPolicy";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import {
-  getRentalBillingDay,
-  getRentalPeriodDueDate,
-  getUtcTodayString,
-} from "../../services/rental/rentalPeriodService";
+import { getUtcTodayString } from "../../services/rental/rentalPeriodService";
 
-export interface RentalOutstanding {
-  /** We overpaid rent: a prepaid-rent asset. */
-  prepaidRent: number;
-  /** We still owe rent: a rent-payable liability. */
-  rentPayable: number;
-}
+export type { RentalOutstanding } from "../../services/rental/erpRentalPositionMath";
 
 /**
  * ERP Net Position uses the same tenant-side contract population as the ERP
@@ -46,14 +41,7 @@ export async function computeRentalOutstanding(
       })
       .from(propertyContracts)
       .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
-      .where(
-        and(
-          eq(propertyContracts.companyId, companyId),
-          eq(propertyContracts.module, "ERP"),
-          eq(propertyContracts.status, "ACTIVE"),
-          eq(propertyUnits.unitType, "SHOP")
-        )
-      );
+      .where(ownedTenantShopContractFilter(companyId, "ERP"));
 
     const linkedLeases = await db
       .select({
@@ -62,19 +50,14 @@ export async function computeRentalOutstanding(
         startDate: propertyContracts.startDate,
       })
       .from(propertyContracts)
-      .where(and(eq(propertyContracts.linkedCompanyId, companyId), eq(propertyContracts.status, "ACTIVE")));
+      .where(linkedTenantContractFilter(companyId));
 
     // A contract may be both directly owned and linked; count it only once.
-    const activeContracts = [
-      ...new Map([...ownedShops, ...linkedLeases].map((contract) => [contract.id, contract])).values(),
-    ];
+    const activeContracts = mergeTenantRentalContracts(ownedShops, linkedLeases, "last");
     if (activeContracts.length === 0) return empty;
 
     const asOf = toDate ?? businessToday ?? getUtcTodayString();
     const contractIds = activeContracts.map((contract) => contract.id);
-    const billingDayByContract = new Map(
-      activeContracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate)])
-    );
 
     // Count only months whose contractual billing date has arrived, not all
     // months in the current calendar month. This matches the Rentals view.
@@ -88,15 +71,7 @@ export async function computeRentalOutstanding(
       .from(propertyMonthlyLedger)
       .where(inArray(propertyMonthlyLedger.contractId, contractIds));
 
-    const expectedMap = new Map<number, ReturnType<typeof toInventoryDecimal>>();
-    for (const row of monthlyRows) {
-      const billingDay = billingDayByContract.get(row.contractId);
-      if (!billingDay || getRentalPeriodDueDate(row.year, row.month, billingDay) > asOf) continue;
-      expectedMap.set(
-        row.contractId,
-        (expectedMap.get(row.contractId) ?? toInventoryDecimal(0)).plus(toInventoryDecimal(row.expectedAmount))
-      );
-    }
+    const expectedMap = expectedTenantRentByContract(activeContracts, monthlyRows, asOf);
 
     // Payments of linked Properties leases belong to the owning company in
     // property_payments. Filter by the selected contract IDs rather than by
@@ -116,24 +91,14 @@ export async function computeRentalOutstanding(
         )
       )
       .groupBy(propertyPayments.contractId);
-    const paidMap = new Map(paidRows.map((row) => [row.contractId, toInventoryDecimal(row.paid)]));
-
-    let prepaidRent = toInventoryDecimal(0);
-    let rentPayable = toInventoryDecimal(0);
-    const cfaRate = toInventoryDecimal(currentCfaRate);
-    for (const contract of activeContracts) {
-      const net = subtractInventoryValues(paidMap.get(contract.id), expectedMap.get(contract.id) ?? 0);
-      const usd = contract.currency === "CFA" && cfaRate.isPositive() ? divideInventoryValues(net, cfaRate) : net;
-      if (usd.isPositive()) prepaidRent = prepaidRent.plus(usd);
-      else if (usd.isNegative()) rentPayable = rentPayable.plus(usd.abs());
-    }
-
-    return {
-      prepaidRent: Number(inventoryMoney(prepaidRent)),
-      rentPayable: Number(inventoryMoney(rentPayable)),
-    };
+    return calculateErpRentalPositions(activeContracts, expectedMap, paidRows, currentCfaRate);
   } catch (rentalError: unknown) {
     logger.warn("[/api/stats/net-profit] Rental section skipped (schema or data error):", {
+      module: "accounting",
+      action: "net_position_rental_read",
+      code: "NET_POSITION_RENTAL_READ_FAILED",
+      companyId,
+      asOf: toDate ?? businessToday ?? getUtcTodayString(),
       error: getErrorMessage(rentalError),
     });
     return empty;

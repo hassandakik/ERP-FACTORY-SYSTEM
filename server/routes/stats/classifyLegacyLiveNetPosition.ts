@@ -5,9 +5,10 @@ import {
   type AccountBalance,
   type AccountLike,
 } from "../../netPositionHelper";
-import { isExcludedFromCompany12ManagementReports } from "../../lib/payrollOverpaymentReporting";
 import { readRetailNetPositionStock } from "../../services/retail/retailNetPositionStock";
 import { ledgerCarriesStock } from "../../services/accounting/perpetualInventory/reportBasis";
+import { selectErpNetPositionAccounts } from "../../services/accounting/erpNetPositionAccountPolicy";
+import { ERP_NET_POSITION_INCLUDES_SUPPLIERS } from "../../services/accounting/erpNetPositionPartyOptions";
 import type { NetPositionParties } from "../../services/accounting/balances/netPositionParties";
 
 export async function classifyLegacyLiveNetPosition({
@@ -26,18 +27,12 @@ export async function classifyLegacyLiveNetPosition({
   parties: Pick<NetPositionParties, "customerLedgerIds">;
 }) {
   const isSupplierPartner = companyType === "supplier_partner";
-  const shouldIncludeSuppliers = true;
-  const accountsForClassify = (
-    isSupplierPartner
-      ? companyAccounts.filter(
-          (a) =>
-            a.accountType === "Cash" ||
-            a.accountType === "Loan" ||
-            a.accountType === "Loans" ||
-            a.subType === "sp_payable"
-        )
-      : companyAccounts.filter((a) => a.subType !== "sp_stock" && a.subType !== "sp_cost_clearing")
-  ).filter((a) => !parties.customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a));
+  const accountsForClassify = selectErpNetPositionAccounts(companyAccounts, {
+    report: "live",
+    companyId,
+    isSupplierPartner,
+    customerLedgerIds: parties.customerLedgerIds,
+  });
   // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the stock.
   const ledgerStock = !isSupplierPartner && (await ledgerCarriesStock(companyId, toDate));
   const retailStock = await readRetailNetPositionStock(
@@ -51,7 +46,7 @@ export async function classifyLegacyLiveNetPosition({
     retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
     accountBalances,
     {
-      includeSupplierTypeAccounts: shouldIncludeSuppliers,
+      includeSupplierTypeAccounts: ERP_NET_POSITION_INCLUDES_SUPPLIERS,
       ledgerStockAccounts: ledgerStock,
     }
   );

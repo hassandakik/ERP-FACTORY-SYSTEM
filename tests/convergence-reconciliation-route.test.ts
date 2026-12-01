@@ -77,6 +77,24 @@ describe("GET /api/admin/convergence-reconciliation", () => {
     }
   }, 30000);
 
+  it("returns compact reconciliation evidence for the authenticated company", async () => {
+    const res = await agent.get("/api/admin/convergence-reconciliation?format=diagnostic");
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toContain("no-store");
+    expect(res.body.convergenceSummary).toMatchObject({
+      schemaVersion: 1,
+      companyId: ctx.companyId,
+      accountingSnapshots: expect.any(Number),
+      stockSnapshots: expect.any(Number),
+      discrepancyCount: expect.any(Number),
+      checks: expect.any(Array),
+    });
+    expect(res.body.convergenceSummary).not.toHaveProperty("discrepancies");
+    for (const row of res.body.convergenceSummary.checks) {
+      expect(Object.keys(row).sort()).toEqual(["code", "count", "domain"]);
+    }
+  }, 30000);
+
   it("is closed to an unauthenticated caller", async () => {
     const anonymous = request.agent(ctx.app);
     const res = await anonymous.get("/api/admin/convergence-reconciliation");

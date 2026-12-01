@@ -1,18 +1,18 @@
 // Extracted from ./buildNetPositionExcel.ts
 import { classifyLegacyExcelNetPosition } from "./classifyLegacyExcelNetPosition";
+import { erpNetPositionPartyOptions } from "../../services/accounting/erpNetPositionPartyOptions";
 import {
   classifyStandardErpNetPosition,
   standardNetPositionPartyOptions,
   usesStandardErpNetPosition,
 } from "../../services/accounting/standardNetPosition";
 import type { Request, Response } from "express";
-import { db, pool } from "../../db";
+import { pool } from "../../db";
 import { storage } from "../../storage";
-import { sumMoney, toMoney } from "../../lib/money";
-import { containers } from "@shared/schema";
-import { and, eq, lte, or, sql } from "drizzle-orm";
+import { sumMoney } from "../../lib/money";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPositionStockSource";
+import { readErpNetPositionOtw } from "../../services/accounting/erpNetPositionOtw";
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
@@ -86,7 +86,6 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // ── 2. Classify accounts ──────────────────────────────────────────────
   // One supplier-inclusion rule (wave 13, owner decision 2): supplier payables
   // count in the posting company; the global parentCompanyId setting no longer gates them.
-  const shouldIncludeSuppliers = true; // ERP_NET_POSITION_INCLUDES_SUPPLIERS (netPositionParties.ts)
   // SP formula: Cash + Customer A/R + Stock (inventory) → What We Have; sp_payable and Loan/Loans → What We Owe.
   const isSupplierPartner = company?.companyType === "supplier_partner";
   const useSharedNetPosition = usesStandardErpNetPosition(company?.companyType);
@@ -97,17 +96,7 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
     companyId,
     useSharedNetPosition
       ? standardNetPositionPartyOptions(toDate, "excel")
-      : {
-          asOf: toDate,
-          customers: !isSupplierPartner,
-          suppliers: shouldIncludeSuppliers,
-          factorySuppliers: false,
-          employees: "erp",
-          codes: "erp",
-          payrollCurrentBalanceMemo: true,
-          banks: true,
-          missingAccounts: false,
-        }
+      : erpNetPositionPartyOptions("excel", toDate, isSupplierPartner)
   );
   const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
     ? await classifyStandardErpNetPosition({
@@ -136,7 +125,7 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // Wave 11: the one stock valuation (stockValuation), SUM(total_value)
   // over the company's non-deleted locations, bale mirror left out;
   // negative stock does not subtract.
-  const stockOnFloor = retailStock?.value ?? (ledgerStock ? 0 : Number(await companyStockValue(db, companyId, toDate)));
+  const { value: stockOnFloor } = await resolveErpNetPositionStock(companyId, toDate, ledgerStock, retailStock);
   if (retailStock ? stockOnFloor !== 0 : stockOnFloor > 0) {
     forUsTotal += stockOnFloor;
     forUsAccounts.push({
@@ -159,24 +148,13 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // ── 6. OTW containers — historical as of toDate ───────────────────────
   // Same logic as the main endpoint: use status='OFFLOADED' (not offloadDate) as the
   // authoritative indicator that a container left OTW status.
-  const excelOtwQuery = toDate
-    ? and(
-        eq(containers.companyId, companyId),
-        lte(containers.importDate, toDate),
-        or(
-          eq(containers.status, "OTW"),
-          and(eq(containers.status, "OFFLOADED"), sql`${containers.offloadDate} > ${toDate}`)
-        )
-      )
-    : and(eq(containers.companyId, companyId), eq(containers.status, "OTW"));
-  // From the cut-over, Goods in Transit in the ledger carries the containers on the way.
-  const otwContainers = ledgerStock ? [] : await db.select().from(containers).where(excelOtwQuery).execute();
-  const stockOtwValue = sumMoney(
-    otwContainers.map((container) => {
-      const gTotal = toMoney(container.grandTotal);
-      return gTotal.isZero() ? container.itemsTotal : gTotal;
-    })
-  ).toNumber();
+  const { value: stockOtwValue } = await readErpNetPositionOtw({
+    companyId,
+    asOf: toDate,
+    report: "excel",
+    ledgerStock,
+    isSupplierPartner,
+  });
   if (stockOtwValue > 0) {
     forUsTotal += stockOtwValue;
     forUsAccounts.push({

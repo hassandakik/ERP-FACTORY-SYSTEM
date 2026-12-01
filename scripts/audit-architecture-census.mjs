@@ -121,6 +121,11 @@ function main() {
   const summary = ["## Architecture census", "", "Commit: " + report.commit, "", "| Metric | Count |", "| --- | ---: |", ...Object.entries(report.summary).filter(([,v])=>typeof v==="number").map(([k,v])=>"| "+k+" | "+v+" |"), "", "Static candidates require review; cognitive complexity is an estimate, not Sonar equivalence. No remediation was attempted.", ""].join("\n");
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+  const adoption = report.graph.sharedEngineAdoption;
+  if (adoption.missingEngines.length || adoption.missingRequiredEdges.length) {
+    console.error("Canonical shared-engine integration check failed", JSON.stringify(adoption, null, 2));
+    process.exitCode = 1;
+  }
   if (report.dirty || report.skipped.length || report.summary.parseErrorFiles) process.exitCode = 1;
 }
 

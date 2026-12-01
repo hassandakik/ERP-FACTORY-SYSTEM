@@ -3,6 +3,12 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { containers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
+import {
+  cmaTrackingHasData,
+  cmaTrackingSuccess,
+  cmaTrackingUpdate,
+  recordCmaTrackingAttempt,
+} from "../../lib/trackingProviders/cmaTrackingOutcome";
 import * as seventeenTrack from "../../lib/trackingProviders/seventeenTrackProvider";
 import * as cmaPublicProvider from "../../lib/trackingProviders/cmaPublicProvider";
 import * as cmaCgmApiProvider from "../../lib/trackingProviders/cmaCgmApiProvider";
@@ -33,15 +39,9 @@ export async function trackViaCmaProviders(
     // ── Step 1: CMA CGM Official DCSA Track & Trace API ──────────────────────
     if (cmaCgmApiProvider.isConfigured()) {
       const apiResult = await cmaCgmApiProvider.track(containerNumber);
-      await saveTrackingCheck(
-        containerId,
-        "cma_cgm_api",
-        apiResult.success ? "success" : apiResult.noData ? "no_data" : "error",
-        apiResult.error ?? null,
-        apiResult.raw ?? null
-      );
+      await recordCmaTrackingAttempt(saveTrackingCheck, containerId, "cma_cgm_api", apiResult);
 
-      if (apiResult.success && (apiResult.latestStatus || apiResult.events.length > 0)) {
+      if (cmaTrackingHasData("cma_cgm_api", apiResult)) {
         await saveDirectEvents(containerId, apiResult);
         const { eta: finalEta, source: etaSrc } = resolveEtaFromProvider(
           apiResult.eta ?? null,
@@ -50,14 +50,7 @@ export async function trackViaCmaProviders(
         );
         logEtaResolution(containerNumber, "cma_cgm_api", currentEta, apiResult.eta ?? null, finalEta, etaSrc);
         const updateSet: Record<string, unknown> = {
-          trackingLastCheckedAt: now,
-          trackingLastStatus: apiResult.latestStatus,
-          trackingLastEventDate: apiResult.latestEventDate,
-          trackingLastDescription: apiResult.latestDescription,
-          trackingError: null,
-          trackingChangedAt: now,
-          trackingProvider: "cma_cgm_api",
-          trackingDetectedCarrier: detectedCarrier,
+          ...cmaTrackingUpdate("cma_cgm_api", apiResult, now, detectedCarrier),
           trackingFallbackUsed: !!fallbackReason,
           trackingFallbackReason: fallbackReason,
         };
@@ -78,17 +71,7 @@ export async function trackViaCmaProviders(
         logger.info(
           `[ContainerTracking] ${containerNumber} → cma_cgm_api: status=${apiResult.latestStatus ?? "?"} eta=${finalEta ?? "none"}`
         );
-        return {
-          done: true as const,
-          value: {
-            success: true,
-            lastStatus: apiResult.latestStatus,
-            lastLocation: apiResult.latestLocation,
-            lastDescription: apiResult.latestDescription,
-            lastCheckedAt: now,
-            error: null,
-          },
-        };
+        return cmaTrackingSuccess(apiResult, now);
       }
 
       logger.info(
@@ -98,15 +81,9 @@ export async function trackViaCmaProviders(
 
     if (cmaPublicProvider.isEnabled()) {
       const cmaResult = await cmaPublicProvider.track(containerNumber);
-      await saveTrackingCheck(
-        containerId,
-        "cma_public",
-        cmaResult.success ? "success" : cmaResult.blocked ? "blocked" : "error",
-        cmaResult.error ?? null,
-        cmaResult.raw ?? null
-      );
+      await recordCmaTrackingAttempt(saveTrackingCheck, containerId, "cma_public", cmaResult);
 
-      if (cmaResult.success && (cmaResult.latestStatus || cmaResult.events.length > 0)) {
+      if (cmaTrackingHasData("cma_public", cmaResult)) {
         await saveDirectEvents(containerId, cmaResult);
         const { eta: finalEta, source: etaSrc } = resolveEtaFromProvider(
           cmaResult.eta ?? null,
@@ -115,14 +92,7 @@ export async function trackViaCmaProviders(
         );
         logEtaResolution(containerNumber, "cma_public", currentEta, cmaResult.eta ?? null, finalEta, etaSrc);
         const updateSet: Record<string, unknown> = {
-          trackingLastCheckedAt: now,
-          trackingLastStatus: cmaResult.latestStatus,
-          trackingLastEventDate: cmaResult.latestEventDate,
-          trackingLastDescription: cmaResult.latestDescription,
-          trackingError: null,
-          trackingChangedAt: now,
-          trackingProvider: "cma_public",
-          trackingDetectedCarrier: detectedCarrier,
+          ...cmaTrackingUpdate("cma_public", cmaResult, now, detectedCarrier),
           trackingFallbackUsed: !!fallbackReason,
           trackingFallbackReason: fallbackReason,
         };
@@ -141,17 +111,7 @@ export async function trackViaCmaProviders(
           !finalEta ? "no ETA from CMA public endpoint" : undefined
         );
         logger.info(`[ContainerTracking] ${containerNumber} → cma_public: status=${cmaResult.latestStatus ?? "?"}`);
-        return {
-          done: true as const,
-          value: {
-            success: true,
-            lastStatus: cmaResult.latestStatus,
-            lastLocation: cmaResult.latestLocation,
-            lastDescription: cmaResult.latestDescription,
-            lastCheckedAt: now,
-            error: null,
-          },
-        };
+        return cmaTrackingSuccess(cmaResult, now);
       }
 
       logger.info(
@@ -165,14 +125,8 @@ export async function trackViaCmaProviders(
       if (quotaOk17) {
         logger.info(`[ContainerTracking] ${containerNumber}: trying 17track for CMA (carrier=100755)...`);
         const result17 = await seventeenTrack.track(containerNumber, seventeenTrack.CARRIER_CODES.CMA);
-        await saveTrackingCheck(
-          containerId,
-          "17track",
-          result17.success ? "success" : result17.noData ? "no_data" : "error",
-          result17.error ?? null,
-          result17.raw
-        );
-        if (result17.success) {
+        await recordCmaTrackingAttempt(saveTrackingCheck, containerId, "17track", result17);
+        if (cmaTrackingHasData("17track", result17)) {
           await saveDirectEvents(containerId, result17);
           const { eta: finalEta, source: etaSrc } = resolveEtaFromProvider(
             result17.eta ?? null,
@@ -181,14 +135,7 @@ export async function trackViaCmaProviders(
           );
           logEtaResolution(containerNumber, "17track", currentEta, result17.eta ?? null, finalEta, etaSrc);
           const updateSet: Record<string, unknown> = {
-            trackingLastCheckedAt: now,
-            trackingLastStatus: result17.latestStatus,
-            trackingLastEventDate: result17.latestEventDate,
-            trackingLastDescription: result17.latestDescription,
-            trackingError: null,
-            trackingChangedAt: now,
-            trackingProvider: "17track",
-            trackingDetectedCarrier: detectedCarrier,
+            ...cmaTrackingUpdate("17track", result17, now, detectedCarrier),
             trackingFallbackUsed: !!fallbackReason,
             trackingFallbackReason: fallbackReason,
           };
@@ -207,17 +154,7 @@ export async function trackViaCmaProviders(
             !finalEta ? "17track returned no ETA" : undefined
           );
           logger.info(`[ContainerTracking] ${containerNumber} → 17track (CMA): status=${result17.latestStatus ?? "?"}`);
-          return {
-            done: true as const,
-            value: {
-              success: true,
-              lastStatus: result17.latestStatus,
-              lastLocation: result17.latestLocation,
-              lastDescription: result17.latestDescription,
-              lastCheckedAt: now,
-              error: null,
-            },
-          };
+          return cmaTrackingSuccess(result17, now);
         }
         logger.info(
           `[ContainerTracking] ${containerNumber}: 17track failed for CMA (${result17.error}) — trying ParcelsApp scraper...`

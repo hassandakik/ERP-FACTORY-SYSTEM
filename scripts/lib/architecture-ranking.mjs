@@ -1,4 +1,5 @@
 import { findCycles } from "./architecture-metrics.mjs";
+import { buildSharedEngineAdoption } from "./shared-engine-adoption.mjs";
 
 // Mechanical split names (`FooPart2.ts`, `handleXStep3.ts`, `BarSection1.tsx`)
 // say nothing about responsibility. Shared by the census and the ratchet.
@@ -48,6 +49,32 @@ export function rankFiles(records, policy) {
   }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score || a.file.localeCompare(b.file));
 }
 
+// Clone matches are investigation leads, not proof of equivalent business rules.
+export function rankSharedEngineCandidates(duplicates) {
+  const seen = new Set(), candidates = [];
+  for (const [kind, groups] of [["exact", duplicates.exact], ["identifier-normalized", duplicates.identifierNormalized]]) {
+    for (const group of groups) {
+      const locations = group.map(({ file, name, line }) => ({ file, name, line }))
+        .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+      const files = [...new Set(locations.map((item) => item.file))];
+      if (files.length < 2) continue;
+      const key = JSON.stringify(locations.map(({ file, line }) => [file, line]));
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const domains = [...new Set(files.map(domainOf))].sort();
+      const risks = [...new Set(files.map(riskOf))].sort();
+      const priority = risks.includes("financial-or-inventory-review") ? 2 : risks.includes("security-review") ? 1 : 0;
+      candidates.push({ kind, priority, risks, domains, crossDomain: domains.length > 1, locations });
+    }
+  }
+  return candidates.sort((a, b) => b.priority - a.priority ||
+    Number(b.kind === "exact") - Number(a.kind === "exact") ||
+    Number(b.crossDomain) - Number(a.crossDomain) ||
+    b.locations.length - a.locations.length ||
+    a.locations[0].file.localeCompare(b.locations[0].file) ||
+    a.locations[0].line - b.locations[0].line);
+}
+
 export function graphReport(records) {
   const nodes = records.map((r) => r.file);
   const all = [], runtime = [];
@@ -77,5 +104,6 @@ export function graphReport(records) {
     }
   }
   const groups = (map) => [...map.values()].filter((g) => g.length > 1).sort((a, b) => b.length - a.length);
-  return { edges: all, cycles: findCycles(nodes, all), runtimeCycles: findCycles(nodes, runtime), modules: [...modules.values()].map((m) => ({ ...m, externalDomains: [...m.externalDomains].sort() })).sort((a,b) => b.crossEdges - a.crossEdges || a.domain.localeCompare(b.domain)), duplicates: { exact: groups(clones.exact), identifierNormalized: groups(clones.shape) } };
+  const duplicates = { exact: groups(clones.exact), identifierNormalized: groups(clones.shape) };
+  return { edges: all, cycles: findCycles(nodes, all), runtimeCycles: findCycles(nodes, runtime), modules: [...modules.values()].map((m) => ({ ...m, externalDomains: [...m.externalDomains].sort() })).sort((a,b) => b.crossEdges - a.crossEdges || a.domain.localeCompare(b.domain)), duplicates, sharedEngineCandidates: rankSharedEngineCandidates(duplicates), sharedEngineAdoption: buildSharedEngineAdoption(records) };
 }

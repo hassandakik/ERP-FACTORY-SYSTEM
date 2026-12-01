@@ -174,6 +174,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [development-checklist.md](engineering/development-checklist.md) | Run before every push |
 | [file-size-limits-20261113.md](engineering/file-size-limits-20261113.md) | ERP file-upload and Excel-export size limits |
 | [god-file-split-program.md](engineering/god-file-split-program.md) | Splitting oversized files, and the harness that makes a split provable |
+| [shared-business-engines-integrity.md](engineering/shared-business-engines-integrity.md) | Shared business engines and integrity program |
 | [stock-items-bandwidth-light-callers.md](engineering/stock-items-bandwidth-light-callers.md) | Lightweight stock-item payloads for voucher callers |
 | [system-quality-program.md](engineering/system-quality-program.md) | Type safety, test breadth, documentation state, configuration coherence |
 | [testing.md](engineering/testing.md) | Test tiers and how to run them |

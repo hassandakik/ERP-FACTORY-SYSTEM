@@ -37,12 +37,12 @@ describe("supplier partner net position inclusion", () => {
     const excel = read("server/routes/stats/statsNetPositionRoutes.ts");
     for (const source of [asOf, excel]) {
       expect(source).toContain("classifyEquityAccounts");
-      expect(source).toContain('a.accountType === "Loan"');
-      expect(source).toContain('a.accountType === "Loans"');
+      expect(source).toContain("selectErpNetPositionAccounts(companyAccounts,");
       // Wave 10: customers come from the balance engine and are excluded for
       // supplier partners (the old customer-like ledger clause never admitted
       // an account: its helper listed every customer-like ledger as excluded).
-      expect(source).toContain("customers: !isSupplierPartner");
+      expect(source).toContain("erpNetPositionPartyOptions(");
+      expect(source).toContain("loadNetPositionParties(");
       expect(source).toContain("equityContribution");
       expect(source).toContain("forUsTotal - onUsTotal + equityContribution");
     }
