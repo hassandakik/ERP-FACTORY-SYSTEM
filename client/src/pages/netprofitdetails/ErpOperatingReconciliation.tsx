@@ -13,11 +13,13 @@ export function ErpOperatingReconciliation({
   if (!source) return null;
   const bridge = calculateErpOperatingBridge(source, data);
   const mixing = source.stockMixingAdjustment;
+  const settlement = data.expenses.accounts.find((account) => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")?.value ?? 0;
   const rows: Array<{ label: string; value: number; emphasis?: boolean }> = [
     ...(source.periodicInventory
       ? [
           { label: "Cost Profit", value: bridge.costProfit },
-          { label: "Operating Expenses", value: -data.expensesTotal },
+          { label: "Operating Expenses", value: -(data.expensesTotal - settlement) },
+          ...(settlement !== 0 ? [{ label: "Supplier Settlement / Invoice Variance", value: -settlement }] : []),
           { label: "Operating Result", value: bridge.operatingResult, emphasis: true },
         ]
       : []),
@@ -25,6 +27,9 @@ export function ErpOperatingReconciliation({
     ...(source.periodicInventory
       ? [
           { label: "Other Income / Returns", value: bridge.otherIncome },
+          ...(source.inventoryCostBasisDifference != null
+            ? [{ label: "Inventory Cost-Basis Difference", value: source.inventoryCostBasisDifference }]
+            : []),
           { label: "Other Balance-Sheet Movements", value: bridge.otherBalanceSheetMovements },
           { label: "Net Position", value: data.netPosition, emphasis: true },
         ]
@@ -55,6 +60,11 @@ export function ErpOperatingReconciliation({
         {bridge.mixingPostingDifference !== 0 && (
           <p className="text-xs text-muted-foreground">
             Posted mixing amount: {formatAmount(source.postedMixingAdjustment)} (movement difference {formatAmount(bridge.mixingPostingDifference)}).
+          </p>
+        )}
+        {(source.inventoryQuantityMismatchCount ?? 0) > 0 && (
+          <p role="status" className="text-xs text-destructive">
+            {source.inventoryQuantityMismatchCount} item quantity differences prevent a complete inventory cost reconciliation.
           </p>
         )}
         {source.periodicInventory && bridge.otherBalanceSheetMovements !== 0 && (
