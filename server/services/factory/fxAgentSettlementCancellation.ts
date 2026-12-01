@@ -1,4 +1,3 @@
-import { refreshFactoryWalletRevaluationsTx } from "./factoryFxWalletRevaluationPosting";
 /**
  * Atomically cancel an FX agent EUR payout together with its posted EUR or USD voucher.
  * Only this path may detach the linked wallet operation; generic voucher
@@ -14,6 +13,7 @@ import { writeAuditEvent } from "../audit";
 import { retireVouchersTx, type VoucherRetirementActor } from "../accounting/voucherRetirement";
 import { removeFactoryDaybookMirrorTx } from "../accounting/factoryDaybookMirrorRemoval";
 import { fxAgentTablesExist, getFxAgentWalletSnapshot, loadFxAgentWallets } from "./fxAgentWalletDb";
+import { refreshFactoryWalletRevaluationsTx } from "./factoryFxWalletRevaluationPosting";
 
 type CancelOptions = {
   tx: DbTransaction;
@@ -94,25 +94,7 @@ export async function cancelFxAgentSettlementVoucherTx({
       recordId: Number(movement.id),
       recordIdentifier: String(movement.requestKey),
       changes: {
-        nativeSettlement: {
-          old: {
-            id: Number(movement.id),
-            walletId,
-            voucherId,
-            date: String(movement.date).slice(0, 10),
-            eurPaid: String(movement.sourceAmount),
-            targetCurrency: String(movement.targetCurrency),
-            beneficiaryPaidAmount: String(movement.targetAmount),
-            usdPaid: movement.targetCurrency === "USD" ? String(movement.targetAmount) : null,
-            rateUsdPerEur: String(movement.rate),
-            historicalUsdBasis: String(movement.sourceBookUsd),
-            fxGainUsd: String(movement.fxGainUsd),
-            beneficiaryKind: movement.targetKind,
-            beneficiaryId: movement.targetId,
-            narration: movement.narration,
-            createdBy: movement.createdBy,
-          },
-        },
+        nativeSettlement: { old: cancelledSettlementSnapshot(movement, walletId, voucherId) },
         reason: { new: "fx-agent-payment-cancel" },
       },
     },
@@ -149,4 +131,25 @@ export async function cancelFxAgentSettlementVoucherTx({
   }
   await refreshFactoryWalletRevaluationsTx(tx, { companyId, walletId, actor });
   return true;
+}
+
+/** The full native payout, kept in the audit log once it leaves the active wallet statement. */
+function cancelledSettlementSnapshot(movement: Record<string, unknown>, walletId: number, voucherId: number) {
+  return {
+    id: Number(movement.id),
+    walletId,
+    voucherId,
+    date: String(movement.date).slice(0, 10),
+    eurPaid: String(movement.sourceAmount),
+    targetCurrency: String(movement.targetCurrency),
+    beneficiaryPaidAmount: String(movement.targetAmount),
+    usdPaid: movement.targetCurrency === "USD" ? String(movement.targetAmount) : null,
+    rateUsdPerEur: String(movement.rate),
+    historicalUsdBasis: String(movement.sourceBookUsd),
+    fxGainUsd: String(movement.fxGainUsd),
+    beneficiaryKind: movement.targetKind,
+    beneficiaryId: movement.targetId,
+    narration: movement.narration,
+    createdBy: movement.createdBy,
+  };
 }

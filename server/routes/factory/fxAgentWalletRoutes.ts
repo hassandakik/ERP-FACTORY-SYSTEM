@@ -1,7 +1,7 @@
-import { refreshFactoryWalletRevaluationsTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
+import { refreshWalletRevaluationsForSessionTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { convertWalletInput, rebaselineWalletInput } from "./fxAgentWalletRouteSchemas";
@@ -151,21 +151,8 @@ export function registerFactoryFxAgentWalletRoutes(app: Express) {
           const locked = await tx.execute(sql`
           SELECT id FROM factory_fx_agent_wallets WHERE company_id = ${cid} AND id = ${walletId} FOR UPDATE`);
           if (!locked.rows.length) throw new Error("FX agent wallet not found");
-          const already = await tx.execute(sql`
-          SELECT id, wallet_id AS "walletId", source_amount::text AS usd,
-                 rate_usd_per_eur::text AS rate, kind
-          FROM factory_fx_agent_wallet_operations WHERE company_id = ${cid} AND request_key = ${key}`);
-          if (already.rows.length) {
-            const row = already.rows[0];
-            if (
-              Number(row.walletId) !== walletId ||
-              row.kind !== "USD_TO_EUR" ||
-              !toMoney(String(row.usd)).eq(usd) ||
-              !toMoney(String(row.rate)).eq(fx)
-            )
-              throw new Error("This request key already belongs to a different conversion");
-            return { id: Number(row.id), replayed: true };
-          }
+          const replayedId = await replayedConversionIdTx(tx, { cid, walletId, key, usd, fx });
+          if (replayedId !== null) return { id: replayedId, replayed: true };
           const wallet = (await loadFxAgentWallets(cid, undefined, tx)).find((w) => w.id === walletId);
           if (!wallet || date < wallet.activatedOn) throw new Error("FX wallet inactive on selected date");
           const snapshot = await getFxAgentWalletSnapshot(wallet, getClientDate(req), tx);
@@ -183,11 +170,7 @@ export function registerFactoryFxAgentWalletRoutes(app: Express) {
             'EUR',${conversion.eur},${conversion.rate},${conversion.usd},${key},
             ${String(req.body?.narration || "").slice(0, 500)},${req.session.username || "unknown"})
           RETURNING id`);
-          await refreshFactoryWalletRevaluationsTx(tx, {
-            companyId: cid,
-            walletId,
-            actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
-          });
+          await refreshWalletRevaluationsForSessionTx(tx, req.session, cid, walletId);
           return { id: Number(inserted.rows[0].id), conversion, replayed: false };
         });
         res.status(201).json(saved);
@@ -196,4 +179,25 @@ export function registerFactoryFxAgentWalletRoutes(app: Express) {
       }
     }
   );
+}
+
+/** A repeated request key replays its own conversion and refuses any other. */
+async function replayedConversionIdTx(
+  tx: DbTransaction,
+  { cid, walletId, key, usd, fx }: { cid: number; walletId: number; key: string; usd: string; fx: string }
+): Promise<number | null> {
+  const already = await tx.execute(sql`
+  SELECT id, wallet_id AS "walletId", source_amount::text AS usd,
+         rate_usd_per_eur::text AS rate, kind
+  FROM factory_fx_agent_wallet_operations WHERE company_id = ${cid} AND request_key = ${key}`);
+  if (!already.rows.length) return null;
+  const row = already.rows[0];
+  if (
+    Number(row.walletId) !== walletId ||
+    row.kind !== "USD_TO_EUR" ||
+    !toMoney(String(row.usd)).eq(usd) ||
+    !toMoney(String(row.rate)).eq(fx)
+  )
+    throw new Error("This request key already belongs to a different conversion");
+  return Number(row.id);
 }

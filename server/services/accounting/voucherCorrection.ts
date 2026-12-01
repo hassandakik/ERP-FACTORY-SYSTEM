@@ -132,18 +132,7 @@ export async function reverseVoucherTx(
       { voucherId: original.id }
     );
   }
-  if (await factoryWalletRevaluationSourceIdTx(tx, companyId, original.id)) {
-    throw new VoucherCorrectionError(
-      409,
-      "FX_REVALUATION_VOUCHER_IMMUTABLE",
-      "Change the EUR rate in Factory Settings instead of reversing its revaluation journal."
-    );
-  }
-  if (await isFxAgentSettlementVoucherTx(tx, companyId, [original.id])) {
-    throw new VoucherCorrectionError(409, FX_AGENT_VOUCHER_LOCKED, FX_AGENT_VOUCHER_LOCKED_MESSAGE, {
-      voucherId: original.id,
-    });
-  }
+  await assertNotFxSourceVoucherTx(tx, companyId, original.id);
 
   if (original.deletedAt) {
     throw new VoucherCorrectionError(409, "VOUCHER_DELETED", VOUCHER_CORRECTION_MESSAGES.deleted, {
@@ -271,4 +260,18 @@ export async function reverseVoucherTx(
   );
 
   return { original, reversal: posted.voucher, entries: posted.entries };
+}
+
+/** FX wallet revaluations follow their EUR rate; FX agent settlements stay linked to their native EUR movement. */
+async function assertNotFxSourceVoucherTx(tx: DbTransaction, companyId: number, voucherId: number): Promise<void> {
+  if (await factoryWalletRevaluationSourceIdTx(tx, companyId, voucherId)) {
+    throw new VoucherCorrectionError(
+      409,
+      "FX_REVALUATION_VOUCHER_IMMUTABLE",
+      "Change the EUR rate in Factory Settings instead of reversing its revaluation journal."
+    );
+  }
+  if (await isFxAgentSettlementVoucherTx(tx, companyId, [voucherId])) {
+    throw new VoucherCorrectionError(409, FX_AGENT_VOUCHER_LOCKED, FX_AGENT_VOUCHER_LOCKED_MESSAGE, { voucherId });
+  }
 }

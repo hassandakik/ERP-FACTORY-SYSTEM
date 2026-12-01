@@ -1,8 +1,8 @@
-import { refreshFactoryWalletRevaluationsTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 // Extracted from ./fxAgentWalletSettlementRoutes.ts
+import { refreshWalletRevaluationsForSessionTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
@@ -256,24 +256,8 @@ export function createFxAgentSettlementHandlers() {
             ${booked.voucher.id},${key},${narration},
             ${req.session.username || "unknown"})
           RETURNING id`);
-        if (draftVoucherId !== null) {
-          // Draft is off-ledger. Retire it only after the native EUR settlement
-          // and Payment voucher were created, in this very transaction.
-          const retired = await tx.execute(sql`
-              UPDATE vouchers SET deleted_at = NOW()
-              WHERE id = ${draftVoucherId} AND company_id = ${cid}
-                AND optional = true AND deleted_at IS NULL
-              RETURNING id
-            `);
-          if (retired.rows.length !== 1) throw new Error("Optional FX draft was changed during settlement");
-          // The posted Payment replaces the draft in Factory Daybook as well.
-          await removeFactoryDaybookMirrorTx({ tx, companyId: cid, voucherId: draftVoucherId });
-        }
-        await refreshFactoryWalletRevaluationsTx(tx, {
-          companyId: cid,
-          walletId,
-          actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
-        });
+        if (draftVoucherId !== null) await retireSettledFxDraftTx(tx, cid, draftVoucherId);
+        await refreshWalletRevaluationsForSessionTx(tx, req.session, cid, walletId);
         return {
           id: Number(inserted.rows[0].id),
           voucherId: booked.voucher.id,
@@ -296,4 +280,20 @@ export function createFxAgentSettlementHandlers() {
     }
   };
   return { settleWalletPayment };
+}
+
+/**
+ * Draft is off-ledger. Retire it only after the native EUR settlement and
+ * Payment voucher were created, in the same transaction.
+ */
+async function retireSettledFxDraftTx(tx: DbTransaction, cid: number, draftVoucherId: number): Promise<void> {
+  const retired = await tx.execute(sql`
+    UPDATE vouchers SET deleted_at = NOW()
+    WHERE id = ${draftVoucherId} AND company_id = ${cid}
+      AND optional = true AND deleted_at IS NULL
+    RETURNING id
+  `);
+  if (retired.rows.length !== 1) throw new Error("Optional FX draft was changed during settlement");
+  // The posted Payment replaces the draft in Factory Daybook as well.
+  await removeFactoryDaybookMirrorTx({ tx, companyId: cid, voucherId: draftVoucherId });
 }

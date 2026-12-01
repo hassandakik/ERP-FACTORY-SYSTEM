@@ -25,7 +25,7 @@ import { db } from "../../db";
 import { writeAuditEvent } from "../audit";
 import { fetchExternalFactoryFxRate } from "../factory/factoryFxRateReadOnly";
 import type { RateActor } from "./saveCompanyExchangeRate";
-import { refreshFactoryWalletRevaluationsTx } from "../factory/factoryFxWalletRevaluationPosting";
+import { refreshWalletRevaluationsForRateTx } from "../factory/factoryFxWalletRevaluationPosting";
 import {
   documentDatesForCurrency,
   type KeptFactoryFxRate,
@@ -94,18 +94,11 @@ export async function deleteFactoryFxRates(
       else removable.push(row);
     }
 
+    const removableIds = removable.map((row) => row.id);
     const removed = removable.length
       ? await tx
           .delete(factoryFxRates)
-          .where(
-            and(
-              eq(factoryFxRates.companyId, actor.companyId),
-              inArray(
-                factoryFxRates.id,
-                removable.map((row) => row.id)
-              )
-            )
-          )
+          .where(and(eq(factoryFxRates.companyId, actor.companyId), inArray(factoryFxRates.id, removableIds)))
           .returning()
       : [];
     const removedRows = removed.map((row) => ({
@@ -128,7 +121,7 @@ export async function deleteFactoryFxRates(
         tx
       );
     }
-    if (currencyCode === "EUR") await refreshFactoryWalletRevaluationsTx(tx, { companyId: actor.companyId, actor });
+    if (currencyCode === "EUR") await refreshWalletRevaluationsForRateTx(tx, actor);
     return { removed: removedRows.length, removedRows, kept };
   });
 }
@@ -146,36 +139,20 @@ export async function removeFactoryFxRateById(
   actor: RateActor,
   rateId: number
 ): Promise<{ id: number; currencyCode: string; effectiveDate: string; archived: boolean } | null> {
+  const ownManualRate = and(
+    eq(factoryFxRates.id, rateId),
+    eq(factoryFxRates.companyId, actor.companyId),
+    eq(factoryFxRates.source, "manual")
+  );
   return db.transaction(async (tx) => {
-    const [candidate] = await tx
-      .select()
-      .from(factoryFxRates)
-      .where(
-        and(
-          eq(factoryFxRates.id, rateId),
-          eq(factoryFxRates.companyId, actor.companyId),
-          eq(factoryFxRates.source, "manual")
-        )
-      )
-      .limit(1);
+    const [candidate] = await tx.select().from(factoryFxRates).where(ownManualRate).limit(1);
     if (!candidate) return null;
 
     // Coordinate with inserts, currency deletes and other single-row removals.
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtext(${`factory_fx_rates:${actor.companyId}:${candidate.currencyCode}`}))`
     );
-    const [row] = await tx
-      .select()
-      .from(factoryFxRates)
-      .where(
-        and(
-          eq(factoryFxRates.id, rateId),
-          eq(factoryFxRates.companyId, actor.companyId),
-          eq(factoryFxRates.source, "manual")
-        )
-      )
-      .limit(1)
-      .for("update");
+    const [row] = await tx.select().from(factoryFxRates).where(ownManualRate).limit(1).for("update");
     if (!row) return null;
 
     const manualDates = await tx
@@ -222,7 +199,7 @@ export async function removeFactoryFxRateById(
       },
       tx
     );
-    if (row.currencyCode === "EUR") await refreshFactoryWalletRevaluationsTx(tx, { companyId: actor.companyId, actor });
+    if (row.currencyCode === "EUR") await refreshWalletRevaluationsForRateTx(tx, actor);
     return { id: row.id, currencyCode: row.currencyCode, effectiveDate: date, archived: used };
   });
 }

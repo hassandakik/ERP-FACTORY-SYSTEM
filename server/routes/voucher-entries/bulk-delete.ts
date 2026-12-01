@@ -1,8 +1,4 @@
-import {
-  isFxAgentSettlementVoucherTx,
-  FX_AGENT_VOUCHER_LOCKED_MESSAGE,
-} from "../../services/accounting/fxAgentVoucherLock";
-import { factoryWalletRevaluationSourceIdTx } from "../../services/accounting/automaticFxVoucherGuard";
+import { assertFxSourceVoucherDeletableTx } from "../../services/accounting/automaticFxVoucherGuard";
 /**
  * voucherEntryRoutes: VoucherBulkDelete endpoints.
  *
@@ -40,7 +36,6 @@ import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucher
 import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
 import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
-import { FACTORY_WALLET_REVALUATION_FX_SETTINGS_ONLY } from "../../services/accounting/automaticFxVoucherGuard";
 
 // Ids arrive as numbers or numeric strings; the loop below parses each one.
 const bulkDeleteInput = {
@@ -101,15 +96,10 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
 
             // Use the same transaction-wrapped deletion logic as the single delete endpoint
             await db.transaction(async (tx) => {
-              if (await factoryWalletRevaluationSourceIdTx(tx, currentCompanyId, id)) {
-                throw new Error(FACTORY_WALLET_REVALUATION_FX_SETTINGS_ONLY);
-              }
+              await assertFxSourceVoucherDeletableTx(tx, currentCompanyId, id);
               if (isRetailReversibleVoucher(voucher)) {
                 await deleteRetailSystemVoucherTx(tx, currentCompanyId, id, sessionRetirementActor(req));
                 return;
-              }
-              if (await isFxAgentSettlementVoucherTx(tx, currentCompanyId, [id])) {
-                throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
               }
               const auditBefore = await readVoucherAuditState(tx, id);
               // Wave 11: every stock document moves back exactly the value its

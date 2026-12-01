@@ -1,7 +1,7 @@
-import { refreshFactoryWalletRevaluationsTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
+import { refreshWalletRevaluationsForSessionTx } from "../../services/factory/factoryFxWalletRevaluationPosting";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { reverseConversionInput } from "./fxAgentWalletRouteSchemas";
@@ -129,23 +129,8 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
               AND id = ${conversionId} AND kind = 'USD_TO_EUR'
           `);
           if (!original.rows.length) throw new Error("Conversion does not belong to this FX wallet");
-          const priorReverse = await tx.execute(sql`
-            SELECT 1 FROM factory_fx_agent_wallet_operations
-            WHERE company_id = ${cid} AND wallet_id = ${walletId}
-              AND reverses_operation_id = ${conversionId} LIMIT 1
-          `);
-          if (priorReverse.rows.length) throw new Error("This conversion has already been reversed");
           const row = original.rows[0];
-          const laterPayment = await tx.execute(sql`
-            SELECT 1 FROM factory_fx_agent_wallet_operations
-            WHERE company_id = ${cid} AND wallet_id = ${walletId}
-              AND kind = 'EUR_SETTLEMENT'
-              AND (effective_date, id) > (${String(row.date)}::date, ${conversionId})
-            LIMIT 1
-          `);
-          if (laterPayment.rows.length) {
-            throw new Error("Cannot reverse a conversion after EUR has been paid out. Reconcile the settlement first");
-          }
+          await assertConversionStillReversibleTx(tx, cid, walletId, conversionId, String(row.date));
           const wallet = (await loadFxAgentWallets(cid, undefined, tx)).find((w) => w.id === walletId);
           if (!wallet) throw new Error("FX agent wallet not found");
           const snapshot = await getFxAgentWalletSnapshot(wallet, getClientDate(req), tx);
@@ -171,11 +156,7 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
               ${req.session.username || "unknown"})
             RETURNING id
           `);
-          await refreshFactoryWalletRevaluationsTx(tx, {
-            companyId: cid,
-            walletId,
-            actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
-          });
+          await refreshWalletRevaluationsForSessionTx(tx, req.session, cid, walletId);
           return {
             id: Number(inserted.rows[0].id),
             replayed: false,
@@ -189,4 +170,30 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
       }
     }
   );
+}
+
+/** A conversion reverses once, and never after EUR from the wallet has been paid out. */
+async function assertConversionStillReversibleTx(
+  tx: DbTransaction,
+  cid: number,
+  walletId: number,
+  conversionId: number,
+  conversionDate: string
+): Promise<void> {
+  const priorReverse = await tx.execute(sql`
+    SELECT 1 FROM factory_fx_agent_wallet_operations
+    WHERE company_id = ${cid} AND wallet_id = ${walletId}
+      AND reverses_operation_id = ${conversionId} LIMIT 1
+  `);
+  if (priorReverse.rows.length) throw new Error("This conversion has already been reversed");
+  const laterPayment = await tx.execute(sql`
+    SELECT 1 FROM factory_fx_agent_wallet_operations
+    WHERE company_id = ${cid} AND wallet_id = ${walletId}
+      AND kind = 'EUR_SETTLEMENT'
+      AND (effective_date, id) > (${conversionDate}::date, ${conversionId})
+    LIMIT 1
+  `);
+  if (laterPayment.rows.length) {
+    throw new Error("Cannot reverse a conversion after EUR has been paid out. Reconcile the settlement first");
+  }
 }

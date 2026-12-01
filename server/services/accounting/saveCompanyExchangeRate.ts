@@ -3,10 +3,10 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { datedMonetaryRateTx, MonetaryFxError } from "./monetaryFxRates";
 import { type ExchangeRate, exchangeRates, type FactoryFxRate, factoryFxRates } from "@shared/schema";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { type AuditActor, writeAuditEvent } from "../audit";
 import { storedFactoryFxRateOnOrBefore } from "../factory/factoryFxRateOnDate";
-import { refreshFactoryWalletRevaluationsTx } from "../factory/factoryFxWalletRevaluationPosting";
+import { refreshWalletRevaluationsForRateTx } from "../factory/factoryFxWalletRevaluationPosting";
 import { companyBusinessDate } from "./companyBusinessDate";
 
 export interface RateActor extends AuditActor {
@@ -106,11 +106,6 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtext(${`factory_fx_rates:${actor.companyId}:${input.currencyCode}`}))`
     );
-    const revalue = async () => {
-      if (input.currencyCode === "EUR" && input.effectiveDate <= (await companyBusinessDate(actor.companyId, tx))) {
-        await refreshFactoryWalletRevaluationsTx(tx, { companyId: actor.companyId, actor });
-      }
-    };
     const previous = await storedFactoryFxRateOnOrBefore(
       tx,
       actor.companyId,
@@ -136,7 +131,7 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
       .for("update");
     const latest = sameDay[sameDay.length - 1];
     if (sameDay.length === 1 && latest && String(latest.rateToUsd) === Number(input.rateToUsd).toFixed(8)) {
-      await revalue(); // Also allows the first explicit save to initialize the wallet journal.
+      await revalueEurWalletsTx(tx, actor, input); // Also lets the first explicit save start the wallet journal.
       return latest;
     }
     if (sameDay.length > 0) {
@@ -174,7 +169,14 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
       },
       tx
     );
-    await revalue();
+    await revalueEurWalletsTx(tx, actor, input);
     return saved;
   });
+}
+
+/** A confirmed EUR rate dated on or before the business day re-measures the native EUR wallets. */
+async function revalueEurWalletsTx(tx: DbTransaction, actor: RateActor, input: FactoryRateInput): Promise<void> {
+  if (input.currencyCode === "EUR" && input.effectiveDate <= (await companyBusinessDate(actor.companyId, tx))) {
+    await refreshWalletRevaluationsForRateTx(tx, actor);
+  }
 }

@@ -18,7 +18,7 @@ let date: string;
 async function ledger(code: string, opening: string) {
   const result = await pool.query<{ id: number }>(
     `INSERT INTO ledger_accounts (company_id, code, name, account_type, opening_balance, opening_balance_side)
-     VALUES ($1, $2, $2, 'Asset', $3, 'Dr') RETURNING id`,
+     VALUES ($1, $2::varchar, $2::text, 'Asset', $3, 'Dr') RETURNING id`,
     [ctx.companyId, `${PREFIX}-${code}`, opening]
   );
   return result.rows[0].id;

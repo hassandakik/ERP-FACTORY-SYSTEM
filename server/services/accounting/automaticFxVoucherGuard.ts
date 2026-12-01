@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../lib/queryResult";
 import type { DbTransaction } from "../../db";
+import { FX_AGENT_VOUCHER_LOCKED_MESSAGE, isFxAgentSettlementVoucherTx } from "./fxAgentVoucherLock";
 
 export const FACTORY_WALLET_REVALUATION_FX_SETTINGS_ONLY =
   "Factory wallet revaluation journals are managed by FX Settings";
@@ -43,4 +44,31 @@ export async function factoryWalletRevaluationSourceIdTx(
   `)
   );
   return rows[0]?.source_id ?? null;
+}
+
+/** Deleting a voucher must leave FX wallet revaluations and FX agent settlements to their own workflows. */
+export async function assertFxSourceVoucherDeletableTx(
+  tx: Pick<DbTransaction, "execute">,
+  companyId: number,
+  voucherId: number
+): Promise<void> {
+  if (await factoryWalletRevaluationSourceIdTx(tx, companyId, voucherId)) {
+    throw new Error(FACTORY_WALLET_REVALUATION_FX_SETTINGS_ONLY);
+  }
+  if (await isFxAgentSettlementVoucherTx(tx, companyId, [voucherId])) {
+    throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
+  }
+}
+
+/** Only the rate workflow, naming its own source, may retire a wallet revaluation journal. */
+export async function assertWalletRevaluationRetirementTx(
+  tx: Pick<DbTransaction, "execute">,
+  companyId: number,
+  voucherId: number,
+  ownSourceId: string | undefined
+): Promise<void> {
+  const fxSource = await factoryWalletRevaluationSourceIdTx(tx, companyId, voucherId);
+  if ((fxSource || ownSourceId) && fxSource !== ownSourceId) {
+    throw new Error(FACTORY_WALLET_REVALUATION_RATE_WORKFLOW_ONLY);
+  }
 }

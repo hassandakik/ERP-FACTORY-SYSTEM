@@ -237,24 +237,8 @@ export async function loadNetPositionLedgerBalances({
       const basis = walletLedgerBases.get(wallet.ledgerAccountId);
       if (!account || !basis) continue;
       const rate = configFxRates.EUR ? String(configFxRates.EUR) : null;
-      const historicalRevaluation = asOfContext.isHistorical
-        ? sumMoney(
-            (await loadFactoryWalletRevaluations(db, wallet, asOf, asOfContext)).map((row) => row.adjustmentUsd)
-          ).toFixed(2)
-        : undefined;
-      const snapshot = await getFxAgentWalletSnapshot(
-        wallet,
-        asOf,
-        db,
-        rate,
-        asOfContext.isHistorical
-          ? {
-              scope: asOfContext,
-              ledgerBookUsd: basis.preciseUsd.toFixed(6),
-              postedRevaluationUsd: historicalRevaluation,
-            }
-          : undefined
-      );
+      const historical = await historicalWalletBasis(wallet, asOf, asOfContext, basis.preciseUsd.toFixed(6));
+      const snapshot = await getFxAgentWalletSnapshot(wallet, asOf, db, rate, historical);
       const { matching, change } = reconcileFxWalletReport(basis, snapshot);
       fxAgentWallets.push({
         accountId: account.id,
@@ -302,5 +286,21 @@ export async function loadNetPositionLedgerBalances({
     fxAgentWallets,
     fxAgentWalletWarnings,
     walletFxDifferences,
+  };
+}
+
+/** A historical replay compares the ledger's precise USD book and the revaluation journals posted by then. */
+async function historicalWalletBasis(
+  wallet: Parameters<typeof getFxAgentWalletSnapshot>[0],
+  asOf: string,
+  asOfContext: FactoryNetPositionAsOf,
+  ledgerBookUsd: string
+) {
+  if (!asOfContext.isHistorical) return undefined;
+  const revaluations = await loadFactoryWalletRevaluations(db, wallet, asOf, asOfContext);
+  return {
+    scope: asOfContext,
+    ledgerBookUsd,
+    postedRevaluationUsd: sumMoney(revaluations.map((row) => row.adjustmentUsd)).toFixed(2),
   };
 }

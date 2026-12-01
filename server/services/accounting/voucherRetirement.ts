@@ -29,7 +29,7 @@ import type { DatabaseOrTransaction } from "../../db";
 import { writeAuditEvent } from "../audit";
 import { isDispatchFinancialVoucherTx } from "../factory/dispatchTripFinancialGuards";
 import { isFxAgentSettlementVoucherTx, FX_AGENT_VOUCHER_LOCKED_MESSAGE } from "./fxAgentVoucherLock";
-import { factoryWalletRevaluationSourceIdTx } from "./automaticFxVoucherGuard";
+import { assertWalletRevaluationRetirementTx } from "./automaticFxVoucherGuard";
 import {
   RETIRED_NUMBER_PATTERN,
   isRetiredVoucherNumber,
@@ -87,39 +87,21 @@ export async function retireVouchersTx(
     .orderBy(vouchers.id)
     .for("update");
   if (found.length === 0) return [];
+  const foundIds = found.map((voucher) => voucher.id);
   // Financially finalized dispatch vouchers are source-owned. Retiring one
   // here would remove customer debt without updating its signed trip posting.
   for (const voucher of found) {
-    const fxSource = await factoryWalletRevaluationSourceIdTx(tx, companyId, voucher.id);
-    if (
-      (fxSource || options.factoryWalletRevaluationSourceId) &&
-      fxSource !== options.factoryWalletRevaluationSourceId
-    ) {
-      throw new Error(FACTORY_WALLET_REVALUATION_RATE_WORKFLOW_ONLY);
-    }
+    await assertWalletRevaluationRetirementTx(tx, companyId, voucher.id, options.factoryWalletRevaluationSourceId);
     if (await isDispatchFinancialVoucherTx(tx, companyId, voucher.id)) {
       throw new Error("DISPATCH_TRIP_VOUCHER_LOCKED: Reverse the financial trip from Dispatch Management instead");
     }
   }
-  if (
-    await isFxAgentSettlementVoucherTx(
-      tx,
-      companyId,
-      found.map((voucher) => voucher.id)
-    )
-  ) {
-    throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
-  }
+  if (await isFxAgentSettlementVoucherTx(tx, companyId, foundIds)) throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
 
   const lines = await tx
     .select()
     .from(voucherEntries)
-    .where(
-      inArray(
-        voucherEntries.voucherId,
-        found.map((voucher) => voucher.id)
-      )
-    )
+    .where(inArray(voucherEntries.voucherId, foundIds))
     .orderBy(voucherEntries.id);
 
   const actor = retirementActor(options);
@@ -241,24 +223,11 @@ export async function retireVouchersWithClient(
       FOR UPDATE OF v`,
     [ids]
   );
-  // Raw-pg retirement flows must obey the same wallet/journal lock.
-  const walletTable = await client.query<{ name: string | null }>(
-    "SELECT to_regclass('factory_fx_agent_wallet_operations')::text AS name",
-    []
+  await assertNoFxOwnedVouchersWithClient(
+    client,
+    found.rows.map((voucher) => voucher.id),
+    ids
   );
-  if (walletTable.rows[0]?.name && found.rows.length) {
-    const walletSettlement = await client.query<{ id: number }>(
-      "SELECT id FROM factory_fx_agent_wallet_operations WHERE voucher_id = ANY($1::int[]) LIMIT 1",
-      [found.rows.map((voucher) => voucher.id)]
-    );
-    if (walletSettlement.rows.length) throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
-  }
-  const fxOwned = await client.query<{ id: number }>(
-    `SELECT id FROM accounting_posting_requests
-      WHERE voucher_id = ANY($1::int[]) AND source_type = 'factory-fx-wallet-revaluation' LIMIT 1`,
-    [ids]
-  );
-  if (fxOwned.rows.length) throw new Error(FACTORY_WALLET_REVALUATION_RATE_WORKFLOW_ONLY);
   const retired: number[] = [];
   for (const voucher of found.rows) {
     if (voucher.deleted_at && isRetiredVoucherNumber(voucher.voucher_number)) continue;
@@ -309,4 +278,29 @@ export function retireVouchersForRequestTx(
   reason: string
 ): Promise<RetiredVoucher[]> {
   return retireVouchersTx(tx, { companyId, voucherIds, reason, actor: sessionRetirementActor(req) });
+}
+
+/** Raw-pg retirement flows must obey the same FX wallet and revaluation journal locks. */
+async function assertNoFxOwnedVouchersWithClient(
+  client: RetirementPgClient,
+  foundIds: number[],
+  ids: number[]
+): Promise<void> {
+  const walletTable = await client.query<{ name: string | null }>(
+    "SELECT to_regclass('factory_fx_agent_wallet_operations')::text AS name",
+    []
+  );
+  if (walletTable.rows[0]?.name && foundIds.length) {
+    const walletSettlement = await client.query<{ id: number }>(
+      "SELECT id FROM factory_fx_agent_wallet_operations WHERE voucher_id = ANY($1::int[]) LIMIT 1",
+      [foundIds]
+    );
+    if (walletSettlement.rows.length) throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
+  }
+  const fxOwned = await client.query<{ id: number }>(
+    `SELECT id FROM accounting_posting_requests
+      WHERE voucher_id = ANY($1::int[]) AND source_type = 'factory-fx-wallet-revaluation' LIMIT 1`,
+    [ids]
+  );
+  if (fxOwned.rows.length) throw new Error(FACTORY_WALLET_REVALUATION_RATE_WORKFLOW_ONLY);
 }
