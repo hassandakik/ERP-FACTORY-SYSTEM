@@ -58,7 +58,7 @@ export async function postRetailSupplierPurchase(
       const totalQty = beforeQty.plus(addedQty),
         basis = Decimal.max(0, beforeQty);
       const nextAverage =
-        basis.lte(0) || beforeAvg.lte(0)
+        basis.lte(0)
           ? unitCost
           : basis.times(beforeAvg).plus(addedQty.times(unitCost)).div(basis.plus(addedQty));
       const avgStored = nextAverage.toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
@@ -119,42 +119,42 @@ export async function postRetailSupplierPurchase(
     if (debit && credit) {
       const settings = await ensureRetailAccountingSettingsTx(tx, companyId, input.locationId);
       const posting = await postBalancedVoucherTx(
-      tx,
-      {
-        voucher: {
-          companyId,
-          locationId: input.locationId,
-          voucherNumber: `RETAIL-SUP-${operation.id}`,
-          voucherType: "Journal",
-          voucherDate: input.invoiceDate,
-          totalAmount: debit.debitAmount,
-          optional: false,
-          currency,
-          exchangeRate: rateString,
-          sourceModule: "Retail",
-          description: `Supplier purchase ${input.invoiceReference}`,
-        },
-        entries: [
-          {
-            ledgerAccountId: settings.inventoryAssetLedgerAccountId,
-            ...debit,
-            narration: `Retail stock received · ${input.invoiceReference}`,
+        tx,
+        {
+          voucher: {
+            companyId,
+            locationId: input.locationId,
+            voucherNumber: `RETAIL-SUP-${operation.id}`,
+            voucherType: "Journal",
+            voucherDate: input.invoiceDate,
+            totalAmount: debit.debitAmount,
+            optional: false,
+            currency,
+            exchangeRate: rateString,
+            sourceModule: "Retail",
+            description: `Supplier purchase ${input.invoiceReference}`,
           },
-          {
-            supplierId: input.supplierId,
-            ...credit,
-            narration: `Supplier credit for stock · ${input.invoiceReference}`,
+          entries: [
+            {
+              ledgerAccountId: settings.inventoryAssetLedgerAccountId,
+              ...debit,
+              narration: `Retail stock received · ${input.invoiceReference}`,
+            },
+            {
+              supplierId: input.supplierId,
+              ...credit,
+              narration: `Supplier credit for stock · ${input.invoiceReference}`,
+            },
+          ],
+          source: {
+            sourceType: "retail-supplier-purchase",
+            sourceId: String(operation.id),
+            idempotencyKey: `retail-supplier-purchase:${companyId}:${operation.id}`,
           },
-        ],
-        source: {
-          sourceType: "retail-supplier-purchase",
-          sourceId: String(operation.id),
-          idempotencyKey: `retail-supplier-purchase:${companyId}:${operation.id}`,
+          actor: { userId: actor.userId, username: actor.username ?? null, reason: "Retail supplier stock purchase" },
         },
-        actor: { userId: actor.userId, username: actor.username ?? null, reason: "Retail supplier stock purchase" },
-      },
-      postingDependencies
-    );
+        postingDependencies
+      );
       if (posting.replayed) throw new Error("Unexpected accounting replay; receipt not applied");
       voucherId = posting.voucher.id;
     }

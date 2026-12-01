@@ -24,7 +24,7 @@ export function retailSupplierReceiptDaybookCteForUser(
       FROM (
         SELECT -(2147483648::bigint + o.id) AS id, o.id AS operation_id, o.company_id,
           'RETAIL-SUP-' || o.id AS voucher_number, 'Stock Receipt'::text AS voucher_type,
-          CASE WHEN o.metadata->>'invoiceDate' ~ '^\d{4}-\d{2}-\d{2}$'
+          CASE WHEN o.metadata->>'invoiceDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
             THEN (o.metadata->>'invoiceDate')::date ELSE o.created_at::date END AS voucher_date,
           o.created_at, false AS optional, 0::numeric AS total_amount,
           l.id AS location_id, l.name AS location_name,
@@ -35,8 +35,8 @@ export function retailSupplierReceiptDaybookCteForUser(
         JOIN companies c ON c.id = o.company_id AND c.company_type = 'retail'
         JOIN locations l ON l.company_id = o.company_id AND l.id::text = o.metadata->>'locationId'
         WHERE o.company_id = $1 AND o.operation_type = 'supplier_purchase'
-          AND COALESCE(o.metadata->>'purchaseTotal', '') ~ '^0(\.0+)?$'
-          AND COALESCE(o.metadata->>'baseTotal', '') ~ '^0(\.0+)?$'
+          AND COALESCE(o.metadata->>'purchaseTotal', '') ~ '^0([.]0+)?$'
+          AND COALESCE(o.metadata->>'baseTotal', '') ~ '^0([.]0+)?$'
           AND (o.metadata->>'zeroValueUnposted' = 'true' OR
             EXISTS (SELECT 1 FROM vouchers retired WHERE retired.company_id = o.company_id
               AND retired.id::text = o.metadata->>'voucherId' AND retired.deleted_at IS NOT NULL
