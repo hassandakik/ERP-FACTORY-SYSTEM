@@ -40,6 +40,7 @@ import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucher
 import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
 import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
+import { FACTORY_WALLET_REVALUATION_FX_SETTINGS_ONLY } from "../../services/accounting/automaticFxVoucherGuard";
 
 // Ids arrive as numbers or numeric strings; the loop below parses each one.
 const bulkDeleteInput = {
@@ -101,7 +102,7 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
             // Use the same transaction-wrapped deletion logic as the single delete endpoint
             await db.transaction(async (tx) => {
               if (await factoryWalletRevaluationSourceIdTx(tx, currentCompanyId, id)) {
-                throw new Error("Factory wallet revaluation journals are managed by FX Settings");
+                throw new Error(FACTORY_WALLET_REVALUATION_FX_SETTINGS_ONLY);
               }
               if (isRetailReversibleVoucher(voucher)) {
                 await deleteRetailSystemVoucherTx(tx, currentCompanyId, id, sessionRetirementActor(req));

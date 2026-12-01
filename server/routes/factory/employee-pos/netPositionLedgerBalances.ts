@@ -216,7 +216,10 @@ export async function loadNetPositionLedgerBalances({
   // Keep verified wallet native-rate movement outside the posted ledger
   // row, so it appears in the same net-position FX gain/loss accounts as
   // supplier and other monetary currency movements.
-  const walletFxDifferences = new Map<number, { name: string; delta: number; bookUsd?: number; currentUsd?: number; native?: string }>();
+  const walletFxDifferences = new Map<
+    number,
+    { name: string; delta: number; bookUsd?: number; currentUsd?: number; native?: string }
+  >();
   if (await fxAgentTablesExist()) {
     if (historyCoverage && asOfContext.isHistorical) {
       historyCoverage.gaps.push(...(await loadFxWalletHistoryGaps(companyId, asOfContext)));
@@ -235,7 +238,9 @@ export async function loadNetPositionLedgerBalances({
       if (!account || !basis) continue;
       const rate = configFxRates.EUR ? String(configFxRates.EUR) : null;
       const historicalRevaluation = asOfContext.isHistorical
-        ? sumMoney((await loadFactoryWalletRevaluations(db, wallet, asOf, asOfContext)).map((row) => row.adjustmentUsd)).toFixed(2)
+        ? sumMoney(
+            (await loadFactoryWalletRevaluations(db, wallet, asOf, asOfContext)).map((row) => row.adjustmentUsd)
+          ).toFixed(2)
         : undefined;
       const snapshot = await getFxAgentWalletSnapshot(
         wallet,
@@ -243,7 +248,11 @@ export async function loadNetPositionLedgerBalances({
         db,
         rate,
         asOfContext.isHistorical
-          ? { scope: asOfContext, ledgerBookUsd: basis.preciseUsd.toFixed(6), postedRevaluationUsd: historicalRevaluation }
+          ? {
+              scope: asOfContext,
+              ledgerBookUsd: basis.preciseUsd.toFixed(6),
+              postedRevaluationUsd: historicalRevaluation,
+            }
           : undefined
       );
       const { matching, change } = reconcileFxWalletReport(basis, snapshot);
@@ -274,7 +283,8 @@ export async function loadNetPositionLedgerBalances({
         });
       } else if (!change.isZero()) {
         walletFxDifferences.set(account.id, {
-          name: account.name, delta: round2(change.toNumber()),
+          name: account.name,
+          delta: round2(change.toNumber()),
           bookUsd: round2(basis.postedUsd.toNumber()),
           currentUsd: round2(basis.postedUsd.plus(change).toNumber()),
           native: `${snapshot.state.eur} EUR`,

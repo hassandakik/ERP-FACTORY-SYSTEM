@@ -15,6 +15,15 @@ import {
   planFactoryWalletRevaluation,
 } from "./factoryFxWalletRevaluationPlan";
 import { storedFactoryFxRateOnOrBefore } from "./factoryFxRateOnDate";
+import {
+  FACTORY_FX_WALLET_MISSING,
+  FACTORY_FX_CONFIRMED_RATE_REQUIRED,
+  FACTORY_FX_LEDGER_UNAVAILABLE,
+  FACTORY_FX_REPLACEMENT_CHANGED,
+  FACTORY_FX_GAIN_LOSS_ACCOUNT_UNAVAILABLE,
+  FACTORY_FX_UNEXPECTED_REPLAY,
+  factoryWalletRevaluationNarration,
+} from "./factoryFxWalletRevaluationMessages";
 
 /** Only the wallet's own current-day source journal may be replaced. */
 export async function refreshFactoryWalletRevaluationsTx(
@@ -35,19 +44,22 @@ export async function refreshFactoryWalletRevaluationsTx(
       SELECT id FROM factory_fx_agent_wallets
       WHERE company_id = ${companyId} AND id = ${wallet.id} FOR UPDATE
     `);
-    if (locked.rows.length !== 1) throw new Error("FX wallet disappeared during revaluation");
+    if (locked.rows.length !== 1) throw new Error(FACTORY_FX_WALLET_MISSING);
     const { state } = await loadFxAgentWalletState(wallet, date, tx);
     const active = await loadFactoryWalletRevaluations(tx, wallet, date);
     if (toMoney(state.eur).isZero() && !active.length) continue;
     const rate = await storedFactoryFxRateOnOrBefore(tx, companyId, "EUR", date, "manual");
     if (!rate) {
-      if (active.length) throw new Error("Save a confirmed EUR rate before changing a revalued wallet");
+      if (active.length) throw new Error(FACTORY_FX_CONFIRMED_RATE_REQUIRED);
       continue;
     }
     const [ledger] = await loadBalanceRows(tx, {
-      companyId, asOf: date, kind: "ledger", ids: [wallet.ledgerAccountId],
+      companyId,
+      asOf: date,
+      kind: "ledger",
+      ids: [wallet.ledgerAccountId],
     });
-    if (!ledger || ledger.deleted) throw new Error("FX agent ledger not available");
+    if (!ledger || ledger.deleted) throw new Error(FACTORY_FX_LEDGER_UNAVAILABLE);
     // A cent-rounded posting may differ from six-decimal cost evidence.
     // Only accept cumulative rounding when each posted line proves it.
     const proof = await tx.execute(sql`
@@ -82,20 +94,20 @@ export async function refreshFactoryWalletRevaluationsTx(
         actor,
         factoryWalletRevaluationSourceId: sourceId,
       });
-      if (retired.length !== 1 || retired[0].alreadyDeleted) throw new Error("FX revaluation replacement changed");
+      if (retired.length !== 1 || retired[0].alreadyDeleted) throw new Error(FACTORY_FX_REPLACEMENT_CHANGED);
       await removeFactoryDaybookMirrorTx({ tx, companyId, voucherId: plan.retireVoucherId });
     }
     if (toMoney(plan.adjustmentUsd).isZero()) continue;
     const status = (await ensureSystemAccounts(tx, companyId, ["FX-REVALUATION"]))[0];
     if (!status || !("accountId" in status) || !["ok", "created", "reused_by_name"].includes(status.state)) {
-      throw new Error("FX Revaluation Gain/Loss account is unavailable or incorrectly classified");
+      throw new Error(FACTORY_FX_GAIN_LOSS_ACCOUNT_UNAVAILABLE);
     }
     const result = await postErpEntriesTx(tx, {
       companyId,
       voucherType: "Journal",
       voucherDate: date,
       effectiveDate: date,
-      description: `Automatic EUR wallet revaluation: ${wallet.accountName} at ${rate.rate} USD/EUR`,
+      description: factoryWalletRevaluationNarration(wallet.accountName, rate.rate),
       currency: "USD",
       sourceModule: "FACTORY",
       source: { type: FACTORY_WALLET_REVALUATION_SOURCE, id: sourceId },
@@ -107,6 +119,6 @@ export async function refreshFactoryWalletRevaluationsTx(
         rateUsdPerEur: rate.rate,
       }),
     });
-    if (result.replayed) throw new Error("Unexpected replay of an FX replacement journal");
+    if (result.replayed) throw new Error(FACTORY_FX_UNEXPECTED_REPLAY);
   }
 }

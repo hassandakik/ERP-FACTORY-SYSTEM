@@ -1,6 +1,14 @@
 import { MoneyDecimal, sumMoney, toMoney, type MoneyInput } from "../../lib/money";
 import type { VoucherEntryInsertFields } from "../accounting/accountingTypes";
 import { walletCurrentUsd, type FxAgentWalletState } from "./fxAgentWalletState";
+import {
+  FACTORY_FX_RATE_REQUIRED,
+  FACTORY_FX_FUTURE_REVALUATION,
+  FACTORY_FX_DUPLICATE_REVALUATION,
+  FACTORY_FX_LEDGER_MISMATCH,
+  FACTORY_FX_INVALID_AMOUNT,
+  FACTORY_FX_COUNTER_IS_WALLET,
+} from "./factoryFxWalletRevaluationMessages";
 
 export const FACTORY_WALLET_REVALUATION_SOURCE = "factory-fx-wallet-revaluation";
 
@@ -33,12 +41,12 @@ export function planFactoryWalletRevaluation(input: {
   revaluations: readonly WalletRevaluationRecord[];
 }): WalletRevaluationPlan {
   const rate = new MoneyDecimal(input.rateUsdPerEur);
-  if (!rate.isFinite() || rate.lte(0)) throw new Error("A positive saved EUR rate is required");
+  if (!rate.isFinite() || rate.lte(0)) throw new Error(FACTORY_FX_RATE_REQUIRED);
   if (input.revaluations.some((row) => row.date > input.date)) {
-    throw new Error("A future FX revaluation cannot be replaced");
+    throw new Error(FACTORY_FX_FUTURE_REVALUATION);
   }
   const currentRows = input.revaluations.filter((row) => row.date === input.date);
-  if (currentRows.length > 1) throw new Error("Multiple active FX revaluations for the same wallet and date");
+  if (currentRows.length > 1) throw new Error(FACTORY_FX_DUPLICATE_REVALUATION);
   const allPosted = sumMoney(input.revaluations.map((row) => row.adjustmentUsd));
   const book = toMoney(input.state.totalBookUsd);
   const posted = toMoney(input.postedUsd).toDecimalPlaces(2);
@@ -47,7 +55,7 @@ export function planFactoryWalletRevaluation(input: {
     precise.minus(allPosted).minus(book).abs().gt("0.01") ||
     (!input.roundingOnly && posted.minus(allPosted).minus(book).abs().gt("0.01"))
   ) {
-    throw new Error("FX wallet and original USD ledger do not reconcile; no automatic voucher was posted");
+    throw new Error(FACTORY_FX_LEDGER_MISMATCH);
   }
   const today = currentRows[0];
   const todayAmount = toMoney(today?.adjustmentUsd);
@@ -72,9 +80,9 @@ export function buildFactoryWalletRevaluationEntries(input: {
   const amount = new MoneyDecimal(input.adjustmentUsd);
   const rate = new MoneyDecimal(input.rateUsdPerEur);
   if (!rate.isFinite() || rate.lte(0) || !amount.isFinite() || !amount.eq(amount.toDecimalPlaces(2))) {
-    throw new Error("Invalid FX revaluation amount or rate");
+    throw new Error(FACTORY_FX_INVALID_AMOUNT);
   }
-  if (input.walletLedgerId === input.fxLedgerId) throw new Error("FX counter account cannot be the wallet");
+  if (input.walletLedgerId === input.fxLedgerId) throw new Error(FACTORY_FX_COUNTER_IS_WALLET);
   if (amount.isZero()) return [];
   const value = amount.abs().toFixed(2);
   const debit = amount.gt(0) ? value : "0";

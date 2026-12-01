@@ -107,7 +107,7 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
       sql`SELECT pg_advisory_xact_lock(hashtext(${`factory_fx_rates:${actor.companyId}:${input.currencyCode}`}))`
     );
     const revalue = async () => {
-      if (input.currencyCode === "EUR" && input.effectiveDate <= await companyBusinessDate(actor.companyId, tx)) {
+      if (input.currencyCode === "EUR" && input.effectiveDate <= (await companyBusinessDate(actor.companyId, tx))) {
         await refreshFactoryWalletRevaluationsTx(tx, { companyId: actor.companyId, actor });
       }
     };

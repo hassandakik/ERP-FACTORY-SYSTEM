@@ -26,7 +26,9 @@ async function ledger(code: string, opening: string) {
 
 async function saveRate(rate: string) {
   const response = await agent.post("/api/factory/fx-rates").send({
-    currencyCode: "EUR", rateToUsd: rate, effectiveDate: date,
+    currencyCode: "EUR",
+    rateToUsd: rate,
+    effectiveDate: date,
   });
   expect(response.status, response.text).toBe(200);
 }
@@ -38,12 +40,23 @@ async function snapshot() {
 }
 
 async function postedClosing() {
-  const result = await getPartyBalance(db, { companyId: ctx.companyId, kind: "ledger", id: walletLedgerId, asOf: date });
+  const result = await getPartyBalance(db, {
+    companyId: ctx.companyId,
+    kind: "ledger",
+    id: walletLedgerId,
+    asOf: date,
+  });
   return result?.closing;
 }
 
 async function journals() {
-  const result = await pool.query<{ id: number; active: boolean; delta: string; native_debit: string; native_credit: string }>(
+  const result = await pool.query<{
+    id: number;
+    active: boolean;
+    delta: string;
+    native_debit: string;
+    native_credit: string;
+  }>(
     `SELECT v.id, v.deleted_at IS NULL AS active,
        (ve.debit_amount - ve.credit_amount)::text AS delta,
        ve.transaction_debit_amount::text AS native_debit, ve.transaction_credit_amount::text AS native_credit
@@ -61,7 +74,9 @@ beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
   await pool.query("UPDATE companies SET company_type = 'factory' WHERE id = $1", [ctx.companyId]);
   agent = request.agent(ctx.app) as request.SuperAgentTest;
-  const login = await agent.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
+  const login = await agent
+    .post("/api/auth/login")
+    .send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
   expect(login.status, login.text).toBe(200);
   const selected = await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
   expect(selected.status, selected.text).toBe(200);
@@ -69,12 +84,17 @@ beforeAll(async () => {
   walletLedgerId = await ledger("EUR", "100");
   beneficiaryId = await ledger("BENEF", "0");
   const created = await agent.post("/api/factory/fx-agent-wallets").send({
-    ledgerAccountId: walletLedgerId, confirmUsdSource: true, date,
+    ledgerAccountId: walletLedgerId,
+    confirmUsdSource: true,
+    date,
   });
   expect(created.status, created.text).toBe(201);
   walletId = created.body.walletId;
   const conversion = await agent.post(`/api/factory/fx-agent-wallets/${walletId}/convert`).send({
-    usdAmount: "100", rateUsdPerEur: "1", requestKey: `${PREFIX}-convert`, date,
+    usdAmount: "100",
+    rateUsdPerEur: "1",
+    requestKey: `${PREFIX}-convert`,
+    date,
   });
   expect(conversion.status, conversion.text).toBe(201);
 }, 120_000);
@@ -92,7 +112,11 @@ describe("Factory USD-only wallet revaluation lifecycle", () => {
   it("replaces same-day vouchers on a rate round trip, preserves native EUR, and releases revaluation on settlement", async () => {
     const nativeBefore = (await snapshot()).state;
     expect(nativeBefore.eur).toBe("100.000000");
-    for (const [rate, target, adjustment] of [["1.12", "112.00", 12], ["1.13", "113.00", 13], ["1.12", "112.00", 12]]) {
+    for (const [rate, target, adjustment] of [
+      ["1.12", "112.00", 12],
+      ["1.13", "113.00", 13],
+      ["1.12", "112.00", 12],
+    ]) {
       await saveRate(rate as string);
       expect(await postedClosing()).toBe(target);
       const wallet = await snapshot();
@@ -109,19 +133,25 @@ describe("Factory USD-only wallet revaluation lifecycle", () => {
     const live = (await journals()).find((v) => v.active)!;
     await saveRate("1.12");
     expect(await journals()).toHaveLength(3);
-    await expect(db.transaction((tx) => assertVoucherEditableTx(tx, live.id, { companyId: ctx.companyId })))
-      .rejects.toMatchObject({ code: "FX_REVALUATION_VOUCHER_IMMUTABLE" });
+    await expect(
+      db.transaction((tx) => assertVoucherEditableTx(tx, live.id, { companyId: ctx.companyId }))
+    ).rejects.toMatchObject({ code: "FX_REVALUATION_VOUCHER_IMMUTABLE" });
 
     const report = await agent.get("/api/factory/net-position").query({ asOf: date });
     expect(report.status, report.text).toBe(200);
-    expect(report.body.fxAgentWallets.find((w: { accountId: number }) => w.accountId === walletLedgerId))
-      .toMatchObject({ currentUsd: "112.00", synchronized: true });
+    expect(report.body.fxAgentWallets.find((w: { accountId: number }) => w.accountId === walletLedgerId)).toMatchObject(
+      { currentUsd: "112.00", synchronized: true }
+    );
     expect(Number(report.body.walletFxGain)).toBe(0);
     expect(Number(report.body.walletFxLoss)).toBe(0);
 
     const partial = await agent.post(`/api/factory/fx-agent-wallets/${walletId}/settle`).send({
-      eurAmount: "40", rateUsdPerEur: "1.15", targetKind: "ledger", targetId: beneficiaryId,
-      requestKey: `${PREFIX}-partial`, date,
+      eurAmount: "40",
+      rateUsdPerEur: "1.15",
+      targetKind: "ledger",
+      targetId: beneficiaryId,
+      requestKey: `${PREFIX}-partial`,
+      date,
     });
     expect(partial.status, partial.text).toBe(201);
     expect((await snapshot()).state.eur).toBe("60.000000");
@@ -130,8 +160,12 @@ describe("Factory USD-only wallet revaluation lifecycle", () => {
     expect(Number((await journals()).find((v) => v.active)?.delta)).toBe(7.2);
 
     const full = await agent.post(`/api/factory/fx-agent-wallets/${walletId}/settle`).send({
-      eurAmount: "60", rateUsdPerEur: "1.12", targetKind: "ledger", targetId: beneficiaryId,
-      requestKey: `${PREFIX}-full`, date,
+      eurAmount: "60",
+      rateUsdPerEur: "1.12",
+      targetKind: "ledger",
+      targetId: beneficiaryId,
+      requestKey: `${PREFIX}-full`,
+      date,
     });
     expect(full.status, full.text).toBe(201);
     expect((await snapshot()).state.eur).toBe("0.000000");

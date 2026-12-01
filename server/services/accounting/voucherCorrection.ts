@@ -133,7 +133,11 @@ export async function reverseVoucherTx(
     );
   }
   if (await factoryWalletRevaluationSourceIdTx(tx, companyId, original.id)) {
-    throw new VoucherCorrectionError(409, "FX_REVALUATION_VOUCHER_IMMUTABLE", "Change the EUR rate in Factory Settings instead of reversing its revaluation journal.");
+    throw new VoucherCorrectionError(
+      409,
+      "FX_REVALUATION_VOUCHER_IMMUTABLE",
+      "Change the EUR rate in Factory Settings instead of reversing its revaluation journal."
+    );
   }
   if (await isFxAgentSettlementVoucherTx(tx, companyId, [original.id])) {
     throw new VoucherCorrectionError(409, FX_AGENT_VOUCHER_LOCKED, FX_AGENT_VOUCHER_LOCKED_MESSAGE, {

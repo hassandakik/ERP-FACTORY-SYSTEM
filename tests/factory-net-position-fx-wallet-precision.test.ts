@@ -93,7 +93,12 @@ describe("Factory Net Position wallet reconciliation precision", () => {
       accounts,
       new Set([walletId]),
       [
-        { ledgerAccountId: walletId, debitAmount: "97000", creditAmount: "0", baseDebitAmount: walletState.totalBookUsd },
+        {
+          ledgerAccountId: walletId,
+          debitAmount: "97000",
+          creditAmount: "0",
+          baseDebitAmount: walletState.totalBookUsd,
+        },
       ],
       () => true
     ).get(walletId)!;

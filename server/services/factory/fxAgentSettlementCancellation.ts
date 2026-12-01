@@ -29,7 +29,11 @@ type CancelOptions = {
  * Every step is inside the caller's database transaction.
  */
 export async function cancelFxAgentSettlementVoucherTx({
-  tx, companyId, voucherId, actor, asOfDate,
+  tx,
+  companyId,
+  voucherId,
+  actor,
+  asOfDate,
 }: CancelOptions): Promise<boolean> {
   if (!(await fxAgentTablesExist(tx))) return false;
 
@@ -80,35 +84,40 @@ export async function cancelFxAgentSettlementVoucherTx({
 
   // Record the full native movement before removing the active financial row.
   // If audit, retirement, or reconciliation fails, the transaction rolls back.
-  await writeAuditEvent({
-    userId: actor.userId,
-    username: actor.username,
-    companyId,
-    action: "delete",
-    tableName: "factory_fx_agent_wallet_operations",
-    recordId: Number(movement.id),
-    recordIdentifier: String(movement.requestKey),
-    changes: {
-      nativeSettlement: { old: {
-        id: Number(movement.id),
-        walletId,
-        voucherId,
-        date: String(movement.date).slice(0, 10),
-        eurPaid: String(movement.sourceAmount),
-        targetCurrency: String(movement.targetCurrency),
-        beneficiaryPaidAmount: String(movement.targetAmount),
-        usdPaid: movement.targetCurrency === "USD" ? String(movement.targetAmount) : null,
-        rateUsdPerEur: String(movement.rate),
-        historicalUsdBasis: String(movement.sourceBookUsd),
-        fxGainUsd: String(movement.fxGainUsd),
-        beneficiaryKind: movement.targetKind,
-        beneficiaryId: movement.targetId,
-        narration: movement.narration,
-        createdBy: movement.createdBy,
-      } },
-      reason: { new: "fx-agent-payment-cancel" },
+  await writeAuditEvent(
+    {
+      userId: actor.userId,
+      username: actor.username,
+      companyId,
+      action: "delete",
+      tableName: "factory_fx_agent_wallet_operations",
+      recordId: Number(movement.id),
+      recordIdentifier: String(movement.requestKey),
+      changes: {
+        nativeSettlement: {
+          old: {
+            id: Number(movement.id),
+            walletId,
+            voucherId,
+            date: String(movement.date).slice(0, 10),
+            eurPaid: String(movement.sourceAmount),
+            targetCurrency: String(movement.targetCurrency),
+            beneficiaryPaidAmount: String(movement.targetAmount),
+            usdPaid: movement.targetCurrency === "USD" ? String(movement.targetAmount) : null,
+            rateUsdPerEur: String(movement.rate),
+            historicalUsdBasis: String(movement.sourceBookUsd),
+            fxGainUsd: String(movement.fxGainUsd),
+            beneficiaryKind: movement.targetKind,
+            beneficiaryId: movement.targetId,
+            narration: movement.narration,
+            createdBy: movement.createdBy,
+          },
+        },
+        reason: { new: "fx-agent-payment-cancel" },
+      },
     },
-  }, tx);
+    tx
+  );
 
   // Retire the posted voucher instead of hard-deleting GL entries. Remove the
   // wallet link first because the generic retirement service rightly refuses
@@ -121,7 +130,10 @@ export async function cancelFxAgentSettlementVoucherTx({
   `);
   if (removed.rows.length !== 1) throw new Error("Could not detach FX payment from native EUR wallet");
   const retired = await retireVouchersTx(tx, {
-    companyId, voucherIds: [voucherId], reason: "fx-agent-payment-cancel", actor,
+    companyId,
+    voucherIds: [voucherId],
+    reason: "fx-agent-payment-cancel",
+    actor,
     metadata: { fxWalletId: walletId, fxWalletOperationId: Number(movement.id) },
   });
   if (retired.length !== 1 || retired[0].alreadyDeleted) {
@@ -129,7 +141,7 @@ export async function cancelFxAgentSettlementVoucherTx({
   }
 
   await removeFactoryDaybookMirrorTx({ tx, companyId, voucherId });
-  const wallet = (await loadFxAgentWallets(companyId, undefined, tx)).find(w => w.id === walletId);
+  const wallet = (await loadFxAgentWallets(companyId, undefined, tx)).find((w) => w.id === walletId);
   if (!wallet) throw new Error("FX wallet no longer belongs to this account");
   const snapshot = await getFxAgentWalletSnapshot(wallet, asOfDate, tx);
   if (!snapshot.synchronized) {

@@ -8,6 +8,7 @@ import {
   netPositionVoucherEntryKnown,
 } from "./netPositionAsOf";
 import { FACTORY_WALLET_REVALUATION_SOURCE, type WalletRevaluationRecord } from "./factoryFxWalletRevaluationPlan";
+import { FACTORY_FX_CUTOFF_MISMATCH } from "./factoryFxWalletRevaluationMessages";
 
 /**
  * Only a recognized source-owned journal with a native-zero EUR target
@@ -20,7 +21,7 @@ export async function loadFactoryWalletRevaluations(
   asOf: string,
   knownAt?: FactoryNetPositionAsOf
 ): Promise<WalletRevaluationRecord[]> {
-  if (knownAt?.isHistorical && knownAt.asOf !== asOf) throw new Error("FX revaluation cutoff mismatch");
+  if (knownAt?.isHistorical && knownAt.asOf !== asOf) throw new Error(FACTORY_FX_CUTOFF_MISMATCH);
   const bookedOn = sql`COALESCE(v.effective_date, v.voucher_date)`;
   const result = await executor.execute(sql`
     SELECT v.id AS "voucherId", ${bookedOn}::text AS date,

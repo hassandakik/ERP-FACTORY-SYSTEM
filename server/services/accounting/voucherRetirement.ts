@@ -50,6 +50,7 @@ export {
   type RetiredVoucher,
   type RetirementPgClient,
 } from "./voucherRetirementHelpers";
+import { FACTORY_WALLET_REVALUATION_RATE_WORKFLOW_ONLY } from "./automaticFxVoucherGuard";
 
 export const RETIRED_VOUCHER_NUMBER_MARK = "~DEL";
 export const RETIRED_POSTING_IDENTITY_MARK = "#retired:";
@@ -90,8 +91,11 @@ export async function retireVouchersTx(
   // here would remove customer debt without updating its signed trip posting.
   for (const voucher of found) {
     const fxSource = await factoryWalletRevaluationSourceIdTx(tx, companyId, voucher.id);
-    if ((fxSource || options.factoryWalletRevaluationSourceId) && fxSource !== options.factoryWalletRevaluationSourceId) {
-      throw new Error("Factory wallet revaluation journals can only be replaced by their rate workflow");
+    if (
+      (fxSource || options.factoryWalletRevaluationSourceId) &&
+      fxSource !== options.factoryWalletRevaluationSourceId
+    ) {
+      throw new Error(FACTORY_WALLET_REVALUATION_RATE_WORKFLOW_ONLY);
     }
     if (await isDispatchFinancialVoucherTx(tx, companyId, voucher.id)) {
       throw new Error("DISPATCH_TRIP_VOUCHER_LOCKED: Reverse the financial trip from Dispatch Management instead");
@@ -254,7 +258,7 @@ export async function retireVouchersWithClient(
       WHERE voucher_id = ANY($1::int[]) AND source_type = 'factory-fx-wallet-revaluation' LIMIT 1`,
     [ids]
   );
-  if (fxOwned.rows.length) throw new Error("Factory wallet revaluation journals can only be replaced by their rate workflow");
+  if (fxOwned.rows.length) throw new Error(FACTORY_WALLET_REVALUATION_RATE_WORKFLOW_ONLY);
   const retired: number[] = [];
   for (const voucher of found.rows) {
     if (voucher.deleted_at && isRetiredVoucherNumber(voucher.voucher_number)) continue;
