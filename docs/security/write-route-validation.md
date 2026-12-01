@@ -63,7 +63,7 @@ Every write route is validated; there is no baseline or allowance.
   when any unique write route (method + path) has no `validateRequest` in its
   chain. It runs in the Repository Audits job of `ci.yml`, which runs on every
   pull request and is part of the required `Check / Build / Lint / Test`
-  status. `--list` prints any offending route; `config/write-validation-tiers.json`
+  status. `--list` prints any offending route; `scripts/write-validation-tiers.json`
   only groups the report by risk area.
 - `config/route-manifest.json` is checked against the live app by
   `tests/route-manifest.test.ts`, so a new route cannot be hidden from the

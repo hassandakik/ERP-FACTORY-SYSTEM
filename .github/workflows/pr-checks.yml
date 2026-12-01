@@ -1044,7 +1044,7 @@ jobs:
           run_smoke scripts/verify-factory-blue-theme-auth-browser.mjs
           # Automated axe-core WCAG 2.x A/AA scan (incl. colour contrast) of the login
           # page and each workspace, light/dark, phone/desktop, plus one RTL pass.
-          # New violations fail; config/axe-browser-baseline.json may only shrink.
+          # Zero rule: any violation fails (no baseline).
           run_smoke scripts/verify-axe-browser-scan.mjs
 
           # PR gate: selected critical routes + fold/unfold transition. The full

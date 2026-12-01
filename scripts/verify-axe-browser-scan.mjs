@@ -12,9 +12,8 @@
  *     Partner), in light and dark, at phone and desktop sizes;
  *   - one RTL (Arabic) pass of the login page and the first route of each workspace.
  *
- * Every WCAG 2.0/2.1/2.2 A and AA rule runs. A violation fails the run unless it is
- * recorded in config/axe-browser-baseline.json, a ratchet that may only shrink:
- * an entry that no longer reproduces is reported as stale so it can be deleted.
+ * Every WCAG 2.0/2.1/2.2 A and AA rule runs, and any violation fails the run. This
+ * is a zero rule: the scan reached zero known violations, so it keeps no baseline.
  *
  * Usage (against a running build with the disposable Phase 9 browser fixture):
  *
@@ -28,8 +27,6 @@
  *   ERP_AXE_THEMES        Comma-separated themes (light, dark)
  *   ERP_AXE_SKIP_RTL      1 skips the Arabic pass
  *   ERP_AXE_OUTPUT_DIR    Report directory (default artifacts/ux-regression-browser/axe)
- *   ERP_AXE_BASELINE      Baseline file (default config/axe-browser-baseline.json)
- *   ERP_AXE_WRITE_BASELINE 1 rewrites the baseline from this run (review the diff!)
  *   ERP_AXE_CHROME_PATH   Chrome/Chromium executable (default: Puppeteer's browser)
  *   ERP_SMOKE_REQUIRE_AUTHENTICATED 1 fails instead of skipping when no credentials are set
  */
@@ -50,8 +47,6 @@ const PASSWORD = process.env.ERP_SMOKE_PASSWORD || "";
 const REQUIRE_AUTHENTICATED = process.env.ERP_SMOKE_REQUIRE_AUTHENTICATED === "1";
 const TIMEOUT_MS = Number(process.env.ERP_SMOKE_TIMEOUT_MS || 45_000);
 const OUTPUT_DIR = path.resolve(process.env.ERP_AXE_OUTPUT_DIR || "artifacts/ux-regression-browser/axe");
-const BASELINE_PATH = path.resolve(process.env.ERP_AXE_BASELINE || "config/axe-browser-baseline.json");
-const WRITE_BASELINE = process.env.ERP_AXE_WRITE_BASELINE === "1";
 const SKIP_RTL = process.env.ERP_AXE_SKIP_RTL === "1";
 const CHROME_PATH = process.env.ERP_AXE_CHROME_PATH || undefined;
 
@@ -117,7 +112,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * A stable identity for one violating element: rule + route + a selector with
  * volatile parts (React ids, nth-child counters on data rows) removed. Theme and
- * viewport are deliberately not part of it, so one baseline entry covers a defect
+ * viewport are deliberately not part of it, so one fingerprint covers a defect
  * wherever it shows.
  */
 export function fingerprint(ruleId, route, target) {
@@ -274,18 +269,7 @@ async function openRoute(page, route) {
   }
 }
 
-async function readBaseline() {
-  try {
-    const parsed = JSON.parse(await fs.readFile(BASELINE_PATH, "utf8"));
-    return new Set(Array.isArray(parsed.violations) ? parsed.violations : []);
-  } catch (error) {
-    if (error && error.code === "ENOENT") return new Set();
-    throw error;
-  }
-}
-
 async function main() {
-  const baseline = await readBaseline();
   const cases = [];
   const errors = [];
   const seen = new Map(); // fingerprint -> first example
@@ -398,8 +382,6 @@ async function main() {
   }
 
   const found = [...seen.keys()].sort();
-  const newViolations = found.filter((key) => !baseline.has(key));
-  const stale = [...baseline].filter((key) => !seen.has(key)).sort();
 
   await fs.mkdir(OUTPUT_DIR, { recursive: true });
   const report = {
@@ -408,45 +390,27 @@ async function main() {
     tags: AXE_TAGS,
     cases,
     errors,
-    violations: found.map((key) => ({ fingerprint: key, baselined: baseline.has(key), ...seen.get(key) })),
-    staleBaselineEntries: stale,
+    violations: found.map((key) => ({ fingerprint: key, ...seen.get(key) })),
   };
   await fs.writeFile(path.join(OUTPUT_DIR, "axe-report.json"), `${JSON.stringify(report, null, 2)}\n`);
 
-  if (WRITE_BASELINE) {
-    await fs.writeFile(
-      BASELINE_PATH,
-      `${JSON.stringify(
-        {
-          description:
-            "Known axe-core violations in the real-browser scan (scripts/verify-axe-browser-scan.mjs). Ratchet: entries may only be removed. Each entry is 'rule | route | selector'.",
-          violations: found,
-        },
-        null,
-        2
-      )}\n`
-    );
-    console.log(`Baseline written with ${found.length} entr${found.length === 1 ? "y" : "ies"}: ${BASELINE_PATH}`);
-  }
+  console.log(`\nScanned ${cases.length} page states; ${found.length} distinct violation(s).`);
 
-  console.log(`\nScanned ${cases.length} page states; ${found.length} distinct violation(s), ${newViolations.length} not in the baseline.`);
-
-  for (const key of newViolations) {
+  for (const key of found) {
     const example = seen.get(key);
     console.error(
       `\nFAIL [${example.impact}] ${example.rule}: ${example.help}\n  ${example.helpUrl}\n  seen in: ${example.case}\n  element: ${example.html}\n  ${String(example.failureSummary || "").replace(/\n/g, "\n  ")}\n  fingerprint: ${key}`
     );
   }
-  for (const key of stale) console.warn(`STALE baseline entry (no longer reproduces; delete it): ${key}`);
   for (const error of errors) console.error(`ERROR ${error}`);
 
   if (cases.length === 0) {
     console.error("FAIL: no page state was scanned.");
     process.exitCode = 1;
-  } else if (errors.length || (newViolations.length && !WRITE_BASELINE)) {
+  } else if (errors.length || found.length) {
     process.exitCode = 1;
   } else {
-    console.log("PASS: no accessibility violations outside the baseline.");
+    console.log("PASS: no accessibility violations.");
   }
 }
 

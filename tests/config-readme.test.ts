@@ -62,6 +62,16 @@ describe("config/README.md", () => {
     }
   });
 
+  it("keeps config/ under ten files", () => {
+    // Ratchet: lower this when a file leaves config/, never raise it. A new
+    // file goes into ratchets.json as a section or beside its only reader.
+    const MAX_CONFIG_FILES = 9;
+    const onDisk = fs.readdirSync(configDir).filter((name) => name !== "README.md");
+    expect(onDisk.length, `config/ holds ${onDisk.length} files: ${onDisk.join(", ")}`).toBeLessThanOrEqual(
+      MAX_CONFIG_FILES
+    );
+  });
+
   it("lists every section of config/ratchets.json with a removal condition", () => {
     const actual = ratchetSections().sort();
     expect(sections.map((row) => row.name).sort()).toEqual(actual);
