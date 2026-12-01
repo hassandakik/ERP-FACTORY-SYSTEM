@@ -12,6 +12,7 @@ import {
 const describePostgres = process.env.DATABASE_URL ? describe : describe.skip;
 
 let companyId: number;
+let ownCompanyId: number | null = null;
 const keys: string[] = [];
 
 function testKey(label: string): string {
@@ -37,13 +38,19 @@ describePostgres("durable financial operation PostgreSQL boundary", () => {
     const result = await db.execute(sql`SELECT id FROM companies ORDER BY id LIMIT 1`);
     companyId = Number((result.rows[0] as { id?: number } | undefined)?.id);
     if (!Number.isInteger(companyId) || companyId <= 0) {
-      throw new Error("The PostgreSQL test database needs at least one company");
+      // A fresh shard database may not hold a company yet: bring its own.
+      const code = `DFO${Date.now().toString(36)}`.toUpperCase().slice(0, 18);
+      const created = await db.execute(
+        sql`INSERT INTO companies (code, name, company_type) VALUES (${code}, ${code}, 'factory') RETURNING id`
+      );
+      companyId = ownCompanyId = Number((created.rows[0] as { id: number }).id);
     }
     await cleanup();
   });
 
   afterAll(async () => {
     await cleanup();
+    if (ownCompanyId) await db.execute(sql`DELETE FROM companies WHERE id = ${ownCompanyId}`);
   });
 
   it("serializes concurrent identical transactions and commits one result", async () => {
