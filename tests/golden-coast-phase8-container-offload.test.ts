@@ -157,7 +157,10 @@ describe("Golden Coast Phase 8 container funding and offload", () => {
     expect(conflict.body.code).toMatch(/IDEMPOTENCY_CONFLICT$/);
 
     const offloadBody = (overrides: Record<string, unknown> = {}) => ({
-      clientRequestId: `${TEST_PREFIX}-offload-${JSON.stringify(overrides).length}`,
+      // The key names every override (not just their length), so two refusals with
+      // different payloads can never share an idempotency key, whatever ids the
+      // database has handed out.
+      clientRequestId: `${TEST_PREFIX}-offload${JSON.stringify(overrides).replace(/\W+/g, "-")}`,
       containerId,
       locationId: fixture.ctx.locationId,
       offloadDate: GOLDEN_COAST_PHASE5_SALE_DATE,
