@@ -41,13 +41,11 @@ beforeAll(async () => {
   await pool.query(`UPDATE locations SET supplier_partner_payable_deduction_per_qty = '0' WHERE id = $1`, [
     fixture.ctx.locationId,
   ]);
-  const setup = await fixture.agent
-    .post(`/api/sp/setup/golden-coast?targetCompanyId=${fixture.hadiCompanyId}`)
-    .send({
-      confirmation: "CHANGE SP SETUP",
-      reason: "Provision Golden Coast",
-      idempotencyKey: `${TEST_PREFIX}-setup`,
-    });
+  const setup = await fixture.agent.post(`/api/sp/setup/golden-coast?targetCompanyId=${fixture.hadiCompanyId}`).send({
+    confirmation: "CHANGE SP SETUP",
+    reason: "Provision Golden Coast",
+    idempotencyKey: `${TEST_PREFIX}-setup`,
+  });
   expect(setup.status, setup.text).toBe(200);
   await clearLots(fixture.ctx.companyId);
   await seedCutoverLot({
