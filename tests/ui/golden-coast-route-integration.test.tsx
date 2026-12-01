@@ -93,4 +93,12 @@ describe("Golden Coast route and navigation wiring", () => {
       unmount();
     }
   });
+
+  it("normalises the historical global Settings aliases for a Properties company", () => {
+    const decide = (currentLocation: string) =>
+      resolveAuthenticatedAppRoute({ ...guardInput, currentLocation, companyType: "properties", userRole: "Admin" })
+        .decision;
+    expect(decide("/my-settings")).toEqual({ kind: "redirect", to: "/properties/my-settings" });
+    expect(decide("/balance-repair")).toEqual({ kind: "redirect", to: "/properties/balance-repair" });
+  });
 });

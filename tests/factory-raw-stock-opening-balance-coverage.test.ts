@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { invalidateCutoverLockCache } from "../server/routes/sp/spMigrationCutoverState";
 
@@ -171,8 +172,16 @@ describe("POST /api/factory/raw-stock/:id/assign-to-bales valid request", () => 
       const ob = await openingBalance(w, { supplierRate: "0.500000", directUsd: "9" });
       const b1 = await bale(w, "10");
       const b2 = await bale(w, "30");
-      const res = await assign(w, ob.rawStockId, [b2, b1]);
+      let res: Awaited<ReturnType<typeof assign>> | undefined;
+      const issued = await recordWorldQueries(w.client, async () => {
+        res = await assign(w, ob.rawStockId, [b2, b1]);
+      });
+      if (!res) throw new Error("assignment did not complete");
       expect(res.status, JSON.stringify(res.body)).toBe(200);
+      // It serialises with Historical Replay (advisory keys 9003/9004) and row-locks the raw stock.
+      expect(issued.some((sql) => sql.includes("pg_advisory_xact_lock(9003"))).toBe(true);
+      expect(issued.some((sql) => sql.includes("pg_advisory_xact_lock(9004"))).toBe(true);
+      expect(issued.some((sql) => /FROM factory_raw_stock .*FOR UPDATE/.test(sql))).toBe(true);
       expect(res.body).toMatchObject({ success: true, totalKg: 40, balesUpdated: 2 });
       const mixBatchId = res.body.mixBatchId;
 
@@ -216,6 +225,11 @@ describe("POST /api/factory/raw-stock/:id/assign-to-bales valid request", () => 
         supplierId: ob.supplierId,
         supplierRateChanged: false,
       });
+      const [supplier] = await w.q(
+        `SELECT current_raw_material_cost_per_kg_usd::float AS rate FROM factory_suppliers WHERE id = $1`,
+        [ob.supplierId]
+      );
+      expect(supplier.rate).toBe(0.5);
 
       // The bales are linked now: a second assignment is refused and changes nothing.
       const again = await assign(w, ob.rawStockId, [b1]);
