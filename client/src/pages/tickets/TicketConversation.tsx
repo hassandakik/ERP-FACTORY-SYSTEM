@@ -3,57 +3,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { readJson, uploadFile, type Conversation, type Detail } from "./TicketConversationApi";
+import { TicketAttachmentList, TicketCaseHistory, TicketCommentList } from "./TicketConversationPanels";
 
-type Ticket = {
-  id: number;
-  ticketNumber: string;
-  title: string;
-  description: string;
-  status: string;
-  priority: string;
-  assignedTo: string;
-  createdBy: string;
-};
-type Detail = {
-  ticket: Ticket;
-  records: { id: number; recordType: string; displayReference: string }[];
-  capabilities: { seen: boolean; start: boolean; finalize: boolean; reopen: boolean };
-};
-type Comment = { id: number; authorId: string; body: string; createdAt: string };
-type Attachment = {
-  id: number;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  createdAt: string;
-  uploadedBy: string;
-};
-type TicketEvent = { id: number; actorId: string; eventType: string; reason: string | null; createdAt: string };
-type Conversation = { comments: Comment[]; attachments: Attachment[]; events: TicketEvent[] };
-
-async function readJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: "include", cache: "no-store" });
-  if (!res.ok)
-    throw new Error(
-      res.status === 403 || res.status === 404 ? "You cannot access this ticket." : "Could not load ticket."
-    );
-  return res.json() as Promise<T>;
-}
-async function uploadFile(ticketId: number, file: File) {
-  if (file.size > 5 * 1024 * 1024 || file.size === 0) throw new Error("File must be between 1 byte and 5 MB.");
-  const data = new FormData();
-  data.append("file", file, file.name);
-  // The application's global API fetch wrapper supplies X-CSRF-Token for multipart writes.
-  const response = await fetch(`/api/tickets/${ticketId}/attachments`, {
-    method: "POST",
-    body: data,
-    credentials: "include",
-  });
-  if (!response.ok) {
-    const info = await response.json().catch(() => ({ message: "Upload failed" }));
-    throw new Error(info.message || "Upload failed");
-  }
-}
 export async function uploadInitialTicketEvidence(ticketId: number, file: File) {
   await uploadFile(ticketId, file);
 }
@@ -294,61 +246,16 @@ export default function TicketConversation({
                 Loading evidence...
               </p>
             )}
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {conversation.data?.attachments.map((a) => (
-                <div key={a.id} className="min-w-0 rounded-lg border p-3">
-                  {a.mimeType.startsWith("image/") && (
-                    <img
-                      src={`/api/tickets/${ticketId}/attachments/${a.id}`}
-                      alt={a.fileName}
-                      loading="lazy"
-                      className="mb-2 max-h-48 w-full rounded object-contain"
-                    />
-                  )}
-                  <a
-                    href={`/api/tickets/${ticketId}/attachments/${a.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="break-all text-sm underline"
-                  >
-                    {a.fileName}
-                  </a>
-                  <p className="text-xs text-muted-foreground">
-                    {(a.sizeBytes / 1024).toFixed(0)} KB · {userNames.get(a.uploadedBy) ?? "Employee"}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <TicketAttachmentList
+              ticketId={ticketId}
+              attachments={conversation.data?.attachments}
+              userNames={userNames}
+            />
           </div>
-          <div className="rounded-xl border bg-card p-4 sm:p-6">
-            <h3 className="font-semibold">Case history</h3>
-            <ol className="mt-3 space-y-2 text-sm">
-              {conversation.data?.events.map((event) => (
-                <li key={event.id} className="rounded-md border-l-2 pl-3">
-                  <span className="font-medium">{event.eventType.replaceAll("_", " ")}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    {userNames.get(event.actorId) ?? "Employee"} · {new Date(event.createdAt).toLocaleString()}
-                  </span>
-                  {event.reason && <p className="mt-1 whitespace-pre-wrap break-words text-xs">{event.reason}</p>}
-                </li>
-              ))}
-            </ol>
-          </div>
+          <TicketCaseHistory events={conversation.data?.events} userNames={userNames} />
           <div className="rounded-xl border bg-card p-4 sm:p-6">
             <h3 className="font-semibold">Case conversation</h3>
-            <div className="mt-3 space-y-3">
-              {conversation.data?.comments.map((c) => (
-                <div key={c.id} className="rounded-lg bg-muted/50 p-3">
-                  <p className="text-xs text-muted-foreground">
-                    {userNames.get(c.authorId) ?? "Employee"} · {new Date(c.createdAt).toLocaleString()}
-                  </p>
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.body}</p>
-                </div>
-              ))}
-              {conversation.data?.comments.length === 0 && (
-                <p className="text-sm text-muted-foreground">No comments yet.</p>
-              )}
-            </div>
+            <TicketCommentList comments={conversation.data?.comments} userNames={userNames} />
             <form onSubmit={submitComment} className="mt-4 space-y-2">
               <label htmlFor="ticket-comment" className="block text-sm font-medium">
                 Add a comment or correction update
