@@ -214,7 +214,7 @@ if want browser; then
     FACTORY=(ERP_FACTORY_MOBILE_CREATE_SEEDS=1 ERP_FACTORY_MOBILE_REQUIRE_SEEDS=1 ERP_FACTORY_MOBILE_STRICT_TABLES=1)
     DUO=(ERP_DUO_LANGUAGES=en ERP_DUO_VIEWPORTS=duo-cover,duo-inner ERP_DUO_TRANSITIONS=1)
     smoke phase9-language-browser scripts/run-language-browser-smoke.mjs
-    for w in phase1 wave2 wave3 wave4; do smoke "mobile-$w-browser" "scripts/verify-mobile-responsive-$w-browser.mjs"; done
+    for w in foundation factory erp regression; do smoke "mobile-$w-browser" "scripts/verify-mobile-responsive-$w-browser.mjs"; done
     smoke factory-mobile-browser scripts/verify-factory-mobile-browser.mjs "${FACTORY[@]}"
     smoke factory-blue-theme-auth-browser scripts/verify-factory-blue-theme-auth-browser.mjs "${FACTORY[@]}"
     smoke iphone-duo-developer scripts/verify-iphone-duo-browser.mjs "${FACTORY[@]}" "${DUO[@]}" \

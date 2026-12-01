@@ -19,7 +19,7 @@ import {
   teardownGoldenCoastPhase5Fixture,
   voucherEntriesFor,
   type GoldenCoastPhase5Fixture,
-} from "./helpers/goldenCoastPhase5Fixture";
+} from "./helpers/goldenCoastFixture";
 
 const TEST_PREFIX = "gcphase11close";
 const CLOSE = "/api/sp/golden-coast/phase11/profit-splits/monthly-close";

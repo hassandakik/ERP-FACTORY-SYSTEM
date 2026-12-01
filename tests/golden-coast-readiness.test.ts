@@ -5,7 +5,7 @@
  * each company's own active Cash/Bank accounts, HADI must be authorized by the
  * tenant boundary, outstanding collections count only Phase 7 collections, and
  * the probe writes nothing. The retired POST and Phase 16 remittance are
- * covered by tests/golden-coast-phase16-hadi-settlement.test.ts.
+ * covered by tests/golden-coast-hadi-settlement.test.ts.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
@@ -18,7 +18,7 @@ import {
   setupGoldenCoastPhase5Fixture,
   teardownGoldenCoastPhase5Fixture,
   type GoldenCoastPhase5Fixture,
-} from "./helpers/goldenCoastPhase5Fixture";
+} from "./helpers/goldenCoastFixture";
 
 const TEST_PREFIX = "gcphase7ready";
 const URL = "/api/sp/golden-coast/phase7/sales-cash-transfer/readiness";
