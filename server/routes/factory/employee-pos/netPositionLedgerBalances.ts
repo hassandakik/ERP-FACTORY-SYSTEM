@@ -1,11 +1,5 @@
 // Extracted from ./employeeNetPositionRoutes.ts: dated FX rates and ledger balances for the Factory Net Position.
-import {
-  netPositionRecordedThrough,
-  netPositionKnownTransactionThrough,
-  netPositionVoucherEntryKnown,
-} from "../../../services/factory/netPositionAsOf";
 import { db } from "../../../db";
-import { sql, eq, and, inArray, isNull } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { loadFactoryWalletRevaluations } from "../../../services/factory/factoryFxWalletRevaluationEvidence";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
@@ -19,7 +13,11 @@ import {
   buildFxWalletReportLedgerBases,
   reconcileFxWalletReport,
 } from "../../../services/factory/fxAgentNetPositionBasis";
-import { customers, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
+import {
+  loadFactoryLedgerAccounts,
+  loadFactoryVoucherEntries,
+  loadNetPositionCustomers,
+} from "./netPositionLedgerBalancesQueries";
 import { loadHeldChargeSnapshot } from "../customers-core/heldUnfinalizedCustomerCharges";
 import type Decimal from "decimal.js";
 import { ledgerCarriesStock } from "../../../services/accounting/perpetualInventory/reportBasis";
@@ -48,20 +46,7 @@ export async function loadNetPositionLedgerBalances({
   round2: (n: number) => number;
 }) {
   // ── 2. ERP ledger account balances for the factory company ──────────
-  const factoryAccounts = await db
-    .select()
-    .from(ledgerAccounts)
-    .where(
-      and(
-        eq(ledgerAccounts.companyId, companyId),
-        asOfContext.isHistorical
-          ? sql`(${ledgerAccounts.deletedAt} IS NULL OR NOT ${netPositionRecordedThrough(sql`${ledgerAccounts.deletedAt}`, asOfContext, "utc-naive-timestamp")})`
-          : isNull(ledgerAccounts.deletedAt),
-        asOfContext.isHistorical
-          ? netPositionRecordedThrough(sql`${ledgerAccounts.createdAt}`, asOfContext, "utc-naive-timestamp")
-          : sql`TRUE`
-      )
-    );
+  const factoryAccounts = await loadFactoryLedgerAccounts(companyId, asOfContext);
 
   // Ledger lines on legacy EMP-<code> accounts also mutate the employee
   // cached balance. For historic snapshots their voucher movement belongs
@@ -79,46 +64,7 @@ export async function loadNetPositionLedgerBalances({
     e.ledgerAccountId != null &&
     legacyEmployeeLedgerIds.has(e.ledgerAccountId);
 
-  const factoryVouchers = await db
-    .select({ id: vouchers.id })
-    .from(vouchers)
-    .where(
-      and(
-        eq(vouchers.companyId, companyId),
-        eq(vouchers.optional, false),
-        asOfContext.isHistorical
-          ? sql`(${vouchers.deletedAt} IS NULL OR NOT ${netPositionRecordedThrough(sql`${vouchers.deletedAt}`, asOfContext, "utc-naive-timestamp")})`
-          : isNull(vouchers.deletedAt),
-        asOfContext.isHistorical
-          ? netPositionKnownTransactionThrough(
-              sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`,
-              sql`${vouchers.createdAt}`,
-              asOfContext,
-              "utc-naive-timestamp"
-            )
-          : sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${asOf}`
-      )
-    );
-
-  const fVoucherIds = factoryVouchers.map((v) => v.id);
-  const factoryEntries =
-    fVoucherIds.length > 0
-      ? await db
-          .select()
-          .from(voucherEntries)
-          .where(
-            and(
-              inArray(voucherEntries.voucherId, fVoucherIds),
-              asOfContext.isHistorical
-                ? netPositionVoucherEntryKnown(
-                    sql`${voucherEntries.createdAt}`,
-                    sql`${voucherEntries.voucherId}`,
-                    asOfContext
-                  )
-                : sql`TRUE`
-            )
-          )
-      : [];
+  const factoryEntries = await loadFactoryVoucherEntries(companyId, asOfContext, asOf);
 
   const exactBalances = new Map<number, { debit: Decimal; credit: Decimal }>();
   for (const e of factoryEntries) {
@@ -158,20 +104,7 @@ export async function loadNetPositionLedgerBalances({
   // To avoid counting a linked account twice we:
   //   a) exclude customer-owned ledger accounts from the ledger classification, and
   //   b) compute every customer's balance via the same formula as the Customers page.
-  const allCustomersForNP = await db
-    .select()
-    .from(customers)
-    .where(
-      and(
-        eq(customers.companyId, companyId),
-        asOfContext.isHistorical
-          ? sql`(${customers.deletedAt} IS NULL OR NOT ${netPositionRecordedThrough(sql`${customers.deletedAt}`, asOfContext, "utc-naive-timestamp")})`
-          : isNull(customers.deletedAt),
-        asOfContext.isHistorical
-          ? netPositionRecordedThrough(sql`${customers.createdAt}`, asOfContext, "utc-naive-timestamp")
-          : sql`TRUE`
-      )
-    );
+  const allCustomersForNP = await loadNetPositionCustomers(companyId, asOfContext);
 
   // The previous code hid pre-finalization customer debits in the statement
   // while keeping them on Parties AND in the net-position account totals.
