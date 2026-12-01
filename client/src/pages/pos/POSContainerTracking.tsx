@@ -2,6 +2,7 @@ import { CheckCircle2, FileClock, MapPin, PackageSearch, Snowflake, Truck } from
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import "@/styles/palette/pos.css";
 import "@/styles/pos-container-premium.css";
 import { COLUMN_DEFS, supplierLabel, type PosContainerRow, type PosUserContext } from "./usePOSContainerTrackingState";
 import { daysSincePortDeparture } from "./portDeparture";
