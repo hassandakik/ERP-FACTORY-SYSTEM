@@ -1,78 +1,68 @@
+/**
+ * The shared interface dictionary translates the reviewed POS, Properties,
+ * Supplier Partner, settings, ERP and Factory labels into Arabic and French,
+ * and every reviewed entry carries both. Which attributes the runtime translator
+ * touches and which business values it leaves alone is exercised in
+ * tests/ui/application-interface-translator-runtime.test.ts.
+ */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
+import {
+  sharedInterfaceTranslations,
+  translateSharedInterfaceText,
+} from "../client/src/i18n/sharedInterfaceTranslations";
 
-const root = process.cwd();
-const read = (path: string) => readFileSync(resolve(root, path), "utf8");
+const SURFACES: Record<string, string[]> = {
+  "POS, properties, supplier partner and settings": [
+    "Point of Sale",
+    "Checkout",
+    "Properties",
+    "Rent Payments",
+    "Supplier Partner",
+    "User Management",
+    "Permissions",
+    "POS Settings",
+  ],
+  "ERP inventory, tracking, containers and sales": [
+    "Location Inventory",
+    "Stock Movements",
+    "Transfer Orders",
+    "Container Tracking",
+    "Containers on the Way",
+    "Sales Orders",
+    "Purchase Orders",
+    "Customers",
+    "Suppliers",
+  ],
+  "remaining Factory vocabulary": [
+    "Raw Stock",
+    "Mix Batches",
+    "Bale Products",
+    "Offloading",
+    "Customer Proformas",
+    "Sheets & Sacks",
+    "Workers",
+    "Recalculate",
+  ],
+};
 
 describe("translation phases 12, 9 and 11", () => {
-  const dictionary = read("client/src/i18n/sharedInterfaceTranslations.ts");
-  const bridge = readModuleFamily(resolve(root, "client/src/components/ApplicationInterfaceTranslator.tsx"));
-
-  it("covers POS, properties, supplier partner and settings surfaces", () => {
-    for (const label of [
-      "Point of Sale",
-      "Checkout",
-      "Properties",
-      "Rent Payments",
-      "Supplier Partner",
-      "User Management",
-      "Permissions",
-      "POS Settings",
-    ]) {
-      expect(dictionary).toContain(`en: \"${label}\"`);
-    }
-  });
-
-  it("covers ERP inventory, tracking, containers and sales surfaces", () => {
-    for (const label of [
-      "Location Inventory",
-      "Stock Movements",
-      "Transfer Orders",
-      "Container Tracking",
-      "Containers on the Way",
-      "Sales Orders",
-      "Purchase Orders",
-      "Customers",
-      "Suppliers",
-    ]) {
-      expect(dictionary).toContain(`en: \"${label}\"`);
-    }
-  });
-
-  it("covers remaining Factory surface vocabulary", () => {
-    for (const label of [
-      "Raw Stock",
-      "Mix Batches",
-      "Bale Products",
-      "Offloading",
-      "Customer Proformas",
-      "Sheets & Sacks",
-      "Workers",
-      "Recalculate",
-    ]) {
-      expect(dictionary).toContain(`en: \"${label}\"`);
-    }
-  });
-
-  it("translates interface attributes but protects stored business values", () => {
-    expect(bridge).toContain('"aria-label", "title", "placeholder"');
-    expect(bridge).toContain('"[data-business-value]"');
-    expect(bridge).toContain('"[data-stock-name]"');
-    expect(bridge).toContain('"[data-stock-group]"');
-    expect(bridge).toContain('"[data-article-code]"');
-    expect(bridge).toContain('"[data-account-code]"');
-    expect(bridge).toContain('"[data-container-number]"');
-    expect(bridge).toContain('"[data-voucher-number]"');
-  });
+  for (const [surface, labels] of Object.entries(SURFACES)) {
+    it(`translates ${surface} labels into Arabic and French`, () => {
+      for (const label of labels) {
+        for (const language of ["ar", "fr"] as const) {
+          const translated = translateSharedInterfaceText(label, language);
+          expect(translated, `${label} (${language})`).toBeTruthy();
+          expect(translated, `${label} (${language})`).not.toBe(label);
+        }
+      }
+    });
+  }
 
   it("contains Arabic and French translations for every reviewed entry", () => {
-    const entries = dictionary.match(/\{ en: .*? ar: .*? fr: .*? \}/g) ?? [];
-    expect(entries.length).toBeGreaterThan(140);
-    for (const entry of entries) {
-      expect(entry).toMatch(/ar: \".+\"/);
-      expect(entry).toMatch(/fr: \".+\"/);
+    expect(sharedInterfaceTranslations.length).toBeGreaterThan(140);
+    for (const entry of sharedInterfaceTranslations) {
+      expect(entry.ar?.trim(), entry.en).toBeTruthy();
+      expect(entry.fr?.trim(), entry.en).toBeTruthy();
     }
   });
 });
