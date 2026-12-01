@@ -101,68 +101,87 @@ function staticClosureBytes(start: BudgetChunk, byFileName: Map<string, BudgetCh
   return total;
 }
 
+interface BudgetLimits {
+  defaultChunkBudgetKb: number;
+  oversizeChunkBudgetsKb: Readonly<Record<string, number>>;
+  staticGraphBudgetsKb: Readonly<Record<string, number>>;
+}
+
+function checkChunk(chunk: BudgetChunk, limits: BudgetLimits, violations: string[]): BudgetReport["chunks"][number] {
+  const isException = chunk.name in limits.oversizeChunkBudgetsKb;
+  const budgetKb = isException ? limits.oversizeChunkBudgetsKb[chunk.name] : limits.defaultChunkBudgetKb;
+  const kb = toKb(chunk.bytes);
+  if (kb > budgetKb) {
+    const suffix = isException ? ` (named exception "${chunk.name}")` : "";
+    violations.push(`chunk ${chunk.fileName} is ${kb} kB, over its ${budgetKb} kB budget${suffix}`);
+  }
+  return { fileName: chunk.fileName, name: chunk.name, kb, budgetKb };
+}
+
+/**
+ * A budget key that matches nothing is stale: the chunk or shell was renamed
+ * (and its replacement is now unbudgeted or at the default) or it went away.
+ * Either way the list should be updated.
+ */
+function checkUnusedKeys(budgets: Readonly<Record<string, number>>, seen: Set<string>, describe: (key: string) => string, violations: string[]): void {
+  for (const key of Object.keys(budgets)) {
+    if (!seen.has(key)) violations.push(describe(key));
+  }
+}
+
+function staticGraphLabels(chunk: BudgetChunk): string[] {
+  const labels = chunk.isEntry ? [`entry:${chunk.name}`] : [];
+  const moduleIds = chunk.moduleIds.map((id) => id.replaceAll("\\", "/"));
+  for (const [marker, label] of Object.entries(SHELL_MARKERS)) {
+    if (moduleIds.some((id) => id.includes(marker))) labels.push(label);
+  }
+  return labels;
+}
+
+function checkStaticGraph(
+  label: string,
+  chunk: BudgetChunk,
+  byFileName: Map<string, BudgetChunk>,
+  limits: BudgetLimits,
+  violations: string[],
+): BudgetReport["staticGraphs"][number] {
+  const kb = toKb(staticClosureBytes(chunk, byFileName));
+  const budgetKb = limits.staticGraphBudgetsKb[label] ?? null;
+  if (budgetKb === null) {
+    violations.push(`static graph ${label} (${chunk.fileName}) has no budget; add one`);
+  } else if (kb > budgetKb) {
+    violations.push(`static graph ${label} (${chunk.fileName}) is ${kb} kB, over its ${budgetKb} kB budget`);
+  }
+  return { label, fileName: chunk.fileName, kb, budgetKb };
+}
+
 /** Pure evaluation of a bundle against the budget; exported for tests. */
-export function evaluateBundleBudget(
-  chunks: BudgetChunk[],
-  options: {
-    defaultChunkBudgetKb?: number;
-    oversizeChunkBudgetsKb?: Readonly<Record<string, number>>;
-    staticGraphBudgetsKb?: Readonly<Record<string, number>>;
-  } = {},
-): BudgetReport {
-  const defaultBudget = options.defaultChunkBudgetKb ?? DEFAULT_CHUNK_BUDGET_KB;
-  const oversize = options.oversizeChunkBudgetsKb ?? OVERSIZE_CHUNK_BUDGETS_KB;
-  const graphBudgets = options.staticGraphBudgetsKb ?? STATIC_GRAPH_BUDGETS_KB;
+export function evaluateBundleBudget(chunks: BudgetChunk[], options: Partial<BudgetLimits> = {}): BudgetReport {
+  const limits: BudgetLimits = {
+    defaultChunkBudgetKb: options.defaultChunkBudgetKb ?? DEFAULT_CHUNK_BUDGET_KB,
+    oversizeChunkBudgetsKb: options.oversizeChunkBudgetsKb ?? OVERSIZE_CHUNK_BUDGETS_KB,
+    staticGraphBudgetsKb: options.staticGraphBudgetsKb ?? STATIC_GRAPH_BUDGETS_KB,
+  };
   const violations: string[] = [];
   const byFileName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
 
-  const chunkReport = chunks.map((chunk) => {
-    const budgetKb = oversize[chunk.name] ?? defaultBudget;
-    const kb = toKb(chunk.bytes);
-    if (kb > budgetKb) {
-      violations.push(
-        `chunk ${chunk.fileName} is ${kb} kB, over its ${budgetKb} kB budget` +
-          (chunk.name in oversize ? ` (named exception "${chunk.name}")` : ""),
-      );
-    }
-    return { fileName: chunk.fileName, name: chunk.name, kb, budgetKb };
-  });
+  const chunkReport = chunks.map((chunk) => checkChunk(chunk, limits, violations));
+  checkUnusedKeys(
+    limits.oversizeChunkBudgetsKb,
+    new Set(chunks.map((chunk) => chunk.name)),
+    (name) => `oversize budget "${name}" matches no chunk; remove or rename it`,
+    violations,
+  );
 
-  // An exception that no longer matches any chunk is stale: either the chunk
-  // was renamed (and its replacement is now unbudgeted at the default) or it
-  // shrank away. Either way the list should be updated.
-  const chunkNames = new Set(chunks.map((chunk) => chunk.name));
-  for (const name of Object.keys(oversize)) {
-    if (!chunkNames.has(name)) {
-      violations.push(`oversize budget "${name}" matches no chunk; remove or rename it`);
-    }
-  }
-
-  const staticGraphs: BudgetReport["staticGraphs"] = [];
-  const seenLabels = new Set<string>();
-  for (const chunk of chunks) {
-    const labels: string[] = [];
-    if (chunk.isEntry) labels.push(`entry:${chunk.name}`);
-    for (const [marker, label] of Object.entries(SHELL_MARKERS)) {
-      if (chunk.moduleIds.some((id) => id.replaceAll("\\", "/").includes(marker))) labels.push(label);
-    }
-    for (const label of labels) {
-      seenLabels.add(label);
-      const kb = toKb(staticClosureBytes(chunk, byFileName));
-      const budgetKb = graphBudgets[label] ?? null;
-      if (budgetKb === null) {
-        violations.push(`static graph ${label} (${chunk.fileName}) has no budget; add one`);
-      } else if (kb > budgetKb) {
-        violations.push(`static graph ${label} (${chunk.fileName}) is ${kb} kB, over its ${budgetKb} kB budget`);
-      }
-      staticGraphs.push({ label, fileName: chunk.fileName, kb, budgetKb });
-    }
-  }
-  for (const label of Object.keys(graphBudgets)) {
-    if (!seenLabels.has(label)) {
-      violations.push(`static graph budget "${label}" matches no entry or shell chunk; remove or rename it`);
-    }
-  }
+  const staticGraphs = chunks.flatMap((chunk) =>
+    staticGraphLabels(chunk).map((label) => checkStaticGraph(label, chunk, byFileName, limits, violations)),
+  );
+  checkUnusedKeys(
+    limits.staticGraphBudgetsKb,
+    new Set(staticGraphs.map((graph) => graph.label)),
+    (label) => `static graph budget "${label}" matches no entry or shell chunk; remove or rename it`,
+    violations,
+  );
 
   return { chunks: chunkReport, staticGraphs, violations };
 }
