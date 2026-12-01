@@ -19,6 +19,7 @@ import {
 } from "./locationInventoryQuantityFilter";
 
 interface AllItemsViewProps {
+  stockQueryEnabled?: boolean;
   showZeroStock: boolean;
   showNegativeStock: boolean;
   isLoading: boolean;
@@ -36,6 +37,7 @@ interface AllItemsViewProps {
 }
 
 export function AllItemsView({
+  stockQueryEnabled = false,
   showZeroStock,
   showNegativeStock,
   isLoading,
@@ -150,6 +152,7 @@ export function AllItemsView({
         </p>
       ) : (
         <InventoryTable
+          stockQueryEnabled={stockQueryEnabled}
           filteredStockItems={visibleItems}
           showMovement={showMovement}
           openingInventoryMap={openingInventoryMap}
