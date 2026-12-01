@@ -29,6 +29,7 @@ import { VoucherDetailsDialog } from "./daybook/VoucherDetailsDialog";
 import { VoucherEditDialog } from "./daybook/VoucherEditDialog";
 import { useDaybookModel } from "./DaybookModel";
 import { RetailTransferVoucherDialog } from "./daybook/RetailTransferVoucherDialog";
+import { RetailSupplierReceiptDialog } from "./daybook/RetailSupplierReceiptDetails";
 
 export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
   const m = useDaybookModel({ user });
@@ -181,6 +182,9 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         {m.retailTransfer && <RetailTransferVoucherDialog key={m.retailTransfer.companyId + ":" + m.retailTransfer.id}
           companyId={m.retailTransfer.companyId} transferId={m.retailTransfer.id}
           initiallyEditing={m.retailTransfer.editing} canEdit={m.retailTransfer.canEdit} onClose={m.closeRetailTransfer} />}
+
+        {m.retailPurchase && <RetailSupplierReceiptDialog key={m.retailPurchase.companyId + ":" + m.retailPurchase.id}
+          companyId={m.retailPurchase.companyId} receiptId={m.retailPurchase.id} onClose={m.closeRetailPurchase} />}
 
         <VoucherDetailsDialog
           open={m.viewDialogOpen}

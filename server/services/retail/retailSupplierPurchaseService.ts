@@ -99,6 +99,7 @@ export async function postRetailSupplierPurchase(
         quantity: line.quantity,
         name: line.name,
         brand: line.brand,
+        category: line.category,
         color: line.color,
         size: line.size,
         unitCost: new Decimal(line.costPrice).toFixed(4),
@@ -108,13 +109,16 @@ export async function postRetailSupplierPurchase(
     // Reconcile what this receipt adds, not the whole stock value change: a
     // receipt into oversold (negative) stock resets the average to the receipt
     // cost, which also revalues the oversold units and could never match.
-    const bookedCost = new Decimal(debit.baseDebitAmount);
+    const baseTotal = debit?.baseDebitAmount ?? "0.000000";
+    const bookedCost = new Decimal(baseTotal);
     if (!receivedValue.toDecimalPlaces(2).eq(bookedCost.toDecimalPlaces(2))) {
       throw new Error("Inventory valuation does not reconcile to supplier invoice; check stock cost/FX rate");
     }
 
-    const settings = await ensureRetailAccountingSettingsTx(tx, companyId, input.locationId);
-    const posting = await postBalancedVoucherTx(
+    let voucherId = 0;
+    if (debit && credit) {
+      const settings = await ensureRetailAccountingSettingsTx(tx, companyId, input.locationId);
+      const posting = await postBalancedVoucherTx(
       tx,
       {
         voucher: {
@@ -151,7 +155,9 @@ export async function postRetailSupplierPurchase(
       },
       postingDependencies
     );
-    if (posting.replayed) throw new Error("Unexpected accounting replay; receipt not applied");
+      if (posting.replayed) throw new Error("Unexpected accounting replay; receipt not applied");
+      voucherId = posting.voucher.id;
+    }
     const responseMeta = {
       operationType: "supplier_purchase",
       operationId: operation.id,
@@ -167,9 +173,10 @@ export async function postRetailSupplierPurchase(
       invoiceFileId: input.invoiceFileId ?? null,
       currency,
       exchangeRate: rateString,
-      voucherId: posting.voucher.id,
+      voucherId,
+      zeroValueUnposted: transactionTotal.isZero(),
       purchaseTotal: transactionTotal.toFixed(6),
-      baseTotal: debit.baseDebitAmount,
+      baseTotal,
       variantCount: new Set(items.map((line) => line.variantId)).size,
       unitsReceived: items.reduce((total, line) => total + line.quantity, 0),
       items,
