@@ -95,7 +95,8 @@ export function AnalyticsNetPositionReconciliation({
     { label: startDate ? "Net Position Change" : "Net Position", value: data.netPosition, total: true },
   ];
   const dated = !!(startDate || endDate);
-  const provisional = data.currency?.totalsProvisional === true ||
+  const stale = (data as NetProfitData & { _dashboardData?: { status?: string } })._dashboardData?.status === "stale";
+  const provisional = stale || data.currency?.totalsProvisional === true ||
     source.inventoryCostBasisDifference == null ||
     source.legacyMixingLineCount > 0 || source.missingMixingDocumentCount > 0;
   return (
@@ -113,7 +114,7 @@ export function AnalyticsNetPositionReconciliation({
           rows={rows.filter(row => !row.total)}
           columns={[
             { header: "Component", value: (row) => row.label },
-            { header: "Amount", value: (row) => row.value ?? "Not available", type: "number" },
+            { header: "Amount", value: (row) => row.value ?? null, type: "number" },
           ]}
           footer={[startDate ? "Net Position Change" : "Net Position", data.netPosition]}
           resource="erp.analytics"
@@ -139,6 +140,7 @@ export function AnalyticsNetPositionReconciliation({
       )}
       {provisional && (
         <p className="text-xs text-muted-foreground">
+          {stale ? "Net Position is using a previous snapshot; refresh before reconciling. " : ""}
           {dated ? "Live-only cost and opening evidence is unavailable for historical snapshots. " : ""}
           {source.legacyMixingLineCount > 0 ? "Legacy mixing lines use stored document cost. " : ""}
           {source.missingMixingDocumentCount > 0 ? "Some mixing vouchers lack stock lines. " : ""}
