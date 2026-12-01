@@ -42,10 +42,8 @@ test("disguised same endpoint via IP alias is rejected", () => {
   assert.equal(result.ok, false);
 });
 
-test("both recovery workflows refuse nonempty restore destinations", () => {
-  const disposable = readFileSync(path.join(root, ".github/workflows/resilience-rehearsal.yml"), "utf8");
-  const live = readFileSync(path.join(root, ".github/workflows/backup-restore-verification.yml"), "utf8");
+test("the recovery rehearsal refuses nonempty restore destinations", () => {
+  const disposable = readFileSync(path.join(root, ".github/workflows/nightly.yml"), "utf8");
   assert.match(disposable, /node scripts\/verify-restore-target\.mjs/);
   assert.match(disposable, /RESTORE_TARGET_CONFIRMATION=ISOLATED_EMPTY_RESTORE/);
-  assert.match(live, /Refusing restore: target restore_verify already has/);
 });

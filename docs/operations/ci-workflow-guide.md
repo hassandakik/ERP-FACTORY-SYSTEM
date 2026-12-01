@@ -21,20 +21,27 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | --- | --- | --- |
 | `pr-checks.yml` | PR to main | `only: all`, `ci`, `ui-quality`, `actions-quality`, `protection-policy`, `code-file-line-policy`, or `database-migrations` |
 | `security.yml` | PR, main CodeQL, existing security schedules | `all`, `security`, `codeql`, or `security-fuzz`; full Semgrep is in security maintenance |
-| `domain-contracts.yml` | Relevant PR changes | `only: all`, `offline`, `stock-transfer`, or `intercompany` |
-| `e2e.yml` | Relevant PR changes and main business journeys | `all`, `business-journeys`, or `realtime-verification` |
-| `native-builds.yml` | Relevant PR/main shell checks; weekly Gradle integrity | `all`, `desktop-shell`, `mobile-shell`, or `gradle-wrapper-integrity` |
-| `nightly.yml` | Relevant PR mutation checks; daily mutation schedule | Mutation testing; no rehearsal selector |
+| `domain-contracts.yml` | Relevant PR changes | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, or `posting-postgres` |
+| `e2e.yml` | Relevant PR changes; main business journeys and post-merge validation | `all`, `business-journeys`, `realtime-verification`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` also includes source-size and migrations |
+| `native-builds.yml` | Relevant PR/main shell checks; weekly Gradle integrity; `desktop-v*` tags build the MSIX | `all`, `desktop-shell`, `mobile-shell`, `gradle-wrapper-integrity`, or `desktop-release` (with a `version` input; not part of `all`) |
+| `nightly.yml` | Relevant PR mutation checks; daily mutation schedule; Sunday 03:17 UTC disposable backup/restore rehearsal | `all`, `mutation-testing`, or `resilience-rehearsal` |
 | `bots.yml` | Dependabot PR events | No manual entry point |
-| `post-merge.yml` | Main push | `all`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` also includes source-size and migrations |
 | `main-certification.yml` | Main push | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
 | `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
-| `desktop-release.yml` | `desktop-v*` tags | MSIX packaging with a `version` input |
-| `resilience-rehearsal.yml` | Sunday 03:17 UTC | Disposable backup/restore rehearsal; no `only` input |
 | `repair-intake.yml` | Completed Security runs originating from a main push | Evidence intake with summary, HTTPS evidence URL, and validated main base |
-| `repo-manual.yml` | None | Informational full source line-count report |
+| `repo-maintenance.yml` | Main push, canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
 
-Other entry points keep their existing contracts: `repo-maintenance.yml`, `backup-restore-verification.yml`, `release.yml`, `remote-support-rollout-e2e.yml`, `pullfrog.yml`, `training-videos.yml`, `nightly-training-audit.yml`, `nightly-system-regression.yml`, and `publish-training-video.yml`. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
+Other entry points keep their existing contracts: `release.yml`, `training-videos.yml`, `nightly-training-audit.yml`, `nightly-system-regression.yml`, and `publish-training-video.yml`. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
+
+These files stay standalone on purpose. The training upload gateway pins `nightly-training-audit.yml` and `publish-training-video.yml` by OIDC `workflow_ref`, and the audit calls `training-videos.yml` and `nightly-system-regression.yml` as reusable workflows. `security-maintenance.yml` keeps Scorecards as the single OIDC writer, and `repair-intake.yml` keeps its `workflow_run` trigger away from PR workflows.
+
+## Removed disabled workflows
+
+On 2026-12-01 the owner removed four workflows that had been disabled in GitHub: `backup-restore-verification.yml` (live-backup restore check; it failed on row-level security because Render offers no `BYPASSRLS` login), `ci-repair-bot.yml`, `pullfrog.yml` and `remote-support-rollout-e2e.yml`. The remote-support offline invariant gate (`verify-remote-support-phase17-invariants.mjs`) still runs on relevant PRs in the Engineering Evidence Gates job; only the staging canary was removed. The files remain in git history if one is ever needed again.
+
+## Per-phase workflows are not allowed
+
+Do not add a workflow per audit phase, program wave, or one-time branch task. Add a job (or a step) to the owning workflow, with a `paths` filter and an `only` dispatch option. The historical engineering phase 1 and 3–6 gates and the phase 2 central-posting unit test now run in the `Engineering Evidence Gates` job of `domain-contracts.yml`; the phase 2 disposable PostgreSQL contracts run in its `posting-postgres` job. `tests/ci-workflow-inventory.node.test.mjs` fails when a new workflow file appears that is not on the approved list.
 
 ## Historical phase checks and retained coverage
 
@@ -44,7 +51,7 @@ Other entry points keep their existing contracts: `repo-maintenance.yml`, `backu
 | Stock-transfer source checks and schema integration | Stock Transfer Approval Contracts | 15 distinct test files; focused source tests run without a database URL; migration/certification steps use disposable PostgreSQL 18 and their original guard flags |
 | Hardcoded intercompany feature-branch job | Intercompany Contracts | 22 distinct test files, 70 fixed formatting inputs, PostgreSQL 18 migration/apply/verification; functional dependency paths replace the branch name |
 | Standalone full repository typecheck, frontend regression, and production-build wrappers | Core PR lanes; manual domain fallbacks | Full checks run once in their applicable core lane; manual domain runs retain equivalent full checks |
-| Factory theme | Post-merge validation | Theme contracts and the responsive browser matrix retain their original commands |
+| Factory theme | Post-merge jobs in `e2e.yml` | Theme contracts and the responsive browser matrix retain their original commands |
 
 The offline phase 8/9 merge uses the union of both suites, including the phase 9 boundary and policy tests. Focused backend and browser tests remain in the domain jobs because the core lane selection differs for client-only, server-only, and edge-script changes. Being included in a global test configuration is not enough to prove equivalent trigger coverage.
 

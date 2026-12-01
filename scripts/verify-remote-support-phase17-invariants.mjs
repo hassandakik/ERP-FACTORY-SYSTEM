@@ -67,15 +67,6 @@ forbidMarkers("client/src/hooks/remote-control-surface-coverage.ts", [
   "new MutationObserver(() => annotateRemoteControlSurface(root))",
 ]);
 
-requireMarkers(".github/workflows/remote-support-rollout-e2e.yml", [
-  "pull_request:",
-  "schedule:",
-  "workflow_dispatch:",
-  "verify-remote-support-phase17-invariants.mjs",
-  'REMOTE_SUPPORT_GATE_MAX_FRAME_INTERVAL_P95_MS: "1500"',
-  "REMOTE_SUPPORT_STAGING_BASE_URL",
-]);
-
 for (const path of [
   "docs/archive/remote-support-phase-13.md",
   "docs/archive/remote-support-phase-14.md",

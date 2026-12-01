@@ -39,7 +39,9 @@ No attribute observer is needed: the observer remains `childList`-only, so the a
 
 ## 17.3 Rollout gate topology
 
-`.github/workflows/remote-support-rollout-e2e.yml` has two different responsibilities:
+> **2026-12-01:** `.github/workflows/remote-support-rollout-e2e.yml` was disabled in GitHub and has been deleted. The offline invariant gate (item 1) now runs in the Engineering Evidence Gates job of `.github/workflows/domain-contracts.yml`; the staging canary (item 2) no longer runs in CI. Restore it from git history once staging secrets exist.
+
+`.github/workflows/remote-support-rollout-e2e.yml` had two different responsibilities:
 
 1. **Pull requests:** run the offline `verify-remote-support-phase17-invariants.mjs` gate. It needs no live URL or credentials and pins protocol/policy properties such as recovery endpoints, ETag/304 fallback, subtree annotation, and the workflow topology itself.
 2. **Nightly/manual:** run the real two-user Playwright canary and rollout metric verifier against staging. Scheduled runs read `REMOTE_SUPPORT_STAGING_BASE_URL`; manual runs may override it with `base_url`. Controller and target credentials remain required secrets.

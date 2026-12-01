@@ -16,6 +16,9 @@ on:
           - all
           - business-journeys
           - realtime-verification
+          - browser-e2e
+          - query-safety
+          - factory-blue-theme-phase5
 
 permissions: {}
 
@@ -36,6 +39,9 @@ jobs:
       business-journeys-pr: ${{ steps.filter.outputs.business-journeys-pr }}
       business-journeys-push: ${{ steps.filter.outputs.business-journeys-push }}
       realtime-verification-pr: ${{ steps.filter.outputs.realtime-verification-pr }}
+      browser-e2e-push: ${{ steps.filter.outputs.browser-e2e-push }}
+      performance-database-safety-push: ${{ steps.filter.outputs.performance-database-safety-push }}
+      factory-blue-theme-phase5-push: ${{ steps.filter.outputs.factory-blue-theme-phase5-push }}
     steps:
       - name: Checkout path filter
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -95,6 +101,33 @@ jobs:
             tests/e2e/company-cross-tab-phase6.mjs
             package.json
             package-lock.json
+            .github/workflows/e2e.yml
+            [browser-e2e-push]
+            client/**
+            server/**
+            shared/**
+            scripts/prepare-phase7-browser-e2e-fixture.mjs
+            scripts/run-phase7-browser-e2e.mjs
+            scripts/verify-factory-blue-theme-browser.mjs
+            package.json
+            package-lock.json
+            .github/workflows/e2e.yml
+            [performance-database-safety-push]
+            server/**
+            scripts/**
+            render.yaml
+            docs/engineering/program-6d-query-classifications.json
+            docs/engineering/program-6d-phase10-current-review.json
+            docs/archive/program-6d-database-query-optimization.md
+            .github/workflows/e2e.yml
+            [factory-blue-theme-phase5-push]
+            client/src/styles/factory-unified-theme.css
+            client/src/styles/factory-unified-theme*.test.ts
+            client/src/pages/factory/**
+            client/src/app/FactoryShell.tsx
+            client/src/components/FactorySidebar.tsx
+            tests/e2e/factory-theme-responsive-phase4.mjs
+            .github/workflows/domain-contracts.yml
             .github/workflows/e2e.yml
         run: node scripts/ci-path-filter.mjs
 
@@ -342,3 +375,456 @@ jobs:
             artifacts/phase7-browser-e2e/fixture.json
           if-no-files-found: warn
           retention-days: 14
+
+  # ----- formerly .github/workflows/post-merge.yml (Post-Merge Validation) -----
+  # Main-push only (no pull_request runs); `only: all` also includes source-size and migrations.
+
+  transactional-browser-e2e:
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'push' && needs.paths.outputs.browser-e2e-push != 'false')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'browser-e2e')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/heliumdb
+      PGSSLMODE: disable
+      NODE_ENV: test
+      ERP_E2E_DISPOSABLE_DB: "1"
+      CSRF_ENFORCE: "0"
+      ENABLE_SCHEDULERS: "false"
+      PORT: "5000"
+      # One developer session drives every case back to back (~650 API calls in
+      # under two minutes on a CI runner), which crosses the production budget of
+      # 600 per user per minute and fails the last case with 429s. Match the UI
+      # Quality browser job and lift the flood guard for this harness only.
+      API_RATE_LIMIT_MAX: "100000"
+      API_RATE_LIMIT_ANON_MAX: "100000"
+      ERP_E2E_USERNAME: phase7_ci_${{ github.run_id }}
+      ERP_E2E_POS_USERNAME: phase7_pos_${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Generate ephemeral browser credentials
+        shell: bash
+        run: |
+          node <<'NODE'
+          const crypto = require("node:crypto");
+          const fs = require("node:fs");
+          const entries = [
+            ["SESSION_SECRET", crypto.randomBytes(48).toString("hex")],
+            ["ERP_E2E_PASSWORD", crypto.randomBytes(32).toString("hex")],
+            ["ERP_E2E_POS_PASSWORD", crypto.randomBytes(32).toString("hex")],
+          ];
+          fs.appendFileSync(process.env.GITHUB_ENV, entries.map(([key, value]) => `${key}=${value}\n`).join(""));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install Chrome
+        run: node node_modules/puppeteer/lib/puppeteer/node/cli.js browsers install chrome
+      - name: Production build
+        run: |
+          npm run prebuild
+          node --max-old-space-size=4096 node_modules/vite/bin/vite.js build
+          node scripts/build-server.mjs
+          node scripts/verify-server-bundle.mjs
+          node scripts/verify-runtime-dependencies.mjs
+      - name: Factory blue-theme Chromium render smoke (light/dark)
+        run: node scripts/verify-factory-blue-theme-browser.mjs
+      - name: Prepare disposable transactional fixture
+        run: |
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
+          node scripts/prepare-phase7-browser-e2e-fixture.mjs
+      - name: Run transactional browser E2E
+        run: |
+          mkdir -p artifacts/phase7-browser-startup
+          npm start > artifacts/phase7-browser-startup/server.log 2>&1 &
+          app_pid=$!
+          cleanup() {
+            kill "$app_pid" 2>/dev/null || true
+            wait "$app_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 180); do
+            if curl --fail --silent --show-error "http://127.0.0.1:${PORT}/api/health/db" \
+              > artifacts/phase7-browser-startup/health-db.json; then
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              cat artifacts/phase7-browser-startup/server.log
+              exit 1
+            fi
+            if [ "$attempt" = "180" ]; then
+              cat artifacts/phase7-browser-startup/server.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+          node scripts/run-phase7-browser-e2e.mjs
+      - name: Show server log on failure
+        if: failure()
+        run: cat artifacts/phase7-browser-startup/server.log || true
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: phase7-browser-e2e
+          path: |
+            artifacts/phase7-browser-e2e
+            artifacts/phase7-browser-startup
+            artifacts/factory-theme-phase4
+          if-no-files-found: warn
+          retention-days: 14
+
+  query-safety:
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'push' && needs.paths.outputs.performance-database-safety-push != 'false')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'query-safety')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Download repository source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" |
+            tar --extract --gzip --strip-components=1
+
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+
+      - name: Materialize reviewed Phase 10 evidence
+        run: |
+          node scripts/materialize-program6d-phase10-review.mjs \
+            --manifest=docs/engineering/program-6d-phase10-current-review.json \
+            --output=tmp/phase10-current-query-classifications.json
+
+      - name: Strict query-risk classification gate
+        id: query_review
+        continue-on-error: true
+        run: |
+          node scripts/run-program6d-query-review.mjs \
+            --report=tmp/performance-database-query-report.json \
+            --classifications=tmp/phase10-current-query-classifications.json \
+            --strict
+
+      - name: Query-safety invariants
+        id: query_safety
+        if: always()
+        continue-on-error: true
+        run: node scripts/verify-program6d-query-safety.mjs
+
+      - name: Resource-control invariants
+        id: resource_controls
+        if: always()
+        continue-on-error: true
+        run: node scripts/verify-program6f-export-resource-controls.mjs
+
+      - name: Phase 2 scheduler-residency invariants
+        id: scheduler_residency
+        if: always()
+        continue-on-error: true
+        run: node scripts/verify-render-phase2-lazy-schedulers.mjs
+
+      - name: Phase 3 route-residency invariants
+        id: route_residency
+        if: always()
+        continue-on-error: true
+        run: node scripts/verify-render-phase3-lazy-routes.mjs
+
+      - name: Phase 4 operational-route residency invariants
+        id: operational_route_residency
+        if: always()
+        continue-on-error: true
+        run: node scripts/verify-render-phase4-operational-routes.mjs
+
+      - name: Upload query-audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: performance-database-audit-${{ github.sha }}
+          path: |
+            tmp/performance-database-query-report.json
+            tmp/phase10-current-query-classifications.json
+            docs/engineering/program-6d-phase10-current-review.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enforce performance/database gate
+        if: always()
+        env:
+          QUERY_REVIEW_OUTCOME: ${{ steps.query_review.outcome }}
+          QUERY_SAFETY_OUTCOME: ${{ steps.query_safety.outcome }}
+          RESOURCE_CONTROLS_OUTCOME: ${{ steps.resource_controls.outcome }}
+          SCHEDULER_RESIDENCY_OUTCOME: ${{ steps.scheduler_residency.outcome }}
+          ROUTE_RESIDENCY_OUTCOME: ${{ steps.route_residency.outcome }}
+          OPERATIONAL_ROUTE_RESIDENCY_OUTCOME: ${{ steps.operational_route_residency.outcome }}
+        run: |
+          if [ "$QUERY_REVIEW_OUTCOME" != "success" ] || [ "$QUERY_SAFETY_OUTCOME" != "success" ] || [ "$RESOURCE_CONTROLS_OUTCOME" != "success" ] || [ "$SCHEDULER_RESIDENCY_OUTCOME" != "success" ] || [ "$ROUTE_RESIDENCY_OUTCOME" != "success" ] || [ "$OPERATIONAL_ROUTE_RESIDENCY_OUTCOME" != "success" ]; then
+            echo "Performance/database safety gate failed."
+            exit 1
+          fi
+
+  factory-theme:
+    name: Theme contracts and 36-case responsive matrix
+    needs: paths
+    if: |-
+      !cancelled()
+      && ((github.event_name == 'push' && needs.paths.outputs.factory-blue-theme-phase5-push != 'false')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'factory-blue-theme-phase5')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Check out exact commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Factory unified theme regression contracts
+        run: node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts client/src/styles/factory-unified-theme.test.ts client/src/styles/factory-unified-theme-phase4.test.ts
+
+      - name: Compile production frontend
+        run: node --max-old-space-size=2048 node_modules/vite/bin/vite.js build
+
+      - name: Install headless Chromium
+        run: |
+          set -euo pipefail
+          node_modules/.bin/puppeteer browsers install chrome-headless-shell
+          chrome_path="$(find "$HOME/.cache/puppeteer/chrome-headless-shell" -type f -name chrome-headless-shell | head -1)"
+          test -n "$chrome_path"
+          echo "FACTORY_QA_CHROME_PATH=$chrome_path" >> "$GITHUB_ENV"
+
+      - name: Start local preview
+        run: |
+          set -euo pipefail
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4174 --strictPort > /tmp/factory-phase5-preview.log 2>&1 &
+          for attempt in $(seq 1 45); do
+            echo "Preview readiness attempt ${attempt}/45"
+            if curl --fail --silent http://127.0.0.1:4174/factory/location-inventory > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/factory-phase5-preview.log
+          exit 1
+
+      - name: Factory six-route light-dark responsive matrix
+        env:
+          FACTORY_QA_BASE_URL: http://127.0.0.1:4174
+          FACTORY_QA_SCREENSHOT_DIR: /tmp/factory-phase5-screenshots
+        run: node tests/e2e/factory-theme-responsive-phase4.mjs
+
+      - name: Upload synthetic fixture screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: factory-blue-phase5-fixture-screenshots
+          path: /tmp/factory-phase5-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+  source-size:
+    name: Source file line policy
+    if: github.event_name == 'push' || inputs.only == 'all'
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository with baseline history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+
+      - name: Test source-size guardrail rules
+        run: node --test tests/file-line-policy.node.test.mjs
+
+      - name: Enforce limits and grandfathered one-way ratchet
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/code-line-policy
+          options=()
+          if [[ -n "${BASE_SHA}" ]]; then
+            options+=(--compare-ref "${BASE_SHA}")
+          fi
+          node scripts/audit-file-lines.mjs "${options[@]}" --output artifacts/code-line-policy/report.json
+
+      - name: Upload full line-count report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: code-line-policy-report
+          path: artifacts/code-line-policy/report.json
+          retention-days: 30
+          if-no-files-found: warn
+
+  migrations:
+    name: Migrations (fresh install, adoption, no-DDL boot)
+    if: github.event_name == 'push' || inputs.only == 'all'
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      PGSSLMODE: disable
+      ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      MIGRATION_TEST_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      SESSION_SECRET: ci-session-secret-for-boot-check-0123456789abcdef
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout reviewed branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+
+      - name: Install locked dependencies
+        env:
+          SKIP_GIT_HOOKS: "1"
+        run: npm ci --no-audit --bin-links=true
+
+      - name: Guard - only the local disposable database is reachable
+        run: |
+          set -euo pipefail
+          case "$ADMIN_URL" in
+            postgresql://postgres:postgres@127.0.0.1:5432/*) ;;
+            *) echo "::error::Migration CI must only target the local service container"; exit 1 ;;
+          esac
+
+      - name: Runtime DDL audit (server/ and shared/ must not change the schema)
+        run: npm run audit:runtime-ddl
+
+      - name: Migration plan (no database access)
+        run: npm run db:migrate:plan
+
+      - name: Registry, fresh install, adoption, concurrency and startup gate tests
+        run: npm run test:db:migrations
+
+      - name: Fresh install from migrations alone + manifest is current
+        run: |
+          set -euo pipefail
+          node scripts/db/ci-sql.mjs "$ADMIN_URL" "CREATE DATABASE erp_fresh" "CREATE DATABASE erp_manifest"
+          export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/erp_fresh
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
+          npm run db:migrate:status
+          npm run db:verify
+          DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/erp_manifest npm run db:manifest:check
+
+      - name: Build server
+        run: npm run build
+
+      - name: Server boots and serves without executing any DDL
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/erp_fresh
+          NODE_ENV: production
+        run: npm run verify:boot-no-ddl
+
+      - name: Server refuses to start on an incomplete schema
+        env:
+          NODE_ENV: production
+        run: |
+          set -euo pipefail
+          node scripts/db/ci-sql.mjs "$ADMIN_URL" "CREATE DATABASE erp_incomplete TEMPLATE erp_fresh"
+          node scripts/db/ci-sql.mjs postgresql://postgres:postgres@127.0.0.1:5432/erp_incomplete \
+            "ALTER TABLE vouchers DROP COLUMN currency CASCADE"
+          DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/erp_incomplete \
+            node scripts/db/verify-boot-no-ddl.mjs --expect-refusal
+
+      - name: Production release preflight stays fail-closed without evidence
+        run: |
+          set -euo pipefail
+          if node scripts/verify-database-phase9-release.mjs --commit="$GITHUB_SHA" > "$RUNNER_TEMP/release-preflight.json"; then
+            echo "::error::Missing production evidence must block the release."
+            exit 1
+          fi
+          grep -q '"ok": false' "$RUNNER_TEMP/release-preflight.json"

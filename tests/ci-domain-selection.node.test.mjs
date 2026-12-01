@@ -27,6 +27,15 @@ const dependencies = {
     "tests/helpers/schemaManifest.ts",
   ],
   intercompany: ["server/routes/voucherRoutes.ts", "tests/intercompany-phase5-integration.test.ts"],
+  engineering: [
+    "scripts/engineering-baseline.mjs",
+    "scripts/audit-route-overlap.mjs",
+    "client/src/lib/queryKeys.ts",
+    "artifacts/engineering/phase-5-query-risk-report.json",
+    "tests/engineering-phase6.node.test.mjs",
+    "tests/central-posting-engine.test.ts",
+  ],
+  "posting-postgres": ["tests/central-posting-idempotency.test.ts", "tests/factory-dispatch-trip-posting-db.test.ts"],
 };
 
 for (const [domain, files] of Object.entries(dependencies)) {
@@ -38,6 +47,18 @@ for (const [domain, files] of Object.entries(dependencies)) {
 }
 
 test("ordinary documentation selects no domain; unknown changes select all", () => {
-  assert.deepEqual(evaluate(filters, ["README.md"]), { offline: false, "stock-transfer": false, intercompany: false });
-  assert.deepEqual(evaluate(filters, null), { offline: true, "stock-transfer": true, intercompany: true });
+  assert.deepEqual(evaluate(filters, ["README.md"]), {
+    offline: false,
+    "stock-transfer": false,
+    intercompany: false,
+    engineering: false,
+    "posting-postgres": false,
+  });
+  assert.deepEqual(evaluate(filters, null), {
+    offline: true,
+    "stock-transfer": true,
+    intercompany: true,
+    engineering: true,
+    "posting-postgres": true,
+  });
 });

@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const file = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-describe("immutable supply-chain pins for the factory edge and Pullfrog", () => {
+describe("immutable supply-chain pins for the factory edge", () => {
   const dockerfile = file("deploy/lan/Dockerfile");
-  const pullfrog = file(".github/workflows/pullfrog.yml");
 
   it("pins both Docker stages to one resolved, full-length Node 24.22.2 manifest digest", () => {
     const images = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map((match) => match[1]);
@@ -22,12 +21,5 @@ describe("immutable supply-chain pins for the factory edge and Pullfrog", () => 
     expect(install).toBeGreaterThan(vendorCopy);
     expect(dockerfile).toContain("RUN npm prune --omit=dev --ignore-scripts");
     expect(dockerfile).toContain("USER node");
-  });
-
-  it("pins Pullfrog to the verified v0.1.123 release commit, never a mutable tag", () => {
-    // 3c58d31 is what refs/tags/v0.1.123 resolves to in pullfrog/pullfrog (checked 2026-11-09).
-    expect(pullfrog).toContain("uses: pullfrog/pullfrog@3c58d31073422cc1b9573f58b5dbadb7a4914715 # v0.1.123");
-    expect(pullfrog).not.toMatch(/uses:\s*pullfrog\/pullfrog@v(?:\d|$)/m);
-    expect(pullfrog).toContain("persist-credentials: false");
   });
 });

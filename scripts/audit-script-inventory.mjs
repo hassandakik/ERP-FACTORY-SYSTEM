@@ -88,7 +88,7 @@ export const ENVIRONMENT_DEPENDENT = {
   "verify-mobile-responsive-wave4-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-remote-support-rollout-metrics.mjs":
-    "Polls remote-support rollout metrics from a running deployment \u2014 requires REMOTE_SUPPORT_GATE_BASE_URL/REMOTE_SUPPORT_GATE_USERNAME/REMOTE_SUPPORT_GATE_PASSWORD. The gate itself still fails loudly in .github/workflows/remote-support-rollout-e2e.yml, where those secrets are provided.",
+    "Polls remote-support rollout metrics from a running deployment \u2014 requires REMOTE_SUPPORT_GATE_BASE_URL/REMOTE_SUPPORT_GATE_USERNAME/REMOTE_SUPPORT_GATE_PASSWORD. Run it manually against staging with those secrets; its CI canary workflow was removed on 2026-12-01.",
   "verify-offline-read-browser.mjs":
     "Launches a real headless Chromium for the IndexedDB acceptance; requires google-chrome/chromium or CHROME_BIN (CI ubuntu runners provide Chrome).",
   "verify-nightly-transaction-reconciliation.mjs":

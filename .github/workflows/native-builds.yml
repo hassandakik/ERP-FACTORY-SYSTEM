@@ -7,6 +7,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - desktop-v*
   schedule:
     - cron: "43 6 * * 2"
   workflow_dispatch:
@@ -21,6 +23,11 @@ on:
           - desktop-shell
           - mobile-shell
           - gradle-wrapper-integrity
+          - desktop-release
+      version:
+        description: Desktop MSIX version (e.g. 1.2.0); used only by desktop-release
+        required: false
+        default: '1.0.0'
 
 permissions: {}
 
@@ -31,7 +38,7 @@ concurrency:
 jobs:
   paths:
     name: Detect changed paths
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -234,3 +241,83 @@ jobs:
 
       - name: Validate wrapper JARs and homoglyph lookalikes against official Gradle releases
         uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+  # ----- formerly .github/workflows/desktop-release.yml (Desktop Release) -----
+
+  build-msix:
+    name: Build desktop MSIX
+    if: |-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'desktop-release')
+    permissions:
+      contents: read
+
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: 'npm'
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Determine version
+        id: version
+        shell: bash
+        env:
+          # Dispatch input is attacker-controllable text; keep it out of the
+          # generated shell script body.
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            VERSION="${GITHUB_REF#refs/tags/desktop-v}"
+          else
+            VERSION="${INPUT_VERSION}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building version: $VERSION"
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Set version in package.json
+        working-directory: desktop
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: npm version "${APP_VERSION}" --no-git-tag-version --allow-same-version
+
+      - name: Generate app icons
+        working-directory: desktop
+        run: node scripts/generate-icons.js
+
+      - name: Build MSIX (unsigned — Partner Center signs on upload)
+        working-directory: desktop
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          WIN_CSC_LINK: ''
+        run: npm run build:unsigned
+
+      - name: List build output
+        working-directory: desktop
+        shell: bash
+        run: ls -lh dist/
+
+      - name: Upload MSIX artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: erp-warehouse-msix-${{ steps.version.outputs.version }}
+          path: |
+            desktop/dist/*.appx
+            desktop/dist/*.msix
+          if-no-files-found: error
+          retention-days: 30
