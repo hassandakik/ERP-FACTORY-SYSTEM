@@ -1,3 +1,4 @@
+import { readErpInventoryCostBasis } from "./erpInventoryCostBasis";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roundCents } from "../../lib/money";
@@ -77,7 +78,11 @@ export async function readErpNetPositionReconciliation(
       AND EXISTS (SELECT 1 FROM container_offloads o WHERE o.container_id = c.id AND o.optional = false)
       AND (v.id IS NULL OR v.deleted_at IS NOT NULL OR v.optional = true)
   `) : null;
+  const costBasis = isLive && periodicInventory
+    ? await readErpInventoryCostBasis(companyId, asOf)
+    : { inventoryCostBasisDifference: null, inventoryQuantityMismatchCount: null };
   return {
+    ...costBasis,
     periodicInventory,
     salesRevenue: roundCents(row.revenue),
     salesCost: roundCents(row.cost),
